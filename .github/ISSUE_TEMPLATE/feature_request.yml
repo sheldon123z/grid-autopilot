@@ -1,0 +1,107 @@
+name: Feature Request
+description: Suggest a new feature for the Grid AutoPilot system
+title: "[Feature]: "
+labels: ["enhancement"]
+assignees: []
+
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢您提出功能建议！请详细描述您的需求。
+
+  - type: dropdown
+    id: subsystem
+    attributes:
+      label: Target Subsystem
+      description: 此功能应添加到哪个子系统？
+      options:
+        - GMCP - 电网多模态认知平台
+        - ISDP - 智能调度决策平台
+        - FCDS - 故障协同处置系统
+        - Shared - 共享模块
+        - Infrastructure - 基础设施
+        - New Subsystem - 新子系统
+    validations:
+      required: true
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem Statement
+      description: 描述您想要解决的问题或需求
+      placeholder: |
+        当前存在什么问题？
+        为什么需要这个功能？
+    validations:
+      required: true
+
+  - type: textarea
+    id: solution
+    attributes:
+      label: Proposed Solution
+      description: 描述您建议的解决方案
+      placeholder: |
+        您希望如何实现这个功能？
+        有什么技术建议？
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives Considered
+      description: 您考虑过的其他替代方案
+      placeholder: 描述您考虑过的其他方法...
+
+  - type: dropdown
+    id: priority
+    attributes:
+      label: Priority
+      description: 此功能的优先级
+      options:
+        - P0 - 紧急
+        - P1 - 高优先级
+        - P2 - 中优先级
+        - P3 - 低优先级
+    validations:
+      required: true
+
+  - type: dropdown
+    id: complexity
+    attributes:
+      label: Estimated Complexity
+      description: 预估的实现复杂度
+      options:
+        - Small - 可在一天内完成
+        - Medium - 需要数天
+        - Large - 需要数周
+        - XLarge - 需要更长时间
+
+  - type: checkboxes
+    id: requirements
+    attributes:
+      label: Requirements
+      description: 此功能的要求
+      options:
+        - label: 需要AI模型支持
+        - label: 需要新的数据接入
+        - label: 需要前端界面变更
+        - label: 需要数据库变更
+        - label: 需要第三方服务集成
+
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance Criteria
+      description: 功能完成的验收标准
+      placeholder: |
+        - [ ] 条件1
+        - [ ] 条件2
+        - [ ] 条件3
+
+  - type: textarea
+    id: additional
+    attributes:
+      label: Additional Context
+      description: 任何其他相关信息、截图或参考资料

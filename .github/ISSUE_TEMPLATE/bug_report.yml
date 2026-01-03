@@ -1,0 +1,123 @@
+name: Bug Report
+description: Report a bug in the Grid AutoPilot system
+title: "[Bug]: "
+labels: ["bug", "triage"]
+assignees: []
+
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢您报告Bug！请尽可能详细地填写以下信息，以帮助我们快速定位和解决问题。
+
+  - type: dropdown
+    id: subsystem
+    attributes:
+      label: Affected Subsystem
+      description: 请选择受影响的子系统
+      options:
+        - GMCP - 电网多模态认知平台
+        - ISDP - 智能调度决策平台
+        - FCDS - 故障协同处置系统
+        - Shared - 共享模块
+        - Infrastructure - 基础设施
+        - Other - 其他
+    validations:
+      required: true
+
+  - type: input
+    id: service
+    attributes:
+      label: Affected Service
+      description: 具体受影响的服务名称
+      placeholder: "例如: gmcp-topology, isdp-llm-engine"
+    validations:
+      required: false
+
+  - type: textarea
+    id: description
+    attributes:
+      label: Bug Description
+      description: 清晰简洁地描述问题
+      placeholder: 描述您遇到的问题...
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to Reproduce
+      description: 重现问题的步骤
+      placeholder: |
+        1. 执行 '...'
+        2. 点击 '...'
+        3. 查看 '...'
+        4. 出现错误
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected Behavior
+      description: 描述您期望发生的情况
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual Behavior
+      description: 描述实际发生的情况
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: 相关的日志信息
+      render: shell
+
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: 环境信息
+      value: |
+        - OS: [e.g., Ubuntu 22.04]
+        - Python Version: [e.g., 3.11]
+        - Docker Version: [e.g., 24.0]
+        - Kubernetes Version: [e.g., 1.28]
+        - Deployment: [e.g., dev/staging/prod]
+    validations:
+      required: false
+
+  - type: dropdown
+    id: severity
+    attributes:
+      label: Severity
+      description: 问题的严重程度
+      options:
+        - Critical - 系统无法使用
+        - High - 主要功能受影响
+        - Medium - 次要功能受影响
+        - Low - 轻微问题
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: safety
+    attributes:
+      label: Safety Impact
+      description: 此问题是否涉及安全风险？
+      options:
+        - label: 此Bug可能导致电网安全问题
+        - label: 此Bug可能导致数据安全问题
+        - label: 此Bug不涉及安全风险
+
+  - type: textarea
+    id: additional
+    attributes:
+      label: Additional Context
+      description: 任何其他相关信息

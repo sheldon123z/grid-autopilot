@@ -1,0 +1,52 @@
+{
+  "project": {
+    "name": "Grid AutoPilot",
+    "description": "基于AI大模型的主配网调度业务自主巡航系统",
+    "version": "0.1.0"
+  },
+  "context": {
+    "include": [
+      "CLAUDE.md",
+      "AGENT.md",
+      "docs/**/*.md"
+    ],
+    "exclude": [
+      "data/**",
+      "*.pyc",
+      "__pycache__/**",
+      ".git/**",
+      "node_modules/**",
+      "*.log"
+    ]
+  },
+  "coding": {
+    "language": "python",
+    "style": {
+      "formatter": "black",
+      "linter": "ruff",
+      "type_checker": "mypy"
+    },
+    "conventions": {
+      "naming": "snake_case",
+      "docstrings": "google",
+      "max_line_length": 100
+    }
+  },
+  "testing": {
+    "framework": "pytest",
+    "coverage_threshold": 80
+  },
+  "security": {
+    "sensitive_patterns": [
+      "password",
+      "secret",
+      "token",
+      "api_key",
+      "credential"
+    ],
+    "require_review_for": [
+      "services/isdp/autopilot/**",
+      "services/fcds/decision/**"
+    ]
+  }
+}

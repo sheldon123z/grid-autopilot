@@ -1,0 +1,27 @@
+# Default owners for everything in the repo
+*       @grid-autopilot/core-team
+
+# GMCP - Grid Multi-modal Cognition Platform
+/services/gmcp/         @grid-autopilot/gmcp-team
+/services/gmcp/vision/  @grid-autopilot/cv-team
+/services/gmcp/nlp/     @grid-autopilot/nlp-team
+
+# ISDP - Intelligent Scheduling Decision Platform
+/services/isdp/         @grid-autopilot/isdp-team
+/services/isdp/llm-engine/  @grid-autopilot/llm-team
+/services/isdp/autopilot/   @grid-autopilot/rl-team
+
+# FCDS - Fault Collaborative Decision System
+/services/fcds/         @grid-autopilot/fcds-team
+/services/fcds/decision/    @grid-autopilot/rl-team
+
+# Shared modules
+/shared/                @grid-autopilot/core-team
+
+# Infrastructure
+/infrastructure/        @grid-autopilot/devops-team
+/.github/               @grid-autopilot/devops-team
+
+# Documentation
+/docs/                  @grid-autopilot/doc-team
+*.md                    @grid-autopilot/doc-team

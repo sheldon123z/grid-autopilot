@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Documentation
+    url: https://github.com/your-org/grid-autopilot/wiki
+    about: Check our documentation for answers to common questions
+  - name: Discussions
+    url: https://github.com/your-org/grid-autopilot/discussions
+    about: Ask questions and discuss with the community

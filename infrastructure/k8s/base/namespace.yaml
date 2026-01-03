@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: grid-autopilot
+  labels:
+    app.kubernetes.io/name: grid-autopilot
+    app.kubernetes.io/part-of: grid-autopilot-system
