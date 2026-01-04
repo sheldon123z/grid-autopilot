@@ -1,0 +1,89 @@
+{
+  "namespace": "gmcp.data",
+  "type": "record",
+  "name": "ScadaRaw",
+  "doc": "SCADA raw telemetry data schema for real-time grid measurements. Published to Kafka topic: gmcp.data.scada_raw",
+  "fields": [
+    {
+      "name": "source_id",
+      "type": "string",
+      "doc": "Unique identifier of the data source (e.g., SCADA system ID)"
+    },
+    {
+      "name": "timestamp",
+      "type": {
+        "type": "long",
+        "logicalType": "timestamp-millis"
+      },
+      "doc": "Measurement timestamp in milliseconds since epoch (UTC)"
+    },
+    {
+      "name": "device_id",
+      "type": "string",
+      "doc": "Unique identifier of the measured device (e.g., transformer, breaker)"
+    },
+    {
+      "name": "measurement_type",
+      "type": {
+        "type": "enum",
+        "name": "MeasurementType",
+        "symbols": [
+          "VOLTAGE",
+          "CURRENT",
+          "ACTIVE_POWER",
+          "REACTIVE_POWER",
+          "FREQUENCY",
+          "POWER_FACTOR",
+          "TEMPERATURE",
+          "SWITCH_STATUS"
+        ],
+        "doc": "Type of measurement being recorded"
+      },
+      "doc": "Type of the measurement (voltage, current, power, etc.)"
+    },
+    {
+      "name": "value",
+      "type": "double",
+      "doc": "Measured value in standard units (V, A, MW, MVar, Hz, etc.)"
+    },
+    {
+      "name": "quality",
+      "type": {
+        "type": "enum",
+        "name": "QualityCode",
+        "symbols": [
+          "GOOD",
+          "SUSPECT",
+          "BAD",
+          "INVALID",
+          "ESTIMATED",
+          "SUBSTITUTED"
+        ],
+        "doc": "Data quality indicator based on IEC 61850 quality flags"
+      },
+      "default": "GOOD",
+      "doc": "Quality code indicating the reliability of the measurement"
+    },
+    {
+      "name": "unit",
+      "type": ["null", "string"],
+      "default": null,
+      "doc": "Unit of measurement (optional, for display purposes)"
+    },
+    {
+      "name": "ioa",
+      "type": ["null", "int"],
+      "default": null,
+      "doc": "IEC 104 Information Object Address (optional)"
+    },
+    {
+      "name": "metadata",
+      "type": ["null", {
+        "type": "map",
+        "values": "string"
+      }],
+      "default": null,
+      "doc": "Additional metadata as key-value pairs (optional)"
+    }
+  ]
+}

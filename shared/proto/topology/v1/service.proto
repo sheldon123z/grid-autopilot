@@ -1,0 +1,282 @@
+// Grid AutoPilot - Topology Service Proto Definition
+// Handles grid topology modeling, GNN inference, and topology analysis
+
+syntax = "proto3";
+
+package grid_autopilot.topology.v1;
+
+import "common/types.proto";
+
+option go_package = "github.com/your-org/grid-autopilot/gen/go/topology/v1";
+option java_package = "com.gridautopilot.topology.v1";
+option java_multiple_files = true;
+
+// Topology Modeling Service
+service TopologyService {
+  // Build topology graph from equipment data
+  rpc BuildTopology(BuildTopologyRequest) returns (BuildTopologyResponse);
+
+  // Get current topology snapshot
+  rpc GetTopology(GetTopologyRequest) returns (GetTopologyResponse);
+
+  // Get node embeddings from GNN
+  rpc GetNodeEmbeddings(GetNodeEmbeddingsRequest) returns (GetNodeEmbeddingsResponse);
+
+  // Predict topology links
+  rpc PredictLinks(PredictLinksRequest) returns (PredictLinksResponse);
+
+  // Detect topology changes
+  rpc DetectChanges(DetectChangesRequest) returns (DetectChangesResponse);
+
+  // Classify nodes
+  rpc ClassifyNodes(ClassifyNodesRequest) returns (ClassifyNodesResponse);
+
+  // Health check
+  rpc HealthCheck(HealthCheckRequest) returns (common.v1.HealthResponse);
+}
+
+// Node types in topology graph
+enum NodeType {
+  NODE_TYPE_UNSPECIFIED = 0;
+  NODE_TYPE_SUBSTATION = 1;
+  NODE_TYPE_TRANSFORMER = 2;
+  NODE_TYPE_BUSBAR = 3;
+  NODE_TYPE_BREAKER = 4;
+  NODE_TYPE_DISCONNECTOR = 5;
+  NODE_TYPE_LINE = 6;
+  NODE_TYPE_GENERATOR = 7;
+  NODE_TYPE_LOAD = 8;
+  NODE_TYPE_CAPACITOR = 9;
+  NODE_TYPE_REACTOR = 10;
+}
+
+// Edge types in topology graph
+enum EdgeType {
+  EDGE_TYPE_UNSPECIFIED = 0;
+  EDGE_TYPE_CONNECTED = 1;
+  EDGE_TYPE_CONTAINS = 2;
+  EDGE_TYPE_FEEDS = 3;
+  EDGE_TYPE_PROTECTS = 4;
+  EDGE_TYPE_CONTROLS = 5;
+}
+
+// Topology node
+message TopologyNode {
+  string id = 1;
+  NodeType node_type = 2;
+  string name = 3;
+  common.v1.VoltageLevel voltage_level = 4;
+  common.v1.DeviceStatus status = 5;
+  common.v1.Coordinates location = 6;
+  map<string, string> properties = 7;
+}
+
+// Topology edge
+message TopologyEdge {
+  string id = 1;
+  string source_id = 2;
+  string target_id = 3;
+  EdgeType edge_type = 4;
+  map<string, string> properties = 5;
+}
+
+// Topology graph
+message TopologyGraph {
+  string id = 1;
+  string version = 2;
+  common.v1.Timestamp timestamp = 3;
+  repeated TopologyNode nodes = 4;
+  repeated TopologyEdge edges = 5;
+  map<string, string> metadata = 6;
+}
+
+// Build topology request
+message BuildTopologyRequest {
+  string region_id = 1;
+  repeated TopologyNode nodes = 2;
+  repeated TopologyEdge edges = 3;
+  BuildTopologyConfig config = 4;
+}
+
+// Build topology configuration
+message BuildTopologyConfig {
+  bool validate_connectivity = 1;
+  bool auto_infer_edges = 2;
+  bool include_measurements = 3;
+}
+
+// Build topology response
+message BuildTopologyResponse {
+  TopologyGraph topology = 1;
+  BuildTopologyStats stats = 2;
+  repeated TopologyValidationError errors = 3;
+}
+
+// Build topology statistics
+message BuildTopologyStats {
+  int32 node_count = 1;
+  int32 edge_count = 2;
+  int32 connected_components = 3;
+  map<string, int32> node_type_counts = 4;
+  map<string, int32> edge_type_counts = 5;
+}
+
+// Topology validation error
+message TopologyValidationError {
+  string error_code = 1;
+  string message = 2;
+  repeated string affected_ids = 3;
+}
+
+// Get topology request
+message GetTopologyRequest {
+  string region_id = 1;
+  optional common.v1.Timestamp at_time = 2;
+  bool include_measurements = 3;
+}
+
+// Get topology response
+message GetTopologyResponse {
+  TopologyGraph topology = 1;
+}
+
+// Get node embeddings request
+message GetNodeEmbeddingsRequest {
+  string topology_id = 1;
+  repeated string node_ids = 2;
+  EmbeddingConfig config = 3;
+}
+
+// Embedding configuration
+message EmbeddingConfig {
+  int32 embedding_dim = 1;
+  string model_name = 2;
+  bool include_features = 3;
+}
+
+// Get node embeddings response
+message GetNodeEmbeddingsResponse {
+  repeated NodeEmbedding embeddings = 1;
+}
+
+// Node embedding
+message NodeEmbedding {
+  string node_id = 1;
+  repeated float embedding = 2;
+  repeated float features = 3;
+}
+
+// Predict links request
+message PredictLinksRequest {
+  string topology_id = 1;
+  repeated NodePair node_pairs = 2;
+  double threshold = 3;
+}
+
+// Node pair for link prediction
+message NodePair {
+  string source_id = 1;
+  string target_id = 2;
+}
+
+// Predict links response
+message PredictLinksResponse {
+  repeated LinkPrediction predictions = 1;
+}
+
+// Link prediction result
+message LinkPrediction {
+  string source_id = 1;
+  string target_id = 2;
+  double probability = 3;
+  EdgeType predicted_type = 4;
+}
+
+// Detect changes request
+message DetectChangesRequest {
+  TopologyGraph current_topology = 1;
+  TopologyGraph previous_topology = 2;
+  DetectChangesConfig config = 3;
+}
+
+// Detect changes configuration
+message DetectChangesConfig {
+  double change_threshold = 1;
+  bool detect_structural_changes = 2;
+  bool detect_attribute_changes = 3;
+}
+
+// Detect changes response
+message DetectChangesResponse {
+  repeated TopologyChange changes = 1;
+  ChangeSummary summary = 2;
+}
+
+// Topology change
+message TopologyChange {
+  string change_id = 1;
+  ChangeType change_type = 2;
+  string affected_id = 3;
+  double confidence = 4;
+  string description = 5;
+  map<string, string> before_state = 6;
+  map<string, string> after_state = 7;
+}
+
+// Change types
+enum ChangeType {
+  CHANGE_TYPE_UNSPECIFIED = 0;
+  CHANGE_TYPE_NODE_ADDED = 1;
+  CHANGE_TYPE_NODE_REMOVED = 2;
+  CHANGE_TYPE_NODE_MODIFIED = 3;
+  CHANGE_TYPE_EDGE_ADDED = 4;
+  CHANGE_TYPE_EDGE_REMOVED = 5;
+  CHANGE_TYPE_EDGE_MODIFIED = 6;
+  CHANGE_TYPE_CONNECTIVITY_CHANGED = 7;
+}
+
+// Change summary
+message ChangeSummary {
+  int32 total_changes = 1;
+  int32 nodes_added = 2;
+  int32 nodes_removed = 3;
+  int32 nodes_modified = 4;
+  int32 edges_added = 5;
+  int32 edges_removed = 6;
+  int32 edges_modified = 7;
+}
+
+// Classify nodes request
+message ClassifyNodesRequest {
+  string topology_id = 1;
+  repeated string node_ids = 2;
+  ClassificationConfig config = 3;
+}
+
+// Classification configuration
+message ClassificationConfig {
+  string model_name = 1;
+  int32 num_classes = 2;
+}
+
+// Classify nodes response
+message ClassifyNodesResponse {
+  repeated NodeClassification classifications = 1;
+}
+
+// Node classification result
+message NodeClassification {
+  string node_id = 1;
+  NodeType predicted_type = 2;
+  double confidence = 3;
+  repeated ClassProbability probabilities = 4;
+}
+
+// Class probability
+message ClassProbability {
+  NodeType node_type = 1;
+  double probability = 2;
+}
+
+// Health check request
+message HealthCheckRequest {}

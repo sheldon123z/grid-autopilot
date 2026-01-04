@@ -1,0 +1,302 @@
+"""
+GMCP Topology Service - Main Entry Point.
+
+This service provides:
+- Grid topology graph construction and embedding
+- Node/edge classification
+- Link prediction
+- Topology change detection
+
+Performance targets:
+- Accuracy: >95%
+- P99 latency: <50ms
+- Throughput: >100 graphs/second
+"""
+
+import asyncio
+from contextlib import asynccontextmanager
+from datetime import datetime
+from typing import Any, AsyncGenerator
+
+import uvicorn
+from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel, Field
+
+from config import ServiceConfig, get_config
+
+# Global state
+_start_time: datetime | None = None
+_config: ServiceConfig | None = None
+_model_loaded: bool = False
+
+
+class HealthResponse(BaseModel):
+    """Health check response."""
+    status: str
+    timestamp: str
+    version: str
+    uptime_seconds: float
+    model_loaded: bool
+
+
+class NodeData(BaseModel):
+    """Node data for topology graph."""
+    id: str = Field(..., description="Node identifier")
+    type: str = Field(..., description="Node type (substation, busbar, switch, etc.)")
+    name: str = Field(default="", description="Node name")
+    features: list[float] | None = Field(None, description="Node feature vector")
+    properties: dict[str, Any] = Field(default_factory=dict)
+
+
+class EdgeData(BaseModel):
+    """Edge data for topology graph."""
+    source: str = Field(..., description="Source node ID")
+    target: str = Field(..., description="Target node ID")
+    type: str = Field(default="connected", description="Edge type")
+    properties: dict[str, Any] = Field(default_factory=dict)
+
+
+class TopologyGraphRequest(BaseModel):
+    """Request for topology analysis."""
+    nodes: list[NodeData] = Field(..., description="Graph nodes")
+    edges: list[EdgeData] = Field(..., description="Graph edges")
+    compute_embeddings: bool = Field(default=True)
+    predict_links: bool = Field(default=False)
+    detect_changes: bool = Field(default=False)
+
+
+class NodeEmbedding(BaseModel):
+    """Node embedding result."""
+    node_id: str
+    embedding: list[float]
+
+
+class GraphEmbedding(BaseModel):
+    """Graph-level embedding result."""
+    embedding: list[float]
+    pooling_type: str
+
+
+class LinkPrediction(BaseModel):
+    """Link prediction result."""
+    source: str
+    target: str
+    probability: float
+    edge_type: str
+
+
+class TopologyResponse(BaseModel):
+    """Topology analysis response."""
+    node_embeddings: list[NodeEmbedding] | None = None
+    graph_embedding: GraphEmbedding | None = None
+    link_predictions: list[LinkPrediction] | None = None
+    changes_detected: list[dict[str, Any]] | None = None
+    processing_time_ms: float
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
+    """Application lifespan manager."""
+    global _start_time, _config, _model_loaded
+
+    _start_time = datetime.now()
+    _config = get_config()
+    _model_loaded = True  # Would load actual model here
+
+    print(f"GMCP Topology Service started on {_config.host}:{_config.port}")
+
+    yield
+
+    print("Shutting down GMCP Topology Service...")
+
+
+app = FastAPI(
+    title="GMCP Topology Service",
+    description="Grid topology graph modeling and analysis",
+    version="1.0.0",
+    lifespan=lifespan,
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+
+@app.get("/health", response_model=HealthResponse)
+async def health_check() -> HealthResponse:
+    """Health check endpoint."""
+    uptime = 0.0
+    if _start_time:
+        uptime = (datetime.now() - _start_time).total_seconds()
+
+    return HealthResponse(
+        status="healthy",
+        timestamp=datetime.now().isoformat(),
+        version="1.0.0",
+        uptime_seconds=uptime,
+        model_loaded=_model_loaded,
+    )
+
+
+@app.get("/ready")
+async def readiness_check() -> dict:
+    """Readiness check endpoint."""
+    if not _model_loaded:
+        raise HTTPException(status_code=503, detail="Model not loaded")
+    return {"ready": True}
+
+
+def generate_mock_embedding(dim: int = 128) -> list[float]:
+    """Generate mock embedding for demonstration."""
+    import random
+    return [random.gauss(0, 1) for _ in range(dim)]
+
+
+@app.post("/api/v1/analyze", response_model=TopologyResponse)
+async def analyze_topology(request: TopologyGraphRequest) -> TopologyResponse:
+    """
+    Analyze topology graph.
+
+    Computes node/graph embeddings, predicts links, and detects changes.
+    """
+    start = datetime.now()
+
+    node_embeddings = None
+    graph_embedding = None
+    link_predictions = None
+    changes = None
+
+    if request.compute_embeddings:
+        # Generate embeddings for each node
+        node_embeddings = [
+            NodeEmbedding(
+                node_id=node.id,
+                embedding=generate_mock_embedding(128),
+            )
+            for node in request.nodes
+        ]
+
+        # Generate graph-level embedding
+        graph_embedding = GraphEmbedding(
+            embedding=generate_mock_embedding(128),
+            pooling_type="mean",
+        )
+
+    if request.predict_links:
+        # Mock link predictions
+        import random
+        link_predictions = []
+        for i, node1 in enumerate(request.nodes[:5]):
+            for node2 in request.nodes[i + 1:i + 3]:
+                link_predictions.append(
+                    LinkPrediction(
+                        source=node1.id,
+                        target=node2.id,
+                        probability=random.uniform(0.5, 1.0),
+                        edge_type="connected",
+                    )
+                )
+
+    if request.detect_changes:
+        changes = []  # No changes in static analysis
+
+    processing_time = (datetime.now() - start).total_seconds() * 1000
+
+    return TopologyResponse(
+        node_embeddings=node_embeddings,
+        graph_embedding=graph_embedding,
+        link_predictions=link_predictions,
+        changes_detected=changes,
+        processing_time_ms=processing_time,
+    )
+
+
+@app.post("/api/v1/embeddings")
+async def compute_embeddings(request: TopologyGraphRequest) -> dict:
+    """Compute node and graph embeddings."""
+    node_embeddings = [
+        {"node_id": node.id, "embedding": generate_mock_embedding(128)}
+        for node in request.nodes
+    ]
+
+    return {
+        "node_embeddings": node_embeddings,
+        "graph_embedding": generate_mock_embedding(128),
+    }
+
+
+@app.post("/api/v1/predict-links")
+async def predict_links(request: TopologyGraphRequest) -> list[LinkPrediction]:
+    """Predict potential links in the topology."""
+    import random
+    predictions = []
+
+    for i, node1 in enumerate(request.nodes):
+        for node2 in request.nodes[i + 1:]:
+            # Check if edge already exists
+            exists = any(
+                (e.source == node1.id and e.target == node2.id)
+                or (e.source == node2.id and e.target == node1.id)
+                for e in request.edges
+            )
+            if not exists:
+                prob = random.uniform(0.0, 0.5)
+                if prob > 0.3:
+                    predictions.append(
+                        LinkPrediction(
+                            source=node1.id,
+                            target=node2.id,
+                            probability=prob,
+                            edge_type="predicted",
+                        )
+                    )
+
+    return sorted(predictions, key=lambda x: x.probability, reverse=True)[:10]
+
+
+@app.get("/api/v1/node-types")
+async def get_node_types() -> dict:
+    """Get available node types."""
+    if _config is None:
+        raise HTTPException(status_code=503, detail="Service not initialized")
+    return {"node_types": _config.node_type_map}
+
+
+@app.get("/api/v1/config")
+async def get_service_config() -> dict:
+    """Get current service configuration."""
+    if _config is None:
+        raise HTTPException(status_code=503, detail="Service not initialized")
+    return {
+        "service_name": _config.service_name,
+        "version": _config.service_version,
+        "gnn": _config.get_gnn_config_dict(),
+        "targets": {
+            "accuracy": _config.target_accuracy,
+            "p99_latency_ms": _config.target_p99_latency_ms,
+            "throughput": _config.target_throughput,
+        },
+    }
+
+
+def main() -> None:
+    """Main entry point."""
+    config = get_config()
+
+    uvicorn.run(
+        "main:app",
+        host=config.host,
+        port=config.port,
+        reload=config.debug,
+        log_level=config.log_level.lower(),
+        workers=1 if config.debug else config.workers,
+    )
+
+
+if __name__ == "__main__":
+    main()

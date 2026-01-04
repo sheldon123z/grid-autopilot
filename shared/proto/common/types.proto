@@ -1,0 +1,121 @@
+// Grid AutoPilot - Common Types Proto Definition
+// Defines common types used across all services
+
+syntax = "proto3";
+
+package grid_autopilot.common.v1;
+
+option go_package = "github.com/your-org/grid-autopilot/gen/go/common/v1";
+option java_package = "com.gridautopilot.common.v1";
+option java_multiple_files = true;
+
+// Timestamp with nanosecond precision
+message Timestamp {
+  int64 seconds = 1;
+  int32 nanos = 2;
+}
+
+// Time range for queries
+message TimeRange {
+  Timestamp start_time = 1;
+  Timestamp end_time = 2;
+}
+
+// Geographic coordinates
+message Coordinates {
+  double latitude = 1;
+  double longitude = 2;
+  optional double altitude = 3;
+}
+
+// Device status enumeration
+enum DeviceStatus {
+  DEVICE_STATUS_UNSPECIFIED = 0;
+  DEVICE_STATUS_NORMAL = 1;
+  DEVICE_STATUS_WARNING = 2;
+  DEVICE_STATUS_FAULT = 3;
+  DEVICE_STATUS_MAINTENANCE = 4;
+  DEVICE_STATUS_OFFLINE = 5;
+}
+
+// Voltage level enumeration
+enum VoltageLevel {
+  VOLTAGE_LEVEL_UNSPECIFIED = 0;
+  VOLTAGE_LEVEL_500KV = 1;
+  VOLTAGE_LEVEL_220KV = 2;
+  VOLTAGE_LEVEL_110KV = 3;
+  VOLTAGE_LEVEL_35KV = 4;
+  VOLTAGE_LEVEL_10KV = 5;
+  VOLTAGE_LEVEL_380V = 6;
+}
+
+// Switch position enumeration
+enum SwitchPosition {
+  SWITCH_POSITION_UNSPECIFIED = 0;
+  SWITCH_POSITION_OPEN = 1;
+  SWITCH_POSITION_CLOSED = 2;
+  SWITCH_POSITION_INTERMEDIATE = 3;
+}
+
+// Quality code for measurements
+enum QualityCode {
+  QUALITY_CODE_UNSPECIFIED = 0;
+  QUALITY_CODE_GOOD = 1;
+  QUALITY_CODE_UNCERTAIN = 2;
+  QUALITY_CODE_BAD = 3;
+  QUALITY_CODE_SUBSTITUTED = 4;
+}
+
+// Measurement type enumeration
+enum MeasurementType {
+  MEASUREMENT_TYPE_UNSPECIFIED = 0;
+  MEASUREMENT_TYPE_VOLTAGE = 1;
+  MEASUREMENT_TYPE_CURRENT = 2;
+  MEASUREMENT_TYPE_ACTIVE_POWER = 3;
+  MEASUREMENT_TYPE_REACTIVE_POWER = 4;
+  MEASUREMENT_TYPE_FREQUENCY = 5;
+  MEASUREMENT_TYPE_POWER_FACTOR = 6;
+  MEASUREMENT_TYPE_TEMPERATURE = 7;
+}
+
+// Alarm severity enumeration
+enum AlarmSeverity {
+  ALARM_SEVERITY_UNSPECIFIED = 0;
+  ALARM_SEVERITY_INFO = 1;
+  ALARM_SEVERITY_WARNING = 2;
+  ALARM_SEVERITY_CRITICAL = 3;
+  ALARM_SEVERITY_EMERGENCY = 4;
+}
+
+// Pagination request
+message PaginationRequest {
+  int32 page_size = 1;
+  string page_token = 2;
+}
+
+// Pagination response
+message PaginationResponse {
+  string next_page_token = 1;
+  int32 total_count = 2;
+}
+
+// Error details
+message ErrorDetail {
+  string code = 1;
+  string message = 2;
+  map<string, string> metadata = 3;
+}
+
+// Health check status
+enum HealthStatus {
+  HEALTH_STATUS_UNSPECIFIED = 0;
+  HEALTH_STATUS_SERVING = 1;
+  HEALTH_STATUS_NOT_SERVING = 2;
+}
+
+// Service health response
+message HealthResponse {
+  HealthStatus status = 1;
+  string version = 2;
+  map<string, HealthStatus> dependencies = 3;
+}

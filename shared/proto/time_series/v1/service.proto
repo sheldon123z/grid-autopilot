@@ -1,0 +1,215 @@
+// Grid AutoPilot - Time Series Service Proto Definition
+// Handles time series analysis, feature extraction, and anomaly detection
+
+syntax = "proto3";
+
+package grid_autopilot.time_series.v1;
+
+import "common/types.proto";
+
+option go_package = "github.com/your-org/grid-autopilot/gen/go/time_series/v1";
+option java_package = "com.gridautopilot.timeseries.v1";
+option java_multiple_files = true;
+
+// Time Series Analysis Service
+service TimeSeriesService {
+  // Extract features from time series data
+  rpc ExtractFeatures(ExtractFeaturesRequest) returns (ExtractFeaturesResponse);
+
+  // Detect anomalies in time series
+  rpc DetectAnomalies(DetectAnomaliesRequest) returns (DetectAnomaliesResponse);
+
+  // Encode time series to embedding vectors
+  rpc EncodeTimeSeries(EncodeTimeSeriesRequest) returns (EncodeTimeSeriesResponse);
+
+  // Recognize patterns in time series
+  rpc RecognizePatterns(RecognizePatternsRequest) returns (RecognizePatternsResponse);
+
+  // Forecast future values
+  rpc ForecastValues(ForecastValuesRequest) returns (ForecastValuesResponse);
+
+  // Health check
+  rpc HealthCheck(HealthCheckRequest) returns (common.v1.HealthResponse);
+}
+
+// Time series data point
+message TimeSeriesPoint {
+  common.v1.Timestamp timestamp = 1;
+  double value = 2;
+  common.v1.QualityCode quality = 3;
+}
+
+// Time series data
+message TimeSeries {
+  string series_id = 1;
+  string device_id = 2;
+  common.v1.MeasurementType measurement_type = 3;
+  repeated TimeSeriesPoint points = 4;
+  map<string, string> metadata = 5;
+}
+
+// Extract features request
+message ExtractFeaturesRequest {
+  TimeSeries time_series = 1;
+  repeated FeatureType feature_types = 2;
+  FeatureExtractionConfig config = 3;
+}
+
+// Feature types to extract
+enum FeatureType {
+  FEATURE_TYPE_UNSPECIFIED = 0;
+  FEATURE_TYPE_STATISTICAL = 1;
+  FEATURE_TYPE_SPECTRAL = 2;
+  FEATURE_TYPE_TEMPORAL = 3;
+  FEATURE_TYPE_DEEP = 4;
+}
+
+// Feature extraction configuration
+message FeatureExtractionConfig {
+  int32 window_size = 1;
+  int32 stride = 2;
+  bool normalize = 3;
+}
+
+// Extract features response
+message ExtractFeaturesResponse {
+  string series_id = 1;
+  repeated Feature features = 2;
+}
+
+// Extracted feature
+message Feature {
+  string name = 1;
+  FeatureType type = 2;
+  double value = 3;
+  map<string, double> sub_features = 4;
+}
+
+// Detect anomalies request
+message DetectAnomaliesRequest {
+  TimeSeries time_series = 1;
+  AnomalyDetectionConfig config = 2;
+}
+
+// Anomaly detection configuration
+message AnomalyDetectionConfig {
+  double threshold = 1;
+  double sensitivity = 2;
+  int32 min_duration = 3;
+  AnomalyDetectionMethod method = 4;
+}
+
+// Anomaly detection methods
+enum AnomalyDetectionMethod {
+  ANOMALY_DETECTION_METHOD_UNSPECIFIED = 0;
+  ANOMALY_DETECTION_METHOD_ZSCORE = 1;
+  ANOMALY_DETECTION_METHOD_IQR = 2;
+  ANOMALY_DETECTION_METHOD_ISOLATION_FOREST = 3;
+  ANOMALY_DETECTION_METHOD_AUTOENCODER = 4;
+}
+
+// Detect anomalies response
+message DetectAnomaliesResponse {
+  string series_id = 1;
+  repeated Anomaly anomalies = 2;
+  AnomalySummary summary = 3;
+}
+
+// Detected anomaly
+message Anomaly {
+  common.v1.Timestamp start_time = 1;
+  common.v1.Timestamp end_time = 2;
+  AnomalyType anomaly_type = 3;
+  double anomaly_score = 4;
+  double confidence = 5;
+  string explanation = 6;
+  repeated TimeSeriesPoint affected_points = 7;
+}
+
+// Anomaly types
+enum AnomalyType {
+  ANOMALY_TYPE_UNSPECIFIED = 0;
+  ANOMALY_TYPE_POINT = 1;
+  ANOMALY_TYPE_COLLECTIVE = 2;
+  ANOMALY_TYPE_CONTEXTUAL = 3;
+  ANOMALY_TYPE_TREND = 4;
+}
+
+// Anomaly summary
+message AnomalySummary {
+  int32 total_anomalies = 1;
+  int32 point_anomalies = 2;
+  int32 collective_anomalies = 3;
+  double max_anomaly_score = 4;
+}
+
+// Encode time series request
+message EncodeTimeSeriesRequest {
+  TimeSeries time_series = 1;
+  EncodingConfig config = 2;
+}
+
+// Encoding configuration
+message EncodingConfig {
+  int32 embedding_dim = 1;
+  string model_name = 2;
+}
+
+// Encode time series response
+message EncodeTimeSeriesResponse {
+  string series_id = 1;
+  repeated float embedding = 2;
+  int32 embedding_dim = 3;
+}
+
+// Recognize patterns request
+message RecognizePatternsRequest {
+  TimeSeries time_series = 1;
+  repeated string pattern_types = 2;
+}
+
+// Recognize patterns response
+message RecognizePatternsResponse {
+  string series_id = 1;
+  repeated PatternMatch patterns = 2;
+}
+
+// Pattern match
+message PatternMatch {
+  string pattern_name = 1;
+  common.v1.Timestamp start_time = 2;
+  common.v1.Timestamp end_time = 3;
+  double confidence = 4;
+  map<string, double> parameters = 5;
+}
+
+// Forecast values request
+message ForecastValuesRequest {
+  TimeSeries time_series = 1;
+  int32 horizon = 2;
+  ForecastConfig config = 3;
+}
+
+// Forecast configuration
+message ForecastConfig {
+  string model_name = 1;
+  bool include_confidence_intervals = 2;
+  double confidence_level = 3;
+}
+
+// Forecast values response
+message ForecastValuesResponse {
+  string series_id = 1;
+  repeated ForecastPoint forecasts = 2;
+}
+
+// Forecast point
+message ForecastPoint {
+  common.v1.Timestamp timestamp = 1;
+  double predicted_value = 2;
+  double lower_bound = 3;
+  double upper_bound = 4;
+}
+
+// Health check request
+message HealthCheckRequest {}

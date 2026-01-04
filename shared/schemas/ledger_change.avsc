@@ -1,0 +1,153 @@
+{
+  "namespace": "gmcp.data",
+  "type": "record",
+  "name": "LedgerChange",
+  "doc": "Ledger (asset registry) change event schema for CDC-based synchronization of PMS/EMS asset data. Published to Kafka topic: gmcp.data.ledger_changes",
+  "fields": [
+    {
+      "name": "change_id",
+      "type": "string",
+      "doc": "Unique identifier for this change event (UUID)"
+    },
+    {
+      "name": "timestamp",
+      "type": {
+        "type": "long",
+        "logicalType": "timestamp-millis"
+      },
+      "doc": "Timestamp when the change was captured (UTC)"
+    },
+    {
+      "name": "entity_type",
+      "type": {
+        "type": "enum",
+        "name": "EntityType",
+        "symbols": [
+          "SUBSTATION",
+          "TRANSFORMER",
+          "BUSBAR",
+          "CIRCUIT_BREAKER",
+          "DISCONNECTOR",
+          "LINE",
+          "CAPACITOR",
+          "REACTOR",
+          "GENERATOR",
+          "LOAD",
+          "MEASUREMENT_POINT",
+          "PROTECTION_DEVICE",
+          "OTHER"
+        ],
+        "doc": "Type of grid entity being changed"
+      },
+      "doc": "Type of the entity that was changed"
+    },
+    {
+      "name": "entity_id",
+      "type": "string",
+      "doc": "Unique identifier of the changed entity"
+    },
+    {
+      "name": "change_type",
+      "type": {
+        "type": "enum",
+        "name": "ChangeType",
+        "symbols": [
+          "CREATE",
+          "UPDATE",
+          "DELETE",
+          "SNAPSHOT"
+        ],
+        "doc": "Type of change operation"
+      },
+      "doc": "Type of change operation (create, update, delete, or snapshot)"
+    },
+    {
+      "name": "old_value",
+      "type": ["null", {
+        "type": "map",
+        "values": ["null", "string", "double", "long", "boolean"]
+      }],
+      "default": null,
+      "doc": "Previous values before the change (null for CREATE operations)"
+    },
+    {
+      "name": "new_value",
+      "type": ["null", {
+        "type": "map",
+        "values": ["null", "string", "double", "long", "boolean"]
+      }],
+      "default": null,
+      "doc": "New values after the change (null for DELETE operations)"
+    },
+    {
+      "name": "changed_fields",
+      "type": ["null", {
+        "type": "array",
+        "items": "string"
+      }],
+      "default": null,
+      "doc": "List of field names that were changed (for UPDATE operations)"
+    },
+    {
+      "name": "source",
+      "type": {
+        "type": "record",
+        "name": "ChangeSource",
+        "doc": "Information about the source of the change",
+        "fields": [
+          {
+            "name": "system",
+            "type": "string",
+            "doc": "Source system identifier (e.g., 'PMS', 'EMS', 'OMS')"
+          },
+          {
+            "name": "database",
+            "type": ["null", "string"],
+            "default": null,
+            "doc": "Source database name (optional)"
+          },
+          {
+            "name": "table",
+            "type": ["null", "string"],
+            "default": null,
+            "doc": "Source table name (optional)"
+          },
+          {
+            "name": "transaction_id",
+            "type": ["null", "string"],
+            "default": null,
+            "doc": "Original database transaction ID (optional)"
+          },
+          {
+            "name": "lsn",
+            "type": ["null", "long"],
+            "default": null,
+            "doc": "Log Sequence Number for CDC ordering (optional)"
+          }
+        ]
+      },
+      "doc": "Source information for the change event"
+    },
+    {
+      "name": "operator",
+      "type": ["null", "string"],
+      "default": null,
+      "doc": "User or system that made the change (optional)"
+    },
+    {
+      "name": "reason",
+      "type": ["null", "string"],
+      "default": null,
+      "doc": "Reason or description for the change (optional)"
+    },
+    {
+      "name": "metadata",
+      "type": ["null", {
+        "type": "map",
+        "values": "string"
+      }],
+      "default": null,
+      "doc": "Additional metadata as key-value pairs (optional)"
+    }
+  ]
+}

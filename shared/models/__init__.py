@@ -1,49 +1,103 @@
 """
-Shared data models and schemas.
+Shared data models for Grid AutoPilot.
+
+This module provides Pydantic v2 models for the core domain entities
+used across the Grid AutoPilot system, including equipment, measurements,
+topology, and events.
 """
 
-from dataclasses import dataclass
-from datetime import datetime
-from enum import Enum
-from typing import Any, Optional
+# Base models and enums
+from .base import (
+    AlarmSeverity,
+    Coordinates,
+    DeviceStatus,
+    EventType,
+    GridBaseModel,
+    MeasurementType,
+    NamedEntity,
+    QualityCode,
+    SwitchPosition,
+    TimeRange,
+    VoltageLevel,
+    generate_uuid,
+)
 
+# Equipment models
+from .equipment import (
+    Busbar,
+    Line,
+    Substation,
+    Switch,
+    Transformer,
+)
 
-class AgentState(str, Enum):
-    """智能体状态"""
-    IDLE = "idle"
-    RUNNING = "running"
-    WAITING = "waiting"
-    ERROR = "error"
-    STOPPED = "stopped"
+# Measurement models
+from .measurement import (
+    Measurement,
+    MeasurementSeries,
+    MeasurementValue,
+    SwitchStatus,
+)
 
+# Topology models
+from .topology import (
+    EdgeType,
+    NodeType,
+    TopologyEdge,
+    TopologyGraph,
+    TopologyIsland,
+    TopologyNode,
+)
 
-class MessageType(str, Enum):
-    """智能体消息类型"""
-    TASK_ASSIGN = "task_assign"
-    TASK_RESULT = "task_result"
-    STATE_UPDATE = "state_update"
-    REQUEST_INFO = "request_info"
-    COORDINATION = "coordination"
-    ALERT = "alert"
+# Event models
+from .event import (
+    AlarmEvent,
+    AlarmType,
+    ChangeEvent,
+    ChangeType,
+    EventBatch,
+    OperationEvent,
+    OperationType,
+)
 
-
-@dataclass
-class AgentMessage:
-    """智能体间通信消息"""
-    sender: str
-    receiver: str
-    msg_type: MessageType
-    content: dict[str, Any]
-    timestamp: datetime
-    priority: int = 0
-    correlation_id: Optional[str] = None
-
-
-@dataclass
-class GridState:
-    """电网状态"""
-    timestamp: datetime
-    topology: dict[str, Any]
-    measurements: dict[str, float]
-    alarms: list[dict[str, Any]]
-    switches: dict[str, bool]
+__all__ = [
+    # Base models and enums
+    "AlarmSeverity",
+    "Coordinates",
+    "DeviceStatus",
+    "EventType",
+    "GridBaseModel",
+    "MeasurementType",
+    "NamedEntity",
+    "QualityCode",
+    "SwitchPosition",
+    "TimeRange",
+    "VoltageLevel",
+    "generate_uuid",
+    # Equipment models
+    "Busbar",
+    "Line",
+    "Substation",
+    "Switch",
+    "Transformer",
+    # Measurement models
+    "Measurement",
+    "MeasurementSeries",
+    "MeasurementValue",
+    "SwitchStatus",
+    # Topology models
+    "EdgeType",
+    "NodeType",
+    "TopologyEdge",
+    "TopologyGraph",
+    "TopologyIsland",
+    "TopologyNode",
+    # Event models
+    "AlarmEvent",
+    "AlarmType",
+    "ChangeEvent",
+    "ChangeType",
+    "EventBatch",
+    "OperationEvent",
+    "OperationType",
+]

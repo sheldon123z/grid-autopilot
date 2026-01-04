@@ -1,0 +1,118 @@
+{
+  "namespace": "gmcp.data",
+  "type": "record",
+  "name": "PmuRaw",
+  "doc": "PMU (Phasor Measurement Unit) synchronous phasor data schema. High-frequency synchrophasor measurements per IEEE C37.118. Published to Kafka topic: gmcp.data.pmu_raw",
+  "fields": [
+    {
+      "name": "pmu_id",
+      "type": "string",
+      "doc": "Unique identifier of the PMU device"
+    },
+    {
+      "name": "timestamp",
+      "type": {
+        "type": "long",
+        "logicalType": "timestamp-micros"
+      },
+      "doc": "High-precision timestamp in microseconds since epoch (UTC), synchronized via GPS"
+    },
+    {
+      "name": "voltage_magnitude",
+      "type": "double",
+      "doc": "Voltage phasor magnitude in per unit (p.u.) or kV"
+    },
+    {
+      "name": "voltage_angle",
+      "type": "double",
+      "doc": "Voltage phasor angle in radians, relative to reference"
+    },
+    {
+      "name": "current_magnitude",
+      "type": "double",
+      "doc": "Current phasor magnitude in per unit (p.u.) or A"
+    },
+    {
+      "name": "current_angle",
+      "type": "double",
+      "doc": "Current phasor angle in radians, relative to voltage"
+    },
+    {
+      "name": "frequency",
+      "type": "double",
+      "doc": "System frequency in Hz (nominal 50Hz or 60Hz)"
+    },
+    {
+      "name": "rocof",
+      "type": ["null", "double"],
+      "default": null,
+      "doc": "Rate of Change of Frequency (ROCOF) in Hz/s (optional)"
+    },
+    {
+      "name": "quality",
+      "type": {
+        "type": "record",
+        "name": "PmuQuality",
+        "doc": "PMU data quality flags per IEEE C37.118",
+        "fields": [
+          {
+            "name": "is_valid",
+            "type": "boolean",
+            "default": true,
+            "doc": "Overall data validity flag"
+          },
+          {
+            "name": "time_quality",
+            "type": {
+              "type": "enum",
+              "name": "TimeQuality",
+              "symbols": ["LOCKED", "UNLOCKED_10S", "UNLOCKED_100S", "UNLOCKED_1000S", "UNLOCKED"],
+              "doc": "GPS time synchronization quality"
+            },
+            "default": "LOCKED",
+            "doc": "Time synchronization quality indicator"
+          },
+          {
+            "name": "pmu_error",
+            "type": "boolean",
+            "default": false,
+            "doc": "PMU device error flag"
+          },
+          {
+            "name": "data_sorting",
+            "type": {
+              "type": "enum",
+              "name": "DataSorting",
+              "symbols": ["BY_TIMESTAMP", "BY_ARRIVAL"],
+              "doc": "Data sorting method"
+            },
+            "default": "BY_TIMESTAMP",
+            "doc": "Indicates how data is sorted"
+          }
+        ]
+      },
+      "doc": "Quality information for the PMU measurement"
+    },
+    {
+      "name": "stream_id",
+      "type": ["null", "int"],
+      "default": null,
+      "doc": "PMU data stream identifier (optional)"
+    },
+    {
+      "name": "station_name",
+      "type": ["null", "string"],
+      "default": null,
+      "doc": "Name of the station where PMU is installed (optional)"
+    },
+    {
+      "name": "metadata",
+      "type": ["null", {
+        "type": "map",
+        "values": "string"
+      }],
+      "default": null,
+      "doc": "Additional metadata as key-value pairs (optional)"
+    }
+  ]
+}

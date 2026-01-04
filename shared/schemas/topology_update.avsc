@@ -1,0 +1,271 @@
+{
+  "namespace": "gmcp.topology",
+  "type": "record",
+  "name": "TopologyUpdate",
+  "doc": "Topology update event schema for broadcasting changes to the grid topology graph. Published to Kafka topic: gmcp.topology.updates",
+  "fields": [
+    {
+      "name": "update_id",
+      "type": "string",
+      "doc": "Unique identifier for this topology update event (UUID)"
+    },
+    {
+      "name": "timestamp",
+      "type": {
+        "type": "long",
+        "logicalType": "timestamp-millis"
+      },
+      "doc": "Timestamp when the topology update was generated (UTC)"
+    },
+    {
+      "name": "update_type",
+      "type": {
+        "type": "enum",
+        "name": "TopologyUpdateType",
+        "symbols": [
+          "NODE_ADDED",
+          "NODE_REMOVED",
+          "NODE_MODIFIED",
+          "EDGE_ADDED",
+          "EDGE_REMOVED",
+          "EDGE_MODIFIED",
+          "SWITCH_OPERATION",
+          "CONNECTIVITY_CHANGE",
+          "FULL_REFRESH",
+          "PARTIAL_REFRESH"
+        ],
+        "doc": "Type of topology update"
+      },
+      "doc": "Type of topology update operation"
+    },
+    {
+      "name": "affected_nodes",
+      "type": ["null", {
+        "type": "array",
+        "items": {
+          "type": "record",
+          "name": "AffectedNode",
+          "doc": "Information about a node affected by the topology update",
+          "fields": [
+            {
+              "name": "node_id",
+              "type": "string",
+              "doc": "Unique identifier of the node"
+            },
+            {
+              "name": "node_type",
+              "type": {
+                "type": "enum",
+                "name": "NodeType",
+                "symbols": [
+                  "SUBSTATION",
+                  "BUSBAR",
+                  "SWITCH",
+                  "TRANSFORMER",
+                  "LINE_SEGMENT",
+                  "GENERATOR",
+                  "LOAD",
+                  "CAPACITOR",
+                  "REACTOR",
+                  "VIRTUAL"
+                ],
+                "doc": "Type of topology node"
+              },
+              "doc": "Type of the node"
+            },
+            {
+              "name": "operation",
+              "type": {
+                "type": "enum",
+                "name": "NodeOperation",
+                "symbols": ["ADDED", "REMOVED", "MODIFIED"],
+                "doc": "Operation performed on the node"
+              },
+              "doc": "Operation performed on this node"
+            },
+            {
+              "name": "properties",
+              "type": ["null", {
+                "type": "map",
+                "values": ["null", "string", "double", "long", "boolean"]
+              }],
+              "default": null,
+              "doc": "Node properties (new or modified values)"
+            }
+          ]
+        }
+      }],
+      "default": null,
+      "doc": "List of nodes affected by this update"
+    },
+    {
+      "name": "affected_edges",
+      "type": ["null", {
+        "type": "array",
+        "items": {
+          "type": "record",
+          "name": "AffectedEdge",
+          "doc": "Information about an edge affected by the topology update",
+          "fields": [
+            {
+              "name": "edge_id",
+              "type": "string",
+              "doc": "Unique identifier of the edge"
+            },
+            {
+              "name": "source_node_id",
+              "type": "string",
+              "doc": "ID of the source node"
+            },
+            {
+              "name": "target_node_id",
+              "type": "string",
+              "doc": "ID of the target node"
+            },
+            {
+              "name": "edge_type",
+              "type": {
+                "type": "enum",
+                "name": "EdgeType",
+                "symbols": [
+                  "ELECTRICAL_CONNECTION",
+                  "CONTAINS",
+                  "CONTROLS",
+                  "PROTECTS",
+                  "MEASURES"
+                ],
+                "doc": "Type of topology edge"
+              },
+              "doc": "Type of the edge"
+            },
+            {
+              "name": "operation",
+              "type": {
+                "type": "enum",
+                "name": "EdgeOperation",
+                "symbols": ["ADDED", "REMOVED", "MODIFIED"],
+                "doc": "Operation performed on the edge"
+              },
+              "doc": "Operation performed on this edge"
+            },
+            {
+              "name": "properties",
+              "type": ["null", {
+                "type": "map",
+                "values": ["null", "string", "double", "long", "boolean"]
+              }],
+              "default": null,
+              "doc": "Edge properties (new or modified values)"
+            }
+          ]
+        }
+      }],
+      "default": null,
+      "doc": "List of edges affected by this update"
+    },
+    {
+      "name": "connectivity_islands",
+      "type": ["null", {
+        "type": "array",
+        "items": {
+          "type": "record",
+          "name": "ConnectivityIsland",
+          "doc": "A connected component (island) in the topology",
+          "fields": [
+            {
+              "name": "island_id",
+              "type": "string",
+              "doc": "Unique identifier of the island"
+            },
+            {
+              "name": "node_ids",
+              "type": {
+                "type": "array",
+                "items": "string"
+              },
+              "doc": "List of node IDs belonging to this island"
+            },
+            {
+              "name": "is_energized",
+              "type": "boolean",
+              "default": true,
+              "doc": "Whether this island is energized"
+            },
+            {
+              "name": "voltage_level",
+              "type": ["null", "string"],
+              "default": null,
+              "doc": "Primary voltage level of the island"
+            }
+          ]
+        }
+      }],
+      "default": null,
+      "doc": "Updated connectivity islands after the topology change"
+    },
+    {
+      "name": "trigger",
+      "type": {
+        "type": "record",
+        "name": "UpdateTrigger",
+        "doc": "Information about what triggered this topology update",
+        "fields": [
+          {
+            "name": "trigger_type",
+            "type": {
+              "type": "enum",
+              "name": "TriggerType",
+              "symbols": [
+                "SWITCH_OPERATION",
+                "LEDGER_CHANGE",
+                "SCADA_EVENT",
+                "MANUAL_REFRESH",
+                "SCHEDULED_SYNC",
+                "FAULT_EVENT",
+                "MAINTENANCE_ACTION"
+              ],
+              "doc": "Type of event that triggered the update"
+            },
+            "doc": "Type of trigger"
+          },
+          {
+            "name": "trigger_id",
+            "type": ["null", "string"],
+            "default": null,
+            "doc": "ID of the triggering event (e.g., switch ID, alarm ID)"
+          },
+          {
+            "name": "trigger_timestamp",
+            "type": ["null", {
+              "type": "long",
+              "logicalType": "timestamp-millis"
+            }],
+            "default": null,
+            "doc": "Timestamp of the triggering event"
+          }
+        ]
+      },
+      "doc": "Information about what triggered this update"
+    },
+    {
+      "name": "version",
+      "type": "long",
+      "doc": "Monotonically increasing version number for topology state"
+    },
+    {
+      "name": "region",
+      "type": ["null", "string"],
+      "default": null,
+      "doc": "Geographic region affected by this update (optional)"
+    },
+    {
+      "name": "metadata",
+      "type": ["null", {
+        "type": "map",
+        "values": "string"
+      }],
+      "default": null,
+      "doc": "Additional metadata as key-value pairs (optional)"
+    }
+  ]
+}
