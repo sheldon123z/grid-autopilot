@@ -5,7 +5,7 @@
         "hooks": [
           {
             "type": "prompt",
-            "prompt": "在停止之前，请执行以下检查：\n\n1. 读取 TODO.md 文件，检查当前阶段（Phase 1）的任务完成情况\n2. 读取 @fix_plan.md 文件，检查高优先级任务是否完成\n\n**判断标准**：\n- 如果当前阶段有 [ ] 未完成的关键任务 → 继续工作，完成该任务\n- 如果所有高优先级任务都标记为 [x] → 可以停止\n- 如果遇到阻塞问题无法继续 → 在 @fix_plan.md 中记录问题后可以停止\n\n**停止条件** (必须全部满足)：\n1. Phase 1 基础设施任务全部完成\n2. @fix_plan.md 中 High Priority 部分全部勾选\n3. 所有测试通过\n4. 代码已提交\n\n如果任务未完成，请继续工作直到完成或遇到无法解决的阻塞。\n\n当前请求停止的原因: $ARGUMENTS"
+            "prompt": "在停止之前，请执行以下检查：\n\n1. 读取 TODO.md 文件，检查当前阶段的任务完成情况\n2. 读取 @fix_plan.md 文件，检查 'Completed Tasks' 部分\n\n**判断标准**：\n- 检查 TODO.md 中任务概览表格，确认当前开发阶段状态为 '✅ 已完成'\n- 检查 @fix_plan.md 中 'Completed Tasks' 部分是否包含本次开发任务\n- Phase 3/4 的 '未开始' 任务不影响停止判断\n\n**停止条件** (满足以下任一)：\n1. TODO.md 中当前开发阶段（Phase 1 或 Phase 2）状态为 '✅ 已完成' 且进度为 100%\n2. @fix_plan.md 中 'Completed Tasks' 部分包含本次任务\n3. 所有测试通过 (pytest 无失败)\n4. 代码已提交 (git status 显示 clean)\n\n如果当前阶段任务未完成，请继续工作。\n\n当前请求停止的原因: $ARGUMENTS"
           }
         ]
       }

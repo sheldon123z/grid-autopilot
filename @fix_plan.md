@@ -46,7 +46,7 @@
 - [x] Unit tests for all GMCP services (7 test files)
 - [x] 162 tests passing with standalone test implementations
 
-## High Priority - Next Steps (Phase 3)
+## Next Phase (Phase 3) - Not Started
 
 ### ISDP - LLM Engine
 - [ ] Set up vLLM inference service for Qwen2.5
@@ -58,7 +58,7 @@
 - [ ] Implement risk-check service with PandaPower
 - [ ] Build ticket generation service
 
-## Medium Priority (Phase 3-4)
+## Future Work (Phase 3-4)
 
 ### ISDP - Advanced Features
 - [ ] Task graph service
