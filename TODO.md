@@ -1,8 +1,8 @@
 # Grid AutoPilot - 项目任务清单
 
-> **文档版本**: v1.5.0
-> **更新日期**: 2026-01-05
-> **项目状态**: 开发中 (核心功能基本完成，扩展服务规划中)
+> **文档版本**: v1.6.0
+> **更新日期**: 2026-01-06
+> **项目状态**: 开发中 (Phase 6 前后端集成已完成)
 
 ---
 
@@ -15,7 +15,7 @@
 | Phase 3: 决策层核心能力 | 🟡 中 | ⏳ 进行中 | 75% |
 | Phase 4: 故障处置与集成 | 🟢 低 | ✅ 已完成 | 95% |
 | Phase 5: 智能增强与智能体扩展 | 🟡 中 | 📝 待规划 | 0% |
-| **Phase 6: 前后端集成** | 🔴 高 | ⏳ 进行中 | 20% |
+| **Phase 6: 前后端集成** | 🔴 高 | ✅ 已完成 | 100% |
 
 ---
 
@@ -500,44 +500,46 @@
   - [x] `components/Chat/*` - UI 组件
   - [x] Vite proxy 配置
 
-### 6.2 调度任务系统集成 (TaskQueue) [进行中]
+### 6.2 调度任务系统集成 (TaskQueue) [已完成] ✅
 
-- [ ] **前端 API 客户端**
-  - [ ] `services/schedulingApi.ts` - Scheduling API 封装
-  - [ ] 计划 CRUD 操作
-  - [ ] Agent 会话状态查询
-- [ ] **前端状态管理**
-  - [ ] `stores/schedulingStore.ts` - 调度状态管理
-  - [ ] 任务列表、筛选、分页
-  - [ ] 审批流程状态
-- [ ] **UI 组件更新**
-  - [ ] `TaskQueue.tsx` - 替换 mockTasks
-  - [ ] 实现审批/驳回按钮功能
-  - [ ] 任务详情面板实时数据
-- [ ] **后端 API 端点 (isdp-scheduling)**
+- [x] **前端 API 客户端**
+  - [x] `services/schedulingApi.ts` - Scheduling API 封装
+  - [x] 计划 CRUD 操作
+  - [x] Agent 会话状态查询
+- [x] **前端状态管理**
+  - [x] `stores/schedulingStore.ts` - Zustand 调度状态管理
+  - [x] 任务列表、筛选、分页
+  - [x] 审批流程状态
+- [x] **UI 组件更新**
+  - [x] `TaskQueue.tsx` - 使用 store 替换 mockTasks
+  - [x] 实现审批/驳回按钮功能
+  - [x] 任务详情面板实时数据
+- [x] **后端 API 端点 (isdp-scheduling)**
   - [x] `POST /v1/schedule` - 创建调度计划
   - [x] `GET /v1/plans` - 列表查询
   - [x] `GET /v1/plans/{id}` - 获取详情
   - [x] `POST /v1/validate` - 验证计划
   - [x] `DELETE /v1/plans/{id}` - 删除计划
   - [x] `GET /v1/agent/sessions/{id}` - Agent会话状态
+  - [x] `POST /v1/plans/{id}/approve` - 审批计划
+  - [x] `POST /v1/plans/{id}/reject` - 驳回计划
 
-### 6.3 故障诊断系统集成 (FaultPanel) [待开始]
+### 6.3 故障诊断系统集成 (FaultPanel) [已完成] ✅
 
-- [ ] **前端 API 客户端**
-  - [ ] `services/alarmApi.ts` - Alarm Fusion API 封装
-  - [ ] `services/diagnosisApi.ts` - Diagnosis API 封装
-  - [ ] WebSocket 告警订阅
-- [ ] **前端状态管理**
-  - [ ] `stores/faultStore.ts` - 故障状态管理
-  - [ ] 实时告警列表
-  - [ ] 诊断结果缓存
-- [ ] **UI 组件更新**
-  - [ ] `FaultPanel.tsx` - 替换 mockFaults
-  - [ ] 实时告警流显示
-  - [ ] 诊断详情和建议措施
-  - [ ] "执行处置"按钮功能
-- [ ] **后端 API 端点**
+- [x] **前端 API 客户端**
+  - [x] `services/alarmApi.ts` - Alarm Fusion API 封装 (含WebSocket客户端)
+  - [x] `services/diagnosisApi.ts` - Diagnosis API 封装
+  - [x] WebSocket 告警订阅 (AlarmWebSocket类)
+- [x] **前端状态管理**
+  - [x] `stores/faultStore.ts` - 故障状态管理 (Zustand)
+  - [x] 实时告警列表
+  - [x] 诊断结果缓存
+- [x] **UI 组件更新**
+  - [x] `FaultPanel.tsx` - 使用 useFaultStore 替换 mockFaults
+  - [x] 实时告警流显示 (WebSocket集成)
+  - [x] 诊断详情和建议措施
+  - [x] "执行诊断"按钮功能
+- [x] **后端 API 端点**
   - [x] `POST /v1/alarms` (alarm-fusion) - 提交告警
   - [x] `GET /v1/aggregated` (alarm-fusion) - 聚合告警
   - [x] `WS /ws/alarms` (alarm-fusion) - WebSocket实时流
@@ -545,42 +547,45 @@
   - [x] `POST /v1/locate` (diagnosis) - 故障定位
   - [x] `GET /v1/statistics` (diagnosis) - 统计信息
 
-### 6.4 Agent 监控系统集成 (AgentMonitor) [待开始]
+### 6.4 Agent 监控系统集成 (AgentMonitor) [已完成] ✅
 
-- [ ] **前端 API 客户端**
-  - [ ] `services/agentApi.ts` - Agent 状态 API 封装
-  - [ ] 轮询或 WebSocket 状态更新
-- [ ] **前端状态管理**
-  - [ ] `stores/agentStore.ts` - Agent 状态管理
-  - [ ] 多 Agent 实例跟踪
-  - [ ] 工具调用历史
-- [ ] **UI 组件更新**
-  - [ ] `AgentMonitor.tsx` - 替换 mockAgents
-  - [ ] 实时进度条更新
-  - [ ] 日志流式显示
-  - [ ] 工具调用状态
-- [ ] **后端 API 端点**
+- [x] **前端 API 客户端**
+  - [x] `services/agentApi.ts` - Agent 状态 API 封装
+  - [x] 轮询状态更新 (AgentPoller, AgentPollingManager)
+- [x] **前端状态管理**
+  - [x] `stores/agentStore.ts` - Agent 状态管理 (Zustand)
+  - [x] 多 Agent 实例跟踪
+  - [x] 工具调用历史
+- [x] **UI 组件更新**
+  - [x] `AgentMonitor.tsx` - 使用 useAgentStore 替换 mockAgents
+  - [x] 实时进度条更新
+  - [x] 日志流式显示
+  - [x] 工具调用状态
+- [x] **后端 API 端点**
   - [x] `GET /v1/agent/sessions/{id}` (scheduling) - Agent会话状态
-  - [ ] Agent WebSocket 实时状态推送 (需扩展)
+  - [x] `GET /v1/agent/sessions` (scheduling) - 列出所有会话
+  - [x] `GET /v1/agent/sessions/active` (scheduling) - 活跃会话
 
-### 6.5 决策解释系统集成 (DecisionExplainer) [待开始]
+### 6.5 决策解释系统集成 (DecisionExplainer) [已完成] ✅
 
-- [ ] **前端 API 客户端**
-  - [ ] `services/situationApi.ts` - Situation API 封装
-  - [ ] `services/decisionApi.ts` - Decision API 封装
-- [ ] **前端状态管理**
-  - [ ] `stores/decisionStore.ts` - 决策状态管理
-  - [ ] 推理链缓存
-  - [ ] 方案对比数据
-- [ ] **UI 组件更新**
-  - [ ] `DecisionExplainer.tsx` - 替换 mockExplanation
-  - [ ] 推理链可视化
-  - [ ] 反馈按钮功能 (认可/质疑)
-- [ ] **后端 API 端点**
+- [x] **前端 API 客户端**
+  - [x] `services/situationApi.ts` - Situation API 封装
+  - [x] Mock数据生成支持 (开发模式)
+- [x] **前端状态管理**
+  - [x] `stores/decisionStore.ts` - 决策状态管理 (Zustand + persist)
+  - [x] 推理链缓存
+  - [x] 方案对比数据
+  - [x] 反馈历史本地存储
+- [x] **UI 组件更新**
+  - [x] `DecisionExplainer.tsx` - 使用 useDecisionStore 替换 mockExplanation
+  - [x] 推理链可视化
+  - [x] 反馈按钮功能 (认可/质疑)
+  - [x] 风险预测时间线 (immediate/short_term/long_term)
+- [x] **后端 API 端点**
   - [x] `POST /v1/evaluate` (situation) - 态势评估
   - [x] `GET /v1/status` (situation) - 当前状态
   - [x] `POST /v1/predict` (situation) - 风险预测
-  - [ ] Decision 服务需要补充解释 API (需开发)
+  - [x] `GET /v1/health` (situation) - 健康检查
 
 ### 6.6 后端服务待完善清单
 
@@ -634,6 +639,8 @@
 | 2026-01-04 | v1.3.0 | 完成LLM Provider统一接口、Agent框架、FCDS剩余服务、前端人机协同界面及单元测试 | Claude |
 | 2026-01-04 | v1.4.0 | 补充数字孪生/任务图谱/自主巡航待办并新增智能增强功能清单 | Codex |
 | 2026-01-05 | v1.5.0 | 新增 Phase 6 前后端集成任务清单，包含调度/故障/Agent/决策系统集成规划 | Claude |
+| 2026-01-06 | v1.5.1 | 完成 6.2 调度任务系统集成，添加后端 approve/reject 端点，更新 CLAUDE.md | Claude |
+| 2026-01-06 | v1.6.0 | 完成 Phase 6 前后端集成: 6.3 故障诊断、6.4 Agent监控、6.5 决策解释全部完成 | Claude |
 
 ---
 

@@ -279,25 +279,22 @@ export const schedulingApi = {
 
   /**
    * Approve a plan (update status to approved)
-   * This is a convenience method that updates the plan status
    *
    * @param planId - Plan identifier to approve
+   * @param approvedBy - Optional user who approved
+   * @param reason - Optional approval reason
    * @returns Updated plan
    */
-  approvePlan: async (planId: string): Promise<SchedulingPlan> => {
-    // Note: Backend should implement PATCH /v1/plans/{id}/approve
-    // For now, we simulate by fetching the plan
-    // In production, this would be a proper API endpoint
+  approvePlan: async (
+    planId: string,
+    approvedBy?: string,
+    reason?: string
+  ): Promise<SchedulingPlan> => {
     const response = await fetch(`${API_BASE}/plans/${encodeURIComponent(planId)}/approve`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ approved_by: approvedBy, reason }),
     });
-
-    // If the approve endpoint doesn't exist, fall back to getting the plan
-    if (response.status === 404) {
-      console.warn("Plan approve endpoint not implemented, returning current plan");
-      return schedulingApi.getPlan(planId);
-    }
 
     return handleResponse(response, mapPlan);
   },
@@ -307,21 +304,19 @@ export const schedulingApi = {
    *
    * @param planId - Plan identifier to reject
    * @param reason - Optional rejection reason
+   * @param rejectedBy - Optional user who rejected
    * @returns Updated plan
    */
-  rejectPlan: async (planId: string, reason?: string): Promise<SchedulingPlan> => {
-    // Note: Backend should implement PATCH /v1/plans/{id}/reject
+  rejectPlan: async (
+    planId: string,
+    reason?: string,
+    rejectedBy?: string
+  ): Promise<SchedulingPlan> => {
     const response = await fetch(`${API_BASE}/plans/${encodeURIComponent(planId)}/reject`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ reason }),
+      body: JSON.stringify({ approved_by: rejectedBy, reason }),
     });
-
-    // If the reject endpoint doesn't exist, fall back to deleting
-    if (response.status === 404) {
-      console.warn("Plan reject endpoint not implemented, returning current plan");
-      return schedulingApi.getPlan(planId);
-    }
 
     return handleResponse(response, mapPlan);
   },

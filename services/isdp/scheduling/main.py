@@ -573,6 +573,148 @@ async def delete_plan(
     return {"message": f"Plan {plan_id} deleted successfully"}
 
 
+class ApproveRejectRequest(BaseModel):
+    """Request for approve/reject operations.
+
+    Attributes:
+        reason: Optional reason for the action.
+        approved_by: User who approved/rejected.
+    """
+
+    reason: Optional[str] = Field(
+        default=None,
+        description="Reason for the action"
+    )
+    approved_by: Optional[str] = Field(
+        default=None,
+        description="User who performed the action"
+    )
+
+
+@app.post(
+    "/v1/plans/{plan_id}/approve",
+    response_model=SchedulingPlan,
+    tags=["Scheduling"]
+)
+async def approve_plan(
+    plan_id: str = Path(description="Plan ID to approve"),
+    request: Optional[ApproveRejectRequest] = None
+) -> SchedulingPlan:
+    """Approve a scheduling plan.
+
+    Updates the plan status to 'approved' and sets approval metadata.
+
+    Args:
+        plan_id: ID of the plan to approve.
+        request: Optional approval details.
+
+    Returns:
+        Updated plan with approved status.
+
+    Raises:
+        HTTPException: If plan not found or already approved.
+    """
+    plan = _plans_store.get(plan_id)
+
+    if not plan:
+        raise HTTPException(
+            status_code=404,
+            detail=f"Plan not found: {plan_id}"
+        )
+
+    if plan.status == "approved":
+        raise HTTPException(
+            status_code=400,
+            detail="Plan is already approved"
+        )
+
+    if plan.status not in ("ready", "requires_review", "draft"):
+        raise HTTPException(
+            status_code=400,
+            detail=f"Plan cannot be approved in current status: {plan.status}"
+        )
+
+    # Update plan status
+    plan.status = "approved"
+    plan.approval_status = "approved"
+    plan.updated_at = datetime.now()
+
+    # Add approval metadata
+    if request:
+        plan.metadata["approved_by"] = request.approved_by or "system"
+        plan.metadata["approval_reason"] = request.reason
+    else:
+        plan.metadata["approved_by"] = "system"
+
+    plan.metadata["approved_at"] = datetime.now().isoformat()
+
+    logger.info("Approved plan: %s", plan_id)
+
+    return plan
+
+
+@app.post(
+    "/v1/plans/{plan_id}/reject",
+    response_model=SchedulingPlan,
+    tags=["Scheduling"]
+)
+async def reject_plan(
+    plan_id: str = Path(description="Plan ID to reject"),
+    request: Optional[ApproveRejectRequest] = None
+) -> SchedulingPlan:
+    """Reject a scheduling plan.
+
+    Updates the plan status to 'cancelled' with rejection reason.
+
+    Args:
+        plan_id: ID of the plan to reject.
+        request: Optional rejection details.
+
+    Returns:
+        Updated plan with cancelled status.
+
+    Raises:
+        HTTPException: If plan not found or already cancelled.
+    """
+    plan = _plans_store.get(plan_id)
+
+    if not plan:
+        raise HTTPException(
+            status_code=404,
+            detail=f"Plan not found: {plan_id}"
+        )
+
+    if plan.status == "cancelled":
+        raise HTTPException(
+            status_code=400,
+            detail="Plan is already cancelled"
+        )
+
+    if plan.status in ("completed", "executing"):
+        raise HTTPException(
+            status_code=400,
+            detail=f"Plan cannot be rejected in current status: {plan.status}"
+        )
+
+    # Update plan status
+    plan.status = "cancelled"
+    plan.approval_status = "rejected"
+    plan.updated_at = datetime.now()
+
+    # Add rejection metadata
+    if request:
+        plan.metadata["rejected_by"] = request.approved_by or "system"
+        plan.metadata["rejection_reason"] = request.reason
+    else:
+        plan.metadata["rejected_by"] = "system"
+
+    plan.metadata["rejected_at"] = datetime.now().isoformat()
+
+    logger.info("Rejected plan: %s", plan_id)
+
+    return plan
+
+
 @app.get(
     "/v1/operations",
     tags=["Scheduling"]
