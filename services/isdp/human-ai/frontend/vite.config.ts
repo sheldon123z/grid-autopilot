@@ -6,17 +6,62 @@ export default defineConfig({
   server: {
     port: 3000,
     proxy: {
+      // ============================================
+      // ISDP Services (智能调度决策平台)
+      // ============================================
+
       // Chat service proxy (port 8102)
       "/api/v1/chat": {
         target: "http://localhost:8102",
         changeOrigin: true,
       },
+
       // Scheduling service proxy (port 8103)
       "/api/v1/scheduling": {
         target: "http://localhost:8103",
         changeOrigin: true,
         rewrite: (path) => path.replace(/^\/api\/v1\/scheduling/, "/v1"),
       },
+
+      // Agent sessions (part of scheduling service)
+      "/api/v1/agent": {
+        target: "http://localhost:8103",
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/api\/v1\/agent/, "/v1/agent"),
+      },
+
+      // LLM Engine service proxy (port 8107)
+      "/api/isdp/llm": {
+        target: "http://localhost:8107",
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/api\/isdp\/llm/, ""),
+      },
+
+      // Retrieval service proxy (port 8108)
+      "/api/isdp/retrieval": {
+        target: "http://localhost:8108",
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/api\/isdp\/retrieval/, ""),
+      },
+
+      // Risk-check service proxy (port 8109)
+      "/api/isdp/risk": {
+        target: "http://localhost:8109",
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/api\/isdp\/risk/, ""),
+      },
+
+      // Ticket-gen service proxy (port 8110)
+      "/api/isdp/ticket": {
+        target: "http://localhost:8110",
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/api\/isdp\/ticket/, ""),
+      },
+
+      // ============================================
+      // FCDS Services (故障协同处置系统)
+      // ============================================
+
       // Alarm-fusion service proxy (port 8104)
       "/api/v1/alarm-fusion": {
         target: "http://localhost:8104",
@@ -24,19 +69,114 @@ export default defineConfig({
         rewrite: (path) => path.replace(/^\/api\/v1\/alarm-fusion/, ""),
         ws: true, // Enable WebSocket proxy for real-time alarms
       },
+
+      // Legacy alarm API path (for api/client.ts compatibility)
+      "/api/fcds/alarm": {
+        target: "http://localhost:8104",
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/api\/fcds\/alarm/, ""),
+        ws: true,
+      },
+
       // Diagnosis service proxy (port 8105)
       "/api/v1/diagnosis": {
         target: "http://localhost:8105",
         changeOrigin: true,
         rewrite: (path) => path.replace(/^\/api\/v1\/diagnosis/, ""),
       },
+
+      // Legacy diagnosis API path
+      "/api/fcds/diagnosis": {
+        target: "http://localhost:8105",
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/api\/fcds\/diagnosis/, ""),
+      },
+
       // Situation awareness service proxy (port 8106)
       "/api/v1/situation": {
         target: "http://localhost:8106",
         changeOrigin: true,
         rewrite: (path) => path.replace(/^\/api\/v1\/situation/, "/v1"),
       },
-      // Default API proxy
+
+      // Legacy situation API path
+      "/api/fcds/situation": {
+        target: "http://localhost:8106",
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/api\/fcds\/situation/, ""),
+      },
+
+      // Decision service proxy (port 8111)
+      "/api/fcds/decision": {
+        target: "http://localhost:8111",
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/api\/fcds\/decision/, ""),
+      },
+
+      // ============================================
+      // GMCP Services (电网多模态认知平台)
+      // ============================================
+
+      // Data-ingestion service proxy (port 8201)
+      "/api/gmcp/data-ingestion": {
+        target: "http://localhost:8201",
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/api\/gmcp\/data-ingestion/, ""),
+      },
+
+      // Time-series service proxy (port 8202)
+      "/api/gmcp/time-series": {
+        target: "http://localhost:8202",
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/api\/gmcp\/time-series/, ""),
+      },
+
+      // Topology service proxy (port 8203)
+      "/api/gmcp/topology": {
+        target: "http://localhost:8203",
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/api\/gmcp\/topology/, ""),
+      },
+
+      // Knowledge service proxy (port 8204)
+      "/api/gmcp/knowledge": {
+        target: "http://localhost:8204",
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/api\/gmcp\/knowledge/, ""),
+      },
+
+      // Consistency service proxy (port 8205)
+      "/api/gmcp/consistency": {
+        target: "http://localhost:8205",
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/api\/gmcp\/consistency/, ""),
+      },
+
+      // Vision service proxy (port 8206)
+      "/api/gmcp/vision": {
+        target: "http://localhost:8206",
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/api\/gmcp\/vision/, ""),
+      },
+
+      // NLP service proxy (port 8207)
+      "/api/gmcp/nlp": {
+        target: "http://localhost:8207",
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/api\/gmcp\/nlp/, ""),
+      },
+
+      // ============================================
+      // Health & Metrics (Gateway)
+      // ============================================
+
+      // Health check endpoints (API Gateway)
+      "/api/health": {
+        target: "http://localhost:8000",
+        changeOrigin: true,
+      },
+
+      // Default API proxy (API Gateway - port 8000)
       "/api": {
         target: "http://localhost:8000",
         changeOrigin: true,
