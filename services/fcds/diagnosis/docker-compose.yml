@@ -1,0 +1,43 @@
+version: '3.8'
+
+services:
+  diagnosis:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: fcds-diagnosis
+    ports:
+      - "8080:8080"
+    environment:
+      # Diagnosis Configuration
+      - DIAGNOSIS_DIAGNOSIS__CONFIDENCE_THRESHOLD=0.75
+      - DIAGNOSIS_DIAGNOSIS__LOCATION_PRECISION=100.0
+      - DIAGNOSIS_DIAGNOSIS__MIN_EVIDENCE_COUNT=3
+
+      # Inference Configuration
+      - DIAGNOSIS_INFERENCE__USE_NEURAL=true
+      - DIAGNOSIS_INFERENCE__USE_SYMBOLIC=true
+      - DIAGNOSIS_INFERENCE__FUSION_WEIGHT_NEURAL=0.6
+      - DIAGNOSIS_INFERENCE__FUSION_WEIGHT_SYMBOLIC=0.4
+
+      # Service Configuration
+      - DIAGNOSIS_SERVICE__HOST=0.0.0.0
+      - DIAGNOSIS_SERVICE__PORT=8080
+      - DIAGNOSIS_SERVICE__LOG_LEVEL=INFO
+      - DIAGNOSIS_SERVICE__MAX_WORKERS=4
+      - DIAGNOSIS_SERVICE__ENABLE_CORS=true
+    volumes:
+      - ./logs:/app/logs
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import requests; requests.get('http://localhost:8080/health')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    networks:
+      - fcds-network
+
+networks:
+  fcds-network:
+    driver: bridge

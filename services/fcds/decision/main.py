@@ -1,0 +1,462 @@
+"""
+FCDS Decision Service
+
+Generates fault handling decisions using MAPPO agents.
+"""
+
+import logging
+from contextlib import asynccontextmanager
+from typing import Any
+
+from fastapi import FastAPI, HTTPException, status
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel, Field
+
+from .action_validator import ActionValidator
+from .config import ServiceConfig, config
+from .decision_generator import Decision, DecisionGenerator, DecisionRequest
+from .environment import GridState, MockGridEnvironment
+from .mappo_agent import MAPPOCoordinator
+
+# Configure logging
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+)
+logger = logging.getLogger(__name__)
+
+
+# Global state
+class AppState:
+    """Application state."""
+
+    decision_generator: DecisionGenerator | None = None
+    environment: MockGridEnvironment | None = None
+    coordinator: MAPPOCoordinator | None = None
+    validator: ActionValidator | None = None
+    config: ServiceConfig = config
+
+
+app_state = AppState()
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """Application lifespan manager."""
+    # Startup
+    logger.info("Starting FCDS Decision Service...")
+
+    # Initialize components
+    logger.info("Initializing environment...")
+    app_state.environment = MockGridEnvironment(
+        config=app_state.config.environment
+    )
+
+    logger.info("Initializing MAPPO coordinator...")
+    app_state.coordinator = MAPPOCoordinator(
+        num_agents=app_state.config.mappo.num_agents,
+        observation_dim=app_state.config.environment.observation_dim,
+        action_dim=app_state.config.environment.action_dim,
+        config=app_state.config.mappo
+    )
+
+    logger.info("Initializing action validator...")
+    app_state.validator = ActionValidator(
+        strict_mode=app_state.config.strict_mode
+    )
+
+    logger.info("Initializing decision generator...")
+    app_state.decision_generator = DecisionGenerator(
+        config=app_state.config,
+        environment=app_state.environment,
+        coordinator=app_state.coordinator,
+        validator=app_state.validator
+    )
+
+    # Load pre-trained model if available
+    if app_state.config.model_path:
+        logger.info(f"Loading model from {app_state.config.model_path}")
+        app_state.coordinator.load_all(app_state.config.model_path)
+
+    logger.info("FCDS Decision Service started successfully")
+
+    yield
+
+    # Shutdown
+    logger.info("Shutting down FCDS Decision Service...")
+
+
+# Create FastAPI app
+app = FastAPI(
+    title="FCDS Decision Service",
+    description="Fault handling decision generation using MAPPO agents",
+    version="1.0.0",
+    lifespan=lifespan
+)
+
+
+# Request/Response models
+class HealthResponse(BaseModel):
+    """Health check response."""
+
+    status: str = Field(default="healthy")
+    service: str = Field(default="fcds-decision")
+    version: str = Field(default="1.0.0")
+    components: dict[str, str] = Field(default_factory=dict)
+
+
+class DecideRequest(BaseModel):
+    """Decision generation request."""
+
+    fault_id: str = Field(description="Fault identifier")
+    fault_scenario: dict[str, Any] = Field(
+        description="Fault scenario information",
+        examples=[{
+            "location": "Line_5",
+            "type": "three_phase_short_circuit",
+            "severity": "high"
+        }]
+    )
+    max_steps: int = Field(default=10, ge=1, le=50, description="Maximum steps")
+    constraints: dict[str, Any] = Field(default_factory=dict)
+
+
+class DecideResponse(BaseModel):
+    """Decision generation response."""
+
+    decision: Decision
+    explanation: dict[str, Any] = Field(default_factory=dict)
+
+
+class ValidateRequest(BaseModel):
+    """Decision validation request."""
+
+    decision_id: str = Field(description="Decision identifier")
+    decision: Decision = Field(description="Decision to validate")
+    current_state: GridState | None = Field(default=None)
+
+
+class ValidateResponse(BaseModel):
+    """Decision validation response."""
+
+    decision_id: str
+    is_valid: bool
+    validation_summary: dict[str, Any]
+    recommendations: list[str] = Field(default_factory=list)
+
+
+class ExplainRequest(BaseModel):
+    """Decision explanation request."""
+
+    decision_id: str = Field(description="Decision identifier")
+    decision: Decision = Field(description="Decision to explain")
+    detail_level: str = Field(default="normal", pattern="^(brief|normal|detailed)$")
+
+
+class ExplainResponse(BaseModel):
+    """Decision explanation response."""
+
+    decision_id: str
+    explanation: dict[str, Any]
+
+
+# Endpoints
+@app.get("/health", response_model=HealthResponse)
+async def health_check() -> HealthResponse:
+    """Health check endpoint."""
+    components = {
+        "decision_generator": "initialized" if app_state.decision_generator else "not_initialized",
+        "environment": "initialized" if app_state.environment else "not_initialized",
+        "coordinator": "initialized" if app_state.coordinator else "not_initialized",
+        "validator": "initialized" if app_state.validator else "not_initialized",
+    }
+
+    all_healthy = all(status == "initialized" for status in components.values())
+
+    return HealthResponse(
+        status="healthy" if all_healthy else "degraded",
+        components=components
+    )
+
+
+@app.post("/v1/decide", response_model=DecideResponse, status_code=status.HTTP_200_OK)
+async def generate_decision(request: DecideRequest) -> DecideResponse:
+    """Generate fault handling decision.
+
+    Generates a multi-step decision plan using MAPPO agents.
+    """
+    if not app_state.decision_generator:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Decision generator not initialized"
+        )
+
+    try:
+        logger.info(f"Generating decision for fault {request.fault_id}")
+
+        # Create decision request
+        decision_request = DecisionRequest(
+            fault_id=request.fault_id,
+            fault_scenario=request.fault_scenario,
+            max_steps=request.max_steps,
+            constraints=request.constraints
+        )
+
+        # Generate decision
+        decision = app_state.decision_generator.generate(decision_request)
+
+        # Generate explanation
+        explanation = app_state.decision_generator.explain_decision(decision)
+
+        logger.info(
+            f"Decision generated: {decision.decision_id} with {len(decision.steps)} steps, "
+            f"confidence={decision.confidence_score:.2f}, risk={decision.risk_score:.2f}"
+        )
+
+        return DecideResponse(
+            decision=decision,
+            explanation=explanation
+        )
+
+    except Exception as e:
+        logger.error(f"Error generating decision: {e}", exc_info=True)
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Failed to generate decision: {str(e)}"
+        )
+
+
+@app.post("/v1/validate", response_model=ValidateResponse, status_code=status.HTTP_200_OK)
+async def validate_decision(request: ValidateRequest) -> ValidateResponse:
+    """Validate a decision plan.
+
+    Validates all steps in the decision against safety and operational constraints.
+    """
+    if not app_state.validator:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Validator not initialized"
+        )
+
+    if not app_state.environment:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Environment not initialized"
+        )
+
+    try:
+        logger.info(f"Validating decision {request.decision_id}")
+
+        # Use current state or create from environment
+        if request.current_state:
+            state = request.current_state
+        elif app_state.environment.state:
+            state = app_state.environment.state
+        else:
+            # Reset environment to get initial state
+            _, _ = app_state.environment.reset()
+            state = app_state.environment.state
+
+        # Validate each step
+        all_valid = True
+        total_violations = 0
+        recommendations = []
+
+        for step in request.decision.steps:
+            validation_result = app_state.validator.validate(
+                actions=step.actions,
+                state=state
+            )
+
+            if not validation_result.valid:
+                all_valid = False
+                total_violations += len(validation_result.violations)
+
+                # Generate recommendations
+                for violation in validation_result.violations:
+                    recommendations.append(
+                        f"Step {step.step_number}: {violation.message}"
+                    )
+
+        validation_summary = {
+            "total_steps": len(request.decision.steps),
+            "valid_steps": sum(
+                1 for step in request.decision.steps
+                if step.validation_result and step.validation_result.valid
+            ),
+            "total_violations": total_violations,
+            "is_valid": all_valid,
+        }
+
+        logger.info(
+            f"Validation complete: valid={all_valid}, violations={total_violations}"
+        )
+
+        return ValidateResponse(
+            decision_id=request.decision_id,
+            is_valid=all_valid,
+            validation_summary=validation_summary,
+            recommendations=recommendations
+        )
+
+    except Exception as e:
+        logger.error(f"Error validating decision: {e}", exc_info=True)
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Failed to validate decision: {str(e)}"
+        )
+
+
+@app.post("/v1/explain", response_model=ExplainResponse, status_code=status.HTTP_200_OK)
+async def explain_decision(request: ExplainRequest) -> ExplainResponse:
+    """Explain a decision plan.
+
+    Provides human-readable explanation of the decision rationale and steps.
+    """
+    if not app_state.decision_generator:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Decision generator not initialized"
+        )
+
+    try:
+        logger.info(f"Explaining decision {request.decision_id}")
+
+        # Generate explanation
+        explanation = app_state.decision_generator.explain_decision(request.decision)
+
+        # Adjust detail level
+        if request.detail_level == "brief":
+            # Remove detailed step information
+            explanation["steps"] = [
+                {"step": s["step"], "type": s["type"], "outcome": s["outcome"]}
+                for s in explanation["steps"]
+            ]
+        elif request.detail_level == "detailed":
+            # Add additional context
+            explanation["detailed_rationale"] = _generate_detailed_rationale(request.decision)
+
+        logger.info(f"Explanation generated for {request.decision_id}")
+
+        return ExplainResponse(
+            decision_id=request.decision_id,
+            explanation=explanation
+        )
+
+    except Exception as e:
+        logger.error(f"Error explaining decision: {e}", exc_info=True)
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Failed to explain decision: {str(e)}"
+        )
+
+
+# Helper functions
+def _generate_detailed_rationale(decision: Decision) -> dict[str, Any]:
+    """Generate detailed rationale for decision."""
+    return {
+        "decision_type_rationale": _get_decision_type_rationale(decision.decision_type),
+        "step_sequence_rationale": _get_sequence_rationale(decision.steps),
+        "risk_analysis": _get_risk_analysis(decision),
+        "expected_outcomes": _get_expected_outcomes(decision),
+    }
+
+
+def _get_decision_type_rationale(decision_type: str) -> str:
+    """Get rationale for decision type."""
+    rationales = {
+        "isolation": "Isolation prioritizes safety by removing faulted equipment from service before restoration.",
+        "restoration": "Restoration focuses on minimizing load shedding and returning to normal operations.",
+        "load_transfer": "Load transfer redistributes power to prevent overloads and maintain system stability.",
+        "topology_reconfiguration": "Topology changes optimize network configuration for current conditions.",
+        "emergency_control": "Emergency control implements rapid protective actions to prevent system collapse.",
+    }
+    return rationales.get(decision_type, "Standard operational procedure for the given fault scenario.")
+
+
+def _get_sequence_rationale(steps: list) -> str:
+    """Get rationale for step sequence."""
+    if not steps:
+        return "No steps in decision."
+
+    return (
+        f"The {len(steps)}-step sequence ensures safe and orderly execution. "
+        f"Priority-based ordering minimizes risk while maximizing restoration speed."
+    )
+
+
+def _get_risk_analysis(decision: Decision) -> dict[str, Any]:
+    """Get detailed risk analysis."""
+    return {
+        "overall_risk": decision.risk_score,
+        "risk_level": "high" if decision.risk_score > 0.7 else "medium" if decision.risk_score > 0.4 else "low",
+        "key_risk_factors": _identify_risk_factors(decision),
+        "mitigation_steps": _suggest_mitigation(decision),
+    }
+
+
+def _identify_risk_factors(decision: Decision) -> list[str]:
+    """Identify key risk factors."""
+    factors = []
+
+    if len(decision.steps) > 7:
+        factors.append(f"Complex plan with {len(decision.steps)} steps increases execution risk")
+
+    if decision.validation_summary.get("total_violations", 0) > 0:
+        factors.append(
+            f"{decision.validation_summary['total_violations']} validation violations detected"
+        )
+
+    if decision.confidence_score < 0.6:
+        factors.append(f"Low confidence score ({decision.confidence_score:.2f})")
+
+    return factors if factors else ["No significant risk factors identified"]
+
+
+def _suggest_mitigation(decision: Decision) -> list[str]:
+    """Suggest risk mitigation steps."""
+    suggestions = []
+
+    if decision.risk_score > 0.7:
+        suggestions.append("Consider manual review before execution")
+        suggestions.append("Implement step-by-step execution with checkpoints")
+
+    if decision.validation_summary.get("total_violations", 0) > 0:
+        suggestions.append("Review and resolve validation violations")
+
+    if len(decision.steps) > 7:
+        suggestions.append("Consider breaking into smaller decision phases")
+
+    return suggestions if suggestions else ["No additional mitigation required"]
+
+
+def _get_expected_outcomes(decision: Decision) -> dict[str, Any]:
+    """Get expected outcomes."""
+    return {
+        "load_restored": f"{decision.expected_load_restored:.1f} MW",
+        "estimated_duration": f"{decision.estimated_total_duration:.0f} seconds",
+        "operational_cost": f"{decision.expected_cost:.0f} yuan",
+        "success_probability": f"{decision.confidence_score * 100:.1f}%",
+    }
+
+
+# Exception handler
+@app.exception_handler(Exception)
+async def global_exception_handler(request, exc):
+    """Global exception handler."""
+    logger.error(f"Unhandled exception: {exc}", exc_info=True)
+    return JSONResponse(
+        status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+        content={"detail": "Internal server error"}
+    )
+
+
+if __name__ == "__main__":
+    import uvicorn
+
+    uvicorn.run(
+        app,
+        host=config.host,
+        port=config.port,
+        log_level=config.log_level.lower()
+    )

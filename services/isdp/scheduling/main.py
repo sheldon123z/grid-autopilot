@@ -1,0 +1,712 @@
+"""ISDP Scheduling Service - FastAPI Application.
+
+This module provides the main FastAPI application for the
+scheduling service, including REST API endpoints for plan
+generation, validation, and management.
+"""
+
+import logging
+import uuid
+from contextlib import asynccontextmanager
+from datetime import datetime
+from typing import Any, Optional
+
+from fastapi import FastAPI, HTTPException, Query, Path, BackgroundTasks
+from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel, Field
+
+from .config import get_config, ServiceConfig
+from .agent import SchedulingAgent, PlanState, PlanningPhase
+from .plan_generator import (
+    PlanGenerator,
+    PlanGenerationRequest,
+    SchedulingPlan,
+    SchedulingTask,
+)
+from .constraint_checker import ConstraintChecker
+from .optimizer import MockOptimizer, OptimizationConfig
+
+
+# Configure logging
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+)
+logger = logging.getLogger(__name__)
+
+
+# In-memory storage for plans (use database in production)
+_plans_store: dict[str, SchedulingPlan] = {}
+_agent_sessions: dict[str, PlanState] = {}
+
+
+# Request/Response Models
+class ScheduleRequest(BaseModel):
+    """Request to create a scheduling plan.
+
+    Attributes:
+        operation_type: Type of operation (maintenance, inspection, etc.).
+        equipment_ids: List of equipment IDs to work on.
+        start_time: Requested start time.
+        end_time: Requested end/deadline time.
+        priority: Operation priority (1-10).
+        resources: Available resources.
+        personnel: Available personnel.
+        use_agent: Whether to use the AI agent for planning.
+        constraints: Additional constraints.
+    """
+
+    operation_type: str = Field(
+        description="Type of operation",
+        examples=["maintenance", "inspection", "switching", "repair"]
+    )
+    equipment_ids: list[str] = Field(
+        description="Equipment IDs to work on",
+        examples=[["T1-220kV", "CB1-220kV"]]
+    )
+    start_time: Optional[datetime] = Field(
+        default=None,
+        description="Requested start time"
+    )
+    end_time: Optional[datetime] = Field(
+        default=None,
+        description="Requested end/deadline time"
+    )
+    priority: int = Field(
+        default=5,
+        ge=1,
+        le=10,
+        description="Operation priority"
+    )
+    resources: list[str] = Field(
+        default_factory=list,
+        description="Available resources"
+    )
+    personnel: list[str] = Field(
+        default_factory=list,
+        description="Available personnel"
+    )
+    use_agent: bool = Field(
+        default=False,
+        description="Use AI agent for planning"
+    )
+    constraints: dict[str, Any] = Field(
+        default_factory=dict,
+        description="Additional constraints"
+    )
+
+
+class ScheduleResponse(BaseModel):
+    """Response for schedule creation.
+
+    Attributes:
+        plan_id: Generated plan ID.
+        status: Plan status.
+        message: Status message.
+        plan: Full scheduling plan (if available).
+        agent_session_id: Agent session ID (if using agent).
+    """
+
+    plan_id: str = Field(description="Generated plan ID")
+    status: str = Field(description="Plan status")
+    message: str = Field(description="Status message")
+    plan: Optional[SchedulingPlan] = Field(
+        default=None,
+        description="Full plan"
+    )
+    agent_session_id: Optional[str] = Field(
+        default=None,
+        description="Agent session ID"
+    )
+
+
+class ValidateRequest(BaseModel):
+    """Request to validate a plan.
+
+    Attributes:
+        plan_id: ID of plan to validate.
+        plan: Inline plan to validate (alternative to plan_id).
+        check_types: Types of checks to perform.
+    """
+
+    plan_id: Optional[str] = Field(
+        default=None,
+        description="Plan ID to validate"
+    )
+    plan: Optional[SchedulingPlan] = Field(
+        default=None,
+        description="Inline plan to validate"
+    )
+    check_types: list[str] = Field(
+        default_factory=lambda: ["time", "resource", "safety", "sequence"],
+        description="Types of checks to perform"
+    )
+
+
+class ValidateResponse(BaseModel):
+    """Response for plan validation.
+
+    Attributes:
+        is_valid: Whether the plan is valid.
+        has_warnings: Whether there are warnings.
+        total_checks: Total number of checks performed.
+        passed_checks: Number of checks passed.
+        results: Detailed check results.
+    """
+
+    is_valid: bool = Field(description="Plan is valid")
+    has_warnings: bool = Field(
+        default=False,
+        description="Has warnings"
+    )
+    total_checks: int = Field(description="Total checks")
+    passed_checks: int = Field(description="Passed checks")
+    results: list[dict[str, Any]] = Field(
+        default_factory=list,
+        description="Check results"
+    )
+
+
+class HealthResponse(BaseModel):
+    """Health check response.
+
+    Attributes:
+        status: Service status.
+        service: Service name.
+        version: Service version.
+        timestamp: Current timestamp.
+        checks: Individual health checks.
+    """
+
+    status: str = Field(description="Service status")
+    service: str = Field(description="Service name")
+    version: str = Field(description="Service version")
+    timestamp: datetime = Field(description="Current timestamp")
+    checks: dict[str, str] = Field(
+        default_factory=dict,
+        description="Health checks"
+    )
+
+
+class PlanListResponse(BaseModel):
+    """Response for plan listing.
+
+    Attributes:
+        plans: List of plan summaries.
+        total: Total number of plans.
+        page: Current page.
+        page_size: Page size.
+    """
+
+    plans: list[dict[str, Any]] = Field(description="Plan summaries")
+    total: int = Field(description="Total plans")
+    page: int = Field(description="Current page")
+    page_size: int = Field(description="Page size")
+
+
+# Application lifecycle
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """Application lifespan manager."""
+    config = get_config()
+    logger.info(
+        "Starting ISDP Scheduling Service on %s:%d",
+        config.host,
+        config.port
+    )
+    yield
+    logger.info("Shutting down ISDP Scheduling Service")
+
+
+# Create FastAPI application
+app = FastAPI(
+    title="ISDP Scheduling Service",
+    description=(
+        "Intelligent scheduling and plan generation service for "
+        "grid operations. Provides AI-powered planning with "
+        "constraint validation and optimization."
+    ),
+    version="0.1.0",
+    lifespan=lifespan
+)
+
+# Add CORS middleware
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+
+# Initialize components
+plan_generator = PlanGenerator()
+constraint_checker = ConstraintChecker()
+scheduling_agent = SchedulingAgent()
+
+
+# Health check endpoint
+@app.get("/health", response_model=HealthResponse, tags=["Health"])
+async def health_check() -> HealthResponse:
+    """Check service health.
+
+    Returns:
+        Health status of the service and its dependencies.
+    """
+    config = get_config()
+    checks = {
+        "agent": "healthy",
+        "optimizer": "healthy",
+        "constraint_checker": "healthy"
+    }
+
+    return HealthResponse(
+        status="healthy",
+        service="isdp-scheduling",
+        version="0.1.0",
+        timestamp=datetime.now(),
+        checks=checks
+    )
+
+
+@app.get("/ready", tags=["Health"])
+async def readiness_check() -> dict[str, str]:
+    """Check if service is ready to accept requests.
+
+    Returns:
+        Readiness status.
+    """
+    return {"status": "ready"}
+
+
+# Schedule endpoints
+@app.post(
+    "/v1/schedule",
+    response_model=ScheduleResponse,
+    tags=["Scheduling"]
+)
+async def create_schedule(
+    request: ScheduleRequest,
+    background_tasks: BackgroundTasks
+) -> ScheduleResponse:
+    """Create a new scheduling plan.
+
+    This endpoint generates a scheduling plan based on the provided
+    operation type, equipment, and constraints. If use_agent is True,
+    it will use the AI agent for more intelligent planning.
+
+    Args:
+        request: Schedule creation request.
+        background_tasks: Background task handler.
+
+    Returns:
+        Schedule response with plan ID and status.
+
+    Raises:
+        HTTPException: If plan generation fails.
+    """
+    request_id = str(uuid.uuid4())
+    logger.info(
+        "Creating schedule: request_id=%s, operation=%s, equipment=%s",
+        request_id,
+        request.operation_type,
+        request.equipment_ids
+    )
+
+    try:
+        if request.use_agent:
+            # Use AI agent for planning
+            agent_request = {
+                "operation_type": request.operation_type,
+                "equipment_ids": request.equipment_ids,
+                "start_time": request.start_time,
+                "end_time": request.end_time,
+                "priority": request.priority,
+                "resources": request.resources,
+                "personnel": request.personnel,
+                **request.constraints
+            }
+
+            state = await scheduling_agent.run(request_id, agent_request)
+            _agent_sessions[state.session_id] = state
+
+            if state.phase == PlanningPhase.COMPLETED:
+                # Convert agent state to plan
+                plan = _convert_agent_state_to_plan(state, request)
+                _plans_store[plan.id] = plan
+
+                return ScheduleResponse(
+                    plan_id=plan.id,
+                    status="completed",
+                    message="Plan generated successfully using AI agent",
+                    plan=plan,
+                    agent_session_id=state.session_id
+                )
+            else:
+                return ScheduleResponse(
+                    plan_id=request_id,
+                    status=state.phase.value,
+                    message=f"Agent planning: {state.errors[-1] if state.errors else 'in progress'}",
+                    agent_session_id=state.session_id
+                )
+
+        else:
+            # Use standard plan generator
+            gen_request = PlanGenerationRequest(
+                operation_type=request.operation_type,
+                equipment_ids=request.equipment_ids,
+                requested_start=request.start_time,
+                deadline=request.end_time,
+                priority=request.priority,
+                resources=request.resources,
+                personnel=request.personnel,
+                constraints=request.constraints
+            )
+
+            plan = await plan_generator.generate(gen_request)
+            _plans_store[plan.id] = plan
+
+            return ScheduleResponse(
+                plan_id=plan.id,
+                status=plan.status,
+                message="Plan generated successfully",
+                plan=plan
+            )
+
+    except Exception as e:
+        logger.exception("Failed to create schedule: %s", str(e))
+        raise HTTPException(
+            status_code=500,
+            detail=f"Failed to create schedule: {str(e)}"
+        )
+
+
+@app.post(
+    "/v1/validate",
+    response_model=ValidateResponse,
+    tags=["Scheduling"]
+)
+async def validate_plan(request: ValidateRequest) -> ValidateResponse:
+    """Validate a scheduling plan.
+
+    Validates a plan against time, resource, safety, and sequence
+    constraints. Can validate either a stored plan by ID or an
+    inline plan provided in the request.
+
+    Args:
+        request: Validation request with plan ID or inline plan.
+
+    Returns:
+        Validation results with pass/fail status and details.
+
+    Raises:
+        HTTPException: If plan not found or validation fails.
+    """
+    # Get plan to validate
+    plan: Optional[SchedulingPlan] = None
+
+    if request.plan_id:
+        plan = _plans_store.get(request.plan_id)
+        if not plan:
+            raise HTTPException(
+                status_code=404,
+                detail=f"Plan not found: {request.plan_id}"
+            )
+    elif request.plan:
+        plan = request.plan
+    else:
+        raise HTTPException(
+            status_code=400,
+            detail="Either plan_id or plan must be provided"
+        )
+
+    logger.info("Validating plan: %s", plan.id)
+
+    try:
+        result = plan_generator.validate_plan(plan)
+
+        return ValidateResponse(
+            is_valid=result["is_valid"],
+            has_warnings=result.get("has_warnings", False),
+            total_checks=result.get("total_constraints", 0),
+            passed_checks=result.get("satisfied_count", 0),
+            results=result.get("results", [])
+        )
+
+    except Exception as e:
+        logger.exception("Validation failed: %s", str(e))
+        raise HTTPException(
+            status_code=500,
+            detail=f"Validation failed: {str(e)}"
+        )
+
+
+@app.get(
+    "/v1/plans/{plan_id}",
+    response_model=SchedulingPlan,
+    tags=["Scheduling"]
+)
+async def get_plan(
+    plan_id: str = Path(description="Plan ID to retrieve")
+) -> SchedulingPlan:
+    """Get plan details by ID.
+
+    Retrieves the full details of a scheduling plan including
+    all tasks, times, resources, and metadata.
+
+    Args:
+        plan_id: Unique identifier of the plan.
+
+    Returns:
+        Full scheduling plan details.
+
+    Raises:
+        HTTPException: If plan not found.
+    """
+    plan = _plans_store.get(plan_id)
+
+    if not plan:
+        raise HTTPException(
+            status_code=404,
+            detail=f"Plan not found: {plan_id}"
+        )
+
+    return plan
+
+
+@app.get(
+    "/v1/plans",
+    response_model=PlanListResponse,
+    tags=["Scheduling"]
+)
+async def list_plans(
+    status: Optional[str] = Query(
+        default=None,
+        description="Filter by status"
+    ),
+    page: int = Query(default=1, ge=1, description="Page number"),
+    page_size: int = Query(
+        default=20,
+        ge=1,
+        le=100,
+        description="Page size"
+    )
+) -> PlanListResponse:
+    """List scheduling plans.
+
+    Returns a paginated list of scheduling plans with optional
+    status filtering.
+
+    Args:
+        status: Optional status filter.
+        page: Page number (1-based).
+        page_size: Number of items per page.
+
+    Returns:
+        Paginated list of plan summaries.
+    """
+    plans = list(_plans_store.values())
+
+    # Filter by status
+    if status:
+        plans = [p for p in plans if p.status == status]
+
+    # Sort by creation time (newest first)
+    plans.sort(key=lambda p: p.created_at, reverse=True)
+
+    # Paginate
+    total = len(plans)
+    start = (page - 1) * page_size
+    end = start + page_size
+    page_plans = plans[start:end]
+
+    # Create summaries
+    summaries = [
+        {
+            "id": p.id,
+            "name": p.name,
+            "status": p.status,
+            "task_count": len(p.tasks),
+            "start_time": p.start_time.isoformat() if p.start_time else None,
+            "end_time": p.end_time.isoformat() if p.end_time else None,
+            "created_at": p.created_at.isoformat()
+        }
+        for p in page_plans
+    ]
+
+    return PlanListResponse(
+        plans=summaries,
+        total=total,
+        page=page,
+        page_size=page_size
+    )
+
+
+@app.delete(
+    "/v1/plans/{plan_id}",
+    tags=["Scheduling"]
+)
+async def delete_plan(
+    plan_id: str = Path(description="Plan ID to delete")
+) -> dict[str, str]:
+    """Delete a scheduling plan.
+
+    Args:
+        plan_id: ID of the plan to delete.
+
+    Returns:
+        Deletion confirmation.
+
+    Raises:
+        HTTPException: If plan not found.
+    """
+    if plan_id not in _plans_store:
+        raise HTTPException(
+            status_code=404,
+            detail=f"Plan not found: {plan_id}"
+        )
+
+    del _plans_store[plan_id]
+    logger.info("Deleted plan: %s", plan_id)
+
+    return {"message": f"Plan {plan_id} deleted successfully"}
+
+
+@app.get(
+    "/v1/operations",
+    tags=["Scheduling"]
+)
+async def list_operations() -> dict[str, list[str]]:
+    """List supported operation types.
+
+    Returns:
+        List of supported operation types.
+    """
+    return {
+        "operations": plan_generator.get_supported_operations()
+    }
+
+
+@app.get(
+    "/v1/constraints",
+    tags=["Scheduling"]
+)
+async def list_constraints() -> dict[str, list[dict[str, Any]]]:
+    """List available constraints.
+
+    Returns:
+        List of available constraint definitions.
+    """
+    return {
+        "constraints": constraint_checker.list_constraints()
+    }
+
+
+# Agent session endpoints
+@app.get(
+    "/v1/agent/sessions/{session_id}",
+    tags=["Agent"]
+)
+async def get_agent_session(
+    session_id: str = Path(description="Agent session ID")
+) -> dict[str, Any]:
+    """Get agent session details.
+
+    Returns the current state of an agent planning session.
+
+    Args:
+        session_id: Agent session ID.
+
+    Returns:
+        Session state and details.
+
+    Raises:
+        HTTPException: If session not found.
+    """
+    state = _agent_sessions.get(session_id)
+
+    if not state:
+        raise HTTPException(
+            status_code=404,
+            detail=f"Session not found: {session_id}"
+        )
+
+    return {
+        "session_id": state.session_id,
+        "request_id": state.request_id,
+        "phase": state.phase.value,
+        "iteration": state.iteration,
+        "task_count": len(state.tasks),
+        "has_errors": state.has_errors,
+        "errors": state.errors,
+        "is_complete": state.is_complete,
+        "messages": state.messages[-5:],  # Last 5 messages
+        "created_at": state.created_at.isoformat(),
+        "updated_at": state.updated_at.isoformat()
+    }
+
+
+# Helper functions
+def _convert_agent_state_to_plan(
+    state: PlanState,
+    request: ScheduleRequest
+) -> SchedulingPlan:
+    """Convert agent state to a scheduling plan.
+
+    Args:
+        state: Agent planning state.
+        request: Original schedule request.
+
+    Returns:
+        Scheduling plan created from agent state.
+    """
+    from .plan_generator import TaskType, TaskStatus
+
+    plan = SchedulingPlan(
+        name=f"AI Plan - {request.operation_type.title()}",
+        description=f"Generated by AI agent for: {', '.join(request.equipment_ids)}",
+        equipment_ids=request.equipment_ids,
+        created_by="scheduling_agent",
+        metadata={
+            "agent_session_id": state.session_id,
+            "iterations": state.iteration,
+            "risk_assessment": state.risk_assessment
+        }
+    )
+
+    # Convert agent tasks to scheduling tasks
+    for agent_task in state.tasks:
+        task = SchedulingTask(
+            id=agent_task.id,
+            name=agent_task.name,
+            task_type=TaskType.EXECUTION,  # Default type
+            status=TaskStatus.SCHEDULED,
+            equipment_ids=agent_task.equipment_ids,
+            start_time=agent_task.start_time,
+            end_time=agent_task.end_time,
+            resources=agent_task.resources,
+            predecessors=agent_task.predecessors
+        )
+        plan.add_task(task)
+
+    # Set plan status based on agent state
+    if state.has_errors:
+        plan.status = "requires_review"
+    else:
+        plan.status = "ready"
+
+    return plan
+
+
+# Run application
+if __name__ == "__main__":
+    import uvicorn
+
+    config = get_config()
+    uvicorn.run(
+        "main:app",
+        host=config.host,
+        port=config.port,
+        reload=config.debug
+    )

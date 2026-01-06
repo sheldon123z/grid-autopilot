@@ -1,0 +1,631 @@
+@import url('https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=IBM+Plex+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ============================================
+   GRID AUTOPILOT - Command Center Design System
+   ============================================ */
+
+@layer base {
+  :root {
+    /* Core Color Variables */
+    --grid-accent: #00e5ff;
+    --grid-accent-rgb: 0, 229, 255;
+    --grid-success: #00ff9d;
+    --grid-success-rgb: 0, 255, 157;
+    --grid-warning: #ffb800;
+    --grid-warning-rgb: 255, 184, 0;
+    --grid-danger: #ff3d5a;
+    --grid-danger-rgb: 255, 61, 90;
+
+    /* Platform Colors */
+    --gmcp-color: #00d4aa;
+    --isdp-color: #6366f1;
+    --fcds-color: #f43f5e;
+  }
+
+  * {
+    @apply border-grid-border;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply bg-grid-bg text-grid-text font-body antialiased;
+    background-attachment: fixed;
+  }
+
+  /* Selection */
+  ::selection {
+    @apply bg-grid-accent/30 text-white;
+  }
+
+  /* Custom Scrollbar - Futuristic */
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  ::-webkit-scrollbar-track {
+    @apply bg-grid-surface;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    @apply bg-grid-border rounded-full;
+    border: 2px solid transparent;
+    background-clip: padding-box;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    @apply bg-grid-muted;
+  }
+
+  ::-webkit-scrollbar-corner {
+    @apply bg-grid-surface;
+  }
+
+  /* Focus States */
+  *:focus-visible {
+    @apply outline-none ring-2 ring-grid-accent/50 ring-offset-2 ring-offset-grid-bg;
+  }
+}
+
+@layer components {
+  /* ============================================
+     Panel Components
+     ============================================ */
+
+  .panel {
+    @apply bg-grid-panel/90 backdrop-blur-md border border-grid-border rounded-lg shadow-panel;
+  }
+
+  .panel-elevated {
+    @apply bg-grid-elevated/95 backdrop-blur-lg border border-grid-border-bright rounded-xl shadow-elevated;
+  }
+
+  .panel-glass {
+    @apply bg-grid-surface/60 backdrop-blur-xl border border-grid-border/50 rounded-lg;
+    background: linear-gradient(
+      135deg,
+      rgba(12, 18, 24, 0.8) 0%,
+      rgba(19, 26, 36, 0.6) 100%
+    );
+  }
+
+  .panel-inset {
+    @apply bg-grid-bg/50 border border-grid-border/30 rounded-lg;
+    box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.3);
+  }
+
+  /* ============================================
+     Glow Effects
+     ============================================ */
+
+  .glow-accent {
+    box-shadow:
+      0 0 10px rgba(var(--grid-accent-rgb), 0.3),
+      0 0 20px rgba(var(--grid-accent-rgb), 0.2),
+      0 0 40px rgba(var(--grid-accent-rgb), 0.1);
+  }
+
+  .glow-success {
+    box-shadow:
+      0 0 10px rgba(var(--grid-success-rgb), 0.3),
+      0 0 20px rgba(var(--grid-success-rgb), 0.2);
+  }
+
+  .glow-warning {
+    box-shadow:
+      0 0 10px rgba(var(--grid-warning-rgb), 0.3),
+      0 0 20px rgba(var(--grid-warning-rgb), 0.2);
+  }
+
+  .glow-danger {
+    box-shadow:
+      0 0 10px rgba(var(--grid-danger-rgb), 0.4),
+      0 0 20px rgba(var(--grid-danger-rgb), 0.3);
+  }
+
+  .glow-text-accent {
+    text-shadow:
+      0 0 10px rgba(var(--grid-accent-rgb), 0.5),
+      0 0 20px rgba(var(--grid-accent-rgb), 0.3);
+  }
+
+  /* ============================================
+     Status Indicators
+     ============================================ */
+
+  .status-dot {
+    @apply w-2 h-2 rounded-full;
+  }
+
+  .status-dot-online {
+    @apply bg-grid-success;
+    box-shadow: 0 0 8px rgba(var(--grid-success-rgb), 0.6);
+  }
+
+  .status-dot-warning {
+    @apply bg-grid-warning animate-pulse-fast;
+    box-shadow: 0 0 8px rgba(var(--grid-warning-rgb), 0.6);
+  }
+
+  .status-dot-offline {
+    @apply bg-grid-danger;
+    box-shadow: 0 0 8px rgba(var(--grid-danger-rgb), 0.6);
+  }
+
+  .status-dot-idle {
+    @apply bg-grid-muted;
+  }
+
+  /* ============================================
+     Buttons
+     ============================================ */
+
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 px-4 py-2 font-body text-sm font-medium rounded-lg transition-all duration-200;
+    @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-grid-bg;
+  }
+
+  .btn-primary {
+    @apply btn bg-grid-accent text-grid-bg hover:bg-grid-accent-bright active:scale-[0.98];
+    @apply focus-visible:ring-grid-accent;
+  }
+
+  .btn-secondary {
+    @apply btn bg-grid-panel border border-grid-border text-grid-text hover:bg-grid-elevated hover:border-grid-border-bright;
+    @apply focus-visible:ring-grid-border-bright;
+  }
+
+  .btn-ghost {
+    @apply btn bg-transparent text-grid-muted hover:text-grid-text hover:bg-grid-panel/50;
+  }
+
+  .btn-danger {
+    @apply btn bg-grid-danger/20 text-grid-danger border border-grid-danger/30 hover:bg-grid-danger/30;
+    @apply focus-visible:ring-grid-danger;
+  }
+
+  .btn-sm {
+    @apply px-3 py-1.5 text-xs;
+  }
+
+  .btn-lg {
+    @apply px-6 py-3 text-base;
+  }
+
+  .btn-icon {
+    @apply p-2;
+  }
+
+  /* ============================================
+     Badges
+     ============================================ */
+
+  .badge {
+    @apply inline-flex items-center gap-1 px-2 py-0.5 text-2xs font-mono font-medium rounded;
+  }
+
+  .badge-accent {
+    @apply badge bg-grid-accent/20 text-grid-accent border border-grid-accent/30;
+  }
+
+  .badge-success {
+    @apply badge bg-grid-success/20 text-grid-success border border-grid-success/30;
+  }
+
+  .badge-warning {
+    @apply badge bg-grid-warning/20 text-grid-warning border border-grid-warning/30;
+  }
+
+  .badge-danger {
+    @apply badge bg-grid-danger/20 text-grid-danger border border-grid-danger/30;
+  }
+
+  .badge-info {
+    @apply badge bg-grid-info/20 text-grid-info border border-grid-info/30;
+  }
+
+  .badge-muted {
+    @apply badge bg-grid-muted/20 text-grid-muted border border-grid-muted/30;
+  }
+
+  /* Platform badges */
+  .badge-gmcp {
+    @apply badge bg-grid-gmcp/20 text-grid-gmcp border border-grid-gmcp/30;
+  }
+
+  .badge-isdp {
+    @apply badge bg-grid-isdp/20 text-grid-isdp border border-grid-isdp/30;
+  }
+
+  .badge-fcds {
+    @apply badge bg-grid-fcds/20 text-grid-fcds border border-grid-fcds/30;
+  }
+
+  /* ============================================
+     Cards
+     ============================================ */
+
+  .card {
+    @apply panel p-4 transition-all duration-200;
+  }
+
+  .card-interactive {
+    @apply card cursor-pointer;
+    @apply hover:border-grid-border-bright hover:bg-grid-panel;
+    @apply focus-visible:ring-2 focus-visible:ring-grid-accent/50;
+  }
+
+  .card-selected {
+    @apply border-grid-accent bg-grid-accent/5;
+  }
+
+  /* ============================================
+     Data Display
+     ============================================ */
+
+  .data-label {
+    @apply text-2xs font-mono text-grid-muted uppercase tracking-wider;
+  }
+
+  .data-value {
+    @apply font-display text-lg font-semibold text-grid-text;
+  }
+
+  .data-value-lg {
+    @apply font-display text-2xl font-bold text-grid-text;
+  }
+
+  .data-value-accent {
+    @apply data-value text-grid-accent;
+  }
+
+  /* ============================================
+     Progress & Meters
+     ============================================ */
+
+  .progress-track {
+    @apply h-1.5 bg-grid-border rounded-full overflow-hidden;
+  }
+
+  .progress-fill {
+    @apply h-full rounded-full transition-all duration-500 ease-out;
+  }
+
+  .progress-fill-accent {
+    @apply progress-fill bg-grid-accent;
+    box-shadow: 0 0 10px rgba(var(--grid-accent-rgb), 0.5);
+  }
+
+  .progress-fill-success {
+    @apply progress-fill bg-grid-success;
+    box-shadow: 0 0 10px rgba(var(--grid-success-rgb), 0.5);
+  }
+
+  .progress-fill-warning {
+    @apply progress-fill bg-grid-warning;
+    box-shadow: 0 0 10px rgba(var(--grid-warning-rgb), 0.5);
+  }
+
+  .progress-fill-danger {
+    @apply progress-fill bg-grid-danger;
+    box-shadow: 0 0 10px rgba(var(--grid-danger-rgb), 0.5);
+  }
+
+  /* ============================================
+     Inputs
+     ============================================ */
+
+  .input {
+    @apply w-full px-3 py-2 bg-grid-bg border border-grid-border rounded-lg;
+    @apply font-body text-sm text-grid-text placeholder:text-grid-dim;
+    @apply transition-all duration-200;
+    @apply hover:border-grid-border-bright;
+    @apply focus:border-grid-accent focus:ring-1 focus:ring-grid-accent/30 focus:outline-none;
+  }
+
+  .input-sm {
+    @apply px-2 py-1.5 text-xs;
+  }
+
+  .input-lg {
+    @apply px-4 py-3 text-base;
+  }
+
+  .input-search {
+    @apply input pl-10;
+  }
+
+  .textarea {
+    @apply input min-h-[100px] resize-y;
+  }
+
+  /* ============================================
+     Navigation
+     ============================================ */
+
+  .nav-item {
+    @apply flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium;
+    @apply text-grid-muted transition-all duration-200;
+    @apply hover:text-grid-text hover:bg-grid-panel/50;
+  }
+
+  .nav-item-active {
+    @apply nav-item text-grid-accent bg-grid-accent/10;
+    @apply hover:bg-grid-accent/15;
+  }
+
+  /* ============================================
+     Tables
+     ============================================ */
+
+  .table-container {
+    @apply overflow-x-auto rounded-lg border border-grid-border;
+  }
+
+  .table {
+    @apply w-full text-sm;
+  }
+
+  .table th {
+    @apply px-4 py-3 text-left font-mono text-2xs uppercase tracking-wider text-grid-muted bg-grid-panel;
+  }
+
+  .table td {
+    @apply px-4 py-3 border-t border-grid-border;
+  }
+
+  .table tbody tr {
+    @apply transition-colors hover:bg-grid-panel/50;
+  }
+
+  /* ============================================
+     Hexagon Elements
+     ============================================ */
+
+  .hexagon {
+    clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+  }
+
+  .hexagon-border {
+    @apply relative;
+  }
+
+  .hexagon-border::before {
+    content: '';
+    @apply absolute inset-0;
+    clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+    @apply bg-grid-border;
+    transform: scale(1.05);
+    z-index: -1;
+  }
+
+  /* ============================================
+     Scan Line Effect
+     ============================================ */
+
+  .scanline {
+    @apply fixed inset-0 pointer-events-none z-50 overflow-hidden;
+  }
+
+  .scanline::before {
+    content: '';
+    @apply absolute inset-x-0 h-[2px] bg-gradient-to-r from-transparent via-grid-accent/20 to-transparent;
+    animation: scan 6s ease-in-out infinite;
+  }
+
+  /* ============================================
+     Metric Cards
+     ============================================ */
+
+  .metric-card {
+    @apply panel p-4 flex flex-col gap-2;
+  }
+
+  .metric-card-header {
+    @apply flex items-center justify-between;
+  }
+
+  .metric-card-icon {
+    @apply w-8 h-8 rounded-lg flex items-center justify-center;
+    @apply bg-grid-accent/10 text-grid-accent;
+  }
+
+  .metric-card-value {
+    @apply font-display text-3xl font-bold tracking-tight;
+  }
+
+  .metric-card-label {
+    @apply text-xs text-grid-muted;
+  }
+
+  .metric-card-trend {
+    @apply flex items-center gap-1 text-xs font-mono;
+  }
+
+  .metric-card-trend-up {
+    @apply text-grid-success;
+  }
+
+  .metric-card-trend-down {
+    @apply text-grid-danger;
+  }
+
+  /* ============================================
+     Service Status Cards
+     ============================================ */
+
+  .service-card {
+    @apply card-interactive relative overflow-hidden;
+  }
+
+  .service-card-indicator {
+    @apply absolute top-0 left-0 w-1 h-full;
+  }
+
+  .service-card-indicator-online {
+    @apply service-card-indicator bg-grid-success;
+    box-shadow: 0 0 10px rgba(var(--grid-success-rgb), 0.5);
+  }
+
+  .service-card-indicator-warning {
+    @apply service-card-indicator bg-grid-warning animate-pulse-fast;
+  }
+
+  .service-card-indicator-offline {
+    @apply service-card-indicator bg-grid-danger;
+  }
+
+  /* ============================================
+     Tooltip
+     ============================================ */
+
+  .tooltip-content {
+    @apply px-3 py-2 text-xs font-body bg-grid-elevated border border-grid-border rounded-lg shadow-elevated;
+    @apply animate-scale-in;
+  }
+
+  /* ============================================
+     Dividers
+     ============================================ */
+
+  .divider {
+    @apply h-px bg-grid-border;
+  }
+
+  .divider-vertical {
+    @apply w-px h-full bg-grid-border;
+  }
+
+  .divider-glow {
+    @apply divider;
+    background: linear-gradient(90deg, transparent, var(--grid-accent), transparent);
+    opacity: 0.3;
+  }
+
+  /* ============================================
+     Loading States
+     ============================================ */
+
+  .skeleton {
+    @apply bg-grid-panel animate-pulse rounded;
+  }
+
+  .spinner {
+    @apply w-5 h-5 border-2 border-grid-border border-t-grid-accent rounded-full animate-spin;
+  }
+
+  /* ============================================
+     Charts Customization
+     ============================================ */
+
+  .recharts-cartesian-grid line {
+    stroke: theme('colors.grid.border');
+    stroke-dasharray: 3 3;
+  }
+
+  .recharts-text {
+    fill: theme('colors.grid.muted');
+    font-family: theme('fontFamily.mono');
+    font-size: 10px;
+  }
+
+  .recharts-tooltip-wrapper {
+    @apply !outline-none;
+  }
+
+  /* ============================================
+     Code/Terminal Display
+     ============================================ */
+
+  .code-block {
+    @apply bg-grid-bg border border-grid-border rounded-lg p-4 overflow-x-auto;
+    @apply font-mono text-sm text-grid-text;
+  }
+
+  .terminal {
+    @apply code-block;
+    @apply before:content-['$'] before:mr-2 before:text-grid-accent;
+  }
+
+  /* ============================================
+     Alarm Severity Borders
+     ============================================ */
+
+  .alarm-critical {
+    @apply border-l-4 border-l-grid-danger;
+  }
+
+  .alarm-major {
+    @apply border-l-4 border-l-grid-warning;
+  }
+
+  .alarm-minor {
+    @apply border-l-4 border-l-grid-info;
+  }
+
+  .alarm-warning {
+    @apply border-l-4 border-l-grid-muted;
+  }
+}
+
+@layer utilities {
+  /* Text utilities */
+  .text-balance {
+    text-wrap: balance;
+  }
+
+  .text-glow {
+    text-shadow: 0 0 10px currentColor;
+  }
+
+  /* Animation delays */
+  .animation-delay-75 { animation-delay: 75ms; }
+  .animation-delay-100 { animation-delay: 100ms; }
+  .animation-delay-150 { animation-delay: 150ms; }
+  .animation-delay-200 { animation-delay: 200ms; }
+  .animation-delay-300 { animation-delay: 300ms; }
+  .animation-delay-500 { animation-delay: 500ms; }
+  .animation-delay-700 { animation-delay: 700ms; }
+  .animation-delay-1000 { animation-delay: 1000ms; }
+
+  /* Grid utilities */
+  .grid-cols-auto-fill-sm {
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  }
+
+  .grid-cols-auto-fill-md {
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  }
+
+  .grid-cols-auto-fill-lg {
+    grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+  }
+
+  /* Scrollbar hidden */
+  .scrollbar-hidden {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+
+  .scrollbar-hidden::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* Gradient text */
+  .gradient-text-accent {
+    @apply bg-gradient-to-r from-grid-accent to-grid-accent-bright bg-clip-text text-transparent;
+  }
+
+  /* No select */
+  .no-select {
+    -webkit-user-select: none;
+    user-select: none;
+  }
+}

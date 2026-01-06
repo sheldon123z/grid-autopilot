@@ -1,0 +1,111 @@
+"""ISDP Chat Service - Main Entry Point."""
+
+import os
+import signal
+from contextlib import asynccontextmanager
+
+# Clear proxy environment variables that interfere with database connections
+for key in ["http_proxy", "https_proxy", "HTTP_PROXY", "HTTPS_PROXY"]:
+    os.environ.pop(key, None)
+from datetime import datetime
+from typing import AsyncGenerator, Optional
+
+import uvicorn
+from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+
+from api.v1.routes import router as chat_router
+from config import get_settings
+from database.connection import apply_schema, close_pool, init_pool
+from repositories.message_repository import MessageRepository
+from repositories.session_repository import SessionRepository
+from services.chat_service import ChatService
+from services.dependencies import set_chat_service
+from services.llm_client import LLMEngineClient
+
+
+_start_time: Optional[datetime] = None
+_llm_client: Optional[LLMEngineClient] = None
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
+    global _start_time, _llm_client
+    settings = get_settings()
+    _start_time = datetime.now()
+
+    pool = await init_pool(settings)
+    await apply_schema(settings)
+
+    session_repo = SessionRepository(pool)
+    message_repo = MessageRepository(pool)
+    _llm_client = LLMEngineClient(settings.llm_engine)
+
+    set_chat_service(ChatService(settings, session_repo, message_repo, _llm_client))
+
+    yield
+
+    if _llm_client:
+        await _llm_client.close()
+    await close_pool()
+
+
+app = FastAPI(
+    title="ISDP Chat Service",
+    description="LLM chat orchestration and session management",
+    version="1.0.0",
+    lifespan=lifespan,
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+app.include_router(chat_router)
+
+
+@app.get("/health")
+async def health_check() -> dict:
+    return {
+        "status": "healthy",
+        "timestamp": datetime.now().isoformat(),
+        "uptime_seconds": (datetime.now() - _start_time).total_seconds() if _start_time else 0,
+    }
+
+
+@app.get("/ready")
+async def readiness_check() -> dict:
+    if _llm_client is None:
+        raise HTTPException(status_code=503, detail="Service not ready")
+    return {"ready": True}
+
+
+@app.get("/metrics")
+async def metrics() -> dict:
+    return {"status": "ok"}
+
+
+def handle_shutdown(signum: int, frame) -> None:
+    print(f"Received signal {signum}, initiating shutdown...")
+
+
+def main() -> None:
+    signal.signal(signal.SIGTERM, handle_shutdown)
+    signal.signal(signal.SIGINT, handle_shutdown)
+
+    settings = get_settings()
+
+    uvicorn.run(
+        app,
+        host=settings.host,
+        port=settings.port,
+        log_level=settings.log_level.lower(),
+    )
+
+
+if __name__ == "__main__":
+    main()

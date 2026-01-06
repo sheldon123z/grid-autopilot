@@ -1,0 +1,463 @@
+// ============================================
+// Grid AutoPilot - WebSocket Manager
+// ============================================
+
+import type { Alarm, CEPMatch, WSMessage } from "../types";
+
+export type WSSubscriptionTopic = "alarms" | "patterns" | "storms" | "metrics" | "aggregated";
+
+export interface WSConnectionConfig {
+  url: string;
+  reconnectInterval?: number;
+  maxReconnectAttempts?: number;
+  heartbeatInterval?: number;
+}
+
+export type WSMessageHandler<T = unknown> = (message: WSMessage<T>) => void;
+
+// ============================================
+// WebSocket Manager Class
+// ============================================
+
+export class WebSocketManager {
+  private ws: WebSocket | null = null;
+  private config: Required<WSConnectionConfig>;
+  private reconnectAttempts = 0;
+  private reconnectTimeout: ReturnType<typeof setTimeout> | null = null;
+  private heartbeatInterval: ReturnType<typeof setInterval> | null = null;
+  private messageHandlers: Map<string, Set<WSMessageHandler>> = new Map();
+  private subscribedTopics: Set<WSSubscriptionTopic> = new Set();
+  private isConnecting = false;
+
+  constructor(config: WSConnectionConfig) {
+    this.config = {
+      url: config.url,
+      reconnectInterval: config.reconnectInterval ?? 3000,
+      maxReconnectAttempts: config.maxReconnectAttempts ?? 10,
+      heartbeatInterval: config.heartbeatInterval ?? 30000,
+    };
+  }
+
+  // ============================================
+  // Connection Management
+  // ============================================
+
+  connect(): Promise<void> {
+    return new Promise((resolve, reject) => {
+      if (this.ws?.readyState === WebSocket.OPEN) {
+        resolve();
+        return;
+      }
+
+      if (this.isConnecting) {
+        // Wait for existing connection attempt
+        const checkConnection = setInterval(() => {
+          if (this.ws?.readyState === WebSocket.OPEN) {
+            clearInterval(checkConnection);
+            resolve();
+          }
+        }, 100);
+        return;
+      }
+
+      this.isConnecting = true;
+
+      try {
+        this.ws = new WebSocket(this.config.url);
+
+        this.ws.onopen = () => {
+          console.log("[WS] Connected to", this.config.url);
+          this.isConnecting = false;
+          this.reconnectAttempts = 0;
+          this.startHeartbeat();
+
+          // Re-subscribe to topics
+          if (this.subscribedTopics.size > 0) {
+            this.send({
+              type: "subscribe",
+              topics: Array.from(this.subscribedTopics),
+            });
+          }
+
+          resolve();
+        };
+
+        this.ws.onclose = (event) => {
+          console.log("[WS] Disconnected:", event.code, event.reason);
+          this.isConnecting = false;
+          this.stopHeartbeat();
+          this.handleReconnect();
+        };
+
+        this.ws.onerror = (error) => {
+          console.error("[WS] Error:", error);
+          this.isConnecting = false;
+          reject(error);
+        };
+
+        this.ws.onmessage = (event) => {
+          this.handleMessage(event.data);
+        };
+      } catch (error) {
+        this.isConnecting = false;
+        reject(error);
+      }
+    });
+  }
+
+  disconnect(): void {
+    this.stopHeartbeat();
+    if (this.reconnectTimeout) {
+      clearTimeout(this.reconnectTimeout);
+      this.reconnectTimeout = null;
+    }
+    if (this.ws) {
+      this.ws.close();
+      this.ws = null;
+    }
+    this.subscribedTopics.clear();
+    this.reconnectAttempts = this.config.maxReconnectAttempts; // Prevent reconnect
+  }
+
+  private handleReconnect(): void {
+    if (this.reconnectAttempts >= this.config.maxReconnectAttempts) {
+      console.log("[WS] Max reconnect attempts reached");
+      return;
+    }
+
+    this.reconnectAttempts++;
+    console.log(`[WS] Reconnecting in ${this.config.reconnectInterval}ms (attempt ${this.reconnectAttempts})`);
+
+    this.reconnectTimeout = setTimeout(() => {
+      this.connect().catch((error) => {
+        console.error("[WS] Reconnect failed:", error);
+      });
+    }, this.config.reconnectInterval);
+  }
+
+  // ============================================
+  // Heartbeat
+  // ============================================
+
+  private startHeartbeat(): void {
+    this.stopHeartbeat();
+    this.heartbeatInterval = setInterval(() => {
+      if (this.ws?.readyState === WebSocket.OPEN) {
+        this.send({ type: "ping" });
+      }
+    }, this.config.heartbeatInterval);
+  }
+
+  private stopHeartbeat(): void {
+    if (this.heartbeatInterval) {
+      clearInterval(this.heartbeatInterval);
+      this.heartbeatInterval = null;
+    }
+  }
+
+  // ============================================
+  // Message Handling
+  // ============================================
+
+  private handleMessage(data: string): void {
+    try {
+      const message = JSON.parse(data) as WSMessage;
+
+      // Handle pong
+      if (message.type === "pong") {
+        return;
+      }
+
+      // Dispatch to handlers
+      const handlers = this.messageHandlers.get(message.type);
+      if (handlers) {
+        handlers.forEach((handler) => {
+          try {
+            handler(message);
+          } catch (error) {
+            console.error(`[WS] Handler error for type "${message.type}":`, error);
+          }
+        });
+      }
+
+      // Also dispatch to wildcard handlers
+      const wildcardHandlers = this.messageHandlers.get("*");
+      if (wildcardHandlers) {
+        wildcardHandlers.forEach((handler) => {
+          try {
+            handler(message);
+          } catch (error) {
+            console.error("[WS] Wildcard handler error:", error);
+          }
+        });
+      }
+    } catch (error) {
+      console.error("[WS] Failed to parse message:", error);
+    }
+  }
+
+  // ============================================
+  // Subscription Management
+  // ============================================
+
+  subscribe(topics: WSSubscriptionTopic | WSSubscriptionTopic[]): void {
+    const topicArray = Array.isArray(topics) ? topics : [topics];
+
+    topicArray.forEach((topic) => {
+      this.subscribedTopics.add(topic);
+    });
+
+    if (this.ws?.readyState === WebSocket.OPEN) {
+      this.send({
+        type: "subscribe",
+        topics: topicArray,
+      });
+    }
+  }
+
+  unsubscribe(topics: WSSubscriptionTopic | WSSubscriptionTopic[]): void {
+    const topicArray = Array.isArray(topics) ? topics : [topics];
+
+    topicArray.forEach((topic) => {
+      this.subscribedTopics.delete(topic);
+    });
+
+    if (this.ws?.readyState === WebSocket.OPEN) {
+      this.send({
+        type: "unsubscribe",
+        topics: topicArray,
+      });
+    }
+  }
+
+  // ============================================
+  // Event Handlers
+  // ============================================
+
+  on<T = unknown>(type: string, handler: WSMessageHandler<T>): () => void {
+    if (!this.messageHandlers.has(type)) {
+      this.messageHandlers.set(type, new Set());
+    }
+    this.messageHandlers.get(type)!.add(handler as WSMessageHandler);
+
+    // Return unsubscribe function
+    return () => {
+      this.off(type, handler);
+    };
+  }
+
+  off<T = unknown>(type: string, handler: WSMessageHandler<T>): void {
+    const handlers = this.messageHandlers.get(type);
+    if (handlers) {
+      handlers.delete(handler as WSMessageHandler);
+      if (handlers.size === 0) {
+        this.messageHandlers.delete(type);
+      }
+    }
+  }
+
+  // ============================================
+  // Send
+  // ============================================
+
+  send(data: Record<string, unknown>): void {
+    if (this.ws?.readyState === WebSocket.OPEN) {
+      this.ws.send(JSON.stringify(data));
+    } else {
+      console.warn("[WS] Cannot send - connection not open");
+    }
+  }
+
+  // ============================================
+  // Status
+  // ============================================
+
+  get isConnected(): boolean {
+    return this.ws?.readyState === WebSocket.OPEN;
+  }
+
+  get readyState(): number {
+    return this.ws?.readyState ?? WebSocket.CLOSED;
+  }
+
+  get currentTopics(): WSSubscriptionTopic[] {
+    return Array.from(this.subscribedTopics);
+  }
+}
+
+// ============================================
+// Singleton Instance for Alarms
+// ============================================
+
+let alarmWSManager: WebSocketManager | null = null;
+
+export function getAlarmWebSocket(): WebSocketManager {
+  if (!alarmWSManager) {
+    alarmWSManager = new WebSocketManager({
+      url: `${window.location.protocol === "https:" ? "wss:" : "ws:"}//${window.location.host}/ws/alarms`,
+    });
+  }
+  return alarmWSManager;
+}
+
+// ============================================
+// React Hook for WebSocket
+// ============================================
+
+import { useEffect, useState, useCallback, useRef } from "react";
+
+export interface UseWebSocketOptions {
+  topics?: WSSubscriptionTopic[];
+  autoConnect?: boolean;
+  onMessage?: (message: WSMessage) => void;
+  onConnect?: () => void;
+  onDisconnect?: () => void;
+}
+
+export interface UseWebSocketReturn {
+  isConnected: boolean;
+  connect: () => Promise<void>;
+  disconnect: () => void;
+  subscribe: (topics: WSSubscriptionTopic | WSSubscriptionTopic[]) => void;
+  unsubscribe: (topics: WSSubscriptionTopic | WSSubscriptionTopic[]) => void;
+  send: (data: Record<string, unknown>) => void;
+}
+
+export function useAlarmWebSocket(options: UseWebSocketOptions = {}): UseWebSocketReturn {
+  const {
+    topics = ["alarms"],
+    autoConnect = true,
+    onMessage,
+    onConnect,
+    onDisconnect,
+  } = options;
+
+  const [isConnected, setIsConnected] = useState(false);
+  const wsRef = useRef<WebSocketManager | null>(null);
+  const onMessageRef = useRef(onMessage);
+  const onConnectRef = useRef(onConnect);
+  const onDisconnectRef = useRef(onDisconnect);
+
+  // Keep refs updated
+  useEffect(() => {
+    onMessageRef.current = onMessage;
+    onConnectRef.current = onConnect;
+    onDisconnectRef.current = onDisconnect;
+  });
+
+  useEffect(() => {
+    const ws = getAlarmWebSocket();
+    wsRef.current = ws;
+
+    // Set up message handler
+    const unsubscribeMessage = ws.on("*", (message) => {
+      onMessageRef.current?.(message);
+    });
+
+    // Connection status polling
+    const checkConnection = setInterval(() => {
+      const connected = ws.isConnected;
+      setIsConnected((prev) => {
+        if (prev !== connected) {
+          if (connected) {
+            onConnectRef.current?.();
+          } else {
+            onDisconnectRef.current?.();
+          }
+        }
+        return connected;
+      });
+    }, 1000);
+
+    // Auto connect
+    if (autoConnect) {
+      ws.connect()
+        .then(() => {
+          ws.subscribe(topics);
+        })
+        .catch(console.error);
+    }
+
+    return () => {
+      unsubscribeMessage();
+      clearInterval(checkConnection);
+    };
+  }, [autoConnect, topics.join(",")]);
+
+  const connect = useCallback(async () => {
+    if (wsRef.current) {
+      await wsRef.current.connect();
+      wsRef.current.subscribe(topics);
+    }
+  }, [topics]);
+
+  const disconnect = useCallback(() => {
+    wsRef.current?.disconnect();
+  }, []);
+
+  const subscribe = useCallback((newTopics: WSSubscriptionTopic | WSSubscriptionTopic[]) => {
+    wsRef.current?.subscribe(newTopics);
+  }, []);
+
+  const unsubscribe = useCallback((topicsToRemove: WSSubscriptionTopic | WSSubscriptionTopic[]) => {
+    wsRef.current?.unsubscribe(topicsToRemove);
+  }, []);
+
+  const send = useCallback((data: Record<string, unknown>) => {
+    wsRef.current?.send(data);
+  }, []);
+
+  return {
+    isConnected,
+    connect,
+    disconnect,
+    subscribe,
+    unsubscribe,
+    send,
+  };
+}
+
+// ============================================
+// Typed Hook for Alarm Messages
+// ============================================
+
+export interface UseAlarmStreamReturn extends UseWebSocketReturn {
+  alarms: Alarm[];
+  cepMatches: CEPMatch[];
+  clearAlarms: () => void;
+}
+
+export function useAlarmStream(options: Omit<UseWebSocketOptions, "topics"> = {}): UseAlarmStreamReturn {
+  const [alarms, setAlarms] = useState<Alarm[]>([]);
+  const [cepMatches, setCepMatches] = useState<CEPMatch[]>([]);
+
+  const handleMessage = useCallback((message: WSMessage) => {
+    switch (message.type) {
+      case "alarm":
+        setAlarms((prev) => [message.data as Alarm, ...prev.slice(0, 99)]);
+        break;
+      case "pattern_match":
+        setCepMatches((prev) => [message.data as CEPMatch, ...prev.slice(0, 49)]);
+        break;
+    }
+    options.onMessage?.(message);
+  }, [options.onMessage]);
+
+  const wsReturn = useAlarmWebSocket({
+    ...options,
+    topics: ["alarms", "patterns", "storms"],
+    onMessage: handleMessage,
+  });
+
+  const clearAlarms = useCallback(() => {
+    setAlarms([]);
+    setCepMatches([]);
+  }, []);
+
+  return {
+    ...wsReturn,
+    alarms,
+    cepMatches,
+    clearAlarms,
+  };
+}

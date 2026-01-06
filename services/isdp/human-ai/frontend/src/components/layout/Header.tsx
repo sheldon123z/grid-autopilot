@@ -1,0 +1,359 @@
+// ============================================
+// Grid AutoPilot - Header Component
+// ============================================
+
+import { useState, useEffect } from "react";
+import { useLocation } from "react-router-dom";
+import { motion, AnimatePresence } from "framer-motion";
+import {
+  Bell,
+  Search,
+  Command,
+  Settings,
+  Moon,
+  Sun,
+  Globe,
+  Wifi,
+  WifiOff,
+  Activity,
+  AlertTriangle,
+  ChevronRight,
+} from "lucide-react";
+import {
+  useAppStore,
+  navigationItems,
+  useServiceStore,
+  selectOnlineServiceCount,
+  selectTotalServiceCount,
+  useAlarmStore,
+  selectUnacknowledgedCount,
+  selectCriticalAlarms,
+} from "../../stores";
+import type { Breadcrumb, Alarm } from "../../types";
+
+// ============================================
+// Breadcrumb Generator
+// ============================================
+
+function generateBreadcrumbs(pathname: string): Breadcrumb[] {
+  const breadcrumbs: Breadcrumb[] = [{ label: "Home", path: "/" }];
+
+  if (pathname === "/") return breadcrumbs;
+
+  const segments = pathname.split("/").filter(Boolean);
+  let currentPath = "";
+
+  for (const segment of segments) {
+    currentPath += `/${segment}`;
+
+    // Find matching nav item
+    let found = false;
+    for (const item of navigationItems) {
+      if (item.path === currentPath) {
+        breadcrumbs.push({ label: item.labelZh, path: item.path });
+        found = true;
+        break;
+      }
+      if (item.children) {
+        for (const child of item.children) {
+          if (child.path === currentPath) {
+            if (!breadcrumbs.find((b) => b.path === item.path)) {
+              breadcrumbs.push({ label: item.labelZh, path: item.path });
+            }
+            breadcrumbs.push({ label: child.labelZh, path: child.path });
+            found = true;
+            break;
+          }
+        }
+      }
+      if (found) break;
+    }
+
+    if (!found) {
+      breadcrumbs.push({ label: segment.charAt(0).toUpperCase() + segment.slice(1) });
+    }
+  }
+
+  return breadcrumbs;
+}
+
+// ============================================
+// Notification Panel
+// ============================================
+
+interface NotificationPanelProps {
+  alarms: Alarm[];
+  onClose: () => void;
+}
+
+function NotificationPanel({ alarms, onClose }: NotificationPanelProps) {
+  const { acknowledgeAlarm } = useAlarmStore();
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: -10, scale: 0.95 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      exit={{ opacity: 0, y: -10, scale: 0.95 }}
+      transition={{ duration: 0.2 }}
+      className="
+        absolute right-0 top-full mt-2 w-96 max-h-[480px]
+        bg-grid-elevated border border-grid-border rounded-xl
+        shadow-elevated overflow-hidden z-50
+      "
+    >
+      <div className="flex items-center justify-between p-4 border-b border-grid-border">
+        <div className="flex items-center gap-2">
+          <Bell className="w-4 h-4 text-grid-accent" />
+          <span className="font-medium text-grid-text">Critical Alerts</span>
+        </div>
+        <span className="text-xs text-grid-muted">{alarms.length} active</span>
+      </div>
+
+      <div className="overflow-y-auto max-h-80">
+        {alarms.length === 0 ? (
+          <div className="p-8 text-center text-grid-muted">
+            <Activity className="w-8 h-8 mx-auto mb-2 opacity-50" />
+            <p className="text-sm">No critical alerts</p>
+          </div>
+        ) : (
+          alarms.slice(0, 10).map((alarm) => (
+            <div
+              key={alarm.id}
+              className="
+                p-4 border-b border-grid-border last:border-b-0
+                hover:bg-grid-panel transition-colors
+              "
+            >
+              <div className="flex items-start gap-3">
+                <div className="flex-shrink-0 mt-0.5">
+                  <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-grid-danger/20">
+                    <AlertTriangle className="w-3.5 h-3.5 text-grid-danger" />
+                  </span>
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-medium text-grid-text truncate">
+                    {alarm.deviceName}
+                  </p>
+                  <p className="text-xs text-grid-muted truncate mt-0.5">
+                    {alarm.description}
+                  </p>
+                  <p className="text-2xs text-grid-dim mt-1">
+                    {new Date(alarm.timestamp).toLocaleTimeString()}
+                  </p>
+                </div>
+                <button
+                  onClick={() => acknowledgeAlarm(alarm.id)}
+                  className="
+                    px-2 py-1 text-2xs font-medium text-grid-accent
+                    hover:bg-grid-accent/10 rounded transition-colors
+                  "
+                >
+                  ACK
+                </button>
+              </div>
+            </div>
+          ))
+        )}
+      </div>
+
+      <div className="p-3 border-t border-grid-border bg-grid-panel">
+        <a
+          href="/fcds/alarms"
+          className="
+            block w-full py-2 text-center text-sm text-grid-accent
+            hover:text-grid-accent-bright transition-colors
+          "
+        >
+          View All Alerts
+        </a>
+      </div>
+    </motion.div>
+  );
+}
+
+// ============================================
+// Header Component
+// ============================================
+
+export function Header() {
+  const location = useLocation();
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [currentTime, setCurrentTime] = useState(new Date());
+
+  const { theme, setTheme, language, setLanguage, setCommandPaletteOpen, sidebarCollapsed } =
+    useAppStore();
+
+  const onlineCount = useServiceStore(selectOnlineServiceCount);
+  const totalCount = useServiceStore(selectTotalServiceCount);
+  const unreadAlarms = useAlarmStore(selectUnacknowledgedCount);
+  const criticalAlarms = useAlarmStore(selectCriticalAlarms);
+  const wsConnected = useAlarmStore((state) => state.wsConnected);
+
+  const breadcrumbs = generateBreadcrumbs(location.pathname);
+
+  // Update time every second
+  useEffect(() => {
+    const timer = setInterval(() => setCurrentTime(new Date()), 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  return (
+    <header
+      className="
+        sticky top-0 z-30 h-16 bg-grid-surface/95 backdrop-blur-md
+        border-b border-grid-border flex items-center justify-between px-6
+      "
+      role="banner"
+    >
+      {/* Left section - Breadcrumbs */}
+      <div className="flex items-center gap-3">
+        {/* Breadcrumbs */}
+        <nav className="flex items-center gap-2 text-sm" aria-label="Breadcrumb">
+          {breadcrumbs.map((crumb, index) => (
+            <div key={index} className="flex items-center gap-2">
+              {index > 0 && <ChevronRight className="w-3.5 h-3.5 text-grid-dim" />}
+              {crumb.path && index < breadcrumbs.length - 1 ? (
+                <a
+                  href={crumb.path}
+                  className="text-grid-muted hover:text-grid-text transition-colors"
+                >
+                  {crumb.label}
+                </a>
+              ) : (
+                <span className={index === breadcrumbs.length - 1 ? "text-grid-text font-medium" : "text-grid-muted"}>
+                  {crumb.label}
+                </span>
+              )}
+            </div>
+          ))}
+        </nav>
+      </div>
+
+      {/* Center section - Search */}
+      <button
+        onClick={() => setCommandPaletteOpen(true)}
+        className="
+          hidden lg:flex items-center gap-3 px-4 py-2
+          bg-grid-panel border border-grid-border rounded-lg
+          text-grid-muted hover:text-grid-text hover:border-grid-border-bright
+          transition-all duration-200 min-w-[240px]
+        "
+      >
+        <Search className="w-4 h-4" />
+        <span className="text-sm">Search...</span>
+        <div className="flex items-center gap-1 ml-auto">
+          <kbd className="px-1.5 py-0.5 text-2xs bg-grid-elevated border border-grid-border rounded">
+            <Command className="w-3 h-3 inline" />
+          </kbd>
+          <kbd className="px-1.5 py-0.5 text-2xs bg-grid-elevated border border-grid-border rounded">
+            K
+          </kbd>
+        </div>
+      </button>
+
+      {/* Right section - Actions */}
+      <div className="flex items-center gap-4">
+        {/* System Status */}
+        <div className="hidden md:flex items-center gap-4 pr-4 border-r border-grid-border">
+          {/* Service Status */}
+          <div className="flex items-center gap-2">
+            <div
+              className={`w-2 h-2 rounded-full ${
+                onlineCount === totalCount
+                  ? "bg-grid-success animate-pulse"
+                  : onlineCount > 0
+                  ? "bg-grid-warning animate-pulse"
+                  : "bg-grid-danger"
+              }`}
+            />
+            <span className="text-xs text-grid-muted">
+              {onlineCount}/{totalCount} Services
+            </span>
+          </div>
+
+          {/* WebSocket Status */}
+          <div className="flex items-center gap-2">
+            {wsConnected ? (
+              <Wifi className="w-4 h-4 text-grid-success" />
+            ) : (
+              <WifiOff className="w-4 h-4 text-grid-danger" />
+            )}
+          </div>
+
+          {/* Current Time */}
+          <div className="text-xs text-grid-muted font-mono">
+            {currentTime.toLocaleTimeString("zh-CN", { hour12: false })}
+          </div>
+        </div>
+
+        {/* Theme Toggle */}
+        <button
+          onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+          className="
+            p-2 rounded-lg text-grid-muted hover:text-grid-text
+            hover:bg-grid-panel transition-colors
+          "
+          aria-label="Toggle theme"
+        >
+          {theme === "dark" ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+        </button>
+
+        {/* Language Toggle */}
+        <button
+          onClick={() => setLanguage(language === "zh" ? "en" : "zh")}
+          className="
+            p-2 rounded-lg text-grid-muted hover:text-grid-text
+            hover:bg-grid-panel transition-colors
+          "
+          aria-label="Toggle language"
+        >
+          <Globe className="w-4 h-4" />
+        </button>
+
+        {/* Notifications */}
+        <div className="relative">
+          <button
+            onClick={() => setNotificationsOpen(!notificationsOpen)}
+            className="
+              relative p-2 rounded-lg text-grid-muted hover:text-grid-text
+              hover:bg-grid-panel transition-colors
+            "
+            aria-label="Notifications"
+            aria-expanded={notificationsOpen}
+          >
+            <Bell className="w-4 h-4" />
+            {unreadAlarms > 0 && (
+              <span
+                className="
+                  absolute -top-1 -right-1 min-w-[18px] h-[18px]
+                  flex items-center justify-center
+                  bg-grid-danger text-white text-2xs font-bold
+                  rounded-full px-1 animate-pulse-fast
+                "
+              >
+                {unreadAlarms > 99 ? "99+" : unreadAlarms}
+              </span>
+            )}
+          </button>
+
+          <AnimatePresence>
+            {notificationsOpen && (
+              <>
+                <div
+                  className="fixed inset-0 z-40"
+                  onClick={() => setNotificationsOpen(false)}
+                />
+                <NotificationPanel
+                  alarms={criticalAlarms}
+                  onClose={() => setNotificationsOpen(false)}
+                />
+              </>
+            )}
+          </AnimatePresence>
+        </div>
+      </div>
+    </header>
+  );
+}
+
+export default Header;

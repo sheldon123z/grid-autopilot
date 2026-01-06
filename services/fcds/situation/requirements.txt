@@ -1,0 +1,18 @@
+# FCDS Situation Awareness Service Dependencies
+
+# Web Framework
+fastapi>=0.104.0
+uvicorn[standard]>=0.24.0
+pydantic>=2.0.0
+pydantic-settings>=2.0.0
+
+# Data Processing
+numpy>=1.24.0
+
+# Utilities
+python-dateutil>=2.8.2
+
+# Development
+pytest>=7.4.0
+pytest-asyncio>=0.21.0
+httpx>=0.25.0  # For testing FastAPI
