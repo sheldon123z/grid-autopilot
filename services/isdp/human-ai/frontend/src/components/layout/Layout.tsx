@@ -7,6 +7,8 @@ import { Outlet } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Sidebar } from "./Sidebar";
 import { Header } from "./Header";
+import { SettingsModal } from "./SettingsModal";
+import { CommandPalette } from "./CommandPalette";
 import { useAppStore, useServiceStore, useAlarmStore } from "../../stores";
 
 // ============================================
@@ -113,6 +115,10 @@ export function Layout() {
     <div className="min-h-screen bg-grid-bg">
       {/* Background effects */}
       <BackgroundEffects />
+
+      {/* Global modals */}
+      <SettingsModal />
+      <CommandPalette />
 
       {/* Sidebar */}
       <Sidebar />
