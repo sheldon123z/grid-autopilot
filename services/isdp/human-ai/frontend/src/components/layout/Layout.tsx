@@ -2,7 +2,7 @@
 // Grid AutoPilot - Main Layout
 // ============================================
 
-import { useEffect } from "react";
+import { useEffect, useLayoutEffect } from "react";
 import { Outlet } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Sidebar } from "./Sidebar";
@@ -10,6 +10,25 @@ import { Header } from "./Header";
 import { SettingsModal } from "./SettingsModal";
 import { CommandPalette } from "./CommandPalette";
 import { useAppStore, useServiceStore, useAlarmStore } from "../../stores";
+
+// ============================================
+// Theme Application Hook
+// ============================================
+
+function useThemeEffect() {
+  const theme = useAppStore((state) => state.theme);
+
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    if (theme === "light") {
+      root.classList.add("light");
+      root.classList.remove("dark");
+    } else {
+      root.classList.add("dark");
+      root.classList.remove("light");
+    }
+  }, [theme]);
+}
 
 // ============================================
 // Background Effects
@@ -92,6 +111,9 @@ export function Layout() {
   const { startPolling, stopPolling } = useServiceStore();
   const { connectWebSocket, disconnectWebSocket, fetchActiveAlarms, fetchCEPPatterns } =
     useAlarmStore();
+
+  // Apply theme to document
+  useThemeEffect();
 
   // Initialize data fetching on mount
   useEffect(() => {

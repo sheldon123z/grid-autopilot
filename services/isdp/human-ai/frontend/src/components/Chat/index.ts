@@ -4,3 +4,5 @@ export { ChatToggleButton } from "./ChatToggleButton";
 export { TextSelectionPopover } from "./TextSelectionPopover";
 export { CursorAssistant } from "./CursorAssistant";
 export { QuickChatDialog } from "./QuickChatDialog";
+export { FloatingChatCard, FloatingChatButton } from "./FloatingChatCard";
+export { PlatformChatProvider, usePlatformChat } from "./PlatformChatProvider";

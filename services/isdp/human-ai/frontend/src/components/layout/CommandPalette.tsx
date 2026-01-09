@@ -263,28 +263,27 @@ export function CommandPalette() {
     <AnimatePresence>
       {commandPaletteOpen && (
         <>
-          {/* Backdrop */}
+          {/* Backdrop - also serves as centering container */}
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50"
+            className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-start justify-center pt-[15vh]"
             onClick={() => setCommandPaletteOpen(false)}
-          />
-
-          {/* Palette */}
-          <motion.div
-            initial={{ opacity: 0, scale: 0.95, y: -20 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.95, y: -20 }}
-            transition={{ duration: 0.15 }}
-            className="
-              fixed top-[20%] left-1/2 -translate-x-1/2
-              w-full max-w-xl
-              bg-grid-surface border border-grid-border rounded-xl
-              shadow-2xl z-50 overflow-hidden
-            "
           >
+            {/* Palette */}
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.95 }}
+              transition={{ duration: 0.15 }}
+              onClick={(e) => e.stopPropagation()}
+              className="
+                w-full max-w-xl
+                bg-grid-surface border border-grid-border rounded-xl
+                shadow-2xl overflow-hidden
+              "
+            >
             {/* Search Input */}
             <div className="flex items-center gap-3 p-4 border-b border-grid-border">
               <Search className="w-5 h-5 text-grid-muted" />
@@ -381,6 +380,7 @@ export function CommandPalette() {
                 </span>
               </div>
             </div>
+            </motion.div>
           </motion.div>
         </>
       )}

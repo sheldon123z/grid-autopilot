@@ -1,0 +1,445 @@
+"""LLM API routes for direct chat completions and provider management."""
+
+import json
+from typing import Any, Optional
+
+import httpx
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel, Field
+from sse_starlette.sse import EventSourceResponse
+
+from config import get_settings, LLMProviderType
+from services.llm_client import UnifiedLLMClient
+
+
+router = APIRouter(prefix="/api/v1/llm", tags=["llm"])
+
+
+# ============================================
+# Dynamic Model Discovery
+# ============================================
+
+async def _get_ollama_models() -> list[dict]:
+    """Dynamically fetch available models from Ollama server."""
+    settings = get_settings()
+    base_url = settings.llm.ollama_base_url
+
+    try:
+        async with httpx.AsyncClient(timeout=5.0) as client:
+            response = await client.get(f"{base_url}/api/tags")
+            if response.status_code == 200:
+                data = response.json()
+                models = []
+                for model in data.get("models", []):
+                    name = model.get("name", "")
+                    # Extract context size from model details if available
+                    details = model.get("details", {})
+                    param_size = details.get("parameter_size", "")
+
+                    # Create user-friendly name
+                    display_name = name.split(":")[0].replace("-", " ").title()
+                    if ":" in name:
+                        tag = name.split(":")[1]
+                        if tag != "latest":
+                            display_name = f"{display_name} ({tag})"
+                    if param_size:
+                        display_name = f"{display_name} {param_size}"
+
+                    models.append({
+                        "id": name,
+                        "name": display_name,
+                        "context_length": 32768,  # Default, actual varies by model
+                    })
+                return models
+    except Exception:
+        pass  # Fall back to default models
+
+    return []  # Return empty to use fallback
+
+
+# ============================================
+# Request/Response Models
+# ============================================
+
+
+class ChatMessage(BaseModel):
+    """Chat message."""
+    role: str = Field(..., description="Message role (system, user, assistant)")
+    content: str = Field(..., description="Message content")
+
+
+class ChatCompletionRequest(BaseModel):
+    """Chat completion request (OpenAI-compatible)."""
+    messages: list[ChatMessage] = Field(..., min_length=1, description="Chat messages")
+    model: Optional[str] = Field(default=None, description="Model to use")
+    provider: Optional[str] = Field(default=None, description="LLM provider")
+    temperature: Optional[float] = Field(default=None, ge=0.0, le=2.0)
+    max_tokens: Optional[int] = Field(default=None, ge=1, le=32768)
+    stream: bool = Field(default=False, description="Stream the response")
+
+
+class ModelInfo(BaseModel):
+    """Model information."""
+    id: str
+    name: str
+    context_length: Optional[int] = None
+
+
+class ProviderInfo(BaseModel):
+    """Provider information."""
+    id: str
+    name: str
+    description: str
+    models: list[ModelInfo]
+    is_configured: bool = Field(alias="isConfigured")
+
+    class Config:
+        populate_by_name = True
+
+
+class LLMConfig(BaseModel):
+    """Current LLM configuration."""
+    provider: str
+    model: str
+    temperature: Optional[float] = None
+    max_tokens: Optional[int] = None
+
+
+# ============================================
+# Provider definitions
+# ============================================
+
+PROVIDER_DEFINITIONS = {
+    "legacy": {
+        "name": "Local vLLM",
+        "description": "HTTP-based local vLLM service",
+        "models": [{"id": "default", "name": "Default Model", "context_length": 4096}],
+    },
+    "vllm": {
+        "name": "vLLM",
+        "description": "Direct vLLM service",
+        "models": [{"id": "default", "name": "Default Model", "context_length": 8192}],
+    },
+    "openai": {
+        "name": "OpenAI",
+        "description": "OpenAI API (GPT-4, GPT-3.5)",
+        "models": [
+            {"id": "gpt-4o", "name": "GPT-4o", "context_length": 128000},
+            {"id": "gpt-4-turbo", "name": "GPT-4 Turbo", "context_length": 128000},
+            {"id": "gpt-3.5-turbo", "name": "GPT-3.5 Turbo", "context_length": 16385},
+        ],
+    },
+    "anthropic": {
+        "name": "Anthropic",
+        "description": "Anthropic Claude API",
+        "models": [
+            {"id": "claude-3-5-sonnet-20241022", "name": "Claude 3.5 Sonnet", "context_length": 200000},
+            {"id": "claude-3-opus-20240229", "name": "Claude 3 Opus", "context_length": 200000},
+            {"id": "claude-3-haiku-20240307", "name": "Claude 3 Haiku", "context_length": 200000},
+        ],
+    },
+    "azure_openai": {
+        "name": "Azure OpenAI",
+        "description": "Azure OpenAI Service",
+        "models": [
+            {"id": "gpt-4o", "name": "GPT-4o (Azure)", "context_length": 128000},
+        ],
+    },
+    "openrouter": {
+        "name": "OpenRouter",
+        "description": "100+ models via unified API",
+        "models": [
+            {"id": "openai/gpt-4o", "name": "GPT-4o", "context_length": 128000},
+            {"id": "anthropic/claude-3.5-sonnet", "name": "Claude 3.5 Sonnet", "context_length": 200000},
+            {"id": "meta-llama/llama-3.1-405b-instruct", "name": "Llama 3.1 405B", "context_length": 128000},
+            {"id": "deepseek/deepseek-chat", "name": "DeepSeek Chat", "context_length": 64000},
+            {"id": "google/gemini-pro-1.5", "name": "Gemini Pro 1.5", "context_length": 2000000},
+        ],
+    },
+    "openai_compatible": {
+        "name": "Compatible API",
+        "description": "OpenAI-compatible APIs (DeepSeek, Moonshot, etc.)",
+        "models": [
+            {"id": "deepseek-chat", "name": "DeepSeek Chat", "context_length": 64000},
+            {"id": "moonshot-v1-8k", "name": "Moonshot V1", "context_length": 8192},
+        ],
+    },
+    "ollama": {
+        "name": "Ollama",
+        "description": "Local Ollama server",
+        "models": [
+            {"id": "deepseek-r1:latest", "name": "DeepSeek R1 7B", "context_length": 64000},
+            {"id": "deepseek-r1:1.5b", "name": "DeepSeek R1 1.5B", "context_length": 64000},
+            {"id": "phi4:latest", "name": "Phi-4 14B", "context_length": 128000},
+            {"id": "llama3.3", "name": "Llama 3.3", "context_length": 128000},
+            {"id": "qwen2.5", "name": "Qwen 2.5", "context_length": 32768},
+            {"id": "mistral", "name": "Mistral", "context_length": 32768},
+            {"id": "codellama", "name": "Code Llama", "context_length": 16384},
+        ],
+    },
+    "deepseek": {
+        "name": "DeepSeek",
+        "description": "DeepSeek官方API (深度求索)",
+        "models": [
+            {"id": "deepseek-chat", "name": "DeepSeek Chat", "context_length": 128000},
+            {"id": "deepseek-coder", "name": "DeepSeek Coder", "context_length": 128000},
+            {"id": "deepseek-reasoner", "name": "DeepSeek R1 (推理模型)", "context_length": 64000},
+        ],
+    },
+    "kimi": {
+        "name": "Kimi (月之暗面)",
+        "description": "Moonshot AI Kimi API",
+        "models": [
+            {"id": "moonshot-v1-8k", "name": "Kimi 8K", "context_length": 8192},
+            {"id": "moonshot-v1-32k", "name": "Kimi 32K", "context_length": 32768},
+            {"id": "moonshot-v1-128k", "name": "Kimi 128K", "context_length": 131072},
+        ],
+    },
+    "minimax": {
+        "name": "MiniMax",
+        "description": "MiniMax API (稀土掘金)",
+        "models": [
+            {"id": "abab6.5s-chat", "name": "ABAB 6.5S (快速)", "context_length": 245760},
+            {"id": "abab6.5-chat", "name": "ABAB 6.5", "context_length": 8192},
+            {"id": "abab5.5-chat", "name": "ABAB 5.5", "context_length": 16384},
+        ],
+    },
+}
+
+
+def _check_provider_configured(provider_type: str) -> bool:
+    """Check if a provider has required configuration."""
+    settings = get_settings()
+    llm_config = settings.llm
+
+    checks = {
+        "legacy": True,  # Always available
+        "vllm": True,
+        "openai": bool(llm_config.openai_api_key),
+        "anthropic": bool(llm_config.anthropic_api_key),
+        "azure_openai": bool(llm_config.azure_api_key and llm_config.azure_endpoint),
+        "openrouter": bool(llm_config.openrouter_api_key),
+        "openai_compatible": bool(llm_config.compatible_api_key and llm_config.compatible_base_url),
+        "ollama": True,  # Ollama is local, assume available
+        "deepseek": bool(getattr(llm_config, "deepseek_api_key", None)),
+        "kimi": bool(getattr(llm_config, "kimi_api_key", None) or getattr(llm_config, "moonshot_api_key", None)),
+        "minimax": bool(getattr(llm_config, "minimax_api_key", None) and getattr(llm_config, "minimax_group_id", None)),
+    }
+    return checks.get(provider_type, False)
+
+
+# ============================================
+# Routes
+# ============================================
+
+
+@router.get("/providers")
+async def list_providers() -> dict:
+    """List available LLM providers with dynamic model discovery."""
+    providers = []
+
+    for provider_id, info in PROVIDER_DEFINITIONS.items():
+        models = info["models"]
+
+        # Dynamic model discovery for Ollama
+        if provider_id == "ollama":
+            ollama_models = await _get_ollama_models()
+            if ollama_models:
+                models = ollama_models  # Use discovered models
+
+        providers.append(ProviderInfo(
+            id=provider_id,
+            name=info["name"],
+            description=info["description"],
+            models=[ModelInfo(**m) for m in models],
+            isConfigured=_check_provider_configured(provider_id),
+        ))
+
+    return {"providers": providers}
+
+
+@router.get("/models")
+async def list_models(provider: Optional[str] = None) -> dict:
+    """List available models for a provider."""
+    if provider == "ollama":
+        # Dynamic discovery for Ollama
+        ollama_models = await _get_ollama_models()
+        if ollama_models:
+            return {"models": [ModelInfo(**m) for m in ollama_models]}
+
+    if provider and provider in PROVIDER_DEFINITIONS:
+        models = [ModelInfo(**m) for m in PROVIDER_DEFINITIONS[provider]["models"]]
+    else:
+        # Return all models from all providers
+        models = []
+        for info in PROVIDER_DEFINITIONS.values():
+            models.extend([ModelInfo(**m) for m in info["models"]])
+    return {"models": models}
+
+
+class OllamaPullRequest(BaseModel):
+    """Request to pull an Ollama model."""
+    model: str = Field(..., description="Model name to pull (e.g., 'llama3.3', 'deepseek-r1')")
+
+
+@router.post("/ollama/pull")
+async def pull_ollama_model(request: OllamaPullRequest):
+    """
+    Pull/download an Ollama model.
+    Returns streaming progress updates.
+    """
+    settings = get_settings()
+    base_url = settings.llm.ollama_base_url
+
+    async def stream_progress():
+        try:
+            async with httpx.AsyncClient(timeout=None) as client:
+                async with client.stream(
+                    "POST",
+                    f"{base_url}/api/pull",
+                    json={"name": request.model, "stream": True},
+                ) as response:
+                    async for line in response.aiter_lines():
+                        if line:
+                            try:
+                                data = json.loads(line)
+                                yield {"data": json.dumps(data)}
+                            except json.JSONDecodeError:
+                                continue
+        except Exception as e:
+            yield {"data": json.dumps({"error": str(e)})}
+
+    return EventSourceResponse(stream_progress())
+
+
+@router.get("/ollama/status")
+async def ollama_status() -> dict:
+    """Check Ollama server status and running models."""
+    settings = get_settings()
+    base_url = settings.llm.ollama_base_url
+
+    try:
+        async with httpx.AsyncClient(timeout=5.0) as client:
+            # Check if Ollama is running
+            response = await client.get(f"{base_url}/api/tags")
+            if response.status_code != 200:
+                return {"status": "error", "message": "Ollama server not responding"}
+
+            models = response.json().get("models", [])
+
+            # Check for running models
+            try:
+                ps_response = await client.get(f"{base_url}/api/ps")
+                running = ps_response.json().get("models", []) if ps_response.status_code == 200 else []
+            except Exception:
+                running = []
+
+            return {
+                "status": "online",
+                "base_url": base_url,
+                "installed_models": len(models),
+                "running_models": [m.get("name") for m in running],
+            }
+    except httpx.ConnectError:
+        return {"status": "offline", "message": "Cannot connect to Ollama server"}
+    except Exception as e:
+        return {"status": "error", "message": str(e)}
+
+
+@router.get("/config")
+async def get_config() -> LLMConfig:
+    """Get current LLM configuration."""
+    settings = get_settings()
+    llm = settings.llm
+
+    # Determine the current model based on provider
+    model_map = {
+        LLMProviderType.OPENAI: llm.openai_model,
+        LLMProviderType.ANTHROPIC: llm.anthropic_model,
+        LLMProviderType.AZURE_OPENAI: llm.azure_deployment,
+        LLMProviderType.OPENROUTER: llm.openrouter_model,
+        LLMProviderType.OPENAI_COMPATIBLE: llm.compatible_model,
+        LLMProviderType.OLLAMA: llm.ollama_model,
+    }
+    current_model = model_map.get(llm.provider, "default")
+
+    return LLMConfig(
+        provider=llm.provider.value,
+        model=current_model or "default",
+        temperature=llm.default_temperature,
+        max_tokens=llm.default_max_tokens,
+    )
+
+
+@router.post("/chat/completions")
+async def chat_completions(request: ChatCompletionRequest):
+    """OpenAI-compatible chat completions endpoint with streaming support."""
+    from services.dependencies import get_llm_client
+    from services.llm_client import UnifiedLLMClient
+
+    llm_client = get_llm_client()
+    if llm_client is None:
+        raise HTTPException(status_code=503, detail="LLM client not initialized")
+
+    # Convert messages to dict format
+    messages = [{"role": m.role, "content": m.content} for m in request.messages]
+
+    # Check if using unified client (supports additional parameters)
+    is_unified = isinstance(llm_client, UnifiedLLMClient)
+
+    # Build generation kwargs for unified client
+    gen_kwargs = {}
+    if is_unified:
+        if request.temperature is not None:
+            gen_kwargs["temperature"] = request.temperature
+        if request.max_tokens is not None:
+            gen_kwargs["max_tokens"] = request.max_tokens
+
+    if request.stream:
+        async def stream_generator() -> Any:
+            try:
+                if is_unified:
+                    stream = llm_client.chat_completion_stream(messages, **gen_kwargs)
+                else:
+                    stream = llm_client.chat_completion_stream(messages)
+                async for chunk in stream:
+                    if chunk.get("done"):
+                        break
+                    content = llm_client.extract_content(chunk)
+                    if content:
+                        # OpenAI-compatible streaming format
+                        # EventSourceResponse adds "data: " prefix automatically for dict
+                        data: dict[str, Any] = {
+                            "choices": [{
+                                "delta": {"content": content},
+                                "index": 0,
+                            }]
+                        }
+                        # Include usage stats if present (typically in final chunks)
+                        if "usage" in chunk:
+                            data["usage"] = chunk["usage"]
+                        yield {"data": json.dumps(data, ensure_ascii=False)}
+            except Exception as e:
+                yield {"data": json.dumps({"error": str(e)})}
+            yield {"data": "[DONE]"}
+
+        return EventSourceResponse(stream_generator())
+
+    # Non-streaming response
+    try:
+        if is_unified:
+            response = await llm_client.chat_completion(messages, **gen_kwargs)
+        else:
+            response = await llm_client.chat_completion(messages)
+        content = llm_client.extract_content(response) or ""
+
+        return {
+            "choices": [{
+                "message": {"role": "assistant", "content": content},
+                "index": 0,
+                "finish_reason": "stop",
+            }],
+            "model": request.model or "default",
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))

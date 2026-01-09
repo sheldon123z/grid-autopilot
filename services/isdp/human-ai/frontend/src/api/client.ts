@@ -278,22 +278,287 @@ export const consistencyApi = {
 };
 
 // ============================================
+// ISDP API - Chat Sessions
+// ============================================
+
+export interface ChatSession {
+  id: string;
+  userId: string;
+  title: string;
+  contextData?: Record<string, unknown>;
+  messageCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ChatSessionMessage {
+  id: string;
+  sessionId: string;
+  role: "user" | "assistant" | "system";
+  content: string;
+  tokensUsed?: number;
+  latencyMs?: number;
+  metadata?: Record<string, unknown>;
+  createdAt: string;
+}
+
+export const chatSessionApi = {
+  // Create a new chat session
+  createSession: (params: { userId: string; title?: string; context?: Record<string, unknown> }) =>
+    request<ChatSession>("/v1/chat/sessions", {
+      method: "POST",
+      body: JSON.stringify({
+        user_id: params.userId,
+        title: params.title,
+        context: params.context,
+      }),
+    }),
+
+  // List chat sessions for a user
+  listSessions: (userId: string, page = 1, pageSize = 20) =>
+    request<{ sessions: ChatSession[]; total: number; page: number; pageSize: number }>(
+      "/v1/chat/sessions",
+      { params: { user_id: userId, page, page_size: pageSize } }
+    ),
+
+  // Get a specific session
+  getSession: (sessionId: string) =>
+    request<ChatSession>(`/v1/chat/sessions/${sessionId}`),
+
+  // Update session title or context
+  updateSession: (sessionId: string, params: { title?: string; context?: Record<string, unknown> }) =>
+    request<ChatSession>(`/v1/chat/sessions/${sessionId}`, {
+      method: "PATCH",
+      body: JSON.stringify(params),
+    }),
+
+  // Delete a session
+  deleteSession: (sessionId: string) =>
+    request<void>(`/v1/chat/sessions/${sessionId}`, { method: "DELETE" }),
+
+  // Get messages for a session
+  getMessages: (sessionId: string, page = 1, pageSize = 50) =>
+    request<{ messages: ChatSessionMessage[]; total: number }>(`/v1/chat/sessions/${sessionId}/messages`, {
+      params: { page, page_size: pageSize },
+    }),
+
+  // Send a message in a session (streaming)
+  sendMessage: async (
+    sessionId: string,
+    content: string,
+    onChunk: (content: string) => void,
+    onComplete: (message: ChatSessionMessage) => void,
+    onError: (error: Error) => void
+  ): Promise<void> => {
+    try {
+      const res = await fetch(`${API_BASE}/v1/chat/sessions/${sessionId}/messages`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ content, stream: true }),
+      });
+
+      if (!res.ok || !res.body) {
+        onError(new Error("Failed to send message"));
+        return;
+      }
+
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let fullContent = "";
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+
+        const text = decoder.decode(value);
+        const lines = text.split("\n");
+
+        for (const line of lines) {
+          if (!line.startsWith("data: ")) continue;
+          const data = line.slice(6).trim();
+          if (!data || data === "[DONE]") continue;
+
+          try {
+            const parsed = JSON.parse(data);
+            if (parsed.error) {
+              onError(new Error(parsed.error));
+              return;
+            }
+            if (parsed.content) {
+              fullContent += parsed.content;
+              onChunk(parsed.content);
+            }
+            if (parsed.message) {
+              onComplete(parsed.message);
+              return;
+            }
+          } catch {
+            // Skip malformed JSON
+          }
+        }
+      }
+    } catch (error) {
+      onError(error as Error);
+    }
+  },
+};
+
+// ============================================
 // ISDP API - LLM Engine
 // ============================================
 
+// LLM Provider types
+export type LLMProvider =
+  | "legacy"
+  | "vllm"
+  | "openai"
+  | "anthropic"
+  | "azure_openai"
+  | "openai_compatible"
+  | "openrouter"
+  | "ollama"
+  | "deepseek"
+  | "kimi"
+  | "minimax";
+
+export interface LLMProviderInfo {
+  id: LLMProvider;
+  name: string;
+  description: string;
+  models: Array<{ id: string; name: string; contextLength?: number }>;
+  isConfigured: boolean;
+}
+
+export interface LLMConfig {
+  provider: LLMProvider;
+  model: string;
+  temperature?: number;
+  maxTokens?: number;
+}
+
 export const llmApi = {
-  chat: (params: { messages: ChatMessage[]; model?: string; stream?: boolean }) =>
+  chat: (params: { messages: ChatMessage[]; model?: string; stream?: boolean; provider?: LLMProvider }) =>
     request<ChatCompletion>("/isdp/llm/v1/chat/completions", {
       method: "POST",
       body: JSON.stringify(params),
     }),
-  complete: (params: { prompt: string; model?: string; maxTokens?: number }) =>
+
+  // Token usage info from streaming
+  TokenUsage: {} as { promptTokens?: number; completionTokens?: number; totalTokens?: number },
+
+  // Streaming chat with callback
+  chatStream: async (
+    params: {
+      messages: Array<{ role: string; content: string }>;
+      model?: string;
+      provider?: LLMProvider;
+      temperature?: number;
+      max_tokens?: number;
+    },
+    onChunk: (content: string) => void,
+    onComplete: (usage?: { promptTokens: number; completionTokens: number; totalTokens: number }) => void,
+    onError: (error: Error) => void
+  ): Promise<void> => {
+    try {
+      const res = await fetch(`${API_BASE}/isdp/llm/v1/chat/completions`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          messages: params.messages,
+          model: params.model,
+          provider: params.provider,
+          temperature: params.temperature,
+          max_tokens: params.max_tokens,
+          stream: true,
+        }),
+      });
+
+      if (!res.ok || !res.body) {
+        onError(new Error("Failed to stream message"));
+        return;
+      }
+
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let usage: { promptTokens: number; completionTokens: number; totalTokens: number } | undefined;
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+
+        const text = decoder.decode(value);
+        const lines = text.split("\n");
+
+        for (const line of lines) {
+          if (!line.startsWith("data: ")) continue;
+          const data = line.slice(6).trim();
+          if (!data || data === "[DONE]") {
+            if (data === "[DONE]") {
+              onComplete(usage);
+              return;
+            }
+            continue;
+          }
+
+          try {
+            const parsed = JSON.parse(data);
+            if (parsed.error) {
+              onError(new Error(parsed.error));
+              return;
+            }
+
+            // Capture usage info if present (some providers send it with chunks)
+            if (parsed.usage) {
+              usage = {
+                promptTokens: parsed.usage.prompt_tokens ?? parsed.usage.promptTokens ?? 0,
+                completionTokens: parsed.usage.completion_tokens ?? parsed.usage.completionTokens ?? 0,
+                totalTokens: parsed.usage.total_tokens ?? parsed.usage.totalTokens ?? 0,
+              };
+            }
+
+            const content = parsed.choices?.[0]?.delta?.content;
+            if (content) {
+              onChunk(content);
+            }
+          } catch {
+            // Skip malformed JSON
+          }
+        }
+      }
+      onComplete(usage);
+    } catch (error) {
+      onError(error as Error);
+    }
+  },
+
+  complete: (params: { prompt: string; model?: string; maxTokens?: number; provider?: LLMProvider }) =>
     request<{ text: string }>("/isdp/llm/v1/completions", {
       method: "POST",
       body: JSON.stringify(params),
     }),
-  listModels: () =>
-    request<{ models: Array<{ id: string; name: string }> }>("/isdp/llm/v1/models"),
+
+  // List available providers
+  listProviders: () =>
+    request<{ providers: LLMProviderInfo[] }>("/isdp/llm/v1/providers"),
+
+  // List models for a specific provider
+  listModels: (provider?: LLMProvider) =>
+    request<{ models: Array<{ id: string; name: string; contextLength?: number }> }>(
+      "/isdp/llm/v1/models",
+      { params: provider ? { provider } : undefined }
+    ),
+
+  // Get current LLM configuration
+  getConfig: () =>
+    request<LLMConfig>("/isdp/llm/v1/config"),
+
+  // Update LLM configuration (runtime)
+  updateConfig: (config: Partial<LLMConfig>) =>
+    request<LLMConfig>("/isdp/llm/v1/config", {
+      method: "PATCH",
+      body: JSON.stringify(config),
+    }),
+
   listTemplates: () =>
     request<LLMTemplate[]>("/isdp/llm/api/v1/templates"),
   getTemplate: (name: string) =>
@@ -308,6 +573,72 @@ export const llmApi = {
       method: "POST",
       body: JSON.stringify({ response }),
     }),
+
+  // Ollama-specific endpoints
+  ollamaStatus: () =>
+    request<{
+      status: "online" | "offline" | "error";
+      base_url?: string;
+      installed_models?: number;
+      running_models?: string[];
+      message?: string;
+    }>("/isdp/llm/v1/ollama/status"),
+
+  // Pull/download an Ollama model with streaming progress
+  ollamaPull: async (
+    model: string,
+    onProgress: (progress: { status: string; completed?: number; total?: number }) => void,
+    onComplete: () => void,
+    onError: (error: Error) => void
+  ): Promise<void> => {
+    try {
+      const res = await fetch(`${API_BASE}/isdp/llm/v1/ollama/pull`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ model }),
+      });
+
+      if (!res.ok || !res.body) {
+        onError(new Error("Failed to start model download"));
+        return;
+      }
+
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+
+        const text = decoder.decode(value);
+        const lines = text.split("\n");
+
+        for (const line of lines) {
+          if (!line.startsWith("data: ")) continue;
+          const data = line.slice(6).trim();
+          if (!data) continue;
+
+          try {
+            const parsed = JSON.parse(data);
+            if (parsed.error) {
+              onError(new Error(parsed.error));
+              return;
+            }
+            onProgress(parsed);
+            if (parsed.status === "success") {
+              onComplete();
+              return;
+            }
+          } catch {
+            // Skip malformed JSON
+          }
+        }
+      }
+      onComplete();
+    } catch (error) {
+      onError(error as Error);
+    }
+  },
 };
 
 // ============================================

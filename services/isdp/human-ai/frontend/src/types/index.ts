@@ -212,10 +212,17 @@ export interface LLMTemplate {
   category: "diagnosis" | "scheduling" | "ticket" | "general";
 }
 
+export interface TokenUsage {
+  promptTokens: number;
+  completionTokens: number;
+  totalTokens: number;
+}
+
 export interface ChatMessage {
   role: "system" | "user" | "assistant";
   content: string;
   timestamp?: string;
+  usage?: TokenUsage;
 }
 
 export interface ChatCompletion {
@@ -661,3 +668,55 @@ export interface TableState {
   sort: SortState;
   pagination: Omit<Pagination, "total" | "totalPages">;
 }
+
+// ============================================
+// Re-export Digital Twin Types (excluding conflicting names)
+// ============================================
+
+// Note: TopologyEdge and WSMessage are NOT re-exported from digitalTwin.ts
+// because they conflict with the main platform types defined above.
+// Use DigitalTwinEdge and DigitalTwinWSMessage explicitly when needed.
+export {
+  // Equipment types
+  type EquipmentType,
+  type EquipmentStatus,
+  type VoltageLevel,
+  type Vector3,
+  type EquipmentMeasurements,
+  type EquipmentState,
+  type PowerFlowData,
+  // Digital Twin specific topology (renamed to avoid conflict)
+  type DigitalTwinEdge,
+  type DigitalTwinWSMessage,
+  // Scenario types
+  type ScenarioEventType,
+  type ScenarioEvent,
+  type Scenario,
+  // View settings
+  type ViewSettings,
+  // Playback
+  type PlaybackStatus,
+  type PlaybackState,
+  isPlaying,
+  isPaused,
+  isStopped,
+  // WebSocket message subtypes (these don't conflict)
+  type WSEquipmentUpdate,
+  type WSPowerFlowUpdate,
+  type WSTopologyChange,
+  type WSFaultAlert,
+  type WSScenarioEvent,
+  type WSPlaybackUpdate,
+  // API response types
+  type DigitalTwinInitResponse,
+  type ScenarioListResponse,
+  type EquipmentDetailResponse,
+  // Camera presets
+  type CameraPreset,
+  CAMERA_PRESETS,
+  // Status colors
+  STATUS_COLORS,
+  VOLTAGE_COLORS,
+  // Event injection
+  type EventInjection,
+} from "./digitalTwin";

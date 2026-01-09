@@ -5,20 +5,20 @@ module.exports = {
     extend: {
       colors: {
         grid: {
-          // Core backgrounds
-          bg: "#06090d",
-          surface: "#0c1218",
-          panel: "#131a24",
-          elevated: "#1a242f",
+          // Core backgrounds - using RGB format for opacity support
+          bg: "rgb(var(--grid-bg-rgb) / <alpha-value>)",
+          surface: "rgb(var(--grid-surface-rgb) / <alpha-value>)",
+          panel: "rgb(var(--grid-panel-rgb) / <alpha-value>)",
+          elevated: "rgb(var(--grid-elevated-rgb) / <alpha-value>)",
           // Borders & dividers
-          border: "#243040",
-          "border-bright": "#304560",
+          border: "rgb(var(--grid-border-rgb) / <alpha-value>)",
+          "border-bright": "rgb(var(--grid-border-bright-rgb) / <alpha-value>)",
           // Text
-          text: "#e8f0f8",
-          muted: "#6a7a8a",
-          dim: "#3a4a5a",
+          text: "rgb(var(--grid-text-rgb) / <alpha-value>)",
+          muted: "rgb(var(--grid-muted-rgb) / <alpha-value>)",
+          dim: "rgb(var(--grid-dim-rgb) / <alpha-value>)",
           // Accent colors - Electric power theme
-          accent: "#00e5ff",
+          accent: "rgb(var(--grid-accent-rgb) / <alpha-value>)",
           "accent-dim": "#007a99",
           "accent-bright": "#4df0ff",
           // Semantic colors

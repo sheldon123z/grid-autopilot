@@ -1,13 +1,13 @@
 """Chat service core logic."""
 
 from datetime import datetime
-from typing import Any, AsyncGenerator, Optional
+from typing import Any, AsyncGenerator, Optional, Union
 
 from config import ServiceSettings
 from repositories.message_repository import MessageRepository
 from repositories.session_repository import SessionRepository
 from .context_injector import ContextInjector
-from .llm_client import LLMEngineClient
+from .llm_client import LLMEngineClient, UnifiedLLMClient
 
 
 class ChatService:
@@ -18,7 +18,7 @@ class ChatService:
         settings: ServiceSettings,
         session_repo: SessionRepository,
         message_repo: MessageRepository,
-        llm_client: LLMEngineClient,
+        llm_client: Union[LLMEngineClient, UnifiedLLMClient],
     ) -> None:
         self._settings = settings
         self._session_repo = session_repo

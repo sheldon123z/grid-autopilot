@@ -24,10 +24,57 @@ import {
   Plus,
   MessageSquare,
   History,
+  Server,
+  Cloud,
+  Download,
 } from "lucide-react";
-import { llmApi } from "../../api/client";
+import { llmApi, chatSessionApi, type LLMProvider, type LLMProviderInfo, type ChatSession } from "../../api/client";
 import { useAppStore } from "../../stores";
 import type { ChatMessage, LLMTemplate } from "../../types";
+
+// Default user ID for demo (in production, this would come from auth)
+const DEFAULT_USER_ID = "demo-user";
+
+// ============================================
+// Custom Hooks
+// ============================================
+
+/**
+ * Hook to detect clicks outside of a ref element
+ */
+function useClickOutside<T extends HTMLElement>(
+  ref: React.RefObject<T>,
+  handler: () => void,
+  enabled: boolean = true
+) {
+  useEffect(() => {
+    if (!enabled) return;
+
+    const handleClickOutside = (event: MouseEvent) => {
+      if (ref.current && !ref.current.contains(event.target as Node)) {
+        handler();
+      }
+    };
+
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, [ref, handler, enabled]);
+}
+
+// Available provider display configs
+const providerDisplayInfo: Record<LLMProvider, { name: string; nameZh: string; icon: typeof Server; color: string }> = {
+  legacy: { name: "Local vLLM", nameZh: "本地vLLM", icon: Server, color: "text-grid-gmcp" },
+  vllm: { name: "vLLM", nameZh: "vLLM服务", icon: Server, color: "text-grid-gmcp" },
+  openai: { name: "OpenAI", nameZh: "OpenAI", icon: Cloud, color: "text-green-500" },
+  anthropic: { name: "Anthropic", nameZh: "Anthropic", icon: Cloud, color: "text-orange-500" },
+  azure_openai: { name: "Azure OpenAI", nameZh: "Azure OpenAI", icon: Cloud, color: "text-blue-500" },
+  openai_compatible: { name: "Compatible API", nameZh: "兼容接口", icon: Cloud, color: "text-purple-500" },
+  openrouter: { name: "OpenRouter", nameZh: "OpenRouter", icon: Cloud, color: "text-pink-500" },
+  ollama: { name: "Ollama", nameZh: "Ollama", icon: Server, color: "text-grid-isdp" },
+  deepseek: { name: "DeepSeek", nameZh: "深度求索", icon: Cloud, color: "text-blue-400" },
+  kimi: { name: "Kimi", nameZh: "月之暗面", icon: Cloud, color: "text-violet-500" },
+  minimax: { name: "MiniMax", nameZh: "MiniMax", icon: Cloud, color: "text-amber-500" },
+};
 
 // ============================================
 // Template Categories
@@ -97,6 +144,24 @@ const mockTemplates: LLMTemplate[] = [
 ];
 
 // ============================================
+// Utility Functions
+// ============================================
+
+/**
+ * Process LLM response to extract main content and thinking process.
+ * Some models like DeepSeek R1 include <think>...</think> tags for reasoning.
+ */
+function processLLMResponse(content: string): { main: string; thinking?: string } {
+  const thinkMatch = content.match(/<think>([\s\S]*?)<\/think>/);
+  if (thinkMatch) {
+    const thinking = thinkMatch[1].trim();
+    const main = content.replace(/<think>[\s\S]*?<\/think>/, "").trim();
+    return { main, thinking };
+  }
+  return { main: content };
+}
+
+// ============================================
 // Animation Variants
 // ============================================
 
@@ -117,6 +182,7 @@ interface MessageProps {
 
 function Message({ message, onCopy, onRetry }: MessageProps) {
   const [copied, setCopied] = useState(false);
+  const [showThinking, setShowThinking] = useState(false);
   const { language } = useAppStore();
 
   const handleCopy = () => {
@@ -127,6 +193,9 @@ function Message({ message, onCopy, onRetry }: MessageProps) {
 
   const isUser = message.role === "user";
   const isSystem = message.role === "system";
+
+  // Process assistant messages to extract thinking tags
+  const processed = !isUser ? processLLMResponse(message.content) : { main: message.content };
 
   if (isSystem) return null;
 
@@ -149,16 +218,36 @@ function Message({ message, onCopy, onRetry }: MessageProps) {
 
       {/* Content */}
       <div className={`flex-1 max-w-[75%] ${isUser ? "text-right" : ""}`}>
+        {/* Thinking toggle (if present) */}
+        {processed.thinking && (
+          <button
+            onClick={() => setShowThinking(!showThinking)}
+            className="flex items-center gap-1 text-2xs text-grid-muted hover:text-grid-text mb-1 transition-colors"
+          >
+            <Sparkles className="w-3 h-3" />
+            {language === "zh" ? (showThinking ? "隐藏思考过程" : "查看思考过程") : (showThinking ? "Hide thinking" : "Show thinking")}
+            <ChevronDown className={`w-3 h-3 transition-transform ${showThinking ? "rotate-180" : ""}`} />
+          </button>
+        )}
+
+        {/* Thinking content (collapsible) */}
+        {processed.thinking && showThinking && (
+          <div className="mb-2 px-3 py-2 rounded-lg bg-grid-bg/50 border border-grid-border text-xs text-grid-muted">
+            <p className="whitespace-pre-wrap break-words">{processed.thinking}</p>
+          </div>
+        )}
+
+        {/* Main content */}
         <div
           className={`
             inline-block px-4 py-3 rounded-2xl text-sm
             ${isUser ? "bg-grid-accent/15 text-grid-text rounded-tr-md" : "bg-grid-panel text-grid-text rounded-tl-md"}
           `}
         >
-          <p className="whitespace-pre-wrap break-words">{message.content}</p>
+          <p className="whitespace-pre-wrap break-words">{processed.main}</p>
         </div>
 
-        {/* Actions */}
+        {/* Actions and metadata */}
         {!isUser && (
           <div className="flex items-center gap-2 mt-2">
             <button
@@ -176,6 +265,13 @@ function Message({ message, onCopy, onRetry }: MessageProps) {
               >
                 <RefreshCw className="w-3.5 h-3.5" />
               </button>
+            )}
+            {/* Token usage for this message */}
+            {message.usage && (
+              <span className="text-2xs text-grid-dim ml-2 flex items-center gap-1">
+                <Zap className="w-2.5 h-2.5" />
+                {message.usage.totalTokens.toLocaleString()}
+              </span>
             )}
           </div>
         )}
@@ -282,35 +378,705 @@ function TemplateSelector({ templates, onSelect }: TemplateSelectorProps) {
 }
 
 // ============================================
+// Provider Selector Component
+// ============================================
+
+interface ProviderSelectorProps {
+  selectedProvider: LLMProvider;
+  selectedModel: string;
+  availableProviders: LLMProviderInfo[];
+  onProviderChange: (provider: LLMProvider) => void;
+  onModelChange: (model: string) => void;
+  isLoading: boolean;
+}
+
+function ProviderSelector({
+  selectedProvider,
+  selectedModel,
+  availableProviders,
+  onProviderChange,
+  onModelChange,
+  isLoading,
+}: ProviderSelectorProps) {
+  const { language } = useAppStore();
+  const [isOpen, setIsOpen] = useState(false);
+  const dropdownRef = useRef<HTMLDivElement>(null);
+
+  // Close dropdown when clicking outside
+  useClickOutside(dropdownRef, () => setIsOpen(false), isOpen);
+
+  const currentProviderInfo = providerDisplayInfo[selectedProvider];
+  const currentProviderData = availableProviders.find((p) => p.id === selectedProvider);
+  const currentModelData = currentProviderData?.models.find((m) => m.id === selectedModel);
+  const Icon = currentProviderInfo?.icon || Server;
+
+  return (
+    <div className="relative" ref={dropdownRef}>
+      <button
+        onClick={() => setIsOpen(!isOpen)}
+        disabled={isLoading}
+        className={`
+          flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm transition-colors
+          ${isOpen ? "bg-grid-panel border-grid-accent" : "bg-grid-bg border-grid-border"}
+          border hover:border-grid-border-bright disabled:opacity-50
+        `}
+      >
+        <Icon className={`w-4 h-4 ${currentProviderInfo?.color || "text-grid-muted"}`} />
+        <span className="text-grid-text">{currentProviderInfo?.name || selectedProvider}</span>
+        <span className="text-grid-muted text-xs">/ {selectedModel}</span>
+        {currentModelData?.contextLength && (
+          <span className="text-2xs text-grid-dim bg-grid-bg px-1 rounded">
+            {Math.round(currentModelData.contextLength / 1000)}K
+          </span>
+        )}
+        <ChevronDown className={`w-3.5 h-3.5 text-grid-muted transition-transform ${isOpen ? "rotate-180" : ""}`} />
+      </button>
+
+      {isOpen && (
+        <div className="absolute top-full left-0 mt-1 w-72 bg-grid-panel border border-grid-border rounded-xl shadow-lg z-50 overflow-hidden">
+          <div className="p-2 border-b border-grid-border">
+            <span className="text-xs text-grid-muted">
+              {language === "zh" ? "选择 AI 供应商" : "Select AI Provider"}
+            </span>
+          </div>
+          <div className="max-h-64 overflow-y-auto">
+            {availableProviders.map((provider) => {
+              const info = providerDisplayInfo[provider.id];
+              const ProviderIcon = info?.icon || Server;
+              const isSelected = provider.id === selectedProvider;
+
+              return (
+                <div key={provider.id} className="border-b border-grid-border last:border-b-0">
+                  <button
+                    onClick={() => {
+                      onProviderChange(provider.id);
+                      if (provider.models.length > 0) {
+                        onModelChange(provider.models[0].id);
+                      }
+                    }}
+                    className={`
+                      w-full flex items-center gap-3 px-3 py-2 text-left transition-colors
+                      ${isSelected ? "bg-grid-accent/10" : "hover:bg-grid-bg"}
+                    `}
+                  >
+                    <ProviderIcon className={`w-4 h-4 ${info?.color || "text-grid-muted"}`} />
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2">
+                        <span className={`text-sm ${isSelected ? "text-grid-accent font-medium" : "text-grid-text"}`}>
+                          {language === "zh" ? info?.nameZh : info?.name}
+                        </span>
+                        {!provider.isConfigured && (
+                          <span className="px-1.5 py-0.5 text-2xs bg-grid-warning/20 text-grid-warning rounded">
+                            {language === "zh" ? "未配置" : "Not configured"}
+                          </span>
+                        )}
+                      </div>
+                      <span className="text-xs text-grid-muted truncate">{provider.description}</span>
+                    </div>
+                    {isSelected && <Check className="w-4 h-4 text-grid-accent" />}
+                  </button>
+
+                  {/* Model list when provider is selected */}
+                  {isSelected && provider.models.length > 0 && (
+                    <div className="bg-grid-bg/50 px-3 py-2 space-y-1">
+                      <span className="text-2xs text-grid-dim">
+                        {language === "zh" ? "可用模型" : "Available Models"}
+                      </span>
+                      {provider.models.map((model) => (
+                        <button
+                          key={model.id}
+                          onClick={() => {
+                            onModelChange(model.id);
+                            setIsOpen(false);
+                          }}
+                          className={`
+                            w-full flex items-center gap-2 px-2 py-1.5 rounded text-left text-xs transition-colors
+                            ${selectedModel === model.id ? "bg-grid-accent/15 text-grid-accent" : "text-grid-muted hover:text-grid-text hover:bg-grid-panel"}
+                          `}
+                        >
+                          <Sparkles className="w-3 h-3" />
+                          <span className="flex-1 truncate">{model.name || model.id}</span>
+                          {model.contextLength && (
+                            <span className="text-2xs text-grid-dim">{Math.round(model.contextLength / 1000)}K</span>
+                          )}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ============================================
+// Chat Settings Component
+// ============================================
+
+interface ChatSettingsProps {
+  systemPrompt: string;
+  temperature: number;
+  maxTokens: number;
+  onSystemPromptChange: (prompt: string) => void;
+  onTemperatureChange: (temp: number) => void;
+  onMaxTokensChange: (tokens: number) => void;
+  isOpen: boolean;
+  onToggle: () => void;
+}
+
+function ChatSettings({
+  systemPrompt,
+  temperature,
+  maxTokens,
+  onSystemPromptChange,
+  onTemperatureChange,
+  onMaxTokensChange,
+  isOpen,
+  onToggle,
+}: ChatSettingsProps) {
+  const { language } = useAppStore();
+
+  if (!isOpen) return null;
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: -10 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: -10 }}
+      className="absolute top-full right-0 mt-2 w-80 bg-grid-panel border border-grid-border rounded-xl shadow-lg z-50 overflow-hidden"
+    >
+      <div className="flex items-center justify-between p-3 border-b border-grid-border">
+        <span className="text-sm font-medium text-grid-text">
+          {language === "zh" ? "聊天设置" : "Chat Settings"}
+        </span>
+        <button
+          onClick={onToggle}
+          className="p-1 rounded text-grid-muted hover:text-grid-text transition-colors"
+        >
+          <ChevronDown className="w-4 h-4" />
+        </button>
+      </div>
+
+      <div className="p-4 space-y-4">
+        {/* System Prompt */}
+        <div>
+          <label className="block text-xs text-grid-muted mb-1.5">
+            {language === "zh" ? "系统提示词" : "System Prompt"}
+          </label>
+          <textarea
+            value={systemPrompt}
+            onChange={(e) => onSystemPromptChange(e.target.value)}
+            placeholder={language === "zh" ? "输入系统提示词..." : "Enter system prompt..."}
+            className="
+              w-full px-3 py-2 bg-grid-bg border border-grid-border rounded-lg
+              text-sm text-grid-text placeholder-grid-muted resize-none
+              focus:outline-none focus:border-grid-accent
+            "
+            rows={3}
+          />
+        </div>
+
+        {/* Temperature */}
+        <div>
+          <div className="flex items-center justify-between mb-1.5">
+            <label className="text-xs text-grid-muted">
+              {language === "zh" ? "温度" : "Temperature"}
+            </label>
+            <span className="text-xs text-grid-text font-mono">{temperature.toFixed(1)}</span>
+          </div>
+          <input
+            type="range"
+            min="0"
+            max="2"
+            step="0.1"
+            value={temperature}
+            onChange={(e) => onTemperatureChange(parseFloat(e.target.value))}
+            className="w-full h-1.5 bg-grid-bg rounded-lg appearance-none cursor-pointer accent-grid-accent"
+          />
+          <div className="flex justify-between text-2xs text-grid-dim mt-1">
+            <span>{language === "zh" ? "精确" : "Precise"}</span>
+            <span>{language === "zh" ? "创意" : "Creative"}</span>
+          </div>
+        </div>
+
+        {/* Max Tokens */}
+        <div>
+          <div className="flex items-center justify-between mb-1.5">
+            <label className="text-xs text-grid-muted">
+              {language === "zh" ? "最大令牌数" : "Max Tokens"}
+            </label>
+            <span className="text-xs text-grid-text font-mono">{maxTokens}</span>
+          </div>
+          <input
+            type="range"
+            min="256"
+            max="8192"
+            step="256"
+            value={maxTokens}
+            onChange={(e) => onMaxTokensChange(parseInt(e.target.value))}
+            className="w-full h-1.5 bg-grid-bg rounded-lg appearance-none cursor-pointer accent-grid-accent"
+          />
+          <div className="flex justify-between text-2xs text-grid-dim mt-1">
+            <span>256</span>
+            <span>8192</span>
+          </div>
+        </div>
+
+        {/* Presets */}
+        <div className="pt-2 border-t border-grid-border">
+          <label className="block text-xs text-grid-muted mb-2">
+            {language === "zh" ? "预设提示词" : "Preset Prompts"}
+          </label>
+          <div className="flex flex-wrap gap-1.5">
+            {[
+              { label: language === "zh" ? "调度助手" : "Dispatcher", prompt: language === "zh" ? "你是Grid AutoPilot电网调度助手，帮助调度员分析和处理电网相关问题。" : "You are a Grid AutoPilot dispatcher assistant, helping operators analyze and handle grid-related issues." },
+              { label: language === "zh" ? "故障诊断" : "Diagnosis", prompt: language === "zh" ? "你是电力系统故障诊断专家，根据告警信息分析故障原因并提供处置建议。" : "You are a power system fault diagnosis expert, analyzing fault causes based on alarm information and providing handling suggestions." },
+              { label: language === "zh" ? "代码助手" : "Coder", prompt: language === "zh" ? "你是一个专业的编程助手，擅长Python、TypeScript等语言。" : "You are a professional coding assistant, proficient in Python, TypeScript, and other languages." },
+            ].map((preset) => (
+              <button
+                key={preset.label}
+                onClick={() => onSystemPromptChange(preset.prompt)}
+                className="px-2 py-1 text-2xs bg-grid-bg rounded text-grid-muted hover:text-grid-text hover:bg-grid-elevated transition-colors"
+              >
+                {preset.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+    </motion.div>
+  );
+}
+
+// ============================================
 // LLM Assistant Page
 // ============================================
+
+// Storage key for conversation persistence
+const LLM_STORAGE_KEY = "grid-llm-assistant-state";
+
+// Local storage interface for sessions (before backend is ready)
+interface LocalSession {
+  id: string;
+  title: string;
+  messages: ChatMessage[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+interface PersistedState {
+  sessions: LocalSession[];
+  currentSessionId: string | null;
+  provider: LLMProvider;
+  model: string;
+  systemPrompt?: string;
+  temperature?: number;
+  maxTokens?: number;
+}
+
+// Load persisted state from localStorage
+function loadPersistedState(): PersistedState | null {
+  try {
+    const stored = localStorage.getItem(LLM_STORAGE_KEY);
+    if (stored) {
+      const parsed = JSON.parse(stored);
+      // Handle legacy format (just messages array)
+      if (Array.isArray(parsed.messages) && !parsed.sessions) {
+        return {
+          sessions: [{
+            id: "default",
+            title: "默认对话",
+            messages: parsed.messages,
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString(),
+          }],
+          currentSessionId: "default",
+          provider: parsed.provider || "ollama",
+          model: parsed.model || "deepseek-r1:latest",
+        };
+      }
+      return parsed;
+    }
+  } catch {
+    // Ignore parsing errors
+  }
+  return null;
+}
+
+// Save state to localStorage
+function saveState(state: PersistedState) {
+  try {
+    localStorage.setItem(LLM_STORAGE_KEY, JSON.stringify(state));
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+// Generate a unique session ID
+function generateSessionId(): string {
+  return `session-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`;
+}
+
+// Generate session title from first user message
+function generateSessionTitle(messages: ChatMessage[]): string {
+  const firstUserMsg = messages.find(m => m.role === "user");
+  if (firstUserMsg) {
+    const content = firstUserMsg.content.trim();
+    return content.length > 30 ? content.substring(0, 30) + "..." : content;
+  }
+  return `对话 ${new Date().toLocaleDateString("zh-CN")}`;
+}
+
+// ============================================
+// Chat Session Sidebar Component
+// ============================================
+
+interface SessionSidebarProps {
+  sessions: LocalSession[];
+  currentSessionId: string | null;
+  onSelectSession: (sessionId: string) => void;
+  onNewSession: () => void;
+  onDeleteSession: (sessionId: string) => void;
+  isOpen: boolean;
+  onToggle: () => void;
+}
+
+function SessionSidebar({
+  sessions,
+  currentSessionId,
+  onSelectSession,
+  onNewSession,
+  onDeleteSession,
+  isOpen,
+  onToggle,
+}: SessionSidebarProps) {
+  const { language } = useAppStore();
+  const [deleteConfirm, setDeleteConfirm] = useState<string | null>(null);
+
+  const sortedSessions = [...sessions].sort(
+    (a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()
+  );
+
+  if (!isOpen) {
+    return (
+      <button
+        onClick={onToggle}
+        className="flex-shrink-0 p-2 rounded-lg bg-grid-panel border border-grid-border hover:border-grid-border-bright transition-colors"
+        title={language === "zh" ? "显示历史记录" : "Show history"}
+      >
+        <History className="w-5 h-5 text-grid-muted" />
+      </button>
+    );
+  }
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, x: -20 }}
+      animate={{ opacity: 1, x: 0 }}
+      exit={{ opacity: 0, x: -20 }}
+      className="w-64 flex-shrink-0 panel flex flex-col overflow-hidden"
+    >
+      {/* Header */}
+      <div className="flex items-center justify-between p-3 border-b border-grid-border">
+        <div className="flex items-center gap-2">
+          <History className="w-4 h-4 text-grid-muted" />
+          <span className="text-sm font-medium text-grid-text">
+            {language === "zh" ? "对话历史" : "Chat History"}
+          </span>
+        </div>
+        <button
+          onClick={onToggle}
+          className="p-1 rounded text-grid-muted hover:text-grid-text transition-colors"
+        >
+          <ChevronDown className="w-4 h-4 -rotate-90" />
+        </button>
+      </div>
+
+      {/* New Session Button */}
+      <div className="p-2 border-b border-grid-border">
+        <button
+          onClick={onNewSession}
+          className="w-full flex items-center gap-2 px-3 py-2 rounded-lg bg-grid-accent/10 text-grid-accent hover:bg-grid-accent/20 transition-colors"
+        >
+          <Plus className="w-4 h-4" />
+          <span className="text-sm">{language === "zh" ? "新建对话" : "New Chat"}</span>
+        </button>
+      </div>
+
+      {/* Session List */}
+      <div className="flex-1 overflow-y-auto">
+        {sortedSessions.length === 0 ? (
+          <div className="p-4 text-center text-sm text-grid-muted">
+            {language === "zh" ? "暂无对话记录" : "No chat history"}
+          </div>
+        ) : (
+          <div className="p-2 space-y-1">
+            {sortedSessions.map((session) => {
+              const isActive = session.id === currentSessionId;
+              const isDeleting = deleteConfirm === session.id;
+
+              return (
+                <div
+                  key={session.id}
+                  className={`
+                    group relative flex items-center gap-2 px-3 py-2 rounded-lg cursor-pointer transition-colors
+                    ${isActive ? "bg-grid-accent/15 text-grid-accent" : "hover:bg-grid-panel text-grid-text"}
+                  `}
+                  onClick={() => !isDeleting && onSelectSession(session.id)}
+                >
+                  <MessageSquare className="w-4 h-4 flex-shrink-0" />
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm truncate">{session.title}</p>
+                    <p className="text-2xs text-grid-muted">
+                      {new Date(session.updatedAt).toLocaleDateString(language === "zh" ? "zh-CN" : "en-US")}
+                    </p>
+                  </div>
+
+                  {/* Delete button */}
+                  {isDeleting ? (
+                    <div className="flex items-center gap-1">
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onDeleteSession(session.id);
+                          setDeleteConfirm(null);
+                        }}
+                        className="p-1 rounded bg-grid-error/20 text-grid-error hover:bg-grid-error/30"
+                        title={language === "zh" ? "确认删除" : "Confirm delete"}
+                      >
+                        <Check className="w-3 h-3" />
+                      </button>
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setDeleteConfirm(null);
+                        }}
+                        className="p-1 rounded bg-grid-panel text-grid-muted hover:bg-grid-bg"
+                        title={language === "zh" ? "取消" : "Cancel"}
+                      >
+                        <ChevronDown className="w-3 h-3 rotate-90" />
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setDeleteConfirm(session.id);
+                      }}
+                      className="opacity-0 group-hover:opacity-100 p-1 rounded text-grid-muted hover:text-grid-error transition-all"
+                      title={language === "zh" ? "删除" : "Delete"}
+                    >
+                      <Trash2 className="w-3 h-3" />
+                    </button>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      {/* Footer with session count */}
+      <div className="p-2 border-t border-grid-border text-center">
+        <span className="text-2xs text-grid-muted">
+          {language === "zh" ? `共 ${sessions.length} 个对话` : `${sessions.length} conversations`}
+        </span>
+      </div>
+    </motion.div>
+  );
+}
 
 export function LLMAssistant() {
   const { language } = useAppStore();
 
-  // State
-  const [messages, setMessages] = useState<ChatMessage[]>([
-    {
-      role: "assistant",
-      content: language === "zh"
-        ? "您好！我是 Grid AutoPilot AI 助手，基于 Qwen2.5-72B 大模型。我可以帮助您进行故障诊断、调度计划编排、票据生成等工作。请问有什么可以帮助您的？"
-        : "Hello! I'm the Grid AutoPilot AI assistant, powered by Qwen2.5-72B. I can help you with fault diagnosis, scheduling plans, ticket generation, and more. How can I assist you today?",
-      timestamp: new Date().toISOString(),
-    },
+  // Load persisted state on mount
+  const persistedState = loadPersistedState();
+
+  // Create default welcome message
+  const createWelcomeMessage = (): ChatMessage => ({
+    role: "assistant",
+    content: language === "zh"
+      ? "您好！我是 Grid AutoPilot AI 助手。我可以帮助您进行故障诊断、调度计划编排、票据生成等工作。请问有什么可以帮助您的？"
+      : "Hello! I'm the Grid AutoPilot AI assistant. I can help you with fault diagnosis, scheduling plans, ticket generation, and more. How can I assist you today?",
+    timestamp: new Date().toISOString(),
+  });
+
+  // Create default session
+  const createDefaultSession = (): LocalSession => ({
+    id: generateSessionId(),
+    title: language === "zh" ? "新对话" : "New Chat",
+    messages: [createWelcomeMessage()],
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+  });
+
+  // Session state
+  const [sessions, setSessions] = useState<LocalSession[]>(
+    persistedState?.sessions || [createDefaultSession()]
+  );
+  const [currentSessionId, setCurrentSessionId] = useState<string | null>(
+    persistedState?.currentSessionId || sessions[0]?.id || null
+  );
+  const [showSidebar, setShowSidebar] = useState(true);
+
+  // Provider state
+  const [selectedProvider, setSelectedProvider] = useState<LLMProvider>(
+    persistedState?.provider || "ollama"
+  );
+  const [selectedModel, setSelectedModel] = useState(
+    persistedState?.model || "deepseek-r1:latest"
+  );
+  const [availableProviders, setAvailableProviders] = useState<LLMProviderInfo[]>([
+    // Default providers before API loads
+    { id: "ollama", name: "Ollama", description: "Local LLM server", models: [
+      { id: "deepseek-r1:latest", name: "DeepSeek R1 7B" },
+      { id: "deepseek-r1:1.5b", name: "DeepSeek R1 1.5B" },
+      { id: "phi4:latest", name: "Phi-4 14B" },
+    ], isConfigured: true },
+    { id: "openrouter", name: "OpenRouter", description: "100+ models via unified API", models: [], isConfigured: false },
   ]);
+
+  // Get current session's messages
+  const currentSession = sessions.find(s => s.id === currentSessionId);
+  const messages = currentSession?.messages || [createWelcomeMessage()];
+
+  // Update messages in current session
+  const setMessages = useCallback((updater: ChatMessage[] | ((prev: ChatMessage[]) => ChatMessage[])) => {
+    setSessions(prevSessions => {
+      return prevSessions.map(session => {
+        if (session.id === currentSessionId) {
+          const newMessages = typeof updater === "function"
+            ? updater(session.messages)
+            : updater;
+
+          // Update title based on first user message if title is default
+          let newTitle = session.title;
+          if (session.title === "新对话" || session.title === "New Chat") {
+            newTitle = generateSessionTitle(newMessages);
+          }
+
+          return {
+            ...session,
+            messages: newMessages,
+            title: newTitle,
+            updatedAt: new Date().toISOString(),
+          };
+        }
+        return session;
+      });
+    });
+  }, [currentSessionId]);
+
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const [streamingContent, setStreamingContent] = useState("");
   const [showTemplates, setShowTemplates] = useState(false);
   const [templates, setTemplates] = useState<LLMTemplate[]>(mockTemplates);
+  const [lastUserMessage, setLastUserMessage] = useState<string | null>(null);
+
+  // Token usage tracking for the session
+  const [sessionUsage, setSessionUsage] = useState<{
+    totalPromptTokens: number;
+    totalCompletionTokens: number;
+    totalTokens: number;
+  }>({ totalPromptTokens: 0, totalCompletionTokens: 0, totalTokens: 0 });
+  const [lastMessageUsage, setLastMessageUsage] = useState<{
+    promptTokens: number;
+    completionTokens: number;
+    totalTokens: number;
+  } | null>(null);
+
+  // Chat settings state
+  const [showSettings, setShowSettings] = useState(false);
+  const [systemPrompt, setSystemPrompt] = useState(
+    persistedState?.systemPrompt || (language === "zh"
+      ? "你是Grid AutoPilot电网调度助手，帮助调度员分析和处理电网相关问题。"
+      : "You are a Grid AutoPilot dispatcher assistant, helping operators analyze and handle grid-related issues.")
+  );
+  const [temperature, setTemperature] = useState(persistedState?.temperature ?? 0.7);
+  const [maxTokens, setMaxTokens] = useState(persistedState?.maxTokens ?? 4096);
+
+  // Persist state when it changes
+  useEffect(() => {
+    saveState({
+      sessions,
+      currentSessionId,
+      provider: selectedProvider,
+      model: selectedModel,
+      systemPrompt,
+      temperature,
+      maxTokens,
+    });
+  }, [sessions, currentSessionId, selectedProvider, selectedModel, systemPrompt, temperature, maxTokens]);
+
+  // Session management handlers
+  const handleNewSession = useCallback(() => {
+    const newSession = createDefaultSession();
+    setSessions(prev => [newSession, ...prev]);
+    setCurrentSessionId(newSession.id);
+    setLastUserMessage(null);
+    // Reset usage tracking for new session
+    setSessionUsage({ totalPromptTokens: 0, totalCompletionTokens: 0, totalTokens: 0 });
+    setLastMessageUsage(null);
+  }, [language]);
+
+  const handleSelectSession = useCallback((sessionId: string) => {
+    setCurrentSessionId(sessionId);
+    setLastUserMessage(null);
+    // Reset usage tracking when switching sessions
+    setSessionUsage({ totalPromptTokens: 0, totalCompletionTokens: 0, totalTokens: 0 });
+    setLastMessageUsage(null);
+  }, []);
+
+  const handleDeleteSession = useCallback((sessionId: string) => {
+    setSessions(prev => {
+      const filtered = prev.filter(s => s.id !== sessionId);
+      // If deleting current session, switch to another one
+      if (sessionId === currentSessionId) {
+        if (filtered.length === 0) {
+          // Create new session if deleting the last one
+          const newSession = createDefaultSession();
+          setCurrentSessionId(newSession.id);
+          return [newSession];
+        }
+        setCurrentSessionId(filtered[0].id);
+      }
+      return filtered;
+    });
+  }, [currentSessionId, language]);
+
+  // Export dropdown state (declared before refs for useClickOutside)
+  const [showExportMenu, setShowExportMenu] = useState(false);
+
+  // Search state
+  const [searchQuery, setSearchQuery] = useState("");
+  const [showSearch, setShowSearch] = useState(false);
+
+  // Filter messages based on search query
+  const filteredMessages = searchQuery.trim()
+    ? messages.filter(m =>
+        m.content.toLowerCase().includes(searchQuery.toLowerCase())
+      )
+    : messages;
 
   // Refs
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  const settingsRef = useRef<HTMLDivElement>(null);
+  const exportRef = useRef<HTMLDivElement>(null);
 
-  // Auto scroll to bottom
+  // Click outside handlers for dropdowns
+  useClickOutside(settingsRef, () => setShowSettings(false), showSettings);
+  useClickOutside(exportRef, () => setShowExportMenu(false), showExportMenu);
+
+  // Auto scroll to bottom on new messages or streaming
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages]);
+  }, [messages, streamingContent]);
 
   // Fetch templates on mount
   useEffect(() => {
@@ -318,57 +1084,252 @@ export function LLMAssistant() {
       try {
         const templates = await llmApi.listTemplates();
         setTemplates(templates);
-      } catch (error) {
+      } catch {
         // Use mock templates
       }
     };
     fetchTemplates();
   }, []);
 
-  // Send message
-  const handleSend = useCallback(async () => {
-    if (!input.trim() || isLoading) return;
+  // Ollama status state
+  const [ollamaStatus, setOllamaStatus] = useState<"online" | "offline" | "checking">("checking");
+
+  // Check Ollama status periodically when Ollama is selected
+  useEffect(() => {
+    if (selectedProvider !== "ollama") {
+      setOllamaStatus("online"); // Assume online for other providers
+      return;
+    }
+
+    const checkStatus = async () => {
+      try {
+        const status = await llmApi.ollamaStatus();
+        setOllamaStatus(status.status === "online" ? "online" : "offline");
+      } catch {
+        setOllamaStatus("offline");
+      }
+    };
+
+    checkStatus();
+    const interval = setInterval(checkStatus, 30000); // Check every 30s
+    return () => clearInterval(interval);
+  }, [selectedProvider]);
+
+  // Fetch available providers on mount
+  useEffect(() => {
+    const fetchProviders = async () => {
+      try {
+        const response = await llmApi.listProviders();
+        if (response.providers && response.providers.length > 0) {
+          setAvailableProviders(response.providers);
+          // Set the first configured provider as default if not persisted
+          if (!persistedState) {
+            const configuredProvider = response.providers.find((p) => p.isConfigured);
+            if (configuredProvider) {
+              setSelectedProvider(configuredProvider.id);
+              if (configuredProvider.models.length > 0) {
+                setSelectedModel(configuredProvider.models[0].id);
+              }
+            }
+          }
+        }
+      } catch {
+        // Use default providers
+      }
+    };
+    fetchProviders();
+  }, []);
+
+  // Send message with streaming
+  const handleSend = useCallback(async (retryMessage?: string) => {
+    const messageContent = retryMessage || input.trim();
+    if (!messageContent || isLoading) return;
 
     const userMessage: ChatMessage = {
       role: "user",
-      content: input.trim(),
+      content: messageContent,
       timestamp: new Date().toISOString(),
     };
 
+    // Track last user message for retry
+    setLastUserMessage(messageContent);
+
+    // If retrying, remove the last error message first
+    if (retryMessage) {
+      setMessages((prev) => {
+        const lastMsg = prev[prev.length - 1];
+        if (lastMsg?.role === "assistant" && lastMsg.content.includes("error") || lastMsg?.content.includes("错误")) {
+          return prev.slice(0, -1);
+        }
+        return prev;
+      });
+    }
+
     setMessages((prev) => [...prev, userMessage]);
-    setInput("");
+    if (!retryMessage) setInput("");
     setIsLoading(true);
+    setStreamingContent("");
+
+    // Build messages for API - exclude timestamp for API compatibility
+    const currentMessages = retryMessage
+      ? messages.filter((m, i) => i < messages.length - 1 || m.role !== "assistant")
+      : messages;
+
+    // Add system prompt at the beginning if set
+    const apiMessages: Array<{ role: string; content: string }> = [];
+    if (systemPrompt.trim()) {
+      apiMessages.push({ role: "system", content: systemPrompt.trim() });
+    }
+    apiMessages.push(
+      ...currentMessages.map(({ role, content }) => ({ role, content })),
+      { role: userMessage.role, content: userMessage.content }
+    );
 
     try {
-      // Simulate streaming response
-      const response = await llmApi.chat({
-        messages: [...messages, userMessage],
-        stream: false,
-      });
+      await llmApi.chatStream(
+        {
+          messages: apiMessages,
+          provider: selectedProvider,
+          model: selectedModel,
+          temperature,
+          max_tokens: maxTokens,
+        },
+        // onChunk - called for each streaming token
+        (chunk) => {
+          setStreamingContent((prev) => prev + chunk);
+        },
+        // onComplete - called when streaming finishes
+        (usage) => {
+          // Track usage if available
+          if (usage) {
+            setLastMessageUsage(usage);
+            setSessionUsage((prev) => ({
+              totalPromptTokens: prev.totalPromptTokens + usage.promptTokens,
+              totalCompletionTokens: prev.totalCompletionTokens + usage.completionTokens,
+              totalTokens: prev.totalTokens + usage.totalTokens,
+            }));
+          } else {
+            setLastMessageUsage(null);
+          }
 
-      const assistantMessage: ChatMessage = {
-        role: "assistant",
-        content: response.choices[0].message.content,
-        timestamp: new Date().toISOString(),
-      };
-
-      setMessages((prev) => [...prev, assistantMessage]);
+          setStreamingContent((prev) => {
+            const finalContent = prev.trim();
+            if (finalContent) {
+              setMessages((msgs) => [
+                ...msgs,
+                {
+                  role: "assistant",
+                  content: finalContent,
+                  timestamp: new Date().toISOString(),
+                  usage: usage,
+                },
+              ]);
+            }
+            return "";
+          });
+          setIsLoading(false);
+        },
+        // onError - called on error
+        (error) => {
+          console.error("Chat streaming error:", error);
+          setStreamingContent("");
+          setMessages((prev) => [
+            ...prev,
+            {
+              role: "assistant",
+              content: language === "zh"
+                ? `抱歉，处理您的请求时出现错误：${error.message}。请稍后再试。`
+                : `Sorry, an error occurred: ${error.message}. Please try again later.`,
+              timestamp: new Date().toISOString(),
+            },
+          ]);
+          setIsLoading(false);
+        }
+      );
     } catch (error) {
-      // Add error message
+      // Fallback for non-streaming or connection errors
+      console.error("Chat error:", error);
+      setStreamingContent("");
       setMessages((prev) => [
         ...prev,
         {
           role: "assistant",
           content: language === "zh"
-            ? "抱歉，处理您的请求时出现错误。请稍后再试。"
-            : "Sorry, an error occurred while processing your request. Please try again later.",
+            ? "抱歉，无法连接到 AI 服务。请检查网络连接或稍后再试。"
+            : "Sorry, unable to connect to AI service. Please check your network connection or try again later.",
           timestamp: new Date().toISOString(),
         },
       ]);
-    } finally {
       setIsLoading(false);
     }
-  }, [input, isLoading, messages, language]);
+  }, [input, isLoading, messages, language, selectedProvider, selectedModel, systemPrompt, temperature, maxTokens]);
+
+  // Keyboard shortcuts (must be after handleSend/handleNewSession definitions)
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      // Don't trigger shortcuts when typing in input fields
+      const target = e.target as HTMLElement;
+      const isInputFocused = target.tagName === "INPUT" || target.tagName === "TEXTAREA";
+
+      // Cmd/Ctrl + Enter: Send message (when in textarea)
+      if ((e.metaKey || e.ctrlKey) && e.key === "Enter" && isInputFocused) {
+        e.preventDefault();
+        handleSend();
+        return;
+      }
+
+      // Skip other shortcuts if input is focused
+      if (isInputFocused) return;
+
+      // Cmd/Ctrl + N: New session
+      if ((e.metaKey || e.ctrlKey) && e.key === "n") {
+        e.preventDefault();
+        handleNewSession();
+        return;
+      }
+
+      // Cmd/Ctrl + K: Focus input
+      if ((e.metaKey || e.ctrlKey) && e.key === "k") {
+        e.preventDefault();
+        inputRef.current?.focus();
+        return;
+      }
+
+      // Cmd/Ctrl + Shift + S: Toggle settings
+      if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key === "s") {
+        e.preventDefault();
+        setShowSettings((prev) => !prev);
+        return;
+      }
+
+      // Cmd/Ctrl + Shift + E: Export menu
+      if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key === "e") {
+        e.preventDefault();
+        setShowExportMenu((prev) => !prev);
+        return;
+      }
+
+      // Cmd/Ctrl + F: Toggle search
+      if ((e.metaKey || e.ctrlKey) && e.key === "f") {
+        e.preventDefault();
+        setShowSearch((prev) => !prev);
+        return;
+      }
+
+      // Escape: Close all dropdowns
+      if (e.key === "Escape") {
+        setShowSettings(false);
+        setShowExportMenu(false);
+        setShowTemplates(false);
+        setShowSearch(false);
+        setSearchQuery("");
+        return;
+      }
+    };
+
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [handleSend, handleNewSession]);
 
   // Handle template selection
   const handleTemplateSelect = useCallback((template: LLMTemplate) => {
@@ -382,18 +1343,100 @@ export function LLMAssistant() {
     navigator.clipboard.writeText(content);
   }, []);
 
-  // Clear chat
+  // Clear chat - reset current session
   const handleClear = useCallback(() => {
-    setMessages([
-      {
-        role: "assistant",
-        content: language === "zh"
-          ? "聊天已清空。有什么可以帮助您的？"
-          : "Chat cleared. How can I help you?",
-        timestamp: new Date().toISOString(),
-      },
-    ]);
-  }, [language]);
+    setSessions(prev => prev.map(session => {
+      if (session.id === currentSessionId) {
+        return {
+          ...session,
+          messages: [{
+            role: "assistant" as const,
+            content: language === "zh"
+              ? "聊天已清空。有什么可以帮助您的？"
+              : "Chat cleared. How can I help you?",
+            timestamp: new Date().toISOString(),
+          }],
+          title: language === "zh" ? "新对话" : "New Chat",
+          updatedAt: new Date().toISOString(),
+        };
+      }
+      return session;
+    }));
+    setLastUserMessage(null);
+  }, [language, currentSessionId]);
+
+  // Retry last message
+  const handleRetry = useCallback(() => {
+    if (lastUserMessage && !isLoading) {
+      handleSend(lastUserMessage);
+    }
+  }, [lastUserMessage, isLoading, handleSend]);
+
+  // Export chat to different formats
+  const handleExport = useCallback((format: "json" | "md" | "txt") => {
+    if (!currentSession) return;
+
+    const sessionTitle = currentSession.title || "chat";
+    const timestamp = new Date().toISOString().split("T")[0];
+    let content: string;
+    let mimeType: string;
+    let extension: string;
+
+    switch (format) {
+      case "json":
+        content = JSON.stringify({
+          title: currentSession.title,
+          createdAt: currentSession.createdAt,
+          updatedAt: currentSession.updatedAt,
+          provider: selectedProvider,
+          model: selectedModel,
+          systemPrompt,
+          messages: messages.filter(m => m.role !== "system"),
+        }, null, 2);
+        mimeType = "application/json";
+        extension = "json";
+        break;
+
+      case "md":
+        content = `# ${currentSession.title}\n\n`;
+        content += `> **日期**: ${new Date(currentSession.createdAt).toLocaleString()}\n`;
+        content += `> **模型**: ${selectedProvider} / ${selectedModel}\n\n`;
+        content += `---\n\n`;
+        messages.filter(m => m.role !== "system").forEach(msg => {
+          const role = msg.role === "user" ? "👤 用户" : "🤖 AI";
+          content += `### ${role}\n\n${msg.content}\n\n`;
+        });
+        mimeType = "text/markdown";
+        extension = "md";
+        break;
+
+      case "txt":
+      default:
+        content = `${currentSession.title}\n`;
+        content += `${"=".repeat(currentSession.title.length)}\n\n`;
+        content += `日期: ${new Date(currentSession.createdAt).toLocaleString()}\n`;
+        content += `模型: ${selectedProvider} / ${selectedModel}\n\n`;
+        content += `---\n\n`;
+        messages.filter(m => m.role !== "system").forEach(msg => {
+          const role = msg.role === "user" ? "[用户]" : "[AI]";
+          content += `${role}\n${msg.content}\n\n`;
+        });
+        mimeType = "text/plain";
+        extension = "txt";
+        break;
+    }
+
+    // Create and download file
+    const blob = new Blob([content], { type: `${mimeType};charset=utf-8` });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `${sessionTitle.replace(/[^a-zA-Z0-9\u4e00-\u9fa5]/g, "_")}_${timestamp}.${extension}`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  }, [currentSession, messages, selectedProvider, selectedModel, systemPrompt]);
 
   // Handle key press
   const handleKeyPress = (e: React.KeyboardEvent) => {
@@ -404,7 +1447,20 @@ export function LLMAssistant() {
   };
 
   return (
-    <div className="flex h-[calc(100vh-180px)] gap-6">
+    <div className="flex h-[calc(100vh-180px)] gap-4">
+      {/* Session Sidebar */}
+      <AnimatePresence mode="wait">
+        <SessionSidebar
+          sessions={sessions}
+          currentSessionId={currentSessionId}
+          onSelectSession={handleSelectSession}
+          onNewSession={handleNewSession}
+          onDeleteSession={handleDeleteSession}
+          isOpen={showSidebar}
+          onToggle={() => setShowSidebar(!showSidebar)}
+        />
+      </AnimatePresence>
+
       {/* Main Chat Area */}
       <div className="flex-1 flex flex-col panel overflow-hidden">
         {/* Chat Header */}
@@ -414,14 +1470,87 @@ export function LLMAssistant() {
               <Bot className="w-5 h-5 text-grid-isdp" />
             </div>
             <div>
-              <h2 className="font-medium text-grid-text">
-                {language === "zh" ? "AI 调度助手" : "AI Scheduling Assistant"}
-              </h2>
-              <p className="text-xs text-grid-muted">Powered by Qwen2.5-72B</p>
+              <div className="flex items-center gap-2">
+                <h2 className="font-medium text-grid-text">
+                  {language === "zh" ? "AI 调度助手" : "AI Scheduling Assistant"}
+                </h2>
+                {/* Ollama Status Indicator */}
+                {selectedProvider === "ollama" && (
+                  <span
+                    className={`
+                      inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-2xs
+                      ${ollamaStatus === "online" ? "bg-grid-success/20 text-grid-success" :
+                        ollamaStatus === "offline" ? "bg-grid-error/20 text-grid-error" :
+                        "bg-grid-muted/20 text-grid-muted"}
+                    `}
+                    title={ollamaStatus === "online" ? "Ollama server online" : ollamaStatus === "offline" ? "Ollama server offline" : "Checking..."}
+                  >
+                    <span className={`w-1.5 h-1.5 rounded-full ${
+                      ollamaStatus === "online" ? "bg-grid-success" :
+                      ollamaStatus === "offline" ? "bg-grid-error" :
+                      "bg-grid-muted animate-pulse"
+                    }`} />
+                    {ollamaStatus === "checking" ? "..." : ollamaStatus}
+                  </span>
+                )}
+              </div>
+              <p className="text-xs text-grid-muted">
+                {language === "zh" ? "多供应商 LLM 支持" : "Multi-provider LLM Support"}
+              </p>
             </div>
           </div>
 
           <div className="flex items-center gap-2">
+            {/* Search Toggle */}
+            <button
+              onClick={() => setShowSearch(!showSearch)}
+              className={`
+                p-2 rounded-lg transition-colors
+                ${showSearch ? "bg-grid-accent/15 text-grid-accent" : "text-grid-muted hover:text-grid-text hover:bg-grid-panel"}
+              `}
+              title={language === "zh" ? "搜索消息" : "Search messages"}
+            >
+              <Search className="w-4 h-4" />
+            </button>
+
+            {/* Provider Selector */}
+            <ProviderSelector
+              selectedProvider={selectedProvider}
+              selectedModel={selectedModel}
+              availableProviders={availableProviders}
+              onProviderChange={setSelectedProvider}
+              onModelChange={setSelectedModel}
+              isLoading={isLoading}
+            />
+
+            {/* Settings Button */}
+            <div className="relative" ref={settingsRef}>
+              <button
+                onClick={() => setShowSettings(!showSettings)}
+                className={`
+                  p-2 rounded-lg transition-colors
+                  ${showSettings ? "bg-grid-accent/15 text-grid-accent" : "text-grid-muted hover:text-grid-text hover:bg-grid-panel"}
+                `}
+                title={language === "zh" ? "聊天设置" : "Chat Settings"}
+              >
+                <Settings className="w-4 h-4" />
+              </button>
+              <AnimatePresence>
+                {showSettings && (
+                  <ChatSettings
+                    systemPrompt={systemPrompt}
+                    temperature={temperature}
+                    maxTokens={maxTokens}
+                    onSystemPromptChange={setSystemPrompt}
+                    onTemperatureChange={setTemperature}
+                    onMaxTokensChange={setMaxTokens}
+                    isOpen={showSettings}
+                    onToggle={() => setShowSettings(false)}
+                  />
+                )}
+              </AnimatePresence>
+            </div>
+
             <button
               onClick={() => setShowTemplates(!showTemplates)}
               className={`
@@ -432,6 +1561,44 @@ export function LLMAssistant() {
               <FileText className="w-4 h-4" />
               {language === "zh" ? "模板" : "Templates"}
             </button>
+
+            {/* Export Dropdown */}
+            <div className="relative" ref={exportRef}>
+              <button
+                onClick={() => setShowExportMenu(!showExportMenu)}
+                className={`
+                  p-2 rounded-lg transition-colors
+                  ${showExportMenu ? "bg-grid-accent/15 text-grid-accent" : "text-grid-muted hover:text-grid-text hover:bg-grid-panel"}
+                `}
+                title={language === "zh" ? "导出对话" : "Export chat"}
+              >
+                <Download className="w-4 h-4" />
+              </button>
+              {showExportMenu && (
+                <div className="absolute top-full right-0 mt-1 bg-grid-panel border border-grid-border rounded-lg shadow-lg z-50 overflow-hidden">
+                  <div className="p-1">
+                    {[
+                      { format: "json" as const, label: "JSON", desc: language === "zh" ? "完整数据" : "Full data" },
+                      { format: "md" as const, label: "Markdown", desc: language === "zh" ? "格式化文档" : "Formatted" },
+                      { format: "txt" as const, label: "Text", desc: language === "zh" ? "纯文本" : "Plain text" },
+                    ].map((option) => (
+                      <button
+                        key={option.format}
+                        onClick={() => {
+                          handleExport(option.format);
+                          setShowExportMenu(false);
+                        }}
+                        className="w-full flex items-center gap-3 px-3 py-2 text-left rounded hover:bg-grid-bg transition-colors"
+                      >
+                        <span className="text-sm text-grid-text">{option.label}</span>
+                        <span className="text-2xs text-grid-muted">{option.desc}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+
             <button
               onClick={handleClear}
               className="p-2 rounded-lg text-grid-muted hover:text-grid-text hover:bg-grid-panel transition-colors"
@@ -442,34 +1609,88 @@ export function LLMAssistant() {
           </div>
         </div>
 
+        {/* Search Bar */}
+        <AnimatePresence>
+          {showSearch && (
+            <motion.div
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: "auto" }}
+              exit={{ opacity: 0, height: 0 }}
+              className="px-4 py-2 border-b border-grid-border"
+            >
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-grid-muted" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder={language === "zh" ? "搜索消息内容..." : "Search messages..."}
+                  className="
+                    w-full pl-10 pr-4 py-2 bg-grid-bg border border-grid-border rounded-lg
+                    text-sm text-grid-text placeholder-grid-muted
+                    focus:outline-none focus:border-grid-accent
+                  "
+                  autoFocus
+                />
+                {searchQuery && (
+                  <button
+                    onClick={() => setSearchQuery("")}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-grid-muted hover:text-grid-text"
+                  >
+                    ×
+                  </button>
+                )}
+              </div>
+              {searchQuery && (
+                <p className="text-2xs text-grid-muted mt-1.5">
+                  {language === "zh"
+                    ? `找到 ${filteredMessages.filter(m => m.role !== "system").length} 条匹配消息`
+                    : `Found ${filteredMessages.filter(m => m.role !== "system").length} matching messages`}
+                </p>
+              )}
+            </motion.div>
+          )}
+        </AnimatePresence>
+
         {/* Messages */}
         <div className="flex-1 overflow-y-auto p-4 space-y-4">
           <AnimatePresence>
-            {messages.filter((m) => m.role !== "system").map((message, index) => (
+            {filteredMessages.filter((m) => m.role !== "system").map((message, index) => (
               <Message
                 key={index}
                 message={message}
                 onCopy={handleCopy}
-                onRetry={message.role === "assistant" ? () => {} : undefined}
+                onRetry={message.role === "assistant" && lastUserMessage ? handleRetry : undefined}
               />
             ))}
           </AnimatePresence>
 
-          {/* Loading indicator */}
+          {/* Loading indicator with streaming content */}
           {isLoading && (
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
-              className="flex items-center gap-3"
+              className="flex gap-4"
             >
-              <div className="w-9 h-9 rounded-xl bg-grid-isdp/20 flex items-center justify-center">
+              <div className="flex-shrink-0 w-9 h-9 rounded-xl bg-grid-isdp/20 flex items-center justify-center">
                 <Bot className="w-5 h-5 text-grid-isdp" />
               </div>
-              <div className="flex items-center gap-2 px-4 py-3 rounded-2xl rounded-tl-md bg-grid-panel">
-                <Loader2 className="w-4 h-4 text-grid-isdp animate-spin" />
-                <span className="text-sm text-grid-muted">
-                  {language === "zh" ? "思考中..." : "Thinking..."}
-                </span>
+              <div className="flex-1 max-w-[75%]">
+                <div className="inline-block px-4 py-3 rounded-2xl rounded-tl-md bg-grid-panel text-sm">
+                  {streamingContent ? (
+                    <p className="whitespace-pre-wrap break-words text-grid-text">
+                      {streamingContent}
+                      <span className="inline-block w-2 h-4 ml-0.5 bg-grid-accent animate-pulse" />
+                    </p>
+                  ) : (
+                    <div className="flex items-center gap-2">
+                      <Loader2 className="w-4 h-4 text-grid-isdp animate-spin" />
+                      <span className="text-grid-muted">
+                        {language === "zh" ? "思考中..." : "Thinking..."}
+                      </span>
+                    </div>
+                  )}
+                </div>
               </div>
             </motion.div>
           )}
@@ -496,7 +1717,7 @@ export function LLMAssistant() {
                 rows={2}
               />
               <button
-                onClick={handleSend}
+                onClick={() => handleSend()}
                 disabled={!input.trim() || isLoading}
                 className={`
                   absolute right-3 bottom-3 p-2 rounded-lg transition-colors
@@ -509,11 +1730,52 @@ export function LLMAssistant() {
               </button>
             </div>
           </div>
-          <p className="text-2xs text-grid-dim mt-2 text-center">
-            {language === "zh"
-              ? "AI 响应仅供参考，关键决策请进行人工验证"
-              : "AI responses are for reference only. Please verify critical decisions manually."}
-          </p>
+          <div className="flex items-center justify-between mt-2">
+            <div className="flex items-center gap-4 text-2xs">
+              {/* Token Usage Display */}
+              {(sessionUsage.totalTokens > 0 || lastMessageUsage) && (
+                <div className="flex items-center gap-2 text-grid-muted">
+                  <Zap className="w-3 h-3 text-grid-isdp" />
+                  {lastMessageUsage ? (
+                    <span title={language === "zh" ? "本次对话" : "This message"}>
+                      {lastMessageUsage.totalTokens.toLocaleString()} {language === "zh" ? "令牌" : "tokens"}
+                      <span className="text-grid-dim ml-1">
+                        ({lastMessageUsage.promptTokens}↑ {lastMessageUsage.completionTokens}↓)
+                      </span>
+                    </span>
+                  ) : sessionUsage.totalTokens > 0 && (
+                    <span title={language === "zh" ? "会话总计" : "Session total"}>
+                      {sessionUsage.totalTokens.toLocaleString()} {language === "zh" ? "令牌" : "tokens"}
+                    </span>
+                  )}
+                  {sessionUsage.totalTokens > 0 && lastMessageUsage && (
+                    <span className="text-grid-dim border-l border-grid-border pl-2 ml-1" title={language === "zh" ? "会话总计" : "Session total"}>
+                      Σ {sessionUsage.totalTokens.toLocaleString()}
+                    </span>
+                  )}
+                </div>
+              )}
+              <span className="text-grid-dim">
+                {language === "zh"
+                  ? "AI 响应仅供参考"
+                  : "AI responses are for reference only"}
+              </span>
+            </div>
+            <div className="flex items-center gap-3 text-2xs text-grid-dim">
+              <span className="flex items-center gap-1">
+                <kbd className="px-1 py-0.5 bg-grid-bg rounded text-grid-muted">⌘N</kbd>
+                {language === "zh" ? "新对话" : "New"}
+              </span>
+              <span className="flex items-center gap-1">
+                <kbd className="px-1 py-0.5 bg-grid-bg rounded text-grid-muted">⌘K</kbd>
+                {language === "zh" ? "输入" : "Focus"}
+              </span>
+              <span className="flex items-center gap-1">
+                <kbd className="px-1 py-0.5 bg-grid-bg rounded text-grid-muted">Esc</kbd>
+                {language === "zh" ? "关闭" : "Close"}
+              </span>
+            </div>
+          </div>
         </div>
       </div>
 

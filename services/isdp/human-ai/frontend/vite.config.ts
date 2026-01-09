@@ -30,7 +30,15 @@ export default defineConfig({
         rewrite: (path) => path.replace(/^\/api\/v1\/agent/, "/v1/agent"),
       },
 
-      // LLM Engine service proxy (port 8107)
+      // LLM multi-provider API (Chat service - port 8102)
+      // This provides /providers, /models, /config, /chat/completions with multi-provider support
+      "/api/isdp/llm/v1": {
+        target: "http://localhost:8102",
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/api\/isdp\/llm\/v1/, "/api/v1/llm"),
+      },
+
+      // LLM Engine service proxy (port 8107) - legacy templates API
       "/api/isdp/llm": {
         target: "http://localhost:8107",
         changeOrigin: true,
@@ -56,6 +64,13 @@ export default defineConfig({
         target: "http://localhost:8110",
         changeOrigin: true,
         rewrite: (path) => path.replace(/^\/api\/isdp\/ticket/, ""),
+      },
+
+      // Task-graph service proxy (port 8015)
+      "/api/isdp/task-graph": {
+        target: "http://localhost:8015",
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/api\/isdp\/task-graph/, ""),
       },
 
       // ============================================
@@ -164,6 +179,22 @@ export default defineConfig({
         target: "http://localhost:8207",
         changeOrigin: true,
         rewrite: (path) => path.replace(/^\/api\/gmcp\/nlp/, ""),
+      },
+
+      // Digital-twin service proxy (port 8208)
+      "/api/v1/digital-twin": {
+        target: "http://localhost:8208",
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/api\/v1\/digital-twin/, "/v1"),
+        ws: true, // Enable WebSocket proxy for real-time updates
+      },
+
+      // Digital-twin WebSocket proxy
+      "/ws/digital-twin": {
+        target: "ws://localhost:8208",
+        changeOrigin: true,
+        ws: true,
+        rewrite: (path) => path.replace(/^\/ws\/digital-twin/, "/ws"),
       },
 
       // ============================================

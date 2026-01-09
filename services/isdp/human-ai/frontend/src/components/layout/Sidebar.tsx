@@ -3,7 +3,7 @@
 // ============================================
 
 import { useState } from "react";
-import { NavLink, useLocation } from "react-router-dom";
+import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   LayoutDashboard,
@@ -30,6 +30,7 @@ import {
   PanelLeft,
   Settings,
   HelpCircle,
+  BookOpen,
 } from "lucide-react";
 import { useAppStore, navigationItems, useAlarmStore, selectUnacknowledgedCount } from "../../stores";
 import type { NavItem, Platform } from "../../types";
@@ -227,11 +228,108 @@ function SidebarNavItem({ item, collapsed, depth = 0 }: NavItemProps) {
 }
 
 // ============================================
+// Footer Button Component
+// ============================================
+
+interface FooterButtonProps {
+  icon: React.ElementType;
+  label: string;
+  labelZh: string;
+  collapsed: boolean;
+  onClick?: () => void;
+  to?: string;
+  isActive?: boolean;
+  shortcut?: string;
+}
+
+function FooterButton({
+  icon: Icon,
+  label,
+  labelZh,
+  collapsed,
+  onClick,
+  to,
+  isActive,
+  shortcut,
+}: FooterButtonProps) {
+  const navigate = useNavigate();
+  const { language } = useAppStore();
+
+  const displayLabel = language === "zh" ? labelZh : label;
+
+  const handleClick = () => {
+    if (onClick) {
+      onClick();
+    } else if (to) {
+      navigate(to);
+    }
+  };
+
+  const baseClasses = `
+    relative w-full flex items-center gap-3 px-3 py-2.5 rounded-lg
+    transition-all duration-200 group
+    ${collapsed ? "justify-center" : ""}
+    ${isActive
+      ? "bg-grid-accent/15 text-grid-accent border border-grid-accent/30"
+      : "text-grid-muted hover:text-grid-text hover:bg-grid-panel border border-transparent"
+    }
+  `;
+
+  return (
+    <button
+      onClick={handleClick}
+      className={baseClasses}
+      aria-label={displayLabel}
+    >
+      <Icon size={18} />
+      {!collapsed && (
+        <>
+          <span className="flex-1 text-left text-sm font-medium">{displayLabel}</span>
+          {shortcut && (
+            <kbd className="px-1.5 py-0.5 text-2xs font-mono bg-grid-bg/50 border border-grid-border rounded text-grid-dim">
+              {shortcut}
+            </kbd>
+          )}
+        </>
+      )}
+
+      {/* Collapsed tooltip */}
+      {collapsed && (
+        <div
+          className="
+            absolute left-full ml-3 px-3 py-2 bg-grid-elevated border border-grid-border
+            rounded-lg shadow-elevated opacity-0 invisible group-hover:opacity-100
+            group-hover:visible transition-all duration-200 z-50 whitespace-nowrap
+            flex items-center gap-2
+          "
+        >
+          <span className="text-sm font-medium text-grid-text">{displayLabel}</span>
+          {shortcut && (
+            <kbd className="px-1.5 py-0.5 text-2xs font-mono bg-grid-bg border border-grid-border rounded text-grid-dim">
+              {shortcut}
+            </kbd>
+          )}
+        </div>
+      )}
+    </button>
+  );
+}
+
+// ============================================
 // Sidebar Component
 // ============================================
 
 export function Sidebar() {
-  const { sidebarCollapsed, toggleSidebar, setSettingsOpen, language } = useAppStore();
+  const location = useLocation();
+  const {
+    sidebarCollapsed,
+    toggleSidebar,
+    setSettingsOpen,
+    setCommandPaletteOpen,
+    language,
+  } = useAppStore();
+
+  const isHelpActive = location.pathname === "/help";
 
   return (
     <motion.aside
@@ -298,35 +396,34 @@ export function Sidebar() {
 
       {/* Footer */}
       <div className="border-t border-grid-border p-3 space-y-1">
-        <button
-          onClick={() => setSettingsOpen(true)}
-          className={`
-            w-full flex items-center gap-3 px-3 py-2.5 rounded-lg
-            text-grid-muted hover:text-grid-text hover:bg-grid-panel
-            transition-colors duration-200
-            ${sidebarCollapsed ? "justify-center" : ""}
-          `}
-          aria-label="Settings"
-        >
-          <Settings size={18} />
-          {!sidebarCollapsed && <span className="text-sm">Settings</span>}
-        </button>
+        {/* Search / Command Palette */}
+        <FooterButton
+          icon={Search}
+          label="Search"
+          labelZh="搜索"
+          collapsed={sidebarCollapsed}
+          onClick={() => setCommandPaletteOpen(true)}
+          shortcut="⌘K"
+        />
 
-        <a
-          href="https://docs.grid-autopilot.com"
-          target="_blank"
-          rel="noopener noreferrer"
-          className={`
-            w-full flex items-center gap-3 px-3 py-2.5 rounded-lg
-            text-grid-muted hover:text-grid-text hover:bg-grid-panel
-            transition-colors duration-200
-            ${sidebarCollapsed ? "justify-center" : ""}
-          `}
-          aria-label="Help & Documentation"
-        >
-          <HelpCircle size={18} />
-          {!sidebarCollapsed && <span className="text-sm">Help</span>}
-        </a>
+        {/* Help & Documentation */}
+        <FooterButton
+          icon={BookOpen}
+          label="Help & Docs"
+          labelZh="帮助文档"
+          collapsed={sidebarCollapsed}
+          to="/help"
+          isActive={isHelpActive}
+        />
+
+        {/* Settings */}
+        <FooterButton
+          icon={Settings}
+          label="Settings"
+          labelZh="设置"
+          collapsed={sidebarCollapsed}
+          onClick={() => setSettingsOpen(true)}
+        />
       </div>
     </motion.aside>
   );

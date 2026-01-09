@@ -715,15 +715,12 @@ export function Dashboard() {
         </div>
       </div>
 
-      {/* Service Status Grid */}
-      <ServiceStatusGrid />
-
-      {/* Bottom Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2">
-          {/* Placeholder for more charts */}
+      {/* Service Status Grid and Recent Activity */}
+      <div className="grid grid-cols-1 xl:grid-cols-4 gap-6">
+        <div className="xl:col-span-3">
+          <ServiceStatusGrid />
         </div>
-        <div>
+        <div className="xl:col-span-1">
           <RecentActivity />
         </div>
       </div>

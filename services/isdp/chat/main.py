@@ -8,24 +8,25 @@ from contextlib import asynccontextmanager
 for key in ["http_proxy", "https_proxy", "HTTP_PROXY", "HTTPS_PROXY"]:
     os.environ.pop(key, None)
 from datetime import datetime
-from typing import AsyncGenerator, Optional
+from typing import AsyncGenerator, Optional, Union
 
 import uvicorn
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
 from api.v1.routes import router as chat_router
-from config import get_settings
+from api.v1.llm_routes import router as llm_router
+from config import get_settings, LLMProviderType
 from database.connection import apply_schema, close_pool, init_pool
 from repositories.message_repository import MessageRepository
 from repositories.session_repository import SessionRepository
 from services.chat_service import ChatService
-from services.dependencies import set_chat_service
-from services.llm_client import LLMEngineClient
+from services.dependencies import set_chat_service, set_llm_client
+from services.llm_client import LLMEngineClient, UnifiedLLMClient, create_llm_client
 
 
 _start_time: Optional[datetime] = None
-_llm_client: Optional[LLMEngineClient] = None
+_llm_client: Optional[Union[LLMEngineClient, UnifiedLLMClient]] = None
 
 
 @asynccontextmanager
@@ -39,9 +40,25 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
 
     session_repo = SessionRepository(pool)
     message_repo = MessageRepository(pool)
-    _llm_client = LLMEngineClient(settings.llm_engine)
+
+    # Create LLM client based on configuration
+    # use_unified_llm=True uses the multi-provider UnifiedLLMClient
+    # use_unified_llm=False uses the legacy HTTP-based LLMEngineClient
+    if settings.use_unified_llm:
+        _llm_client = create_llm_client(
+            use_unified=True,
+            unified_config=settings.llm,
+        )
+        print(f"Using unified LLM client with provider: {settings.llm.provider.value}")
+    else:
+        _llm_client = create_llm_client(
+            use_unified=False,
+            legacy_config=settings.llm_engine,
+        )
+        print(f"Using legacy LLM client at: {settings.llm_engine.base_url}")
 
     set_chat_service(ChatService(settings, session_repo, message_repo, _llm_client))
+    set_llm_client(_llm_client)
 
     yield
 
@@ -66,6 +83,7 @@ app.add_middleware(
 )
 
 app.include_router(chat_router)
+app.include_router(llm_router)
 
 
 @app.get("/health")

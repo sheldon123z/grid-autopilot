@@ -5,6 +5,8 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type { Platform, NavItem } from "../types";
+import type { LocaleKey } from "../locales";
+import { setCurrentLocale, getCurrentLocale } from "../locales";
 
 // ============================================
 // Navigation Configuration
@@ -26,6 +28,14 @@ export const navigationItems: NavItem[] = [
     path: "/gmcp",
     platform: "gmcp",
     children: [
+      {
+        id: "gmcp-ai-assistant",
+        label: "AI Assistant",
+        labelZh: "AI助手",
+        icon: "Bot",
+        path: "/gmcp/ai-assistant",
+        platform: "gmcp",
+      },
       {
         id: "data-sources",
         label: "Data Sources",
@@ -66,6 +76,14 @@ export const navigationItems: NavItem[] = [
         path: "/gmcp/consistency",
         platform: "gmcp",
       },
+      {
+        id: "digital-twin",
+        label: "Digital Twin",
+        labelZh: "数字孪生",
+        icon: "Box",
+        path: "/gmcp/digital-twin",
+        platform: "gmcp",
+      },
     ],
   },
   {
@@ -82,6 +100,14 @@ export const navigationItems: NavItem[] = [
         labelZh: "AI助手",
         icon: "Bot",
         path: "/isdp/llm-assistant",
+        platform: "isdp",
+      },
+      {
+        id: "task-graph",
+        label: "Task Graph",
+        labelZh: "任务图谱",
+        icon: "GitBranch",
+        path: "/isdp/task-graph",
         platform: "isdp",
       },
       {
@@ -126,6 +152,14 @@ export const navigationItems: NavItem[] = [
     path: "/fcds",
     platform: "fcds",
     children: [
+      {
+        id: "fcds-ai-assistant",
+        label: "AI Assistant",
+        labelZh: "AI助手",
+        icon: "Bot",
+        path: "/fcds/ai-assistant",
+        platform: "fcds",
+      },
       {
         id: "alarms",
         label: "Alarm Center",
@@ -175,6 +209,8 @@ interface AppState {
 
   // Theme & Language
   theme: "dark" | "light";
+  locale: LocaleKey;
+  /** @deprecated Use locale instead */
   language: "en" | "zh";
 
   // Current platform context
@@ -192,6 +228,8 @@ interface AppState {
   setSidebarCollapsed: (collapsed: boolean) => void;
   toggleSidebarItem: (itemId: string) => void;
   setTheme: (theme: "dark" | "light") => void;
+  setLocale: (locale: LocaleKey) => void;
+  /** @deprecated Use setLocale instead */
   setLanguage: (language: "en" | "zh") => void;
   setActivePlatform: (platform: Platform | null) => void;
   setCommandPaletteOpen: (open: boolean) => void;
@@ -212,7 +250,8 @@ export const useAppStore = create<AppState>()(
       sidebarCollapsed: false,
       sidebarExpandedItems: ["gmcp", "isdp", "fcds"],
       theme: "dark",
-      language: "zh",
+      locale: getCurrentLocale(),
+      language: getCurrentLocale().startsWith("zh") ? "zh" : "en",
       activePlatform: null,
       commandPaletteOpen: false,
       settingsOpen: false,
@@ -234,7 +273,18 @@ export const useAppStore = create<AppState>()(
 
       setTheme: (theme) => set({ theme }),
 
-      setLanguage: (language) => set({ language }),
+      setLocale: (locale) => {
+        setCurrentLocale(locale);
+        document.documentElement.lang = locale;
+        set({ locale, language: locale.startsWith("zh") ? "zh" : "en" });
+      },
+
+      setLanguage: (language) => {
+        const locale = language === "zh" ? "zh-CN" : "en-US";
+        setCurrentLocale(locale);
+        document.documentElement.lang = locale;
+        set({ locale, language });
+      },
 
       setActivePlatform: (platform) => set({ activePlatform: platform }),
 
@@ -255,7 +305,7 @@ export const useAppStore = create<AppState>()(
         sidebarCollapsed: state.sidebarCollapsed,
         sidebarExpandedItems: state.sidebarExpandedItems,
         theme: state.theme,
-        language: state.language,
+        locale: state.locale,
       }),
     }
   )

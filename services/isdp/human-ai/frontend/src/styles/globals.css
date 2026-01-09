@@ -10,20 +10,41 @@
 
 @layer base {
   :root {
-    /* Core Color Variables */
-    --grid-accent: #00e5ff;
-    --grid-accent-rgb: 0, 229, 255;
-    --grid-success: #00ff9d;
-    --grid-success-rgb: 0, 255, 157;
-    --grid-warning: #ffb800;
-    --grid-warning-rgb: 255, 184, 0;
-    --grid-danger: #ff3d5a;
-    --grid-danger-rgb: 255, 61, 90;
+    /* Core Color Variables - RGB format for Tailwind opacity support */
+    --grid-accent-rgb: 0 229 255;
+    --grid-success-rgb: 0 255 157;
+    --grid-warning-rgb: 255 184 0;
+    --grid-danger-rgb: 255 61 90;
 
     /* Platform Colors */
     --gmcp-color: #00d4aa;
     --isdp-color: #6366f1;
     --fcds-color: #f43f5e;
+
+    /* Dark Theme Colors (default) - RGB format */
+    --grid-bg-rgb: 6 9 13;
+    --grid-surface-rgb: 12 18 24;
+    --grid-panel-rgb: 19 26 36;
+    --grid-elevated-rgb: 26 36 47;
+    --grid-border-rgb: 36 48 64;
+    --grid-border-bright-rgb: 48 69 96;
+    --grid-text-rgb: 232 240 248;
+    --grid-muted-rgb: 106 122 138;
+    --grid-dim-rgb: 58 74 90;
+  }
+
+  /* Light Theme Colors - RGB format */
+  html.light {
+    --grid-bg-rgb: 245 247 250;
+    --grid-surface-rgb: 255 255 255;
+    --grid-panel-rgb: 240 242 245;
+    --grid-elevated-rgb: 255 255 255;
+    --grid-border-rgb: 208 216 224;
+    --grid-border-bright-rgb: 176 184 192;
+    --grid-text-rgb: 26 32 48;
+    --grid-muted-rgb: 90 106 122;
+    --grid-dim-rgb: 138 154 170;
+    --grid-accent-rgb: 0 144 176;
   }
 
   * {
