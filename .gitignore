@@ -151,7 +151,3 @@ status.json
 # Local development notes
 *.local.md
 *.local.json
-
-# Audio/media files (in .claude/ or elsewhere)
-*.mp3
-*.wav
