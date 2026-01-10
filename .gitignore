@@ -140,3 +140,18 @@ temp/
 
 # Node modules (if any frontend)
 node_modules/
+
+# Playwright MCP screenshots
+.playwright-mcp/
+
+# State/progress files
+progress.json
+status.json
+
+# Local development notes
+*.local.md
+*.local.json
+
+# Audio/media files (in .claude/ or elsewhere)
+*.mp3
+*.wav

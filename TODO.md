@@ -1,8 +1,9 @@
 # Grid AutoPilot - 项目任务清单
 
-> **文档版本**: v2.0.0
+> **文档版本**: v2.1.0
 > **更新日期**: 2026-01-09
 > **项目状态**: 开发中 (Phase 5 待规划)
+> **测试覆盖**: 343+ 单元测试通过
 
 ---
 
@@ -12,8 +13,8 @@
 |------|--------|------|------|
 | Phase 1: 基础设施与数据接入 | 🔴 高 | ✅ 已完成 | 100% |
 | Phase 2: 感知认知层核心服务 | 🟡 中 | ✅ 已完成 | 100% |
-| Phase 3: 决策层核心能力 | 🟡 中 | ⏳ 进行中 | 95% |
-| Phase 4: 故障处置与集成 | 🟢 低 | ⏳ 进行中 | 90% |
+| Phase 3: 决策层核心能力 | 🟡 中 | ✅ 已完成 | 100% |
+| Phase 4: 故障处置与集成 | 🟢 低 | ⏳ 进行中 | 95% |
 | Phase 5: 智能增强与智能体扩展 | 🟡 中 | 📝 待规划 | 0% |
 | Phase 6: 前后端集成 | 🔴 高 | ✅ 已完成 | 100% |
 
@@ -37,7 +38,7 @@
 - **图实校验 (gmcp-consistency)**: 拓扑/量测/台账一致性规则、差异检测、根因分析
 - **数字孪生 (gmcp-digital-twin)**: 前端3D可视化、PandaPower仿真引擎、N-1校核、事件注入
 
-### Phase 3: 决策层核心能力 ⏳ 90%
+### Phase 3: 决策层核心能力 ✅ 100%
 
 - **LLM引擎 (isdp-llm-engine)**: vLLM部署Qwen2.5-72B、Prompt管理、推理服务
 - **知识检索 (isdp-retrieval)**: BGE-M3向量生成、Milvus索引、混合检索、RAG Pipeline
@@ -46,7 +47,7 @@
 - **票据生成 (isdp-ticket-gen)**: 票据模板引擎、票据校验
 - **自主巡航 (isdp-autopilot)**: 意图解析、计划生成、工具执行、插件系统、记忆管理、安全审计、指标收集
 
-### Phase 4: 故障处置与集成 ⏳ 90%
+### Phase 4: 故障处置与集成 ⏳ 95%
 
 - **告警汇聚 (fcds-alarm-fusion)**: CEP引擎、告警关联/聚合
 - **态势感知 (fcds-situation)**: ST-GNN时空图神经网络、态势评估、风险预测
@@ -195,6 +196,33 @@
 
 ---
 
+## 测试覆盖统计
+
+### 单元测试汇总 (343+ 测试通过)
+
+| 模块 | 测试文件 | 测试数量 | 状态 |
+|------|---------|---------|------|
+| isdp-autopilot | core/ + plugins/ + metrics/ | 175 | ✅ |
+| isdp-task-graph | test_task_graph.py | 28 | ✅ |
+| gmcp-digital-twin | test_digital_twin_simulation.py | 39 | ✅ |
+| isdp-chat | services/ | 41 | ✅ |
+| fcds-diagnosis | test_fault_classifier.py + test_fault_locator.py | 60 | ✅ |
+
+### 测试执行命令
+
+```bash
+# 运行所有单元测试
+PYTHONPATH="$PYTHONPATH:services:services/isdp/autopilot:services/isdp/chat:services/gmcp/digital-twin:services/isdp/task-graph:services/fcds/diagnosis" \
+python -m pytest tests/unit -v
+
+# 运行特定服务测试
+python -m pytest tests/unit/isdp/autopilot -v
+python -m pytest tests/unit/isdp/test_task_graph.py -v
+python -m pytest tests/unit/gmcp/test_digital_twin_simulation.py -v
+```
+
+---
+
 ## 变更记录
 
 | 日期 | 版本 | 变更内容 |
@@ -207,6 +235,7 @@
 | 2026-01-09 | v1.9.0 | 完成任务图谱服务 (isdp-task-graph) 及前端集成 |
 | 2026-01-09 | v1.9.1 | 添加任务图谱服务单元测试 (28 tests) |
 | 2026-01-09 | v2.0.0 | 完成数字孪生仿真后端 (PandaPower引擎、N-1校核、39 tests) |
+| 2026-01-09 | v2.1.0 | 更新测试覆盖统计 (343+ tests)，更新 Phase 3 状态为完成 |
 
 ---
 
