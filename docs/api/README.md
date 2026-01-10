@@ -62,9 +62,8 @@ Grid AutoPilot 提供 RESTful API 和 WebSocket API，支持电网多模态认�
 | 文档 | 说明 |
 |------|------|
 | [API_SPECIFICATION.md](./API_SPECIFICATION.md) | 完整 API 规范文档 |
-| [AUTHENTICATION.md](./AUTHENTICATION.md) | 认证与授权说明 |
-| [ERROR_CODES.md](./ERROR_CODES.md) | 错误码参考 |
-| [WEBSOCKET.md](./WEBSOCKET.md) | WebSocket API 说明 |
+
+> **注意**: 认证、错误码、WebSocket 文档待补充，当前可参考各服务的 OpenAPI 规范 (`/docs`)。
 
 ## 快速开始
 

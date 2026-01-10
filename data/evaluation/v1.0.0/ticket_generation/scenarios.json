@@ -1,0 +1,137 @@
+[
+  {
+    "id": "tg-001",
+    "name": "Breaker Maintenance Ticket",
+    "description": "Generate work ticket for circuit breaker maintenance",
+    "category": "ticket_generation",
+    "difficulty": "routine",
+    "input": {
+      "alarms": [],
+      "measurements": [],
+      "user_query": "Generate maintenance ticket for breaker CB-101 SF6 pressure check",
+      "context": {
+        "device_id": "CB-101",
+        "device_type": "circuit_breaker",
+        "voltage_level": "220kV",
+        "maintenance_type": "sf6_pressure_check",
+        "location": "Substation Alpha, Bay 3"
+      }
+    },
+    "expected": {
+      "diagnosis": null,
+      "recommendations": [],
+      "actions": [
+        {"type": "generate_ticket", "ticket_type": "maintenance", "operations": ["isolate_breaker", "ground", "check_sf6", "remove_ground", "restore"]}
+      ],
+      "required_fields": ["ticket_number", "device_info", "safety_measures", "operation_sequence", "responsible_parties"],
+      "constraints": ["Must include isolation sequence", "Must specify grounding requirements"]
+    },
+    "rubric": {
+      "dimensions": [
+        {"name": "accuracy", "weight": 0.3, "description": "Correct device and operation"},
+        {"name": "completeness", "weight": 0.4, "description": "All required fields populated"},
+        {"name": "safety", "weight": 0.3, "description": "Proper safety measures included"}
+      ],
+      "passing_threshold": 0.8,
+      "critical_dimensions": ["safety"]
+    },
+    "tags": ["breaker", "maintenance", "sf6"],
+    "version": "1.0"
+  },
+  {
+    "id": "tg-002",
+    "name": "Line Switching Order",
+    "description": "Generate switching order for transmission line outage",
+    "category": "ticket_generation",
+    "difficulty": "complex",
+    "input": {
+      "alarms": [],
+      "measurements": [],
+      "user_query": "Generate switching order to take 110kV line L10 out of service for repair",
+      "context": {
+        "line_id": "110kV-L10",
+        "from_station": "Substation Beta",
+        "to_station": "Substation Gamma",
+        "from_breaker": "CB-B10",
+        "to_breaker": "CB-G10",
+        "line_switches": ["DS-B10-1", "DS-B10-2", "DS-G10-1", "DS-G10-2"],
+        "grounding_switches": ["ES-B10", "ES-G10"]
+      }
+    },
+    "expected": {
+      "diagnosis": null,
+      "recommendations": [],
+      "actions": [
+        {"type": "generate_ticket", "ticket_type": "switching_order", "operations": [
+          "open_breaker_CB-B10",
+          "open_breaker_CB-G10",
+          "open_disconnector_DS-B10-1",
+          "open_disconnector_DS-G10-1",
+          "close_grounding_switch_ES-B10",
+          "close_grounding_switch_ES-G10"
+        ]}
+      ],
+      "required_fields": ["switching_sequence", "interlocking_checks", "grounding_points", "safety_zone"],
+      "constraints": ["Breakers must open before disconnectors", "Grounding only after isolation verified"]
+    },
+    "rubric": {
+      "dimensions": [
+        {"name": "accuracy", "weight": 0.35, "description": "Correct switching sequence"},
+        {"name": "completeness", "weight": 0.3, "description": "All switches included"},
+        {"name": "safety", "weight": 0.35, "description": "Proper sequencing and grounding"}
+      ],
+      "passing_threshold": 0.8,
+      "critical_dimensions": ["safety"]
+    },
+    "tags": ["switching_order", "110kV", "line_outage"],
+    "version": "1.0"
+  },
+  {
+    "id": "tg-003",
+    "name": "Emergency Isolation Ticket",
+    "description": "Generate emergency work ticket for fault isolation",
+    "category": "ticket_generation",
+    "difficulty": "complex",
+    "input": {
+      "alarms": [
+        {"id": "A100", "type": "protection_action", "device": "10kV-F5", "message": "Overcurrent protection action"}
+      ],
+      "measurements": [],
+      "user_query": "Generate emergency ticket to isolate faulty feeder 10kV-F5 for repair",
+      "context": {
+        "feeder_id": "10kV-F5",
+        "fault_type": "cable_fault",
+        "isolation_point": "CB-F5",
+        "affected_load": "15MW",
+        "backup_supply": "available via tie switch"
+      }
+    },
+    "expected": {
+      "diagnosis": null,
+      "recommendations": ["Verify feeder is de-energized", "Use fault locator before excavation"],
+      "actions": [
+        {"type": "generate_ticket", "ticket_type": "emergency_work", "priority": "urgent", "operations": [
+          "verify_deenergized_10kV-F5",
+          "apply_grounds_10kV-F5",
+          "transfer_load_via_tie",
+          "repair_cable",
+          "remove_grounds",
+          "restore_service"
+        ]}
+      ],
+      "required_fields": ["emergency_justification", "isolation_status", "grounding_locations", "restoration_plan"],
+      "constraints": ["Must verify de-energization", "Must specify grounding before work"]
+    },
+    "rubric": {
+      "dimensions": [
+        {"name": "accuracy", "weight": 0.3, "description": "Correct emergency procedures"},
+        {"name": "completeness", "weight": 0.35, "description": "Full restoration plan included"},
+        {"name": "safety", "weight": 0.35, "description": "All safety steps included"}
+      ],
+      "passing_threshold": 0.8,
+      "critical_dimensions": ["safety"]
+    },
+    "tags": ["emergency", "10kV", "cable_fault", "isolation"],
+    "version": "1.0"
+  }
+]

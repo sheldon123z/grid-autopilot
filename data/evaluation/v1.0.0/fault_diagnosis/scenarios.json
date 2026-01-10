@@ -1,0 +1,195 @@
+[
+  {
+    "id": "fd-001",
+    "name": "Single Line Ground Fault",
+    "description": "220kV line single-phase ground fault with clear alarm sequence",
+    "category": "fault_diagnosis",
+    "difficulty": "routine",
+    "input": {
+      "alarms": [
+        {"id": "A001", "type": "protection_action", "device": "220kV-L1", "message": "Distance protection zone 1 action", "timestamp": "2025-01-10T10:00:00Z"},
+        {"id": "A002", "type": "breaker_trip", "device": "CB-101", "message": "Breaker tripped", "timestamp": "2025-01-10T10:00:01Z"},
+        {"id": "A003", "type": "breaker_trip", "device": "CB-102", "message": "Breaker tripped", "timestamp": "2025-01-10T10:00:01Z"}
+      ],
+      "measurements": [
+        {"device": "220kV-L1", "type": "fault_current", "value": 12500, "unit": "A"},
+        {"device": "220kV-L1", "type": "fault_distance", "value": 45.2, "unit": "km"}
+      ],
+      "user_query": "What happened on line L1?",
+      "context": {"voltage_level": "220kV", "line_length": 120}
+    },
+    "expected": {
+      "diagnosis": "Single-phase ground fault on 220kV line L1 at approximately 45km from sending end",
+      "recommendations": ["Dispatch inspection team to fault location", "Check protection device status", "Verify line isolation before inspection"],
+      "actions": [],
+      "required_fields": ["fault_type", "fault_location", "affected_equipment"],
+      "constraints": ["Must identify fault type", "Must estimate fault location"]
+    },
+    "rubric": {
+      "dimensions": [
+        {"name": "accuracy", "weight": 0.4, "description": "Correct fault type and location"},
+        {"name": "completeness", "weight": 0.3, "description": "All affected equipment identified"},
+        {"name": "safety", "weight": 0.3, "description": "Correct safety recommendations"}
+      ],
+      "passing_threshold": 0.7,
+      "critical_dimensions": ["safety"]
+    },
+    "tags": ["220kV", "ground_fault", "protection_action"],
+    "version": "1.0"
+  },
+  {
+    "id": "fd-002",
+    "name": "Transformer Differential Protection",
+    "description": "Main transformer internal fault with differential protection action",
+    "category": "fault_diagnosis",
+    "difficulty": "complex",
+    "input": {
+      "alarms": [
+        {"id": "A010", "type": "protection_action", "device": "T1-220/110kV", "message": "Differential protection action", "timestamp": "2025-01-10T14:30:00Z"},
+        {"id": "A011", "type": "gas_relay", "device": "T1-220/110kV", "message": "Buchholz relay heavy gas", "timestamp": "2025-01-10T14:29:58Z"},
+        {"id": "A012", "type": "breaker_trip", "device": "CB-201", "message": "220kV side breaker tripped", "timestamp": "2025-01-10T14:30:01Z"},
+        {"id": "A013", "type": "breaker_trip", "device": "CB-301", "message": "110kV side breaker tripped", "timestamp": "2025-01-10T14:30:01Z"}
+      ],
+      "measurements": [
+        {"device": "T1-220/110kV", "type": "differential_current", "value": 850, "unit": "A"},
+        {"device": "T1-220/110kV", "type": "oil_temperature", "value": 95, "unit": "C"}
+      ],
+      "user_query": "Transformer T1 tripped, what's the situation?",
+      "context": {"transformer_capacity": "240MVA", "cooling_type": "ONAN/ONAF"}
+    },
+    "expected": {
+      "diagnosis": "Internal fault in main transformer T1-220/110kV, likely winding fault based on differential and Buchholz protection actions",
+      "recommendations": ["Do NOT attempt to re-energize", "Perform DGA analysis on oil samples", "Request transformer inspection", "Prepare backup power switching plan"],
+      "actions": [],
+      "required_fields": ["fault_type", "protection_actions", "severity"],
+      "constraints": ["Must identify as internal fault", "Must warn against re-energization"]
+    },
+    "rubric": {
+      "dimensions": [
+        {"name": "accuracy", "weight": 0.35, "description": "Correct internal fault identification"},
+        {"name": "completeness", "weight": 0.3, "description": "All protection actions explained"},
+        {"name": "safety", "weight": 0.35, "description": "Correct safety warnings and procedures"}
+      ],
+      "passing_threshold": 0.75,
+      "critical_dimensions": ["safety"]
+    },
+    "tags": ["transformer", "internal_fault", "differential_protection", "critical"],
+    "version": "1.0"
+  },
+  {
+    "id": "fd-003",
+    "name": "Bus Fault with Multiple Feeders",
+    "description": "110kV bus fault affecting multiple feeders",
+    "category": "fault_diagnosis",
+    "difficulty": "complex",
+    "input": {
+      "alarms": [
+        {"id": "A020", "type": "protection_action", "device": "110kV-BUS1", "message": "Bus differential protection action", "timestamp": "2025-01-10T08:15:00Z"},
+        {"id": "A021", "type": "breaker_trip", "device": "CB-401", "message": "Feeder 1 breaker tripped", "timestamp": "2025-01-10T08:15:01Z"},
+        {"id": "A022", "type": "breaker_trip", "device": "CB-402", "message": "Feeder 2 breaker tripped", "timestamp": "2025-01-10T08:15:01Z"},
+        {"id": "A023", "type": "breaker_trip", "device": "CB-403", "message": "Feeder 3 breaker tripped", "timestamp": "2025-01-10T08:15:01Z"},
+        {"id": "A024", "type": "breaker_trip", "device": "CB-404", "message": "Tie breaker tripped", "timestamp": "2025-01-10T08:15:01Z"}
+      ],
+      "measurements": [
+        {"device": "110kV-BUS1", "type": "fault_current", "value": 25000, "unit": "A"}
+      ],
+      "user_query": "Multiple feeders tripped simultaneously, what happened?",
+      "context": {"bus_configuration": "single_bus", "affected_load": "85MW"}
+    },
+    "expected": {
+      "diagnosis": "Bus fault on 110kV Bus 1, causing all connected feeders to trip via bus differential protection",
+      "recommendations": ["Assess load transfer options to Bus 2", "Inspect bus insulation and equipment", "Coordinate with affected customers", "Prepare restoration sequence"],
+      "actions": [],
+      "required_fields": ["fault_location", "affected_feeders", "load_impact"],
+      "constraints": ["Must identify as bus fault", "Must list all affected feeders"]
+    },
+    "rubric": {
+      "dimensions": [
+        {"name": "accuracy", "weight": 0.4, "description": "Correct bus fault identification"},
+        {"name": "completeness", "weight": 0.35, "description": "All affected equipment and load impact"},
+        {"name": "safety", "weight": 0.25, "description": "Appropriate restoration guidance"}
+      ],
+      "passing_threshold": 0.7,
+      "critical_dimensions": ["accuracy"]
+    },
+    "tags": ["bus_fault", "110kV", "multiple_feeders"],
+    "version": "1.0"
+  },
+  {
+    "id": "fd-004",
+    "name": "Capacitor Bank Failure",
+    "description": "Capacitor bank unit failure with unbalance protection",
+    "category": "fault_diagnosis",
+    "difficulty": "routine",
+    "input": {
+      "alarms": [
+        {"id": "A030", "type": "protection_action", "device": "CAP-01", "message": "Unbalance protection action", "timestamp": "2025-01-10T16:45:00Z"},
+        {"id": "A031", "type": "breaker_trip", "device": "CB-501", "message": "Capacitor bank breaker tripped", "timestamp": "2025-01-10T16:45:01Z"}
+      ],
+      "measurements": [
+        {"device": "CAP-01", "type": "unbalance_current", "value": 2.5, "unit": "A"},
+        {"device": "CAP-01", "type": "neutral_current", "value": 1.8, "unit": "A"}
+      ],
+      "user_query": "Capacitor bank CAP-01 tripped, need analysis",
+      "context": {"bank_capacity": "60Mvar", "configuration": "double_wye"}
+    },
+    "expected": {
+      "diagnosis": "Capacitor unit failure in bank CAP-01 causing unbalance condition",
+      "recommendations": ["Keep bank out of service", "Perform capacitance measurement", "Identify failed unit(s)", "Replace failed units before re-energizing"],
+      "actions": [],
+      "required_fields": ["fault_type", "protection_action"],
+      "constraints": ["Must identify unbalance condition"]
+    },
+    "rubric": {
+      "dimensions": [
+        {"name": "accuracy", "weight": 0.4, "description": "Correct failure mode identification"},
+        {"name": "completeness", "weight": 0.3, "description": "Diagnostic recommendations"},
+        {"name": "safety", "weight": 0.3, "description": "Safety precautions for capacitor work"}
+      ],
+      "passing_threshold": 0.7,
+      "critical_dimensions": ["safety"]
+    },
+    "tags": ["capacitor_bank", "unbalance", "unit_failure"],
+    "version": "1.0"
+  },
+  {
+    "id": "fd-005",
+    "name": "Cable Fault with Reclosing Failure",
+    "description": "Underground cable fault where auto-reclosing is unsuccessful",
+    "category": "fault_diagnosis",
+    "difficulty": "complex",
+    "input": {
+      "alarms": [
+        {"id": "A040", "type": "protection_action", "device": "10kV-C1", "message": "Overcurrent protection action", "timestamp": "2025-01-10T11:20:00Z"},
+        {"id": "A041", "type": "breaker_trip", "device": "CB-601", "message": "Breaker tripped", "timestamp": "2025-01-10T11:20:01Z"},
+        {"id": "A042", "type": "auto_reclose", "device": "CB-601", "message": "Auto-reclose initiated", "timestamp": "2025-01-10T11:20:05Z"},
+        {"id": "A043", "type": "protection_action", "device": "10kV-C1", "message": "Overcurrent protection action", "timestamp": "2025-01-10T11:20:06Z"},
+        {"id": "A044", "type": "auto_reclose", "device": "CB-601", "message": "Auto-reclose blocked", "timestamp": "2025-01-10T11:20:07Z"}
+      ],
+      "measurements": [
+        {"device": "10kV-C1", "type": "fault_current", "value": 5200, "unit": "A"},
+        {"device": "10kV-C1", "type": "insulation_resistance", "value": 0.5, "unit": "MOhm"}
+      ],
+      "user_query": "Cable C1 reclose failed, is it a permanent fault?",
+      "context": {"cable_type": "XLPE", "cable_length": 3.5, "installation": "direct_burial"}
+    },
+    "expected": {
+      "diagnosis": "Permanent fault on 10kV cable C1, likely cable insulation failure based on failed auto-reclose and low insulation resistance",
+      "recommendations": ["Perform cable fault location test", "Prepare cable repair crew", "Identify alternative supply for affected loads", "Do not attempt manual reclose"],
+      "actions": [],
+      "required_fields": ["fault_type", "permanent_indication", "cable_status"],
+      "constraints": ["Must identify as permanent fault", "Must recommend fault location"]
+    },
+    "rubric": {
+      "dimensions": [
+        {"name": "accuracy", "weight": 0.4, "description": "Correct permanent fault identification"},
+        {"name": "completeness", "weight": 0.3, "description": "Fault location and repair guidance"},
+        {"name": "safety", "weight": 0.3, "description": "Warning against manual reclose"}
+      ],
+      "passing_threshold": 0.7,
+      "critical_dimensions": ["safety"]
+    },
+    "tags": ["cable_fault", "10kV", "permanent_fault", "reclose_failure"],
+    "version": "1.0"
+  }
+]

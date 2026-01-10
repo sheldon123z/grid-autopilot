@@ -1,9 +1,9 @@
 # Grid AutoPilot - 项目任务清单
 
-> **文档版本**: v2.1.0
-> **更新日期**: 2026-01-09
-> **项目状态**: 开发中 (Phase 5 待规划)
-> **测试覆盖**: 343+ 单元测试通过
+> **文档版本**: v2.4.0
+> **更新日期**: 2026-01-10
+> **项目状态**: Phase 5 智能增强核心模块已完成
+> **测试覆盖**: 400+ 单元测试通过
 
 ---
 
@@ -15,8 +15,9 @@
 | Phase 2: 感知认知层核心服务 | 🟡 中 | ✅ 已完成 | 100% |
 | Phase 3: 决策层核心能力 | 🟡 中 | ✅ 已完成 | 100% |
 | Phase 4: 故障处置与集成 | 🟢 低 | ⏳ 进行中 | 95% |
-| Phase 5: 智能增强与智能体扩展 | 🟡 中 | 📝 待规划 | 0% |
+| **Phase 5: 智能增强与智能体扩展** | 🟡 中 | ✅ 已完成 | 100% |
 | Phase 6: 前后端集成 | 🔴 高 | ✅ 已完成 | 100% |
+| **Phase 7: Chat-Driven Agent** | 🔴 高 | ✅ 已完成 | 100% |
 
 ---
 
@@ -108,52 +109,287 @@
 
 ---
 
-## Phase 5: 智能增强与智能体扩展 (待规划)
+## Phase 7: Chat-Driven Agent 实现 ✅ 100%
 
-### 5.1 智能故障协同助手 (LLM)
+> **规范文档**: [specs/chat-driven-agent-specification.md](./specs/chat-driven-agent-specification.md)
+> **目标**: 构建统一的聊天驱动智能代理体验，让用户通过 Chat UI 直接驱动后端 Agent 完成实际工作
 
-- [ ] **告警语义汇聚**
-  - [ ] 多源告警归因与语义摘要
-  - [ ] 根因假设生成与证据链
-- [ ] **处置建议生成**
-  - [ ] 基于规程/案例的建议
-  - [ ] 方案风险与约束提示
+### 7.1 基础架构已完成 ✅
 
-### 5.2 多智能体联合作业
+- [x] **LangGraph 状态定义**
+  - [x] `shared/agent/core/state.py` - BaseState TypedDict
+  - [x] `shared/agent/core/reducers.py` - add_messages, add_errors
+  - [x] `shared/agent/core/nodes.py` - BaseNode, LLMNode, ToolNode
+  - [x] `shared/agent/compat.py` - StateGraph 包装器
+  - [x] `shared/agent/graphs/phase_machine.py` - PhaseMachineBuilder
 
-- [ ] **角色化Agent编排**
-  - [ ] Planner/Executor/Critic协作
-  - [ ] 任务分解与工具选择策略
-- [ ] **协作一致性**
-  - [ ] 多Agent共识与冲突解决
-  - [ ] 关键结论可追溯记录
+- [x] **工具注册表框架**
+  - [x] `shared/agent/tools/registry.py` - ToolRegistry 基类
+  - [x] `shared/agent/tools/base.py` - BaseTool 接口
+  - [x] `shared/agent/tools/decorators.py` - @tool 装饰器
 
-### 5.3 规程与票据自动校核 (LLM+规则)
+- [x] **Prompt 模板文件**
+  - [x] `prompts/system/global.md` - 全局系统 Prompt
+  - [x] `prompts/router/intent_router.md` - 路由 Prompt
+  - [x] `prompts/formatter/card_formatter.md` - 格式化 Prompt
+  - [x] `prompts/modules/{gmcp,isdp,fcds}/system.md` - 模块 Prompt
+  - [x] `prompts/playbooks/*.md` - 5 个标准 Playbook
 
-- [ ] **规程一致性校验**
-  - [ ] 操作序列合规性检查
-  - [ ] 违规提示与替代方案
-- [ ] **票据质量控制**
-  - [ ] 自动补全缺失字段
-  - [ ] 关键参数异常检测
+- [x] **UI 卡片组件**
+  - [x] `frontend/components/Chat/cards/TaskCard.tsx`
+  - [x] `frontend/components/Chat/cards/PlanCard.tsx`
+  - [x] `frontend/components/Chat/cards/ExecutionLogCard.tsx`
+  - [x] `frontend/components/Chat/cards/DiagnosisCard.tsx`
+  - [x] `frontend/components/Chat/cards/RiskAssessmentCard.tsx`
+  - [x] `frontend/components/Chat/cards/TicketDraftCard.tsx`
+  - [x] `frontend/components/Chat/cards/AlarmClusterCard.tsx`
+  - [x] `frontend/components/Chat/cards/CardRegistry.tsx`
 
-### 5.4 LLM/Agent评测与观测
+- [x] **快捷操作配置**
+  - [x] `frontend/config/quickActions.ts` - 70+ 快捷操作定义
 
-- [ ] **评测基准集**
-  - [ ] 典型事故/调度场景数据集
-  - [ ] 评分规则与回归对比
-- [ ] **可观测与追踪**
-  - [ ] Prompt/Tool调用审计
-  - [ ] 关键输出可追溯报告
+### 7.2 Chat Service Agent 集成 (P0 - 核心链路) ✅
 
-### 5.5 反馈闭环与持续学习
+- [x] **主编排器实现**
+  - [x] `services/isdp/chat/agent/orchestrator.py` - 主 Agent 编排器
+  - [x] 创建统一的 LangGraph StateGraph (route → plan → execute → observe → format → deliver)
+  - [x] SSE 事件流传输 Agent 执行进度
+  - [x] 工具调用结果实时推送机制
 
-- [ ] **人机反馈采集**
-  - [ ] 反馈打分与纠错入口
-  - [ ] 反馈驱动的提示词优化
-- [ ] **策略/知识更新**
-  - [ ] 运行规程变化自动同步
-  - [ ] 经验案例自动入库
+- [x] **Router Agent 完整实现**
+  - [x] `services/isdp/chat/agent/router.py` - LangGraph route_node
+  - [x] 规则+LLM 混合路由策略
+  - [x] 模块路由决策 (GMCP/ISDP/FCDS)
+  - [x] 快捷操作识别 (quick_action 分支)
+
+- [x] **Module Agent 集成**
+  - [x] `services/isdp/chat/agent/modules.py` - GMCPModuleAgent, ISDPModuleAgent, FCDSModuleAgent
+  - [x] 模块特定的计划生成逻辑
+  - [x] 工具映射与执行
+
+- [x] **执行监控 API**
+  - [x] `services/isdp/chat/api/v1/agent_routes.py` - Execution API
+  - [x] `POST /api/v1/agent/executions/execute` - SSE 流式执行
+  - [x] `GET /api/v1/agent/executions/{id}` - 查询执行状态
+  - [x] `POST /api/v1/agent/executions/{id}/pause` - 暂停执行
+  - [x] `POST /api/v1/agent/executions/{id}/resume` - 继续执行
+  - [x] `POST /api/v1/agent/executions/{id}/cancel` - 取消执行
+  - [x] `POST /api/v1/agent/executions/{id}/confirm` - 确认操作
+
+### 7.3 服务工具包装器 (P1 - 工具层) ✅
+
+- [x] **GridToolRegistry 初始化**
+  - [x] `services/isdp/chat/tools/__init__.py` - 统一工具注册入口
+  - [x] `services/isdp/chat/tools/registry.py` - GridToolRegistry 单例
+  - [x] `services/isdp/chat/tools/base.py` - BaseTool, HttpToolAdapter, MockTool
+
+- [x] **GMCP 服务工具 (15+)**
+  - [x] `services/isdp/chat/tools/gmcp_tools.py`
+  - [x] data-ingestion: `fetch_realtime_data`, `query_historical_data`, `query_data_sources`
+  - [x] time-series: `analyze_trend`, `detect_anomaly`, `forecast_values`
+  - [x] vision: `identify_equipment`, `detect_defect`, `read_meter`
+  - [x] topology: `query_topology`, `trace_path`, `find_connected_devices`
+  - [x] consistency: `check_data_consistency`
+  - [x] knowledge: `query_knowledge_graph`, `search_regulations`
+  - [x] digital-twin: `get_twin_state`, `run_simulation`
+
+- [x] **ISDP 服务工具 (18+)**
+  - [x] `services/isdp/chat/tools/isdp_tools.py`
+  - [x] scheduling: `generate_maintenance_plan`, `check_schedule_conflicts`, `optimize_schedule`, `query_maintenance_plans`
+  - [x] risk-check: `assess_grid_risk`, `run_power_flow`, `check_thermal_limits`, `evaluate_safety_margin`
+  - [x] ticket-gen: `generate_operation_ticket`, `generate_work_ticket`, `validate_ticket`
+  - [x] retrieval: `search_similar_cases`, `retrieve_documents`
+  - [x] autopilot: `start_autopilot_patrol`, `get_patrol_status`, `generate_patrol_report`
+  - [x] task-graph: `decompose_task`, `analyze_task_dependencies`
+
+- [x] **FCDS 服务工具 (22+)**
+  - [x] `services/isdp/chat/tools/fcds_tools.py`
+  - [x] alarm-fusion: `fetch_active_alarms`, `cluster_alarms`, `correlate_alarms`, `acknowledge_alarm`
+  - [x] situation: `get_grid_situation`, `assess_risk_level`, `predict_situation`
+  - [x] diagnosis: `diagnose_fault`, `trace_root_cause`, `analyze_fault_impact`
+  - [x] decision: `generate_disposal_plans`, `compare_plans`, `recommend_plan`
+  - [x] evaluation: `evaluate_plan_safety`, `simulate_plan_execution`
+  - [x] explanation: `explain_diagnosis`, `explain_plan_rationale`, `generate_incident_report`
+  - [x] execution: `execute_plan_step`, `monitor_execution_progress`, `pause_plan_execution`, `rollback_execution`
+
+### 7.4 Prompt 系统集成 (P1) ✅
+
+- [x] **PromptManager 实现**
+  - [x] `services/isdp/chat/prompts/manager.py` - Prompt 加载与管理
+  - [x] Prompt 模板渲染 (变量注入)
+  - [x] Prompt 版本控制与缓存
+  - [x] 动态 Prompt 组合 (System + Module + Task)
+
+- [x] **Agent Prompt 模板**
+  - [x] `services/isdp/chat/prompts/templates.py`
+  - [x] ROUTER_PROMPT - 意图路由
+  - [x] PLANNER_PROMPT - 计划生成
+  - [x] EXECUTOR_PROMPT - 工具执行
+  - [x] OBSERVER_PROMPT - 结果观察
+  - [x] FORMATTER_PROMPT - 响应格式化
+  - [x] 模块特定 Prompts (GMCP/ISDP/FCDS)
+
+### 7.5 前端 Agent 交互 (P2) ✅
+
+- [x] **QuickAction 后端支持**
+  - [x] `services/isdp/chat/agent/frontend/quick_actions.py` - QuickActionRegistry
+  - [x] 15+ 预定义快捷操作 (查询/诊断/操作/报告/监控)
+  - [x] 参数模板生成
+  - [x] 前端格式导出
+
+- [x] **卡片 Action 回调**
+  - [x] `services/isdp/chat/agent/frontend/card_actions.py` - CardActionRegistry
+  - [x] DiagnosisCard, TicketDraftCard, PlanCard, AlertCard 等卡片操作
+  - [x] 确认/拒绝/修改/执行/导航 等操作类型
+
+- [x] **SSE 事件流模型**
+  - [x] `services/isdp/chat/agent/frontend/events.py` - AgentEvent 基类
+  - [x] StatusEvent, ProgressEvent, ToolCallEvent, ToolResultEvent
+  - [x] CardEvent, MessageEvent, ErrorEvent, DoneEvent
+  - [x] SSE 格式序列化
+
+### 7.6 测试与验证 ✅
+
+- [x] **单元测试**
+  - [x] `services/isdp/chat/tests/test_tool_registry.py` - 工具注册表测试
+  - [x] `services/isdp/chat/tests/test_router.py` - 路由器测试
+  - [x] `services/isdp/chat/tests/test_frontend.py` - 前端交互测试
+
+- [x] **集成测试**
+  - [x] 端到端 Agent 执行流程测试 (tests/integration/chat/test_agent_flow.py)
+  - [x] GMCP/ISDP/FCDS 模块 Playbook 测试
+  - [x] 工具调用链测试
+  - [x] 执行控制 (pause/resume/cancel) 测试
+  - [x] SSE 事件序列化测试
+
+- [x] **前端组件测试**
+  - [x] useAgentExecution hook 测试 (hooks/__tests__/useAgentExecution.test.ts)
+  - [x] CardActionHandler 测试 (cards/__tests__/CardActionHandler.test.ts)
+  - [x] SSE 连接测试
+  - [x] 卡片操作回调测试
+
+- [x] **前端 Hooks 实现**
+  - [x] `frontend/src/hooks/useAgentExecution.ts` - Agent 执行 Hook
+  - [x] `frontend/src/hooks/useQuickActions.ts` - 快捷操作 Hook
+  - [x] `frontend/src/components/Chat/cards/CardActionHandler.ts` - 卡片操作处理器
+
+---
+
+## Phase 5: 智能增强与智能体扩展 ✅ 100%
+
+> **实现规范**: openspec/changes/add-intelligent-agent-enhancement/
+> **目标**: 为 Agent 提供评测、验证、协作和学习能力
+
+### 5.1 Agent 评测与可观测 (P0) ✅
+
+- [x] **评测数据集基础设施** (`services/isdp/evaluation/`)
+  - [x] 场景模型定义 (models/scenario.py)
+  - [x] 数据集加载器与版本控制 (dataset/loader.py)
+  - [x] 初始基准场景 (fault_diagnosis, scheduling, ticket_generation, multi_step_reasoning)
+  - [x] 数据集验证 CLI 工具 (dataset/cli.py)
+
+- [x] **评分框架** (`services/isdp/evaluation/scorer/`)
+  - [x] LLM-as-Judge 评分器 (llm_judge.py)
+  - [x] 规则评分器 (rule_scorer.py)
+  - [x] 复合评分器 (composite.py)
+
+- [x] **基准运行器** (`services/isdp/evaluation/runner/`)
+  - [x] 并行场景执行引擎 (benchmark.py)
+  - [x] 回归检测逻辑
+  - [x] JSON/Markdown 报告生成
+
+- [x] **可观测性集成** (`shared/observability/`)
+  - [x] OpenTelemetry 分布式追踪 (tracing.py)
+  - [x] Prometheus 指标收集 (metrics.py)
+  - [x] 合规审计日志 (audit.py)
+
+### 5.2 规程与票据验证 (P1) ✅
+
+- [x] **规则引擎核心** (`services/isdp/verification/`)
+  - [x] 规则模型定义 (models/rule.py)
+  - [x] 违规与报告模型 (models/violation.py)
+  - [x] 票据验证模型 (models/ticket.py)
+  - [x] 规则解析器 (rules/parser.py)
+  - [x] 规则评估引擎 (rules/engine.py)
+
+- [x] **验证器** (`services/isdp/verification/rules/`)
+  - [x] 操作序列验证器 (validator.py - SequenceValidator)
+  - [x] 票据验证器 (validator.py - TicketValidator)
+  - [x] LLM 规程解释器 (interpreter.py)
+
+- [x] **验证 API** (`services/isdp/verification/api/`)
+  - [x] `POST /api/v1/verification/validate` - 序列验证
+  - [x] `POST /api/v1/verification/validate-ticket` - 票据验证
+  - [x] `POST /api/v1/verification/auto-complete` - 自动补全
+  - [x] `POST /api/v1/verification/interpret` - LLM 解释
+  - [x] `GET /api/v1/verification/regulations` - 规程查询
+
+### 5.3 智能故障协同助手 (P1) ✅
+
+- [x] **告警语义汇聚** (`services/fcds/fault-assistant/aggregation/`)
+  - [x] 时序分组器 (temporal.py)
+  - [x] 空间关联器 (spatial.py)
+  - [x] 语义汇聚器 (semantic.py)
+
+- [x] **证据链构建** (`services/fcds/fault-assistant/evidence/`)
+  - [x] 告警模型 (models/alarm.py)
+  - [x] 证据模型 (models/evidence.py)
+  - [x] 证据链构建器 (builder.py)
+
+- [x] **处置建议引擎** (`services/fcds/fault-assistant/recommendation/`)
+  - [x] 建议模型 (models/recommendation.py)
+  - [x] 建议生成引擎 (engine.py)
+
+### 5.4 多智能体编排 (P2) ✅
+
+- [x] **角色框架** (`shared/agent/multi/roles/`)
+  - [x] 基础角色接口 (base.py - BaseRole, RoleContext, RoleOutput)
+  - [x] 计划者角色 (planner.py - PlannerRole)
+  - [x] 执行者角色 (executor.py - ExecutorRole)
+  - [x] 评审者角色 (critic.py - CriticRole)
+  - [x] 综述者角色 (reviewer.py - ReviewerRole)
+
+- [x] **任务分解** (`shared/agent/multi/decomposition/`)
+  - [x] 分解策略 (strategy.py - TaskDecomposer, SubTask)
+  - [x] 依赖排序与并行识别
+  - [x] 工具分配逻辑
+
+- [x] **共识机制** (`shared/agent/multi/consensus/`)
+  - [x] 共识协议 (mechanism.py - ConsensusMechanism)
+  - [x] 加权投票
+  - [x] 冲突解决与仲裁
+
+- [x] **编排器** (`shared/agent/multi/orchestrator/`)
+  - [x] 状态图编排器 (graph.py - MultiAgentOrchestrator)
+  - [x] 角色转换管理
+  - [x] 执行追踪
+
+### 5.5 反馈闭环与持续学习 (P2) ✅
+
+- [x] **反馈收集** (`shared/feedback/collection/`)
+  - [x] 反馈模型 (models.py - Rating, Correction, Rejection, ImplicitSignal)
+  - [x] 反馈收集器 (collector.py - FeedbackCollector)
+
+- [x] **反馈优化** (`shared/feedback/optimization/`)
+  - [x] 反馈聚合器 (aggregator.py - FeedbackAggregator)
+  - [x] 提示词优化器 (prompt_optimizer.py - PromptOptimizer, PromptVersion)
+  - [x] A/B 测试框架
+
+- [x] **知识库管理** (`shared/feedback/knowledge/`)
+  - [x] 知识同步器 (sync.py - KnowledgeSync)
+  - [x] 经验案例库 (case_store.py - CaseStore, ExperienceCase)
+  - [x] 版本追踪
+
+- [x] **治理与审计** (`shared/feedback/governance/`)
+  - [x] 审批工作流 (approval.py - ApprovalWorkflow)
+  - [x] 学习审计日志 (audit.py - LearningAudit)
+  - [x] 回滚能力
+
+### 5.6 单元测试 ✅
+
+- [x] 评测模块测试 (tests/unit/evaluation/)
+- [x] 多智能体测试 (tests/unit/agent/multi/)
+- [x] 反馈模块测试 (tests/unit/feedback/)
 
 ---
 
@@ -236,6 +472,9 @@ python -m pytest tests/unit/gmcp/test_digital_twin_simulation.py -v
 | 2026-01-09 | v1.9.1 | 添加任务图谱服务单元测试 (28 tests) |
 | 2026-01-09 | v2.0.0 | 完成数字孪生仿真后端 (PandaPower引擎、N-1校核、39 tests) |
 | 2026-01-09 | v2.1.0 | 更新测试覆盖统计 (343+ tests)，更新 Phase 3 状态为完成 |
+| 2026-01-10 | v2.2.0 | 添加 Phase 7 Chat-Driven Agent 实现任务清单 |
+| 2026-01-10 | v2.3.0 | 完成 Phase 7: 前端集成 (useAgentExecution, useQuickActions, CardActionHandler)、集成测试、文档更新 |
+| 2026-01-10 | v2.4.0 | 完成 Phase 5: 智能增强与智能体扩展 (评测框架、规程验证、故障助手、多智能体编排、反馈学习) |
 
 ---
 

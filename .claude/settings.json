@@ -19,7 +19,8 @@
     "agent-orchestration@claude-code-workflows": true,
     "unit-testing@claude-code-workflows": true,
     "playwright@claude-plugins-official": true,
-    "code-documentation@claude-code-workflows": true
+    "code-documentation@claude-code-workflows": true,
+    "ralph-loop@claude-plugins-official": true
   },
   "project": {
     "name": "Grid AutoPilot",

@@ -16,6 +16,18 @@ export { TicketDraftCard, type TicketDraftCardProps } from './TicketDraftCard';
 export { RiskAssessmentCard, type RiskAssessmentCardProps } from './RiskAssessmentCard';
 export { CruiseReportCard, type CruiseReportCardProps } from './CruiseReportCard';
 
+// Card action handler
+export {
+  CardActionHandler,
+  getCardActionHandler,
+  createCardActionHandler,
+  useCardActionHandler,
+  type ActionResult,
+  type ActionType,
+  type ToastConfig,
+  type ConfirmationConfig,
+} from './CardActionHandler';
+
 // Card types for type checking
 export type CardType =
   | 'task'

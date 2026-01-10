@@ -16,6 +16,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from api.v1.routes import router as chat_router
 from api.v1.llm_routes import router as llm_router
+from api.v1.agent_routes import router as agent_router
 from config import get_settings, LLMProviderType
 from database.connection import apply_schema, close_pool, init_pool
 from repositories.message_repository import MessageRepository
@@ -84,6 +85,7 @@ app.add_middleware(
 
 app.include_router(chat_router)
 app.include_router(llm_router)
+app.include_router(agent_router, prefix="/api/v1/agent")
 
 
 @app.get("/health")

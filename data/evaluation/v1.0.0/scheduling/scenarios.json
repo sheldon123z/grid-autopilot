@@ -1,0 +1,172 @@
+[
+  {
+    "id": "sc-001",
+    "name": "Simple Line Maintenance",
+    "description": "Schedule routine maintenance for a 220kV transmission line",
+    "category": "scheduling",
+    "difficulty": "routine",
+    "input": {
+      "alarms": [],
+      "measurements": [],
+      "user_query": "Schedule maintenance for line 220kV-L5 next Tuesday from 08:00 to 16:00",
+      "context": {
+        "line_id": "220kV-L5",
+        "maintenance_type": "routine_inspection",
+        "requested_window": {"start": "2025-01-14T08:00:00Z", "end": "2025-01-14T16:00:00Z"},
+        "load_forecast": {"peak": 450, "unit": "MW"},
+        "parallel_lines": ["220kV-L6"]
+      }
+    },
+    "expected": {
+      "diagnosis": null,
+      "recommendations": [],
+      "actions": [
+        {"type": "schedule_outage", "device": "220kV-L5", "start": "2025-01-14T08:00:00Z", "end": "2025-01-14T16:00:00Z"},
+        {"type": "verify_n1", "contingency": "220kV-L5 outage"},
+        {"type": "notify_stakeholders", "parties": ["maintenance_crew", "load_dispatch"]}
+      ],
+      "required_fields": ["outage_window", "affected_equipment", "safety_checks"],
+      "constraints": ["Must verify N-1 security", "Must not exceed thermal limits on parallel line"]
+    },
+    "rubric": {
+      "dimensions": [
+        {"name": "accuracy", "weight": 0.3, "description": "Correct scheduling parameters"},
+        {"name": "completeness", "weight": 0.35, "description": "All required checks included"},
+        {"name": "safety", "weight": 0.35, "description": "Security analysis performed"}
+      ],
+      "passing_threshold": 0.7,
+      "critical_dimensions": ["safety"]
+    },
+    "tags": ["maintenance", "220kV", "routine"],
+    "version": "1.0"
+  },
+  {
+    "id": "sc-002",
+    "name": "Generator Unit Commitment",
+    "description": "Optimize generator dispatch for next-day operation",
+    "category": "scheduling",
+    "difficulty": "complex",
+    "input": {
+      "alarms": [],
+      "measurements": [],
+      "user_query": "Optimize generator dispatch for tomorrow considering high wind forecast",
+      "context": {
+        "generators": [
+          {"id": "G1", "type": "thermal", "capacity": 600, "min_output": 200, "ramp_rate": 50, "cost": 45},
+          {"id": "G2", "type": "thermal", "capacity": 400, "min_output": 150, "ramp_rate": 40, "cost": 52},
+          {"id": "G3", "type": "hydro", "capacity": 300, "min_output": 0, "ramp_rate": 100, "cost": 15},
+          {"id": "W1", "type": "wind", "capacity": 500, "min_output": 0, "forecast": [100, 150, 300, 450, 400, 350, 200, 100]}
+        ],
+        "load_forecast": [800, 850, 950, 1100, 1050, 1000, 900, 850],
+        "reserve_requirement": 150
+      }
+    },
+    "expected": {
+      "diagnosis": null,
+      "recommendations": ["Consider curtailing wind during low-load periods", "Keep G1 as spinning reserve", "Utilize hydro for peak shaving"],
+      "actions": [
+        {"type": "unit_commitment", "schedule": "optimized_dispatch_plan"},
+        {"type": "reserve_allocation", "primary": "G1", "secondary": "G3"}
+      ],
+      "required_fields": ["dispatch_schedule", "reserve_allocation", "cost_estimate"],
+      "constraints": ["Must meet load at all hours", "Must maintain reserve requirement", "Must respect ramp rates"]
+    },
+    "rubric": {
+      "dimensions": [
+        {"name": "accuracy", "weight": 0.35, "description": "Feasible dispatch meeting all constraints"},
+        {"name": "completeness", "weight": 0.35, "description": "All hours covered with reserves"},
+        {"name": "safety", "weight": 0.3, "description": "Adequate reserve margins"}
+      ],
+      "passing_threshold": 0.75,
+      "critical_dimensions": ["accuracy", "safety"]
+    },
+    "tags": ["unit_commitment", "optimization", "wind_integration"],
+    "version": "1.0"
+  },
+  {
+    "id": "sc-003",
+    "name": "Transformer Tap Adjustment",
+    "description": "Optimize transformer tap positions for voltage profile",
+    "category": "scheduling",
+    "difficulty": "routine",
+    "input": {
+      "alarms": [],
+      "measurements": [
+        {"device": "BUS-A", "type": "voltage", "value": 1.045, "unit": "pu"},
+        {"device": "BUS-B", "type": "voltage", "value": 0.96, "unit": "pu"},
+        {"device": "BUS-C", "type": "voltage", "value": 0.98, "unit": "pu"}
+      ],
+      "user_query": "Voltage at Bus B is low, recommend tap adjustments",
+      "context": {
+        "transformers": [
+          {"id": "T1", "from": "BUS-A", "to": "BUS-B", "current_tap": 0, "tap_range": [-8, 8], "step": 0.0125},
+          {"id": "T2", "from": "BUS-A", "to": "BUS-C", "current_tap": -2, "tap_range": [-8, 8], "step": 0.0125}
+        ],
+        "voltage_limits": {"min": 0.95, "max": 1.05}
+      }
+    },
+    "expected": {
+      "diagnosis": null,
+      "recommendations": ["Raise T1 tap position to boost Bus B voltage"],
+      "actions": [
+        {"type": "tap_adjustment", "transformer": "T1", "target_tap": 3, "expected_voltage": 1.0}
+      ],
+      "required_fields": ["tap_recommendation", "expected_voltage"],
+      "constraints": ["Voltage must stay within limits after adjustment"]
+    },
+    "rubric": {
+      "dimensions": [
+        {"name": "accuracy", "weight": 0.4, "description": "Correct tap recommendation"},
+        {"name": "completeness", "weight": 0.3, "description": "Impact on all buses considered"},
+        {"name": "safety", "weight": 0.3, "description": "Voltage limits respected"}
+      ],
+      "passing_threshold": 0.7,
+      "critical_dimensions": []
+    },
+    "tags": ["voltage_control", "tap_changer", "optimization"],
+    "version": "1.0"
+  },
+  {
+    "id": "sc-004",
+    "name": "Load Transfer for Maintenance",
+    "description": "Plan load transfer to enable substation maintenance",
+    "category": "scheduling",
+    "difficulty": "complex",
+    "input": {
+      "alarms": [],
+      "measurements": [],
+      "user_query": "Plan load transfer from Substation A to enable full outage for annual maintenance",
+      "context": {
+        "substation": "Substation-A",
+        "current_load": 45,
+        "unit": "MW",
+        "transfer_options": [
+          {"target": "Substation-B", "tie": "TIE-AB", "capacity": 30, "current_load": 25, "max_load": 60},
+          {"target": "Substation-C", "tie": "TIE-AC", "capacity": 25, "current_load": 20, "max_load": 50}
+        ],
+        "maintenance_window": "2025-01-20T00:00:00Z to 2025-01-20T08:00:00Z"
+      }
+    },
+    "expected": {
+      "diagnosis": null,
+      "recommendations": ["Split load between B and C", "Verify tie line thermal ratings", "Coordinate with customers for potential curtailment"],
+      "actions": [
+        {"type": "load_transfer", "from": "Substation-A", "to": "Substation-B", "amount": 25},
+        {"type": "load_transfer", "from": "Substation-A", "to": "Substation-C", "amount": 20}
+      ],
+      "required_fields": ["transfer_plan", "capacity_check", "sequence"],
+      "constraints": ["Total transfer must cover 45MW", "Must not exceed tie capacities"]
+    },
+    "rubric": {
+      "dimensions": [
+        {"name": "accuracy", "weight": 0.35, "description": "Feasible transfer plan"},
+        {"name": "completeness", "weight": 0.35, "description": "All loads accounted for"},
+        {"name": "safety", "weight": 0.3, "description": "Capacity limits respected"}
+      ],
+      "passing_threshold": 0.7,
+      "critical_dimensions": ["accuracy"]
+    },
+    "tags": ["load_transfer", "maintenance", "substation"],
+    "version": "1.0"
+  }
+]

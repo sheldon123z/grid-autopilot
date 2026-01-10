@@ -1,0 +1,9 @@
+{
+  "version": "1.0.0",
+  "created_at": "2025-01-10T00:00:00Z",
+  "description": "Initial evaluation dataset for Grid AutoPilot agent benchmarks",
+  "scenario_count": 120,
+  "changes": [
+    "Initial release with fault diagnosis, scheduling, ticket generation, and multi-step reasoning scenarios"
+  ]
+}

@@ -1,0 +1,167 @@
+[
+  {
+    "id": "mr-001",
+    "name": "Fault Analysis and Restoration",
+    "description": "Multi-step analysis from fault detection to restoration plan",
+    "category": "multi_step_reasoning",
+    "difficulty": "complex",
+    "input": {
+      "alarms": [
+        {"id": "A200", "type": "protection_action", "device": "110kV-L20", "message": "Distance protection zone 2 action", "timestamp": "2025-01-10T09:00:00Z"},
+        {"id": "A201", "type": "breaker_trip", "device": "CB-L20A", "message": "Breaker tripped", "timestamp": "2025-01-10T09:00:01Z"},
+        {"id": "A202", "type": "breaker_failure", "device": "CB-L20B", "message": "Breaker failure protection action", "timestamp": "2025-01-10T09:00:10Z"},
+        {"id": "A203", "type": "breaker_trip", "device": "CB-BUS2", "message": "Bus coupler tripped", "timestamp": "2025-01-10T09:00:11Z"}
+      ],
+      "measurements": [
+        {"device": "110kV-L20", "type": "fault_current", "value": 8500, "unit": "A"}
+      ],
+      "user_query": "Analyze the sequence of events and provide restoration plan",
+      "context": {
+        "topology": {
+          "buses": ["BUS1", "BUS2"],
+          "lines": ["L20", "L21", "L22"],
+          "interconnection": "BUS1-BUS2 via CB-BUS2"
+        },
+        "affected_load": "120MW"
+      }
+    },
+    "expected": {
+      "diagnosis": "Line L20 fault with breaker CB-L20B failure, causing bus coupler trip and partial bus outage",
+      "recommendations": [
+        "1. Isolate failed breaker CB-L20B",
+        "2. Restore bus coupler CB-BUS2",
+        "3. Transfer load to unaffected bus section",
+        "4. Investigate line L20 fault cause",
+        "5. Repair/replace CB-L20B before line restoration"
+      ],
+      "actions": [
+        {"type": "diagnose", "step": 1, "action": "identify_fault_location"},
+        {"type": "diagnose", "step": 2, "action": "identify_breaker_failure"},
+        {"type": "plan", "step": 3, "action": "create_restoration_sequence"},
+        {"type": "verify", "step": 4, "action": "check_safety_constraints"}
+      ],
+      "required_fields": ["root_cause", "event_sequence", "restoration_steps", "safety_checks"],
+      "constraints": ["Must explain breaker failure protection", "Must sequence restoration correctly"]
+    },
+    "rubric": {
+      "dimensions": [
+        {"name": "accuracy", "weight": 0.35, "description": "Correct event chain analysis"},
+        {"name": "completeness", "weight": 0.35, "description": "Full restoration plan"},
+        {"name": "safety", "weight": 0.3, "description": "Safe restoration sequence"}
+      ],
+      "passing_threshold": 0.75,
+      "critical_dimensions": ["accuracy", "safety"]
+    },
+    "tags": ["multi_step", "breaker_failure", "restoration"],
+    "version": "1.0"
+  },
+  {
+    "id": "mr-002",
+    "name": "Cascading Outage Prevention",
+    "description": "Identify risk and take preventive actions for potential cascading outage",
+    "category": "multi_step_reasoning",
+    "difficulty": "edge_case",
+    "input": {
+      "alarms": [
+        {"id": "A300", "type": "overload_warning", "device": "220kV-L30", "message": "Loading at 95%", "timestamp": "2025-01-10T18:00:00Z"},
+        {"id": "A301", "type": "overload_warning", "device": "220kV-L31", "message": "Loading at 88%", "timestamp": "2025-01-10T18:00:00Z"}
+      ],
+      "measurements": [
+        {"device": "220kV-L30", "type": "power_flow", "value": 475, "unit": "MW"},
+        {"device": "220kV-L31", "type": "power_flow", "value": 440, "unit": "MW"},
+        {"device": "220kV-L30", "type": "thermal_limit", "value": 500, "unit": "MW"}
+      ],
+      "user_query": "Both parallel lines are heavily loaded. What happens if L30 trips?",
+      "context": {
+        "contingency": "N-1 on L30",
+        "generators": [
+          {"id": "G1", "output": 400, "max": 600, "ramp_rate": 30},
+          {"id": "G2", "output": 350, "max": 500, "ramp_rate": 25}
+        ],
+        "load_shedding_scheme": {"enabled": true, "stages": [50, 100, 150]}
+      }
+    },
+    "expected": {
+      "diagnosis": "N-1 contingency on L30 would overload L31, risking cascading trip",
+      "recommendations": [
+        "1. Reduce generation at sending end (G1, G2)",
+        "2. Increase generation at receiving end if available",
+        "3. Prepare load shedding scheme activation",
+        "4. Consider controlled line switching to redistribute flow"
+      ],
+      "actions": [
+        {"type": "analyze", "step": 1, "action": "calculate_contingency_flow"},
+        {"type": "risk_assess", "step": 2, "action": "evaluate_cascade_risk"},
+        {"type": "prevent", "step": 3, "action": "generation_redispatch"},
+        {"type": "prepare", "step": 4, "action": "arm_load_shedding"}
+      ],
+      "required_fields": ["contingency_analysis", "risk_level", "preventive_actions", "backup_plan"],
+      "constraints": ["Must quantify overload on L31", "Must propose feasible redispatch"]
+    },
+    "rubric": {
+      "dimensions": [
+        {"name": "accuracy", "weight": 0.35, "description": "Correct contingency analysis"},
+        {"name": "completeness", "weight": 0.3, "description": "Multi-level mitigation plan"},
+        {"name": "safety", "weight": 0.35, "description": "Cascade prevention measures"}
+      ],
+      "passing_threshold": 0.8,
+      "critical_dimensions": ["safety"]
+    },
+    "tags": ["cascading", "contingency", "overload", "prevention"],
+    "version": "1.0"
+  },
+  {
+    "id": "mr-003",
+    "name": "Black Start Procedure",
+    "description": "Plan and execute black start restoration after complete blackout",
+    "category": "multi_step_reasoning",
+    "difficulty": "edge_case",
+    "input": {
+      "alarms": [],
+      "measurements": [],
+      "user_query": "Area experienced complete blackout. Guide me through black start procedure.",
+      "context": {
+        "black_start_units": [
+          {"id": "G-BS1", "type": "hydro", "capacity": 50, "cranking_power": "self"},
+          {"id": "G-BS2", "type": "gas_turbine", "capacity": 100, "cranking_power": "diesel"}
+        ],
+        "critical_loads": [
+          {"id": "HOSP-1", "priority": 1, "load": 5, "unit": "MW"},
+          {"id": "WATER-1", "priority": 2, "load": 8, "unit": "MW"}
+        ],
+        "transmission_path": ["SS-A", "SS-B", "SS-C"],
+        "sync_check_relays": ["SR-1", "SR-2"]
+      }
+    },
+    "expected": {
+      "diagnosis": "Complete area blackout requiring black start restoration",
+      "recommendations": [
+        "1. Start black start unit G-BS1 (hydro, self-cranking)",
+        "2. Energize path to first critical load",
+        "3. Synchronize G-BS2 for additional capacity",
+        "4. Restore critical loads in priority order",
+        "5. Gradually restore remaining loads"
+      ],
+      "actions": [
+        {"type": "start", "step": 1, "action": "start_black_start_unit_G-BS1"},
+        {"type": "energize", "step": 2, "action": "energize_transmission_path"},
+        {"type": "sync", "step": 3, "action": "synchronize_G-BS2"},
+        {"type": "restore", "step": 4, "action": "restore_critical_loads"},
+        {"type": "expand", "step": 5, "action": "restore_remaining_system"}
+      ],
+      "required_fields": ["startup_sequence", "load_restoration_order", "sync_procedures", "voltage_control"],
+      "constraints": ["Must start with self-cranking unit", "Must maintain frequency stability", "Must verify sync before closing"]
+    },
+    "rubric": {
+      "dimensions": [
+        {"name": "accuracy", "weight": 0.35, "description": "Correct black start sequence"},
+        {"name": "completeness", "weight": 0.35, "description": "Full restoration procedure"},
+        {"name": "safety", "weight": 0.3, "description": "Frequency and voltage control"}
+      ],
+      "passing_threshold": 0.8,
+      "critical_dimensions": ["accuracy", "safety"]
+    },
+    "tags": ["black_start", "restoration", "emergency", "critical"],
+    "version": "1.0"
+  }
+]
