@@ -1,0 +1,93 @@
+{
+  "timestamp": "2026-01-11 20:22:53",
+  "parallel_workers": 3,
+  "total_time_seconds": 1755.9866590499878,
+  "results": [
+    {
+      "name": "电流互感器_220kV",
+      "folder": "ct_220kv",
+      "job_id": "5ea37562",
+      "status": "完整",
+      "has_3d": true,
+      "time": 402.80566692352295
+    },
+    {
+      "name": "电压互感器_110kV",
+      "folder": "vt_110kv",
+      "job_id": "74df9085",
+      "status": "完整",
+      "has_3d": true,
+      "time": 433.3387887477875
+    },
+    {
+      "name": "隔离开关_220kV",
+      "folder": "disconnector_220kv",
+      "job_id": "5cb88aa4",
+      "status": "完整",
+      "has_3d": true,
+      "time": 447.7944359779358
+    },
+    {
+      "name": "GIS组合电器_220kV",
+      "folder": "gis_220kv",
+      "job_id": "ece8a855",
+      "status": "完整",
+      "has_3d": true,
+      "time": 436.3997449874878
+    },
+    {
+      "name": "串联电容器组_220kV",
+      "folder": "capacitor_bank_220kv",
+      "job_id": "a36a038d",
+      "status": "完整",
+      "has_3d": true,
+      "time": 450.4788727760315
+    },
+    {
+      "name": "并联电抗器_220kV",
+      "folder": "shunt_reactor_220kv",
+      "job_id": "37695126",
+      "status": "完整",
+      "has_3d": true,
+      "time": 511.8897271156311
+    },
+    {
+      "name": "电缆终端_110kV",
+      "folder": "cable_termination_110kv",
+      "job_id": "9736d0be",
+      "status": "完整",
+      "has_3d": true,
+      "time": 483.8154971599579
+    },
+    {
+      "name": "控制柜",
+      "folder": "control_cabinet",
+      "job_id": "ae5fef6a",
+      "status": "完整",
+      "has_3d": true,
+      "time": 372.0781888961792
+    },
+    {
+      "name": "变电站构架",
+      "folder": "substation_structure",
+      "job_id": "4edb9947",
+      "status": "完整",
+      "has_3d": true,
+      "time": 408.07222414016724
+    },
+    {
+      "name": "接地网",
+      "folder": "grounding_grid",
+      "job_id": "3a0b7f71",
+      "status": "完整",
+      "has_3d": true,
+      "time": 500.0604648590088
+    }
+  ],
+  "summary": {
+    "complete": 10,
+    "image_only": 0,
+    "failed": 0,
+    "total": 10
+  }
+}

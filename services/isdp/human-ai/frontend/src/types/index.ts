@@ -14,6 +14,9 @@ export type AlarmSeverity = "critical" | "major" | "minor" | "warning" | "info";
 export type ServiceStatus = "online" | "offline" | "degraded" | "unknown";
 export type Platform = "gmcp" | "isdp" | "fcds";
 
+// Model Forge types
+export * from "./modelForge";
+
 export interface TimeRange {
   start: string;
   end: string;

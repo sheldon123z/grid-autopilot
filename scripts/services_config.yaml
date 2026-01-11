@@ -1,0 +1,127 @@
+# Grid AutoPilot 服务配置
+# 用于 run_services.py 启动器
+
+services:
+  # GMCP 子系统 (电网多模态认知平台)
+  - name: gmcp-data-ingestion
+    subsystem: gmcp
+    path: services/gmcp/data-ingestion
+    port: 8201
+    health_path: /health
+
+  - name: gmcp-time-series
+    subsystem: gmcp
+    path: services/gmcp/time-series
+    port: 8202
+    health_path: /health
+
+  - name: gmcp-topology
+    subsystem: gmcp
+    path: services/gmcp/topology
+    port: 8203
+    health_path: /health
+
+  - name: gmcp-knowledge
+    subsystem: gmcp
+    path: services/gmcp/knowledge
+    port: 8204
+    health_path: /health
+
+  - name: gmcp-consistency
+    subsystem: gmcp
+    path: services/gmcp/consistency
+    port: 8205
+    health_path: /health
+
+  - name: gmcp-vision
+    subsystem: gmcp
+    path: services/gmcp/vision
+    port: 8206
+    health_path: /health
+
+  - name: gmcp-nlp
+    subsystem: gmcp
+    path: services/gmcp/nlp
+    port: 8207
+    health_path: /health
+
+  - name: gmcp-digital-twin
+    subsystem: gmcp
+    path: services/gmcp/digital-twin
+    port: 8010
+    health_path: /health
+
+  # ISDP 子系统 (智能调度决策平台)
+  - name: isdp-llm-engine
+    subsystem: isdp
+    path: services/isdp/llm-engine
+    port: 8107
+    health_path: /health
+
+  - name: isdp-retrieval
+    subsystem: isdp
+    path: services/isdp/retrieval
+    port: 8108
+    health_path: /health
+
+  - name: isdp-risk-check
+    subsystem: isdp
+    path: services/isdp/risk-check
+    port: 8109
+    health_path: /health
+
+  - name: isdp-ticket-gen
+    subsystem: isdp
+    path: services/isdp/ticket-gen
+    port: 8110
+    health_path: /health
+
+  - name: isdp-task-graph
+    subsystem: isdp
+    path: services/isdp/task-graph
+    port: 8111
+    health_path: /health
+
+  - name: isdp-chat
+    subsystem: isdp
+    path: services/isdp/chat
+    port: 8102
+    health_path: /health
+
+  - name: isdp-scheduling
+    subsystem: isdp
+    path: services/isdp/scheduling
+    port: 8103
+    health_path: /health
+
+  # FCDS 子系统 (故障协同处置系统)
+  - name: fcds-alarm-fusion
+    subsystem: fcds
+    path: services/fcds/alarm-fusion
+    port: 8104
+    health_path: /health
+
+  - name: fcds-situation
+    subsystem: fcds
+    path: services/fcds/situation
+    port: 8105
+    health_path: /health
+
+  - name: fcds-diagnosis
+    subsystem: fcds
+    path: services/fcds/diagnosis
+    port: 8106
+    health_path: /health
+
+  - name: fcds-decision
+    subsystem: fcds
+    path: services/fcds/decision
+    port: 8112
+    health_path: /health
+
+  # 其他服务
+  - name: model-forge
+    subsystem: other
+    path: services/model-forge
+    port: 8088
+    health_path: /health

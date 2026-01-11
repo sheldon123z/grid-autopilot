@@ -1,6 +1,6 @@
 # Service Port Reference
 
-> **Last Updated**: 2026-01-06
+> **Last Updated**: 2026-01-11
 > **Frontend Dev Server**: http://localhost:3000
 
 ## Port Allocation Overview
@@ -9,6 +9,7 @@
 |------------|--------|-------------|
 | 3000 | Frontend | Vite dev server |
 | 8000 | Gateway | API Gateway |
+| 8088 | Model Forge | 3D model generation service |
 | 8102-8111 | ISDP/FCDS | Core platform services |
 | 8201-8207 | GMCP | Multimodal cognition services |
 
@@ -43,6 +44,12 @@
 | 8205 | gmcp-consistency | `/api/gmcp/consistency` | Graph-model consistency |
 | 8206 | gmcp-vision | `/api/gmcp/vision` | Vision/image recognition |
 | 8207 | gmcp-nlp | `/api/gmcp/nlp` | NLP text processing |
+
+## Model Forge Service (3D Model Generation)
+
+| Port | Service | API Path | Description |
+|------|---------|----------|-------------|
+| 8088 | model-forge | `/api/v1/generate` | Text-to-3D model generation (Gemini + ARK) |
 
 ## Frontend API Client Mapping
 

@@ -1,4 +1,5 @@
-.PHONY: help install dev lint format test test-cov clean docker-build docker-push k8s-deploy-dev k8s-deploy-prod
+.PHONY: help install dev lint format test test-cov clean docker-build docker-push k8s-deploy-dev k8s-deploy-prod \
+        services-start services-start-gmcp services-start-isdp services-start-fcds services-stop services-status
 
 # Default target
 help:
@@ -17,6 +18,14 @@ help:
 	@echo "  make k8s-deploy-dev  - Deploy to dev environment"
 	@echo "  make k8s-deploy-prod - Deploy to production"
 	@echo "  make benchmark     - Run evaluation benchmark suite"
+	@echo ""
+	@echo "Service Management:"
+	@echo "  make services-start       - Start all backend services"
+	@echo "  make services-start-gmcp  - Start GMCP subsystem services"
+	@echo "  make services-start-isdp  - Start ISDP subsystem services"
+	@echo "  make services-start-fcds  - Start FCDS subsystem services"
+	@echo "  make services-stop        - Stop all backend services"
+	@echo "  make services-status      - Show backend services status"
 
 # Python environment
 install:
@@ -135,3 +144,22 @@ check-secrets:
 update-deps:
 	pip-compile pyproject.toml -o requirements.txt
 	pip-compile pyproject.toml --extra dev -o requirements-dev.txt
+
+# Service Management
+services-start:
+	python scripts/run_services.py --all
+
+services-start-gmcp:
+	python scripts/run_services.py --subsystem gmcp
+
+services-start-isdp:
+	python scripts/run_services.py --subsystem isdp
+
+services-start-fcds:
+	python scripts/run_services.py --subsystem fcds
+
+services-stop:
+	python scripts/run_services.py --stop
+
+services-status:
+	python scripts/run_services.py --status

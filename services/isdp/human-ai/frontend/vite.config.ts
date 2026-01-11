@@ -183,6 +183,17 @@ export default defineConfig({
       },
 
       // ============================================
+      // Model Forge Service (3D模型生成)
+      // ============================================
+
+      // Model-forge service proxy (port 8088)
+      "/api/model-forge": {
+        target: "http://localhost:8088",
+        changeOrigin: true,
+        rewrite: (p) => p.replace(/^\/api\/model-forge/, "/api/v1"),
+      },
+
+      // ============================================
       // GMCP Services (电网多模态认知平台)
       // ============================================
 

@@ -19,8 +19,8 @@ from pydantic import BaseModel, Field
 
 from shared.models import generate_uuid
 
-from .alarm_processor import AlarmEvent
-from .config import PatternCondition, PatternOperator, PatternRule
+from alarm_processor import AlarmEvent
+from config import PatternCondition, PatternOperator, PatternRule
 
 
 class PatternMatchStatus(str, Enum):

@@ -1,0 +1,11 @@
+{
+  "display_name": "一台220kV户外隔离开关，双柱式结构，带有三个白色支柱绝缘子，刀闸呈水平状态，灰色金属构架",
+  "folder_name": "disconnector_220kv_070a",
+  "description": "一台220kV户外隔离开关，双柱式结构，带有三个白色支柱绝缘子，刀闸呈水平状态，灰色金属构架",
+  "equipment_type": null,
+  "voltage_level": null,
+  "domain": "power_grid",
+  "created_at": "2026-01-11T20:59:48.859926",
+  "migrated_at": "2026-01-11T20:59:48.859935",
+  "style": "photorealistic"
+}

@@ -15,16 +15,16 @@ from fastapi import FastAPI, HTTPException, Query, Path, BackgroundTasks
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
-from .config import get_config, ServiceConfig
-from .agent import SchedulingAgent, PlanState, PlanningPhase
-from .plan_generator import (
+from config import get_config, ServiceConfig
+from agent import SchedulingAgent, PlanState, PlanningPhase
+from plan_generator import (
     PlanGenerator,
     PlanGenerationRequest,
     SchedulingPlan,
     SchedulingTask,
 )
-from .constraint_checker import ConstraintChecker
-from .optimizer import MockOptimizer, OptimizationConfig
+from constraint_checker import ConstraintChecker
+from optimizer import MockOptimizer, OptimizationConfig
 
 
 # Configure logging
@@ -803,7 +803,7 @@ def _convert_agent_state_to_plan(
     Returns:
         Scheduling plan created from agent state.
     """
-    from .plan_generator import TaskType, TaskStatus
+    from plan_generator import TaskType, TaskStatus
 
     plan = SchedulingPlan(
         name=f"AI Plan - {request.operation_type.title()}",

@@ -1,0 +1,11 @@
+{
+  "display_name": "一台220kV电流互感器，具有瓷套管绝缘结构，顶部有高压接线端子，底部有油箱和铁芯，白色瓷套管带有均",
+  "folder_name": "current_transformer_220kv",
+  "description": "一台220kV电流互感器，具有瓷套管绝缘结构，顶部有高压接线端子，底部有油箱和铁芯，白色瓷套管带有均压环",
+  "equipment_type": null,
+  "voltage_level": null,
+  "domain": "power_grid",
+  "created_at": "2026-01-11T20:59:48.861425",
+  "migrated_at": "2026-01-11T20:59:48.861432",
+  "style": "photorealistic"
+}

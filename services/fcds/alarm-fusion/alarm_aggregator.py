@@ -18,7 +18,7 @@ from pydantic import BaseModel, Field
 
 from shared.models import AlarmSeverity, generate_uuid
 
-from .alarm_processor import AlarmEvent
+from alarm_processor import AlarmEvent
 
 
 class AggregationStrategy(str, Enum):

@@ -1,0 +1,11 @@
+{
+  "display_name": "一台110kV电压互感器，采用油浸式设计，具有两个白色瓷套管，分别为一次侧和二次侧，下部有方形油箱",
+  "folder_name": "voltage_transformer_110kv",
+  "description": "一台110kV电压互感器，采用油浸式设计，具有两个白色瓷套管，分别为一次侧和二次侧，下部有方形油箱",
+  "equipment_type": null,
+  "voltage_level": null,
+  "domain": "power_grid",
+  "created_at": "2026-01-11T20:59:48.860815",
+  "migrated_at": "2026-01-11T20:59:48.860820",
+  "style": "photorealistic"
+}

@@ -19,7 +19,7 @@ from pydantic import BaseModel, Field
 
 from shared.models import generate_uuid
 
-from .alarm_processor import AlarmEvent
+from alarm_processor import AlarmEvent
 
 
 class CorrelationType(str, Enum):

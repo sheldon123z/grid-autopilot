@@ -12,7 +12,7 @@ Key capabilities:
 - Real-time alarm streaming via WebSocket
 """
 
-from .config import AlarmConfig, CEPConfig, ServiceSettings, get_settings
+from config import AlarmConfig, CEPConfig, ServiceSettings, get_settings
 
 __version__ = "1.0.0"
 __all__ = [

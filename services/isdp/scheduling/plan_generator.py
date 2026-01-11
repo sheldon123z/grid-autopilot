@@ -10,8 +10,8 @@ from enum import Enum
 from typing import Any, Optional
 from pydantic import BaseModel, Field
 
-from .optimizer import MockOptimizer, TaskInput, OptimizationConfig
-from .constraint_checker import ConstraintChecker
+from optimizer import MockOptimizer, TaskInput, OptimizationConfig
+from constraint_checker import ConstraintChecker
 
 
 class TaskType(str, Enum):

@@ -32,16 +32,16 @@ from pydantic import BaseModel, Field
 
 from shared.models import AlarmSeverity, AlarmType
 
-from .alarm_aggregator import AggregationResult, AlarmAggregator, AlarmGroup
-from .alarm_correlator import (
+from alarm_aggregator import AggregationResult, AlarmAggregator, AlarmGroup
+from alarm_correlator import (
     AlarmCorrelator,
     CorrelationResult,
     SpatialRule,
     TemporalRule,
 )
-from .alarm_processor import AlarmEvent, AlarmProcessor, ProcessingResult
-from .cep_engine import CEPOutput, MockCEPEngine, PatternBuilder
-from .config import ServiceSettings, get_settings
+from alarm_processor import AlarmEvent, AlarmProcessor, ProcessingResult
+from cep_engine import CEPOutput, MockCEPEngine, PatternBuilder
+from config import ServiceSettings, get_settings
 
 
 # Request/Response Models
@@ -718,7 +718,7 @@ def main() -> None:
     settings = get_settings()
 
     uvicorn.run(
-        "services.fcds.alarm-fusion.main:app",
+        "main:app",
         host=settings.host,
         port=settings.port,
         reload=settings.debug,
