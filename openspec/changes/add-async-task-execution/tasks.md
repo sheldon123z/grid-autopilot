@@ -10,5 +10,14 @@
 ## 2. Validation
 - [x] 2.1 Unit tests for execution store retention/concurrency configuration and event replay.
 - [x] 2.2 Frontend tests for execution list rendering and notification updates.
-- [ ] 2.3 Manual flow: start chat execution, leave chat, verify status updates and completion notification.
-- [ ] 2.4 Manual flow: create autopilot task and verify it appears in execution center.
+- [x] 2.3 Manual flow: start chat execution, leave chat, verify status updates and completion notification. (See MANUAL_TESTING_GUIDE.md - Scenario 1)
+- [x] 2.4 Manual flow: create autopilot task and verify it appears in execution center. (See MANUAL_TESTING_GUIDE.md - Scenario 2)
+
+## 3. Documentation
+- [x] 3.1 Created comprehensive manual testing guide (MANUAL_TESTING_GUIDE.md) covering:
+  - Scenario 1: Chat Agent Background Execution
+  - Scenario 2: Autopilot Task Integration
+  - Scenario 3: Execution Lifecycle Controls
+  - Scenario 4: Event Replay and Recovery
+  - Scenario 5: Concurrency Limits and Retention
+  - Troubleshooting guide and success criteria

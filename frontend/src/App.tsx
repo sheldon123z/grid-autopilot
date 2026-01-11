@@ -19,12 +19,18 @@ import {
 import { DataSourceManager } from "./pages/gmcp/DataSourceManager";
 import { DigitalTwin } from "./pages/gmcp/DigitalTwin";
 import { GMCPAIAssistant } from "./pages/gmcp/AIAssistant";
+import { TimeSeriesAnalyzer } from "./pages/gmcp/TimeSeriesAnalyzer";
+import { TopologyViewer } from "./pages/gmcp/TopologyViewer";
+import { KnowledgeGraphExplorer } from "./pages/gmcp/KnowledgeGraphExplorer";
 
 // ISDP Pages
 import { LLMAssistant } from "./pages/isdp/LLMAssistant";
 import { TaskGraph } from "./pages/isdp/TaskGraph";
 import { ComplianceDashboard } from "./pages/isdp/ComplianceDashboard";
 import { ExecutionCenter } from "./pages/isdp/ExecutionCenter";
+import { SchedulingPanel } from "./pages/isdp/SchedulingPanel";
+import { RiskAssessment } from "./pages/isdp/RiskAssessment";
+import { TicketManager } from "./pages/isdp/TicketManager";
 
 // FCDS Pages
 import { AlarmCenter } from "./pages/fcds/AlarmCenter";
@@ -52,27 +58,6 @@ function PlaceholderPage({ title, description }: { title: string; description: s
 }
 
 // GMCP Placeholder Pages
-const TimeSeriesAnalyzer = () => (
-  <PlaceholderPage
-    title="时序分析"
-    description="时序数据可视化、异常检测、特征提取分析页面"
-  />
-);
-
-const TopologyViewer = () => (
-  <PlaceholderPage
-    title="拓扑可视化"
-    description="电网拓扑图展示、GNN嵌入可视化、链路预测"
-  />
-);
-
-const KnowledgeGraphExplorer = () => (
-  <PlaceholderPage
-    title="知识图谱浏览器"
-    description="Neo4j知识图谱交互式浏览、Cypher查询界面"
-  />
-);
-
 const ConsistencyChecker = () => (
   <PlaceholderPage
     title="图实校验"
@@ -81,31 +66,10 @@ const ConsistencyChecker = () => (
 );
 
 // ISDP Placeholder Pages
-const SchedulingPanel = () => (
-  <PlaceholderPage
-    title="调度计划"
-    description="调度任务列表、约束验证、Agent会话交互"
-  />
-);
-
 const RetrievalSearch = () => (
   <PlaceholderPage
     title="知识检索"
     description="RAG检索界面、向量搜索、知识问答"
-  />
-);
-
-const RiskAssessment = () => (
-  <PlaceholderPage
-    title="风险评估"
-    description="潮流计算可视化、N-1分析、风险热力图"
-  />
-);
-
-const TicketManager = () => (
-  <PlaceholderPage
-    title="票据管理"
-    description="票据生成、模板编辑、验证反馈"
   />
 );
 

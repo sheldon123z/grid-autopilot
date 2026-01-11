@@ -71,6 +71,33 @@ git add .                    # 暂存更改
 git commit -m "feat(scope): description"  # 提交
 ```
 
+### 🔍 自动检查机制
+
+项目配置了**重大更改检查Hook**，在Claude Code完成任务前自动判断是否需要更新项目文档。
+
+**工作原理**：
+- 触发时机：Claude准备停止时自动执行
+- 检查指标：文件操作数量、代码规模、架构变更、功能变更
+- 判断逻辑：任何一个指标触发（特别是多个同时触发）时认为发生"重大更改"
+
+**Hook的提示示例**：
+```json
+{
+  "hasMajorChanges": true,
+  "reason": "修改了8个文件，包含核心API和数据模型重构",
+  "recommendedUpdates": ["CLAUDE.md", "README.md", "TODO.md"]
+}
+```
+
+**需要更新的文档**：
+- **CLAUDE.md** - 添加/删除服务、改变开发规范、更新技术栈
+- **README.md** - API变化、新特性、使用方式改变
+- **TODO.md** - 完成任务进度、新增待做项、优先级变更
+- **specs/** - API规范、数据模型、系统架构变更
+- **@fix_plan.md** - 短期计划、优先级调整
+
+详细说明请见 [HOOK_GUIDE.md](./HOOK_GUIDE.md)
+
 ## 架构概览
 
 项目包含三大核心子系统：

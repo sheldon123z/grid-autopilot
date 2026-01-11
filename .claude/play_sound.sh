@@ -7,3 +7,6 @@ MP3_FILE="$SCRIPT_DIR/mission_accomplished.mp3"
 if [[ -f "$MP3_FILE" ]]; then
     /usr/bin/afplay "$MP3_FILE" &
 fi
+
+# 返回符合 Claude Code hook 规范的 JSON 输出
+echo '{"ok": true}'

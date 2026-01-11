@@ -1,0 +1,47 @@
+{
+  "categories": [
+    {
+      "title": "🚀 Features",
+      "labels": ["feat", "feature", "enhancement"],
+      "exclude_labels": ["breaking-change"]
+    },
+    {
+      "title": "🐛 Bug Fixes",
+      "labels": ["fix", "bugfix", "bug"],
+      "exclude_labels": []
+    },
+    {
+      "title": "♻️ Refactoring",
+      "labels": ["refactor"],
+      "exclude_labels": []
+    },
+    {
+      "title": "⚡ Performance",
+      "labels": ["perf", "performance"],
+      "exclude_labels": []
+    },
+    {
+      "title": "📚 Documentation",
+      "labels": ["docs", "documentation"],
+      "exclude_labels": []
+    },
+    {
+      "title": "🧪 Testing",
+      "labels": ["test", "tests"],
+      "exclude_labels": []
+    },
+    {
+      "title": "🔧 Configuration",
+      "labels": ["ci", "ci/cd", "chore", "deps", "build"],
+      "exclude_labels": []
+    },
+    {
+      "title": "⚠️ Breaking Changes",
+      "labels": ["breaking-change", "breaking"],
+      "exclude_labels": []
+    }
+  ],
+  "ignore_labels": ["duplicate", "invalid", "wontfix", "skip-changelog"],
+  "sort": "commits",
+  "template": "- **${{TITLE}}** (${{COMMIT_SHA}}) by @${{AUTHOR}}"
+}

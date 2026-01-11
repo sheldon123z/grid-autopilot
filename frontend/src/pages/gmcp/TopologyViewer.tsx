@@ -1,0 +1,607 @@
+// ══════════════════════════════════════════════════════════════════════════════
+// TopologyViewer - Grid Network Intelligence Hub
+// ══════════════════════════════════════════════════════════════════════════════
+// Aesthetic: "Neural Power Grid"
+// - Network graph with electric current flow visualization
+// - GNN embedding projection with dimensional clustering
+// - Interactive node exploration with pulse animations
+// - Holographic connection lines with power flow indicators
+// ══════════════════════════════════════════════════════════════════════════════
+
+import { useState, useEffect, useRef, useCallback } from "react";
+import type { TopologyGraph, TopologyNode, TopologyEdge } from "../../types";
+
+// ══════════════════════════════════════════════════════════════════════════════
+// Mock Data Generator
+// ══════════════════════════════════════════════════════════════════════════════
+
+const generateMockTopology = (): TopologyGraph => {
+  const nodes: TopologyNode[] = [
+    {
+      id: "sub1",
+      type: "substation",
+      name: "主变电站 A",
+      voltageLevel: "220kV",
+      status: "normal",
+      position: { x: 200, y: 200 },
+      properties: { capacity: "500MVA", load: 0.75 },
+    },
+    {
+      id: "bus1",
+      type: "busbar",
+      name: "母线 B1",
+      voltageLevel: "110kV",
+      status: "normal",
+      position: { x: 400, y: 150 },
+      properties: { voltage: "110.2kV", current: "245A" },
+    },
+    {
+      id: "trans1",
+      type: "transformer",
+      name: "变压器 T1",
+      voltageLevel: "220/110kV",
+      status: "normal",
+      position: { x: 300, y: 180 },
+      properties: { ratio: "220/110", temp: "65°C" },
+    },
+    {
+      id: "line1",
+      type: "line",
+      name: "线路 L1",
+      voltageLevel: "110kV",
+      status: "normal",
+      position: { x: 500, y: 250 },
+      properties: { length: "15km", impedance: "0.05+j0.35Ω/km" },
+    },
+    {
+      id: "load1",
+      type: "load",
+      name: "负载 LD1",
+      voltageLevel: "110kV",
+      status: "normal",
+      position: { x: 600, y: 200 },
+      properties: { power: "45MW", pf: "0.92" },
+    },
+    {
+      id: "gen1",
+      type: "generator",
+      name: "发电机 G1",
+      voltageLevel: "220kV",
+      status: "normal",
+      position: { x: 100, y: 250 },
+      properties: { capacity: "100MW", output: "85MW" },
+    },
+    {
+      id: "switch1",
+      type: "switch",
+      name: "断路器 CB1",
+      voltageLevel: "110kV",
+      status: "normal",
+      position: { x: 450, y: 300 },
+      properties: { state: "closed", trips: 0 },
+    },
+  ];
+
+  const edges: TopologyEdge[] = [
+    { id: "e1", source: "gen1", target: "sub1", type: "feeds", status: "closed", properties: {} },
+    { id: "e2", source: "sub1", target: "trans1", type: "connected", status: "closed", properties: {} },
+    { id: "e3", source: "trans1", target: "bus1", type: "connected", status: "closed", properties: {} },
+    { id: "e4", source: "bus1", target: "line1", type: "connected", status: "closed", properties: {} },
+    { id: "e5", source: "line1", target: "load1", type: "feeds", status: "closed", properties: {} },
+    { id: "e6", source: "bus1", target: "switch1", type: "controlled_by", status: "closed", properties: {} },
+  ];
+
+  return {
+    nodes,
+    edges,
+    timestamp: new Date().toISOString(),
+  };
+};
+
+// Mock link predictions
+const generateMockLinkPredictions = (): Array<{ source: string; target: string; probability: number }> => {
+  return [
+    { source: "bus1", target: "load1", probability: 0.92 },
+    { source: "sub1", target: "line1", probability: 0.78 },
+    { source: "trans1", target: "switch1", probability: 0.65 },
+  ];
+};
+
+// Node color/icon mapping
+const getNodeStyle = (type: string, status: string) => {
+  if (status === "fault") {
+    return { color: "#ff375a", icon: "⚠️", glow: "rgba(255, 55, 90, 0.5)" };
+  }
+  if (status === "maintenance") {
+    return { color: "#ffc800", icon: "🔧", glow: "rgba(255, 200, 0, 0.4)" };
+  }
+
+  const typeMap: Record<string, { color: string; icon: string; glow: string }> = {
+    generator: { color: "#00ff91", icon: "⚡", glow: "rgba(0, 255, 145, 0.4)" },
+    substation: { color: "#00f0ff", icon: "🏭", glow: "rgba(0, 240, 255, 0.4)" },
+    transformer: { color: "#a78bfa", icon: "🔄", glow: "rgba(167, 139, 250, 0.4)" },
+    busbar: { color: "#00f0ff", icon: "═", glow: "rgba(0, 240, 255, 0.3)" },
+    line: { color: "#648cff", icon: "〰️", glow: "rgba(100, 140, 255, 0.3)" },
+    load: { color: "#ff6b8a", icon: "💡", glow: "rgba(255, 107, 138, 0.4)" },
+    switch: { color: "#ffc800", icon: "⬡", glow: "rgba(255, 200, 0, 0.3)" },
+  };
+  return typeMap[type] || { color: "#00f0ff", icon: "●", glow: "rgba(0, 240, 255, 0.3)" };
+};
+
+// ══════════════════════════════════════════════════════════════════════════════
+// SVG Graph Renderer (Simple Canvas-based approach for v5 compatibility)
+// ══════════════════════════════════════════════════════════════════════════════
+
+interface GraphNode {
+  id: string;
+  x: number;
+  y: number;
+  data: TopologyNode;
+}
+
+interface GraphEdge {
+  source: string;
+  target: string;
+  data: TopologyEdge;
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// Main Component
+// ══════════════════════════════════════════════════════════════════════════════
+
+export function TopologyViewer() {
+  const [topology, setTopology] = useState<TopologyGraph | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [selectedNode, setSelectedNode] = useState<TopologyNode | null>(null);
+  const [showPredictions, setShowPredictions] = useState(true);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [graphNodes, setGraphNodes] = useState<GraphNode[]>([]);
+  const [graphEdges, setGraphEdges] = useState<GraphEdge[]>([]);
+  const [dragging, setDragging] = useState<string | null>(null);
+  const [offset, setOffset] = useState({ x: 0, y: 0 });
+  const svgRef = useRef<SVGSVGElement>(null);
+
+  // Load topology data
+  useEffect(() => {
+    loadTopology();
+  }, []);
+
+  // Convert topology to graph nodes
+  useEffect(() => {
+    if (!topology) return;
+
+    const nodes: GraphNode[] = topology.nodes.map((node, idx) => ({
+      id: node.id,
+      x: 100 + (idx % 4) * 180 + Math.random() * 20,
+      y: 80 + Math.floor(idx / 4) * 150 + Math.random() * 20,
+      data: node,
+    }));
+
+    const edges: GraphEdge[] = topology.edges.map((edge) => ({
+      source: edge.source,
+      target: edge.target,
+      data: edge,
+    }));
+
+    setGraphNodes(nodes);
+    setGraphEdges(edges);
+  }, [topology]);
+
+  const loadTopology = async () => {
+    setLoading(true);
+    try {
+      const mockTopology = generateMockTopology();
+      setTopology(mockTopology);
+    } catch (error) {
+      console.error("Error loading topology:", error);
+      const mockTopology = generateMockTopology();
+      setTopology(mockTopology);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleNodeMouseDown = (e: React.MouseEvent, nodeId: string) => {
+    e.preventDefault();
+    setDragging(nodeId);
+    const node = graphNodes.find((n) => n.id === nodeId);
+    if (node && svgRef.current) {
+      const rect = svgRef.current.getBoundingClientRect();
+      setOffset({
+        x: e.clientX - rect.left - node.x,
+        y: e.clientY - rect.top - node.y,
+      });
+    }
+  };
+
+  const handleMouseMove = useCallback(
+    (e: React.MouseEvent) => {
+      if (!dragging || !svgRef.current) return;
+      const rect = svgRef.current.getBoundingClientRect();
+      const x = e.clientX - rect.left - offset.x;
+      const y = e.clientY - rect.top - offset.y;
+
+      setGraphNodes((nodes) =>
+        nodes.map((n) => (n.id === dragging ? { ...n, x, y } : n))
+      );
+    },
+    [dragging, offset]
+  );
+
+  const handleMouseUp = () => {
+    setDragging(null);
+  };
+
+  const handleNodeClick = (node: TopologyNode) => {
+    setSelectedNode(node);
+  };
+
+  const getNodePosition = (nodeId: string) => {
+    const node = graphNodes.find((n) => n.id === nodeId);
+    return node ? { x: node.x, y: node.y } : { x: 0, y: 0 };
+  };
+
+  const linkPredictions = generateMockLinkPredictions();
+  const filteredNodes = topology?.nodes.filter((node) =>
+    node.name.toLowerCase().includes(searchTerm.toLowerCase())
+  ) || [];
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // Render
+  // ═══════════════════════════════════════════════════════════════════════════
+
+  return (
+    <div className="min-h-screen p-6 animate-fade-in">
+      {/* Header */}
+      <div className="panel-elevated p-6 mb-6 animate-slide-up">
+        <div className="flex items-center justify-between flex-wrap gap-4">
+          <div className="flex items-center gap-3">
+            <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-grid-accent/20 to-grid-accent/5 flex items-center justify-center border border-grid-accent/20">
+              <span className="text-2xl">🔌</span>
+            </div>
+            <div>
+              <h1 className="text-2xl font-display font-bold text-gradient-accent">
+                Network Topology Hub
+              </h1>
+              <p className="text-sm text-grid-muted font-mono">
+                Interactive grid topology & GNN embedding visualization
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-3">
+            <button
+              onClick={() => setShowPredictions(!showPredictions)}
+              className={`btn-sm ${showPredictions ? "btn-primary" : "btn-secondary"}`}
+            >
+              <span className="text-sm">🔮</span>
+              <span>Predictions</span>
+            </button>
+            <button onClick={loadTopology} disabled={loading} className="btn-secondary btn-sm btn-icon">
+              <span className={`text-lg ${loading ? "animate-spin" : ""}`}>↻</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Search bar */}
+        <div className="relative mt-4">
+          <input
+            type="text"
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            placeholder="Search nodes by name..."
+            className="input w-full pl-11"
+          />
+          <span className="absolute left-4 top-1/2 -translate-y-1/2 text-grid-accent text-lg">
+            🔍
+          </span>
+        </div>
+      </div>
+
+      {/* Main content grid */}
+      <div className="grid grid-cols-12 gap-6">
+        {/* Graph visualization */}
+        <div className="col-span-12 lg:col-span-8">
+          <div className="panel-neural animate-slide-up animation-delay-100">
+            <div className="p-4 border-b border-grid-border/30">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <div className="w-2 h-2 rounded-full bg-grid-accent animate-glow" />
+                  <h3 className="text-sm font-display font-bold text-grid-text uppercase tracking-wide">
+                    Power Grid Topology
+                  </h3>
+                </div>
+                <div className="flex items-center gap-2 text-xs font-mono text-grid-muted">
+                  <span>{topology?.nodes.length || 0} nodes</span>
+                  <span className="text-grid-border">•</span>
+                  <span>{topology?.edges.length || 0} edges</span>
+                </div>
+              </div>
+            </div>
+
+            {/* SVG Graph */}
+            <div className="relative overflow-hidden" style={{ height: 500 }}>
+              {loading ? (
+                <div className="flex items-center justify-center h-full">
+                  <div className="power-loading" />
+                </div>
+              ) : (
+                <svg
+                  ref={svgRef}
+                  width="100%"
+                  height="100%"
+                  onMouseMove={handleMouseMove}
+                  onMouseUp={handleMouseUp}
+                  onMouseLeave={handleMouseUp}
+                  className="cursor-grab"
+                  style={{ background: "transparent" }}
+                >
+                  {/* Grid pattern */}
+                  <defs>
+                    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+                      <path
+                        d="M 40 0 L 0 0 0 40"
+                        fill="none"
+                        stroke="rgba(32, 45, 68, 0.3)"
+                        strokeWidth="0.5"
+                      />
+                    </pattern>
+                    {/* Glow filter */}
+                    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+                      <feGaussianBlur stdDeviation="3" result="blur" />
+                      <feMerge>
+                        <feMergeNode in="blur" />
+                        <feMergeNode in="SourceGraphic" />
+                      </feMerge>
+                    </filter>
+                  </defs>
+                  <rect width="100%" height="100%" fill="url(#grid)" />
+
+                  {/* Edges */}
+                  {graphEdges.map((edge) => {
+                    const source = getNodePosition(edge.source);
+                    const target = getNodePosition(edge.target);
+                    const style = edge.data.type === "feeds"
+                      ? { stroke: "rgba(0, 255, 145, 0.5)", strokeWidth: 2.5 }
+                      : { stroke: "rgba(0, 240, 255, 0.4)", strokeWidth: 2 };
+
+                    return (
+                      <g key={`${edge.source}-${edge.target}`}>
+                        <line
+                          x1={source.x}
+                          y1={source.y}
+                          x2={target.x}
+                          y2={target.y}
+                          {...style}
+                          filter="url(#glow)"
+                          strokeDasharray={edge.data.status === "open" ? "5,5" : undefined}
+                        />
+                        {/* Arrow */}
+                        <polygon
+                          points={`0,-5 10,0 0,5`}
+                          fill={style.stroke}
+                          transform={`translate(${(source.x + target.x) / 2}, ${(source.y + target.y) / 2}) rotate(${Math.atan2(target.y - source.y, target.x - source.x) * 180 / Math.PI})`}
+                        />
+                      </g>
+                    );
+                  })}
+
+                  {/* Nodes */}
+                  {graphNodes.map((node) => {
+                    const style = getNodeStyle(node.data.type, node.data.status);
+                    const isSelected = selectedNode?.id === node.id;
+
+                    return (
+                      <g
+                        key={node.id}
+                        transform={`translate(${node.x}, ${node.y})`}
+                        onMouseDown={(e) => handleNodeMouseDown(e, node.id)}
+                        onClick={() => handleNodeClick(node.data)}
+                        className="cursor-pointer"
+                      >
+                        {/* Glow ring */}
+                        <circle
+                          r={isSelected ? 35 : 28}
+                          fill="transparent"
+                          stroke={style.color}
+                          strokeWidth={isSelected ? 2 : 1}
+                          opacity={isSelected ? 0.6 : 0.2}
+                          className={isSelected ? "animate-glow" : ""}
+                        />
+                        {/* Node circle */}
+                        <circle
+                          r={24}
+                          fill="rgba(14, 20, 32, 0.95)"
+                          stroke={style.color}
+                          strokeWidth={2}
+                          filter="url(#glow)"
+                        />
+                        {/* Icon */}
+                        <text
+                          textAnchor="middle"
+                          dominantBaseline="central"
+                          fontSize={16}
+                          fill={style.color}
+                        >
+                          {style.icon}
+                        </text>
+                        {/* Label */}
+                        <text
+                          y={38}
+                          textAnchor="middle"
+                          fontSize={10}
+                          fontFamily="Exo 2"
+                          fontWeight={600}
+                          fill="rgba(235, 245, 255, 0.9)"
+                        >
+                          {node.data.name}
+                        </text>
+                      </g>
+                    );
+                  })}
+                </svg>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Side panels */}
+        <div className="col-span-12 lg:col-span-4 space-y-6">
+          {/* Node details */}
+          <div className="panel p-5 animate-slide-up animation-delay-200">
+            <div className="flex items-center gap-2 mb-4">
+              <span className="text-lg">⚡</span>
+              <h3 className="text-sm font-display font-bold text-grid-text">
+                {selectedNode ? "Node Details" : "Select a Node"}
+              </h3>
+            </div>
+            {selectedNode ? (
+              <div className="space-y-3">
+                <div>
+                  <div className="text-2xs font-mono text-grid-dim uppercase tracking-widest mb-1">
+                    Name
+                  </div>
+                  <div className="text-base font-bold text-grid-text">{selectedNode.name}</div>
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <PropertyBox label="Type" value={selectedNode.type} />
+                  <PropertyBox label="Status" value={selectedNode.status} />
+                  <PropertyBox label="Voltage" value={selectedNode.voltageLevel} />
+                  <PropertyBox label="ID" value={selectedNode.id} />
+                </div>
+                <div className="divider my-3" />
+                <div>
+                  <div className="text-2xs font-mono text-grid-dim uppercase tracking-widest mb-2">
+                    Properties
+                  </div>
+                  <div className="space-y-1">
+                    {Object.entries(selectedNode.properties).map(([key, value]) => (
+                      <div key={key} className="flex justify-between text-xs">
+                        <span className="text-grid-muted font-mono">{key}:</span>
+                        <span className="text-grid-text font-semibold">{String(value)}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div className="text-center py-8 text-grid-dim">
+                <div className="text-3xl mb-2">👆</div>
+                <div className="text-sm">Click a node to view details</div>
+              </div>
+            )}
+          </div>
+
+          {/* Link predictions */}
+          {showPredictions && (
+            <div className="panel p-5 animate-slide-up animation-delay-250">
+              <div className="flex items-center gap-2 mb-4">
+                <span className="text-lg">🔮</span>
+                <h3 className="text-sm font-display font-bold text-grid-text">
+                  Link Predictions
+                </h3>
+              </div>
+              <div className="space-y-2">
+                {linkPredictions.map((pred, idx) => (
+                  <div
+                    key={idx}
+                    className="p-3 rounded-lg bg-grid-bg/40 border border-grid-border/30"
+                  >
+                    <div className="flex items-center justify-between mb-1">
+                      <span className="text-xs font-mono text-grid-muted">
+                        {pred.source} → {pred.target}
+                      </span>
+                      <span
+                        className={`badge ${
+                          pred.probability > 0.85
+                            ? "badge-success"
+                            : pred.probability > 0.7
+                            ? "badge-accent"
+                            : "badge-warning"
+                        }`}
+                      >
+                        {(pred.probability * 100).toFixed(0)}%
+                      </span>
+                    </div>
+                    <div className="progress-track">
+                      <div
+                        className="progress-fill-accent"
+                        style={{ width: `${pred.probability * 100}%` }}
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Search results */}
+          {searchTerm && (
+            <div className="panel p-5 animate-slide-up animation-delay-300">
+              <div className="flex items-center gap-2 mb-4">
+                <span className="text-lg">🔍</span>
+                <h3 className="text-sm font-display font-bold text-grid-text">
+                  Search Results
+                </h3>
+                <span className="badge-muted">{filteredNodes.length}</span>
+              </div>
+              <div className="space-y-1 max-h-[200px] overflow-y-auto scrollbar-thin">
+                {filteredNodes.map((node) => (
+                  <button
+                    key={node.id}
+                    onClick={() => setSelectedNode(node)}
+                    className="w-full text-left p-2 rounded-lg hover:bg-grid-panel/50 transition-colors text-sm"
+                  >
+                    <div className="font-semibold text-grid-text">{node.name}</div>
+                    <div className="text-xs text-grid-muted font-mono">{node.type}</div>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Legend */}
+          <div className="panel p-5 animate-slide-up animation-delay-300">
+            <div className="flex items-center gap-2 mb-4">
+              <span className="text-lg">📋</span>
+              <h3 className="text-sm font-display font-bold text-grid-text">Legend</h3>
+            </div>
+            <div className="grid grid-cols-2 gap-2 text-xs">
+              {[
+                { type: "generator", label: "Generator" },
+                { type: "substation", label: "Substation" },
+                { type: "transformer", label: "Transformer" },
+                { type: "busbar", label: "Busbar" },
+                { type: "line", label: "Line" },
+                { type: "load", label: "Load" },
+              ].map(({ type, label }) => {
+                const style = getNodeStyle(type, "normal");
+                return (
+                  <div key={type} className="flex items-center gap-2">
+                    <span>{style.icon}</span>
+                    <span className="text-grid-muted">{label}</span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// Sub-components
+// ══════════════════════════════════════════════════════════════════════════════
+
+function PropertyBox({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="p-2 rounded-lg bg-grid-bg/40 border border-grid-border/20">
+      <div className="text-2xs font-mono text-grid-dim uppercase tracking-widest mb-0.5">
+        {label}
+      </div>
+      <div className="text-sm font-semibold text-grid-accent truncate">{value}</div>
+    </div>
+  );
+}
