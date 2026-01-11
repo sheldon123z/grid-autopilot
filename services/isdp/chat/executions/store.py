@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 """Execution store implementations."""
 
 from dataclasses import dataclass, field

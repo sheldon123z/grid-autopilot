@@ -3,7 +3,7 @@
 from datetime import datetime
 from typing import Any, AsyncGenerator, Optional, Union
 
-from config import ServiceSettings
+from ..config import ServiceSettings
 from repositories.message_repository import MessageRepository
 from repositories.session_repository import SessionRepository
 from .context_injector import ContextInjector

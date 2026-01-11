@@ -6,6 +6,8 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { renderHook, act, waitFor } from '@testing-library/react';
 import { useAgentExecution } from '../useAgentExecution';
 
+let mockEventSource: MockEventSource;
+
 // Mock EventSource
 class MockEventSource {
   url: string;
@@ -16,6 +18,7 @@ class MockEventSource {
 
   constructor(url: string) {
     this.url = url;
+    mockEventSource = this;
   }
 
   addEventListener(type: string, listener: (event: MessageEvent) => void) {
@@ -63,7 +66,6 @@ global.fetch = mockFetch;
 global.EventSource = MockEventSource as unknown as typeof EventSource;
 
 describe('useAgentExecution', () => {
-  let mockEventSource: MockEventSource;
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -197,6 +199,18 @@ describe('useAgentExecution', () => {
       const { result } = renderHook(() => useAgentExecution());
 
       await act(async () => {
+        await result.current.execute('session-1', 'test message');
+      });
+      act(() => {
+        mockEventSource.dispatchEvent('status', {
+          event_type: 'status',
+          status: 'executing',
+          message: 'ready',
+          execution_id: 'exec-1',
+        });
+      });
+
+      await act(async () => {
         await result.current.pause();
       });
 
@@ -209,6 +223,18 @@ describe('useAgentExecution', () => {
 
     it('should resume execution', async () => {
       const { result } = renderHook(() => useAgentExecution());
+
+      await act(async () => {
+        await result.current.execute('session-1', 'test message');
+      });
+      act(() => {
+        mockEventSource.dispatchEvent('status', {
+          event_type: 'status',
+          status: 'executing',
+          message: 'ready',
+          execution_id: 'exec-1',
+        });
+      });
 
       await act(async () => {
         await result.current.resume();
@@ -225,6 +251,18 @@ describe('useAgentExecution', () => {
       const { result } = renderHook(() => useAgentExecution());
 
       await act(async () => {
+        await result.current.execute('session-1', 'test message');
+      });
+      act(() => {
+        mockEventSource.dispatchEvent('status', {
+          event_type: 'status',
+          status: 'executing',
+          message: 'ready',
+          execution_id: 'exec-1',
+        });
+      });
+
+      await act(async () => {
         await result.current.cancel();
       });
 
@@ -237,6 +275,20 @@ describe('useAgentExecution', () => {
 
     it('should confirm action', async () => {
       const { result } = renderHook(() => useAgentExecution());
+
+      await act(async () => {
+        await result.current.execute('session-1', 'test message');
+      });
+      act(() => {
+        mockEventSource.dispatchEvent('confirmation_required', {
+          event_type: 'confirmation_required',
+          confirmation_id: 'conf-1',
+          message: 'confirm',
+          details: {},
+          options: [{ id: 'approve', label: 'Approve', style: 'primary' }],
+          execution_id: 'exec-1',
+        });
+      });
 
       await act(async () => {
         await result.current.confirm('conf-1', 'approve');

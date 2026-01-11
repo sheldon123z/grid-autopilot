@@ -3,8 +3,8 @@
 Contains the LangGraph-style agent for intelligent plan generation.
 """
 
-from agent.scheduling_agent import SchedulingAgent
-from agent.state_graph import PlanState, ActionType, StateTransition, PlanningPhase, TaskInfo
+from .scheduling_agent import SchedulingAgent
+from .state_graph import PlanState, ActionType, StateTransition, PlanningPhase, TaskInfo
 
 __all__ = [
     "SchedulingAgent",

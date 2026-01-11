@@ -15,8 +15,16 @@ from enum import Enum
 from typing import Any, Callable, Awaitable
 from uuid import uuid4
 
-from .network_builder import NetworkBuilder, NetworkState
-from .pandapower_solver import PandaPowerSolver, PowerFlowConfig, PowerFlowResult
+try:
+    from .network_builder import NetworkBuilder, NetworkState
+    from .pandapower_solver import PandaPowerSolver, PowerFlowConfig, PowerFlowResult
+except ImportError:  # pragma: no cover - fallback for direct module imports
+    from services.network_builder import NetworkBuilder, NetworkState  # type: ignore
+    from services.pandapower_solver import (  # type: ignore
+        PandaPowerSolver,
+        PowerFlowConfig,
+        PowerFlowResult,
+    )
 
 logger = logging.getLogger(__name__)
 

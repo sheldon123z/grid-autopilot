@@ -11,7 +11,10 @@ from typing import Any, Dict, List, Optional
 
 from pydantic import BaseModel, ConfigDict, Field, computed_field
 
-from config import RiskConfig
+try:
+    from .config import RiskConfig
+except ImportError:  # pragma: no cover - fallback for direct module imports
+    from config import RiskConfig  # type: ignore
 from contingency_analysis import (
     ContingencyAnalysisResult,
     ContingencySeverity,

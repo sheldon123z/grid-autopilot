@@ -14,7 +14,10 @@ from typing import Any, Dict, List, Optional, Set
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from config import ContingencyConfig, PowerFlowConfig
+try:
+    from .config import ContingencyConfig, PowerFlowConfig
+except ImportError:  # pragma: no cover - fallback for direct module imports
+    from config import ContingencyConfig, PowerFlowConfig  # type: ignore
 from power_flow import (
     ConvergenceStatus,
     LineFlowResult,

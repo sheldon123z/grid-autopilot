@@ -89,7 +89,7 @@ export interface CardEvent extends AgentEvent {
   }>;
 }
 
-export interface MessageEvent extends AgentEvent {
+export interface AgentMessageEvent extends AgentEvent {
   event_type: 'message';
   content: string;
   role: string;
@@ -249,9 +249,12 @@ export function useAgentExecution(): UseAgentExecutionReturn {
   }, [cleanup]);
 
   // Parse SSE event
-  const handleEvent = useCallback((event: MessageEvent) => {
+  const handleEvent = useCallback((event: MessageEvent<string>) => {
     try {
-      const data = JSON.parse(event.data) as AgentEvent;
+      const data = JSON.parse(event.data as string) as AgentEvent;
+      if (data.execution_id) {
+        setExecutionId(data.execution_id);
+      }
       const eventType = data.event_type;
 
       switch (eventType) {
@@ -329,7 +332,7 @@ export function useAgentExecution(): UseAgentExecutionReturn {
         }
 
         case 'message': {
-          const msgEvent = data as MessageEvent;
+          const msgEvent = data as AgentMessageEvent;
           if (msgEvent.is_partial) {
             setMessages((prev) => {
               if (prev.length === 0) return [msgEvent.content];

@@ -12,7 +12,10 @@ from typing import Any, Dict, List, Optional, Type
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from config import RiskConfig
+try:
+    from .config import RiskConfig
+except ImportError:  # pragma: no cover - fallback for direct module imports
+    from config import RiskConfig  # type: ignore
 from power_flow import BusResult, GeneratorResult, LineFlowResult, PowerFlowResult
 
 

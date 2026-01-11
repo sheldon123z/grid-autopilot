@@ -1,13 +1,14 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
-import type { ExecutionAdapter } from "../../types/execution";
 import { useExecutionStore, initialExecutionState } from "../executionStore";
 
-const adapter: ExecutionAdapter = {
-  source: "chat-agent",
-  listExecutions: vi.fn(),
-  getExecutionDetail: vi.fn(),
-  getExecutionEvents: vi.fn(),
-};
+const { adapter } = vi.hoisted(() => ({
+  adapter: {
+    source: "chat-agent",
+    listExecutions: vi.fn(),
+    getExecutionDetail: vi.fn(),
+    getExecutionEvents: vi.fn(),
+  },
+}));
 
 vi.mock("../../services/executionAdapters", () => ({
   executionAdapters: [adapter],

@@ -6,6 +6,7 @@ based on configuration.
 """
 
 from functools import lru_cache
+from inspect import isawaitable
 from typing import Optional, Union
 
 from shared.llm.config import (
@@ -24,6 +25,18 @@ from shared.llm.config import (
     get_llm_config,
 )
 from shared.llm.provider import LLMProvider, LLMProviderError
+from shared.llm.providers.api_provider import (
+    AnthropicProvider,
+    AzureOpenAIProvider,
+    OpenAICompatibleProvider,
+    OpenAIProvider,
+)
+from shared.llm.providers.deepseek_provider import DeepSeekProvider
+from shared.llm.providers.kimi_provider import KimiProvider
+from shared.llm.providers.minimax_provider import MiniMaxProvider
+from shared.llm.providers.ollama_provider import OllamaProvider
+from shared.llm.providers.openrouter_provider import OpenRouterProvider
+from shared.llm.providers.vllm_provider import VLLMProvider
 
 
 def create_provider(
@@ -69,20 +82,6 @@ def create_provider(
         config = get_llm_config()
         provider = create_provider(config, provider_type=ProviderType.OPENAI)
     """
-    # Import providers here to avoid circular imports
-    from shared.llm.providers.vllm_provider import VLLMProvider
-    from shared.llm.providers.api_provider import (
-        AnthropicProvider,
-        AzureOpenAIProvider,
-        OpenAICompatibleProvider,
-        OpenAIProvider,
-    )
-    from shared.llm.providers.openrouter_provider import OpenRouterProvider
-    from shared.llm.providers.ollama_provider import OllamaProvider
-    from shared.llm.providers.deepseek_provider import DeepSeekProvider
-    from shared.llm.providers.kimi_provider import KimiProvider
-    from shared.llm.providers.minimax_provider import MiniMaxProvider
-
     # Handle direct provider configs
     if isinstance(config, VLLMConfig):
         return VLLMProvider(config)
@@ -189,6 +188,12 @@ def clear_default_provider() -> None:
     get_default_provider.cache_clear()
 
 
+async def _maybe_await(value):
+    if isawaitable(value):
+        return await value
+    return value
+
+
 class ProviderManager:
     """
     Manager for multiple LLM providers with fallback support.
@@ -226,7 +231,10 @@ class ProviderManager:
             return
 
         # Create primary provider
-        self._primary_provider = create_provider(self._config)
+        try:
+            self._primary_provider = create_provider(self._config)
+        except LLMProviderError as exc:
+            raise LLMProviderError(f"Primary provider initialization failed: {exc}") from exc
 
         # Create fallback providers
         for provider_type in self._config.fallback_providers:
@@ -316,7 +324,8 @@ class ProviderManager:
 
         for provider in providers:
             try:
-                return await provider.agenerate(prompt, **kwargs)
+                result = provider.agenerate(prompt, **kwargs)
+                return await _maybe_await(result)
             except Exception as e:
                 last_error = e
                 continue
@@ -382,7 +391,8 @@ class ProviderManager:
 
         for provider in providers:
             try:
-                return await provider.achat(messages, **kwargs)
+                result = provider.achat(messages, **kwargs)
+                return await _maybe_await(result)
             except Exception as e:
                 last_error = e
                 continue
@@ -401,9 +411,9 @@ class ProviderManager:
     async def aclose(self) -> None:
         """Async close all providers."""
         if self._primary_provider:
-            await self._primary_provider.aclose()
+            await _maybe_await(self._primary_provider.aclose())
         for provider in self._fallback_providers:
-            await provider.aclose()
+            await _maybe_await(provider.aclose())
 
     def __enter__(self):
         return self

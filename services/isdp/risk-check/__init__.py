@@ -13,7 +13,7 @@ Modules:
     main: FastAPI application with all endpoints
 """
 
-from config import (
+from .config import (
     ContingencyConfig,
     PowerFlowConfig,
     RiskConfig,

@@ -61,7 +61,7 @@ const mapEquipment = (data: Record<string, unknown>): EquipmentState => ({
     temperature: (data.measurements as Record<string, unknown>)?.temperature as number | undefined,
     loadingPercent: (data.measurements as Record<string, unknown>)?.loading_percent as number | undefined,
   },
-  alarms: (data.alarms as string[]) || [],
+  alarmIds: (data.alarms as string[]) || [],
   metadata: (data.metadata as Record<string, unknown>) || {},
   parentId: data.parent_id as string | undefined,
   children: data.children as string[] | undefined,
@@ -160,7 +160,7 @@ const generateMockEquipment = (): EquipmentState[] => {
         temperature: 45 + Math.random() * 20,
         loadingPercent: 60 + Math.random() * 30,
       },
-      alarms: i === 3 ? ["High temperature warning"] : [],
+      alarmIds: i === 3 ? ["High temperature warning"] : [],
       metadata: {},
     });
   }
@@ -178,7 +178,7 @@ const generateMockEquipment = (): EquipmentState[] => {
       measurements: {
         current: 100 + Math.random() * 50,
       },
-      alarms: i === 8 ? ["Trip signal detected", "Protection activated"] : [],
+      alarmIds: i === 8 ? ["Trip signal detected", "Protection activated"] : [],
       metadata: { operationCount: Math.floor(Math.random() * 1000) },
     });
   }

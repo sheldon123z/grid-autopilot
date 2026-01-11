@@ -5,7 +5,7 @@
 // discrepancy detection and resolution
 // ============================================
 
-import React, { useState, useEffect, useMemo, useCallback } from "react";
+import { useState, useEffect, useMemo, useCallback } from "react";
 import {
   CheckCircle,
   XCircle,
@@ -21,7 +21,6 @@ import {
   Download,
   Eye,
   Wrench,
-  ChevronRight,
   Info,
   Zap,
   Target,

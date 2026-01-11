@@ -18,7 +18,7 @@ from api.v1.routes import router as chat_router
 from api.v1.llm_routes import router as llm_router
 from api.v1.agent_routes import router as agent_router
 from api.v1.feedback_routes import router as feedback_router
-from config import get_settings, LLMProviderType
+from .config import get_settings, LLMProviderType
 from database.connection import apply_schema, close_pool, init_pool
 from repositories.message_repository import MessageRepository
 from repositories.session_repository import SessionRepository

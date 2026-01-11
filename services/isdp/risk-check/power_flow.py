@@ -13,7 +13,10 @@ from typing import Any, Dict, List, Optional
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from config import PowerFlowConfig, SolverType
+try:
+    from .config import PowerFlowConfig, SolverType
+except ImportError:  # pragma: no cover - fallback for direct module imports
+    from config import PowerFlowConfig, SolverType  # type: ignore
 
 
 class ConvergenceStatus(str, Enum):

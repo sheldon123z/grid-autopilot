@@ -97,6 +97,13 @@ class UnifiedLLMConfig(BaseModel):
     fallback_providers: list[LLMProviderType] = Field(default_factory=list)
 
 
+class FeedbackConfig(BaseModel):
+    """Feedback storage configuration."""
+
+    enabled: bool = Field(default=True)
+    storage_path: str = Field(default="data/feedback/feedback.json")
+
+
 class ServiceSettings(BaseSettings):
     """Chat service settings with environment variable support."""
 
@@ -130,13 +137,6 @@ class ServiceSettings(BaseSettings):
     default_system_prompt: str = Field(
         default="你是Grid AutoPilot电网调度助手，帮助调度员分析和处理电网相关问题。"
     )
-
-
-class FeedbackConfig(BaseModel):
-    """Feedback storage configuration."""
-
-    enabled: bool = Field(default=True)
-    storage_path: str = Field(default="data/feedback/feedback.json")
 
 
 _settings: Optional[ServiceSettings] = None
