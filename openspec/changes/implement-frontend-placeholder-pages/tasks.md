@@ -284,12 +284,12 @@
 **API**: `retrievalApi` (client.ts:715-747)
 **后端**: `isdp-retrieval (8108)` ⚠️ 未启动
 
-- [ ] 8.1 Create `frontend/src/pages/isdp/RetrievalSearch.tsx`
-- [ ] 8.2 Implement search interface
-- [ ] 8.3 Implement search results cards
-- [ ] 8.4 Implement Q&A dialog with SSE streaming
-- [ ] 8.5 Implement history and favorites
-- [ ] 8.6 Add graceful fallback for backend unavailable
+- [x] 8.1 Create `frontend/src/pages/isdp/RetrievalSearch.tsx`
+- [x] 8.2 Implement search interface
+- [x] 8.3 Implement search results cards
+- [x] 8.4 Implement Q&A dialog with SSE streaming
+- [x] 8.5 Implement history and favorites
+- [x] 8.6 Add graceful fallback for backend unavailable
 - [ ] 8.7 Add tests
 
 ---
@@ -300,12 +300,12 @@
 **API**: `diagnosisApi` (client.ts:854-882)
 **后端**: `fcds-diagnosis (8106)` ⚠️ 未启动
 
-- [ ] 9.1 Create `frontend/src/pages/fcds/DiagnosisPanel.tsx`
-- [ ] 9.2 Implement diagnosis result cards
-- [ ] 9.3 Implement location visualization (topology overlay)
-- [ ] 9.4 Implement history timeline
-- [ ] 9.5 Implement outcome feedback dialog
-- [ ] 9.6 Add graceful fallback
+- [x] 9.1 Create `frontend/src/pages/fcds/DiagnosisPanel.tsx`
+- [x] 9.2 Implement diagnosis result cards
+- [x] 9.3 Implement location visualization (topology overlay)
+- [x] 9.4 Implement history timeline
+- [x] 9.5 Implement outcome feedback dialog
+- [x] 9.6 Add graceful fallback
 - [ ] 9.7 Add tests
 
 ---
@@ -316,12 +316,12 @@
 **API**: `situationApi` (client.ts:888-904)
 **后端**: `fcds-situation (8105)` ⚠️ 未启动
 
-- [ ] 10.1 Create `frontend/src/pages/fcds/SituationAwareness.tsx`
-- [ ] 10.2 Implement overview dashboard
+- [x] 10.1 Create `frontend/src/pages/fcds/SituationAwareness.tsx`
+- [x] 10.2 Implement overview dashboard
 - [ ] 10.3 Implement real-time WebSocket updates
-- [ ] 10.4 Implement ST-GNN prediction display
-- [ ] 10.5 Implement risk zone heatmap
-- [ ] 10.6 Add alert threshold configuration
+- [x] 10.4 Implement ST-GNN prediction display
+- [x] 10.5 Implement risk zone heatmap
+- [x] 10.6 Add alert threshold configuration
 - [ ] 10.7 Add tests
 
 ---
@@ -332,13 +332,13 @@
 **API**: `decisionApi` (client.ts:910-930)
 **后端**: `fcds-decision (8112)` ⚠️ 未启动
 
-- [ ] 11.1 Create `frontend/src/pages/fcds/DecisionCenter.tsx`
-- [ ] 11.2 Implement MAPPO decision display
-- [ ] 11.3 Implement decision tree visualization
-- [ ] 11.4 Implement decision explanation panel
-- [ ] 11.5 Implement counterfactual reasoning dialog
-- [ ] 11.6 Implement execution monitoring
-- [ ] 11.7 Implement multi-plan comparison
+- [x] 11.1 Create `frontend/src/pages/fcds/DecisionCenter.tsx`
+- [x] 11.2 Implement MAPPO decision display
+- [x] 11.3 Implement decision tree visualization
+- [x] 11.4 Implement decision explanation panel
+- [x] 11.5 Implement counterfactual reasoning dialog
+- [x] 11.6 Implement execution monitoring
+- [x] 11.7 Implement multi-plan comparison
 - [ ] 11.8 Add tests
 
 ---

@@ -22,6 +22,7 @@ import { GMCPAIAssistant } from "./pages/gmcp/AIAssistant";
 import { TimeSeriesAnalyzer } from "./pages/gmcp/TimeSeriesAnalyzer";
 import { TopologyViewer } from "./pages/gmcp/TopologyViewer";
 import { KnowledgeGraphExplorer } from "./pages/gmcp/KnowledgeGraphExplorer";
+import { ConsistencyChecker } from "./pages/gmcp/ConsistencyChecker";
 
 // ISDP Pages
 import { LLMAssistant } from "./pages/isdp/LLMAssistant";
@@ -29,12 +30,16 @@ import { TaskGraph } from "./pages/isdp/TaskGraph";
 import { ComplianceDashboard } from "./pages/isdp/ComplianceDashboard";
 import { ExecutionCenter } from "./pages/isdp/ExecutionCenter";
 import { SchedulingPanel } from "./pages/isdp/SchedulingPanel";
+import { RetrievalSearch } from "./pages/isdp/RetrievalSearch";
 import { RiskAssessment } from "./pages/isdp/RiskAssessment";
 import { TicketManager } from "./pages/isdp/TicketManager";
 
 // FCDS Pages
 import { AlarmCenter } from "./pages/fcds/AlarmCenter";
 import { FCDSAIAssistant } from "./pages/fcds/AIAssistant";
+import { DiagnosisPanel } from "./pages/fcds/DiagnosisPanel";
+import { SituationAwareness } from "./pages/fcds/SituationAwareness";
+import { DecisionCenter } from "./pages/fcds/DecisionCenter";
 
 // Help Page
 import { HelpPage } from "./pages/HelpPage";
@@ -56,44 +61,6 @@ function PlaceholderPage({ title, description }: { title: string; description: s
     </div>
   );
 }
-
-// GMCP Placeholder Pages
-const ConsistencyChecker = () => (
-  <PlaceholderPage
-    title="图实校验"
-    description="模型与实际状态一致性校验结果、差异报告"
-  />
-);
-
-// ISDP Placeholder Pages
-const RetrievalSearch = () => (
-  <PlaceholderPage
-    title="知识检索"
-    description="RAG检索界面、向量搜索、知识问答"
-  />
-);
-
-// FCDS Placeholder Pages
-const DiagnosisPanel = () => (
-  <PlaceholderPage
-    title="故障诊断"
-    description="故障诊断结果、定位可视化、历史追踪"
-  />
-);
-
-const SituationAwareness = () => (
-  <PlaceholderPage
-    title="态势感知"
-    description="全网态势概览、ST-GNN预测、风险区域标注"
-  />
-);
-
-const DecisionCenter = () => (
-  <PlaceholderPage
-    title="处置决策"
-    description="MAPPO决策展示、决策解释、执行监控"
-  />
-);
 
 // ============================================
 // App Component
