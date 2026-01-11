@@ -1,8 +1,11 @@
 """
 Model Forge API Routes - FastAPI 路由定义
+
+使用独立的 model-forge 仓库作为后端
 """
 
 import os
+import sys
 import asyncio
 from pathlib import Path
 from typing import Optional
@@ -10,7 +13,12 @@ from fastapi import APIRouter, HTTPException, BackgroundTasks
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
-from core import ModelForgePipeline, PipelineConfig, PipelineStage
+# 添加 model-forge 到路径（独立仓库位于 ~/exps/model-forge）
+model_forge_path = Path(__file__).parent.parent.parent.parent.parent / 'model-forge'
+sys.path.insert(0, str(model_forge_path))
+
+from model_forge import ModelForgePipeline, PipelineConfig
+from model_forge.core.pipeline import PipelineStage
 
 # 创建路由器
 router = APIRouter(prefix="/api/v1", tags=["model-forge"])
