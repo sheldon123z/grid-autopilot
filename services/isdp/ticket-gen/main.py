@@ -32,6 +32,7 @@ from ticket_generator import (
     TicketType,
 )
 from validator import TicketValidator, ValidationResult, ValidationSeverity
+from verification_client import VerificationClient
 
 
 # =============================================================================
@@ -157,6 +158,10 @@ class GenerateTicketResponse(BaseModel):
     ticket: Optional[Ticket] = Field(default=None, description="Generated ticket")
     rendered: Optional[str] = Field(default=None, description="Rendered ticket text")
     validation: Optional[ValidationResult] = Field(default=None, description="Validation result")
+    external_verification: Optional[dict[str, Any]] = Field(
+        default=None,
+        description="Optional verification service result",
+    )
     message: str = Field(default="", description="Status message")
 
 
@@ -177,6 +182,10 @@ class ValidationResponse(BaseModel):
     is_valid: bool = Field(..., description="Whether validation passed")
     result: ValidationResult = Field(..., description="Validation result")
     summary: dict[str, Any] = Field(..., description="Validation summary")
+    external_verification: Optional[dict[str, Any]] = Field(
+        default=None,
+        description="Optional verification service result",
+    )
 
 
 class RenderTicketRequest(BaseModel):
@@ -193,6 +202,44 @@ class RenderTicketResponse(BaseModel):
     language: str = Field(..., description="Output language")
 
 
+def _map_ticket_type_for_verification(ticket_type: TicketType) -> str:
+    """Map ticket-gen types to verification service ticket types."""
+    mapping = {
+        TicketType.SWITCHING: "switching",
+        TicketType.WORK: "maintenance",
+        TicketType.OPERATION: "switching",
+    }
+    return mapping.get(ticket_type, "maintenance")
+
+
+async def _run_external_verification(
+    ticket: Ticket,
+    context: Optional[dict[str, Any]] = None,
+) -> Optional[dict[str, Any]]:
+    """Run external verification if enabled."""
+    if _verification_client is None or _settings is None:
+        return None
+
+    try:
+        ticket_type = _map_ticket_type_for_verification(ticket.ticket_type)
+        result = await _verification_client.validate_ticket(
+            ticket.model_dump(),
+            ticket_type,
+            context=context,
+        )
+
+        if _settings.verification.auto_complete and result.get("missing_fields"):
+            auto_completed = await _verification_client.auto_complete_ticket(
+                ticket.model_dump(),
+                ticket_type,
+                context=context,
+            )
+            result["auto_complete"] = auto_completed
+        return result
+    except Exception as exc:
+        return {"error": str(exc)}
+
+
 # =============================================================================
 # Application Setup
 # =============================================================================
@@ -203,23 +250,31 @@ _start_time: Optional[datetime] = None
 _settings: Optional[ServiceSettings] = None
 _generator: Optional[TicketGenerator] = None
 _validator: Optional[TicketValidator] = None
+_verification_client: Optional[VerificationClient] = None
 _shutdown_requested: bool = False
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     """Application lifespan manager."""
-    global _start_time, _settings, _generator, _validator
+    global _start_time, _settings, _generator, _validator, _verification_client
 
     _start_time = datetime.now()
     _settings = get_settings()
     _generator = TicketGenerator()
     _validator = TicketValidator()
+    if _settings.verification.enabled:
+        _verification_client = VerificationClient(
+            base_url=_settings.verification.base_url,
+            timeout_seconds=_settings.verification.timeout_seconds,
+        )
 
     print(f"ISDP Ticket-Gen Service started on {_settings.service.host}:{_settings.service.port}")
 
     yield
 
+    if _verification_client:
+        await _verification_client.close()
     print("Shutting down ISDP Ticket-Gen Service...")
 
 
@@ -404,13 +459,19 @@ async def generate_ticket(
 
         # Validate if requested
         validation_result = None
+        external_verification = None
         if validate:
             validation_result = _validator.validate(ticket)
+            external_verification = await _run_external_verification(
+                ticket,
+                context={"source": "ticket-gen", "ticket_type": request.ticket_type.value},
+            )
             if not validation_result.is_valid:
                 return GenerateTicketResponse(
                     success=False,
                     ticket=ticket,
                     validation=validation_result,
+                    external_verification=external_verification,
                     message="Ticket generated but validation failed",
                 )
 
@@ -424,6 +485,7 @@ async def generate_ticket(
             ticket=ticket,
             rendered=rendered_text,
             validation=validation_result,
+            external_verification=external_verification,
             message="Ticket generated successfully",
         )
 
@@ -481,11 +543,16 @@ async def validate_ticket(request: ValidateTicketRequest) -> ValidationResponse:
     try:
         result = _validator.validate(request.ticket, rules=request.rules)
         summary = _validator.get_validation_summary(result)
+        external_verification = await _run_external_verification(
+            request.ticket,
+            context={"source": "ticket-gen", "ticket_type": request.ticket.ticket_type.value},
+        )
 
         return ValidationResponse(
             is_valid=result.is_valid,
             result=result,
             summary=summary,
+            external_verification=external_verification,
         )
 
     except Exception as e:
@@ -506,11 +573,22 @@ async def validate_data(request: ValidateDataRequest) -> ValidationResponse:
     try:
         result = _validator.validate_data(request.data, request.ticket_type)
         summary = _validator.get_validation_summary(result)
+        external_verification = None
+        if _verification_client and _settings:
+            try:
+                external_verification = await _verification_client.validate_ticket(
+                    request.data,
+                    _map_ticket_type_for_verification(request.ticket_type),
+                    context={"source": "ticket-gen", "pre_validation": True},
+                )
+            except Exception as exc:
+                external_verification = {"error": str(exc)}
 
         return ValidationResponse(
             is_valid=result.is_valid,
             result=result,
             summary=summary,
+            external_verification=external_verification,
         )
 
     except Exception as e:

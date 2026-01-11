@@ -5,6 +5,7 @@ Coordinates the flow between Planner, Executor, Critic, and Reviewer roles
 using a state machine approach.
 """
 
+import copy
 import logging
 import uuid
 from datetime import datetime
@@ -40,6 +41,7 @@ class OrchestrationState(TypedDict, total=False):
     should_terminate: bool
     final_output: Optional[dict[str, Any]]
     error: Optional[str]
+    last_checkpoint_id: Optional[str]
 
 
 class OrchestrationConfig(BaseModel):
@@ -51,6 +53,8 @@ class OrchestrationConfig(BaseModel):
     enable_decomposition: bool = Field(True, description="Enable task decomposition")
     retry_on_failure: bool = Field(True, description="Retry failed roles")
     max_retries: int = Field(2, description="Maximum retries per role")
+    enable_checkpoints: bool = Field(True, description="Enable state checkpointing")
+    max_checkpoints: int = Field(50, description="Maximum checkpoints to retain")
 
 
 class MultiAgentOrchestrator:
@@ -109,6 +113,8 @@ class MultiAgentOrchestrator:
 
         # Build state graph
         self._graph = self._build_graph()
+        self._checkpoints: dict[str, OrchestrationState] = {}
+        self._checkpoint_order: list[str] = []
 
     def _build_graph(self) -> dict[RoleType, Callable]:
         """Build the state transition graph."""
@@ -146,7 +152,10 @@ class MultiAgentOrchestrator:
             )
             state["accumulated_context"]["decomposition"] = decomposition.model_dump()
             state["remaining_goals"] = [st.description for st in decomposition.subtasks]
+        return await self._run_from_state(state)
 
+    async def _run_from_state(self, state: OrchestrationState) -> OrchestrationState:
+        """Run orchestration starting from a given state."""
         logger.info(f"Starting orchestration for task: {state['task_id']}")
 
         try:
@@ -172,6 +181,7 @@ class MultiAgentOrchestrator:
                 # Execute role
                 state = await role_func(state)
                 state["iteration_count"] += 1
+                self._save_checkpoint(state)
 
             logger.info(f"Orchestration completed for task: {state['task_id']}")
 
@@ -392,3 +402,64 @@ class MultiAgentOrchestrator:
                 "timestamp": action.get("timestamp"),
             })
         return trace
+
+    def _save_checkpoint(self, state: OrchestrationState) -> Optional[str]:
+        """Save a checkpoint of the orchestration state."""
+        if not self.config.enable_checkpoints:
+            return None
+        checkpoint_id = f"ckpt_{state['task_id']}_{state['iteration_count']}"
+        self._checkpoints[checkpoint_id] = copy.deepcopy(state)
+        self._checkpoint_order.append(checkpoint_id)
+
+        if len(self._checkpoint_order) > self.config.max_checkpoints:
+            oldest = self._checkpoint_order.pop(0)
+            self._checkpoints.pop(oldest, None)
+
+        state["last_checkpoint_id"] = checkpoint_id
+        return checkpoint_id
+
+    def list_checkpoints(self) -> list[str]:
+        """List stored checkpoint IDs."""
+        return list(self._checkpoint_order)
+
+    def get_checkpoint(self, checkpoint_id: str) -> Optional[OrchestrationState]:
+        """Retrieve a checkpoint by ID."""
+        state = self._checkpoints.get(checkpoint_id)
+        return copy.deepcopy(state) if state else None
+
+    async def resume_from_checkpoint(self, checkpoint_id: str) -> OrchestrationState:
+        """Resume orchestration from a saved checkpoint."""
+        state = self.get_checkpoint(checkpoint_id)
+        if not state:
+            raise ValueError(f"Checkpoint not found: {checkpoint_id}")
+        state["should_terminate"] = False
+        return await self._run_from_state(state)
+
+    def get_decision_replay(self, state: OrchestrationState) -> dict[str, Any]:
+        """Construct a decision replay timeline from orchestration state."""
+        timeline = []
+        for action in state.get("previous_actions", []):
+            timeline.append({
+                "type": "action",
+                "role": action.get("role"),
+                "detail": action,
+                "timestamp": action.get("timestamp"),
+            })
+        for result in state.get("previous_results", []):
+            timeline.append({
+                "type": "result",
+                "role": result.get("role"),
+                "detail": result,
+                "timestamp": result.get("timestamp"),
+            })
+
+        timeline.sort(key=lambda item: item.get("timestamp") or "")
+
+        return {
+            "session_id": state.get("session_id"),
+            "task_id": state.get("task_id"),
+            "final_output": state.get("final_output"),
+            "confidence_assessments": state.get("confidence_assessments", {}),
+            "timeline": timeline,
+            "context": state.get("accumulated_context", {}),
+        }

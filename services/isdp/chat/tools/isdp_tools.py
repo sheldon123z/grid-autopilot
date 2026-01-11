@@ -20,6 +20,7 @@ from services.isdp.chat.tools.registry import (
     ToolDefinition,
     get_tool_registry,
 )
+from services.isdp.chat.tools.multi_agent_tool import MultiAgentOrchestrateTool
 
 
 # Default service endpoints (configurable via environment)
@@ -84,6 +85,20 @@ def create_isdp_tools(registry: Optional[GridToolRegistry] = None) -> list[BaseT
         tags=["scheduling", "maintenance", "plan"],
     ))
     tools.append(generate_maintenance_plan)
+
+    # ============ Multi-Agent Orchestration ============
+
+    multi_agent_orchestrate = MultiAgentOrchestrateTool()
+    registry.register(multi_agent_orchestrate, ToolDefinition(
+        name="multi_agent_orchestrate",
+        description="多智能体协同处理复杂任务",
+        module="isdp",
+        sub_module="multi-agent",
+        category=ToolCategory.ANALYSIS,
+        risk_level=RiskLevel.MEDIUM,
+        tags=["multi-agent", "collaboration", "planning"],
+    ))
+    tools.append(multi_agent_orchestrate)
 
     # Check schedule conflicts
     check_schedule_conflicts = HttpToolAdapter(

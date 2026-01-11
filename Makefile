@@ -16,6 +16,7 @@ help:
 	@echo "  make docker-push   - Push Docker images"
 	@echo "  make k8s-deploy-dev  - Deploy to dev environment"
 	@echo "  make k8s-deploy-prod - Deploy to production"
+	@echo "  make benchmark     - Run evaluation benchmark suite"
 
 # Python environment
 install:
@@ -47,6 +48,9 @@ test-integration:
 
 test-e2e:
 	pytest tests/e2e -v
+
+benchmark:
+	python -m services.isdp.evaluation.runner.cli run
 
 # Cleanup
 clean:

@@ -22,7 +22,11 @@ from services.isdp.chat.agent import (
     ChatAgentOrchestrator,
     create_chat_agent_graph,
 )
-from services.isdp.chat.agent.state import ExecutionStatus
+from services.isdp.chat.executions import (
+    ExecutionLimitError,
+    InMemoryExecutionStore,
+    get_execution_config,
+)
 
 
 router = APIRouter(prefix="/executions", tags=["Agent Executions"])
@@ -51,6 +55,40 @@ class ExecutionStatusResponse(BaseModel):
     final_response: Optional[str] = None
     cards: list[dict] = Field(default_factory=list)
     errors: list[str] = Field(default_factory=list)
+    source: Optional[str] = None
+    progress: Optional[dict] = None
+
+
+class ExecutionSummaryResponse(BaseModel):
+    """Execution summary response."""
+
+    execution_id: str
+    session_id: str
+    user_id: str
+    source: str
+    source_ref: Optional[str] = None
+    title: Optional[str] = None
+    status: str
+    created_at: str
+    updated_at: str
+    completed_at: Optional[str] = None
+    progress: Optional[dict] = None
+
+
+class ExecutionDetailResponse(BaseModel):
+    """Execution detail response."""
+
+    summary: ExecutionSummaryResponse
+    cards: list[dict] = Field(default_factory=list)
+    errors: list[str] = Field(default_factory=list)
+    final_response: Optional[str] = None
+
+
+class ExecutionEventBatchResponse(BaseModel):
+    """Execution event batch response."""
+
+    events: list[dict] = Field(default_factory=list)
+    next_cursor: int = 0
 
 
 class ConfirmRequest(BaseModel):
@@ -69,14 +107,24 @@ class ActionResponse(BaseModel):
 # ========== Dependency ==========
 
 _orchestrator: Optional[ChatAgentOrchestrator] = None
+_execution_store: Optional[InMemoryExecutionStore] = None
 
 
 def get_orchestrator() -> ChatAgentOrchestrator:
     """Get or create orchestrator instance"""
     global _orchestrator
     if _orchestrator is None:
-        _orchestrator = create_chat_agent_graph()
+        _orchestrator = create_chat_agent_graph(execution_store=get_execution_store())
     return _orchestrator
+
+
+def get_execution_store() -> InMemoryExecutionStore:
+    """Get or create execution store instance."""
+    global _execution_store
+    if _execution_store is None:
+        config = get_execution_config()
+        _execution_store = InMemoryExecutionStore(config)
+    return _execution_store
 
 
 # ========== Endpoints ==========
@@ -92,6 +140,12 @@ async def execute_agent(
     Returns a stream of Server-Sent Events with execution progress.
     """
     session_id = request.session_id or str(uuid4())
+    execution_store = get_execution_store()
+
+    try:
+        execution_store.ensure_can_start(request.user_id, session_id)
+    except ExecutionLimitError as exc:
+        raise HTTPException(status_code=429, detail=str(exc)) from exc
 
     async def event_generator():
         """Generate SSE events"""
@@ -138,24 +192,70 @@ async def get_execution_status(
     """
     Get current status of an execution.
     """
-    execution = orchestrator.get_execution_state(execution_id)
-    if not execution:
+    execution_store = get_execution_store()
+    summary = execution_store.get(execution_id)
+    if not summary:
         raise HTTPException(status_code=404, detail="Execution not found")
 
-    state = execution.get("state", {})
-    plan = state.get("plan")
+    state = orchestrator.get_execution_state(execution_id) or {}
+    state_values = state.get("state", {})
+    plan = state_values.get("plan")
+    progress = summary.progress.model_dump() if summary.progress else None
 
     return ExecutionStatusResponse(
-        execution_id=execution_id,
-        session_id=state.get("session_id", ""),
-        status=execution.get("status", "unknown"),
-        current_step=state.get("current_step_index"),
+        execution_id=summary.execution_id,
+        session_id=summary.session_id,
+        status=summary.status,
+        current_step=state_values.get("current_step_index"),
         total_steps=len(plan.steps) if plan else None,
-        created_at=state.get("created_at", ""),
-        updated_at=state.get("updated_at", ""),
-        final_response=state.get("final_response"),
-        cards=[c.model_dump() for c in state.get("cards", [])],
-        errors=state.get("errors", []),
+        created_at=summary.created_at,
+        updated_at=summary.updated_at,
+        final_response=state_values.get("final_response"),
+        cards=[c.model_dump() for c in state_values.get("cards", [])],
+        errors=state_values.get("errors", []),
+        source=summary.source.value,
+        progress=progress,
+    )
+
+
+@router.post("/async", response_model=ExecutionSummaryResponse)
+async def start_background_execution(
+    request: ExecuteRequest,
+    orchestrator: ChatAgentOrchestrator = Depends(get_orchestrator),
+):
+    """
+    Start execution in background without streaming.
+    """
+    session_id = request.session_id or str(uuid4())
+    execution_store = get_execution_store()
+
+    try:
+        execution_store.ensure_can_start(request.user_id, session_id)
+    except ExecutionLimitError as exc:
+        raise HTTPException(status_code=429, detail=str(exc)) from exc
+
+    execution_id = await orchestrator.start_background_execution(
+        session_id=session_id,
+        user_message=request.message,
+        user_id=request.user_id,
+    )
+
+    summary = execution_store.get(execution_id)
+    if not summary:
+        raise HTTPException(status_code=500, detail="Failed to create execution")
+
+    return ExecutionSummaryResponse(
+        execution_id=summary.execution_id,
+        session_id=summary.session_id,
+        user_id=summary.user_id,
+        source=summary.source.value,
+        source_ref=summary.source_ref,
+        title=summary.title,
+        status=summary.status,
+        created_at=summary.created_at,
+        updated_at=summary.updated_at,
+        completed_at=summary.completed_at,
+        progress=summary.progress.model_dump() if summary.progress else None,
     )
 
 
@@ -247,32 +347,83 @@ async def list_executions(
     """
     List executions with optional filters.
     """
-    results = []
+    execution_store = get_execution_store()
+    summaries = execution_store.list(session_id=session_id, status=status, limit=limit)
+    results: list[ExecutionStatusResponse] = []
 
-    for exec_id, execution in orchestrator._executions.items():
-        state = execution.get("state", {})
-
-        # Apply filters
-        if session_id and state.get("session_id") != session_id:
-            continue
-        if status and execution.get("status") != status:
-            continue
-
-        plan = state.get("plan")
-        results.append(ExecutionStatusResponse(
-            execution_id=exec_id,
-            session_id=state.get("session_id", ""),
-            status=execution.get("status", "unknown"),
-            current_step=state.get("current_step_index"),
-            total_steps=len(plan.steps) if plan else None,
-            created_at=state.get("created_at", ""),
-            updated_at=state.get("updated_at", ""),
-            final_response=state.get("final_response"),
-            cards=[c.model_dump() for c in state.get("cards", [])],
-            errors=state.get("errors", []),
-        ))
-
-        if len(results) >= limit:
-            break
+    for summary in summaries:
+        progress = summary.progress.model_dump() if summary.progress else None
+        results.append(
+            ExecutionStatusResponse(
+                execution_id=summary.execution_id,
+                session_id=summary.session_id,
+                status=summary.status,
+                current_step=summary.progress.current_step if summary.progress else None,
+                total_steps=summary.progress.total_steps if summary.progress else None,
+                created_at=summary.created_at,
+                updated_at=summary.updated_at,
+                final_response=None,
+                cards=[],
+                errors=[],
+                source=summary.source.value,
+                progress=progress,
+            )
+        )
 
     return results
+
+
+@router.get("/{execution_id}/detail", response_model=ExecutionDetailResponse)
+async def get_execution_detail(
+    execution_id: str,
+):
+    """
+    Get detailed execution info including cards and errors.
+    """
+    execution_store = get_execution_store()
+    detail = execution_store.get_detail(execution_id)
+    if not detail:
+        raise HTTPException(status_code=404, detail="Execution not found")
+
+    summary = detail.summary
+    summary_response = ExecutionSummaryResponse(
+        execution_id=summary.execution_id,
+        session_id=summary.session_id,
+        user_id=summary.user_id,
+        source=summary.source.value,
+        source_ref=summary.source_ref,
+        title=summary.title,
+        status=summary.status,
+        created_at=summary.created_at,
+        updated_at=summary.updated_at,
+        completed_at=summary.completed_at,
+        progress=summary.progress.model_dump() if summary.progress else None,
+    )
+
+    return ExecutionDetailResponse(
+        summary=summary_response,
+        cards=detail.cards,
+        errors=detail.errors,
+        final_response=detail.final_response,
+    )
+
+
+@router.get("/{execution_id}/events", response_model=ExecutionEventBatchResponse)
+async def get_execution_events(
+    execution_id: str,
+    after_cursor: int = Query(0, ge=0, description="Return events after this cursor"),
+    limit: int = Query(200, ge=1, le=500, description="Max events to return"),
+):
+    """
+    Get execution events for replay.
+    """
+    execution_store = get_execution_store()
+    events, next_cursor = execution_store.get_events(
+        execution_id=execution_id,
+        after_cursor=after_cursor,
+        limit=limit,
+    )
+    return ExecutionEventBatchResponse(
+        events=[event.model_dump() for event in events],
+        next_cursor=next_cursor,
+    )

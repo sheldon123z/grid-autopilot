@@ -299,6 +299,13 @@ Analyze the user message and classify it.
 
         # Simple queries don't need planning
         requires_planning = task_type not in [TaskType.QUERY]
+        suggested_tools = self._suggest_tools(module, sub_module, task_type)
+
+        multi_agent_keywords = ["multi-agent", "multi agent", "multiagent", "多智能体", "协同"]
+        if any(keyword in user_message for keyword in multi_agent_keywords):
+            if "multi_agent_orchestrate" not in suggested_tools:
+                suggested_tools.append("multi_agent_orchestrate")
+            requires_planning = True
 
         return RoutingResult(
             module=module,
@@ -307,7 +314,7 @@ Analyze the user message and classify it.
             intent=user_message,
             entities=self._extract_entities(user_message),
             requires_planning=requires_planning,
-            suggested_tools=self._suggest_tools(module, sub_module, task_type),
+            suggested_tools=suggested_tools,
             risk_level=risk_level,
             confidence=0.6,
         )

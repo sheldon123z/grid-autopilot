@@ -142,6 +142,14 @@ export const navigationItems: NavItem[] = [
         path: "/isdp/tickets",
         platform: "isdp",
       },
+      {
+        id: "compliance",
+        label: "Compliance",
+        labelZh: "合规监控",
+        icon: "CheckCircle",
+        path: "/isdp/compliance",
+        platform: "isdp",
+      },
     ],
   },
   {

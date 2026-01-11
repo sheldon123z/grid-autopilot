@@ -15,6 +15,14 @@ from .aggregation.temporal import TemporalGrouper
 from .aggregation.spatial import SpatialCorrelator
 from .evidence.builder import EvidenceChainBuilder
 from .recommendation.engine import RecommendationEngine
+from .service import FaultAssistantService, FaultAssistantConfig, FaultAssistantResult
+from .integration import (
+    AlarmStreamClient,
+    DiagnosisClient,
+    DecisionClient,
+    ChatServiceClient,
+    alarm_event_to_raw,
+)
 
 __all__ = [
     # Models
@@ -34,4 +42,13 @@ __all__ = [
     "EvidenceChainBuilder",
     # Recommendation
     "RecommendationEngine",
+    # Integration service
+    "FaultAssistantService",
+    "FaultAssistantConfig",
+    "FaultAssistantResult",
+    "AlarmStreamClient",
+    "DiagnosisClient",
+    "DecisionClient",
+    "ChatServiceClient",
+    "alarm_event_to_raw",
 ]

@@ -16,6 +16,7 @@ from .scorer.llm_judge import LLMJudgeScorer
 from .scorer.rule_scorer import RuleBasedScorer
 from .scorer.composite import CompositeScorer
 from .runner.benchmark import BenchmarkRunner, BenchmarkResult
+from .metrics.quality import QualityMetricsJob, QualityMetricsReport
 
 __all__ = [
     "Scenario",
@@ -30,4 +31,6 @@ __all__ = [
     "CompositeScorer",
     "BenchmarkRunner",
     "BenchmarkResult",
+    "QualityMetricsJob",
+    "QualityMetricsReport",
 ]

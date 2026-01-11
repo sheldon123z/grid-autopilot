@@ -35,6 +35,12 @@ from services.isdp.chat.agent.state import (
     create_initial_chat_state,
 )
 from services.isdp.chat.agent.router import RouterAgent, route_node
+from services.isdp.chat.executions import (
+    ExecutionProgress,
+    ExecutionSource,
+    ExecutionSummary,
+    InMemoryExecutionStore,
+)
 
 
 class ExecutionEvent(BaseModel):
@@ -65,6 +71,7 @@ class ChatAgentOrchestrator:
         llm_client: Optional[Any] = None,
         tool_registry: Optional[Any] = None,
         checkpointer: Optional[Any] = None,
+        execution_store: Optional[InMemoryExecutionStore] = None,
     ):
         """
         Initialize the orchestrator.
@@ -79,6 +86,7 @@ class ChatAgentOrchestrator:
         self._checkpointer = checkpointer or MemorySaver()
         self._graph = None
         self._executions: dict[str, dict] = {}  # execution_id -> state
+        self._execution_store = execution_store
 
         # Event callbacks for SSE streaming
         self._event_callbacks: list[Callable[[ExecutionEvent], None]] = []
@@ -94,6 +102,164 @@ class ChatAgentOrchestrator:
                 callback(event)
             except Exception:
                 pass
+
+    def _store_event(self, execution_id: str, event: ExecutionEvent) -> None:
+        """Persist execution event and update progress."""
+        if not self._execution_store:
+            return
+        self._execution_store.append_event(
+            execution_id=execution_id,
+            event_type=event.event_type,
+            timestamp=event.timestamp,
+            data=event.data,
+        )
+
+        if event.event_type != "status":
+            return
+
+        status = event.data.get("status")
+        updated_at = event.timestamp
+        progress = None
+        if "step" in event.data and "total_steps" in event.data:
+            total_steps = max(int(event.data.get("total_steps", 0)), 1)
+            current_step = int(event.data.get("step", 0))
+            percentage = min(max((current_step / total_steps) * 100.0, 0.0), 100.0)
+            progress = ExecutionProgress(
+                percentage=percentage,
+                current_step=current_step,
+                total_steps=total_steps,
+                step_title=event.data.get("step_title"),
+            )
+        if progress:
+            self._execution_store.update_progress(
+                execution_id=execution_id,
+                progress=progress,
+                status=status,
+                updated_at=updated_at,
+            )
+        elif status:
+            self._execution_store.update(
+                execution_id=execution_id,
+                status=status,
+                updated_at=updated_at,
+            )
+
+    def _prepare_execution_state(
+        self,
+        session_id: str,
+        user_message: str,
+        user_id: str,
+    ) -> tuple[ChatAgentState, str]:
+        """Prepare and register a new execution state."""
+        state = create_initial_chat_state(session_id, user_id)
+        state["messages"] = [{"role": "user", "content": user_message}]
+
+        execution_id = state["execution_id"]
+        self._executions[execution_id] = {
+            "state": state,
+            "status": "running",
+        }
+
+        if self._execution_store:
+            summary = ExecutionSummary(
+                execution_id=execution_id,
+                session_id=session_id,
+                user_id=user_id,
+                source=ExecutionSource.CHAT_AGENT,
+                source_ref=session_id,
+                title=user_message[:80] if user_message else "Chat Execution",
+                status="running",
+                created_at=state["created_at"],
+                updated_at=state["updated_at"],
+            )
+            self._execution_store.create(summary)
+
+        return state, execution_id
+
+    async def _run_graph(
+        self,
+        state: ChatAgentState,
+        session_id: str,
+        execution_id: str,
+        yield_events: bool,
+    ) -> AsyncGenerator[ExecutionEvent, None]:
+        """Run the graph with optional event streaming."""
+        graph = self.build_graph()
+
+        events_queue: list[ExecutionEvent] = []
+
+        def event_collector(event: ExecutionEvent):
+            if yield_events:
+                events_queue.append(event)
+            self._store_event(execution_id, event)
+
+        self.add_event_callback(event_collector)
+
+        try:
+            thread_config = {"configurable": {"thread_id": session_id}}
+            async for step_output in graph.astream(state, config=thread_config):
+                if isinstance(step_output, dict):
+                    for node_output in step_output.values():
+                        if isinstance(node_output, dict):
+                            self._executions[execution_id]["state"].update(node_output)
+
+                if yield_events:
+                    while events_queue:
+                        yield events_queue.pop(0)
+                else:
+                    events_queue.clear()
+
+            if yield_events:
+                while events_queue:
+                    yield events_queue.pop(0)
+
+            final_state = self._executions[execution_id]["state"]
+            self._executions[execution_id]["status"] = "completed"
+
+            if self._execution_store:
+                self._execution_store.update_result(
+                    execution_id=execution_id,
+                    cards=[c.model_dump() for c in final_state.get("cards", [])],
+                    errors=final_state.get("errors", []),
+                    final_response=final_state.get("final_response"),
+                )
+                self._execution_store.update(
+                    execution_id=execution_id,
+                    status=final_state.get("status", "completed"),
+                    updated_at=final_state.get("updated_at", datetime.now().isoformat()),
+                )
+
+            if yield_events:
+                yield ExecutionEvent(
+                    event_type="status",
+                    data={
+                        "status": "completed",
+                        "execution_id": execution_id,
+                        "final_response": final_state.get("final_response"),
+                    },
+                )
+
+        except Exception as e:
+            self._executions[execution_id]["status"] = "failed"
+            if self._execution_store:
+                self._execution_store.update(
+                    execution_id=execution_id,
+                    status="failed",
+                    updated_at=datetime.now().isoformat(),
+                )
+                self._execution_store.append_event(
+                    execution_id=execution_id,
+                    event_type="error",
+                    timestamp=datetime.now().isoformat(),
+                    data={"error": str(e)},
+                )
+            if yield_events:
+                yield ExecutionEvent(
+                    event_type="error",
+                    data={"error": str(e), "execution_id": execution_id},
+                )
+        finally:
+            self._event_callbacks.remove(event_collector)
 
     def build_graph(self) -> StateGraph:
         """Build the LangGraph state graph"""
@@ -822,74 +988,49 @@ class ChatAgentOrchestrator:
         Yields:
             ExecutionEvent for each step
         """
-        # Build graph if needed
-        graph = self.build_graph()
-
-        # Create initial state
-        state = create_initial_chat_state(session_id, user_id)
-        state["messages"] = [{"role": "user", "content": user_message}]
-
-        # Store execution
-        execution_id = state["execution_id"]
-        self._executions[execution_id] = {
-            "state": state,
-            "status": "running",
-        }
-
-        # Yield initial event
-        yield ExecutionEvent(
-            event_type="status",
-            data={"status": "started", "execution_id": execution_id}
+        state, execution_id = self._prepare_execution_state(
+            session_id=session_id,
+            user_message=user_message,
+            user_id=user_id,
         )
 
-        # Collect events during execution
-        events_queue: list[ExecutionEvent] = []
+        yield ExecutionEvent(
+            event_type="status",
+            data={"status": "started", "execution_id": execution_id},
+        )
 
-        def event_collector(event: ExecutionEvent):
-            events_queue.append(event)
+        async for event in self._run_graph(
+            state=state,
+            session_id=session_id,
+            execution_id=execution_id,
+            yield_events=True,
+        ):
+            yield event
 
-        self.add_event_callback(event_collector)
+    async def start_background_execution(
+        self,
+        session_id: str,
+        user_message: str,
+        user_id: str = "anonymous",
+    ) -> str:
+        """Start execution in background without streaming."""
+        state, execution_id = self._prepare_execution_state(
+            session_id=session_id,
+            user_message=user_message,
+            user_id=user_id,
+        )
 
-        try:
-            # Run graph
-            thread_config = {"configurable": {"thread_id": session_id}}
-            async for step_output in graph.astream(state, config=thread_config):
-                # Yield collected events
-                while events_queue:
-                    yield events_queue.pop(0)
+        async def runner():
+            async for _ in self._run_graph(
+                state=state,
+                session_id=session_id,
+                execution_id=execution_id,
+                yield_events=False,
+            ):
+                pass
 
-                # Update stored state
-                if isinstance(step_output, dict):
-                    for node_output in step_output.values():
-                        if isinstance(node_output, dict):
-                            self._executions[execution_id]["state"].update(node_output)
-
-            # Yield remaining events
-            while events_queue:
-                yield events_queue.pop(0)
-
-            # Final state
-            final_state = self._executions[execution_id]["state"]
-            self._executions[execution_id]["status"] = "completed"
-
-            yield ExecutionEvent(
-                event_type="status",
-                data={
-                    "status": "completed",
-                    "execution_id": execution_id,
-                    "final_response": final_state.get("final_response"),
-                }
-            )
-
-        except Exception as e:
-            self._executions[execution_id]["status"] = "failed"
-            yield ExecutionEvent(
-                event_type="error",
-                data={"error": str(e), "execution_id": execution_id}
-            )
-
-        finally:
-            self._event_callbacks.remove(event_collector)
+        asyncio.create_task(runner())
+        return execution_id
 
     def get_execution_state(self, execution_id: str) -> Optional[dict]:
         """Get current state of an execution"""
@@ -899,6 +1040,12 @@ class ChatAgentOrchestrator:
         """Pause an execution"""
         if execution_id in self._executions:
             self._executions[execution_id]["status"] = "paused"
+            if self._execution_store:
+                self._execution_store.update(
+                    execution_id=execution_id,
+                    status="paused",
+                    updated_at=datetime.now().isoformat(),
+                )
             return True
         return False
 
@@ -907,6 +1054,12 @@ class ChatAgentOrchestrator:
         if execution_id in self._executions:
             if self._executions[execution_id]["status"] == "paused":
                 self._executions[execution_id]["status"] = "running"
+                if self._execution_store:
+                    self._execution_store.update(
+                        execution_id=execution_id,
+                        status="running",
+                        updated_at=datetime.now().isoformat(),
+                    )
                 return True
         return False
 
@@ -914,6 +1067,12 @@ class ChatAgentOrchestrator:
         """Cancel an execution"""
         if execution_id in self._executions:
             self._executions[execution_id]["status"] = "cancelled"
+            if self._execution_store:
+                self._execution_store.update(
+                    execution_id=execution_id,
+                    status="cancelled",
+                    updated_at=datetime.now().isoformat(),
+                )
             return True
         return False
 
@@ -921,6 +1080,14 @@ class ChatAgentOrchestrator:
         """Confirm or reject a pending confirmation"""
         if execution_id in self._executions:
             self._executions[execution_id]["state"]["user_confirmed"] = confirmed
+            if self._execution_store:
+                status = "confirmed" if confirmed else "rejected"
+                self._execution_store.append_event(
+                    execution_id=execution_id,
+                    event_type="confirmation",
+                    timestamp=datetime.now().isoformat(),
+                    data={"status": status},
+                )
             return True
         return False
 
@@ -928,9 +1095,11 @@ class ChatAgentOrchestrator:
 def create_chat_agent_graph(
     llm_client: Optional[Any] = None,
     tool_registry: Optional[Any] = None,
+    execution_store: Optional[InMemoryExecutionStore] = None,
 ) -> ChatAgentOrchestrator:
     """Factory function to create chat agent orchestrator"""
     return ChatAgentOrchestrator(
         llm_client=llm_client,
         tool_registry=tool_registry,
+        execution_store=execution_store,
     )

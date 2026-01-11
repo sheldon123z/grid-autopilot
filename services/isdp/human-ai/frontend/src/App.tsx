@@ -23,6 +23,7 @@ import { GMCPAIAssistant } from "./pages/gmcp/AIAssistant";
 // ISDP Pages
 import { LLMAssistant } from "./pages/isdp/LLMAssistant";
 import { TaskGraph } from "./pages/isdp/TaskGraph";
+import { ComplianceDashboard } from "./pages/isdp/ComplianceDashboard";
 
 // FCDS Pages
 import { AlarmCenter } from "./pages/fcds/AlarmCenter";
@@ -164,6 +165,7 @@ export default function App() {
                 <Route path="retrieval" element={<RetrievalSearch />} />
                 <Route path="risk" element={<RiskAssessment />} />
                 <Route path="tickets" element={<TicketManager />} />
+                <Route path="compliance" element={<ComplianceDashboard />} />
               </Route>
 
               {/* FCDS Routes */}

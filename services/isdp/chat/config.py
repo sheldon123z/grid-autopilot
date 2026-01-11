@@ -118,6 +118,7 @@ class ServiceSettings(BaseSettings):
     database: DatabaseConfig = Field(default_factory=DatabaseConfig)
     llm_engine: LLMEngineConfig = Field(default_factory=LLMEngineConfig)
     llm: UnifiedLLMConfig = Field(default_factory=UnifiedLLMConfig)
+    feedback: FeedbackConfig = Field(default_factory=FeedbackConfig)
 
     # Whether to use unified multi-provider LLM client
     use_unified_llm: bool = Field(
@@ -129,6 +130,13 @@ class ServiceSettings(BaseSettings):
     default_system_prompt: str = Field(
         default="你是Grid AutoPilot电网调度助手，帮助调度员分析和处理电网相关问题。"
     )
+
+
+class FeedbackConfig(BaseModel):
+    """Feedback storage configuration."""
+
+    enabled: bool = Field(default=True)
+    storage_path: str = Field(default="data/feedback/feedback.json")
 
 
 _settings: Optional[ServiceSettings] = None

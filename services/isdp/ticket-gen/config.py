@@ -166,6 +166,26 @@ class StorageConfig(BaseModel):
     )
 
 
+class VerificationIntegrationConfig(BaseModel):
+    """External verification service integration."""
+    enabled: bool = Field(
+        default=False,
+        description="Enable external procedure verification integration",
+    )
+    base_url: str = Field(
+        default="http://localhost:8020",
+        description="Verification service base URL",
+    )
+    timeout_seconds: float = Field(
+        default=5.0,
+        description="Verification request timeout in seconds",
+    )
+    auto_complete: bool = Field(
+        default=False,
+        description="Auto-complete missing fields using verification service",
+    )
+
+
 class ServiceSettings(BaseSettings):
     """Main service settings with environment variable support."""
 
@@ -213,6 +233,10 @@ class ServiceSettings(BaseSettings):
     storage: StorageConfig = Field(
         default_factory=StorageConfig,
         description="Storage configuration"
+    )
+    verification: VerificationIntegrationConfig = Field(
+        default_factory=VerificationIntegrationConfig,
+        description="Verification service integration",
     )
 
 

@@ -11,6 +11,7 @@ export { GMCPAIAssistant } from "./gmcp/AIAssistant";
 
 // ISDP Pages
 export { LLMAssistant } from "./isdp/LLMAssistant";
+export { ComplianceDashboard } from "./isdp/ComplianceDashboard";
 
 // FCDS Pages
 export { AlarmCenter } from "./fcds/AlarmCenter";

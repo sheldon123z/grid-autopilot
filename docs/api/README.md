@@ -35,8 +35,10 @@ Grid AutoPilot 提供 RESTful API 和 WebSocket API，支持电网多模态认�
 | 知识检索 | `/api/v1/retrieval/*` | RAG 知识检索 |
 | 风险校核 | `/api/v1/risk-check/*` | 安全风险评估 |
 | 票据生成 | `/api/v1/ticket/*` | 操作票生成与校验 |
+| 票据验证 | `/api/v1/verification/*` | 规程与票据校核 |
 | 自主巡航 | `/api/v1/autopilot/*` | 任务执行与监控 |
 | 人机协同 | `/api/v1/human-ai/*` | 人机交互接口 |
+| 反馈采集 | `/api/v1/feedback/*` | 评分、纠错与拒绝反馈 |
 
 ### FCDS - 故障协同处置系统
 
@@ -62,6 +64,7 @@ Grid AutoPilot 提供 RESTful API 和 WebSocket API，支持电网多模态认�
 | 文档 | 说明 |
 |------|------|
 | [API_SPECIFICATION.md](./API_SPECIFICATION.md) | 完整 API 规范文档 |
+| [PHASE5_SERVICES.md](./PHASE5_SERVICES.md) | Phase 5 服务接口速览 |
 
 > **注意**: 认证、错误码、WebSocket 文档待补充，当前可参考各服务的 OpenAPI 规范 (`/docs`)。
 

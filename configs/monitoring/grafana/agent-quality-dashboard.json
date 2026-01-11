@@ -1,0 +1,103 @@
+{
+  "dashboard": {
+    "id": null,
+    "uid": "agent-quality",
+    "title": "Agent Evaluation & Observability",
+    "timezone": "browser",
+    "schemaVersion": 38,
+    "version": 1,
+    "refresh": "30s",
+    "tags": [
+      "agent",
+      "evaluation",
+      "observability"
+    ],
+    "panels": [
+      {
+        "id": 1,
+        "type": "timeseries",
+        "title": "Agent Request Rate",
+        "datasource": "${DS_PROMETHEUS}",
+        "targets": [
+          {
+            "expr": "sum(rate(agent_requests_total[5m])) by (agent_type, task_type, status)",
+            "legendFormat": "{{agent_type}}/{{task_type}}/{{status}}"
+          }
+        ],
+        "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 }
+      },
+      {
+        "id": 2,
+        "type": "timeseries",
+        "title": "Agent Latency (p95)",
+        "datasource": "${DS_PROMETHEUS}",
+        "targets": [
+          {
+            "expr": "histogram_quantile(0.95, sum(rate(agent_request_duration_seconds_bucket[5m])) by (le, agent_type, phase))",
+            "legendFormat": "{{agent_type}}/{{phase}}"
+          }
+        ],
+        "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 }
+      },
+      {
+        "id": 3,
+        "type": "timeseries",
+        "title": "Agent Errors",
+        "datasource": "${DS_PROMETHEUS}",
+        "targets": [
+          {
+            "expr": "sum(rate(agent_errors_total[5m])) by (agent_type, error_type)",
+            "legendFormat": "{{agent_type}}/{{error_type}}"
+          }
+        ],
+        "gridPos": { "h": 8, "w": 12, "x": 0, "y": 8 }
+      },
+      {
+        "id": 4,
+        "type": "timeseries",
+        "title": "LLM Token Throughput",
+        "datasource": "${DS_PROMETHEUS}",
+        "targets": [
+          {
+            "expr": "sum(rate(llm_tokens_total[5m])) by (model, direction)",
+            "legendFormat": "{{model}}/{{direction}}"
+          }
+        ],
+        "gridPos": { "h": 8, "w": 12, "x": 12, "y": 8 }
+      },
+      {
+        "id": 5,
+        "type": "timeseries",
+        "title": "Tool Call Volume",
+        "datasource": "${DS_PROMETHEUS}",
+        "targets": [
+          {
+            "expr": "sum(rate(tool_calls_total[5m])) by (tool_name, status)",
+            "legendFormat": "{{tool_name}}/{{status}}"
+          }
+        ],
+        "gridPos": { "h": 8, "w": 12, "x": 0, "y": 16 }
+      },
+      {
+        "id": 6,
+        "type": "gauge",
+        "title": "Benchmark Scores",
+        "datasource": "${DS_PROMETHEUS}",
+        "targets": [
+          {
+            "expr": "benchmark_score",
+            "legendFormat": "{{category}}"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "min": 0,
+            "max": 1
+          }
+        },
+        "gridPos": { "h": 8, "w": 12, "x": 12, "y": 16 }
+      }
+    ]
+  },
+  "overwrite": true
+}

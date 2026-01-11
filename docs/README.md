@@ -1,7 +1,7 @@
 # Grid AutoPilot 文档中心
 
 > **更新日期**: 2026-01-09
-> **项目状态**: 开发中 (Phase 1-3, 6 已完成)
+> **项目状态**: 开发中 (Phase 1-3, 5-6 已完成)
 
 欢迎来到 Grid AutoPilot 文档中心！这里包含系统的所有技术文档。
 
@@ -25,12 +25,16 @@
 | [快速开始](guides/QUICKSTART.md) | 10分钟搭建开发环境 | 新用户 |
 | [开发指南](guides/DEVELOPMENT.md) | 开发规范与流程 | 开发者 |
 | [部署指南](guides/DEPLOYMENT.md) | 生产环境部署 | 运维人员 |
+| [评估基准指南](guides/EVALUATION_BENCHMARKS.md) | 评估基准运行与回归对比 | 开发者、QA |
+| [反馈系统指南](guides/FEEDBACK_SYSTEM.md) | 反馈采集与闭环流程 | 开发者、产品 |
+| [反馈安全复核](guides/FEEDBACK_SECURITY_REVIEW.md) | 反馈数据安全审查 | 安全、合规 |
 
 ### 架构详解
 
 | 文档 | 说明 |
 |------|------|
 | [服务详细设计](architecture/SERVICE_DETAILS.md) | 微服务模板与规范 |
+| [多智能体编排](architecture/MULTI_AGENT_ORCHESTRATION.md) | 多智能体协作与状态机 |
 
 ### API 文档
 
@@ -38,6 +42,7 @@
 |------|------|
 | [API 索引](api/README.md) | API 概览与快速入门 |
 | [API 规范](api/API_SPECIFICATION.md) | 完整 API 规范 |
+| [Phase 5 服务速览](api/PHASE5_SERVICES.md) | Phase 5 服务接口速览 |
 
 ### 技术规范
 
@@ -64,14 +69,19 @@ docs/
 ├── guides/                      # 使用指南
 │   ├── QUICKSTART.md           # 快速开始
 │   ├── DEVELOPMENT.md          # 开发指南
-│   └── DEPLOYMENT.md           # 部署指南
+│   ├── DEPLOYMENT.md           # 部署指南
+│   ├── EVALUATION_BENCHMARKS.md # 评估基准指南
+│   ├── FEEDBACK_SYSTEM.md       # 反馈系统指南
+│   └── FEEDBACK_SECURITY_REVIEW.md # 反馈安全复核
 │
 ├── architecture/                # 架构文档
-│   └── SERVICE_DETAILS.md      # 服务详细设计
+│   ├── SERVICE_DETAILS.md      # 服务详细设计
+│   └── MULTI_AGENT_ORCHESTRATION.md # 多智能体编排
 │
 ├── api/                         # API 文档
 │   ├── README.md               # API 索引
-│   └── API_SPECIFICATION.md    # API 规范
+│   ├── API_SPECIFICATION.md    # API 规范
+│   └── PHASE5_SERVICES.md      # Phase 5 API 速览
 │
 └── archive/                     # 归档文档 (历史参考)
     ├── DEVELOPMENT_PLAN.md     # 原始开发计划

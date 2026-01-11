@@ -4,13 +4,15 @@ FastAPI router for verification endpoints.
 Provides REST API for procedure validation, ticket verification, and regulation lookup.
 """
 
+from datetime import datetime
 from typing import Any, Optional
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, WebSocket, WebSocketDisconnect
 from pydantic import BaseModel, Field
 
 from ..models.ticket import OperationSequence, TicketValidation
 from ..models.violation import ViolationReport
+from ..regulations.updates import RegulationUpdate, RegulationUpdateNotifier
 from ..rules.engine import RuleEngine
 from ..rules.validator import SequenceValidator, TicketValidator
 from ..rules.interpreter import LLMInterpreter, InterpretationResult
@@ -22,6 +24,33 @@ _rule_engine: Optional[RuleEngine] = None
 _sequence_validator: Optional[SequenceValidator] = None
 _ticket_validator: Optional[TicketValidator] = None
 _interpreter: Optional[LLMInterpreter] = None
+_update_notifier: Optional[RegulationUpdateNotifier] = None
+
+
+class VerificationWebSocketManager:
+    """Manages WebSocket connections for validation updates."""
+
+    def __init__(self):
+        self.connections: set[WebSocket] = set()
+
+    async def connect(self, websocket: WebSocket) -> None:
+        await websocket.accept()
+        self.connections.add(websocket)
+
+    def disconnect(self, websocket: WebSocket) -> None:
+        self.connections.discard(websocket)
+
+    async def broadcast(self, payload: dict[str, Any]) -> None:
+        if not self.connections:
+            return
+        for ws in list(self.connections):
+            try:
+                await ws.send_json(payload)
+            except Exception:
+                self.disconnect(ws)
+
+
+_ws_manager = VerificationWebSocketManager()
 
 
 def get_rule_engine() -> RuleEngine:
@@ -55,6 +84,14 @@ def get_interpreter() -> LLMInterpreter:
     if _interpreter is None:
         _interpreter = LLMInterpreter()
     return _interpreter
+
+
+def get_update_notifier() -> RegulationUpdateNotifier:
+    """Get or create regulation update notifier singleton."""
+    global _update_notifier
+    if _update_notifier is None:
+        _update_notifier = RegulationUpdateNotifier()
+    return _update_notifier
 
 
 # Request/Response models
@@ -108,6 +145,16 @@ class RegulationResponse(BaseModel):
     effective_date: str
 
 
+class RegulationUpdateRequest(BaseModel):
+    """Request to record regulation update."""
+
+    regulation_id: str
+    new_version: str
+    effective_date: Optional[str] = None
+    notes: Optional[str] = None
+    affected_rules: list[str] = Field(default_factory=list)
+
+
 # Endpoints
 @router.post("/validate", response_model=dict)
 async def validate_sequence(request: ValidateSequenceRequest) -> dict:
@@ -121,6 +168,14 @@ async def validate_sequence(request: ValidateSequenceRequest) -> dict:
     """
     validator = get_sequence_validator()
     result = validator.validate(request.sequence, request.context)
+    await _ws_manager.broadcast(
+        {
+            "event_type": "sequence_validation",
+            "timestamp": datetime.utcnow().isoformat(),
+            "ticket_id": request.sequence.ticket_id,
+            "result": result.to_dict_for_api(),
+        }
+    )
     return result.to_dict_for_api()
 
 
@@ -140,6 +195,14 @@ async def validate_ticket(request: ValidateTicketRequest) -> dict:
         request.ticket_type,
         request.context,
     )
+    await _ws_manager.broadcast(
+        {
+            "event_type": "ticket_validation",
+            "timestamp": datetime.utcnow().isoformat(),
+            "ticket_type": request.ticket_type,
+            "result": result.model_dump(),
+        }
+    )
     return result.model_dump()
 
 
@@ -158,6 +221,14 @@ async def auto_complete_ticket(request: AutoCompleteRequest) -> dict:
         request.ticket,
         request.ticket_type,
         request.context,
+    )
+    await _ws_manager.broadcast(
+        {
+            "event_type": "ticket_auto_complete",
+            "timestamp": datetime.utcnow().isoformat(),
+            "ticket_type": request.ticket_type,
+            "completed_ticket": completed,
+        }
     )
     return {
         "completed_ticket": completed,
@@ -220,6 +291,61 @@ async def search_regulations(
             effective_date="2023-06-15",
         ),
     ]
+
+
+@router.post("/regulations/updates", response_model=RegulationUpdate)
+async def record_regulation_update(request: RegulationUpdateRequest) -> RegulationUpdate:
+    """Record a regulation update notification."""
+    notifier = get_update_notifier()
+    return notifier.record_update(
+        regulation_id=request.regulation_id,
+        new_version=request.new_version,
+        effective_date=request.effective_date,
+        notes=request.notes,
+        affected_rules=request.affected_rules,
+    )
+
+
+@router.get("/regulations/updates", response_model=list[RegulationUpdate])
+async def list_regulation_updates(include_acknowledged: bool = False) -> list[RegulationUpdate]:
+    """List regulation update notifications."""
+    notifier = get_update_notifier()
+    return notifier.list_updates(include_acknowledged=include_acknowledged)
+
+
+@router.post("/regulations/updates/{update_id}/ack", response_model=RegulationUpdate)
+async def acknowledge_regulation_update(update_id: str) -> RegulationUpdate:
+    """Acknowledge a regulation update notification."""
+    notifier = get_update_notifier()
+    update = notifier.acknowledge(update_id)
+    if not update:
+        raise HTTPException(status_code=404, detail="Update not found")
+    return update
+
+
+@router.websocket("/ws")
+async def verification_websocket(websocket: WebSocket) -> None:
+    """WebSocket endpoint for real-time validation feedback."""
+    await _ws_manager.connect(websocket)
+    await websocket.send_json(
+        {
+            "event_type": "connected",
+            "timestamp": datetime.utcnow().isoformat(),
+            "message": "verification stream ready",
+        }
+    )
+    try:
+        while True:
+            payload = await websocket.receive_json()
+            if payload.get("action") == "ping":
+                await websocket.send_json(
+                    {
+                        "event_type": "pong",
+                        "timestamp": datetime.utcnow().isoformat(),
+                    }
+                )
+    except WebSocketDisconnect:
+        _ws_manager.disconnect(websocket)
 
 
 @router.get("/rules")

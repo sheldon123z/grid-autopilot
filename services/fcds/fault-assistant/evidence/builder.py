@@ -59,16 +59,19 @@ class EvidenceChainBuilder:
         self,
         aggregated_alarm: AggregatedAlarm,
         hypothesis: Optional[str] = None,
+        context: Optional[dict[str, Any]] = None,
     ) -> EvidenceChain:
         """Build an evidence chain for a fault hypothesis.
 
         Args:
             aggregated_alarm: Aggregated alarm data
             hypothesis: Specific hypothesis to build chain for (defaults to probable_cause)
+            context: Optional contextual data for evidence enrichment
 
         Returns:
             Complete evidence chain
         """
+        _ = context
         hypothesis = hypothesis or aggregated_alarm.probable_cause
         chain_id = f"chain_{uuid4().hex[:8]}"
 

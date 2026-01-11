@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { Bot, Copy, User } from "lucide-react";
 import { useChatStore } from "../../stores/chatStore";
 import type { ChatMessage } from "../../types/chat";
+import { FeedbackWidget } from "./FeedbackWidget";
 
 function MessageBubble({ message }: { message: ChatMessage }) {
   const isUser = message.role === "user";
@@ -29,14 +30,17 @@ function MessageBubble({ message }: { message: ChatMessage }) {
         >
           {message.content || (message.streaming ? "..." : "")}
         </div>
-        {!isUser && !message.streaming && message.content && (
-          <button
-            onClick={handleCopy}
-            className="mt-1 p-1 rounded text-grid-muted hover:text-grid-text hover:bg-grid-panel"
-            title="复制"
-          >
-            <Copy className="w-3.5 h-3.5" />
-          </button>
+        {message.role === "assistant" && !message.streaming && message.content && (
+          <>
+            <button
+              onClick={handleCopy}
+              className="mt-1 p-1 rounded text-grid-muted hover:text-grid-text hover:bg-grid-panel"
+              title="复制"
+            >
+              <Copy className="w-3.5 h-3.5" />
+            </button>
+            <FeedbackWidget message={message} />
+          </>
         )}
       </div>
     </div>

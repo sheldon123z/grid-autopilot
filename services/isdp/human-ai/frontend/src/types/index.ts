@@ -9,6 +9,7 @@
 export type TaskStatus = "pending" | "running" | "completed" | "failed" | "awaiting_approval" | "cancelled";
 export type RiskLevel = "low" | "medium" | "high" | "critical";
 export type AgentType = "scheduling" | "diagnosis" | "decision" | "execution";
+export * from "./execution";
 export type AlarmSeverity = "critical" | "major" | "minor" | "warning" | "info";
 export type ServiceStatus = "online" | "offline" | "degraded" | "unknown";
 export type Platform = "gmcp" | "isdp" | "fcds";
