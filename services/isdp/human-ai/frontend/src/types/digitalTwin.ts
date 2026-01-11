@@ -44,6 +44,33 @@ export interface EquipmentMeasurements {
   loadingPercent?: number; // %
 }
 
+// Alarm types
+export type AlarmSeverity = "critical" | "major" | "minor" | "warning";
+
+export interface Alarm {
+  id: string;
+  severity: AlarmSeverity;
+  message: string;
+  timestamp: string;
+  acknowledged?: boolean;
+}
+
+// Connection info for topology display
+export interface Connection {
+  targetId: string;
+  targetName: string;
+  status: "closed" | "open";
+  type?: "connected" | "switched" | "protected";
+}
+
+// Power flow info for equipment
+export interface PowerFlow {
+  targetId: string;
+  targetName: string;
+  activePower: number;    // MW (positive = outgoing, negative = incoming)
+  reactivePower: number;  // MVAR
+}
+
 // Equipment state
 export interface EquipmentState {
   id: string;
@@ -56,10 +83,13 @@ export interface EquipmentState {
   status: EquipmentStatus;
   voltageLevel: VoltageLevel;
   measurements: EquipmentMeasurements;
-  alarms: string[];
+  alarms?: Alarm[];             // Detailed alarm objects
+  alarmIds?: string[];          // Legacy: alarm IDs for backward compatibility
+  connections?: Connection[];   // Connected equipment info
+  powerFlows?: PowerFlow[];     // Power flow to/from this equipment
   metadata: Record<string, unknown>;
-  parentId?: string;       // For hierarchical grouping
-  children?: string[];     // Child equipment IDs
+  parentId?: string;            // For hierarchical grouping
+  children?: string[];          // Child equipment IDs
 }
 
 // Power flow
@@ -131,6 +161,8 @@ export interface ViewSettings {
   showTopology: boolean;
   showFaultZones: boolean;
   showGrid: boolean;
+  showScaleRuler: boolean;      // Phase 2: Scale ruler for size reference
+  showEnvironment: boolean;     // Phase 2: Environment elements (sky, ground, buildings)
   colorMode: "status" | "voltage" | "loading" | "temperature";
   cameraPreset: "overview" | "substation" | "line" | "custom";
   animationSpeed: number;

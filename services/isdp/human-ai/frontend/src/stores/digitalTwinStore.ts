@@ -74,7 +74,7 @@ interface DigitalTwinState {
   // Actions - View settings
   setViewMode: (mode: "3d" | "2d") => void;
   toggleLayer: (
-    layer: "showPowerFlow" | "showLabels" | "showMeasurements" | "showTopology" | "showFaultZones" | "showGrid"
+    layer: "showPowerFlow" | "showLabels" | "showMeasurements" | "showTopology" | "showFaultZones" | "showGrid" | "showScaleRuler" | "showEnvironment"
   ) => void;
   setColorMode: (mode: ViewSettings["colorMode"]) => void;
   setCameraPreset: (preset: ViewSettings["cameraPreset"]) => void;
@@ -111,6 +111,8 @@ const initialViewSettings: ViewSettings = {
   showTopology: true,
   showFaultZones: true,
   showGrid: true,
+  showScaleRuler: true,      // Phase 2: Scale ruler enabled by default
+  showEnvironment: true,     // Phase 2: Environment elements enabled
   colorMode: "status",
   cameraPreset: "overview",
   animationSpeed: 1,

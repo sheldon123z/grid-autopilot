@@ -80,9 +80,7 @@ import {
   useProgress,
 } from "@react-three/drei";
 import {
-  Box,
   Eye,
-  EyeOff,
   Zap,
   ZapOff,
   Tag,
@@ -97,13 +95,13 @@ import {
   Thermometer,
   Gauge,
   RotateCcw,
-  Maximize2,
-  Settings,
   ChevronDown,
   Wifi,
   WifiOff,
   Clock,
   Info,
+  Ruler,
+  Building,
 } from "lucide-react";
 import {
   useDigitalTwinStore,
@@ -113,19 +111,23 @@ import {
 } from "../../stores/digitalTwinStore";
 import {
   useScenarioStore,
-  selectSelectedScenario,
   selectPlaybackProgress,
   selectIsPlaying,
-  selectUpcomingEvents,
-  selectPastEvents,
   selectTimeFormatted,
 } from "../../stores/scenarioStore";
-import type {
-  EquipmentState,
-  ViewSettings,
-  Scenario,
-} from "../../types/digitalTwin";
-import { STATUS_COLORS, VOLTAGE_COLORS } from "../../types/digitalTwin";
+import { STATUS_COLORS } from "../../types/digitalTwin";
+import {
+  EquipmentModel,
+  EquipmentDetailModal,
+  getAllModelPaths,
+  preloadModels,
+  ScaleRuler,
+  SkyDome,
+  GroundPlane,
+  PowerLines,
+  ControlBuilding,
+  Fence,
+} from "../../components/3d";
 
 // ============================================
 // Loading Fallback Component
@@ -152,132 +154,18 @@ function LoadingFallback() {
 }
 
 // ============================================
-// Equipment 3D Model Component
-// ============================================
-
-interface Equipment3DProps {
-  equipment: EquipmentState;
-  isSelected: boolean;
-  isHovered: boolean;
-  colorMode: ViewSettings["colorMode"];
-  showLabels: boolean;
-  onSelect: () => void;
-  onHover: (hovered: boolean) => void;
-}
-
-function Equipment3D({
-  equipment,
-  isSelected,
-  isHovered,
-  colorMode,
-  showLabels,
-  onSelect,
-  onHover,
-}: Equipment3DProps) {
-  // Determine color based on mode
-  const getColor = () => {
-    switch (colorMode) {
-      case "status":
-        return STATUS_COLORS[equipment.status];
-      case "voltage":
-        return VOLTAGE_COLORS[equipment.voltageLevel];
-      case "loading":
-        const loading = equipment.measurements.loadingPercent ?? 50;
-        if (loading > 90) return "#ef4444";
-        if (loading > 70) return "#f59e0b";
-        return "#22c55e";
-      case "temperature":
-        const temp = equipment.measurements.temperature ?? 40;
-        if (temp > 70) return "#ef4444";
-        if (temp > 55) return "#f59e0b";
-        return "#22c55e";
-      default:
-        return STATUS_COLORS[equipment.status];
-    }
-  };
-
-  // Determine geometry based on type
-  const getGeometry = () => {
-    switch (equipment.type) {
-      case "substation":
-        return <boxGeometry args={[4, 2, 4]} />;
-      case "transformer":
-        return <cylinderGeometry args={[1.5, 1.5, 3, 16]} />;
-      case "breaker":
-        return <boxGeometry args={[0.8, 1.5, 0.8]} />;
-      case "busbar":
-        return <boxGeometry args={[6, 0.3, 0.3]} />;
-      case "line":
-        return <cylinderGeometry args={[0.1, 0.1, 8, 8]} />;
-      case "generator":
-        return <cylinderGeometry args={[2, 2, 2.5, 8]} />;
-      case "load":
-        return <coneGeometry args={[1, 2, 6]} />;
-      default:
-        return <boxGeometry args={[1, 1, 1]} />;
-    }
-  };
-
-  const color = getColor();
-  const scale = isSelected ? 1.1 : isHovered ? 1.05 : 1;
-
-  return (
-    <group position={[equipment.position.x, equipment.position.y, equipment.position.z]}>
-      <mesh
-        scale={scale}
-        onClick={(e) => {
-          e.stopPropagation();
-          onSelect();
-        }}
-        onPointerOver={(e) => {
-          e.stopPropagation();
-          onHover(true);
-        }}
-        onPointerOut={() => onHover(false)}
-      >
-        {getGeometry()}
-        <meshStandardMaterial
-          color={color}
-          emissive={isSelected ? color : "#000000"}
-          emissiveIntensity={isSelected ? 0.3 : 0}
-          metalness={0.3}
-          roughness={0.7}
-        />
-      </mesh>
-
-      {/* Selection outline */}
-      {isSelected && (
-        <mesh scale={1.15}>
-          {getGeometry()}
-          <meshBasicMaterial color={color} wireframe />
-        </mesh>
-      )}
-
-      {/* Label - only show if showLabels is true OR if item is selected/hovered */}
-      {(showLabels || isSelected || isHovered) && (
-        <Html
-          position={[0, 3, 0]}
-          center
-          occlude
-          style={{
-            pointerEvents: "none",
-            opacity: isHovered || isSelected ? 1 : showLabels ? 0.7 : 0,
-            transition: "opacity 0.2s",
-          }}
-        >
-          <div className="bg-grid-surface/90 px-2 py-1 rounded text-xs whitespace-nowrap border border-grid-border">
-            <div className="font-medium text-grid-text">{equipment.name}</div>
-            <div className="text-grid-muted">{equipment.voltageLevel}</div>
-          </div>
-        </Html>
-      )}
-    </group>
-  );
-}
-
-// ============================================
 // Scene Component
 // ============================================
+
+// Preload all 3D models at module load time
+const modelPaths = getAllModelPaths();
+modelPaths.forEach((modelPath) => {
+  try {
+    preloadModels([modelPath]);
+  } catch (e) {
+    console.warn(`Failed to preload model: ${modelPath}`);
+  }
+});
 
 function Scene() {
   const equipment = useDigitalTwinStore(selectEquipmentList);
@@ -311,8 +199,23 @@ function Scene() {
       <directionalLight position={[50, 50, 50]} intensity={0.8} castShadow />
       <directionalLight position={[-50, 50, -50]} intensity={0.3} />
 
-      {/* Environment */}
-      <Environment preset="city" background={false} />
+      {/* Environment - Enhanced with Phase 2 elements */}
+      {viewSettings.showEnvironment ? (
+        <>
+          <SkyDome sunPosition={[100, 20, 100]} />
+          <GroundPlane size={200} />
+          <ControlBuilding position={[-35, 0, 30]} scale={1} />
+          <Fence bounds={{ minX: -45, maxX: 45, minZ: -35, maxZ: 45 }} height={3} />
+          <PowerLines />
+        </>
+      ) : (
+        <Environment preset="city" background={false} />
+      )}
+
+      {/* Scale Ruler - Phase 2 */}
+      {viewSettings.showScaleRuler && (
+        <ScaleRuler position={[-40, 0.1, -40]} length={20} unit="m" divisions={4} />
+      )}
 
       {/* Ground Grid */}
       {viewSettings.showGrid && (
@@ -379,9 +282,9 @@ function Scene() {
         );
       })}
 
-      {/* Equipment */}
+      {/* Equipment - Using real 3D models */}
       {equipment.map((eq) => (
-        <Equipment3D
+        <EquipmentModel
           key={eq.id}
           equipment={eq}
           isSelected={eq.id === selectedId}
@@ -457,6 +360,18 @@ function ViewControls() {
           onClick={() => toggleLayer("showFaultZones")}
           icon={AlertTriangle}
           label={t("digitalTwin.fault")}
+        />
+        <ToggleButton
+          active={viewSettings.showScaleRuler}
+          onClick={() => toggleLayer("showScaleRuler")}
+          icon={Ruler}
+          label="Scale Ruler"
+        />
+        <ToggleButton
+          active={viewSettings.showEnvironment}
+          onClick={() => toggleLayer("showEnvironment")}
+          icon={Building}
+          label="Environment"
         />
       </div>
 
@@ -643,14 +558,14 @@ function EquipmentInfoPanel() {
         )}
 
         {/* Alarms */}
-        {selectedEquipment.alarms.length > 0 && (
+        {selectedEquipment.alarms && selectedEquipment.alarms.length > 0 && (
           <div className="mt-3 pt-3 border-t border-grid-border">
             <span className="text-grid-muted text-xs block mb-2">{t("faultDiagnosis.alarmList")}</span>
             <div className="space-y-1">
               {selectedEquipment.alarms.map((alarm, i) => (
                 <div key={i} className="text-xs text-amber-500 flex items-center gap-1">
                   <AlertTriangle className="w-3 h-3" />
-                  {alarm}
+                  {typeof alarm === "string" ? alarm : alarm.message}
                 </div>
               ))}
             </div>
@@ -819,7 +734,6 @@ function ScenarioControls() {
 function SystemStatus() {
   const { t } = useLocale();
   const wsConnected = useDigitalTwinStore((s) => s.wsConnected);
-  const isLoading = useDigitalTwinStore((s) => s.isLoading);
   const lastUpdateTime = useDigitalTwinStore((s) => s.lastUpdateTime);
   const equipmentCount = useDigitalTwinStore(selectEquipmentCount);
 
@@ -896,6 +810,30 @@ export function DigitalTwin() {
   const isInitialized = useDigitalTwinStore((s) => s.isInitialized);
   const error = useDigitalTwinStore((s) => s.error);
   const loadingProgress = useDigitalTwinStore((s) => s.loadingProgress);
+  const selectedEquipment = useDigitalTwinStore(selectSelectedEquipment);
+  const focusOnEquipment = useDigitalTwinStore((s) => s.focusOnEquipment);
+
+  // Modal state - show when equipment is selected
+  const [showDetailModal, setShowDetailModal] = useState(false);
+
+  // Open modal when equipment is selected
+  useEffect(() => {
+    if (selectedEquipment) {
+      setShowDetailModal(true);
+    }
+  }, [selectedEquipment]);
+
+  const handleCloseModal = useCallback(() => {
+    setShowDetailModal(false);
+    // Don't deselect equipment so it remains highlighted in 3D view
+  }, []);
+
+  const handleLocateEquipment = useCallback(() => {
+    if (selectedEquipment) {
+      focusOnEquipment(selectedEquipment.id);
+      setShowDetailModal(false);
+    }
+  }, [selectedEquipment, focusOnEquipment]);
 
   useEffect(() => {
     initializeScene();
@@ -959,6 +897,16 @@ export function DigitalTwin() {
         <SystemStatus />
         <ScenarioControls />
       </div>
+
+      {/* Equipment Detail Modal */}
+      {selectedEquipment && (
+        <EquipmentDetailModal
+          equipment={selectedEquipment}
+          isOpen={showDetailModal}
+          onClose={handleCloseModal}
+          onLocate={handleLocateEquipment}
+        />
+      )}
     </div>
   );
 }

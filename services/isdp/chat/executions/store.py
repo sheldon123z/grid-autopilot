@@ -16,12 +16,18 @@ class ExecutionLimitError(RuntimeError):
 ACTIVE_STATUSES = {
     "idle",
     "routing",
+    "routed",
     "planning",
+    "planned",
     "executing",
     "observing",
     "confirming",
+    "awaiting_confirmation",
     "formatting",
     "delivering",
+    "retrying",
+    "step_complete",
+    "execution_complete",
     "paused",
     "running",
 }
@@ -147,6 +153,10 @@ class InMemoryExecutionStore:
             record = self._executions.get(execution_id)
             if not record:
                 return None
+
+            status = updates.get("status")
+            if hasattr(status, "value"):
+                updates["status"] = status.value
 
             summary = record.summary.model_copy(update=updates)
             if summary.status and self._is_terminal(summary.status):

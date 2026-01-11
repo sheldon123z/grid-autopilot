@@ -5,10 +5,7 @@ Tests for permissions module.
 import pytest
 from unittest.mock import AsyncMock, MagicMock, patch
 
-import sys
-sys.path.insert(0, '/Users/zhengxiaodong/exps/grid-autopilot/shared')
-
-from security.permissions import (
+from shared.security.permissions import (
     Permission,
     Role,
     ROLE_PERMISSIONS,

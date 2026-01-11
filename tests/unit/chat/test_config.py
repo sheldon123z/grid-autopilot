@@ -1,7 +1,13 @@
 """Tests for chat service configuration."""
 
 import pytest
-from config import ServiceSettings, DatabaseConfig, LLMEngineConfig, get_settings, reload_settings
+from services.isdp.chat.config import (
+    ServiceSettings,
+    DatabaseConfig,
+    LLMEngineConfig,
+    get_settings,
+    reload_settings,
+)
 
 
 class TestDatabaseConfig:

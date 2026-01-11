@@ -3,7 +3,13 @@
 import pytest
 from datetime import datetime, timedelta
 
-from shared.feedback.collection.models import Feedback, FeedbackType, Rating, Correction
+from shared.feedback.collection.models import (
+    Feedback,
+    FeedbackType,
+    Rating,
+    Correction,
+    Rejection,
+)
 from shared.feedback.optimization.aggregator import (
     FeedbackAggregator,
     AggregationConfig,
@@ -71,15 +77,27 @@ class TestFeedbackAggregator:
         items = []
         # Create feedback that would result in low scores
         for i in range(10):
-            items.append(Feedback(
-                feedback_id=f"fb_{i}",
-                feedback_type=FeedbackType.REJECTION if i < 7 else FeedbackType.RATING,
-                session_id=f"s{i}",
-                task_id=f"t{i}",
-                agent_id="agent-1",
-                prompt_template_id="bad-template",
-                rating=Rating(stars=1) if i >= 7 else None,
-            ))
+            if i < 7:
+                # Create rejection feedback with actual rejection data
+                items.append(Feedback(
+                    feedback_id=f"fb_{i}",
+                    feedback_type=FeedbackType.REJECTION,
+                    session_id=f"s{i}",
+                    task_id=f"t{i}",
+                    agent_id="agent-1",
+                    prompt_template_id="bad-template",
+                    rejection=Rejection(reason="Not useful"),
+                ))
+            else:
+                items.append(Feedback(
+                    feedback_id=f"fb_{i}",
+                    feedback_type=FeedbackType.RATING,
+                    session_id=f"s{i}",
+                    task_id=f"t{i}",
+                    agent_id="agent-1",
+                    prompt_template_id="bad-template",
+                    rating=Rating(stars=1),
+                ))
 
         result = aggregator.aggregate(items)
         # With high rejection rate, template should be underperforming

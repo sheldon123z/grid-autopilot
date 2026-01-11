@@ -27,17 +27,20 @@ import {
   ChevronRight,
   Check,
   Sparkles,
+  Brain,
 } from "lucide-react";
 import { useAppStore, useServiceStore } from "../../stores";
+import { LLMProviderSettings } from "../settings/LLMProviderSettings";
 
 // ============================================
 // Settings Tab Configuration
 // ============================================
 
-type SettingsTab = "appearance" | "system" | "shortcuts" | "about";
+type SettingsTab = "appearance" | "ai" | "system" | "shortcuts" | "about";
 
 const settingsTabs: { id: SettingsTab; labelEn: string; labelZh: string; icon: React.ElementType }[] = [
   { id: "appearance", labelEn: "Appearance", labelZh: "外观", icon: Palette },
+  { id: "ai", labelEn: "AI / LLM", labelZh: "AI模型", icon: Brain },
   { id: "system", labelEn: "System", labelZh: "系统", icon: Cpu },
   { id: "shortcuts", labelEn: "Shortcuts", labelZh: "快捷键", icon: Keyboard },
   { id: "about", labelEn: "About", labelZh: "关于", icon: Sparkles },
@@ -421,6 +424,18 @@ export function SettingsModal() {
                     >
                       <ToggleSwitch enabled={true} onChange={() => {}} />
                     </SettingItem>
+                  </motion.div>
+                )}
+
+                {/* AI / LLM Tab */}
+                {activeTab === "ai" && (
+                  <motion.div
+                    key="ai"
+                    initial={{ opacity: 0, x: -20 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    exit={{ opacity: 0, x: 20 }}
+                  >
+                    <LLMProviderSettings />
                   </motion.div>
                 )}
 

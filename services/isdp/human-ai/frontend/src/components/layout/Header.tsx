@@ -3,7 +3,7 @@
 // ============================================
 
 import { useState, useEffect } from "react";
-import { useLocation } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Bell,
@@ -28,8 +28,10 @@ import {
   useAlarmStore,
   selectUnacknowledgedCount,
   selectCriticalAlarms,
+  useExecutionStore,
 } from "../../stores";
 import type { Breadcrumb, Alarm } from "../../types";
+import type { ExecutionNotification } from "../../types/execution";
 
 // ============================================
 // Breadcrumb Generator
@@ -83,10 +85,17 @@ function generateBreadcrumbs(pathname: string): Breadcrumb[] {
 
 interface NotificationPanelProps {
   alarms: Alarm[];
+  executionNotifications: ExecutionNotification[];
+  onSelectExecution: (notification: ExecutionNotification) => void;
   onClose: () => void;
 }
 
-function NotificationPanel({ alarms, onClose }: NotificationPanelProps) {
+function NotificationPanel({
+  alarms,
+  executionNotifications,
+  onSelectExecution,
+  onClose,
+}: NotificationPanelProps) {
   const { acknowledgeAlarm } = useAlarmStore();
 
   return (
@@ -104,63 +113,123 @@ function NotificationPanel({ alarms, onClose }: NotificationPanelProps) {
       <div className="flex items-center justify-between p-4 border-b border-grid-border">
         <div className="flex items-center gap-2">
           <Bell className="w-4 h-4 text-grid-accent" />
-          <span className="font-medium text-grid-text">Critical Alerts</span>
+          <span className="font-medium text-grid-text">Notifications</span>
         </div>
-        <span className="text-xs text-grid-muted">{alarms.length} active</span>
+        <span className="text-xs text-grid-muted">
+          {alarms.length + executionNotifications.length} items
+        </span>
       </div>
 
       <div className="overflow-y-auto max-h-80">
-        {alarms.length === 0 ? (
+        {executionNotifications.length === 0 && alarms.length === 0 ? (
           <div className="p-8 text-center text-grid-muted">
             <Activity className="w-8 h-8 mx-auto mb-2 opacity-50" />
-            <p className="text-sm">No critical alerts</p>
+            <p className="text-sm">No notifications</p>
           </div>
         ) : (
-          alarms.slice(0, 10).map((alarm) => (
-            <div
-              key={alarm.id}
-              className="
-                p-4 border-b border-grid-border last:border-b-0
-                hover:bg-grid-panel transition-colors
-              "
-            >
-              <div className="flex items-start gap-3">
-                <div className="flex-shrink-0 mt-0.5">
-                  <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-grid-danger/20">
-                    <AlertTriangle className="w-3.5 h-3.5 text-grid-danger" />
-                  </span>
+          <>
+            {executionNotifications.length > 0 && (
+              <div className="border-b border-grid-border">
+                <div className="px-4 pt-4 text-xs uppercase tracking-wide text-grid-muted">
+                  Execution Updates
                 </div>
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium text-grid-text truncate">
-                    {alarm.deviceName}
-                  </p>
-                  <p className="text-xs text-grid-muted truncate mt-0.5">
-                    {alarm.description}
-                  </p>
-                  <p className="text-2xs text-grid-dim mt-1">
-                    {new Date(alarm.timestamp).toLocaleTimeString()}
-                  </p>
-                </div>
-                <button
-                  onClick={() => acknowledgeAlarm(alarm.id)}
-                  className="
-                    px-2 py-1 text-2xs font-medium text-grid-accent
-                    hover:bg-grid-accent/10 rounded transition-colors
-                  "
-                >
-                  ACK
-                </button>
+                {executionNotifications.slice(0, 6).map((notification) => (
+                  <button
+                    key={notification.id}
+                    onClick={() => onSelectExecution(notification)}
+                    className="
+                      w-full text-left px-4 py-3 border-b border-grid-border last:border-b-0
+                      hover:bg-grid-panel transition-colors
+                    "
+                  >
+                    <div className="flex items-start gap-3">
+                      <div className="flex-shrink-0 mt-0.5">
+                        <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-grid-accent/20">
+                          <Activity className="w-3.5 h-3.5 text-grid-accent" />
+                        </span>
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-medium text-grid-text truncate">
+                          {notification.title}
+                        </p>
+                        <p className="text-xs text-grid-muted truncate mt-0.5">
+                          {notification.message}
+                        </p>
+                        <p className="text-2xs text-grid-dim mt-1">
+                          {new Date(notification.createdAt).toLocaleTimeString()}
+                        </p>
+                      </div>
+                      {!notification.read && (
+                        <span className="mt-1 h-2 w-2 rounded-full bg-grid-accent" />
+                      )}
+                    </div>
+                  </button>
+                ))}
               </div>
-            </div>
-          ))
+            )}
+
+            {alarms.length > 0 && (
+              <div>
+                <div className="px-4 pt-4 text-xs uppercase tracking-wide text-grid-muted">
+                  Critical Alerts
+                </div>
+                {alarms.slice(0, 10).map((alarm) => (
+                  <div
+                    key={alarm.id}
+                    className="
+                      p-4 border-b border-grid-border last:border-b-0
+                      hover:bg-grid-panel transition-colors
+                    "
+                  >
+                    <div className="flex items-start gap-3">
+                      <div className="flex-shrink-0 mt-0.5">
+                        <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-grid-danger/20">
+                          <AlertTriangle className="w-3.5 h-3.5 text-grid-danger" />
+                        </span>
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-medium text-grid-text truncate">
+                          {alarm.deviceName}
+                        </p>
+                        <p className="text-xs text-grid-muted truncate mt-0.5">
+                          {alarm.description}
+                        </p>
+                        <p className="text-2xs text-grid-dim mt-1">
+                          {new Date(alarm.timestamp).toLocaleTimeString()}
+                        </p>
+                      </div>
+                      <button
+                        onClick={() => acknowledgeAlarm(alarm.id)}
+                        className="
+                          px-2 py-1 text-2xs font-medium text-grid-accent
+                          hover:bg-grid-accent/10 rounded transition-colors
+                        "
+                      >
+                        ACK
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </>
         )}
       </div>
 
-      <div className="p-3 border-t border-grid-border bg-grid-panel">
+      <div className="p-3 border-t border-grid-border bg-grid-panel flex gap-2">
+        <a
+          href="/isdp/executions"
+          className="
+            flex-1 py-2 text-center text-sm text-grid-accent
+            hover:text-grid-accent-bright transition-colors
+          "
+        >
+          Execution Center
+        </a>
         <a
           href="/fcds/alarms"
           className="
-            block w-full py-2 text-center text-sm text-grid-accent
+            flex-1 py-2 text-center text-sm text-grid-accent
             hover:text-grid-accent-bright transition-colors
           "
         >
@@ -177,6 +246,7 @@ function NotificationPanel({ alarms, onClose }: NotificationPanelProps) {
 
 export function Header() {
   const location = useLocation();
+  const navigate = useNavigate();
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [currentTime, setCurrentTime] = useState(new Date());
 
@@ -188,8 +258,40 @@ export function Header() {
   const unreadAlarms = useAlarmStore(selectUnacknowledgedCount);
   const criticalAlarms = useAlarmStore(selectCriticalAlarms);
   const wsConnected = useAlarmStore((state) => state.wsConnected);
+  const executionNotifications = useExecutionStore((state) =>
+    state.notifications.filter((notification) => !notification.read)
+  );
+  const markExecutionNotificationRead = useExecutionStore(
+    (state) => state.markNotificationRead
+  );
+  const executions = useExecutionStore((state) => state.executions);
+  const selectExecution = useExecutionStore((state) => state.selectExecution);
+  const loadExecutions = useExecutionStore((state) => state.loadExecutions);
+  const startExecutionPolling = useExecutionStore((state) => state.startPolling);
+  const stopExecutionPolling = useExecutionStore((state) => state.stopPolling);
 
   const breadcrumbs = generateBreadcrumbs(location.pathname);
+  const unreadNotificationCount = unreadAlarms + executionNotifications.length;
+
+  useEffect(() => {
+    loadExecutions();
+    startExecutionPolling();
+    return () => stopExecutionPolling();
+  }, [loadExecutions, startExecutionPolling, stopExecutionPolling]);
+
+  const handleSelectExecution = (notification: ExecutionNotification) => {
+    const summary = executions.find(
+      (execution) =>
+        execution.executionId === notification.executionId &&
+        execution.source === notification.source
+    );
+    if (summary) {
+      selectExecution(summary);
+    }
+    markExecutionNotificationRead(notification.id);
+    setNotificationsOpen(false);
+    navigate("/isdp/executions");
+  };
 
   // Update time every second
   useEffect(() => {
@@ -322,7 +424,7 @@ export function Header() {
             aria-expanded={notificationsOpen}
           >
             <Bell className="w-4 h-4" />
-            {unreadAlarms > 0 && (
+            {unreadNotificationCount > 0 && (
               <span
                 className="
                   absolute -top-1 -right-1 min-w-[18px] h-[18px]
@@ -331,7 +433,7 @@ export function Header() {
                   rounded-full px-1 animate-pulse-fast
                 "
               >
-                {unreadAlarms > 99 ? "99+" : unreadAlarms}
+                {unreadNotificationCount > 99 ? "99+" : unreadNotificationCount}
               </span>
             )}
           </button>
@@ -345,6 +447,8 @@ export function Header() {
                 />
                 <NotificationPanel
                   alarms={criticalAlarms}
+                  executionNotifications={executionNotifications}
+                  onSelectExecution={handleSelectExecution}
                   onClose={() => setNotificationsOpen(false)}
                 />
               </>

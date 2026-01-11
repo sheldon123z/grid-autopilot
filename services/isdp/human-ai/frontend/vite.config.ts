@@ -1,10 +1,64 @@
 import react from "@vitejs/plugin-react";
-import { defineConfig } from "vite";
+import { defineConfig, type Plugin, type Connect } from "vite";
+import * as path from "path";
+import * as url from "url";
+import * as fs from "fs";
+
+// eslint-disable-next-line @typescript-eslint/naming-convention
+const __dirname = path.dirname(url.fileURLToPath(import.meta.url));
+
+// Plugin to serve 3D model files from data directory
+function serveModelsPlugin(): Plugin {
+  const modelsDir = path.resolve(__dirname, "../../../../data/3d_models");
+
+  return {
+    name: "serve-3d-models",
+    configureServer(server) {
+      const middleware: Connect.NextHandleFunction = (req, res, next) => {
+        const reqUrl = req.url;
+        if (reqUrl?.startsWith("/models/")) {
+          const modelPath = reqUrl.replace("/models/", "");
+          const fullPath = path.join(modelsDir, modelPath);
+
+          if (fs.existsSync(fullPath) && fs.statSync(fullPath).isFile()) {
+            // Set appropriate content type for GLB files
+            if (fullPath.endsWith(".glb")) {
+              res.setHeader("Content-Type", "model/gltf-binary");
+            } else if (fullPath.endsWith(".gltf")) {
+              res.setHeader("Content-Type", "model/gltf+json");
+            }
+            res.setHeader("Access-Control-Allow-Origin", "*");
+            fs.createReadStream(fullPath).pipe(res);
+            return;
+          }
+        }
+        next();
+      };
+      server.middlewares.use(middleware);
+    },
+  };
+}
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), serveModelsPlugin()],
+  resolve: {
+    alias: {
+      "@": path.resolve(__dirname, "./src"),
+    },
+  },
+  // Specify additional public asset directories for 3D models
+  publicDir: "public",
   server: {
     port: 3000,
+    // Serve 3D model files from data directory
+    fs: {
+      allow: [
+        // Default includes
+        path.resolve(__dirname),
+        // Allow serving 3D models from data directory
+        path.resolve(__dirname, "../../../../data/3d_models"),
+      ],
+    },
     proxy: {
       // ============================================
       // ISDP Services (智能调度决策平台)
@@ -20,14 +74,14 @@ export default defineConfig({
       "/api/v1/scheduling": {
         target: "http://localhost:8103",
         changeOrigin: true,
-        rewrite: (path) => path.replace(/^\/api\/v1\/scheduling/, "/v1"),
+        rewrite: (p) => p.replace(/^\/api\/v1\/scheduling/, "/v1"),
       },
 
       // Agent sessions (part of scheduling service)
       "/api/v1/agent": {
         target: "http://localhost:8103",
         changeOrigin: true,
-        rewrite: (path) => path.replace(/^\/api\/v1\/agent/, "/v1/agent"),
+        rewrite: (p) => p.replace(/^\/api\/v1\/agent/, "/v1/agent"),
       },
 
       // LLM multi-provider API (Chat service - port 8102)
@@ -35,42 +89,42 @@ export default defineConfig({
       "/api/isdp/llm/v1": {
         target: "http://localhost:8102",
         changeOrigin: true,
-        rewrite: (path) => path.replace(/^\/api\/isdp\/llm\/v1/, "/api/v1/llm"),
+        rewrite: (p) => p.replace(/^\/api\/isdp\/llm\/v1/, "/api/v1/llm"),
       },
 
       // LLM Engine service proxy (port 8107) - legacy templates API
       "/api/isdp/llm": {
         target: "http://localhost:8107",
         changeOrigin: true,
-        rewrite: (path) => path.replace(/^\/api\/isdp\/llm/, ""),
+        rewrite: (p) => p.replace(/^\/api\/isdp\/llm/, ""),
       },
 
       // Retrieval service proxy (port 8108)
       "/api/isdp/retrieval": {
         target: "http://localhost:8108",
         changeOrigin: true,
-        rewrite: (path) => path.replace(/^\/api\/isdp\/retrieval/, ""),
+        rewrite: (p) => p.replace(/^\/api\/isdp\/retrieval/, ""),
       },
 
       // Risk-check service proxy (port 8109)
       "/api/isdp/risk": {
         target: "http://localhost:8109",
         changeOrigin: true,
-        rewrite: (path) => path.replace(/^\/api\/isdp\/risk/, ""),
+        rewrite: (p) => p.replace(/^\/api\/isdp\/risk/, ""),
       },
 
       // Ticket-gen service proxy (port 8110)
       "/api/isdp/ticket": {
         target: "http://localhost:8110",
         changeOrigin: true,
-        rewrite: (path) => path.replace(/^\/api\/isdp\/ticket/, ""),
+        rewrite: (p) => p.replace(/^\/api\/isdp\/ticket/, ""),
       },
 
       // Task-graph service proxy (port 8015)
       "/api/isdp/task-graph": {
         target: "http://localhost:8015",
         changeOrigin: true,
-        rewrite: (path) => path.replace(/^\/api\/isdp\/task-graph/, ""),
+        rewrite: (p) => p.replace(/^\/api\/isdp\/task-graph/, ""),
       },
 
       // ============================================
@@ -81,7 +135,7 @@ export default defineConfig({
       "/api/v1/alarm-fusion": {
         target: "http://localhost:8104",
         changeOrigin: true,
-        rewrite: (path) => path.replace(/^\/api\/v1\/alarm-fusion/, ""),
+        rewrite: (p) => p.replace(/^\/api\/v1\/alarm-fusion/, ""),
         ws: true, // Enable WebSocket proxy for real-time alarms
       },
 
@@ -89,7 +143,7 @@ export default defineConfig({
       "/api/fcds/alarm": {
         target: "http://localhost:8104",
         changeOrigin: true,
-        rewrite: (path) => path.replace(/^\/api\/fcds\/alarm/, ""),
+        rewrite: (p) => p.replace(/^\/api\/fcds\/alarm/, ""),
         ws: true,
       },
 
@@ -97,35 +151,35 @@ export default defineConfig({
       "/api/v1/diagnosis": {
         target: "http://localhost:8105",
         changeOrigin: true,
-        rewrite: (path) => path.replace(/^\/api\/v1\/diagnosis/, ""),
+        rewrite: (p) => p.replace(/^\/api\/v1\/diagnosis/, ""),
       },
 
       // Legacy diagnosis API path
       "/api/fcds/diagnosis": {
         target: "http://localhost:8105",
         changeOrigin: true,
-        rewrite: (path) => path.replace(/^\/api\/fcds\/diagnosis/, ""),
+        rewrite: (p) => p.replace(/^\/api\/fcds\/diagnosis/, ""),
       },
 
       // Situation awareness service proxy (port 8106)
       "/api/v1/situation": {
         target: "http://localhost:8106",
         changeOrigin: true,
-        rewrite: (path) => path.replace(/^\/api\/v1\/situation/, "/v1"),
+        rewrite: (p) => p.replace(/^\/api\/v1\/situation/, "/v1"),
       },
 
       // Legacy situation API path
       "/api/fcds/situation": {
         target: "http://localhost:8106",
         changeOrigin: true,
-        rewrite: (path) => path.replace(/^\/api\/fcds\/situation/, ""),
+        rewrite: (p) => p.replace(/^\/api\/fcds\/situation/, ""),
       },
 
       // Decision service proxy (port 8111)
       "/api/fcds/decision": {
         target: "http://localhost:8111",
         changeOrigin: true,
-        rewrite: (path) => path.replace(/^\/api\/fcds\/decision/, ""),
+        rewrite: (p) => p.replace(/^\/api\/fcds\/decision/, ""),
       },
 
       // ============================================
@@ -136,56 +190,56 @@ export default defineConfig({
       "/api/gmcp/data-ingestion": {
         target: "http://localhost:8201",
         changeOrigin: true,
-        rewrite: (path) => path.replace(/^\/api\/gmcp\/data-ingestion/, ""),
+        rewrite: (p) => p.replace(/^\/api\/gmcp\/data-ingestion/, ""),
       },
 
       // Time-series service proxy (port 8202)
       "/api/gmcp/time-series": {
         target: "http://localhost:8202",
         changeOrigin: true,
-        rewrite: (path) => path.replace(/^\/api\/gmcp\/time-series/, ""),
+        rewrite: (p) => p.replace(/^\/api\/gmcp\/time-series/, ""),
       },
 
       // Topology service proxy (port 8203)
       "/api/gmcp/topology": {
         target: "http://localhost:8203",
         changeOrigin: true,
-        rewrite: (path) => path.replace(/^\/api\/gmcp\/topology/, ""),
+        rewrite: (p) => p.replace(/^\/api\/gmcp\/topology/, ""),
       },
 
       // Knowledge service proxy (port 8204)
       "/api/gmcp/knowledge": {
         target: "http://localhost:8204",
         changeOrigin: true,
-        rewrite: (path) => path.replace(/^\/api\/gmcp\/knowledge/, ""),
+        rewrite: (p) => p.replace(/^\/api\/gmcp\/knowledge/, ""),
       },
 
       // Consistency service proxy (port 8205)
       "/api/gmcp/consistency": {
         target: "http://localhost:8205",
         changeOrigin: true,
-        rewrite: (path) => path.replace(/^\/api\/gmcp\/consistency/, ""),
+        rewrite: (p) => p.replace(/^\/api\/gmcp\/consistency/, ""),
       },
 
       // Vision service proxy (port 8206)
       "/api/gmcp/vision": {
         target: "http://localhost:8206",
         changeOrigin: true,
-        rewrite: (path) => path.replace(/^\/api\/gmcp\/vision/, ""),
+        rewrite: (p) => p.replace(/^\/api\/gmcp\/vision/, ""),
       },
 
       // NLP service proxy (port 8207)
       "/api/gmcp/nlp": {
         target: "http://localhost:8207",
         changeOrigin: true,
-        rewrite: (path) => path.replace(/^\/api\/gmcp\/nlp/, ""),
+        rewrite: (p) => p.replace(/^\/api\/gmcp\/nlp/, ""),
       },
 
       // Digital-twin service proxy (port 8208)
       "/api/v1/digital-twin": {
         target: "http://localhost:8208",
         changeOrigin: true,
-        rewrite: (path) => path.replace(/^\/api\/v1\/digital-twin/, "/v1"),
+        rewrite: (p) => p.replace(/^\/api\/v1\/digital-twin/, "/v1"),
         ws: true, // Enable WebSocket proxy for real-time updates
       },
 
@@ -194,7 +248,7 @@ export default defineConfig({
         target: "ws://localhost:8208",
         changeOrigin: true,
         ws: true,
-        rewrite: (path) => path.replace(/^\/ws\/digital-twin/, "/ws"),
+        rewrite: (p) => p.replace(/^\/ws\/digital-twin/, "/ws"),
       },
 
       // ============================================

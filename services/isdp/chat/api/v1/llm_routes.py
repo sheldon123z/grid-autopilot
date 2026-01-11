@@ -19,10 +19,11 @@ router = APIRouter(prefix="/api/v1/llm", tags=["llm"])
 # Dynamic Model Discovery
 # ============================================
 
-async def _get_ollama_models() -> list[dict]:
+async def _get_ollama_models(base_url: Optional[str] = None) -> list[dict]:
     """Dynamically fetch available models from Ollama server."""
-    settings = get_settings()
-    base_url = settings.llm.ollama_base_url
+    if base_url is None:
+        settings = get_settings()
+        base_url = settings.llm.ollama_base_url
 
     try:
         async with httpx.AsyncClient(timeout=5.0) as client:
@@ -49,12 +50,99 @@ async def _get_ollama_models() -> list[dict]:
                         "id": name,
                         "name": display_name,
                         "context_length": 32768,  # Default, actual varies by model
+                        "capabilities": ["chat", "streaming"],
                     })
                 return models
     except Exception:
         pass  # Fall back to default models
 
     return []  # Return empty to use fallback
+
+
+async def _get_openrouter_models(api_key: str) -> list[dict]:
+    """Dynamically fetch available models from OpenRouter API."""
+    try:
+        async with httpx.AsyncClient(timeout=10.0) as client:
+            response = await client.get(
+                "https://openrouter.ai/api/v1/models",
+                headers={"Authorization": f"Bearer {api_key}"}
+            )
+            if response.status_code == 200:
+                data = response.json()
+                models = []
+                for model in data.get("data", []):
+                    model_id = model.get("id", "")
+                    # Parse capabilities from supported_parameters
+                    supported_params = model.get("supported_parameters", [])
+                    capabilities = ["chat", "streaming"]
+                    if "tools" in supported_params or "tool_choice" in supported_params:
+                        capabilities.append("function_calling")
+                    if "response_format" in supported_params:
+                        capabilities.append("json_mode")
+
+                    # Check input modalities for vision
+                    architecture = model.get("architecture", {})
+                    input_modalities = architecture.get("input_modalities", [])
+                    if "image" in input_modalities:
+                        capabilities.append("vision")
+
+                    # Get pricing
+                    pricing = model.get("pricing", {})
+                    pricing_info = None
+                    if pricing:
+                        try:
+                            prompt_price = float(pricing.get("prompt", "0")) * 1000000  # per 1M tokens
+                            completion_price = float(pricing.get("completion", "0")) * 1000000
+                            pricing_info = {
+                                "input": prompt_price,
+                                "output": completion_price,
+                                "currency": "USD"
+                            }
+                        except (ValueError, TypeError):
+                            pass
+
+                    model_info = {
+                        "id": model_id,
+                        "name": model.get("name", model_id),
+                        "context_length": model.get("context_length", 8192),
+                        "capabilities": capabilities,
+                    }
+                    if pricing_info:
+                        model_info["pricing"] = pricing_info
+
+                    models.append(model_info)
+                return models
+    except Exception as e:
+        print(f"Error fetching OpenRouter models: {e}")
+
+    return []
+
+
+async def _get_vllm_models(base_url: str, api_key: Optional[str] = None) -> list[dict]:
+    """Dynamically fetch available models from vLLM server (OpenAI-compatible)."""
+    try:
+        headers = {}
+        if api_key:
+            headers["Authorization"] = f"Bearer {api_key}"
+
+        async with httpx.AsyncClient(timeout=5.0) as client:
+            response = await client.get(f"{base_url}/v1/models", headers=headers)
+            if response.status_code == 200:
+                data = response.json()
+                models = []
+                for model in data.get("data", []):
+                    model_id = model.get("id", "")
+                    models.append({
+                        "id": model_id,
+                        "name": model_id,
+                        "context_length": 8192,  # Default, vLLM doesn't report this
+                        "capabilities": ["chat", "streaming"],
+                    })
+                return models
+    except Exception as e:
+        print(f"Error fetching vLLM models: {e}")
+
+    return []
 
 
 # ============================================
@@ -344,6 +432,76 @@ async def ollama_status() -> dict:
         return {"status": "offline", "message": "Cannot connect to Ollama server"}
     except Exception as e:
         return {"status": "error", "message": str(e)}
+
+
+class FetchModelsRequest(BaseModel):
+    """Request to fetch models from a provider."""
+    api_key: Optional[str] = Field(default=None, description="API key for the provider")
+    base_url: Optional[str] = Field(default=None, description="Base URL for local providers")
+
+
+class FetchedModel(BaseModel):
+    """Fetched model information with capabilities."""
+    id: str
+    name: str
+    context_length: int = 8192
+    capabilities: list[str] = Field(default_factory=lambda: ["chat", "streaming"])
+    pricing: Optional[dict] = None
+
+
+@router.post("/providers/{provider_id}/models")
+async def fetch_provider_models(
+    provider_id: str,
+    request: FetchModelsRequest,
+) -> dict:
+    """
+    Dynamically fetch available models from a provider's API.
+
+    Supports:
+    - openrouter: Fetches from OpenRouter API (requires api_key)
+    - ollama: Fetches from local Ollama server (requires base_url)
+    - vllm: Fetches from local vLLM server (requires base_url, optional api_key)
+    """
+    supported_providers = ["openrouter", "ollama", "vllm"]
+
+    if provider_id not in supported_providers:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Provider '{provider_id}' does not support dynamic model fetching. "
+                   f"Supported providers: {', '.join(supported_providers)}"
+        )
+
+    models = []
+    error = None
+
+    try:
+        if provider_id == "openrouter":
+            if not request.api_key:
+                raise HTTPException(status_code=400, detail="API key required for OpenRouter")
+            models = await _get_openrouter_models(request.api_key)
+
+        elif provider_id == "ollama":
+            base_url = request.base_url or "http://localhost:11434"
+            models = await _get_ollama_models(base_url)
+
+        elif provider_id == "vllm":
+            base_url = request.base_url or "http://localhost:8000"
+            models = await _get_vllm_models(base_url, request.api_key)
+
+    except HTTPException:
+        raise
+    except Exception as e:
+        error = str(e)
+
+    if not models and not error:
+        error = f"No models found or could not connect to {provider_id}"
+
+    return {
+        "provider": provider_id,
+        "models": [FetchedModel(**m) for m in models] if models else [],
+        "count": len(models),
+        "error": error,
+    }
 
 
 @router.get("/config")

@@ -5,10 +5,7 @@ Tests for risk controller module.
 import pytest
 from datetime import datetime
 
-import sys
-sys.path.insert(0, '/Users/zhengxiaodong/exps/grid-autopilot/shared')
-
-from security.risk import (
+from shared.security.risk import (
     RiskLevel,
     RiskCategory,
     RiskOperation,

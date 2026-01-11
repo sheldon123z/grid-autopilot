@@ -111,6 +111,14 @@ export const navigationItems: NavItem[] = [
         platform: "isdp",
       },
       {
+        id: "executions",
+        label: "Execution Center",
+        labelZh: "执行中心",
+        icon: "Activity",
+        path: "/isdp/executions",
+        platform: "isdp",
+      },
+      {
         id: "scheduling",
         label: "Scheduling",
         labelZh: "调度计划",

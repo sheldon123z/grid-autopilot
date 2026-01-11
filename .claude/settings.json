@@ -5,7 +5,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "/Users/zhengxiaodong/exps/grid-autopilot/.claude/play_sound.sh"
+            "command": "/Users/xiaodongzheng/exps/grid-autopilot/.claude/play_sound.sh"
           }
         ]
       }
@@ -20,8 +20,7 @@
     "unit-testing@claude-code-workflows": true,
     "playwright@claude-plugins-official": true,
     "code-documentation@claude-code-workflows": true,
-    "ralph-loop@claude-plugins-official": true,
-    "frontend-design@claude-plugins-official": true
+    "ralph-loop@claude-plugins-official": true
   },
   "project": {
     "name": "Grid AutoPilot",

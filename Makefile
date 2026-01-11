@@ -40,6 +40,16 @@ format:
 test:
 	pytest tests/unit -v
 
+test-quick:
+	@echo "Running quick tests..."
+	pytest tests/unit/test_*.py \
+	       tests/unit/shared \
+	       tests/unit/agent \
+	       tests/unit/feedback \
+	       tests/unit/evaluation \
+	       --ignore=tests/unit/shared/test_llm_factory.py \
+	       -v --tb=short
+
 test-cov:
 	pytest tests/unit --cov=services --cov=shared --cov-report=html --cov-report=xml
 

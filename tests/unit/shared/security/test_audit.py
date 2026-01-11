@@ -5,10 +5,7 @@ Tests for audit logger module.
 import pytest
 from datetime import datetime, timedelta
 
-import sys
-sys.path.insert(0, '/Users/zhengxiaodong/exps/grid-autopilot/shared')
-
-from security.audit import (
+from shared.security.audit import (
     AuditAction,
     AuditLog,
     AuditQueryParams,

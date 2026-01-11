@@ -173,6 +173,12 @@ class ChatAgentOrchestrator:
                 updated_at=state["updated_at"],
             )
             self._execution_store.create(summary)
+            self._execution_store.append_event(
+                execution_id=execution_id,
+                event_type="status",
+                timestamp=state["created_at"],
+                data={"status": "started", "execution_id": execution_id},
+            )
 
         return state, execution_id
 
@@ -217,6 +223,9 @@ class ChatAgentOrchestrator:
             self._executions[execution_id]["status"] = "completed"
 
             if self._execution_store:
+                status_value = final_state.get("status", "completed")
+                if hasattr(status_value, "value"):
+                    status_value = status_value.value
                 self._execution_store.update_result(
                     execution_id=execution_id,
                     cards=[c.model_dump() for c in final_state.get("cards", [])],
@@ -225,7 +234,7 @@ class ChatAgentOrchestrator:
                 )
                 self._execution_store.update(
                     execution_id=execution_id,
-                    status=final_state.get("status", "completed"),
+                    status=status_value,
                     updated_at=final_state.get("updated_at", datetime.now().isoformat()),
                 )
 

@@ -1,0 +1,214 @@
+{
+  "submitted_at": "2026-01-11T10:11:00.021214",
+  "checked_at": "2026-01-11T10:23:50.372100",
+  "tasks": [
+    {
+      "status": "no_output",
+      "task_id": "cgt-20260111101036-jp5m8",
+      "equipment_id": "transformer_220kv",
+      "config": {
+        "name": "220kV油浸式变压器",
+        "mesh_quality": "high",
+        "file_format": "glb"
+      },
+      "full_result": {
+        "id": "cgt-20260111101036-jp5m8",
+        "model": "doubao-seed3d-1-0-250928",
+        "status": "succeeded",
+        "content": {
+          "file_url": "https://ark-content-generation-cn-beijing.tos-cn-beijing.volces.com/doubao-seed3d-1-0/doubao-seed3d-1-0-02176809743769600000000000000000000ffffac14ab68f9c7cb.zip?X-Tos-Algorithm=TOS4-HMAC-SHA256&X-Tos-Credential=AKLTYWJkZTExNjA1ZDUyNDc3YzhjNTM5OGIyNjBhNDcyOTQ%2F20260111%2Fcn-beijing%2Ftos%2Frequest&X-Tos-Date=20260111T021823Z&X-Tos-Expires=86400&X-Tos-Signature=fd675a469dc85b2ab41829c37eb58439b746a0c4d5400acee61a761647c4dcca&X-Tos-SignedHeaders=host"
+        },
+        "usage": {
+          "completion_tokens": 30000,
+          "total_tokens": 30000
+        },
+        "created_at": 1768097437,
+        "updated_at": 1768097903,
+        "subdivisionlevel": "medium",
+        "fileformat": "glb",
+        "service_tier": "default",
+        "execution_expires_after": 172800,
+        "draft": false
+      }
+    },
+    {
+      "status": "no_output",
+      "task_id": "cgt-20260111101038-blf6d",
+      "equipment_id": "breaker_sf6_220kv",
+      "config": {
+        "name": "220kV SF6断路器",
+        "mesh_quality": "high",
+        "file_format": "glb"
+      },
+      "full_result": {
+        "id": "cgt-20260111101038-blf6d",
+        "model": "doubao-seed3d-1-0-250928",
+        "status": "succeeded",
+        "content": {
+          "file_url": "https://ark-content-generation-cn-beijing.tos-cn-beijing.volces.com/doubao-seed3d-1-0/doubao-seed3d-1-0-02176809743970000000000000000000000ffffac14ab6885493a.zip?X-Tos-Algorithm=TOS4-HMAC-SHA256&X-Tos-Credential=AKLTYWJkZTExNjA1ZDUyNDc3YzhjNTM5OGIyNjBhNDcyOTQ%2F20260111%2Fcn-beijing%2Ftos%2Frequest&X-Tos-Date=20260111T021741Z&X-Tos-Expires=86400&X-Tos-Signature=caa45c43b3bdc48a2a03e70c5d66dbd62acc6fa7c01e7ee1e9b3218b0984896d&X-Tos-SignedHeaders=host"
+        },
+        "usage": {
+          "completion_tokens": 30000,
+          "total_tokens": 30000
+        },
+        "created_at": 1768097439,
+        "updated_at": 1768097861,
+        "subdivisionlevel": "medium",
+        "fileformat": "glb",
+        "service_tier": "default",
+        "execution_expires_after": 172800,
+        "draft": false
+      }
+    },
+    {
+      "status": "no_output",
+      "task_id": "cgt-20260111101042-jj72c",
+      "equipment_id": "generator_600mw",
+      "config": {
+        "name": "600MW汽轮发电机",
+        "mesh_quality": "high",
+        "file_format": "glb"
+      },
+      "full_result": {
+        "id": "cgt-20260111101042-jj72c",
+        "model": "doubao-seed3d-1-0-250928",
+        "status": "succeeded",
+        "content": {
+          "file_url": "https://ark-content-generation-cn-beijing.tos-cn-beijing.volces.com/doubao-seed3d-1-0/doubao-seed3d-1-0-02176809744371100000000000000000000ffffac14ab68c396da.zip?X-Tos-Algorithm=TOS4-HMAC-SHA256&X-Tos-Credential=AKLTYWJkZTExNjA1ZDUyNDc3YzhjNTM5OGIyNjBhNDcyOTQ%2F20260111%2Fcn-beijing%2Ftos%2Frequest&X-Tos-Date=20260111T021710Z&X-Tos-Expires=86400&X-Tos-Signature=7aa90f40e1e231479c9bdb2cf05d24dd120a5ec1648327e2b87101f440311aef&X-Tos-SignedHeaders=host"
+        },
+        "usage": {
+          "completion_tokens": 30000,
+          "total_tokens": 30000
+        },
+        "created_at": 1768097443,
+        "updated_at": 1768097830,
+        "subdivisionlevel": "medium",
+        "fileformat": "glb",
+        "service_tier": "default",
+        "execution_expires_after": 172800,
+        "draft": false
+      }
+    },
+    {
+      "status": "no_output",
+      "task_id": "cgt-20260111101046-g5tqf",
+      "equipment_id": "busbar_220kv",
+      "config": {
+        "name": "220kV管型母线",
+        "mesh_quality": "medium",
+        "file_format": "glb"
+      },
+      "full_result": {
+        "id": "cgt-20260111101046-g5tqf",
+        "model": "doubao-seed3d-1-0-250928",
+        "status": "succeeded",
+        "content": {
+          "file_url": "https://ark-content-generation-cn-beijing.tos-cn-beijing.volces.com/doubao-seed3d-1-0/doubao-seed3d-1-0-02176809786183400000000000000000000ffffac14ab68c44b0a.zip?X-Tos-Algorithm=TOS4-HMAC-SHA256&X-Tos-Credential=AKLTYWJkZTExNjA1ZDUyNDc3YzhjNTM5OGIyNjBhNDcyOTQ%2F20260111%2Fcn-beijing%2Ftos%2Frequest&X-Tos-Date=20260111T022330Z&X-Tos-Expires=86400&X-Tos-Signature=8540247555c6210d95be0ef14e12b2cd192a702255a2ec62744f04c213489f07&X-Tos-SignedHeaders=host"
+        },
+        "usage": {
+          "completion_tokens": 30000,
+          "total_tokens": 30000
+        },
+        "created_at": 1768097446,
+        "updated_at": 1768098210,
+        "subdivisionlevel": "medium",
+        "fileformat": "glb",
+        "service_tier": "default",
+        "execution_expires_after": 172800,
+        "draft": false
+      }
+    },
+    {
+      "status": "no_output",
+      "task_id": "cgt-20260111101049-vx9xb",
+      "equipment_id": "insulator_post_220kv",
+      "config": {
+        "name": "220kV支柱绝缘子",
+        "mesh_quality": "medium",
+        "file_format": "glb"
+      },
+      "full_result": {
+        "id": "cgt-20260111101049-vx9xb",
+        "model": "doubao-seed3d-1-0-250928",
+        "status": "succeeded",
+        "content": {
+          "file_url": "https://ark-content-generation-cn-beijing.tos-cn-beijing.volces.com/doubao-seed3d-1-0/doubao-seed3d-1-0-02176809745073700000000000000000000ffffac14ab6880b779.zip?X-Tos-Algorithm=TOS4-HMAC-SHA256&X-Tos-Credential=AKLTYWJkZTExNjA1ZDUyNDc3YzhjNTM5OGIyNjBhNDcyOTQ%2F20260111%2Fcn-beijing%2Ftos%2Frequest&X-Tos-Date=20260111T021752Z&X-Tos-Expires=86400&X-Tos-Signature=b580a371174be3e596bb2663fd9c8d743b8e4d977145e687e4dea54935ab7a1c&X-Tos-SignedHeaders=host"
+        },
+        "usage": {
+          "completion_tokens": 30000,
+          "total_tokens": 30000
+        },
+        "created_at": 1768097450,
+        "updated_at": 1768097873,
+        "subdivisionlevel": "medium",
+        "fileformat": "glb",
+        "service_tier": "default",
+        "execution_expires_after": 172800,
+        "draft": false
+      }
+    },
+    {
+      "status": "error",
+      "message": "400 Client Error: Bad Request for url: https://ark.cn-beijing.volces.com/api/v3/contents/generations/tasks",
+      "equipment_id": "ct_220kv"
+    },
+    {
+      "status": "no_output",
+      "task_id": "cgt-20260111101054-kv6qf",
+      "equipment_id": "arrester_220kv",
+      "config": {
+        "name": "220kV避雷器",
+        "mesh_quality": "medium",
+        "file_format": "glb"
+      },
+      "full_result": {
+        "id": "cgt-20260111101054-kv6qf",
+        "model": "doubao-seed3d-1-0-250928",
+        "status": "succeeded",
+        "content": {
+          "file_url": "https://ark-content-generation-cn-beijing.tos-cn-beijing.volces.com/doubao-seed3d-1-0/doubao-seed3d-1-0-02176809783084500000000000000000000ffffac14ab685b0f8e.zip?X-Tos-Algorithm=TOS4-HMAC-SHA256&X-Tos-Credential=AKLTYWJkZTExNjA1ZDUyNDc3YzhjNTM5OGIyNjBhNDcyOTQ%2F20260111%2Fcn-beijing%2Ftos%2Frequest&X-Tos-Date=20260111T022305Z&X-Tos-Expires=86400&X-Tos-Signature=ed868db983c8f665b8032b4b67322b013029952881e979776e475349c0f7179d&X-Tos-SignedHeaders=host"
+        },
+        "usage": {
+          "completion_tokens": 30000,
+          "total_tokens": 30000
+        },
+        "created_at": 1768097455,
+        "updated_at": 1768098185,
+        "subdivisionlevel": "medium",
+        "fileformat": "glb",
+        "service_tier": "default",
+        "execution_expires_after": 172800,
+        "draft": false
+      }
+    },
+    {
+      "status": "no_output",
+      "task_id": "cgt-20260111101058-zzxsk",
+      "equipment_id": "tower_500kv",
+      "config": {
+        "name": "500kV输电杆塔",
+        "mesh_quality": "high",
+        "file_format": "glb"
+      },
+      "full_result": {
+        "id": "cgt-20260111101058-zzxsk",
+        "model": "doubao-seed3d-1-0-250928",
+        "status": "succeeded",
+        "content": {
+          "file_url": "https://ark-content-generation-cn-beijing.tos-cn-beijing.volces.com/doubao-seed3d-1-0/doubao-seed3d-1-0-02176809779984100000000000000000000ffffac14ab68879f16.zip?X-Tos-Algorithm=TOS4-HMAC-SHA256&X-Tos-Credential=AKLTYWJkZTExNjA1ZDUyNDc3YzhjNTM5OGIyNjBhNDcyOTQ%2F20260111%2Fcn-beijing%2Ftos%2Frequest&X-Tos-Date=20260111T022239Z&X-Tos-Expires=86400&X-Tos-Signature=1928f58455c26eafb38c5a660a47255abe815727b10ee77e0195ad905e086907&X-Tos-SignedHeaders=host"
+        },
+        "usage": {
+          "completion_tokens": 30000,
+          "total_tokens": 30000
+        },
+        "created_at": 1768097459,
+        "updated_at": 1768098159,
+        "subdivisionlevel": "medium",
+        "fileformat": "glb",
+        "service_tier": "default",
+        "execution_expires_after": 172800,
+        "draft": false
+      }
+    }
+  ]
+}

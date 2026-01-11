@@ -1,0 +1,49 @@
+{
+  "timestamp": "2026-01-11T09:52:05.783928",
+  "model": "gemini-2.0-flash-exp-image-generation",
+  "results": {
+    "success": [
+      {
+        "equipment_id": "transformer_220kv",
+        "name": "220kV油浸式变压器",
+        "path": "/Users/xiaodongzheng/exps/grid-autopilot/data/generated_images/transformer_220kv/transformer_220kv_20260111_095117.png"
+      },
+      {
+        "equipment_id": "breaker_sf6_220kv",
+        "name": "220kV SF6断路器",
+        "path": "/Users/xiaodongzheng/exps/grid-autopilot/data/generated_images/breaker_sf6_220kv/breaker_sf6_220kv_20260111_095124.png"
+      },
+      {
+        "equipment_id": "generator_600mw",
+        "name": "600MW汽轮发电机",
+        "path": "/Users/xiaodongzheng/exps/grid-autopilot/data/generated_images/generator_600mw/generator_600mw_20260111_095132.png"
+      },
+      {
+        "equipment_id": "busbar_220kv",
+        "name": "220kV管型母线",
+        "path": "/Users/xiaodongzheng/exps/grid-autopilot/data/generated_images/busbar_220kv/busbar_220kv_20260111_095140.png"
+      },
+      {
+        "equipment_id": "insulator_post_220kv",
+        "name": "220kV支柱绝缘子",
+        "path": "/Users/xiaodongzheng/exps/grid-autopilot/data/generated_images/insulator_post_220kv/insulator_post_220kv_20260111_095147.png"
+      },
+      {
+        "equipment_id": "ct_220kv",
+        "name": "220kV电流互感器",
+        "path": "/Users/xiaodongzheng/exps/grid-autopilot/data/generated_images/ct_220kv/ct_220kv_20260111_095152.png"
+      },
+      {
+        "equipment_id": "arrester_220kv",
+        "name": "220kV避雷器",
+        "path": "/Users/xiaodongzheng/exps/grid-autopilot/data/generated_images/arrester_220kv/arrester_220kv_20260111_095159.png"
+      },
+      {
+        "equipment_id": "tower_500kv",
+        "name": "500kV输电杆塔",
+        "path": "/Users/xiaodongzheng/exps/grid-autopilot/data/generated_images/tower_500kv/tower_500kv_20260111_095205.png"
+      }
+    ],
+    "failed": []
+  }
+}

@@ -721,3 +721,9 @@ export {
   // Event injection
   type EventInjection,
 } from "./digitalTwin";
+
+// ============================================
+// LLM Configuration Types
+// ============================================
+
+export * from "./llm";

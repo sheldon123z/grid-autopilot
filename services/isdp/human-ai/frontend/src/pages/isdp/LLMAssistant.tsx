@@ -29,8 +29,9 @@ import {
   Download,
 } from "lucide-react";
 import { llmApi, chatSessionApi, type LLMProvider, type LLMProviderInfo, type ChatSession } from "../../api/client";
-import { useAppStore } from "../../stores";
+import { useAppStore, useLLMConfigStore } from "../../stores";
 import type { ChatMessage, LLMTemplate } from "../../types";
+import { PROVIDER_DISPLAY_CONFIG } from "../../types/llm";
 
 // Default user ID for demo (in production, this would come from auth)
 const DEFAULT_USER_ID = "demo-user";
@@ -61,20 +62,18 @@ function useClickOutside<T extends HTMLElement>(
   }, [ref, handler, enabled]);
 }
 
-// Available provider display configs
-const providerDisplayInfo: Record<LLMProvider, { name: string; nameZh: string; icon: typeof Server; color: string }> = {
-  legacy: { name: "Local vLLM", nameZh: "本地vLLM", icon: Server, color: "text-grid-gmcp" },
-  vllm: { name: "vLLM", nameZh: "vLLM服务", icon: Server, color: "text-grid-gmcp" },
-  openai: { name: "OpenAI", nameZh: "OpenAI", icon: Cloud, color: "text-green-500" },
-  anthropic: { name: "Anthropic", nameZh: "Anthropic", icon: Cloud, color: "text-orange-500" },
-  azure_openai: { name: "Azure OpenAI", nameZh: "Azure OpenAI", icon: Cloud, color: "text-blue-500" },
-  openai_compatible: { name: "Compatible API", nameZh: "兼容接口", icon: Cloud, color: "text-purple-500" },
-  openrouter: { name: "OpenRouter", nameZh: "OpenRouter", icon: Cloud, color: "text-pink-500" },
-  ollama: { name: "Ollama", nameZh: "Ollama", icon: Server, color: "text-grid-isdp" },
-  deepseek: { name: "DeepSeek", nameZh: "深度求索", icon: Cloud, color: "text-blue-400" },
-  kimi: { name: "Kimi", nameZh: "月之暗面", icon: Cloud, color: "text-violet-500" },
-  minimax: { name: "MiniMax", nameZh: "MiniMax", icon: Cloud, color: "text-amber-500" },
-};
+// Use centralized provider display configs, mapping to legacy icon components
+const providerDisplayInfo: Record<LLMProvider, { name: string; nameZh: string; icon: typeof Server; color: string }> = Object.fromEntries(
+  Object.entries(PROVIDER_DISPLAY_CONFIG).map(([id, config]) => [
+    id,
+    {
+      name: config.name,
+      nameZh: config.nameZh,
+      icon: config.category === "local" ? Server : Cloud,
+      color: config.color,
+    },
+  ])
+) as Record<LLMProvider, { name: string; nameZh: string; icon: typeof Server; color: string }>;
 
 // ============================================
 // Template Categories
@@ -206,11 +205,14 @@ function Message({ message, onCopy, onRetry }: MessageProps) {
       animate="visible"
       className={`flex gap-4 ${isUser ? "flex-row-reverse" : ""}`}
     >
-      {/* Avatar */}
+      {/* Avatar - Neural Style */}
       <div
         className={`
-          flex-shrink-0 w-9 h-9 rounded-xl flex items-center justify-center
-          ${isUser ? "bg-grid-accent/20 text-grid-accent" : "bg-grid-isdp/20 text-grid-isdp"}
+          flex-shrink-0 w-10 h-10 rounded-2xl flex items-center justify-center
+          backdrop-blur-sm transition-transform duration-200 hover:scale-105
+          ${isUser
+            ? "bg-gradient-to-br from-grid-accent/25 to-grid-accent/10 text-grid-accent shadow-[0_0_20px_rgba(0,229,255,0.15)]"
+            : "bg-gradient-to-br from-grid-isdp/25 to-grid-isdp/10 text-grid-isdp shadow-[0_0_20px_rgba(129,140,248,0.15)]"}
         `}
       >
         {isUser ? <User className="w-5 h-5" /> : <Bot className="w-5 h-5" />}
@@ -222,37 +224,37 @@ function Message({ message, onCopy, onRetry }: MessageProps) {
         {processed.thinking && (
           <button
             onClick={() => setShowThinking(!showThinking)}
-            className="flex items-center gap-1 text-2xs text-grid-muted hover:text-grid-text mb-1 transition-colors"
+            className="flex items-center gap-1.5 text-2xs text-grid-muted hover:text-grid-accent mb-2 transition-colors group"
           >
-            <Sparkles className="w-3 h-3" />
+            <Sparkles className="w-3 h-3 group-hover:text-grid-accent" />
             {language === "zh" ? (showThinking ? "隐藏思考过程" : "查看思考过程") : (showThinking ? "Hide thinking" : "Show thinking")}
-            <ChevronDown className={`w-3 h-3 transition-transform ${showThinking ? "rotate-180" : ""}`} />
+            <ChevronDown className={`w-3 h-3 transition-transform duration-200 ${showThinking ? "rotate-180" : ""}`} />
           </button>
         )}
 
-        {/* Thinking content (collapsible) */}
+        {/* Thinking content (collapsible) - Neural Style */}
         {processed.thinking && showThinking && (
-          <div className="mb-2 px-3 py-2 rounded-lg bg-grid-bg/50 border border-grid-border text-xs text-grid-muted">
-            <p className="whitespace-pre-wrap break-words">{processed.thinking}</p>
-          </div>
+          <motion.div
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: "auto" }}
+            exit={{ opacity: 0, height: 0 }}
+            className="mb-3 px-4 py-3 rounded-xl bg-grid-bg/60 border border-grid-border/50 text-xs text-grid-muted backdrop-blur-sm"
+          >
+            <p className="whitespace-pre-wrap break-words leading-relaxed">{processed.thinking}</p>
+          </motion.div>
         )}
 
-        {/* Main content */}
-        <div
-          className={`
-            inline-block px-4 py-3 rounded-2xl text-sm
-            ${isUser ? "bg-grid-accent/15 text-grid-text rounded-tr-md" : "bg-grid-panel text-grid-text rounded-tl-md"}
-          `}
-        >
-          <p className="whitespace-pre-wrap break-words">{processed.main}</p>
+        {/* Main content - Neural Chat Bubbles */}
+        <div className={`chat-bubble ${isUser ? "chat-bubble-user" : "chat-bubble-assistant"}`}>
+          <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-grid-text">{processed.main}</p>
         </div>
 
-        {/* Actions and metadata */}
+        {/* Actions and metadata - Enhanced */}
         {!isUser && (
-          <div className="flex items-center gap-2 mt-2">
+          <div className="flex items-center gap-1.5 mt-2.5">
             <button
               onClick={handleCopy}
-              className="p-1.5 rounded-lg text-grid-muted hover:text-grid-text hover:bg-grid-panel transition-colors"
+              className="p-2 rounded-xl text-grid-muted hover:text-grid-text hover:bg-grid-panel/60 transition-all duration-200"
               title={language === "zh" ? "复制" : "Copy"}
             >
               {copied ? <Check className="w-3.5 h-3.5 text-grid-success" /> : <Copy className="w-3.5 h-3.5" />}
@@ -260,7 +262,7 @@ function Message({ message, onCopy, onRetry }: MessageProps) {
             {onRetry && (
               <button
                 onClick={onRetry}
-                className="p-1.5 rounded-lg text-grid-muted hover:text-grid-text hover:bg-grid-panel transition-colors"
+                className="p-2 rounded-xl text-grid-muted hover:text-grid-text hover:bg-grid-panel/60 transition-all duration-200"
                 title={language === "zh" ? "重试" : "Retry"}
               >
                 <RefreshCw className="w-3.5 h-3.5" />
@@ -268,8 +270,8 @@ function Message({ message, onCopy, onRetry }: MessageProps) {
             )}
             {/* Token usage for this message */}
             {message.usage && (
-              <span className="text-2xs text-grid-dim ml-2 flex items-center gap-1">
-                <Zap className="w-2.5 h-2.5" />
+              <span className="text-2xs text-grid-dim ml-2 flex items-center gap-1 px-2 py-1 rounded-lg bg-grid-panel/40">
+                <Zap className="w-2.5 h-2.5 text-grid-isdp" />
                 {message.usage.totalTokens.toLocaleString()}
               </span>
             )}
@@ -278,7 +280,7 @@ function Message({ message, onCopy, onRetry }: MessageProps) {
 
         {/* Timestamp */}
         {message.timestamp && (
-          <p className={`text-2xs text-grid-dim mt-1 ${isUser ? "text-right" : ""}`}>
+          <p className={`text-2xs text-grid-dim mt-1.5 ${isUser ? "text-right" : ""}`}>
             {new Date(message.timestamp).toLocaleTimeString()}
           </p>
         )}
@@ -893,7 +895,18 @@ function SessionSidebar({
 export function LLMAssistant() {
   const { language } = useAppStore();
 
-  // Load persisted state on mount
+  // Use centralized LLM config store for provider/model management
+  const {
+    activeProvider: selectedProvider,
+    activeModel: selectedModel,
+    availableProviders: storeProviders,
+    defaultSettings,
+    setActiveProvider: setSelectedProvider,
+    setActiveModel: setSelectedModel,
+    fetchProviders,
+  } = useLLMConfigStore();
+
+  // Load persisted state on mount (for session data only)
   const persistedState = loadPersistedState();
 
   // Create default welcome message
@@ -923,22 +936,24 @@ export function LLMAssistant() {
   );
   const [showSidebar, setShowSidebar] = useState(true);
 
-  // Provider state
-  const [selectedProvider, setSelectedProvider] = useState<LLMProvider>(
-    persistedState?.provider || "ollama"
-  );
-  const [selectedModel, setSelectedModel] = useState(
-    persistedState?.model || "deepseek-r1:latest"
-  );
-  const [availableProviders, setAvailableProviders] = useState<LLMProviderInfo[]>([
-    // Default providers before API loads
-    { id: "ollama", name: "Ollama", description: "Local LLM server", models: [
-      { id: "deepseek-r1:latest", name: "DeepSeek R1 7B" },
-      { id: "deepseek-r1:1.5b", name: "DeepSeek R1 1.5B" },
-      { id: "phi4:latest", name: "Phi-4 14B" },
-    ], isConfigured: true },
-    { id: "openrouter", name: "OpenRouter", description: "100+ models via unified API", models: [], isConfigured: false },
-  ]);
+  // Map store providers to the expected format for ProviderSelector
+  const availableProviders: LLMProviderInfo[] = storeProviders.length > 0
+    ? storeProviders.map(p => ({
+        id: p.id,
+        name: p.display.name,
+        description: p.display.description,
+        models: p.models.map(m => ({ id: m.id, name: m.name, contextLength: m.contextLength })),
+        isConfigured: p.status.isConfigured,
+      }))
+    : [
+        // Default providers before API loads
+        { id: "ollama" as LLMProvider, name: "Ollama", description: "Local LLM server", models: [
+          { id: "deepseek-r1:latest", name: "DeepSeek R1 7B" },
+          { id: "deepseek-r1:1.5b", name: "DeepSeek R1 1.5B" },
+          { id: "phi4:latest", name: "Phi-4 14B" },
+        ], isConfigured: true },
+        { id: "openrouter" as LLMProvider, name: "OpenRouter", description: "100+ models via unified API", models: [], isConfigured: false },
+      ];
 
   // Get current session's messages
   const currentSession = sessions.find(s => s.id === currentSessionId);
@@ -990,22 +1005,23 @@ export function LLMAssistant() {
     totalTokens: number;
   } | null>(null);
 
-  // Chat settings state
+  // Chat settings state - use store defaults, with local overrides
   const [showSettings, setShowSettings] = useState(false);
   const [systemPrompt, setSystemPrompt] = useState(
-    persistedState?.systemPrompt || (language === "zh"
+    persistedState?.systemPrompt || defaultSettings.systemPrompt || (language === "zh"
       ? "你是Grid AutoPilot电网调度助手，帮助调度员分析和处理电网相关问题。"
       : "You are a Grid AutoPilot dispatcher assistant, helping operators analyze and handle grid-related issues.")
   );
-  const [temperature, setTemperature] = useState(persistedState?.temperature ?? 0.7);
-  const [maxTokens, setMaxTokens] = useState(persistedState?.maxTokens ?? 4096);
+  const [temperature, setTemperature] = useState(persistedState?.temperature ?? defaultSettings.temperature ?? 0.7);
+  const [maxTokens, setMaxTokens] = useState(persistedState?.maxTokens ?? defaultSettings.maxTokens ?? 4096);
 
-  // Persist state when it changes
+  // Persist session state when it changes
+  // Note: Provider/model selection is now managed by the LLM config store with its own persistence
   useEffect(() => {
     saveState({
       sessions,
       currentSessionId,
-      provider: selectedProvider,
+      provider: selectedProvider, // Still save for backwards compatibility
       model: selectedModel,
       systemPrompt,
       temperature,
@@ -1115,30 +1131,13 @@ export function LLMAssistant() {
     return () => clearInterval(interval);
   }, [selectedProvider]);
 
-  // Fetch available providers on mount
+  // Fetch available providers on mount using the centralized store
   useEffect(() => {
-    const fetchProviders = async () => {
-      try {
-        const response = await llmApi.listProviders();
-        if (response.providers && response.providers.length > 0) {
-          setAvailableProviders(response.providers);
-          // Set the first configured provider as default if not persisted
-          if (!persistedState) {
-            const configuredProvider = response.providers.find((p) => p.isConfigured);
-            if (configuredProvider) {
-              setSelectedProvider(configuredProvider.id);
-              if (configuredProvider.models.length > 0) {
-                setSelectedModel(configuredProvider.models[0].id);
-              }
-            }
-          }
-        }
-      } catch {
-        // Use default providers
-      }
-    };
-    fetchProviders();
-  }, []);
+    // Use the store's fetchProviders to populate provider list
+    fetchProviders().catch(() => {
+      // Silently fail - use default providers from store
+    });
+  }, [fetchProviders]);
 
   // Send message with streaming
   const handleSend = useCallback(async (retryMessage?: string) => {
@@ -1698,10 +1697,10 @@ export function LLMAssistant() {
           <div ref={messagesEndRef} />
         </div>
 
-        {/* Input Area */}
-        <div className="p-4 border-t border-grid-border">
+        {/* Input Area - Neural Design */}
+        <div className="p-5 border-t border-grid-border/50 bg-gradient-to-t from-grid-surface/50 to-transparent">
           <div className="flex items-end gap-3">
-            <div className="flex-1 relative">
+            <div className="flex-1 relative group">
               <textarea
                 ref={inputRef}
                 value={input}
@@ -1709,10 +1708,11 @@ export function LLMAssistant() {
                 onKeyDown={handleKeyPress}
                 placeholder={language === "zh" ? "输入您的问题..." : "Type your message..."}
                 className="
-                  w-full px-4 py-3 pr-12 bg-grid-panel border border-grid-border rounded-xl
-                  text-grid-text placeholder-grid-muted resize-none
-                  focus:outline-none focus:border-grid-accent focus:ring-1 focus:ring-grid-accent/50
-                  transition-colors
+                  w-full px-5 py-4 pr-14 bg-grid-panel/80 border border-grid-border/60 rounded-2xl
+                  text-grid-text placeholder-grid-muted/70 resize-none backdrop-blur-sm
+                  focus:outline-none focus:border-grid-accent/60 focus:ring-2 focus:ring-grid-accent/20
+                  focus:bg-grid-panel transition-all duration-200
+                  group-hover:border-grid-border-bright/60
                 "
                 rows={2}
               />
@@ -1720,10 +1720,10 @@ export function LLMAssistant() {
                 onClick={() => handleSend()}
                 disabled={!input.trim() || isLoading}
                 className={`
-                  absolute right-3 bottom-3 p-2 rounded-lg transition-colors
+                  absolute right-3 bottom-3 p-2.5 rounded-xl transition-all duration-200
                   ${input.trim() && !isLoading
-                    ? "bg-grid-accent text-grid-bg hover:bg-grid-accent-bright"
-                    : "bg-grid-panel text-grid-muted cursor-not-allowed"}
+                    ? "bg-gradient-to-br from-grid-accent to-grid-accent/80 text-grid-bg hover:shadow-[0_0_20px_rgba(0,229,255,0.4)] hover:scale-105 active:scale-95"
+                    : "bg-grid-border/50 text-grid-dim cursor-not-allowed"}
                 `}
               >
                 <Send className="w-4 h-4" />

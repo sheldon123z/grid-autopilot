@@ -584,6 +584,33 @@ export const llmApi = {
       message?: string;
     }>("/isdp/llm/v1/ollama/status"),
 
+  /**
+   * Dynamically fetch models from a provider's API
+   * Supports: openrouter, ollama, vllm
+   */
+  fetchProviderModels: (
+    providerId: LLMProvider,
+    config: { apiKey?: string; baseUrl?: string }
+  ) =>
+    request<{
+      provider: string;
+      models: Array<{
+        id: string;
+        name: string;
+        context_length: number;
+        capabilities: string[];
+        pricing?: { input: number; output: number; currency: string };
+      }>;
+      count: number;
+      error?: string;
+    }>(`/isdp/llm/v1/providers/${providerId}/models`, {
+      method: "POST",
+      body: JSON.stringify({
+        api_key: config.apiKey,
+        base_url: config.baseUrl,
+      }),
+    }),
+
   // Pull/download an Ollama model with streaming progress
   ollamaPull: async (
     model: string,

@@ -24,10 +24,10 @@ benchmark_score_gauge: Any = None
 class MockCounter:
     """Mock counter for when prometheus_client is not available."""
 
-    def __init__(self, name: str, description: str, labels: Optional[list[str]] = None):
+    def __init__(self, name: str, description: str, labelnames: Optional[list[str]] = None):
         self.name = name
         self.description = description
-        self.labels = labels or []
+        self._labelnames = labelnames or []
         self._values: dict[tuple, float] = {}
 
     def labels(self, **kwargs: str) -> "MockCounter":
@@ -46,12 +46,12 @@ class MockHistogram:
         self,
         name: str,
         description: str,
-        labels: Optional[list[str]] = None,
+        labelnames: Optional[list[str]] = None,
         buckets: Optional[list[float]] = None,
     ):
         self.name = name
         self.description = description
-        self.labels = labels or []
+        self._labelnames = labelnames or []
         self.buckets = buckets
 
     def labels(self, **kwargs: str) -> "MockHistogram":
@@ -76,10 +76,10 @@ class MockHistogram:
 class MockGauge:
     """Mock gauge for when prometheus_client is not available."""
 
-    def __init__(self, name: str, description: str, labels: Optional[list[str]] = None):
+    def __init__(self, name: str, description: str, labelnames: Optional[list[str]] = None):
         self.name = name
         self.description = description
-        self.labels = labels or []
+        self._labelnames = labelnames or []
 
     def labels(self, **kwargs: str) -> "MockGauge":
         """Return labeled gauge."""

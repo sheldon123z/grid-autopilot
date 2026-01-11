@@ -342,7 +342,6 @@ async def list_executions(
     session_id: Optional[str] = Query(None, description="Filter by session ID"),
     status: Optional[str] = Query(None, description="Filter by status"),
     limit: int = Query(20, ge=1, le=100, description="Maximum number of results"),
-    orchestrator: ChatAgentOrchestrator = Depends(get_orchestrator),
 ):
     """
     List executions with optional filters.

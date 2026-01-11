@@ -98,7 +98,7 @@ const itemVariants = {
 };
 
 // ============================================
-// System Health Overview
+// System Health Overview - Neural Design
 // ============================================
 
 function SystemHealthOverview() {
@@ -111,7 +111,10 @@ function SystemHealthOverview() {
       value: systemMetrics?.systemHealth ?? 98.5,
       suffix: "%",
       icon: Activity,
-      color: "text-grid-success",
+      colorClass: "success",
+      bgGlow: "from-grid-success/20 to-grid-success/5",
+      iconBg: "bg-grid-success/15",
+      iconColor: "text-grid-success",
       trend: 2.3,
     },
     {
@@ -119,7 +122,10 @@ function SystemHealthOverview() {
       value: systemMetrics?.servicesOnline ?? 14,
       suffix: `/${systemMetrics?.servicesTotal ?? 14}`,
       icon: Server,
-      color: "text-grid-accent",
+      colorClass: "accent",
+      bgGlow: "from-grid-accent/20 to-grid-accent/5",
+      iconBg: "bg-grid-accent/15",
+      iconColor: "text-grid-accent",
       trend: 0,
     },
     {
@@ -127,7 +133,10 @@ function SystemHealthOverview() {
       value: systemMetrics?.pendingTasks ?? 23,
       suffix: "",
       icon: Clock,
-      color: "text-grid-warning",
+      colorClass: "warning",
+      bgGlow: "from-grid-warning/20 to-grid-warning/5",
+      iconBg: "bg-grid-warning/15",
+      iconColor: "text-grid-warning",
       trend: -5,
     },
     {
@@ -135,44 +144,66 @@ function SystemHealthOverview() {
       value: systemMetrics?.completedToday ?? 156,
       suffix: "",
       icon: CheckCircle,
-      color: "text-grid-success",
+      colorClass: "success",
+      bgGlow: "from-grid-success/20 to-grid-success/5",
+      iconBg: "bg-grid-success/15",
+      iconColor: "text-grid-success",
       trend: 12,
     },
   ];
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
       {metrics.map((metric, index) => {
         const Icon = metric.icon;
         return (
           <motion.div
             key={metric.label}
             variants={itemVariants}
-            className="panel p-5"
+            className="metric-card-neural group"
           >
-            <div className="flex items-start justify-between">
-              <div className={`p-2 rounded-lg ${metric.color === "text-grid-success" ? "bg-grid-success/10" : metric.color === "text-grid-accent" ? "bg-grid-accent/10" : "bg-grid-warning/10"}`}>
-                <Icon className={`w-5 h-5 ${metric.color}`} />
-              </div>
-              {metric.trend !== 0 && (
-                <div className={`flex items-center gap-1 text-xs ${metric.trend > 0 ? "text-grid-success" : "text-grid-danger"}`}>
-                  {metric.trend > 0 ? (
-                    <ArrowUpRight className="w-3 h-3" />
-                  ) : (
-                    <ArrowDownRight className="w-3 h-3" />
-                  )}
-                  <span>{Math.abs(metric.trend)}%</span>
+            {/* Top gradient glow on hover */}
+            <div className={`absolute inset-x-0 top-0 h-24 bg-gradient-to-b ${metric.bgGlow} opacity-0 group-hover:opacity-100 transition-opacity duration-300 rounded-t-2xl`} />
+
+            <div className="relative z-10">
+              <div className="flex items-start justify-between mb-4">
+                <div className={`p-2.5 rounded-xl ${metric.iconBg} backdrop-blur-sm`}>
+                  <Icon className={`w-5 h-5 ${metric.iconColor}`} />
                 </div>
-              )}
-            </div>
-            <div className="mt-4">
-              <div className="flex items-baseline gap-1">
-                <span className="text-3xl font-display font-bold text-grid-text">
-                  {metric.value.toLocaleString()}
-                </span>
-                <span className="text-lg text-grid-muted">{metric.suffix}</span>
+                {metric.trend !== 0 && (
+                  <motion.div
+                    initial={{ opacity: 0, x: 10 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    transition={{ delay: index * 0.1 + 0.3 }}
+                    className={`flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-medium ${
+                      metric.trend > 0
+                        ? "bg-grid-success/10 text-grid-success"
+                        : "bg-grid-danger/10 text-grid-danger"
+                    }`}
+                  >
+                    {metric.trend > 0 ? (
+                      <ArrowUpRight className="w-3.5 h-3.5" />
+                    ) : (
+                      <ArrowDownRight className="w-3.5 h-3.5" />
+                    )}
+                    <span>{Math.abs(metric.trend)}%</span>
+                  </motion.div>
+                )}
               </div>
-              <p className="text-sm text-grid-muted mt-1">{metric.label}</p>
+              <div className="space-y-1">
+                <div className="flex items-baseline gap-1.5">
+                  <motion.span
+                    initial={{ opacity: 0, scale: 0.5 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    transition={{ delay: index * 0.1 + 0.2, type: "spring", stiffness: 200 }}
+                    className={`metric-value-glow metric-value-${metric.colorClass}`}
+                  >
+                    {metric.value.toLocaleString()}
+                  </motion.span>
+                  <span className="text-lg text-grid-muted font-medium">{metric.suffix}</span>
+                </div>
+                <p className="text-sm text-grid-muted">{metric.label}</p>
+              </div>
             </div>
           </motion.div>
         );
@@ -182,7 +213,7 @@ function SystemHealthOverview() {
 }
 
 // ============================================
-// Platform Health Cards
+// Platform Health Cards - Neural Design
 // ============================================
 
 function PlatformHealthCards() {
@@ -192,8 +223,8 @@ function PlatformHealthCards() {
   const platforms: Platform[] = ["gmcp", "isdp", "fcds"];
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-      {platforms.map((platform) => {
+    <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+      {platforms.map((platform, index) => {
         const config = platformConfig[platform];
         const platformServices = Array.from(services.values()).filter(
           (s) => s.platform === platform
@@ -207,15 +238,16 @@ function PlatformHealthCards() {
           <motion.div
             key={platform}
             variants={itemVariants}
-            className="panel p-5"
+            className={`platform-card platform-card-${platform} group`}
           >
-            <div className="flex items-center justify-between mb-4">
+            {/* Header */}
+            <div className="flex items-center justify-between mb-5 relative z-10">
               <div className="flex items-center gap-3">
-                <div className={`p-2.5 rounded-xl ${config.bgColor}`}>
+                <div className={`p-3 rounded-xl ${config.bgColor} backdrop-blur-sm transition-transform duration-300 group-hover:scale-110`}>
                   <Icon className={`w-5 h-5 ${config.color}`} />
                 </div>
                 <div>
-                  <h3 className="font-display font-bold text-grid-text">
+                  <h3 className="font-display font-bold text-lg text-grid-text">
                     {config.name}
                   </h3>
                   <p className="text-xs text-grid-muted">{config.nameZh}</p>
@@ -223,44 +255,49 @@ function PlatformHealthCards() {
               </div>
               <Link
                 to={`/${platform}`}
-                className="p-2 rounded-lg text-grid-muted hover:text-grid-text hover:bg-grid-panel transition-colors"
+                className="p-2.5 rounded-xl text-grid-muted hover:text-grid-text bg-grid-surface/50 hover:bg-grid-panel transition-all duration-200"
               >
                 <ExternalLink className="w-4 h-4" />
               </Link>
             </div>
 
-            {/* Health bar */}
-            <div className="mb-4">
-              <div className="flex items-center justify-between mb-2">
+            {/* Health Progress - Neural Style */}
+            <div className="mb-5 relative z-10">
+              <div className="flex items-center justify-between mb-2.5">
                 <span className="text-sm text-grid-muted">
                   {language === "zh" ? "平台健康度" : "Platform Health"}
                 </span>
-                <span className={`text-sm font-medium ${health >= 90 ? "text-grid-success" : health >= 70 ? "text-grid-warning" : "text-grid-danger"}`}>
+                <motion.span
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  transition={{ delay: index * 0.15 + 0.4 }}
+                  className={`text-sm font-mono font-semibold ${health >= 90 ? "text-grid-success" : health >= 70 ? "text-grid-warning" : "text-grid-danger"}`}
+                >
                   {health.toFixed(1)}%
-                </span>
+                </motion.span>
               </div>
-              <div className="h-2 bg-grid-panel rounded-full overflow-hidden">
+              <div className="progress-neural">
                 <motion.div
                   initial={{ width: 0 }}
                   animate={{ width: `${health}%` }}
-                  transition={{ duration: 1, ease: "easeOut" }}
-                  className={`h-full rounded-full ${health >= 90 ? "bg-grid-success" : health >= 70 ? "bg-grid-warning" : "bg-grid-danger"}`}
+                  transition={{ duration: 1.2, ease: [0.4, 0, 0.2, 1], delay: index * 0.15 }}
+                  className={`progress-neural-fill ${health >= 90 ? "progress-neural-fill-success" : health >= 70 ? "progress-neural-fill-warning" : "progress-neural-fill-danger"}`}
                 />
               </div>
             </div>
 
-            {/* Service count */}
-            <div className="flex items-center justify-between text-sm">
+            {/* Service Status - Enhanced */}
+            <div className="flex items-center justify-between text-sm relative z-10">
               <span className="text-grid-muted">
                 {language === "zh" ? "服务状态" : "Services"}
               </span>
-              <div className="flex items-center gap-2">
-                <span className="flex items-center gap-1">
-                  <span className="w-2 h-2 rounded-full bg-grid-success" />
-                  <span className="text-grid-text">{onlineCount}</span>
+              <div className="flex items-center gap-3">
+                <span className="flex items-center gap-1.5">
+                  <span className="w-2 h-2 rounded-full bg-grid-success status-pulse-neural text-grid-success" />
+                  <span className="font-mono font-semibold text-grid-text">{onlineCount}</span>
                 </span>
                 <span className="text-grid-dim">/</span>
-                <span className="text-grid-muted">{totalCount}</span>
+                <span className="font-mono text-grid-muted">{totalCount}</span>
               </div>
             </div>
           </motion.div>
@@ -658,7 +695,7 @@ function RecentActivity() {
 }
 
 // ============================================
-// Dashboard Page
+// Dashboard Page - Neural Grid Command Center
 // ============================================
 
 export function Dashboard() {
@@ -671,29 +708,43 @@ export function Dashboard() {
       animate="visible"
       className="space-y-6"
     >
-      {/* Page Header */}
+      {/* Page Header - Neural Design */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-display font-bold text-grid-text">
+          <motion.h1
+            initial={{ opacity: 0, y: -10 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="text-3xl font-display font-bold text-grid-text tracking-tight"
+          >
             {language === "zh" ? "控制台" : "Dashboard"}
-          </h1>
-          <p className="text-sm text-grid-muted mt-1">
+          </motion.h1>
+          <motion.p
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ delay: 0.1 }}
+            className="text-sm text-grid-muted mt-1.5"
+          >
             {language === "zh"
               ? "电网自主巡航系统实时监控"
               : "Real-time monitoring for Grid AutoPilot"}
-          </p>
+          </motion.p>
         </div>
-        <div className="flex items-center gap-2">
-          <div className="flex items-center gap-2 px-3 py-1.5 bg-grid-success/10 border border-grid-success/30 rounded-lg">
-            <span className="relative flex h-2 w-2">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-grid-success opacity-75" />
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-grid-success" />
+        <motion.div
+          initial={{ opacity: 0, scale: 0.9 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ delay: 0.2 }}
+          className="flex items-center gap-2"
+        >
+          <div className="flex items-center gap-2.5 px-4 py-2 bg-grid-success/10 border border-grid-success/25 rounded-xl backdrop-blur-sm">
+            <span className="relative flex h-2.5 w-2.5">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-grid-success opacity-60" />
+              <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-grid-success shadow-[0_0_10px_rgba(16,255,176,0.5)]" />
             </span>
-            <span className="text-sm font-medium text-grid-success">
+            <span className="text-sm font-semibold text-grid-success">
               {language === "zh" ? "系统正常" : "System Normal"}
             </span>
           </div>
-        </div>
+        </motion.div>
       </div>
 
       {/* System Health Overview */}

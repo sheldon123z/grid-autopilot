@@ -24,6 +24,7 @@ import { GMCPAIAssistant } from "./pages/gmcp/AIAssistant";
 import { LLMAssistant } from "./pages/isdp/LLMAssistant";
 import { TaskGraph } from "./pages/isdp/TaskGraph";
 import { ComplianceDashboard } from "./pages/isdp/ComplianceDashboard";
+import { ExecutionCenter } from "./pages/isdp/ExecutionCenter";
 
 // FCDS Pages
 import { AlarmCenter } from "./pages/fcds/AlarmCenter";
@@ -161,6 +162,7 @@ export default function App() {
                 <Route index element={<Navigate to="llm-assistant" replace />} />
                 <Route path="llm-assistant" element={<LLMAssistant />} />
                 <Route path="task-graph" element={<TaskGraph />} />
+                <Route path="executions" element={<ExecutionCenter />} />
                 <Route path="scheduling" element={<SchedulingPanel />} />
                 <Route path="retrieval" element={<RetrievalSearch />} />
                 <Route path="risk" element={<RiskAssessment />} />

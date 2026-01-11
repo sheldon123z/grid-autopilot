@@ -7,6 +7,7 @@ import type {
   SelectionContext,
 } from "../types/chat";
 import { chatApi } from "../services/chatApi";
+import { executionApi } from "../services/executionApi";
 
 const DEFAULT_USER_ID = "default";
 
@@ -39,6 +40,7 @@ interface ChatState {
 
   sendMessage: (content: string, sessionId?: string, context?: ChatSession["contextData"]) => Promise<void>;
   loadMessages: (sessionId: string) => Promise<void>;
+  startBackgroundExecution: (content: string, sessionId?: string) => Promise<void>;
 
   toggleSidebar: () => void;
   openSidebar: () => void;
@@ -175,6 +177,66 @@ export const useChatStore = create<ChatState>()(
             [sessionId]: response.messages,
           },
         }));
+      },
+
+      startBackgroundExecution: async (content, sessionId) => {
+        const state = get();
+        const targetSessionId = sessionId || state.activeSessionId || (await state.createSession());
+        const userMessage: ChatMessage = {
+          id: createId(),
+          sessionId: targetSessionId,
+          role: "user",
+          content,
+          createdAt: new Date().toISOString(),
+        };
+
+        set((current) => ({
+          messages: {
+            ...current.messages,
+            [targetSessionId]: [...(current.messages[targetSessionId] || []), userMessage],
+          },
+          isLoading: true,
+        }));
+
+        try {
+          const summary = await executionApi.startBackgroundExecution({
+            message: content,
+            sessionId: targetSessionId,
+            userId: DEFAULT_USER_ID,
+          });
+
+          const assistantMessage: ChatMessage = {
+            id: createId(),
+            sessionId: targetSessionId,
+            role: "assistant",
+            content: `任务已在后台执行。执行ID: ${summary.executionId}。请前往执行中心查看进度。`,
+            createdAt: new Date().toISOString(),
+          };
+
+          set((current) => ({
+            messages: {
+              ...current.messages,
+              [targetSessionId]: [...(current.messages[targetSessionId] || []), assistantMessage],
+            },
+          }));
+        } catch (error) {
+          const assistantMessage: ChatMessage = {
+            id: createId(),
+            sessionId: targetSessionId,
+            role: "assistant",
+            content: `后台执行启动失败: ${error instanceof Error ? error.message : "未知错误"}`,
+            createdAt: new Date().toISOString(),
+          };
+
+          set((current) => ({
+            messages: {
+              ...current.messages,
+              [targetSessionId]: [...(current.messages[targetSessionId] || []), assistantMessage],
+            },
+          }));
+        } finally {
+          set({ isLoading: false });
+        }
       },
 
       toggleSidebar: () => set((state) => ({ isSidebarOpen: !state.isSidebarOpen })),

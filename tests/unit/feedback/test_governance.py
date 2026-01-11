@@ -83,7 +83,7 @@ class TestApprovalWorkflow:
 
         result = workflow.reject(
             request.request_id,
-            rejector="admin",
+            reviewer="admin",
             reason="Not ready",
         )
 
@@ -278,4 +278,4 @@ class TestLearningAudit:
         stats = audit.get_statistics()
 
         assert stats["total_entries"] == 5
-        assert "FEEDBACK_COLLECTED" in str(stats["action_distribution"])
+        assert "feedback_collected" in str(stats["action_distribution"])
