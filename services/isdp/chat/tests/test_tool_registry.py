@@ -7,12 +7,12 @@ Tests cover tool registration, lookup, and execution.
 import pytest
 from unittest.mock import AsyncMock, patch
 
-from .tools.registry import (
+from ..tools.registry import (
     GridToolRegistry,
     ToolDefinition,
     get_tool_registry,
 )
-from .tools.base import (
+from ..tools.base import (
     BaseTool,
     MockTool,
     ToolCategory,

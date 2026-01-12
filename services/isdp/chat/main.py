@@ -22,10 +22,10 @@ from .config import get_settings, LLMProviderType
 from .database.connection import apply_schema, close_pool, init_pool
 from .repositories.message_repository import MessageRepository
 from .repositories.session_repository import SessionRepository
-from .chat_service import ChatService
-from .dependencies import set_chat_service, set_llm_client, set_feedback_service
-from .feedback_service import FeedbackService, FeedbackServiceConfig
-from .llm_client import LLMEngineClient, UnifiedLLMClient, create_llm_client
+from .services.chat_service import ChatService
+from .services.dependencies import set_chat_service, set_llm_client, set_feedback_service
+from .services.feedback_service import FeedbackService, FeedbackServiceConfig
+from .services.llm_client import LLMEngineClient, UnifiedLLMClient, create_llm_client
 
 
 _start_time: Optional[datetime] = None

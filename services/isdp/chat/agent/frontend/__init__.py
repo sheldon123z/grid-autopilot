@@ -4,17 +4,17 @@ Frontend Agent Interaction
 Handles quick actions, card actions, and event streaming for the chat UI.
 """
 
-from .agent.frontend.quick_actions import (
+from .quick_actions import (
     QuickAction,
     QuickActionRegistry,
     get_quick_action_registry,
 )
-from .agent.frontend.card_actions import (
+from .card_actions import (
     CardActionHandler,
     CardActionRegistry,
     get_card_action_registry,
 )
-from .agent.frontend.events import (
+from .events import (
     AgentEvent,
     EventType,
     StatusEvent,

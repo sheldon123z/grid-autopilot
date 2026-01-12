@@ -9,18 +9,18 @@ autopilot, and task graph tools.
 import os
 from typing import Any, Optional
 
-from .tools.base import (
+from .base import (
     BaseTool,
     HttpToolAdapter,
     ToolCategory,
     RiskLevel,
 )
-from .tools.registry import (
+from .registry import (
     GridToolRegistry,
     ToolDefinition,
     get_tool_registry,
 )
-from .tools.multi_agent_tool import MultiAgentOrchestrateTool
+from .multi_agent_tool import MultiAgentOrchestrateTool
 
 
 # Default service endpoints (configurable via environment)

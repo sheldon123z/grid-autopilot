@@ -9,14 +9,14 @@ consistency checking, knowledge graph, and digital twin tools.
 import os
 from typing import Any, Optional
 
-from .tools.base import (
+from .base import (
     BaseTool,
     HttpToolAdapter,
     MockTool,
     ToolCategory,
     RiskLevel,
 )
-from .tools.registry import (
+from .registry import (
     GridToolRegistry,
     ToolDefinition,
     get_tool_registry,
