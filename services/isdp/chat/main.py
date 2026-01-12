@@ -14,18 +14,18 @@ import uvicorn
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
-from api.v1.routes import router as chat_router
-from api.v1.llm_routes import router as llm_router
-from api.v1.agent_routes import router as agent_router
-from api.v1.feedback_routes import router as feedback_router
+from .api.v1.routes import router as chat_router
+from .api.v1.llm_routes import router as llm_router
+from .api.v1.agent_routes import router as agent_router
+from .api.v1.feedback_routes import router as feedback_router
 from .config import get_settings, LLMProviderType
-from database.connection import apply_schema, close_pool, init_pool
-from repositories.message_repository import MessageRepository
-from repositories.session_repository import SessionRepository
-from services.chat_service import ChatService
-from services.dependencies import set_chat_service, set_llm_client, set_feedback_service
-from services.feedback_service import FeedbackService, FeedbackServiceConfig
-from services.llm_client import LLMEngineClient, UnifiedLLMClient, create_llm_client
+from .database.connection import apply_schema, close_pool, init_pool
+from .repositories.message_repository import MessageRepository
+from .repositories.session_repository import SessionRepository
+from .chat_service import ChatService
+from .dependencies import set_chat_service, set_llm_client, set_feedback_service
+from .feedback_service import FeedbackService, FeedbackServiceConfig
+from .llm_client import LLMEngineClient, UnifiedLLMClient, create_llm_client
 
 
 _start_time: Optional[datetime] = None

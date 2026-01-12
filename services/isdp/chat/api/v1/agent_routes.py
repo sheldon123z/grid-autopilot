@@ -18,11 +18,11 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
-from services.isdp.chat.agent import (
+from ...agent import (
     ChatAgentOrchestrator,
     create_chat_agent_graph,
 )
-from services.isdp.chat.executions import (
+from ...executions import (
     ExecutionLimitError,
     InMemoryExecutionStore,
     get_execution_config,

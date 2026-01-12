@@ -7,20 +7,20 @@ Tests cover quick actions, card actions, and event models.
 import pytest
 from unittest.mock import AsyncMock
 
-from services.isdp.chat.agent.frontend.quick_actions import (
+from .agent.frontend.quick_actions import (
     QuickAction,
     QuickActionRegistry,
     QuickActionCategory,
     get_quick_action_registry,
 )
-from services.isdp.chat.agent.frontend.card_actions import (
+from .agent.frontend.card_actions import (
     CardActionHandler,
     CardActionRegistry,
     CardActionType,
     CardActionResult,
     get_card_action_registry,
 )
-from services.isdp.chat.agent.frontend.events import (
+from .agent.frontend.events import (
     AgentEvent,
     EventType,
     StatusEvent,

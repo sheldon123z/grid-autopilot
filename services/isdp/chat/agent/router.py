@@ -13,7 +13,7 @@ from typing import Any, Optional
 
 from pydantic import BaseModel, Field
 
-from services.isdp.chat.agent.state import (
+from .state import (
     ChatAgentState,
     ModuleType,
     TaskType,
@@ -95,9 +95,9 @@ ROUTING_RULES = {
 TASK_TYPE_RULES = {
     TaskType.QUERY: ["查看", "查询", "获取", "显示", "列出", "搜索", "what", "how many"],
     TaskType.DIAGNOSIS: ["诊断", "分析", "原因", "检测", "识别", "为什么", "why"],
-    TaskType.ACTION: ["执行", "启动", "停止", "操作", "修改", "确认", "do", "start", "stop"],
-    TaskType.REPORT: ["报告", "总结", "统计", "汇总", "生成报告", "report", "summary"],
     TaskType.TICKET: ["票据", "工单", "操作票", "工作票", "ticket"],
+    TaskType.REPORT: ["报告", "总结", "统计", "汇总", "生成报告", "report", "summary"],
+    TaskType.ACTION: ["执行", "启动", "停止", "操作", "修改", "确认", "计划", "排程", "安排", "生成", "do", "start", "stop"],
 }
 
 # Risk level indicators

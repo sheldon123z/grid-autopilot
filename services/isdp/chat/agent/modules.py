@@ -14,7 +14,7 @@ from typing import Any, Optional
 # Add project paths
 sys.path.insert(0, str(Path(__file__).parent.parent.parent.parent.parent))
 
-from services.isdp.chat.agent.state import (
+from .state import (
     ChatAgentState,
     ExecutionPlan,
     PlanStep,

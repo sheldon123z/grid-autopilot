@@ -5,7 +5,7 @@ This module provides the LangGraph-based agent orchestration for the chat servic
 enabling users to interact with GMCP, ISDP, and FCDS services through natural language.
 """
 
-from services.isdp.chat.agent.state import (
+from .state import (
     ChatAgentState,
     ExecutionPlan,
     PlanStep,
@@ -19,15 +19,15 @@ from services.isdp.chat.agent.state import (
     ExecutionStatus,
     create_initial_chat_state,
 )
-from services.isdp.chat.agent.orchestrator import (
+from .orchestrator import (
     ChatAgentOrchestrator,
     create_chat_agent_graph,
 )
-from services.isdp.chat.agent.router import (
+from .router import (
     RouterAgent,
     RoutingResult,
 )
-from services.isdp.chat.agent.frontend import (
+from .frontend import (
     QuickAction,
     QuickActionRegistry,
     get_quick_action_registry,

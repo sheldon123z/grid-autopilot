@@ -4,8 +4,8 @@ Chat Agent Tools
 Unified tool registration and management for the chat-driven agent system.
 """
 
-from services.isdp.chat.tools.registry import GridToolRegistry, ToolDefinition, get_tool_registry
-from services.isdp.chat.tools.base import (
+from .tools.registry import GridToolRegistry, ToolDefinition, get_tool_registry
+from .tools.base import (
     BaseTool,
     HttpToolAdapter,
     FunctionTool,
@@ -15,9 +15,9 @@ from services.isdp.chat.tools.base import (
     RetryPolicy,
     ToolResult as ToolExecutionResult,
 )
-from services.isdp.chat.tools.gmcp_tools import create_gmcp_tools, init_gmcp_tools
-from services.isdp.chat.tools.isdp_tools import create_isdp_tools, init_isdp_tools
-from services.isdp.chat.tools.fcds_tools import create_fcds_tools, init_fcds_tools
+from .tools.gmcp_tools import create_gmcp_tools, init_gmcp_tools
+from .tools.isdp_tools import create_isdp_tools, init_isdp_tools
+from .tools.fcds_tools import create_fcds_tools, init_fcds_tools
 
 __all__ = [
     # Registry

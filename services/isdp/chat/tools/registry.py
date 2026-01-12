@@ -7,7 +7,7 @@ Centralized registry for all agent tools across GMCP, ISDP, and FCDS modules.
 from dataclasses import dataclass, field
 from typing import Any, Callable, Optional
 
-from services.isdp.chat.tools.base import (
+from .tools.base import (
     BaseTool,
     ToolCategory,
     RiskLevel,

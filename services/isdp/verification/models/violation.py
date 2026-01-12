@@ -102,6 +102,8 @@ class ViolationReport(BaseModel):
     def to_dict_for_api(self) -> dict:
         """Convert to dictionary suitable for API response."""
         return {
+            "ticket_id": self.ticket_id,
+            "verification_type": self.verification_type,
             "passed": self.passed,
             "summary": {
                 "critical": self.critical_count,

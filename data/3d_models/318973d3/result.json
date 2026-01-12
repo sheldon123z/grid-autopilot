@@ -1,0 +1,20 @@
+{
+  "job_id": "318973d3",
+  "stage": "failed",
+  "description": "一台标准继电保护柜，灰色金属机柜，前面板带玻璃门可看到内部继电器和显示屏，高2.2米宽0.8米深0.6米，顶部有散热孔，底部有电缆进线孔",
+  "folder_name": null,
+  "display_name": "一台标准继电保护柜，灰色金属机柜，前面板带玻璃门可看到内部继电器和显示屏，高2.2米宽0.8米深0.",
+  "prompt": null,
+  "negative_prompt": null,
+  "analysis": null,
+  "confidence": null,
+  "detected_domain": null,
+  "style": null,
+  "image_path": null,
+  "image_base64": null,
+  "model_dir": null,
+  "model_files": null,
+  "error": "'type'",
+  "created_at": "2026-01-11T23:36:24.854481",
+  "completed_at": "2026-01-11T23:36:24.854512"
+}

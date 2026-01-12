@@ -9,14 +9,14 @@ consistency checking, knowledge graph, and digital twin tools.
 import os
 from typing import Any, Optional
 
-from services.isdp.chat.tools.base import (
+from .tools.base import (
     BaseTool,
     HttpToolAdapter,
     MockTool,
     ToolCategory,
     RiskLevel,
 )
-from services.isdp.chat.tools.registry import (
+from .tools.registry import (
     GridToolRegistry,
     ToolDefinition,
     get_tool_registry,

@@ -1,0 +1,20 @@
+{
+  "job_id": "9cfcf8b6",
+  "stage": "failed",
+  "description": "一个红色消防器材柜，钢制柜体，玻璃门，内部放置灭火器和消防工具，高1.6米宽0.8米深0.4米",
+  "folder_name": null,
+  "display_name": "一个红色消防器材柜，钢制柜体，玻璃门，内部放置灭火器和消防工具，高1.6米宽0.8米深0.4米",
+  "prompt": null,
+  "negative_prompt": null,
+  "analysis": null,
+  "confidence": null,
+  "detected_domain": null,
+  "style": null,
+  "image_path": null,
+  "image_base64": null,
+  "model_dir": null,
+  "model_files": null,
+  "error": "'type'",
+  "created_at": "2026-01-11T23:36:25.126767",
+  "completed_at": "2026-01-11T23:36:25.126802"
+}

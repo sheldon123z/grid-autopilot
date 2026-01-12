@@ -64,9 +64,9 @@
   - [x] Live indicator UI
   - [ ] Use existing WebSocket client (deferred - using mock data)
 
-- [ ] 1.7 Add tests and update routing (deferred)
-  - [ ] Unit tests for chart rendering
-  - [ ] Integration tests for API calls
+- [x] 1.7 Add tests and update routing
+  - [x] Unit tests for chart rendering (6 tests in TimeSeriesAnalyzer.test.tsx)
+  - [ ] Integration tests for API calls (deferred)
   - [x] Verify responsive layout
 
 ---
@@ -104,9 +104,9 @@
   - [ ] Path highlighting between two nodes (deferred)
   - [ ] Minimap navigation component (deferred)
 
-- [ ] 2.6 Add tests (deferred)
-  - [ ] Graph rendering tests
-  - [ ] Interaction tests
+- [x] 2.6 Add tests
+  - [x] Graph rendering tests (8 tests in TopologyViewer.test.tsx)
+  - [x] Interaction tests
 
 ---
 
@@ -144,7 +144,7 @@
   - [ ] Delete with confirmation
   - [ ] Create relationship dialog
 
-- [ ] 3.6 Add tests (deferred)
+- [x] 3.6 Add tests (9 tests in KnowledgeGraphExplorer.test.tsx)
 
 ---
 
@@ -180,7 +180,7 @@
   - [ ] Step dependency graph
   - [ ] Drag-to-reorder steps functionality
 
-- [ ] 4.6 Add tests (deferred)
+- [x] 4.6 Add tests (11 tests in SchedulingPanel.test.tsx)
 
 ---
 
@@ -217,7 +217,7 @@
   - [x] Safety rules configuration
   - [ ] PDF export button (deferred)
 
-- [ ] 5.6 Add tests (deferred)
+- [x] 5.6 Add tests (10 tests in RiskAssessment.test.tsx)
 
 ---
 
@@ -257,7 +257,7 @@
   - [ ] Use `react-pdf` for rendering
   - [ ] Download functionality
 
-- [ ] 6.7 Add tests (deferred)
+- [x] 6.7 Add tests (14 tests in TicketManager.test.tsx)
 
 ---
 
