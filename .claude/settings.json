@@ -5,22 +5,10 @@
         "hooks": [
           {
             "type": "command",
-            "command": "/Users/xiaodongzheng/exps/grid-autopilot/.claude/play_sound.sh"
-          }
-        ] 
-      }
-    ],
-    "Stop": [
-      {
-        "hooks": [
-          {
-            "type": "prompt",
-            "prompt": "Evaluate if Claude should stop: $ARGUMENTS. Check if all tasks are complete."
+            "command": "python3 ${CLAUDE_PROJECT_ROOT}/.claude/smart_commit.py"
           }
         ]
-      }
-    ],
-    "Stop": [
+      },
       {
         "hooks": [
           {
@@ -40,7 +28,8 @@
     "unit-testing@claude-code-workflows": true,
     "playwright@claude-plugins-official": true,
     "code-documentation@claude-code-workflows": true,
-    "ralph-loop@claude-plugins-official": true
+    "ralph-loop@claude-plugins-official": true,
+    "pyright-lsp@claude-plugins-official": true
   },
   "project": {
     "name": "Grid AutoPilot",
