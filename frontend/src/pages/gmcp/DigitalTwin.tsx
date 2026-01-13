@@ -194,18 +194,19 @@ function Scene() {
         maxDistance={200}
       />
 
-      {/* Lighting */}
-      <ambientLight intensity={0.4} />
-      <directionalLight position={[50, 50, 50]} intensity={0.8} castShadow />
-      <directionalLight position={[-50, 50, -50]} intensity={0.3} />
+      {/* Lighting - Enhanced for better visibility */}
+      <ambientLight intensity={0.6} />
+      <directionalLight position={[50, 50, 50]} intensity={1.0} castShadow />
+      <directionalLight position={[-50, 50, -50]} intensity={0.5} />
+      <hemisphereLight args={["#87ceeb", "#333333", 0.3]} />
 
       {/* Environment - Enhanced with Phase 2 elements */}
       {viewSettings.showEnvironment ? (
         <>
           <SkyDome sunPosition={[100, 20, 100]} />
-          <GroundPlane size={200} />
-          <ControlBuilding position={[-35, 0, 30]} scale={1} />
-          <Fence bounds={{ minX: -45, maxX: 45, minZ: -35, maxZ: 45 }} height={3} />
+          <GroundPlane size={250} />
+          <ControlBuilding position={[-70, 0, -55]} scale={1} />
+          <Fence bounds={{ minX: -55, maxX: 55, minZ: -65, maxZ: 100 }} height={3} />
           <PowerLines />
         </>
       ) : (
@@ -882,8 +883,14 @@ export function DigitalTwin() {
         <CanvasErrorBoundary>
           <Canvas
             shadows
-            gl={{ antialias: true, alpha: false }}
-            style={{ background: "#0f0f1a" }}
+            gl={{
+              antialias: true,
+              alpha: false,
+              precision: "highp",
+              powerPreference: "high-performance",
+            }}
+            dpr={[1, 2]}
+            style={{ background: "#1a1a2e" }}
           >
             <Suspense fallback={<LoadingFallback />}>
               <Scene />

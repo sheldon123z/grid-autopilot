@@ -1,7 +1,10 @@
 // ============================================
-// Control Building Component - Substation control room
+// Control Building Component - Substation control room using GLB model
 // ============================================
 
+import { useGLTF } from "@react-three/drei";
+import { useMemo, Suspense } from "react";
+import type { Mesh, Material, MeshStandardMaterial } from "three";
 
 // ============================================
 // Types
@@ -13,15 +16,55 @@ interface ControlBuildingProps {
 }
 
 // ============================================
-// Control Building Component
+// GLB Model Component
 // ============================================
 
-export function ControlBuilding({
-  position = [-35, 0, 30],
-  scale = 1,
-}: ControlBuildingProps) {
+function ControlBuildingModel({ scale = 1 }: { scale: number }) {
+  const { scene } = useGLTF("/models/substation_structure/model/pbr/mesh_textured_pbr.glb");
+
+  const clonedScene = useMemo(() => {
+    const cloned = scene.clone(true);
+
+    // Traverse and enhance materials for better visibility
+    cloned.traverse((child) => {
+      if ((child as Mesh).isMesh) {
+        const mesh = child as Mesh;
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+
+        // Enhance material properties
+        const materials = Array.isArray(mesh.material)
+          ? mesh.material
+          : [mesh.material];
+
+        materials.forEach((mat: Material) => {
+          if ((mat as MeshStandardMaterial).isMeshStandardMaterial) {
+            const stdMat = mat as MeshStandardMaterial;
+            stdMat.roughness = Math.min(stdMat.roughness, 0.8);
+            stdMat.metalness = Math.max(stdMat.metalness, 0.1);
+          }
+        });
+      }
+    });
+
+    return cloned;
+  }, [scene]);
+
   return (
-    <group position={position} scale={scale}>
+    <primitive
+      object={clonedScene}
+      scale={[scale * 0.8, scale * 0.8, scale * 0.8]}
+    />
+  );
+}
+
+// ============================================
+// Fallback Geometry (used when model fails to load)
+// ============================================
+
+function FallbackBuilding({ scale = 1 }: { scale: number }) {
+  return (
+    <group scale={scale}>
       {/* Main building body */}
       <mesh position={[0, 4, 0]} castShadow receiveShadow>
         <boxGeometry args={[20, 8, 10]} />
@@ -114,5 +157,25 @@ export function ControlBuilding({
     </group>
   );
 }
+
+// ============================================
+// Control Building Component
+// ============================================
+
+export function ControlBuilding({
+  position = [-35, 0, 30],
+  scale = 1,
+}: ControlBuildingProps) {
+  return (
+    <group position={position}>
+      <Suspense fallback={<FallbackBuilding scale={scale} />}>
+        <ControlBuildingModel scale={scale} />
+      </Suspense>
+    </group>
+  );
+}
+
+// Preload the model
+useGLTF.preload("/models/substation_structure/model/pbr/mesh_textured_pbr.glb");
 
 export default ControlBuilding;
