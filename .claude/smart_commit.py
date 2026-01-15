@@ -201,10 +201,10 @@ def main():
     if not changes:
         # 没有改动，正常退出
         print(json.dumps({
-            "decision": "allow",
+            "ok": True,
             "message": "没有检测到文件改动"
         }))
-        return
+        sys.exit(0)
 
     # 统计总文件数
     total_files = sum(len(files) for files in changes.values())
@@ -212,10 +212,10 @@ def main():
     # 检查是否达到触发条件（>=5个文件）
     if total_files < 5:
         print(json.dumps({
-            "decision": "allow",
+            "ok": True,
             "message": f"文件改动数量({total_files})未达到自动提交阈值(>=5)"
         }))
-        return
+        sys.exit(0)
 
     # 生成commit信息
     all_files = []
@@ -243,25 +243,20 @@ def main():
     # 执行git add
     code, output = run_git(["add", "-A"])
     if code != 0:
-        print(json.dumps({
-            "decision": "block",
-            "message": f"git add 失败: {output}"
-        }))
-        return
+        print(f"git add 失败: {output}", file=sys.stderr)
+        sys.exit(2)  # 阻止
 
     # 执行git commit
     code, output = run_git(["commit", "-m", full_message])
     if code != 0:
-        print(json.dumps({
-            "decision": "block",
-            "message": f"git commit 失败: {output}"
-        }))
-        return
+        print(f"git commit 失败: {output}", file=sys.stderr)
+        sys.exit(2)  # 阻止
 
     print(json.dumps({
-        "decision": "allow",
+        "ok": True,
         "message": f"✅ 自动提交成功！\n\n{commit_msg}\n\n共提交 {total_files} 个文件"
     }))
+    sys.exit(0)
 
 
 if __name__ == "__main__":

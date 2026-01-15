@@ -28,6 +28,7 @@ import {
 } from "lucide-react";
 import { llmApi, type LLMProvider, type LLMProviderInfo } from "../../api/client";
 import { useAppStore } from "../../stores";
+import { useLocale } from "../../hooks/useLocale";
 import type { ChatMessage } from "../../types";
 
 // ============================================
@@ -249,21 +250,20 @@ function Message({ message, onCopy, onRetry }: MessageProps) {
 // ============================================
 
 export function FCDSAIAssistant() {
+  const { t } = useLocale();
   const { language } = useAppStore();
 
   // Create welcome message
   const createWelcomeMessage = (): ChatMessage => ({
     role: "assistant",
-    content: language === "zh"
-      ? "您好！我是 FCDS 故障处置助手。我可以帮助您进行告警分析、故障诊断、态势感知和处置决策支持。当前有哪些告警需要我帮您分析？"
-      : "Hello! I'm the FCDS Fault Handling Assistant. I can help you with alarm analysis, fault diagnosis, situation awareness, and decision support. What alarms would you like me to analyze?",
+    content: t('faultAssistant.welcomeMessage'),
     timestamp: new Date().toISOString(),
   });
 
   // Create default session
   const createDefaultSession = (): LocalSession => ({
     id: generateSessionId(),
-    title: language === "zh" ? "新对话" : "New Chat",
+    title: t('faultAssistant.newChat'),
     messages: [createWelcomeMessage()],
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
@@ -373,7 +373,7 @@ export function FCDSAIAssistant() {
     setSessions(prev => [newSession, ...prev]);
     setCurrentSessionId(newSession.id);
     setLastUserMessage(null);
-  }, [language]);
+  }, [t]);
 
   const handleSelectSession = useCallback((sessionId: string) => {
     setCurrentSessionId(sessionId);
@@ -393,7 +393,7 @@ export function FCDSAIAssistant() {
       }
       return filtered;
     });
-  }, [currentSessionId, language]);
+  }, [currentSessionId, t]);
 
   // Send message
   const handleSend = useCallback(async (retryMessage?: string) => {
@@ -456,9 +456,7 @@ export function FCDSAIAssistant() {
             ...prev,
             {
               role: "assistant",
-              content: language === "zh"
-                ? `抱歉，处理请求时出现错误：${error.message}`
-                : `Sorry, an error occurred: ${error.message}`,
+              content: `${t('faultAssistant.errorMessage')}: ${error.message}`,
               timestamp: new Date().toISOString(),
             },
           ]);
@@ -470,15 +468,13 @@ export function FCDSAIAssistant() {
         ...prev,
         {
           role: "assistant",
-          content: language === "zh"
-            ? "抱歉，无法连接到 AI 服务。"
-            : "Sorry, unable to connect to AI service.",
+          content: t('faultAssistant.connectionError'),
           timestamp: new Date().toISOString(),
         },
       ]);
       setIsLoading(false);
     }
-  }, [input, isLoading, messages, language, selectedProvider, selectedModel, systemPrompt, setMessages]);
+  }, [input, isLoading, messages, t, selectedProvider, selectedModel, systemPrompt, setMessages]);
 
   // Copy handler
   const handleCopy = useCallback((content: string) => {
@@ -492,14 +488,14 @@ export function FCDSAIAssistant() {
         return {
           ...session,
           messages: [createWelcomeMessage()],
-          title: language === "zh" ? "新对话" : "New Chat",
+          title: t('faultAssistant.newChat'),
           updatedAt: new Date().toISOString(),
         };
       }
       return session;
     }));
     setLastUserMessage(null);
-  }, [language, currentSessionId]);
+  }, [t, currentSessionId]);
 
   // Retry handler
   const handleRetry = useCallback(() => {
@@ -539,7 +535,7 @@ export function FCDSAIAssistant() {
             <div className="flex items-center gap-2">
               <History className="w-4 h-4 text-grid-muted" />
               <span className="text-sm font-medium text-grid-text">
-                {language === "zh" ? "对话历史" : "Chat History"}
+                {t('faultAssistant.chatHistory')}
               </span>
             </div>
             <button
@@ -556,7 +552,7 @@ export function FCDSAIAssistant() {
               className="w-full flex items-center gap-2 px-3 py-2 rounded-lg bg-grid-fcds/10 text-grid-fcds hover:bg-grid-fcds/20 transition-colors"
             >
               <Plus className="w-4 h-4" />
-              <span className="text-sm">{language === "zh" ? "新建对话" : "New Chat"}</span>
+              <span className="text-sm">{t('faultAssistant.newSession')}</span>
             </button>
           </div>
 
@@ -611,10 +607,10 @@ export function FCDSAIAssistant() {
             </div>
             <div>
               <h2 className="font-medium text-grid-text">
-                {language === "zh" ? "FCDS 故障处置助手" : "FCDS Fault Handling Assistant"}
+                {t('faultAssistant.title')}
               </h2>
               <p className="text-xs text-grid-muted">
-                {language === "zh" ? "告警分析 · 故障诊断 · 态势感知 · 处置决策" : "Alarm Analysis · Diagnosis · Situation · Decision"}
+                {t('faultAssistant.subtitle')}
               </p>
             </div>
           </div>
@@ -633,7 +629,7 @@ export function FCDSAIAssistant() {
         <div className="px-4 py-3 border-b border-grid-border">
           <div className="flex items-center gap-2 flex-wrap">
             <span className="text-xs text-grid-muted mr-1">
-              {language === "zh" ? "快捷提示：" : "Quick prompts:"}
+              {t('faultAssistant.templates')}:
             </span>
             {fcdsTemplates.map((template) => {
               const Icon = template.icon;
@@ -644,7 +640,7 @@ export function FCDSAIAssistant() {
                   className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-grid-bg text-grid-muted hover:text-grid-fcds hover:bg-grid-fcds/10 transition-colors text-xs"
                 >
                   <Icon className="w-3.5 h-3.5" />
-                  {language === "zh" ? template.labelZh : template.label}
+                  {t(`faultAssistant.${template.id.replace(/-/g, '')}`)}
                 </button>
               );
             })}
@@ -680,7 +676,7 @@ export function FCDSAIAssistant() {
                     <div className="flex items-center gap-2">
                       <Loader2 className="w-4 h-4 text-grid-fcds animate-spin" />
                       <span className="text-grid-muted">
-                        {language === "zh" ? "诊断中..." : "Diagnosing..."}
+                        {t('faultAssistant.diagnosing')}
                       </span>
                     </div>
                   )}
@@ -701,7 +697,7 @@ export function FCDSAIAssistant() {
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 onKeyDown={handleKeyPress}
-                placeholder={language === "zh" ? "输入告警信息或故障描述..." : "Enter alarm info or fault description..."}
+                placeholder={t('faultAssistant.inputPlaceholder')}
                 className="
                   w-full px-4 py-3 pr-12 bg-grid-panel border border-grid-border rounded-xl
                   text-grid-text placeholder-grid-muted resize-none
@@ -725,7 +721,7 @@ export function FCDSAIAssistant() {
             </div>
           </div>
           <p className="text-2xs text-grid-dim mt-2">
-            {language === "zh" ? "按 Enter 发送，Shift+Enter 换行" : "Press Enter to send, Shift+Enter for new line"}
+            {t('faultAssistant.sendHint')}
           </p>
         </div>
       </div>

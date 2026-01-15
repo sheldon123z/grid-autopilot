@@ -19,6 +19,7 @@ import {
 } from "../../types/decision";
 import type { TimeHorizon } from "../../types/decision";
 import { useDecisionStore } from "../../stores";
+import { useLocale } from "../../hooks/useLocale";
 
 const fallbackRisks: Record<string, number> = {
   "BUS-110-A": 0.2,
@@ -48,6 +49,7 @@ function riskToColor(value: number) {
 }
 
 export function SituationAwareness() {
+  const { t } = useLocale();
   const {
     currentStatus,
     currentScore,
@@ -100,19 +102,19 @@ export function SituationAwareness() {
             <div className="p-2 rounded-xl bg-gradient-to-br from-grid-accent/20 to-blue-500/20 border border-grid-accent/30">
               <Activity className="w-6 h-6 text-grid-accent" />
             </div>
-            Situation Awareness
+            {t('situationAwareness.title')}
           </h1>
           <p className="text-sm text-grid-muted mt-1">
-            Real-time grid health, ST-GNN predictions, and risk heatmap.
+            {t('situationAwareness.subtitle')}
           </p>
         </div>
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-2 text-xs text-grid-muted">
             {live ? <Wifi className="w-4 h-4 text-grid-success" /> : <WifiOff className="w-4 h-4" />}
-            {live ? "Live" : "Paused"}
+            {live ? t('situationAwareness.live') : t('situationAwareness.paused')}
           </div>
           <button onClick={() => setLive((prev) => !prev)} className="btn-secondary btn-sm">
-            {live ? "Pause updates" : "Resume updates"}
+            {live ? t('situationAwareness.pauseUpdates') : t('situationAwareness.resumeUpdates')}
           </button>
           <button onClick={() => evaluateSituation()} className="btn-secondary btn-sm">
             <RefreshCw className={`w-4 h-4 ${isEvaluating ? "animate-spin" : ""}`} />
@@ -122,25 +124,25 @@ export function SituationAwareness() {
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         <div className="panel p-4">
-          <div className="text-xs text-grid-muted">Situation level</div>
+          <div className="text-xs text-grid-muted">{t('situationAwareness.situationLevel')}</div>
           <div className={`mt-2 text-lg font-display font-bold ${getSituationLevelColor(statusLevel)}`}>
             {getSituationLevelLabel(statusLevel)}
           </div>
         </div>
         <div className="panel p-4">
-          <div className="text-xs text-grid-muted">Overall score</div>
+          <div className="text-xs text-grid-muted">{t('situationAwareness.overallScore')}</div>
           <div className="mt-2 text-2xl font-display font-bold text-grid-text">
             {currentStatus ? (currentStatus.overall_score * 100).toFixed(0) : "--"}%
           </div>
         </div>
         <div className="panel p-4">
-          <div className="text-xs text-grid-muted">Active alarms</div>
+          <div className="text-xs text-grid-muted">{t('situationAwareness.activeAlarms')}</div>
           <div className="mt-2 text-2xl font-display font-bold text-grid-text">
             {currentStatus?.active_alarms ?? 0}
           </div>
         </div>
         <div className="panel p-4">
-          <div className="text-xs text-grid-muted">Confidence</div>
+          <div className="text-xs text-grid-muted">{t('situationAwareness.confidence')}</div>
           <div className="mt-2 text-2xl font-display font-bold text-grid-text">
             {currentStatus ? (currentStatus.confidence * 100).toFixed(0) : "--"}%
           </div>
@@ -153,10 +155,10 @@ export function SituationAwareness() {
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-sm font-semibold text-grid-text flex items-center gap-2">
                 <Sparkles className="w-4 h-4 text-grid-accent" />
-                ST-GNN Risk Prediction
+                {t('situationAwareness.stGnnPrediction')}
               </h3>
               {lastUpdated && (
-                <span className="text-xs text-grid-muted">Updated {new Date(lastUpdated).toLocaleTimeString()}</span>
+                <span className="text-xs text-grid-muted">{t('situationAwareness.updated')} {new Date(lastUpdated).toLocaleTimeString()}</span>
               )}
             </div>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
@@ -174,7 +176,7 @@ export function SituationAwareness() {
                       {prediction ? `${(prediction.predicted_risk * 100).toFixed(1)}%` : "--"}
                     </div>
                     <div className="mt-2 text-xs text-grid-muted">
-                      {prediction ? `Trend: ${prediction.risk_trend}` : "No data"}
+                      {prediction ? `${t('situationAwareness.trend')}: ${prediction.risk_trend}` : t('situationAwareness.noData')}
                     </div>
                   </div>
                 );
@@ -186,9 +188,9 @@ export function SituationAwareness() {
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-sm font-semibold text-grid-text flex items-center gap-2">
                 <ThermometerSun className="w-4 h-4 text-grid-accent" />
-                Risk Heatmap
+                {t('situationAwareness.riskHeatmap')}
               </h3>
-              <span className="text-xs text-grid-muted">Top risk nodes</span>
+              <span className="text-xs text-grid-muted">{t('situationAwareness.topRiskNodes')}</span>
             </div>
             <div className="grid grid-cols-4 gap-2">
               {heatmapCells.map((cell) => (
@@ -208,24 +210,24 @@ export function SituationAwareness() {
         <div className="space-y-4">
           <div className={`panel p-5 ${getSituationLevelBg(statusLevel)}`}>
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-semibold text-grid-text">Health summary</h3>
+              <h3 className="text-sm font-semibold text-grid-text">{t('situationAwareness.healthSummary')}</h3>
               <Signal className="w-4 h-4 text-grid-accent" />
             </div>
             <div className="mt-4 space-y-3 text-sm text-grid-text">
               <div className="flex items-center justify-between">
-                <span>High risk nodes</span>
+                <span>{t('situationAwareness.highRiskNodes')}</span>
                 <span className="font-mono text-grid-text">
                   {currentScore?.high_risk_nodes.length ?? 0}
                 </span>
               </div>
               <div className="flex items-center justify-between">
-                <span>Recommendations</span>
+                <span>{t('situationAwareness.recommendations')}</span>
                 <span className="font-mono text-grid-text">
                   {currentScore?.recommendations.length ?? 0}
                 </span>
               </div>
               {useMockData && (
-                <div className="text-xs text-grid-warning">Mock data enabled</div>
+                <div className="text-xs text-grid-warning">{t('situationAwareness.mockDataEnabled')}</div>
               )}
             </div>
           </div>
@@ -233,12 +235,12 @@ export function SituationAwareness() {
           <div className="panel p-5">
             <h3 className="text-sm font-semibold text-grid-text flex items-center gap-2">
               <ShieldAlert className="w-4 h-4 text-grid-accent" />
-              Alert thresholds
+              {t('situationAwareness.alertThresholds')}
             </h3>
             <div className="mt-4 space-y-4">
               <div>
                 <div className="flex items-center justify-between text-xs text-grid-muted">
-                  <span>Warning threshold</span>
+                  <span>{t('situationAwareness.warningThreshold')}</span>
                   <span>{(warningThreshold * 100).toFixed(0)}%</span>
                 </div>
                 <input
@@ -253,7 +255,7 @@ export function SituationAwareness() {
               </div>
               <div>
                 <div className="flex items-center justify-between text-xs text-grid-muted">
-                  <span>Critical threshold</span>
+                  <span>{t('situationAwareness.criticalThreshold')}</span>
                   <span>{(criticalThreshold * 100).toFixed(0)}%</span>
                 </div>
                 <input
@@ -267,7 +269,7 @@ export function SituationAwareness() {
                 />
               </div>
               <p className="text-xs text-grid-muted">
-                Alerts trigger when predicted risk exceeds thresholds for 5 minutes.
+                {t('situationAwareness.alertThresholdsNote')}
               </p>
             </div>
           </div>
@@ -275,7 +277,7 @@ export function SituationAwareness() {
           <div className="panel p-4 border border-grid-border">
             <div className="flex items-center gap-2 text-sm text-grid-muted">
               {error ? <AlertTriangle className="w-4 h-4 text-grid-danger" /> : <Gauge className="w-4 h-4 text-grid-accent" />}
-              {error ? error : "Situation service healthy"}
+              {error ? error : t('situationAwareness.serviceHealthy')}
             </div>
           </div>
         </div>

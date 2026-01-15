@@ -13,43 +13,44 @@ import {
   XCircle,
 } from "lucide-react";
 import { useFaultStore } from "../../stores";
+import { useLocale } from "../../hooks/useLocale";
 import type { FaultDiagnosisView, FaultStatus, RiskLevel } from "../../types/fault";
 
 const severityStyles: Record<
   RiskLevel,
-  { label: string; badge: string; ring: string; icon: typeof Flame }
+  { labelKey: string; badge: string; ring: string; icon: typeof Flame }
 > = {
   low: {
-    label: "Low",
+    labelKey: "situationAwareness.low",
     badge: "bg-grid-info/20 text-grid-info border-grid-info/30",
     ring: "ring-grid-info/30",
     icon: ShieldCheck,
   },
   medium: {
-    label: "Medium",
+    labelKey: "situationAwareness.medium",
     badge: "bg-grid-warning/20 text-grid-warning border-grid-warning/30",
     ring: "ring-grid-warning/30",
     icon: AlertTriangle,
   },
   high: {
-    label: "High",
+    labelKey: "situationAwareness.high",
     badge: "bg-orange-500/20 text-orange-400 border-orange-500/30",
     ring: "ring-orange-500/30",
     icon: Flame,
   },
   critical: {
-    label: "Critical",
+    labelKey: "situationAwareness.critical",
     badge: "bg-grid-danger/20 text-grid-danger border-grid-danger/30",
     ring: "ring-grid-danger/30",
     icon: AlertTriangle,
   },
 };
 
-const statusLabels: Record<FaultStatus, string> = {
-  detected: "Detected",
-  analyzing: "Analyzing",
-  diagnosed: "Diagnosed",
-  resolved: "Resolved",
+const statusLabelKeys: Record<FaultStatus, string> = {
+  detected: "diagnosisPanel.detected",
+  analyzing: "diagnosisPanel.analyzing",
+  diagnosed: "diagnosisPanel.diagnosed",
+  resolved: "diagnosisPanel.resolved",
 };
 
 const mockFaults: FaultDiagnosisView[] = [
@@ -115,7 +116,7 @@ function formatTime(value: string) {
   return new Date(value).toLocaleString();
 }
 
-function TopologyOverlay({ fault }: { fault: FaultDiagnosisView | null }) {
+function TopologyOverlay({ fault, t }: { fault: FaultDiagnosisView | null; t: (key: string) => string }) {
   const nodes = [
     { id: "BUS-110-A", x: 40, y: 40 },
     { id: "BUS-110-B", x: 140, y: 40 },
@@ -133,9 +134,9 @@ function TopologyOverlay({ fault }: { fault: FaultDiagnosisView | null }) {
       <div className="flex items-center justify-between mb-3">
         <div className="flex items-center gap-2 text-sm font-semibold text-grid-text">
           <MapPin className="w-4 h-4 text-grid-accent" />
-          Location Overlay
+          {t('diagnosisPanel.locationOverlay')}
         </div>
-        <span className="text-xs text-grid-muted">Simplified topology</span>
+        <span className="text-xs text-grid-muted">{t('diagnosisPanel.simplifiedTopology')}</span>
       </div>
       <svg viewBox="0 0 180 190" className="w-full h-44 rounded-lg bg-grid-bg/60 border border-grid-border">
         <line x1="40" y1="40" x2="90" y2="95" stroke="#334155" strokeWidth="2" />
@@ -170,6 +171,7 @@ function TopologyOverlay({ fault }: { fault: FaultDiagnosisView | null }) {
 }
 
 export function DiagnosisPanel() {
+  const { t } = useLocale();
   const {
     faultViews,
     selectedFault,
@@ -260,16 +262,16 @@ export function DiagnosisPanel() {
             <div className="p-2 rounded-xl bg-gradient-to-br from-grid-accent/20 to-cyan-500/20 border border-grid-accent/30">
               <FileSearch className="w-6 h-6 text-grid-accent" />
             </div>
-            Diagnosis Panel
+            {t('diagnosisPanel.title')}
           </h1>
           <p className="text-sm text-grid-muted mt-1">
-            Fault detection, diagnosis confidence, and localization summary.
+            {t('diagnosisPanel.subtitle')}
           </p>
         </div>
         <div className="flex items-center gap-3">
           {useMock && (
             <span className="text-xs px-2 py-1 rounded-full bg-grid-warning/20 text-grid-warning border border-grid-warning/30">
-              Mock data
+              {t('decisionCenter.mockData')}
             </span>
           )}
           <button
@@ -277,32 +279,32 @@ export function DiagnosisPanel() {
             className="btn-secondary btn-sm flex items-center gap-2"
           >
             <RefreshCw className={`w-4 h-4 ${isLoadingDiagnosis ? "animate-spin" : ""}`} />
-            Refresh
+            {t('common.refresh')}
           </button>
         </div>
       </div>
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         <div className="panel p-4">
-          <div className="text-xs text-grid-muted">Total diagnoses</div>
+          <div className="text-xs text-grid-muted">{t('diagnosisPanel.totalDiagnoses')}</div>
           <div className="text-2xl font-display font-bold text-grid-text mt-2">
             {stats.total}
           </div>
         </div>
         <div className="panel p-4">
-          <div className="text-xs text-grid-muted">Active faults</div>
+          <div className="text-xs text-grid-muted">{t('diagnosisPanel.activeFaults')}</div>
           <div className="text-2xl font-display font-bold text-grid-text mt-2">
             {stats.active}
           </div>
         </div>
         <div className="panel p-4">
-          <div className="text-xs text-grid-muted">Critical faults</div>
+          <div className="text-xs text-grid-muted">{t('diagnosisPanel.criticalFaults')}</div>
           <div className="text-2xl font-display font-bold text-grid-danger mt-2">
             {stats.critical}
           </div>
         </div>
         <div className="panel p-4">
-          <div className="text-xs text-grid-muted">Average confidence</div>
+          <div className="text-xs text-grid-muted">{t('diagnosisPanel.averageConfidence')}</div>
           <div className="text-2xl font-display font-bold text-grid-text mt-2">
             {(stats.avgConfidence * 100).toFixed(0)}%
           </div>
@@ -317,7 +319,7 @@ export function DiagnosisPanel() {
                 <input
                   value={search}
                   onChange={(event) => setSearch(event.target.value)}
-                  placeholder="Search fault type or location"
+                  placeholder={t('diagnosisPanel.searchPlaceholder')}
                   className="w-full bg-grid-bg/60 border border-grid-border rounded-lg px-3 py-2 text-sm text-grid-text focus:outline-none focus:ring-2 focus:ring-grid-accent/40"
                 />
               </div>
@@ -326,17 +328,17 @@ export function DiagnosisPanel() {
                 onChange={(event) => setStatusFilter(event.target.value as FaultStatus | "all")}
                 className="bg-grid-bg/60 border border-grid-border rounded-lg px-3 py-2 text-sm text-grid-text"
               >
-                <option value="all">All status</option>
-                <option value="detected">Detected</option>
-                <option value="analyzing">Analyzing</option>
-                <option value="diagnosed">Diagnosed</option>
-                <option value="resolved">Resolved</option>
+                <option value="all">{t('diagnosisPanel.allStatus')}</option>
+                <option value="detected">{t('diagnosisPanel.detected')}</option>
+                <option value="analyzing">{t('diagnosisPanel.analyzing')}</option>
+                <option value="diagnosed">{t('diagnosisPanel.diagnosed')}</option>
+                <option value="resolved">{t('diagnosisPanel.resolved')}</option>
               </select>
             </div>
 
             <div className="space-y-3">
               {filteredFaults.length === 0 && (
-                <div className="text-sm text-grid-muted">No diagnosis records.</div>
+                <div className="text-sm text-grid-muted">{t('diagnosisPanel.noDiagnosisRecords')}</div>
               )}
               {filteredFaults.map((fault) => {
                 const severity = severityStyles[fault.severity];
@@ -362,14 +364,14 @@ export function DiagnosisPanel() {
                       </div>
                       <div className="flex items-center gap-2">
                         <span className={`text-xs px-2 py-0.5 rounded-full border ${severity.badge}`}>
-                          {severity.label}
+                          {t(severity.labelKey)}
                         </span>
                         <ChevronRight className="w-4 h-4 text-grid-muted" />
                       </div>
                     </div>
                     <div className="flex items-center gap-3 text-xs text-grid-muted mt-3">
-                      <span>{statusLabels[fault.status]}</span>
-                      <span>{(fault.confidence * 100).toFixed(0)}% confidence</span>
+                      <span>{t(statusLabelKeys[fault.status])}</span>
+                      <span>{(fault.confidence * 100).toFixed(0)}% {t('diagnosisPanel.confidence')}</span>
                       <span>{formatTime(fault.detectedAt)}</span>
                     </div>
                   </button>
@@ -382,9 +384,9 @@ export function DiagnosisPanel() {
             <div className="flex items-center justify-between mb-3">
               <h3 className="text-sm font-semibold text-grid-text flex items-center gap-2">
                 <ClipboardList className="w-4 h-4 text-grid-accent" />
-                Diagnosis Timeline
+                {t('diagnosisPanel.diagnosticTimeline')}
               </h3>
-              <span className="text-xs text-grid-muted">Last 24h</span>
+              <span className="text-xs text-grid-muted">{t('diagnosisPanel.last24h')}</span>
             </div>
             <div className="space-y-3">
               {faults.slice(0, 4).map((fault) => (
@@ -394,7 +396,7 @@ export function DiagnosisPanel() {
                     <div className="text-sm text-grid-text">{fault.faultType}</div>
                     <div className="text-xs text-grid-muted">{formatTime(fault.detectedAt)}</div>
                   </div>
-                  <span className="text-xs text-grid-muted">{statusLabels[fault.status]}</span>
+                  <span className="text-xs text-grid-muted">{t(statusLabelKeys[fault.status])}</span>
                 </div>
               ))}
             </div>
@@ -404,30 +406,30 @@ export function DiagnosisPanel() {
         <div className="space-y-4">
           <div className="panel p-5">
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-semibold text-grid-text">Diagnosis Detail</h3>
+              <h3 className="text-sm font-semibold text-grid-text">{t('diagnosisPanel.diagnosisDetail')}</h3>
               {activeFault && (
                 <span
                   className={`text-xs px-2 py-0.5 rounded-full border ${severityStyles[activeFault.severity].badge}`}
                 >
-                  {severityStyles[activeFault.severity].label}
+                  {t(severityStyles[activeFault.severity].labelKey)}
                 </span>
               )}
             </div>
             {!activeFault && (
-              <div className="text-sm text-grid-muted mt-4">Select a diagnosis to view details.</div>
+              <div className="text-sm text-grid-muted mt-4">{t('diagnosisPanel.selectDiagnosis')}</div>
             )}
             {activeFault && (
               <div className="mt-4 space-y-4">
                 <div>
-                  <div className="text-xs text-grid-muted">Location</div>
+                  <div className="text-xs text-grid-muted">{t('diagnosisPanel.location')}</div>
                   <div className="text-sm text-grid-text mt-1">{activeFault.location}</div>
                 </div>
                 <div>
-                  <div className="text-xs text-grid-muted">Root cause</div>
+                  <div className="text-xs text-grid-muted">{t('diagnosisPanel.rootCause')}</div>
                   <div className="text-sm text-grid-text mt-1">{activeFault.rootCause}</div>
                 </div>
                 <div>
-                  <div className="text-xs text-grid-muted">Suggested actions</div>
+                  <div className="text-xs text-grid-muted">{t('diagnosisPanel.suggestedActions')}</div>
                   <ul className="mt-2 space-y-1 text-sm text-grid-text">
                     {activeFault.suggestedActions?.length ? (
                       activeFault.suggestedActions.map((action) => (
@@ -437,12 +439,12 @@ export function DiagnosisPanel() {
                         </li>
                       ))
                     ) : (
-                      <li className="text-grid-muted">No actions provided.</li>
+                      <li className="text-grid-muted">{t('diagnosisPanel.noActionsProvided')}</li>
                     )}
                   </ul>
                 </div>
                 <div>
-                  <div className="text-xs text-grid-muted">Diagnostic chain</div>
+                  <div className="text-xs text-grid-muted">{t('diagnosisPanel.diagnosticChain')}</div>
                   <div className="mt-2 space-y-2">
                     {activeFault.diagnosticChain?.length ? (
                       activeFault.diagnosticChain.map((step) => (
@@ -451,19 +453,22 @@ export function DiagnosisPanel() {
                           className="p-3 rounded-lg border border-grid-border bg-grid-bg/40"
                         >
                           <div className="flex items-center justify-between text-xs text-grid-muted">
-                            <span>Step {step.step}</span>
+                            <span>{t('decisionCenter.step')} {step.step}</span>
                             <span>{formatTime(step.timestamp)}</span>
                           </div>
                           <p className="text-sm text-grid-text mt-2">{step.analysis}</p>
-                          <ul className="mt-2 text-xs text-grid-muted list-disc list-inside">
-                            {step.evidence.map((evidence) => (
-                              <li key={evidence}>{evidence}</li>
-                            ))}
-                          </ul>
+                          <div className="mt-2 text-xs text-grid-muted">
+                            <span className="font-medium">{t('diagnosisPanel.evidence')}:</span>
+                            <ul className="mt-1 list-disc list-inside">
+                              {step.evidence.map((ev) => (
+                                <li key={ev}>{ev}</li>
+                              ))}
+                            </ul>
+                          </div>
                         </div>
                       ))
                     ) : (
-                      <div className="text-sm text-grid-muted">No diagnostic chain available.</div>
+                      <div className="text-sm text-grid-muted">{t('diagnosisPanel.noDiagnosticChain')}</div>
                     )}
                   </div>
                 </div>
@@ -472,11 +477,11 @@ export function DiagnosisPanel() {
                     onClick={() => setShowFeedback(true)}
                     className="btn-primary btn-sm"
                   >
-                    Provide outcome
+                    {t('diagnosisPanel.provideOutcome')}
                   </button>
                   {feedbackResult && (
                     <span className="text-xs text-grid-muted">
-                      Outcome recorded: {feedbackResult}
+                      {t('diagnosisPanel.outcomeRecorded')}: {feedbackResult === 'correct' ? t('diagnosisPanel.correct') : t('diagnosisPanel.incorrect')}
                     </span>
                   )}
                 </div>
@@ -484,7 +489,7 @@ export function DiagnosisPanel() {
             )}
           </div>
 
-          <TopologyOverlay fault={activeFault} />
+          <TopologyOverlay fault={activeFault} t={t} />
 
           {error && !useMock && (
             <div className="panel p-4 border border-grid-danger/30">
@@ -496,7 +501,7 @@ export function DiagnosisPanel() {
                 onClick={() => setUseMock(true)}
                 className="mt-3 btn-secondary btn-sm"
               >
-                Switch to mock data
+                {t('diagnosisPanel.switchToMock')}
               </button>
             </div>
           )}
@@ -506,9 +511,9 @@ export function DiagnosisPanel() {
       {showFeedback && (
         <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50">
           <div className="panel p-6 w-full max-w-md">
-            <h3 className="text-lg font-display font-bold text-grid-text">Outcome feedback</h3>
+            <h3 className="text-lg font-display font-bold text-grid-text">{t('diagnosisPanel.outcomeFeedback')}</h3>
             <p className="text-sm text-grid-muted mt-1">
-              Confirm whether the diagnosis matches the field outcome.
+              {t('diagnosisPanel.confirmDiagnosis')}
             </p>
             <div className="mt-4 flex gap-2">
               <button
@@ -518,7 +523,7 @@ export function DiagnosisPanel() {
                 }`}
               >
                 <CheckCircle2 className="w-4 h-4" />
-                Correct
+                {t('diagnosisPanel.correct')}
               </button>
               <button
                 onClick={() => setFeedbackResult("incorrect")}
@@ -527,26 +532,26 @@ export function DiagnosisPanel() {
                 }`}
               >
                 <AlertTriangle className="w-4 h-4" />
-                Incorrect
+                {t('diagnosisPanel.incorrect')}
               </button>
             </div>
             <textarea
               value={feedbackNotes}
               onChange={(event) => setFeedbackNotes(event.target.value)}
               className="mt-4 w-full h-24 bg-grid-bg/60 border border-grid-border rounded-lg p-3 text-sm text-grid-text"
-              placeholder="Optional notes"
+              placeholder={t('diagnosisPanel.optionalNotes')}
             />
             <div className="mt-4 flex items-center justify-between">
-              <span className="text-xs text-grid-muted">{feedbackNotes.length} chars</span>
+              <span className="text-xs text-grid-muted">{feedbackNotes.length} {t('diagnosisPanel.chars')}</span>
               <div className="flex items-center gap-2">
                 <button onClick={() => setShowFeedback(false)} className="btn-ghost btn-sm">
-                  Cancel
+                  {t('common.cancel')}
                 </button>
                 <button
                   onClick={() => setShowFeedback(false)}
                   className="btn-primary btn-sm"
                 >
-                  Submit
+                  {t('common.submit')}
                 </button>
               </div>
             </div>
@@ -557,7 +562,7 @@ export function DiagnosisPanel() {
       {isLoadingDiagnosis && (
         <div className="fixed bottom-6 right-6 panel px-4 py-3 flex items-center gap-2">
           <Activity className="w-4 h-4 text-grid-accent animate-spin" />
-          <span className="text-xs text-grid-muted">Loading diagnosis history...</span>
+          <span className="text-xs text-grid-muted">{t('diagnosisPanel.loadingHistory')}</span>
         </div>
       )}
     </div>
