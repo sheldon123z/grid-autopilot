@@ -13,10 +13,9 @@ Performance targets:
 - Throughput: >10 images/second
 """
 
-import base64
+import logging
 from contextlib import asynccontextmanager
 from datetime import datetime
-from io import BytesIO
 from typing import Any, AsyncGenerator
 
 import uvicorn
@@ -25,11 +24,18 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 from config import ServiceConfig, get_config
+from yolo_detector import YOLODetector, Detection as YOLODetection
+from ocr_engine import OCREngine, TextBlock as OCRTextBlock
+
+# Configure logging
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger(__name__)
 
 # Global state
 _start_time: datetime | None = None
 _config: ServiceConfig | None = None
-_models_loaded: bool = False
+_yolo_detector: YOLODetector | None = None
+_ocr_engine: OCREngine | None = None
 
 
 class HealthResponse(BaseModel):
@@ -39,6 +45,8 @@ class HealthResponse(BaseModel):
     version: str
     uptime_seconds: float
     models_loaded: bool
+    yolo_mode: str = "unknown"
+    ocr_mode: str = "unknown"
 
 
 class BoundingBox(BaseModel):
@@ -89,6 +97,7 @@ class DetectionResponse(BaseModel):
     detections: list[Detection]
     total: int
     processing_time_ms: float
+    is_mock: bool = False
 
 
 class OCRResponse(BaseModel):
@@ -96,6 +105,7 @@ class OCRResponse(BaseModel):
     text_blocks: list[TextBlock]
     full_text: str
     processing_time_ms: float
+    is_mock: bool = False
 
 
 class DiagramParseResponse(BaseModel):
@@ -104,22 +114,40 @@ class DiagramParseResponse(BaseModel):
     connections: list[Connection]
     metadata: dict[str, Any]
     processing_time_ms: float
+    is_mock: bool = False
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     """Application lifespan manager."""
-    global _start_time, _config, _models_loaded
+    global _start_time, _config, _yolo_detector, _ocr_engine
 
     _start_time = datetime.now()
     _config = get_config()
-    _models_loaded = True  # Would load YOLO and OCR models here
 
-    print(f"GMCP Vision Service started on {_config.host}:{_config.port}")
+    # Initialize YOLO detector
+    logger.info("Initializing YOLO detector...")
+    _yolo_detector = YOLODetector(_config.yolo)
+    if not _yolo_detector.load_model():
+        logger.warning("YOLO model load failed, using mock mode")
+
+    # Initialize OCR engine
+    logger.info("Initializing OCR engine...")
+    _ocr_engine = OCREngine(_config.ocr)
+    if not _ocr_engine.load_model():
+        logger.warning("OCR model load failed, using mock mode")
+
+    yolo_mode = "mock" if _yolo_detector.is_mock else "real"
+    ocr_mode = "mock" if _ocr_engine.is_mock else "real"
+
+    logger.info(
+        f"GMCP Vision Service started on {_config.host}:{_config.port} "
+        f"(YOLO: {yolo_mode}, OCR: {ocr_mode})"
+    )
 
     yield
 
-    print("Shutting down GMCP Vision Service...")
+    logger.info("Shutting down GMCP Vision Service...")
 
 
 app = FastAPI(
@@ -145,44 +173,45 @@ async def health_check() -> HealthResponse:
     if _start_time:
         uptime = (datetime.now() - _start_time).total_seconds()
 
+    models_loaded = (
+        _yolo_detector is not None and _yolo_detector.is_loaded() and
+        _ocr_engine is not None and _ocr_engine.is_loaded()
+    )
+
+    # Determine mode - default to "unknown" if not initialized
+    if _yolo_detector is None:
+        yolo_mode = "not_initialized"
+    elif _yolo_detector.is_mock:
+        yolo_mode = "mock"
+    else:
+        yolo_mode = "real"
+
+    if _ocr_engine is None:
+        ocr_mode = "not_initialized"
+    elif _ocr_engine.is_mock:
+        ocr_mode = "mock"
+    else:
+        ocr_mode = "real"
+
     return HealthResponse(
         status="healthy",
         timestamp=datetime.now().isoformat(),
         version="1.0.0",
         uptime_seconds=uptime,
-        models_loaded=_models_loaded,
+        models_loaded=models_loaded,
+        yolo_mode=yolo_mode,
+        ocr_mode=ocr_mode,
     )
 
 
 @app.get("/ready")
 async def readiness_check() -> dict:
     """Readiness check endpoint."""
-    if not _models_loaded:
-        raise HTTPException(status_code=503, detail="Models not loaded")
+    if _yolo_detector is None or not _yolo_detector.is_loaded():
+        raise HTTPException(status_code=503, detail="YOLO detector not loaded")
+    if _ocr_engine is None or not _ocr_engine.is_loaded():
+        raise HTTPException(status_code=503, detail="OCR engine not loaded")
     return {"ready": True}
-
-
-def generate_mock_detections(num: int = 5) -> list[Detection]:
-    """Generate mock detections for demonstration."""
-    import random
-
-    classes = ["transformer", "breaker", "switch", "busbar", "load"]
-    detections = []
-
-    for i in range(num):
-        x1, y1 = random.uniform(0, 400), random.uniform(0, 400)
-        w, h = random.uniform(50, 100), random.uniform(50, 100)
-
-        detections.append(
-            Detection(
-                class_name=random.choice(classes),
-                confidence=random.uniform(0.7, 0.99),
-                bbox=BoundingBox(x1=x1, y1=y1, x2=x1 + w, y2=y1 + h),
-                attributes={},
-            )
-        )
-
-    return detections
 
 
 @app.post("/api/v1/detect", response_model=DetectionResponse)
@@ -191,8 +220,12 @@ async def detect_symbols(file: UploadFile = File(...)) -> DetectionResponse:
     Detect symbols in an electrical diagram image.
 
     Supports JPEG, PNG, BMP formats.
+    Uses YOLO model for symbol detection.
     """
     start = datetime.now()
+
+    if _yolo_detector is None:
+        raise HTTPException(status_code=503, detail="YOLO detector not initialized")
 
     # Validate file type
     if file.content_type not in ["image/jpeg", "image/png", "image/bmp"]:
@@ -201,19 +234,41 @@ async def detect_symbols(file: UploadFile = File(...)) -> DetectionResponse:
             detail=f"Unsupported file type: {file.content_type}"
         )
 
-    # Read image (would process with YOLO in production)
+    # Read image
     content = await file.read()
 
-    # Mock detection
-    detections = generate_mock_detections(5)
+    try:
+        # Run detection
+        yolo_detections = _yolo_detector.detect(content)
 
-    processing_time = (datetime.now() - start).total_seconds() * 1000
+        # Convert to response format
+        detections = [
+            Detection(
+                class_name=d.class_name,
+                confidence=d.confidence,
+                bbox=BoundingBox(
+                    x1=d.bbox.x1,
+                    y1=d.bbox.y1,
+                    x2=d.bbox.x2,
+                    y2=d.bbox.y2,
+                ),
+                attributes=d.attributes or {},
+            )
+            for d in yolo_detections
+        ]
 
-    return DetectionResponse(
-        detections=detections,
-        total=len(detections),
-        processing_time_ms=processing_time,
-    )
+        processing_time = (datetime.now() - start).total_seconds() * 1000
+
+        return DetectionResponse(
+            detections=detections,
+            total=len(detections),
+            processing_time_ms=processing_time,
+            is_mock=_yolo_detector.is_mock,
+        )
+
+    except Exception as e:
+        logger.error(f"Detection failed: {e}")
+        raise HTTPException(status_code=500, detail=f"Detection failed: {str(e)}")
 
 
 @app.post("/api/v1/ocr", response_model=OCRResponse)
@@ -222,36 +277,49 @@ async def recognize_text(file: UploadFile = File(...)) -> OCRResponse:
     Perform OCR on an image.
 
     Extracts text from diagrams, labels, and documents.
+    Uses PaddleOCR for Chinese/English text recognition.
     """
     start = datetime.now()
+
+    if _ocr_engine is None:
+        raise HTTPException(status_code=503, detail="OCR engine not initialized")
 
     # Read image
     content = await file.read()
 
-    # Mock OCR results
-    text_blocks = [
-        TextBlock(
-            text="主变压器 #1",
-            confidence=0.95,
-            bbox=BoundingBox(x1=100, y1=50, x2=200, y2=80),
-            language="zh",
-        ),
-        TextBlock(
-            text="220kV",
-            confidence=0.98,
-            bbox=BoundingBox(x1=150, y1=100, x2=210, y2=120),
-            language="en",
-        ),
-    ]
+    try:
+        # Run OCR
+        ocr_blocks = _ocr_engine.recognize(content)
 
-    full_text = " ".join(tb.text for tb in text_blocks)
-    processing_time = (datetime.now() - start).total_seconds() * 1000
+        # Convert to response format
+        text_blocks = [
+            TextBlock(
+                text=tb.text,
+                confidence=tb.confidence,
+                bbox=BoundingBox(
+                    x1=tb.bbox.x1,
+                    y1=tb.bbox.y1,
+                    x2=tb.bbox.x2,
+                    y2=tb.bbox.y2,
+                ),
+                language=tb.language,
+            )
+            for tb in ocr_blocks
+        ]
 
-    return OCRResponse(
-        text_blocks=text_blocks,
-        full_text=full_text,
-        processing_time_ms=processing_time,
-    )
+        full_text = _ocr_engine.get_full_text(ocr_blocks)
+        processing_time = (datetime.now() - start).total_seconds() * 1000
+
+        return OCRResponse(
+            text_blocks=text_blocks,
+            full_text=full_text,
+            processing_time_ms=processing_time,
+            is_mock=_ocr_engine.is_mock,
+        )
+
+    except Exception as e:
+        logger.error(f"OCR failed: {e}")
+        raise HTTPException(status_code=500, detail=f"OCR failed: {str(e)}")
 
 
 @app.post("/api/v1/parse-diagram", response_model=DiagramParseResponse)
@@ -263,63 +331,139 @@ async def parse_diagram(file: UploadFile = File(...)) -> DiagramParseResponse:
     """
     start = datetime.now()
 
+    if _yolo_detector is None or _ocr_engine is None:
+        raise HTTPException(status_code=503, detail="Models not initialized")
+
     # Read image
     content = await file.read()
 
-    # Mock parsing results
-    symbols = [
-        DiagramSymbol(
-            symbol_id="sym_001",
-            symbol_type="transformer",
-            label="主变#1",
-            position=(200, 150),
-            bbox=BoundingBox(x1=150, y1=100, x2=250, y2=200),
-            confidence=0.95,
-        ),
-        DiagramSymbol(
-            symbol_id="sym_002",
-            symbol_type="breaker",
-            label="QF1",
-            position=(200, 300),
-            bbox=BoundingBox(x1=180, y1=280, x2=220, y2=320),
-            confidence=0.92,
-        ),
-        DiagramSymbol(
-            symbol_id="sym_003",
-            symbol_type="busbar",
-            label="220kV母线",
-            position=(200, 400),
-            bbox=BoundingBox(x1=50, y1=390, x2=350, y2=410),
-            confidence=0.98,
-        ),
-    ]
+    try:
+        # Run detection
+        yolo_detections = _yolo_detector.detect(content)
 
-    connections = [
-        Connection(
-            source_id="sym_001",
-            target_id="sym_002",
-            connection_type="wire",
-            endpoints=[(200, 200), (200, 280)],
-        ),
-        Connection(
-            source_id="sym_002",
-            target_id="sym_003",
-            connection_type="wire",
-            endpoints=[(200, 320), (200, 390)],
-        ),
-    ]
+        # Run OCR
+        ocr_blocks = _ocr_engine.recognize(content)
 
-    processing_time = (datetime.now() - start).total_seconds() * 1000
+        # Build symbol list with labels
+        symbols = []
+        for i, det in enumerate(yolo_detections):
+            symbol_id = f"sym_{i+1:03d}"
 
-    return DiagramParseResponse(
-        symbols=symbols,
-        connections=connections,
-        metadata={
-            "image_size": (640, 480),
-            "detected_voltage_levels": ["220kV"],
-        },
-        processing_time_ms=processing_time,
-    )
+            # Find nearby text as label
+            label = _find_label_for_symbol(det, ocr_blocks)
+
+            symbols.append(DiagramSymbol(
+                symbol_id=symbol_id,
+                symbol_type=det.class_name,
+                label=label,
+                position=det.bbox.center,
+                bbox=BoundingBox(
+                    x1=det.bbox.x1,
+                    y1=det.bbox.y1,
+                    x2=det.bbox.x2,
+                    y2=det.bbox.y2,
+                ),
+                confidence=det.confidence,
+            ))
+
+        # Infer connections between symbols
+        connections = _infer_connections(symbols)
+
+        # Extract voltage levels from OCR
+        voltage_levels = _extract_voltage_levels(ocr_blocks)
+
+        processing_time = (datetime.now() - start).total_seconds() * 1000
+
+        is_mock = _yolo_detector.is_mock or _ocr_engine.is_mock
+
+        return DiagramParseResponse(
+            symbols=symbols,
+            connections=connections,
+            metadata={
+                "image_size": (640, 480),  # TODO: Get actual size
+                "detected_voltage_levels": voltage_levels,
+                "symbol_count": len(symbols),
+                "connection_count": len(connections),
+                "text_blocks_count": len(ocr_blocks),
+            },
+            processing_time_ms=processing_time,
+            is_mock=is_mock,
+        )
+
+    except Exception as e:
+        logger.error(f"Diagram parsing failed: {e}")
+        raise HTTPException(status_code=500, detail=f"Parsing failed: {str(e)}")
+
+
+def _find_label_for_symbol(detection: YOLODetection, text_blocks: list[OCRTextBlock]) -> str | None:
+    """Find the nearest text block to a detection as its label."""
+    if not text_blocks:
+        return None
+
+    det_center = detection.bbox.center
+    search_radius = max(detection.bbox.width, detection.bbox.height) * 1.5
+
+    nearest_text = None
+    nearest_dist = float('inf')
+
+    for tb in text_blocks:
+        tb_center = ((tb.bbox.x1 + tb.bbox.x2) / 2, (tb.bbox.y1 + tb.bbox.y2) / 2)
+        dist = ((det_center[0] - tb_center[0])**2 + (det_center[1] - tb_center[1])**2)**0.5
+
+        if dist < search_radius and dist < nearest_dist:
+            nearest_dist = dist
+            nearest_text = tb.text
+
+    return nearest_text
+
+
+def _infer_connections(symbols: list[DiagramSymbol]) -> list[Connection]:
+    """Infer connections between symbols based on spatial proximity."""
+    if len(symbols) < 2:
+        return []
+
+    connections = []
+    connection_threshold = 150  # pixels
+
+    # Sort symbols by y position
+    sorted_symbols = sorted(symbols, key=lambda s: s.position[1])
+
+    for i, sym1 in enumerate(sorted_symbols):
+        for sym2 in sorted_symbols[i+1:]:
+            # Calculate distance
+            dist = (
+                (sym1.position[0] - sym2.position[0])**2 +
+                (sym1.position[1] - sym2.position[1])**2
+            )**0.5
+
+            # Check if symbols are nearby and vertically aligned
+            horizontal_dist = abs(sym1.position[0] - sym2.position[0])
+
+            if dist < connection_threshold and horizontal_dist < 50:
+                connections.append(Connection(
+                    source_id=sym1.symbol_id,
+                    target_id=sym2.symbol_id,
+                    connection_type="wire",
+                    endpoints=[sym1.position, sym2.position],
+                ))
+
+    return connections
+
+
+def _extract_voltage_levels(text_blocks: list[OCRTextBlock]) -> list[str]:
+    """Extract voltage levels from OCR text."""
+    import re
+
+    voltage_pattern = re.compile(r'(\d+)\s*[kK][vV]')
+    voltage_levels = set()
+
+    for tb in text_blocks:
+        matches = voltage_pattern.findall(tb.text)
+        for match in matches:
+            voltage_levels.add(f"{match}kV")
+
+    # Sort by voltage level (descending)
+    return sorted(voltage_levels, key=lambda v: -int(v.replace('kV', '')))
 
 
 @app.get("/api/v1/symbol-classes")
@@ -344,10 +488,12 @@ async def get_service_config() -> dict:
         "yolo": {
             "confidence_threshold": _config.yolo.confidence_threshold,
             "image_size": _config.yolo.image_size,
+            "mode": "mock" if (_yolo_detector and _yolo_detector.is_mock) else "real",
         },
         "ocr": {
             "engine": _config.ocr.engine,
             "language": _config.ocr.language,
+            "mode": "mock" if (_ocr_engine and _ocr_engine.is_mock) else "real",
         },
     }
 

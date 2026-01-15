@@ -13,6 +13,7 @@ Performance targets:
 - Throughput: >100 requests/second
 """
 
+import logging
 from contextlib import asynccontextmanager
 from datetime import datetime
 from typing import Any, AsyncGenerator
@@ -23,11 +24,18 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 from config import ServiceConfig, get_config
+from ner_model import NERModel, Entity as NEREntity
+from intent_classifier import IntentClassifier, IntentResult as ClassifierResult
+
+# Configure logging
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger(__name__)
 
 # Global state
 _start_time: datetime | None = None
 _config: ServiceConfig | None = None
-_models_loaded: bool = False
+_ner_model: NERModel | None = None
+_intent_classifier: IntentClassifier | None = None
 
 
 class HealthResponse(BaseModel):
@@ -37,6 +45,8 @@ class HealthResponse(BaseModel):
     version: str
     uptime_seconds: float
     models_loaded: bool
+    ner_mode: str = "unknown"
+    intent_mode: str = "unknown"
 
 
 class TextRequest(BaseModel):
@@ -77,22 +87,40 @@ class NLPResponse(BaseModel):
     relations: list[Relation] | None = None
     intent: IntentResult | None = None
     processing_time_ms: float
+    is_mock: bool = False
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     """Application lifespan manager."""
-    global _start_time, _config, _models_loaded
+    global _start_time, _config, _ner_model, _intent_classifier
 
     _start_time = datetime.now()
     _config = get_config()
-    _models_loaded = True  # Would load NER and other models here
 
-    print(f"GMCP NLP Service started on {_config.host}:{_config.port}")
+    # Initialize NER model
+    logger.info("Initializing NER model...")
+    _ner_model = NERModel(_config.ner)
+    if not _ner_model.load_model():
+        logger.warning("NER model load failed, using mock mode")
+
+    # Initialize Intent classifier
+    logger.info("Initializing intent classifier...")
+    _intent_classifier = IntentClassifier(_config.intent)
+    if not _intent_classifier.load_model():
+        logger.warning("Intent classifier load failed, using mock mode")
+
+    ner_mode = "mock" if _ner_model.is_mock else "real"
+    intent_mode = "mock" if _intent_classifier.is_mock else "real"
+
+    logger.info(
+        f"GMCP NLP Service started on {_config.host}:{_config.port} "
+        f"(NER: {ner_mode}, Intent: {intent_mode})"
+    )
 
     yield
 
-    print("Shutting down GMCP NLP Service...")
+    logger.info("Shutting down GMCP NLP Service...")
 
 
 app = FastAPI(
@@ -118,118 +146,111 @@ async def health_check() -> HealthResponse:
     if _start_time:
         uptime = (datetime.now() - _start_time).total_seconds()
 
+    models_loaded = (
+        _ner_model is not None and _ner_model.is_loaded() and
+        _intent_classifier is not None and _intent_classifier.is_loaded()
+    )
+
+    # Determine modes
+    if _ner_model is None:
+        ner_mode = "not_initialized"
+    elif _ner_model.is_mock:
+        ner_mode = "mock"
+    else:
+        ner_mode = "real"
+
+    if _intent_classifier is None:
+        intent_mode = "not_initialized"
+    elif _intent_classifier.is_mock:
+        intent_mode = "mock"
+    else:
+        intent_mode = "real"
+
     return HealthResponse(
         status="healthy",
         timestamp=datetime.now().isoformat(),
         version="1.0.0",
         uptime_seconds=uptime,
-        models_loaded=_models_loaded,
+        models_loaded=models_loaded,
+        ner_mode=ner_mode,
+        intent_mode=intent_mode,
     )
 
 
 @app.get("/ready")
 async def readiness_check() -> dict:
     """Readiness check endpoint."""
-    if not _models_loaded:
-        raise HTTPException(status_code=503, detail="Models not loaded")
+    if _ner_model is None or not _ner_model.is_loaded():
+        raise HTTPException(status_code=503, detail="NER model not loaded")
+    if _intent_classifier is None or not _intent_classifier.is_loaded():
+        raise HTTPException(status_code=503, detail="Intent classifier not loaded")
     return {"ready": True}
 
 
-def extract_mock_entities(text: str) -> list[Entity]:
-    """Extract entities using simple pattern matching (mock)."""
-    entities = []
+def _extract_relations(entities: list[Entity]) -> list[Relation]:
+    """
+    Extract relations between entities.
 
-    # Equipment patterns
-    equipment_patterns = [
-        ("主变", "EQUIPMENT"),
-        ("变压器", "EQUIPMENT"),
-        ("断路器", "EQUIPMENT"),
-        ("开关", "EQUIPMENT"),
-        ("母线", "EQUIPMENT"),
-    ]
+    This is a simple heuristic-based relation extraction.
+    In production, this would use a trained model.
+    """
+    relations = []
 
-    # Voltage patterns
-    voltage_patterns = ["500kV", "220kV", "110kV", "35kV", "10kV"]
+    if len(entities) < 2:
+        return relations
 
-    # Location patterns
-    location_patterns = ["变电站", "站"]
+    # Group entities by type
+    equipment = [e for e in entities if e.entity_type == "EQUIPMENT"]
+    locations = [e for e in entities if e.entity_type == "LOCATION"]
+    voltage_levels = [e for e in entities if e.entity_type == "VOLTAGE_LEVEL"]
+    events = [e for e in entities if e.entity_type == "EVENT"]
 
-    for pattern, entity_type in equipment_patterns:
-        start = text.find(pattern)
-        if start >= 0:
-            entities.append(
-                Entity(
-                    text=pattern,
-                    entity_type=entity_type,
-                    start=start,
-                    end=start + len(pattern),
-                    confidence=0.95,
-                )
-            )
+    # Equipment to Location relations
+    for eq in equipment:
+        for loc in locations:
+            relations.append(Relation(
+                subject=eq,
+                predicate="LOCATED_AT",
+                object=loc,
+                confidence=0.75,
+            ))
 
-    for pattern in voltage_patterns:
-        start = text.find(pattern)
-        if start >= 0:
-            entities.append(
-                Entity(
-                    text=pattern,
-                    entity_type="VOLTAGE_LEVEL",
-                    start=start,
-                    end=start + len(pattern),
-                    confidence=0.98,
-                )
-            )
+    # Equipment to Voltage relations
+    for eq in equipment:
+        for volt in voltage_levels:
+            # Check if voltage is near equipment in text
+            if abs(eq.start - volt.end) < 20 or abs(volt.start - eq.end) < 20:
+                relations.append(Relation(
+                    subject=eq,
+                    predicate="OPERATES_AT",
+                    object=volt,
+                    confidence=0.82,
+                ))
 
-    for pattern in location_patterns:
-        start = text.find(pattern)
-        if start >= 0:
-            entities.append(
-                Entity(
-                    text=pattern,
-                    entity_type="LOCATION",
-                    start=start,
-                    end=start + len(pattern),
-                    confidence=0.90,
-                )
-            )
+    # Event to Equipment relations
+    for event in events:
+        for eq in equipment:
+            if abs(event.start - eq.end) < 50 or abs(eq.start - event.end) < 50:
+                relations.append(Relation(
+                    subject=event,
+                    predicate="AFFECTS",
+                    object=eq,
+                    confidence=0.70,
+                ))
 
-    return entities
+    # Equipment to Equipment relations (connectivity)
+    for i, eq1 in enumerate(equipment):
+        for eq2 in equipment[i+1:]:
+            # If equipment mentioned close together, might be connected
+            if abs(eq1.end - eq2.start) < 30:
+                relations.append(Relation(
+                    subject=eq1,
+                    predicate="CONNECTED_TO",
+                    object=eq2,
+                    confidence=0.65,
+                ))
 
-
-def classify_mock_intent(text: str) -> IntentResult:
-    """Classify intent using keyword matching (mock)."""
-    text_lower = text.lower()
-
-    if any(word in text_lower for word in ["故障", "报警", "异常", "跳闸"]):
-        return IntentResult(
-            intent="REPORT_FAULT",
-            confidence=0.85,
-            slots={"fault_type": "unknown"},
-        )
-    elif any(word in text_lower for word in ["操作", "合闸", "分闸", "调整"]):
-        return IntentResult(
-            intent="REQUEST_OPERATION",
-            confidence=0.82,
-            slots={},
-        )
-    elif any(word in text_lower for word in ["状态", "运行", "当前"]):
-        return IntentResult(
-            intent="QUERY_STATUS",
-            confidence=0.88,
-            slots={},
-        )
-    elif any(word in text_lower for word in ["历史", "记录", "曾经"]):
-        return IntentResult(
-            intent="QUERY_HISTORY",
-            confidence=0.80,
-            slots={},
-        )
-    else:
-        return IntentResult(
-            intent="GENERAL_INQUIRY",
-            confidence=0.70,
-            slots={},
-        )
+    return relations
 
 
 @app.post("/api/v1/analyze", response_model=NLPResponse)
@@ -241,53 +262,100 @@ async def analyze_text(request: TextRequest) -> NLPResponse:
     """
     start = datetime.now()
 
+    if _ner_model is None or _intent_classifier is None:
+        raise HTTPException(status_code=503, detail="Models not initialized")
+
     entities = None
     relations = None
     intent = None
 
-    if request.extract_entities:
-        entities = extract_mock_entities(request.text)
-
-    if request.extract_relations and entities:
-        # Mock relation extraction
-        relations = []
-        if len(entities) >= 2:
-            relations.append(
-                Relation(
-                    subject=entities[0],
-                    predicate="CONNECTED_TO",
-                    object=entities[1],
-                    confidence=0.75,
+    try:
+        if request.extract_entities:
+            ner_entities = _ner_model.extract(request.text)
+            entities = [
+                Entity(
+                    text=e.text,
+                    entity_type=e.entity_type,
+                    start=e.start,
+                    end=e.end,
+                    confidence=e.confidence,
                 )
+                for e in ner_entities
+            ]
+
+        if request.extract_relations and entities:
+            relations = _extract_relations(entities)
+
+        if request.classify_intent:
+            intent_result = _intent_classifier.classify(request.text)
+            intent = IntentResult(
+                intent=intent_result.intent,
+                confidence=intent_result.confidence,
+                slots=intent_result.slots,
             )
 
-    if request.classify_intent:
-        intent = classify_mock_intent(request.text)
+        processing_time = (datetime.now() - start).total_seconds() * 1000
 
-    processing_time = (datetime.now() - start).total_seconds() * 1000
+        is_mock = _ner_model.is_mock or _intent_classifier.is_mock
 
-    return NLPResponse(
-        entities=entities,
-        relations=relations,
-        intent=intent,
-        processing_time_ms=processing_time,
-    )
+        return NLPResponse(
+            entities=entities,
+            relations=relations,
+            intent=intent,
+            processing_time_ms=processing_time,
+            is_mock=is_mock,
+        )
+
+    except Exception as e:
+        logger.error(f"NLP analysis failed: {e}")
+        raise HTTPException(status_code=500, detail=f"Analysis failed: {str(e)}")
 
 
 @app.post("/api/v1/entities")
 async def extract_entities(request: TextRequest) -> dict:
     """Extract named entities from text."""
-    entities = extract_mock_entities(request.text)
-    return {
-        "entities": [e.model_dump() for e in entities],
-        "count": len(entities),
-    }
+    if _ner_model is None:
+        raise HTTPException(status_code=503, detail="NER model not initialized")
+
+    try:
+        entities = _ner_model.extract(request.text)
+        return {
+            "entities": [
+                {
+                    "text": e.text,
+                    "entity_type": e.entity_type,
+                    "start": e.start,
+                    "end": e.end,
+                    "confidence": e.confidence,
+                }
+                for e in entities
+            ],
+            "count": len(entities),
+            "is_mock": _ner_model.is_mock,
+        }
+    except Exception as e:
+        logger.error(f"Entity extraction failed: {e}")
+        raise HTTPException(status_code=500, detail=f"Extraction failed: {str(e)}")
 
 
 @app.post("/api/v1/intent")
-async def classify_intent(request: TextRequest) -> IntentResult:
+async def classify_intent(request: TextRequest) -> dict:
     """Classify the intent of the text."""
-    return classify_mock_intent(request.text)
+    if _intent_classifier is None:
+        raise HTTPException(status_code=503, detail="Intent classifier not initialized")
+
+    try:
+        result = _intent_classifier.classify(request.text)
+        return {
+            "intent": result.intent,
+            "confidence": result.confidence,
+            "slots": result.slots,
+            "all_intents": result.all_intents,
+            "is_mock": _intent_classifier.is_mock,
+        }
+    except Exception as e:
+        logger.error(f"Intent classification failed: {e}")
+        raise HTTPException(status_code=500, detail=f"Classification failed: {str(e)}")
 
 
 @app.get("/api/v1/entity-types")
@@ -324,9 +392,11 @@ async def get_service_config() -> dict:
             "model_name": _config.ner.model_name,
             "max_length": _config.ner.max_length,
             "entity_types": _config.ner.entity_types,
+            "mode": "mock" if (_ner_model and _ner_model.is_mock) else "real",
         },
         "intent": {
             "intents": _config.intent.intents,
+            "mode": "mock" if (_intent_classifier and _intent_classifier.is_mock) else "real",
         },
     }
 

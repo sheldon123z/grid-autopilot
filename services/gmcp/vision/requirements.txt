@@ -1,0 +1,25 @@
+# GMCP Vision Service Dependencies
+# Install: pip install -r requirements.txt
+
+# Core dependencies
+fastapi>=0.109.0
+uvicorn>=0.27.0
+pydantic>=2.5.0
+pydantic-settings>=2.0.0
+
+# Image processing
+numpy>=1.26.0
+Pillow>=10.0.0
+opencv-python>=4.8.0
+
+# YOLO for symbol detection (optional - falls back to mock if not available)
+# ultralytics>=8.1.0
+
+# PaddleOCR for text recognition (optional - falls back to mock if not available)
+# paddleocr>=2.7.0
+# paddlepaddle>=2.5.0
+
+# Development dependencies
+pytest>=7.4.0
+pytest-asyncio>=0.23.0
+httpx>=0.26.0
