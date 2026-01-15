@@ -161,6 +161,10 @@ export function TopologyViewer() {
   const [graphEdges, setGraphEdges] = useState<GraphEdge[]>([]);
   const [dragging, setDragging] = useState<string | null>(null);
   const [offset, setOffset] = useState({ x: 0, y: 0 });
+  const [confidenceThreshold, setConfidenceThreshold] = useState(0.5);
+  const [pathStartNode, setPathStartNode] = useState<string | null>(null);
+  const [pathEndNode, setPathEndNode] = useState<string | null>(null);
+  const [highlightedPath, setHighlightedPath] = useState<string[]>([]);
   const svgRef = useRef<SVGSVGElement>(null);
 
   // Load topology data
@@ -238,12 +242,80 @@ export function TopologyViewer() {
     setSelectedNode(node);
   };
 
+  // Find path between two nodes using BFS
+  const findPath = useCallback((start: string, end: string, edges: GraphEdge[]): string[] => {
+    if (start === end) return [start];
+
+    // Build adjacency list
+    const adj: Record<string, string[]> = {};
+    edges.forEach((edge) => {
+      if (!adj[edge.source]) adj[edge.source] = [];
+      if (!adj[edge.target]) adj[edge.target] = [];
+      adj[edge.source].push(edge.target);
+      adj[edge.target].push(edge.source); // undirected
+    });
+
+    // BFS
+    const queue: Array<{ node: string; path: string[] }> = [{ node: start, path: [start] }];
+    const visited = new Set<string>([start]);
+
+    while (queue.length > 0) {
+      const { node, path } = queue.shift()!;
+      const neighbors = adj[node] || [];
+
+      for (const neighbor of neighbors) {
+        if (neighbor === end) {
+          return [...path, neighbor];
+        }
+        if (!visited.has(neighbor)) {
+          visited.add(neighbor);
+          queue.push({ node: neighbor, path: [...path, neighbor] });
+        }
+      }
+    }
+
+    return []; // No path found
+  }, []);
+
+  // Update highlighted path when start/end nodes change
+  useEffect(() => {
+    if (pathStartNode && pathEndNode && graphEdges.length > 0) {
+      const path = findPath(pathStartNode, pathEndNode, graphEdges);
+      setHighlightedPath(path);
+    } else {
+      setHighlightedPath([]);
+    }
+  }, [pathStartNode, pathEndNode, graphEdges, findPath]);
+
+  const clearPathSelection = () => {
+    setPathStartNode(null);
+    setPathEndNode(null);
+    setHighlightedPath([]);
+  };
+
+  const isEdgeOnPath = (source: string, target: string): boolean => {
+    for (let i = 0; i < highlightedPath.length - 1; i++) {
+      if ((highlightedPath[i] === source && highlightedPath[i + 1] === target) ||
+          (highlightedPath[i] === target && highlightedPath[i + 1] === source)) {
+        return true;
+      }
+    }
+    return false;
+  };
+
+  const isNodeOnPath = (nodeId: string): boolean => {
+    return highlightedPath.includes(nodeId);
+  };
+
   const getNodePosition = (nodeId: string) => {
     const node = graphNodes.find((n) => n.id === nodeId);
     return node ? { x: node.x, y: node.y } : { x: 0, y: 0 };
   };
 
   const linkPredictions = generateMockLinkPredictions();
+  const filteredPredictions = linkPredictions.filter(
+    (pred) => pred.probability >= confidenceThreshold
+  );
   const filteredNodes = topology?.nodes.filter((node) =>
     node.name.toLowerCase().includes(searchTerm.toLowerCase())
   ) || [];
@@ -448,7 +520,10 @@ export function TopologyViewer() {
                   {graphEdges.map((edge) => {
                     const source = getNodePosition(edge.source);
                     const target = getNodePosition(edge.target);
-                    const style = edge.data.type === "feeds"
+                    const onPath = isEdgeOnPath(edge.source, edge.target);
+                    const style = onPath
+                      ? { stroke: "rgba(255, 200, 0, 0.9)", strokeWidth: 4 }
+                      : edge.data.type === "feeds"
                       ? { stroke: "rgba(0, 255, 145, 0.5)", strokeWidth: 2.5 }
                       : { stroke: "rgba(0, 240, 255, 0.4)", strokeWidth: 2 };
 
@@ -477,6 +552,8 @@ export function TopologyViewer() {
                   {graphNodes.map((node) => {
                     const style = getNodeStyle(node.data.type, node.data.status);
                     const isSelected = selectedNode?.id === node.id;
+                    const onPath = isNodeOnPath(node.id);
+                    const isPathEndpoint = node.id === pathStartNode || node.id === pathEndNode;
 
                     return (
                       <g
@@ -488,19 +565,19 @@ export function TopologyViewer() {
                       >
                         {/* Glow ring */}
                         <circle
-                          r={isSelected ? 35 : 28}
+                          r={isSelected || isPathEndpoint ? 35 : onPath ? 32 : 28}
                           fill="transparent"
-                          stroke={style.color}
-                          strokeWidth={isSelected ? 2 : 1}
-                          opacity={isSelected ? 0.6 : 0.2}
-                          className={isSelected ? "animate-glow" : ""}
+                          stroke={isPathEndpoint ? "#ffc800" : onPath ? "#ffa500" : style.color}
+                          strokeWidth={isSelected || isPathEndpoint ? 2 : onPath ? 1.5 : 1}
+                          opacity={isSelected || onPath ? 0.6 : 0.2}
+                          className={isSelected || isPathEndpoint ? "animate-glow" : ""}
                         />
                         {/* Node circle */}
                         <circle
                           r={24}
                           fill="rgba(14, 20, 32, 0.95)"
-                          stroke={style.color}
-                          strokeWidth={2}
+                          stroke={isPathEndpoint ? "#ffc800" : onPath ? "#ffa500" : style.color}
+                          strokeWidth={isPathEndpoint ? 3 : 2}
                           filter="url(#glow)"
                         />
                         {/* Icon */}
@@ -587,37 +664,85 @@ export function TopologyViewer() {
                 <h3 className="text-sm font-display font-bold text-grid-text">
                   Link Predictions
                 </h3>
+                <span className="badge-muted ml-auto">
+                  {filteredPredictions.length}/{linkPredictions.length}
+                </span>
               </div>
+
+              {/* Confidence Threshold Slider */}
+              <div className="mb-4 p-3 rounded-lg bg-grid-bg/40 border border-grid-border/20">
+                <div className="flex items-center justify-between mb-2">
+                  <span className="text-xs font-mono text-grid-muted">
+                    Confidence Threshold
+                  </span>
+                  <span className="text-xs font-bold text-grid-accent">
+                    {(confidenceThreshold * 100).toFixed(0)}%
+                  </span>
+                </div>
+                <input
+                  type="range"
+                  min="0"
+                  max="100"
+                  value={confidenceThreshold * 100}
+                  onChange={(e) => setConfidenceThreshold(Number(e.target.value) / 100)}
+                  className="w-full h-2 bg-grid-border/30 rounded-lg appearance-none cursor-pointer
+                    [&::-webkit-slider-thumb]:appearance-none
+                    [&::-webkit-slider-thumb]:w-4
+                    [&::-webkit-slider-thumb]:h-4
+                    [&::-webkit-slider-thumb]:rounded-full
+                    [&::-webkit-slider-thumb]:bg-grid-accent
+                    [&::-webkit-slider-thumb]:cursor-pointer
+                    [&::-webkit-slider-thumb]:shadow-[0_0_8px_rgba(0,240,255,0.5)]
+                    [&::-moz-range-thumb]:w-4
+                    [&::-moz-range-thumb]:h-4
+                    [&::-moz-range-thumb]:rounded-full
+                    [&::-moz-range-thumb]:bg-grid-accent
+                    [&::-moz-range-thumb]:cursor-pointer
+                    [&::-moz-range-thumb]:border-0"
+                />
+                <div className="flex justify-between text-2xs text-grid-dim mt-1">
+                  <span>0%</span>
+                  <span>50%</span>
+                  <span>100%</span>
+                </div>
+              </div>
+
               <div className="space-y-2">
-                {linkPredictions.map((pred, idx) => (
-                  <div
-                    key={idx}
-                    className="p-3 rounded-lg bg-grid-bg/40 border border-grid-border/30"
-                  >
-                    <div className="flex items-center justify-between mb-1">
-                      <span className="text-xs font-mono text-grid-muted">
-                        {pred.source} → {pred.target}
-                      </span>
-                      <span
-                        className={`badge ${
-                          pred.probability > 0.85
-                            ? "badge-success"
-                            : pred.probability > 0.7
-                            ? "badge-accent"
-                            : "badge-warning"
-                        }`}
-                      >
-                        {(pred.probability * 100).toFixed(0)}%
-                      </span>
-                    </div>
-                    <div className="progress-track">
-                      <div
-                        className="progress-fill-accent"
-                        style={{ width: `${pred.probability * 100}%` }}
-                      />
-                    </div>
+                {filteredPredictions.length === 0 ? (
+                  <div className="text-center py-4 text-grid-dim text-sm">
+                    No predictions above threshold
                   </div>
-                ))}
+                ) : (
+                  filteredPredictions.map((pred, idx) => (
+                    <div
+                      key={idx}
+                      className="p-3 rounded-lg bg-grid-bg/40 border border-grid-border/30"
+                    >
+                      <div className="flex items-center justify-between mb-1">
+                        <span className="text-xs font-mono text-grid-muted">
+                          {pred.source} → {pred.target}
+                        </span>
+                        <span
+                          className={`badge ${
+                            pred.probability > 0.85
+                              ? "badge-success"
+                              : pred.probability > 0.7
+                              ? "badge-accent"
+                              : "badge-warning"
+                          }`}
+                        >
+                          {(pred.probability * 100).toFixed(0)}%
+                        </span>
+                      </div>
+                      <div className="progress-track">
+                        <div
+                          className="progress-fill-accent"
+                          style={{ width: `${pred.probability * 100}%` }}
+                        />
+                      </div>
+                    </div>
+                  ))
+                )}
               </div>
             </div>
           )}
@@ -701,6 +826,91 @@ export function TopologyViewer() {
                   </div>
                 );
               })}
+            </div>
+          </div>
+
+          {/* Path Finder */}
+          <div className="panel p-5 animate-slide-up animation-delay-400">
+            <div className="flex items-center gap-2 mb-4">
+              <span className="text-lg">🛤️</span>
+              <h3 className="text-sm font-display font-bold text-grid-text">Path Finder</h3>
+            </div>
+            <div className="space-y-3">
+              {/* Start Node */}
+              <div>
+                <label className="text-2xs font-mono text-grid-dim uppercase tracking-widest mb-1 block">
+                  Start Node
+                </label>
+                <select
+                  value={pathStartNode || ""}
+                  onChange={(e) => setPathStartNode(e.target.value || null)}
+                  className="input w-full text-sm"
+                >
+                  <option value="">Select start node...</option>
+                  {topology?.nodes.map((node) => (
+                    <option key={node.id} value={node.id}>
+                      {node.name} ({node.type})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {/* End Node */}
+              <div>
+                <label className="text-2xs font-mono text-grid-dim uppercase tracking-widest mb-1 block">
+                  End Node
+                </label>
+                <select
+                  value={pathEndNode || ""}
+                  onChange={(e) => setPathEndNode(e.target.value || null)}
+                  className="input w-full text-sm"
+                >
+                  <option value="">Select end node...</option>
+                  {topology?.nodes.map((node) => (
+                    <option key={node.id} value={node.id}>
+                      {node.name} ({node.type})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Path Result */}
+              {highlightedPath.length > 0 && (
+                <div className="p-3 rounded-lg bg-grid-bg/40 border border-grid-warning/30">
+                  <div className="text-2xs font-mono text-grid-dim uppercase tracking-widest mb-2">
+                    Path Found ({highlightedPath.length} nodes)
+                  </div>
+                  <div className="flex flex-wrap gap-1 items-center">
+                    {highlightedPath.map((nodeId, idx) => {
+                      const node = topology?.nodes.find((n) => n.id === nodeId);
+                      return (
+                        <span key={nodeId} className="flex items-center gap-1">
+                          <span className="badge-warning text-2xs">{node?.name || nodeId}</span>
+                          {idx < highlightedPath.length - 1 && (
+                            <span className="text-grid-warning">→</span>
+                          )}
+                        </span>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {pathStartNode && pathEndNode && highlightedPath.length === 0 && (
+                <div className="p-3 rounded-lg bg-grid-bg/40 border border-grid-error/30 text-center">
+                  <span className="text-xs text-grid-error">No path found</span>
+                </div>
+              )}
+
+              {/* Clear Button */}
+              {(pathStartNode || pathEndNode) && (
+                <button
+                  onClick={clearPathSelection}
+                  className="btn-secondary btn-sm w-full"
+                >
+                  Clear Selection
+                </button>
+              )}
             </div>
           </div>
         </div>

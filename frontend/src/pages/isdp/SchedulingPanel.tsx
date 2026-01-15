@@ -8,7 +8,8 @@
 // - Gantt-style timeline view
 // ══════════════════════════════════════════════════════════════════════════════
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import type { SchedulingTask, TaskStatus, RiskLevel } from "../../types";
 
 // ══════════════════════════════════════════════════════════════════════════════
@@ -236,6 +237,8 @@ function GanttChart({ tasks }: { tasks: SchedulingTask[] }) {
 // Main Component
 // ══════════════════════════════════════════════════════════════════════════════
 
+const ITEMS_PER_PAGE = 5;
+
 export function SchedulingPanel() {
   const [tasks, setTasks] = useState<SchedulingTask[]>([]);
   const [loading, setLoading] = useState(true);
@@ -243,10 +246,16 @@ export function SchedulingPanel() {
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [searchTerm, setSearchTerm] = useState("");
   const [showGantt, setShowGantt] = useState(false);
+  const [currentPage, setCurrentPage] = useState(1);
 
   useEffect(() => {
     loadTasks();
   }, []);
+
+  // Reset page when filters change
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [statusFilter, searchTerm]);
 
   const loadTasks = async () => {
     setLoading(true);
@@ -262,6 +271,13 @@ export function SchedulingPanel() {
       task.id.toLowerCase().includes(searchTerm.toLowerCase());
     return matchesStatus && matchesSearch;
   });
+
+  // Pagination logic
+  const totalPages = Math.ceil(filteredTasks.length / ITEMS_PER_PAGE);
+  const paginatedTasks = useMemo(() => {
+    const start = (currentPage - 1) * ITEMS_PER_PAGE;
+    return filteredTasks.slice(start, start + ITEMS_PER_PAGE);
+  }, [filteredTasks, currentPage]);
 
   // ═══════════════════════════════════════════════════════════════════════════
   // Render
@@ -359,7 +375,7 @@ export function SchedulingPanel() {
               </div>
             </div>
 
-            <div className="p-4 space-y-3 max-h-[600px] overflow-y-auto scrollbar-thin">
+            <div className="p-4 space-y-3 max-h-[520px] overflow-y-auto scrollbar-thin">
               {loading ? (
                 <div className="flex items-center justify-center py-12">
                   <div className="power-loading" />
@@ -370,7 +386,7 @@ export function SchedulingPanel() {
                   <div>No tasks found</div>
                 </div>
               ) : (
-                filteredTasks.map((task) => (
+                paginatedTasks.map((task) => (
                   <TaskCard
                     key={task.id}
                     task={task}
@@ -380,6 +396,44 @@ export function SchedulingPanel() {
                 ))
               )}
             </div>
+
+            {/* Pagination */}
+            {totalPages > 1 && (
+              <div className="p-4 border-t border-grid-border/30 flex items-center justify-between">
+                <div className="text-xs text-grid-muted font-mono">
+                  Page {currentPage} of {totalPages} ({filteredTasks.length} total)
+                </div>
+                <div className="flex items-center gap-1">
+                  <button
+                    onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                    disabled={currentPage === 1}
+                    className="p-2 rounded-lg hover:bg-grid-panel/50 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                  >
+                    <ChevronLeft className="w-4 h-4 text-grid-muted" />
+                  </button>
+                  {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
+                    <button
+                      key={page}
+                      onClick={() => setCurrentPage(page)}
+                      className={`w-8 h-8 rounded-lg text-xs font-mono transition-colors ${
+                        currentPage === page
+                          ? "bg-grid-accent text-grid-bg"
+                          : "hover:bg-grid-panel/50 text-grid-muted"
+                      }`}
+                    >
+                      {page}
+                    </button>
+                  ))}
+                  <button
+                    onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                    disabled={currentPage === totalPages}
+                    className="p-2 rounded-lg hover:bg-grid-panel/50 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                  >
+                    <ChevronRight className="w-4 h-4 text-grid-muted" />
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         </div>
 

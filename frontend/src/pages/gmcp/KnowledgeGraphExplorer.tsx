@@ -8,8 +8,9 @@
 // - Entity CRUD operations with validation
 // ══════════════════════════════════════════════════════════════════════════════
 
-import React, { useState, useEffect, useRef, useCallback } from "react";
-import Editor from "@monaco-editor/react";
+import { useState, useEffect, useRef, useCallback } from "react";
+import Editor, { type Monaco } from "@monaco-editor/react";
+import type { editor } from "monaco-editor";
 import { Plus, Edit2, Trash2, Link, X, Save, AlertTriangle } from "lucide-react";
 import type { KnowledgeEntity, KnowledgeRelation, KnowledgeQueryResult } from "../../types";
 
@@ -79,6 +80,178 @@ interface RelationFormData {
 
 const ENTITY_TYPES = ["Device", "Station", "Person", "Event", "Rule"];
 const RELATION_TYPES = ["LOCATED_IN", "PROTECTED_BY", "EXECUTED", "TARGET", "APPLIES_TO", "CONNECTED_TO", "DEPENDS_ON"];
+
+// ══════════════════════════════════════════════════════════════════════════════
+// Cypher Autocomplete Configuration
+// ══════════════════════════════════════════════════════════════════════════════
+
+const CYPHER_KEYWORDS = [
+  "MATCH", "WHERE", "RETURN", "WITH", "OPTIONAL", "MATCH", "CREATE", "DELETE",
+  "SET", "REMOVE", "MERGE", "ON", "CREATE", "MATCH", "LIMIT", "SKIP", "ORDER",
+  "BY", "ASC", "DESC", "UNION", "ALL", "DISTINCT", "AS", "AND", "OR", "NOT",
+  "XOR", "NULL", "TRUE", "FALSE", "IN", "STARTS", "ENDS", "CONTAINS", "IS",
+  "CASE", "WHEN", "THEN", "ELSE", "END", "COUNT", "SUM", "AVG", "MIN", "MAX",
+  "COLLECT", "UNWIND", "CALL", "YIELD", "FOREACH", "DETACH", "EXISTS",
+];
+
+const CYPHER_FUNCTIONS = [
+  "id", "labels", "type", "properties", "keys", "nodes", "relationships",
+  "length", "size", "head", "last", "tail", "range", "reduce", "abs",
+  "ceil", "floor", "round", "sign", "sqrt", "toInteger", "toFloat",
+  "toString", "coalesce", "timestamp", "date", "datetime", "time",
+  "duration", "point", "distance", "startNode", "endNode", "split", "trim",
+  "toLower", "toUpper", "replace", "substring", "left", "right",
+];
+
+const ENTITY_PROPERTIES = [
+  "id", "type", "name", "status", "voltage", "capacity", "level", "area",
+  "role", "cert", "duration", "priority", "rating", "createdAt", "updatedAt",
+];
+
+// Register Cypher language with Monaco
+const registerCypherLanguage = (monaco: Monaco) => {
+  // Check if already registered
+  const languages = monaco.languages.getLanguages();
+  if (languages.some((lang: { id: string }) => lang.id === "cypher")) {
+    return;
+  }
+
+  // Register the language
+  monaco.languages.register({ id: "cypher" });
+
+  // Define token provider for syntax highlighting
+  monaco.languages.setMonarchTokensProvider("cypher", {
+    tokenizer: {
+      root: [
+        // Keywords (case-insensitive)
+        [/\b(MATCH|WHERE|RETURN|WITH|OPTIONAL|CREATE|DELETE|SET|REMOVE|MERGE|ON|LIMIT|SKIP|ORDER|BY|ASC|DESC|UNION|ALL|DISTINCT|AS|AND|OR|NOT|XOR|NULL|TRUE|FALSE|IN|STARTS|ENDS|CONTAINS|IS|CASE|WHEN|THEN|ELSE|END|UNWIND|CALL|YIELD|FOREACH|DETACH|EXISTS)\b/i, "keyword"],
+        // Functions
+        [/\b(id|labels|type|properties|keys|nodes|relationships|length|size|head|last|tail|range|reduce|abs|ceil|floor|round|sign|sqrt|toInteger|toFloat|toString|coalesce|timestamp|date|datetime|time|duration|point|distance|startNode|endNode|split|trim|toLower|toUpper|replace|substring|left|right|count|sum|avg|min|max|collect)\b/i, "function"],
+        // Node labels
+        [/:\w+/, "type"],
+        // Relationship types
+        [/\[:\w+\]/, "annotation"],
+        // Properties
+        [/\{\s*\w+\s*:/, "attribute"],
+        // Variables
+        [/\b[a-z_]\w*\b/, "variable"],
+        // Strings
+        [/"[^"]*"/, "string"],
+        [/'[^']*'/, "string"],
+        // Numbers
+        [/\d+\.?\d*/, "number"],
+        // Comments
+        [/\/\/.*$/, "comment"],
+        // Operators
+        [/[<>=!]+/, "operator"],
+        [/[\-\+\*\/]/, "operator"],
+        // Brackets
+        [/[\[\]()]/, "bracket"],
+        [/[\{\}]/, "delimiter.curly"],
+      ],
+    },
+    ignoreCase: true,
+  });
+
+  // Register completion provider
+  monaco.languages.registerCompletionItemProvider("cypher", {
+    provideCompletionItems: (model: editor.ITextModel, position: { lineNumber: number; column: number }) => {
+      const word = model.getWordUntilPosition(position);
+      const range = {
+        startLineNumber: position.lineNumber,
+        endLineNumber: position.lineNumber,
+        startColumn: word.startColumn,
+        endColumn: word.endColumn,
+      };
+
+      const suggestions: Array<{
+        label: string;
+        kind: number;
+        insertText: string;
+        range: typeof range;
+        detail?: string;
+        documentation?: string;
+      }> = [];
+
+      // Add keywords
+      CYPHER_KEYWORDS.forEach((keyword) => {
+        suggestions.push({
+          label: keyword,
+          kind: monaco.languages.CompletionItemKind.Keyword,
+          insertText: keyword + " ",
+          range,
+          detail: "Keyword",
+        });
+      });
+
+      // Add functions
+      CYPHER_FUNCTIONS.forEach((func) => {
+        suggestions.push({
+          label: func,
+          kind: monaco.languages.CompletionItemKind.Function,
+          insertText: func + "()",
+          range,
+          detail: "Function",
+        });
+      });
+
+      // Add entity labels
+      ENTITY_TYPES.forEach((type) => {
+        suggestions.push({
+          label: `:${type}`,
+          kind: monaco.languages.CompletionItemKind.Class,
+          insertText: `:${type}`,
+          range,
+          detail: "Entity Label",
+          documentation: `Filter nodes by ${type} type`,
+        });
+      });
+
+      // Add relationship types
+      RELATION_TYPES.forEach((rel) => {
+        suggestions.push({
+          label: `[:${rel}]`,
+          kind: monaco.languages.CompletionItemKind.Interface,
+          insertText: `[:${rel}]`,
+          range,
+          detail: "Relationship Type",
+        });
+      });
+
+      // Add properties
+      ENTITY_PROPERTIES.forEach((prop) => {
+        suggestions.push({
+          label: prop,
+          kind: monaco.languages.CompletionItemKind.Property,
+          insertText: prop,
+          range,
+          detail: "Property",
+        });
+      });
+
+      // Add snippets
+      const snippets = [
+        { label: "MATCH node pattern", insertText: "MATCH (n:${1:Label}) RETURN n", detail: "Match all nodes of a label" },
+        { label: "MATCH relationship", insertText: "MATCH (a)-[r:${1:TYPE}]->(b) RETURN a, r, b", detail: "Match relationship pattern" },
+        { label: "WHERE clause", insertText: "WHERE n.${1:property} = '${2:value}'", detail: "Add filter condition" },
+        { label: "CREATE node", insertText: "CREATE (n:${1:Label} {name: '${2:name}'})", detail: "Create a new node" },
+        { label: "CREATE relationship", insertText: "MATCH (a), (b) WHERE a.id = '${1:id1}' AND b.id = '${2:id2}' CREATE (a)-[:${3:TYPE}]->(b)", detail: "Create a relationship" },
+      ];
+
+      snippets.forEach((snippet) => {
+        suggestions.push({
+          label: snippet.label,
+          kind: monaco.languages.CompletionItemKind.Snippet,
+          insertText: snippet.insertText,
+          range,
+          detail: snippet.detail,
+        });
+      });
+
+      return { suggestions };
+    },
+  });
+};
 
 // ══════════════════════════════════════════════════════════════════════════════
 // Entity Dialog Component
@@ -434,6 +607,7 @@ export function KnowledgeGraphExplorer() {
   const [entityToDelete, setEntityToDelete] = useState<KnowledgeEntity | null>(null);
   const [entities, setEntities] = useState<KnowledgeEntity[]>(generateMockEntities());
   const [relations, setRelations] = useState<KnowledgeRelation[]>(generateMockRelations());
+  const [expandedNodes, setExpandedNodes] = useState<Set<string>>(new Set());
 
   // Load initial data
   useEffect(() => {
@@ -507,6 +681,93 @@ export function KnowledgeGraphExplorer() {
   const handleMouseUp = () => {
     setDragging(null);
   };
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // Double-click Node Expansion
+  // ═══════════════════════════════════════════════════════════════════════════
+
+  // Generate mock expanded entities for a given node
+  const generateExpandedEntities = (nodeId: string): { entities: KnowledgeEntity[]; relations: KnowledgeRelation[] } => {
+    const baseEntity = queryResult?.entities.find((e) => e.id === nodeId);
+    if (!baseEntity) return { entities: [], relations: [] };
+
+    // Generate 2-3 related mock entities
+    const expandedEntities: KnowledgeEntity[] = [
+      {
+        id: `exp_${nodeId}_1`,
+        type: "Device",
+        name: `${baseEntity.name}-相关设备A`,
+        properties: { status: "运行中", priority: "高" },
+        createdAt: new Date().toISOString().split("T")[0],
+        updatedAt: new Date().toISOString().split("T")[0],
+      },
+      {
+        id: `exp_${nodeId}_2`,
+        type: "Event",
+        name: `${baseEntity.name}-维护记录`,
+        properties: { date: "2024-01-15", result: "正常" },
+        createdAt: new Date().toISOString().split("T")[0],
+        updatedAt: new Date().toISOString().split("T")[0],
+      },
+    ];
+
+    const expandedRelations: KnowledgeRelation[] = [
+      {
+        id: `rel_exp_${nodeId}_1`,
+        sourceId: nodeId,
+        targetId: `exp_${nodeId}_1`,
+        type: "CONNECTED_TO",
+        properties: {},
+      },
+      {
+        id: `rel_exp_${nodeId}_2`,
+        sourceId: nodeId,
+        targetId: `exp_${nodeId}_2`,
+        type: "HAS_EVENT",
+        properties: {},
+      },
+    ];
+
+    return { entities: expandedEntities, relations: expandedRelations };
+  };
+
+  const handleNodeDoubleClick = useCallback((nodeId: string) => {
+    // Check if already expanded
+    if (expandedNodes.has(nodeId)) {
+      // Collapse: remove expanded entities
+      setExpandedNodes((prev) => {
+        const newSet = new Set(prev);
+        newSet.delete(nodeId);
+        return newSet;
+      });
+
+      // Remove expanded entities from query result
+      setQueryResult((prev) => {
+        if (!prev) return null;
+        return {
+          ...prev,
+          entities: prev.entities.filter((e) => !e.id.startsWith(`exp_${nodeId}_`)),
+          relations: prev.relations.filter((r) => !r.id.startsWith(`rel_exp_${nodeId}_`)),
+        };
+      });
+    } else {
+      // Expand: add related entities
+      const { entities: newEntities, relations: newRelations } = generateExpandedEntities(nodeId);
+
+      if (newEntities.length > 0) {
+        setExpandedNodes((prev) => new Set(prev).add(nodeId));
+
+        setQueryResult((prev) => {
+          if (!prev) return null;
+          return {
+            ...prev,
+            entities: [...prev.entities, ...newEntities],
+            relations: [...prev.relations, ...newRelations],
+          };
+        });
+      }
+    }
+  }, [expandedNodes, queryResult]);
 
   // ═══════════════════════════════════════════════════════════════════════════
   // CRUD Handlers
@@ -689,6 +950,7 @@ export function KnowledgeGraphExplorer() {
                 defaultLanguage="cypher"
                 value={cypherQuery}
                 onChange={(value) => setCypherQuery(value || "")}
+                beforeMount={registerCypherLanguage}
                 theme="vs-dark"
                 options={{
                   minimap: { enabled: false },
@@ -698,8 +960,13 @@ export function KnowledgeGraphExplorer() {
                   scrollBeyondLastLine: false,
                   wordWrap: "on",
                   padding: { top: 12 },
+                  quickSuggestions: true,
+                  suggestOnTriggerCharacters: true,
                 }}
               />
+            </div>
+            <div className="text-2xs text-grid-dim px-4 pt-2">
+              Press Ctrl+Space for autocomplete suggestions
             </div>
             <div className="p-4 border-t border-grid-border/30">
               <button
@@ -847,6 +1114,10 @@ export function KnowledgeGraphExplorer() {
               ) : activeTab === "graph" ? (
                 // Graph view
                 <div className="h-[420px] relative">
+                  {/* Double-click hint */}
+                  <div className="absolute top-2 left-2 z-10 text-2xs text-grid-dim bg-grid-bg/80 px-2 py-1 rounded">
+                    Double-click a node to expand/collapse related entities
+                  </div>
                   <svg
                     ref={svgRef}
                     width="100%"
@@ -912,6 +1183,8 @@ export function KnowledgeGraphExplorer() {
                     {graphNodes.map((node) => {
                       const style = entityTypeStyles[node.entity.type] || { color: "#00f0ff", icon: "●" };
                       const isSelected = selectedEntity?.id === node.id;
+                      const isExpanded = expandedNodes.has(node.id);
+                      const isExpandedChild = node.id.startsWith("exp_");
 
                       return (
                         <g
@@ -919,26 +1192,38 @@ export function KnowledgeGraphExplorer() {
                           transform={`translate(${node.x}, ${node.y})`}
                           onMouseDown={(e) => handleNodeMouseDown(e, node.id)}
                           onClick={() => setSelectedEntity(node.entity)}
+                          onDoubleClick={() => !isExpandedChild && handleNodeDoubleClick(node.id)}
                           className="cursor-pointer"
                         >
+                          {/* Expansion indicator ring */}
+                          {isExpanded && (
+                            <circle
+                              r={42}
+                              fill="none"
+                              stroke="rgba(255, 200, 0, 0.4)"
+                              strokeWidth={2}
+                              strokeDasharray="4,4"
+                              className="animate-pulse"
+                            />
+                          )}
                           <circle
-                            r={isSelected ? 38 : 30}
-                            fill="rgba(14, 20, 32, 0.95)"
-                            stroke={style.color}
+                            r={isSelected ? 38 : isExpandedChild ? 25 : 30}
+                            fill={isExpandedChild ? "rgba(20, 30, 45, 0.95)" : "rgba(14, 20, 32, 0.95)"}
+                            stroke={isExpanded ? "#ffc800" : style.color}
                             strokeWidth={isSelected ? 3 : 2}
                             filter="url(#entityGlow)"
                           />
                           <text
                             textAnchor="middle"
                             dominantBaseline="central"
-                            fontSize={18}
+                            fontSize={isExpandedChild ? 14 : 18}
                           >
                             {style.icon}
                           </text>
                           <text
-                            y={45}
+                            y={isExpandedChild ? 38 : 45}
                             textAnchor="middle"
-                            fontSize={10}
+                            fontSize={isExpandedChild ? 8 : 10}
                             fill="rgba(235, 245, 255, 0.9)"
                             fontFamily="Exo 2"
                             fontWeight={600}
@@ -947,6 +1232,10 @@ export function KnowledgeGraphExplorer() {
                               ? node.entity.name.substring(0, 10) + "..."
                               : node.entity.name}
                           </text>
+                          {/* Double-click hint */}
+                          {!isExpandedChild && (
+                            <title>Double-click to {isExpanded ? "collapse" : "expand"} related entities</title>
+                          )}
                         </g>
                       );
                     })}

@@ -8,9 +8,10 @@
 // - Technical HUD overlays with holographic effects
 // ══════════════════════════════════════════════════════════════════════════════
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import ReactECharts from "echarts-for-react";
 import type { EChartsOption } from "echarts";
+import { Download } from "lucide-react";
 import type { TimeSeriesData, TimeSeriesAnalysis, AnomalyResult } from "../../types";
 
 // ══════════════════════════════════════════════════════════════════════════════
@@ -552,6 +553,55 @@ export function TimeSeriesAnalyzer() {
   };
 
   // ═══════════════════════════════════════════════════════════════════════════
+  // Export Features
+  // ═══════════════════════════════════════════════════════════════════════════
+
+  const handleExportFeatures = useCallback(() => {
+    if (!analysis || !timeSeriesData) return;
+
+    const exportData = {
+      exportedAt: new Date().toISOString(),
+      deviceId: timeSeriesData.deviceId,
+      measurementType: timeSeriesData.measurementType,
+      unit: timeSeriesData.unit,
+      timeRange: selectedRange,
+      dataPoints: timeSeriesData.values.length,
+      statistics: {
+        mean: analysis.features.mean,
+        standardDeviation: analysis.features.std,
+        minimum: analysis.features.min,
+        maximum: analysis.features.max,
+        range: analysis.features.max - analysis.features.min,
+        skewness: analysis.features.skewness,
+        kurtosis: analysis.features.kurtosis,
+        percentiles: analysis.features.percentiles,
+      },
+      trend: analysis.trend,
+      anomalies: analysis.anomalies.map((a) => ({
+        timestamp: a.timestamp,
+        value: a.value,
+        type: a.type,
+        severity: a.severity,
+        score: a.score,
+      })),
+      rawData: {
+        timestamps: timeSeriesData.timestamps,
+        values: timeSeriesData.values,
+      },
+    };
+
+    const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `timeseries-features-${timeSeriesData.deviceId}-${new Date().toISOString().split("T")[0]}.json`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }, [analysis, timeSeriesData, selectedRange]);
+
+  // ═══════════════════════════════════════════════════════════════════════════
   // Render
   // ═══════════════════════════════════════════════════════════════════════════
 
@@ -774,11 +824,22 @@ export function TimeSeriesAnalyzer() {
         {/* Statistical features */}
         <div className="col-span-12 lg:col-span-6 animate-slide-up animation-delay-250">
           <div className="panel p-6">
-            <div className="flex items-center gap-2 mb-4">
-              <span className="text-lg">📊</span>
-              <h3 className="text-sm font-display font-bold text-grid-text">
-                Statistical Features
-              </h3>
+            <div className="flex items-center justify-between mb-4">
+              <div className="flex items-center gap-2">
+                <span className="text-lg">📊</span>
+                <h3 className="text-sm font-display font-bold text-grid-text">
+                  Statistical Features
+                </h3>
+              </div>
+              <button
+                onClick={handleExportFeatures}
+                disabled={!analysis}
+                className="btn-sm btn-secondary flex items-center gap-1 disabled:opacity-50"
+                title="Export features as JSON"
+              >
+                <Download className="w-3 h-3" />
+                <span>Export</span>
+              </button>
             </div>
             {analysis && (
               <div className="grid grid-cols-3 gap-4">

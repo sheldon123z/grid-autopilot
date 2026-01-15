@@ -5,7 +5,7 @@
 // discrepancy detection and resolution
 // ============================================
 
-import { useState, useEffect, useMemo, useCallback } from "react";
+import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import {
   CheckCircle,
   XCircle,
@@ -26,6 +26,7 @@ import {
   Target,
   BarChart3,
   TrendingUp,
+  MapPin,
 } from "lucide-react";
 
 // ============================================
@@ -320,6 +321,271 @@ const DiscrepancyCard = ({
 };
 
 // ============================================
+// Topology Overlay Visualization
+// ============================================
+
+interface TopologyNode {
+  id: string;
+  label: string;
+  x: number;
+  y: number;
+  type: "substation" | "bus" | "breaker" | "transformer" | "line";
+  hasIssue?: boolean;
+  severity?: SeverityLevel;
+}
+
+interface TopologyEdge {
+  source: string;
+  target: string;
+  hasIssue?: boolean;
+}
+
+const mockTopologyNodes: TopologyNode[] = [
+  { id: "SUB-EAST", label: "东风变", x: 80, y: 100, type: "substation" },
+  { id: "SUB-WEST", label: "西风变", x: 350, y: 100, type: "substation" },
+  { id: "SUB-NORTH", label: "北风变", x: 215, y: 40, type: "substation" },
+  { id: "BUS-220-A", label: "220kV-A母", x: 80, y: 180, type: "bus", hasIssue: true, severity: "critical" },
+  { id: "BUS-110-I", label: "110kV-I母", x: 350, y: 180, type: "bus" },
+  { id: "BUS-110-II", label: "110kV-II母", x: 420, y: 220, type: "bus", hasIssue: true, severity: "minor" },
+  { id: "CB-220-01", label: "CB-01", x: 150, y: 180, type: "breaker", hasIssue: true, severity: "critical" },
+  { id: "TRANS-T2", label: "T2主变", x: 215, y: 140, type: "transformer", hasIssue: true, severity: "minor" },
+  { id: "BS-110-02", label: "BS-02", x: 385, y: 200, type: "breaker", hasIssue: true, severity: "minor" },
+  { id: "L-110-05", label: "L-05线", x: 280, y: 70, type: "line", hasIssue: true, severity: "major" },
+];
+
+const mockTopologyEdges: TopologyEdge[] = [
+  { source: "SUB-EAST", target: "BUS-220-A" },
+  { source: "BUS-220-A", target: "CB-220-01" },
+  { source: "CB-220-01", target: "TRANS-T2" },
+  { source: "TRANS-T2", target: "SUB-NORTH" },
+  { source: "SUB-NORTH", target: "L-110-05", hasIssue: true },
+  { source: "L-110-05", target: "SUB-WEST", hasIssue: true },
+  { source: "SUB-WEST", target: "BUS-110-I" },
+  { source: "BUS-110-I", target: "BS-110-02" },
+  { source: "BS-110-02", target: "BUS-110-II" },
+];
+
+const TopologyOverlay = ({
+  discrepancies,
+  onNodeClick,
+}: {
+  discrepancies: Discrepancy[];
+  onNodeClick: (entityIds: string[]) => void;
+}) => {
+  const svgRef = useRef<SVGSVGElement>(null);
+  const [hoveredNode, setHoveredNode] = useState<string | null>(null);
+
+  const getNodeColor = (node: TopologyNode) => {
+    if (!node.hasIssue) return "#3b82f6"; // blue
+    switch (node.severity) {
+      case "critical": return "#ef4444";
+      case "major": return "#f97316";
+      case "minor": return "#eab308";
+      case "warning": return "#3b82f6";
+      default: return "#3b82f6";
+    }
+  };
+
+  const getNodeShape = (type: TopologyNode["type"]) => {
+    switch (type) {
+      case "substation": return { shape: "rect", w: 60, h: 30 };
+      case "bus": return { shape: "rect", w: 50, h: 12 };
+      case "breaker": return { shape: "circle", r: 12 };
+      case "transformer": return { shape: "polygon", points: "0,-18 15,12 -15,12" };
+      case "line": return { shape: "rect", w: 40, h: 10 };
+      default: return { shape: "circle", r: 10 };
+    }
+  };
+
+  const handleNodeClick = (node: TopologyNode) => {
+    if (node.hasIssue) {
+      const relatedDiscrepancies = discrepancies.filter((d) =>
+        d.affectedEntities.includes(node.id)
+      );
+      if (relatedDiscrepancies.length > 0) {
+        onNodeClick(relatedDiscrepancies[0].affectedEntities);
+      }
+    }
+  };
+
+  return (
+    <div className="panel p-4">
+      <div className="flex items-center justify-between mb-3">
+        <h3 className="text-sm font-semibold text-grid-text flex items-center gap-2">
+          <MapPin className="w-4 h-4 text-grid-accent" />
+          拓扑差异分布
+        </h3>
+        <div className="flex items-center gap-4 text-xs text-grid-muted">
+          <span className="flex items-center gap-1">
+            <span className="w-3 h-3 rounded-full bg-red-500" /> 严重
+          </span>
+          <span className="flex items-center gap-1">
+            <span className="w-3 h-3 rounded-full bg-orange-500" /> 重要
+          </span>
+          <span className="flex items-center gap-1">
+            <span className="w-3 h-3 rounded-full bg-yellow-500" /> 一般
+          </span>
+          <span className="flex items-center gap-1">
+            <span className="w-3 h-3 rounded-full bg-blue-500" /> 正常
+          </span>
+        </div>
+      </div>
+
+      <svg
+        ref={svgRef}
+        viewBox="0 0 500 260"
+        className="w-full h-[220px] bg-grid-bg/30 rounded-lg"
+      >
+        <defs>
+          <filter id="issueGlow" x="-50%" y="-50%" width="200%" height="200%">
+            <feGaussianBlur stdDeviation="3" result="blur" />
+            <feMerge>
+              <feMergeNode in="blur" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
+          <marker
+            id="arrowConsistency"
+            markerWidth="8"
+            markerHeight="6"
+            refX="8"
+            refY="3"
+            orient="auto"
+          >
+            <polygon points="0 0, 8 3, 0 6" fill="rgba(100, 120, 150, 0.5)" />
+          </marker>
+        </defs>
+
+        {/* Edges */}
+        {mockTopologyEdges.map((edge, idx) => {
+          const source = mockTopologyNodes.find((n) => n.id === edge.source);
+          const target = mockTopologyNodes.find((n) => n.id === edge.target);
+          if (!source || !target) return null;
+          return (
+            <line
+              key={idx}
+              x1={source.x}
+              y1={source.y}
+              x2={target.x}
+              y2={target.y}
+              stroke={edge.hasIssue ? "#f97316" : "rgba(100, 120, 150, 0.4)"}
+              strokeWidth={edge.hasIssue ? 2 : 1}
+              strokeDasharray={edge.hasIssue ? "4 2" : "none"}
+              markerEnd="url(#arrowConsistency)"
+            />
+          );
+        })}
+
+        {/* Nodes */}
+        {mockTopologyNodes.map((node) => {
+          const shape = getNodeShape(node.type);
+          const color = getNodeColor(node);
+          const isHovered = hoveredNode === node.id;
+          const filter = node.hasIssue ? "url(#issueGlow)" : undefined;
+
+          return (
+            <g
+              key={node.id}
+              transform={`translate(${node.x}, ${node.y})`}
+              onClick={() => handleNodeClick(node)}
+              onMouseEnter={() => setHoveredNode(node.id)}
+              onMouseLeave={() => setHoveredNode(null)}
+              className={node.hasIssue ? "cursor-pointer" : ""}
+              style={{ opacity: isHovered ? 1 : 0.9 }}
+            >
+              {shape.shape === "rect" && (
+                <rect
+                  x={-(shape.w || 40) / 2}
+                  y={-(shape.h || 20) / 2}
+                  width={shape.w || 40}
+                  height={shape.h || 20}
+                  fill={`${color}20`}
+                  stroke={color}
+                  strokeWidth={node.hasIssue ? 2 : 1}
+                  rx={3}
+                  filter={filter}
+                />
+              )}
+              {shape.shape === "circle" && (
+                <circle
+                  r={shape.r || 10}
+                  fill={`${color}20`}
+                  stroke={color}
+                  strokeWidth={node.hasIssue ? 2 : 1}
+                  filter={filter}
+                />
+              )}
+              {shape.shape === "polygon" && (
+                <polygon
+                  points={shape.points}
+                  fill={`${color}20`}
+                  stroke={color}
+                  strokeWidth={node.hasIssue ? 2 : 1}
+                  filter={filter}
+                />
+              )}
+              <text
+                y={node.type === "transformer" ? 28 : (shape.h || 24) / 2 + 14}
+                textAnchor="middle"
+                fontSize={9}
+                fill="rgba(200, 210, 220, 0.9)"
+                fontFamily="'JetBrains Mono', monospace"
+              >
+                {node.label}
+              </text>
+              {node.hasIssue && (
+                <circle
+                  cx={(shape.w || 20) / 2 - 2}
+                  cy={-(shape.h || 20) / 2 + 2}
+                  r={5}
+                  fill={color}
+                  stroke="#0a0f18"
+                  strokeWidth={1}
+                >
+                  <animate
+                    attributeName="opacity"
+                    values="1;0.4;1"
+                    dur="1.5s"
+                    repeatCount="indefinite"
+                  />
+                </circle>
+              )}
+            </g>
+          );
+        })}
+
+        {/* Hovered tooltip */}
+        {hoveredNode && (() => {
+          const node = mockTopologyNodes.find((n) => n.id === hoveredNode);
+          if (!node || !node.hasIssue) return null;
+          return (
+            <g transform={`translate(${Math.min(node.x + 40, 420)}, ${Math.max(node.y - 30, 20)})`}>
+              <rect
+                x={0}
+                y={0}
+                width={80}
+                height={28}
+                fill="rgba(10, 15, 24, 0.95)"
+                stroke="rgba(100, 120, 150, 0.5)"
+                rx={4}
+              />
+              <text x={8} y={12} fontSize={8} fill="#9ca3af">
+                {node.severity === "critical" ? "严重问题" :
+                 node.severity === "major" ? "重要问题" :
+                 node.severity === "minor" ? "一般问题" : "提示"}
+              </text>
+              <text x={8} y={22} fontSize={8} fill="#e5e7eb" fontWeight="bold">
+                点击查看详情
+              </text>
+            </g>
+          );
+        })()}
+      </svg>
+    </div>
+  );
+};
+
+// ============================================
 // Main Component
 // ============================================
 
@@ -329,7 +595,7 @@ export const ConsistencyChecker = () => {
   const [checkResults, setCheckResults] = useState<CheckResult[]>([]);
   const [selectedDiscrepancy, setSelectedDiscrepancy] = useState<Discrepancy | null>(null);
   const [isChecking, setIsChecking] = useState(false);
-  const [activeTab, setActiveTab] = useState<"discrepancies" | "history" | "report">("discrepancies");
+  const [activeTab, setActiveTab] = useState<"discrepancies" | "topology" | "history" | "report">("discrepancies");
   const [severityFilter, setSeverityFilter] = useState<SeverityLevel | "all">("all");
   const [typeFilter, setTypeFilter] = useState<DiscrepancyType | "all">("all");
   const [statusFilter, setStatusFilter] = useState<Discrepancy["status"] | "all">("all");
@@ -396,6 +662,97 @@ export const ConsistencyChecker = () => {
       setSelectedDiscrepancy((prev) => (prev ? { ...prev, status } : null));
     }
   }, [selectedDiscrepancy?.id]);
+
+  // Handle topology node click - find and select related discrepancy
+  const handleTopologyNodeClick = useCallback((entityIds: string[]) => {
+    const relatedDiscrepancy = discrepancies.find((d) =>
+      d.affectedEntities.some((e) => entityIds.includes(e))
+    );
+    if (relatedDiscrepancy) {
+      setSelectedDiscrepancy(relatedDiscrepancy);
+      setActiveTab("discrepancies");
+    }
+  }, [discrepancies]);
+
+  // Export report as JSON
+  const handleExportJSON = useCallback(() => {
+    const report = {
+      generatedAt: new Date().toISOString(),
+      summary: {
+        totalDiscrepancies: discrepancies.length,
+        bySeverity: {
+          critical: discrepancies.filter((d) => d.severity === "critical").length,
+          major: discrepancies.filter((d) => d.severity === "major").length,
+          minor: discrepancies.filter((d) => d.severity === "minor").length,
+          warning: discrepancies.filter((d) => d.severity === "warning").length,
+        },
+        byStatus: {
+          open: discrepancies.filter((d) => d.status === "open").length,
+          acknowledged: discrepancies.filter((d) => d.status === "acknowledged").length,
+          resolved: discrepancies.filter((d) => d.status === "resolved").length,
+          ignored: discrepancies.filter((d) => d.status === "ignored").length,
+        },
+        byType: {
+          topology_mismatch: discrepancies.filter((d) => d.type === "topology_mismatch").length,
+          state_mismatch: discrepancies.filter((d) => d.type === "state_mismatch").length,
+          missing_entity: discrepancies.filter((d) => d.type === "missing_entity").length,
+          orphan_relation: discrepancies.filter((d) => d.type === "orphan_relation").length,
+        },
+      },
+      latestCheck: latestResult,
+      discrepancies: discrepancies.map((d) => ({
+        id: d.id,
+        type: d.type,
+        severity: d.severity,
+        status: d.status,
+        description: d.description,
+        affectedEntities: d.affectedEntities,
+        modelValue: d.modelValue,
+        realValue: d.realValue,
+        suggestedFix: d.suggestedFix,
+        detectedAt: d.detectedAt,
+      })),
+      checkHistory: checkResults,
+    };
+
+    const blob = new Blob([JSON.stringify(report, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `consistency-report-${new Date().toISOString().split("T")[0]}.json`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }, [discrepancies, latestResult, checkResults]);
+
+  // Export report as CSV
+  const handleExportCSV = useCallback(() => {
+    const headers = ["ID", "类型", "严重度", "状态", "描述", "受影响实体", "模型值", "实际值", "建议修复", "检测时间"];
+    const rows = discrepancies.map((d) => [
+      d.id,
+      d.type,
+      d.severity,
+      d.status,
+      `"${d.description.replace(/"/g, '""')}"`,
+      `"${d.affectedEntities.join(", ")}"`,
+      d.modelValue || "",
+      d.realValue || "",
+      d.suggestedFix ? `"${d.suggestedFix.replace(/"/g, '""')}"` : "",
+      d.detectedAt,
+    ]);
+
+    const csv = [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");
+    const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8" }); // BOM for Excel
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `consistency-discrepancies-${new Date().toISOString().split("T")[0]}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }, [discrepancies]);
 
   return (
     <div className="space-y-6 animate-[fadeIn_0.5s_ease-out]">
@@ -486,6 +843,7 @@ export const ConsistencyChecker = () => {
       <div className="flex items-center gap-2 p-1 bg-grid-surface/50 rounded-xl border border-grid-border/40">
         {[
           { id: "discrepancies", label: "差异列表", icon: AlertTriangle },
+          { id: "topology", label: "拓扑分布", icon: MapPin },
           { id: "history", label: "校验历史", icon: Clock },
           { id: "report", label: "分析报告", icon: BarChart3 },
         ].map((tab) => (
@@ -570,6 +928,13 @@ export const ConsistencyChecker = () => {
             </>
           )}
 
+          {activeTab === "topology" && (
+            <TopologyOverlay
+              discrepancies={discrepancies}
+              onNodeClick={handleTopologyNodeClick}
+            />
+          )}
+
           {activeTab === "history" && (
             <div className="panel p-5">
               <h3 className="text-sm font-semibold text-grid-text mb-4 flex items-center gap-2">
@@ -636,10 +1001,24 @@ export const ConsistencyChecker = () => {
                   <BarChart3 className="w-4 h-4 text-grid-accent" />
                   一致性分析报告
                 </h3>
-                <button className="btn-sm btn-secondary flex items-center gap-1">
-                  <Download className="w-3 h-3" />
-                  导出报告
-                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={handleExportJSON}
+                    className="btn-sm btn-secondary flex items-center gap-1"
+                    title="导出JSON格式报告"
+                  >
+                    <Download className="w-3 h-3" />
+                    JSON
+                  </button>
+                  <button
+                    onClick={handleExportCSV}
+                    className="btn-sm btn-secondary flex items-center gap-1"
+                    title="导出CSV格式（可用Excel打开）"
+                  >
+                    <Download className="w-3 h-3" />
+                    CSV/Excel
+                  </button>
+                </div>
               </div>
 
               {/* Category Breakdown */}
