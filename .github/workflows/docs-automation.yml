@@ -1,0 +1,170 @@
+name: Documentation Automation
+
+on:
+  # Run bi-weekly (every 2 weeks) on Monday at 9:00 AM UTC
+  # Runs on the 1st and 15th of each month
+  schedule:
+    - cron: '0 9 1 * *'   # First day of month at 9:00 AM UTC
+    - cron: '0 9 15 * *'  # 15th day of month at 9:00 AM UTC
+  
+  # Allow manual triggering
+  workflow_dispatch:
+  
+  # Run on push to main/develop for testing (optional)
+  push:
+    branches: [main, develop]
+    paths:
+      - 'scripts/update_documentation.py'
+      - '.github/workflows/docs-automation.yml'
+
+env:
+  PYTHON_VERSION: "3.11"
+
+jobs:
+  update-documentation:
+    name: Update Documentation
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    
+    permissions:
+      contents: write
+      pull-requests: write
+    
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # Fetch all history for better context
+          token: ${{ secrets.GITHUB_TOKEN }}
+      
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      
+      - name: Configure Git
+        run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "github-actions[bot]@users.noreply.github.com"
+      
+      - name: Run documentation update script
+        id: update_docs
+        run: |
+          python scripts/update_documentation.py
+          
+          # Check if there are any changes
+          if git diff --quiet && git diff --cached --quiet; then
+            echo "has_changes=false" >> $GITHUB_OUTPUT
+            echo "No documentation changes detected"
+          else
+            echo "has_changes=true" >> $GITHUB_OUTPUT
+            echo "Documentation changes detected"
+          fi
+      
+      - name: Create branch for documentation updates
+        if: steps.update_docs.outputs.has_changes == 'true'
+        run: |
+          BRANCH_NAME="docs/auto-update-$(date +%Y%m%d-%H%M%S)"
+          echo "BRANCH_NAME=$BRANCH_NAME" >> $GITHUB_ENV
+          git checkout -b "$BRANCH_NAME"
+      
+      - name: Commit documentation changes
+        if: steps.update_docs.outputs.has_changes == 'true'
+        run: |
+          git add .
+          git commit -m "docs: automated bi-weekly documentation update
+
+          - Auto-generated missing service README files
+          - Updated documentation index
+          - Generated documentation report
+          
+          This is an automated commit from the documentation automation workflow."
+      
+      - name: Push changes
+        if: steps.update_docs.outputs.has_changes == 'true'
+        run: |
+          git push origin "$BRANCH_NAME"
+      
+      - name: Create Pull Request
+        if: steps.update_docs.outputs.has_changes == 'true'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const branchName = process.env.BRANCH_NAME;
+            const date = new Date().toISOString().split('T')[0];
+            
+            const fs = require('fs');
+            let reportContent = '';
+            try {
+              reportContent = fs.readFileSync('DOCUMENTATION_UPDATE_REPORT.md', 'utf8');
+            } catch (error) {
+              reportContent = 'No report generated.';
+            }
+            
+            const prBody = [
+              '## 🤖 Automated Documentation Update',
+              '',
+              'This PR was automatically created by the bi-weekly documentation automation workflow.',
+              '',
+              '### Changes Made',
+              '',
+              'This update includes:',
+              '- ✅ Auto-generated README files for services missing documentation',
+              '- ✅ Updated documentation index',
+              '- ✅ Documentation status report',
+              '',
+              '### Documentation Report',
+              '',
+              reportContent,
+              '',
+              '### Review Checklist',
+              '',
+              '- [ ] Review auto-generated README files for accuracy',
+              '- [ ] Verify documentation index is correct',
+              '- [ ] Check for any missing or outdated information',
+              '- [ ] Merge or request manual updates as needed',
+              '',
+              '---',
+              '',
+              '*This PR was automatically created by the [Documentation Automation Workflow](.github/workflows/docs-automation.yml).*',
+              '*Scheduled to run bi-weekly. Can also be triggered manually via workflow_dispatch.*'
+            ].join('\n');
+            
+            const { data: pr } = await github.rest.pulls.create({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              title: `📚 Automated Documentation Update - ${date}`,
+              head: branchName,
+              base: 'develop',
+              body: prBody
+            });
+            
+            console.log(`Pull Request created: ${pr.html_url}`);
+            
+            await github.rest.issues.addLabels({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: pr.number,
+              labels: ['documentation', 'automated']
+            });
+      
+      - name: Summary
+        if: always()
+        run: |
+          echo "## Documentation Automation Summary" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          
+          if [ "${{ steps.update_docs.outputs.has_changes }}" == "true" ]; then
+            echo "✅ Documentation changes detected and committed" >> $GITHUB_STEP_SUMMARY
+            echo "📝 Pull request created with branch: $BRANCH_NAME" >> $GITHUB_STEP_SUMMARY
+            
+            # Add report content if available
+            if [ -f "DOCUMENTATION_UPDATE_REPORT.md" ]; then
+              echo "" >> $GITHUB_STEP_SUMMARY
+              echo "### Documentation Report" >> $GITHUB_STEP_SUMMARY
+              cat DOCUMENTATION_UPDATE_REPORT.md >> $GITHUB_STEP_SUMMARY
+            fi
+          else
+            echo "ℹ️ No documentation changes needed" >> $GITHUB_STEP_SUMMARY
+            echo "All documentation is up to date!" >> $GITHUB_STEP_SUMMARY
+          fi
