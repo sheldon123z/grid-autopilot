@@ -1,8 +1,8 @@
 # Grid AutoPilot - 项目任务清单
 
-> **文档版本**: v2.5.0
+> **文档版本**: v2.6.0
 > **更新日期**: 2026-01-15
-> **项目状态**: AI模型集成进行中 (Gap Analysis Track A 已完成)
+> **项目状态**: AI模型框架-中心化重构 (Track A完成, Track B/C/D协议定义完成)
 > **测试覆盖**: 400+ 单元测试通过
 
 ---
@@ -92,29 +92,67 @@
   - [x] 单元测试 (12/12 通过)
   - [x] API测试验证
 
-### Track B: ST-GNN PyTorch Geometric ⏳ 0%
+### Track B: 态势感知框架 (Framework-Centric) ⏳ 40%
 
-- [ ] **ST-GNN 实现升级**
-  - [ ] `services/fcds/situation/stgnn.py` - 替换NumPy mock为PyTorch Geometric
-  - [ ] GATv2Conv/TransformerConv 图卷积层
-  - [ ] 时空特征融合
-  - [ ] 单元测试
+> **设计理念**: 协议驱动设计，模型无关，可插拔后端
 
-### Track C: MAPPO 强化学习 ⏳ 0%
+- [x] **Phase 1: 框架协议定义**
+  - [x] `services/fcds/situation/framework/base.py` - SituationAwarenessModel 协议
+  - [x] `services/fcds/situation/framework/registry.py` - ModelRegistry 模型注册表
+  - [x] NodeEmbeddings, RiskScores, Trajectories, AttentionWeights 数据类
+  - [x] MockSTGNNAdapter - 兼容现有 MockSTGNN
+- [ ] **Phase 2: 后端实现**
+  - [ ] `backends/pyg_gat.py` - PyTorch Geometric GAT 后端
+  - [ ] `backends/pyg_transformer.py` - Graph Transformer 后端
+  - [ ] `backends/onnx.py` - ONNX 推理后端 (生产)
+- [ ] **Phase 3: 配置驱动选择**
+  - [ ] YAML 配置支持
+  - [ ] 后端热切换
 
-- [ ] **MAPPO Agent 升级**
-  - [ ] `services/fcds/decision/mappo_agent.py` - Stable-Baselines3/RLlib集成
-  - [ ] 4-agent 协调策略
-  - [ ] 训练pipeline
-  - [ ] 单元测试
+### Track C: 决策策略框架 (Framework-Centric) ⏳ 60%
 
-### Track D: Multi-modal Fusion ⏳ 0%
+> **设计理念**: 支持规则/RL/LLM/混合等多种决策方法
 
-- [ ] **多模态融合层**
-  - [ ] Cross-modal attention机制
-  - [ ] Vision + NLP + Topology 特征融合
-  - [ ] 共享嵌入空间
-  - [ ] 单元测试
+- [x] **Phase 1: 框架协议定义**
+  - [x] `services/fcds/decision/framework/base.py` - DecisionPolicy 协议
+  - [x] `services/fcds/decision/framework/registry.py` - PolicyRegistry 策略注册表
+  - [x] ActionResult, TrainingMetrics, Trajectory, PolicyConfig 数据类
+  - [x] PolicyType 枚举 (MOCK, RULE_BASED, PPO, MAPPO, LLM, HYBRID)
+- [x] **Phase 2: 规则策略实现**
+  - [x] `services/fcds/decision/policies/rule_based.py` - RuleBasedPolicy
+  - [x] 5 个专家规则 (故障隔离/电压校正/负荷恢复/过载缓解/拓扑优化)
+  - [x] 优先级执行、冷却机制、可解释性
+- [ ] **Phase 3: RL 策略实现**
+  - [ ] `policies/ppo.py` - Stable-Baselines3 PPO 后端
+  - [ ] `policies/mappo.py` - Multi-agent PPO 后端
+  - [ ] 训练 Pipeline 集成
+- [ ] **Phase 4: 混合策略**
+  - [ ] `policies/hybrid.py` - 规则+RL 组合
+  - [ ] 安全过滤机制
+
+### Track D: 多模态融合框架 (Framework-Centric) ⏳ 70%
+
+> **设计理念**: 统一嵌入空间，可插拔融合策略
+
+- [x] **Phase 1: 框架协议定义**
+  - [x] `services/gmcp/fusion/framework/base.py` - ModalityEncoder + FusionStrategy 协议
+  - [x] `services/gmcp/fusion/framework/registry.py` - EncoderRegistry + FusionRegistry
+  - [x] ModalityEmbedding, FusedEmbedding, FusionConfig 数据类
+  - [x] ModalityType (VISION, NLP, TIME_SERIES, TOPOLOGY, CUSTOM)
+  - [x] FusionType (CONCAT, ATTENTION, GATED, TENSOR, LATE, HIERARCHICAL)
+- [x] **Phase 2: Vision嵌入桥接 (关键BLOCKER已解决)**
+  - [x] `services/gmcp/fusion/encoders/vision_embedding.py` - VisionEmbeddingEncoder
+  - [x] 符号类型编码 (32维) + 空间位置编码 (32维)
+  - [x] 注意力聚合 (多符号→单一嵌入)
+  - [x] 与 YOLO 检测输出兼容
+- [ ] **Phase 3: 融合策略实现**
+  - [ ] `strategies/attention.py` - 跨模态注意力融合
+  - [ ] `strategies/gated.py` - 门控融合
+  - [ ] `strategies/hierarchical.py` - 层级融合
+- [ ] **Phase 4: 其他模态编码器**
+  - [ ] `encoders/nlp_embedding.py` - NLP→嵌入
+  - [ ] `encoders/timeseries_embedding.py` - 时序→嵌入
+  - [ ] `encoders/topology_embedding.py` - 拓扑→嵌入
 
 ---
 
@@ -526,6 +564,7 @@ python -m pytest tests/unit/gmcp/test_digital_twin_simulation.py -v
 | 2026-01-10 | v2.3.0 | 完成 Phase 7: 前端集成 (useAgentExecution, useQuickActions, CardActionHandler)、集成测试、文档更新 |
 | 2026-01-10 | v2.4.0 | 完成 Phase 5: 智能增强与智能体扩展 (评测框架、规程验证、故障助手、多智能体编排、反馈学习) |
 | 2026-01-15 | v2.5.0 | Gap Analysis Track A: Vision (YOLO/OCR) + NLP (BERT NER/Intent) 模型集成完成 |
+| 2026-01-15 | v2.6.0 | 框架-中心化重构: Track B/C/D 协议定义完成, Vision嵌入桥接, RuleBasedPolicy 实现 |
 
 ---
 

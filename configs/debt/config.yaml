@@ -1,0 +1,166 @@
+# Technical Debt Scanner Configuration
+# Grid AutoPilot
+
+detection:
+  complexity:
+    # Cyclomatic complexity threshold (default: 10)
+    # Grade mapping: A(1-5), B(6-10), C(11-20), D(21-30), E(31-40), F(41+)
+    cc_threshold: 10
+
+    # Maintainability index threshold (default: 20)
+    # Higher = more maintainable, below threshold triggers debt item
+    mi_threshold: 20.0
+
+  smells:
+    # Maximum function length in lines
+    max_function_lines: 50
+
+    # Maximum file length in lines
+    max_file_lines: 500
+
+    # Maximum number of parameters
+    max_parameters: 7
+
+    # Ruff rules to select (default: ALL)
+    select_rules:
+      - "ALL"
+
+    # Ruff rules to ignore
+    ignore_rules:
+      - "E501"  # Line too long (handled by Black)
+      - "D"     # Docstring rules
+      - "ANN"   # Type annotations (optional)
+
+  dependencies:
+    # Check for vulnerable dependencies
+    check_vulnerabilities: true
+
+    # Check for outdated packages
+    check_outdated: true
+
+    # Days after which a package is considered outdated
+    outdated_threshold_days: 180
+
+  dead_code:
+    # Vulture minimum confidence percentage
+    min_confidence: 80
+
+  todo_markers:
+    # Markers to scan for
+    markers:
+      - "TODO"
+      - "FIXME"
+      - "HACK"
+      - "XXX"
+      - "BUG"
+
+    # Include NOTE markers (usually informational)
+    include_notes: false
+
+llm:
+  # Enable LLM-powered analysis
+  enabled: true
+
+  # Provider selection: openai | qwen | copilot
+  provider: "openai"
+
+  # Model per provider
+  models:
+    openai: "gpt-4o"
+    qwen: "qwen2.5-72b-instruct"
+    copilot: "gpt-4"
+
+  # Maximum items to analyze per run
+  max_items_per_run: 50
+
+  # Batch size for API calls
+  batch_size: 10
+
+storage:
+  # Storage type: github_artifacts | sqlite | postgres
+  type: "github_artifacts"
+
+  # Artifact retention in days
+  retention_days: 90
+
+  # Local storage directory
+  storage_dir: ".debt"
+
+automation:
+  auto_fix:
+    # Enable automatic fixes
+    enabled: true
+
+    # Categories safe to auto-fix
+    safe_categories:
+      - "todo_marker"
+      - "type_safety"
+
+    # Require tests to pass before creating PR
+    require_tests: true
+
+    # Maximum effort level for auto-fix (XS, S, M, L, XL)
+    max_effort: "M"
+
+  auto_merge:
+    # Enable automatic merging of fix PRs
+    enabled: true
+
+    # Number of approvals required (0 = auto-merge)
+    require_approvals: 0
+
+    # Maximum files that can be changed in auto-fix PR
+    max_files_changed: 10
+
+scheduling:
+  # Full scan schedule (cron expression)
+  full_scan: "0 0 * * 0"  # Weekly on Sunday
+
+  # Quick scan schedule
+  quick_scan: "0 0 * * *"  # Daily
+
+  # Sprint (auto-fix attempt) schedule
+  sprint: "0 0 * * 5"  # Friday
+
+priority:
+  # Priority score weights
+  weights:
+    severity: 0.40
+    age: 0.20
+    frequency: 0.15
+    category: 0.15
+    file_importance: 0.10
+
+  # Core paths get higher file_importance score
+  core_paths:
+    - "shared/"
+    - "services/isdp/"
+    - "services/fcds/"
+    - "services/gmcp/"
+
+  # Category weights
+  category_weights:
+    dependency: 15
+    security: 15
+    deprecated_api: 12
+    complexity: 10
+    code_smell: 8
+    dead_code: 6
+    type_safety: 6
+    todo_marker: 4
+    duplication: 8
+    test_coverage: 5
+
+reporting:
+  # Formats to generate
+  formats:
+    - "json"
+    - "md"
+
+  # Include in reports
+  include:
+    top_items: 10
+    top_files: 10
+    trend_chart: true
+    severity_breakdown: true
+    category_breakdown: true

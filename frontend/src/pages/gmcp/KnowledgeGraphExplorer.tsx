@@ -10,6 +10,7 @@
 
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import Editor from "@monaco-editor/react";
+import { Plus, Edit2, Trash2, Link, X, Save, AlertTriangle } from "lucide-react";
 import type { KnowledgeEntity, KnowledgeRelation, KnowledgeQueryResult } from "../../types";
 
 // ══════════════════════════════════════════════════════════════════════════════
@@ -61,6 +62,355 @@ interface GraphNode {
 }
 
 // ══════════════════════════════════════════════════════════════════════════════
+// Entity Form Interface
+// ══════════════════════════════════════════════════════════════════════════════
+
+interface EntityFormData {
+  type: string;
+  name: string;
+  properties: Record<string, string>;
+}
+
+interface RelationFormData {
+  sourceId: string;
+  targetId: string;
+  type: string;
+}
+
+const ENTITY_TYPES = ["Device", "Station", "Person", "Event", "Rule"];
+const RELATION_TYPES = ["LOCATED_IN", "PROTECTED_BY", "EXECUTED", "TARGET", "APPLIES_TO", "CONNECTED_TO", "DEPENDS_ON"];
+
+// ══════════════════════════════════════════════════════════════════════════════
+// Entity Dialog Component
+// ══════════════════════════════════════════════════════════════════════════════
+
+function EntityDialog({
+  isOpen,
+  mode,
+  entity,
+  onClose,
+  onSave,
+}: {
+  isOpen: boolean;
+  mode: "create" | "edit";
+  entity?: KnowledgeEntity | null;
+  onClose: () => void;
+  onSave: (data: EntityFormData) => void;
+}) {
+  const [formData, setFormData] = useState<EntityFormData>({
+    type: entity?.type || "Device",
+    name: entity?.name || "",
+    properties: entity?.properties ? { ...entity.properties } as Record<string, string> : {},
+  });
+  const [newPropKey, setNewPropKey] = useState("");
+  const [newPropValue, setNewPropValue] = useState("");
+
+  useEffect(() => {
+    if (entity) {
+      setFormData({
+        type: entity.type,
+        name: entity.name,
+        properties: { ...entity.properties } as Record<string, string>,
+      });
+    } else {
+      setFormData({ type: "Device", name: "", properties: {} });
+    }
+  }, [entity, isOpen]);
+
+  if (!isOpen) return null;
+
+  const handleAddProperty = () => {
+    if (newPropKey && newPropValue) {
+      setFormData((prev) => ({
+        ...prev,
+        properties: { ...prev.properties, [newPropKey]: newPropValue },
+      }));
+      setNewPropKey("");
+      setNewPropValue("");
+    }
+  };
+
+  const handleRemoveProperty = (key: string) => {
+    setFormData((prev) => {
+      const newProps = { ...prev.properties };
+      delete newProps[key];
+      return { ...prev, properties: newProps };
+    });
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm">
+      <div className="panel w-full max-w-lg mx-4 animate-slide-up">
+        <div className="p-4 border-b border-grid-border/30 flex items-center justify-between">
+          <h3 className="text-lg font-display font-bold text-grid-text">
+            {mode === "create" ? "Create New Entity" : "Edit Entity"}
+          </h3>
+          <button onClick={onClose} className="p-2 hover:bg-grid-panel/50 rounded-lg transition-colors">
+            <X className="w-4 h-4 text-grid-muted" />
+          </button>
+        </div>
+        <div className="p-5 space-y-4">
+          {/* Type selector */}
+          <div>
+            <label className="block text-xs font-mono text-grid-muted mb-2">Entity Type</label>
+            <select
+              value={formData.type}
+              onChange={(e) => setFormData((prev) => ({ ...prev, type: e.target.value }))}
+              className="input w-full"
+            >
+              {ENTITY_TYPES.map((type) => (
+                <option key={type} value={type}>
+                  {entityTypeStyles[type]?.icon} {type}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {/* Name input */}
+          <div>
+            <label className="block text-xs font-mono text-grid-muted mb-2">Name</label>
+            <input
+              type="text"
+              value={formData.name}
+              onChange={(e) => setFormData((prev) => ({ ...prev, name: e.target.value }))}
+              className="input w-full"
+              placeholder="Enter entity name..."
+            />
+          </div>
+
+          {/* Properties */}
+          <div>
+            <label className="block text-xs font-mono text-grid-muted mb-2">Properties</label>
+            <div className="space-y-2 mb-3">
+              {Object.entries(formData.properties).map(([key, value]) => (
+                <div key={key} className="flex items-center gap-2">
+                  <span className="text-xs font-mono text-grid-muted flex-1">{key}</span>
+                  <span className="text-xs text-grid-text flex-1">{value}</span>
+                  <button
+                    onClick={() => handleRemoveProperty(key)}
+                    className="p-1 hover:bg-red-500/20 rounded transition-colors"
+                  >
+                    <Trash2 className="w-3 h-3 text-red-400" />
+                  </button>
+                </div>
+              ))}
+            </div>
+            <div className="flex items-center gap-2">
+              <input
+                type="text"
+                value={newPropKey}
+                onChange={(e) => setNewPropKey(e.target.value)}
+                className="input flex-1"
+                placeholder="Key"
+              />
+              <input
+                type="text"
+                value={newPropValue}
+                onChange={(e) => setNewPropValue(e.target.value)}
+                className="input flex-1"
+                placeholder="Value"
+              />
+              <button
+                onClick={handleAddProperty}
+                className="p-2 bg-grid-accent/20 hover:bg-grid-accent/30 rounded-lg transition-colors"
+              >
+                <Plus className="w-4 h-4 text-grid-accent" />
+              </button>
+            </div>
+          </div>
+        </div>
+        <div className="p-4 border-t border-grid-border/30 flex justify-end gap-3">
+          <button onClick={onClose} className="btn-ghost">
+            Cancel
+          </button>
+          <button
+            onClick={() => onSave(formData)}
+            disabled={!formData.name}
+            className="btn-primary"
+          >
+            <Save className="w-4 h-4" />
+            <span>{mode === "create" ? "Create" : "Save"}</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// Relationship Dialog Component
+// ══════════════════════════════════════════════════════════════════════════════
+
+function RelationshipDialog({
+  isOpen,
+  entities,
+  onClose,
+  onSave,
+}: {
+  isOpen: boolean;
+  entities: KnowledgeEntity[];
+  onClose: () => void;
+  onSave: (data: RelationFormData) => void;
+}) {
+  const [formData, setFormData] = useState<RelationFormData>({
+    sourceId: entities[0]?.id || "",
+    targetId: entities[1]?.id || "",
+    type: "CONNECTED_TO",
+  });
+
+  useEffect(() => {
+    if (isOpen && entities.length >= 2) {
+      setFormData({
+        sourceId: entities[0]?.id || "",
+        targetId: entities[1]?.id || "",
+        type: "CONNECTED_TO",
+      });
+    }
+  }, [isOpen, entities]);
+
+  if (!isOpen) return null;
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm">
+      <div className="panel w-full max-w-lg mx-4 animate-slide-up">
+        <div className="p-4 border-b border-grid-border/30 flex items-center justify-between">
+          <h3 className="text-lg font-display font-bold text-grid-text">
+            Create Relationship
+          </h3>
+          <button onClick={onClose} className="p-2 hover:bg-grid-panel/50 rounded-lg transition-colors">
+            <X className="w-4 h-4 text-grid-muted" />
+          </button>
+        </div>
+        <div className="p-5 space-y-4">
+          {/* Source entity */}
+          <div>
+            <label className="block text-xs font-mono text-grid-muted mb-2">Source Entity</label>
+            <select
+              value={formData.sourceId}
+              onChange={(e) => setFormData((prev) => ({ ...prev, sourceId: e.target.value }))}
+              className="input w-full"
+            >
+              {entities.map((ent) => (
+                <option key={ent.id} value={ent.id}>
+                  {entityTypeStyles[ent.type]?.icon} {ent.name}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {/* Relationship type */}
+          <div>
+            <label className="block text-xs font-mono text-grid-muted mb-2">Relationship Type</label>
+            <select
+              value={formData.type}
+              onChange={(e) => setFormData((prev) => ({ ...prev, type: e.target.value }))}
+              className="input w-full"
+            >
+              {RELATION_TYPES.map((type) => (
+                <option key={type} value={type}>
+                  {type}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {/* Target entity */}
+          <div>
+            <label className="block text-xs font-mono text-grid-muted mb-2">Target Entity</label>
+            <select
+              value={formData.targetId}
+              onChange={(e) => setFormData((prev) => ({ ...prev, targetId: e.target.value }))}
+              className="input w-full"
+            >
+              {entities.map((ent) => (
+                <option key={ent.id} value={ent.id}>
+                  {entityTypeStyles[ent.type]?.icon} {ent.name}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {/* Preview */}
+          <div className="bg-grid-bg/60 p-4 rounded-lg">
+            <div className="text-xs font-mono text-grid-muted mb-1">Preview</div>
+            <div className="flex items-center gap-2 text-sm">
+              <span className="text-grid-accent">
+                {entities.find((e) => e.id === formData.sourceId)?.name || "?"}
+              </span>
+              <span className="text-grid-muted">—[{formData.type}]→</span>
+              <span className="text-grid-accent">
+                {entities.find((e) => e.id === formData.targetId)?.name || "?"}
+              </span>
+            </div>
+          </div>
+        </div>
+        <div className="p-4 border-t border-grid-border/30 flex justify-end gap-3">
+          <button onClick={onClose} className="btn-ghost">
+            Cancel
+          </button>
+          <button
+            onClick={() => onSave(formData)}
+            disabled={formData.sourceId === formData.targetId}
+            className="btn-primary"
+          >
+            <Link className="w-4 h-4" />
+            <span>Create Relationship</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// Delete Confirmation Dialog
+// ══════════════════════════════════════════════════════════════════════════════
+
+function DeleteConfirmDialog({
+  isOpen,
+  entityName,
+  onClose,
+  onConfirm,
+}: {
+  isOpen: boolean;
+  entityName: string;
+  onClose: () => void;
+  onConfirm: () => void;
+}) {
+  if (!isOpen) return null;
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm">
+      <div className="panel w-full max-w-md mx-4 animate-slide-up">
+        <div className="p-4 border-b border-grid-border/30 flex items-center gap-3">
+          <div className="w-10 h-10 rounded-lg bg-red-500/20 flex items-center justify-center">
+            <AlertTriangle className="w-5 h-5 text-red-400" />
+          </div>
+          <h3 className="text-lg font-display font-bold text-grid-text">
+            Confirm Delete
+          </h3>
+        </div>
+        <div className="p-5">
+          <p className="text-sm text-grid-muted">
+            Are you sure you want to delete <span className="font-bold text-grid-text">{entityName}</span>?
+            This action cannot be undone and will also remove all related relationships.
+          </p>
+        </div>
+        <div className="p-4 border-t border-grid-border/30 flex justify-end gap-3">
+          <button onClick={onClose} className="btn-ghost">
+            Cancel
+          </button>
+          <button onClick={onConfirm} className="btn-primary bg-red-500 hover:bg-red-600">
+            <Trash2 className="w-4 h-4" />
+            <span>Delete</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
 // Main Component
 // ══════════════════════════════════════════════════════════════════════════════
 
@@ -75,6 +425,15 @@ export function KnowledgeGraphExplorer() {
   const [dragging, setDragging] = useState<string | null>(null);
   const [offset, setOffset] = useState({ x: 0, y: 0 });
   const svgRef = useRef<SVGSVGElement>(null);
+
+  // CRUD dialog states
+  const [entityDialogOpen, setEntityDialogOpen] = useState(false);
+  const [entityDialogMode, setEntityDialogMode] = useState<"create" | "edit">("create");
+  const [relationDialogOpen, setRelationDialogOpen] = useState(false);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [entityToDelete, setEntityToDelete] = useState<KnowledgeEntity | null>(null);
+  const [entities, setEntities] = useState<KnowledgeEntity[]>(generateMockEntities());
+  const [relations, setRelations] = useState<KnowledgeRelation[]>(generateMockRelations());
 
   // Load initial data
   useEffect(() => {
@@ -150,6 +509,124 @@ export function KnowledgeGraphExplorer() {
   };
 
   // ═══════════════════════════════════════════════════════════════════════════
+  // CRUD Handlers
+  // ═══════════════════════════════════════════════════════════════════════════
+
+  const handleCreateEntity = () => {
+    setSelectedEntity(null);
+    setEntityDialogMode("create");
+    setEntityDialogOpen(true);
+  };
+
+  const handleEditEntity = () => {
+    if (selectedEntity) {
+      setEntityDialogMode("edit");
+      setEntityDialogOpen(true);
+    }
+  };
+
+  const handleDeleteEntity = () => {
+    if (selectedEntity) {
+      setEntityToDelete(selectedEntity);
+      setDeleteDialogOpen(true);
+    }
+  };
+
+  const handleSaveEntity = (data: EntityFormData) => {
+    if (entityDialogMode === "create") {
+      const newEntity: KnowledgeEntity = {
+        id: `e${Date.now()}`,
+        type: data.type,
+        name: data.name,
+        properties: data.properties,
+        createdAt: new Date().toISOString().split("T")[0],
+        updatedAt: new Date().toISOString().split("T")[0],
+      };
+      setEntities((prev) => [...prev, newEntity]);
+      // Update query result to reflect new entity
+      setQueryResult((prev) =>
+        prev
+          ? { ...prev, entities: [...prev.entities, newEntity] }
+          : { entities: [newEntity], relations: [], executionTime: 0 }
+      );
+    } else if (selectedEntity) {
+      const updatedEntity: KnowledgeEntity = {
+        ...selectedEntity,
+        type: data.type,
+        name: data.name,
+        properties: data.properties,
+        updatedAt: new Date().toISOString().split("T")[0],
+      };
+      setEntities((prev) =>
+        prev.map((e) => (e.id === selectedEntity.id ? updatedEntity : e))
+      );
+      setQueryResult((prev) =>
+        prev
+          ? {
+              ...prev,
+              entities: prev.entities.map((e) =>
+                e.id === selectedEntity.id ? updatedEntity : e
+              ),
+            }
+          : null
+      );
+      setSelectedEntity(updatedEntity);
+    }
+    setEntityDialogOpen(false);
+  };
+
+  const handleConfirmDelete = () => {
+    if (entityToDelete) {
+      // Remove entity
+      setEntities((prev) => prev.filter((e) => e.id !== entityToDelete.id));
+      // Remove related relations
+      setRelations((prev) =>
+        prev.filter(
+          (r) => r.sourceId !== entityToDelete.id && r.targetId !== entityToDelete.id
+        )
+      );
+      // Update query result
+      setQueryResult((prev) =>
+        prev
+          ? {
+              ...prev,
+              entities: prev.entities.filter((e) => e.id !== entityToDelete.id),
+              relations: prev.relations.filter(
+                (r) => r.sourceId !== entityToDelete.id && r.targetId !== entityToDelete.id
+              ),
+            }
+          : null
+      );
+      if (selectedEntity?.id === entityToDelete.id) {
+        setSelectedEntity(null);
+      }
+    }
+    setDeleteDialogOpen(false);
+    setEntityToDelete(null);
+  };
+
+  const handleCreateRelation = () => {
+    setRelationDialogOpen(true);
+  };
+
+  const handleSaveRelation = (data: RelationFormData) => {
+    const newRelation: KnowledgeRelation = {
+      id: `r${Date.now()}`,
+      sourceId: data.sourceId,
+      targetId: data.targetId,
+      type: data.type,
+      properties: {},
+    };
+    setRelations((prev) => [...prev, newRelation]);
+    setQueryResult((prev) =>
+      prev
+        ? { ...prev, relations: [...prev.relations, newRelation] }
+        : { entities: [], relations: [newRelation], executionTime: 0 }
+    );
+    setRelationDialogOpen(false);
+  };
+
+  // ═══════════════════════════════════════════════════════════════════════════
   // Render
   // ═══════════════════════════════════════════════════════════════════════════
 
@@ -170,6 +647,24 @@ export function KnowledgeGraphExplorer() {
                 Neo4j interactive browser with Cypher query interface
               </p>
             </div>
+          </div>
+          {/* CRUD Action Buttons */}
+          <div className="flex items-center gap-2">
+            <button
+              onClick={handleCreateEntity}
+              className="btn-primary"
+            >
+              <Plus className="w-4 h-4" />
+              <span>New Entity</span>
+            </button>
+            <button
+              onClick={handleCreateRelation}
+              disabled={entities.length < 2}
+              className="btn-ghost"
+            >
+              <Link className="w-4 h-4" />
+              <span>Add Relation</span>
+            </button>
           </div>
         </div>
       </div>
@@ -284,6 +779,23 @@ export function KnowledgeGraphExplorer() {
                 </div>
                 <div className="text-2xs text-grid-dim mt-2">
                   Created: {selectedEntity.createdAt} | Updated: {selectedEntity.updatedAt}
+                </div>
+                {/* Edit/Delete buttons */}
+                <div className="flex items-center gap-2 mt-4 pt-3 border-t border-grid-border/20">
+                  <button
+                    onClick={handleEditEntity}
+                    className="btn-ghost flex-1 text-xs"
+                  >
+                    <Edit2 className="w-3 h-3" />
+                    <span>Edit</span>
+                  </button>
+                  <button
+                    onClick={handleDeleteEntity}
+                    className="btn-ghost flex-1 text-xs text-red-400 hover:text-red-300"
+                  >
+                    <Trash2 className="w-3 h-3" />
+                    <span>Delete</span>
+                  </button>
                 </div>
               </div>
             ) : (
@@ -493,6 +1005,32 @@ export function KnowledgeGraphExplorer() {
           </div>
         </div>
       </div>
+
+      {/* CRUD Dialogs */}
+      <EntityDialog
+        isOpen={entityDialogOpen}
+        mode={entityDialogMode}
+        entity={entityDialogMode === "edit" ? selectedEntity : null}
+        onClose={() => setEntityDialogOpen(false)}
+        onSave={handleSaveEntity}
+      />
+
+      <RelationshipDialog
+        isOpen={relationDialogOpen}
+        entities={entities}
+        onClose={() => setRelationDialogOpen(false)}
+        onSave={handleSaveRelation}
+      />
+
+      <DeleteConfirmDialog
+        isOpen={deleteDialogOpen}
+        entityName={entityToDelete?.name || ""}
+        onClose={() => {
+          setDeleteDialogOpen(false);
+          setEntityToDelete(null);
+        }}
+        onConfirm={handleConfirmDelete}
+      />
     </div>
   );
 }

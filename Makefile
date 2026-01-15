@@ -1,5 +1,6 @@
 .PHONY: help install dev lint format test test-cov clean docker-build docker-push k8s-deploy-dev k8s-deploy-prod \
-        services-start services-start-gmcp services-start-isdp services-start-fcds services-stop services-status
+        services-start services-start-gmcp services-start-isdp services-start-fcds services-stop services-status \
+        debt-scan debt-report debt-quick
 
 # Default target
 help:
@@ -18,6 +19,11 @@ help:
 	@echo "  make k8s-deploy-dev  - Deploy to dev environment"
 	@echo "  make k8s-deploy-prod - Deploy to production"
 	@echo "  make benchmark     - Run evaluation benchmark suite"
+	@echo ""
+	@echo "Technical Debt:"
+	@echo "  make debt-scan     - Run technical debt scanner"
+	@echo "  make debt-report   - Generate debt reports"
+	@echo "  make debt-quick    - Quick debt scan (TODO + smells only)"
 	@echo ""
 	@echo "Service Management:"
 	@echo "  make services-start       - Start all backend services"
@@ -70,6 +76,19 @@ test-e2e:
 
 benchmark:
 	python -m services.isdp.evaluation.runner.cli run
+
+# Technical Debt
+debt-scan:
+	@echo "Running technical debt scanner..."
+	python scripts/debt_scan.py --save
+
+debt-report:
+	@echo "Generating technical debt reports..."
+	python scripts/debt_scan.py --report --output-dir .debt/reports
+
+debt-quick:
+	@echo "Running quick debt scan..."
+	python scripts/debt_scan.py --quick
 
 # Cleanup
 clean:

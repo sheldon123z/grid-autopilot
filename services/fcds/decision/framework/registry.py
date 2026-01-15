@@ -227,10 +227,16 @@ def _register_default_backends():
 
     # Try to register rule-based policy
     try:
-        # Will be implemented in policies/rule_based.py
-        pass
-    except ImportError:
-        pass
+        from ..policies.rule_based import RuleBasedPolicy
+        PolicyRegistry.register(
+            "rule-based",
+            factory=lambda **config: RuleBasedPolicy(
+                config=PolicyConfig(**config) if config else None
+            ),
+        )
+        logger.info("Registered rule-based policy backend")
+    except ImportError as e:
+        logger.debug(f"Rule-based policy not available: {e}")
 
     # Try to register SB3 policies if available
     try:

@@ -83,8 +83,16 @@ db = [
     "pymilvus>=2.3.0",
 ]
 
+debt = [
+    # Technical debt analysis tools
+    "radon>=5.1.0",           # Cyclomatic complexity analysis
+    "xenon>=0.9.0",           # Complexity enforcement
+    "pip-audit>=2.6.0",       # Dependency vulnerability scanning
+    "vulture>=2.10",          # Dead code detection
+]
+
 all = [
-    "grid-autopilot[dev,ml,llm,db,vision]",
+    "grid-autopilot[dev,ml,llm,db,vision,debt]",
 ]
 
 [project.urls]

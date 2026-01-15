@@ -431,6 +431,127 @@ export function TimeSeriesAnalyzer() {
   };
 
   // ═══════════════════════════════════════════════════════════════════════════
+  // Correlation Matrix Chart
+  // ═══════════════════════════════════════════════════════════════════════════
+
+  const getCorrelationMatrixOption = (): EChartsOption => {
+    // Simulated multi-variable correlation matrix data
+    // In production, this would come from backend API analyzing multiple signals
+    const variables = ['Voltage', 'Current', 'Power', 'Frequency', 'Temperature', 'Humidity'];
+
+    // Generate correlation matrix data (symmetric, diagonal = 1)
+    const correlationData: number[][] = [];
+    for (let i = 0; i < variables.length; i++) {
+      for (let j = 0; j < variables.length; j++) {
+        if (i === j) {
+          correlationData.push([i, j, 1.0]);
+        } else if (i < j) {
+          // Generate random correlation between -1 and 1
+          const corr = Math.round((Math.random() * 2 - 1) * 100) / 100;
+          correlationData.push([i, j, corr]);
+          correlationData.push([j, i, corr]); // Symmetric
+        }
+      }
+    }
+
+    return {
+      grid: {
+        left: "15%",
+        right: "15%",
+        top: "10%",
+        bottom: "15%",
+      },
+      tooltip: {
+        position: 'top',
+        backgroundColor: "rgba(14, 20, 32, 0.98)",
+        borderColor: "rgba(0, 240, 255, 0.3)",
+        borderWidth: 1,
+        textStyle: {
+          color: "#ebf5ff",
+          fontFamily: "Exo 2",
+        },
+        formatter: (params) => {
+          const data = (params as { data: number[] }).data;
+          if (!Array.isArray(data)) return '';
+          const [x, y, value] = data;
+          return `${variables[x]} ↔ ${variables[y]}<br/>Correlation: <b>${value.toFixed(2)}</b>`;
+        },
+      },
+      xAxis: {
+        type: 'category',
+        data: variables,
+        axisLine: {
+          lineStyle: {
+            color: "rgba(48, 68, 100, 0.6)",
+          },
+        },
+        axisLabel: {
+          color: "rgba(120, 140, 165, 0.9)",
+          fontFamily: "JetBrains Mono",
+          fontSize: 10,
+          rotate: 45,
+        },
+        splitArea: {
+          show: true,
+        },
+      },
+      yAxis: {
+        type: 'category',
+        data: variables,
+        axisLine: {
+          lineStyle: {
+            color: "rgba(48, 68, 100, 0.6)",
+          },
+        },
+        axisLabel: {
+          color: "rgba(120, 140, 165, 0.9)",
+          fontFamily: "JetBrains Mono",
+          fontSize: 10,
+        },
+        splitArea: {
+          show: true,
+        },
+      },
+      visualMap: {
+        min: -1,
+        max: 1,
+        calculable: true,
+        orient: 'vertical',
+        right: '2%',
+        top: 'center',
+        inRange: {
+          color: ['#4575b4', '#91bfdb', '#e0f3f8', '#fee090', '#fc8d59', '#d73027'],
+        },
+        textStyle: {
+          color: 'rgba(120, 140, 165, 0.9)',
+          fontFamily: "JetBrains Mono",
+          fontSize: 10,
+        },
+      },
+      series: [
+        {
+          name: 'Correlation',
+          type: 'heatmap',
+          data: correlationData,
+          label: {
+            show: true,
+            color: '#fff',
+            fontFamily: "JetBrains Mono",
+            fontSize: 10,
+            formatter: '{@[2]}',
+          },
+          emphasis: {
+            itemStyle: {
+              shadowBlur: 10,
+              shadowColor: 'rgba(0, 240, 255, 0.5)',
+            },
+          },
+        },
+      ],
+    };
+  };
+
+  // ═══════════════════════════════════════════════════════════════════════════
   // Render
   // ═══════════════════════════════════════════════════════════════════════════
 
@@ -669,6 +790,26 @@ export function TimeSeriesAnalyzer() {
                 <FeatureBox label="P95" value={analysis.features.percentiles["95"]?.toFixed(2)} />
               </div>
             )}
+          </div>
+        </div>
+
+        {/* Correlation Matrix Heatmap */}
+        <div className="col-span-12 animate-slide-up animation-delay-300">
+          <div className="panel p-6 h-[360px]">
+            <div className="flex items-center gap-2 mb-4">
+              <span className="text-lg">🔥</span>
+              <h3 className="text-sm font-display font-bold text-grid-text">
+                Signal Correlation Matrix
+              </h3>
+              <span className="text-xs text-grid-muted ml-auto">
+                Multi-variable correlation analysis
+              </span>
+            </div>
+            <ReactECharts
+              option={getCorrelationMatrixOption()}
+              style={{ height: "280px", width: "100%" }}
+              opts={{ renderer: "canvas" }}
+            />
           </div>
         </div>
       </div>

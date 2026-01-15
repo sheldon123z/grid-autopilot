@@ -9,6 +9,8 @@
 // ══════════════════════════════════════════════════════════════════════════════
 
 import { useState, useEffect, useRef, useCallback } from "react";
+import ReactECharts from "echarts-for-react";
+import type { EChartsOption } from "echarts";
 import type { TopologyGraph, TopologyNode, TopologyEdge } from "../../types";
 
 // ══════════════════════════════════════════════════════════════════════════════
@@ -245,6 +247,91 @@ export function TopologyViewer() {
   const filteredNodes = topology?.nodes.filter((node) =>
     node.name.toLowerCase().includes(searchTerm.toLowerCase())
   ) || [];
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // GNN Embedding t-SNE Chart
+  // ═══════════════════════════════════════════════════════════════════════════
+
+  const getEmbeddingChartOption = useCallback((): EChartsOption => {
+    if (!topology) return {};
+
+    // Generate mock t-SNE coordinates for each node
+    // In production, these would come from backend GNN model
+    const typeColors: Record<string, string> = {
+      generator: '#00ff88',
+      substation: '#00f0ff',
+      transformer: '#ff8800',
+      busbar: '#8866ff',
+      line: '#ffcc00',
+      load: '#ff4466',
+      switch: '#66ff66',
+    };
+
+    // Create clusters by type (simulated t-SNE)
+    const clusterCenters: Record<string, { x: number; y: number }> = {
+      generator: { x: -2, y: 2 },
+      substation: { x: 0, y: 2 },
+      transformer: { x: 2, y: 1 },
+      busbar: { x: -1, y: -1 },
+      line: { x: 1, y: -1 },
+      load: { x: 2, y: -2 },
+      switch: { x: 0, y: 0 },
+    };
+
+    const scatterData = topology.nodes.map((node) => {
+      const center = clusterCenters[node.type] || { x: 0, y: 0 };
+      // Add small random offset to spread cluster
+      const x = center.x + (Math.random() - 0.5) * 1.5;
+      const y = center.y + (Math.random() - 0.5) * 1.5;
+      return {
+        value: [x, y],
+        name: node.name,
+        nodeId: node.id,
+        itemStyle: {
+          color: typeColors[node.type] || '#888',
+          shadowBlur: selectedNode?.id === node.id ? 15 : 5,
+          shadowColor: typeColors[node.type] || '#888',
+        },
+        symbolSize: selectedNode?.id === node.id ? 18 : 12,
+      };
+    });
+
+    return {
+      grid: {
+        left: '5%',
+        right: '5%',
+        top: '5%',
+        bottom: '5%',
+        containLabel: false,
+      },
+      tooltip: {
+        trigger: 'item',
+        backgroundColor: "rgba(14, 20, 32, 0.95)",
+        borderColor: "rgba(0, 240, 255, 0.3)",
+        textStyle: { color: "#ebf5ff", fontSize: 11 },
+        formatter: '{b}',
+      },
+      xAxis: {
+        type: 'value',
+        show: false,
+        min: -4,
+        max: 4,
+      },
+      yAxis: {
+        type: 'value',
+        show: false,
+        min: -4,
+        max: 4,
+      },
+      series: [{
+        type: 'scatter',
+        data: scatterData,
+        emphasis: {
+          scale: 1.5,
+        },
+      }],
+    };
+  }, [topology, selectedNode]);
 
   // ═══════════════════════════════════════════════════════════════════════════
   // Render
@@ -560,8 +647,39 @@ export function TopologyViewer() {
             </div>
           )}
 
-          {/* Legend */}
+          {/* GNN Embedding Visualization */}
           <div className="panel p-5 animate-slide-up animation-delay-300">
+            <div className="flex items-center justify-between mb-4">
+              <div className="flex items-center gap-2">
+                <span className="text-lg">🧠</span>
+                <h3 className="text-sm font-display font-bold text-grid-text">
+                  GNN Embeddings (t-SNE)
+                </h3>
+              </div>
+              <span className="badge-accent text-2xs">2D Projection</span>
+            </div>
+            <div className="h-[200px]">
+              <ReactECharts
+                option={getEmbeddingChartOption()}
+                style={{ height: "100%", width: "100%" }}
+                opts={{ renderer: "canvas" }}
+                onEvents={{
+                  click: (params: { data?: { nodeId?: string } }) => {
+                    if (params.data?.nodeId) {
+                      const node = topology?.nodes.find(n => n.id === params.data?.nodeId);
+                      if (node) setSelectedNode(node);
+                    }
+                  }
+                }}
+              />
+            </div>
+            <div className="mt-2 text-2xs text-grid-muted text-center">
+              Click points to highlight corresponding nodes
+            </div>
+          </div>
+
+          {/* Legend */}
+          <div className="panel p-5 animate-slide-up animation-delay-350">
             <div className="flex items-center gap-2 mb-4">
               <span className="text-lg">📋</span>
               <h3 className="text-sm font-display font-bold text-grid-text">Legend</h3>
