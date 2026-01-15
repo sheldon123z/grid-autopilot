@@ -912,7 +912,28 @@ export const TicketManager = () => {
                     <Printer className="w-3 h-3" />
                     打印
                   </button>
-                  <button className="btn-sm btn-secondary flex items-center gap-1">
+                  <button
+                    onClick={() => {
+                      // Generate and download ticket as JSON (PDF would require additional library)
+                      const ticketData = {
+                        ...selectedTicket,
+                        exportedAt: new Date().toISOString(),
+                      };
+                      const blob = new Blob(
+                        [JSON.stringify(ticketData, null, 2)],
+                        { type: "application/json" }
+                      );
+                      const url = URL.createObjectURL(blob);
+                      const a = document.createElement("a");
+                      a.href = url;
+                      a.download = `ticket_${selectedTicket.ticketNumber}_${new Date().toISOString().split("T")[0]}.json`;
+                      document.body.appendChild(a);
+                      a.click();
+                      document.body.removeChild(a);
+                      URL.revokeObjectURL(url);
+                    }}
+                    className="btn-sm btn-secondary flex items-center gap-1"
+                  >
                     <Download className="w-3 h-3" />
                     导出
                   </button>

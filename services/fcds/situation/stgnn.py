@@ -1,15 +1,41 @@
 """
-Spatio-Temporal Graph Neural Network (Mock Implementation)
+Spatio-Temporal Graph Neural Network (ST-GNN)
 
-This is a mock implementation that simulates ST-GNN behavior without requiring PyTorch.
-In production, this would use PyTorch Geometric with real graph convolution layers.
+This module provides both real PyTorch Geometric implementation and a mock fallback.
+The real implementation uses GATv2Conv for spatial attention and TransformerConv
+for temporal processing. Falls back to mock when PyTorch Geometric is unavailable.
 """
 
-import numpy as np
-from typing import Dict, List, Tuple, Optional
+import logging
+from abc import ABC, abstractmethod
 from dataclasses import dataclass
+from typing import Dict, List, Optional, Tuple
+
+import numpy as np
 
 from .config import STGNNConfig
+
+logger = logging.getLogger(__name__)
+
+# Try to import PyTorch Geometric
+_TORCH_AVAILABLE = False
+_PYG_AVAILABLE = False
+
+try:
+    import torch
+    import torch.nn as nn
+    import torch.nn.functional as F
+    _TORCH_AVAILABLE = True
+
+    try:
+        from torch_geometric.nn import GATv2Conv, TransformerConv, LayerNorm
+        from torch_geometric.data import Data as PyGData
+        _PYG_AVAILABLE = True
+        logger.info("PyTorch Geometric loaded successfully")
+    except ImportError:
+        logger.warning("PyTorch Geometric not available, using mock implementation")
+except ImportError:
+    logger.warning("PyTorch not available, using mock implementation")
 
 
 @dataclass
@@ -22,7 +48,367 @@ class GraphData:
     temporal_features: Optional[np.ndarray] = None  # Shape: (num_nodes, temporal_window, feature_dim)
 
 
-class MockSTGNN:
+class BaseSTGNN(ABC):
+    """Abstract base class for ST-GNN implementations"""
+
+    @abstractmethod
+    def forward(
+        self,
+        graph_data: GraphData,
+        return_attention: bool = False
+    ) -> Dict[str, np.ndarray]:
+        """Forward pass through the ST-GNN"""
+        pass
+
+    @abstractmethod
+    def predict_risk(self, node_embeddings: np.ndarray) -> np.ndarray:
+        """Predict risk scores from node embeddings"""
+        pass
+
+    @abstractmethod
+    def predict_future(
+        self,
+        graph_data: GraphData,
+        steps_ahead: int
+    ) -> np.ndarray:
+        """Predict future risk scores"""
+        pass
+
+
+# =============================================================================
+# PyTorch Geometric Implementation
+# =============================================================================
+
+if _PYG_AVAILABLE:
+
+    class TemporalAttention(nn.Module):
+        """Multi-head temporal attention for time series features"""
+
+        def __init__(self, hidden_dim: int, temporal_hidden_dim: int, num_heads: int = 4, dropout: float = 0.1):
+            super().__init__()
+            self.hidden_dim = hidden_dim
+            self.num_heads = num_heads
+            self.head_dim = temporal_hidden_dim // num_heads
+
+            self.query = nn.Linear(hidden_dim, temporal_hidden_dim)
+            self.key = nn.Linear(hidden_dim, temporal_hidden_dim)
+            self.value = nn.Linear(hidden_dim, hidden_dim)
+            self.output_proj = nn.Linear(hidden_dim, hidden_dim)
+            self.dropout = nn.Dropout(dropout)
+            self.layer_norm = nn.LayerNorm(hidden_dim)
+
+        def forward(
+            self,
+            current_embeddings: torch.Tensor,
+            temporal_features: torch.Tensor
+        ) -> Tuple[torch.Tensor, torch.Tensor]:
+            """
+            Apply temporal attention mechanism
+
+            Args:
+                current_embeddings: Current node embeddings (num_nodes, hidden_dim)
+                temporal_features: Historical features (num_nodes, temporal_window, hidden_dim)
+
+            Returns:
+                Updated embeddings and attention weights
+            """
+            num_nodes, temporal_window, _ = temporal_features.shape
+
+            # Project queries from current embeddings
+            Q = self.query(current_embeddings)  # (num_nodes, temporal_hidden_dim)
+
+            # Project keys and values from temporal features
+            K = self.key(temporal_features)  # (num_nodes, temporal_window, temporal_hidden_dim)
+            V = self.value(temporal_features)  # (num_nodes, temporal_window, hidden_dim)
+
+            # Reshape for multi-head attention
+            Q = Q.view(num_nodes, 1, self.num_heads, self.head_dim).transpose(1, 2)  # (N, H, 1, D)
+            K = K.view(num_nodes, temporal_window, self.num_heads, self.head_dim).transpose(1, 2)  # (N, H, T, D)
+            V_reshaped = V.view(num_nodes, temporal_window, -1)
+
+            # Compute attention scores
+            scale = float(self.head_dim) ** -0.5
+            attention_scores = torch.matmul(Q, K.transpose(-2, -1)) * scale  # (N, H, 1, T)
+            attention_weights = F.softmax(attention_scores, dim=-1)
+            attention_weights = self.dropout(attention_weights)
+
+            # Apply attention to values (simplified for output)
+            attention_collapsed = attention_weights.squeeze(2).mean(dim=1)  # (N, T)
+            context = torch.einsum('nt,ntd->nd', attention_collapsed, V_reshaped)
+
+            # Output projection
+            output = self.output_proj(context)
+
+            # Residual connection and layer normalization
+            output = self.layer_norm(current_embeddings + output)
+
+            return output, attention_collapsed.detach().cpu().numpy()
+
+
+    class SpatialGATBlock(nn.Module):
+        """Spatial Graph Attention block using GATv2Conv"""
+
+        def __init__(
+            self,
+            in_channels: int,
+            out_channels: int,
+            heads: int = 4,
+            dropout: float = 0.1,
+            add_self_loops: bool = True
+        ):
+            super().__init__()
+            self.conv = GATv2Conv(
+                in_channels,
+                out_channels // heads,
+                heads=heads,
+                dropout=dropout,
+                add_self_loops=add_self_loops,
+                concat=True
+            )
+            self.layer_norm = LayerNorm(out_channels)
+            self.dropout = nn.Dropout(dropout)
+
+            # For residual connection when dimensions match
+            self.residual = (
+                nn.Identity() if in_channels == out_channels
+                else nn.Linear(in_channels, out_channels)
+            )
+
+        def forward(
+            self,
+            x: torch.Tensor,
+            edge_index: torch.Tensor,
+            return_attention: bool = False
+        ) -> Tuple[torch.Tensor, Optional[torch.Tensor]]:
+            """
+            Apply spatial graph attention
+
+            Args:
+                x: Node features (num_nodes, in_channels)
+                edge_index: Graph connectivity (2, num_edges)
+                return_attention: Whether to return attention weights
+
+            Returns:
+                Updated node features and optional attention weights
+            """
+            identity = self.residual(x)
+
+            if return_attention:
+                out, (edge_idx, attention) = self.conv(x, edge_index, return_attention_weights=True)
+            else:
+                out = self.conv(x, edge_index)
+                attention = None
+
+            out = self.dropout(out)
+            out = self.layer_norm(out + identity)
+            out = F.elu(out)
+
+            return out, attention
+
+
+    class RealSTGNN(nn.Module, BaseSTGNN):
+        """
+        Real Spatio-Temporal Graph Neural Network using PyTorch Geometric
+
+        Architecture:
+        - Input projection layer
+        - Temporal attention for historical features
+        - Multiple spatial GATv2Conv layers
+        - Output projection for risk prediction
+        """
+
+        def __init__(self, config: STGNNConfig):
+            super().__init__()
+            self.config = config
+            self.hidden_dim = config.hidden_dim
+            self.num_layers = config.num_layers
+            self.temporal_window = config.temporal_window
+            self.num_heads = config.num_heads
+            self.dropout = config.dropout
+
+            # Input projection (will be dynamically created based on input dim)
+            self._input_proj = None
+            self._input_dim = None
+
+            # Temporal attention
+            self.temporal_attention = TemporalAttention(
+                hidden_dim=config.hidden_dim,
+                temporal_hidden_dim=config.temporal_hidden_dim,
+                num_heads=config.num_heads,
+                dropout=config.dropout
+            )
+
+            # Spatial GNN layers
+            self.spatial_layers = nn.ModuleList()
+            for i in range(config.num_layers):
+                self.spatial_layers.append(
+                    SpatialGATBlock(
+                        in_channels=config.hidden_dim,
+                        out_channels=config.hidden_dim,
+                        heads=config.num_heads,
+                        dropout=config.dropout
+                    )
+                )
+
+            # Output projection for risk prediction
+            self.risk_head = nn.Sequential(
+                nn.Linear(config.hidden_dim, config.hidden_dim // 2),
+                nn.ReLU(),
+                nn.Dropout(config.dropout),
+                nn.Linear(config.hidden_dim // 2, 1),
+                nn.Sigmoid()
+            )
+
+            # Layer normalization for output
+            self.output_norm = nn.LayerNorm(config.hidden_dim)
+
+        def _get_input_proj(self, input_dim: int) -> nn.Module:
+            """Get or create input projection layer"""
+            if self._input_proj is None or self._input_dim != input_dim:
+                self._input_dim = input_dim
+                self._input_proj = nn.Sequential(
+                    nn.Linear(input_dim, self.hidden_dim),
+                    nn.LayerNorm(self.hidden_dim),
+                    nn.ReLU(),
+                    nn.Dropout(self.dropout)
+                ).to(next(self.parameters()).device if len(list(self.parameters())) > 0 else 'cpu')
+            return self._input_proj
+
+        def _to_tensor(self, data: np.ndarray) -> torch.Tensor:
+            """Convert numpy array to tensor"""
+            device = next(self.parameters()).device if len(list(self.parameters())) > 0 else 'cpu'
+            return torch.tensor(data, dtype=torch.float32, device=device)
+
+        def _to_numpy(self, tensor: torch.Tensor) -> np.ndarray:
+            """Convert tensor to numpy array"""
+            return tensor.detach().cpu().numpy()
+
+        def forward(
+            self,
+            graph_data: GraphData,
+            return_attention: bool = False
+        ) -> Dict[str, np.ndarray]:
+            """
+            Forward pass through the ST-GNN
+
+            Args:
+                graph_data: Input graph structure and features
+                return_attention: Whether to return attention weights
+
+            Returns:
+                Dictionary containing:
+                    - node_embeddings: Final node embeddings
+                    - spatial_attention: Spatial attention weights (if return_attention=True)
+                    - temporal_attention: Temporal attention weights (if return_attention=True)
+            """
+            # Convert to tensors
+            node_features = self._to_tensor(graph_data.node_features)
+            edge_index = torch.tensor(
+                graph_data.edge_index, dtype=torch.long,
+                device=node_features.device
+            )
+
+            # Input projection
+            input_proj = self._get_input_proj(node_features.shape[1])
+            embeddings = input_proj(node_features)
+
+            # Process temporal features if available
+            temporal_attention_weights = None
+            if graph_data.temporal_features is not None:
+                temporal_features = self._to_tensor(graph_data.temporal_features)
+                # Project temporal features to hidden dim
+                temporal_proj = input_proj.to(temporal_features.device)
+                batch_size, temporal_window, feat_dim = temporal_features.shape
+                temporal_features_flat = temporal_features.view(-1, feat_dim)
+                temporal_features_proj = temporal_proj(temporal_features_flat)
+                temporal_features_proj = temporal_features_proj.view(batch_size, temporal_window, -1)
+
+                embeddings, temporal_attention_weights = self.temporal_attention(
+                    embeddings, temporal_features_proj
+                )
+
+            # Spatial GNN layers
+            spatial_attention_weights = []
+            for layer in self.spatial_layers:
+                embeddings, attention = layer(embeddings, edge_index, return_attention=return_attention)
+                if return_attention and attention is not None:
+                    # Convert attention to dense matrix
+                    num_nodes = embeddings.shape[0]
+                    attention_matrix = np.zeros((num_nodes, num_nodes))
+                    edge_idx_np = edge_index.cpu().numpy()
+                    attention_np = attention.mean(dim=-1).cpu().numpy()
+                    for i, (src, dst) in enumerate(zip(edge_idx_np[0], edge_idx_np[1])):
+                        attention_matrix[src, dst] = attention_np[i]
+                    spatial_attention_weights.append(attention_matrix)
+
+            # Output normalization
+            embeddings = self.output_norm(embeddings)
+
+            result = {"node_embeddings": self._to_numpy(embeddings)}
+
+            if return_attention:
+                result["spatial_attention"] = spatial_attention_weights if spatial_attention_weights else None
+                result["temporal_attention"] = temporal_attention_weights
+
+            return result
+
+        def predict_risk(self, node_embeddings: np.ndarray) -> np.ndarray:
+            """
+            Predict risk scores from node embeddings
+
+            Args:
+                node_embeddings: Node embeddings from forward pass
+
+            Returns:
+                Risk scores for each node (0-1 range)
+            """
+            embeddings = self._to_tensor(node_embeddings)
+            with torch.no_grad():
+                risk_scores = self.risk_head(embeddings).squeeze(-1)
+            return self._to_numpy(risk_scores)
+
+        def predict_future(
+            self,
+            graph_data: GraphData,
+            steps_ahead: int
+        ) -> np.ndarray:
+            """
+            Predict future risk scores
+
+            Args:
+                graph_data: Current graph state
+                steps_ahead: Number of time steps to predict ahead
+
+            Returns:
+                Predicted risk scores for future time steps
+            """
+            # Forward pass to get current embeddings
+            result = self.forward(graph_data)
+            current_embeddings = result["node_embeddings"]
+
+            # For future prediction, we simulate temporal evolution
+            # In a more sophisticated model, this would use an autoregressive decoder
+            future_risks = []
+            embeddings_tensor = self._to_tensor(current_embeddings)
+
+            with torch.no_grad():
+                for step in range(steps_ahead):
+                    # Add temporal evolution with increasing uncertainty
+                    noise_scale = 0.02 * (step + 1)
+                    noise = torch.randn_like(embeddings_tensor) * noise_scale
+                    evolved_embeddings = embeddings_tensor + noise
+
+                    risk_scores = self.risk_head(evolved_embeddings).squeeze(-1)
+                    future_risks.append(self._to_numpy(risk_scores))
+
+            return np.array(future_risks)
+
+
+# =============================================================================
+# Mock Implementation (Fallback)
+# =============================================================================
+
+class MockSTGNN(BaseSTGNN):
     """
     Mock Spatio-Temporal Graph Neural Network
 
@@ -314,3 +700,106 @@ class MockSTGNN:
             future_risks.append(risk_scores)
 
         return np.array(future_risks)
+
+
+# =============================================================================
+# Factory Function
+# =============================================================================
+
+class STGNN:
+    """
+    Factory class for ST-GNN that automatically selects implementation
+
+    Uses PyTorch Geometric implementation if available, otherwise falls back to mock.
+    """
+
+    def __init__(self, config: STGNNConfig, force_mock: bool = False):
+        """
+        Initialize ST-GNN
+
+        Args:
+            config: ST-GNN configuration
+            force_mock: If True, always use mock implementation
+        """
+        self.config = config
+        self._is_mock = True
+
+        if force_mock or not _PYG_AVAILABLE:
+            if not _PYG_AVAILABLE and not force_mock:
+                logger.info("PyTorch Geometric not available, using mock ST-GNN")
+            self._impl = MockSTGNN(config)
+            self._is_mock = True
+        else:
+            try:
+                self._impl = RealSTGNN(config)
+                self._is_mock = False
+                logger.info("Using PyTorch Geometric ST-GNN implementation")
+            except Exception as e:
+                logger.warning(f"Failed to initialize real ST-GNN: {e}, falling back to mock")
+                self._impl = MockSTGNN(config)
+                self._is_mock = True
+
+    @property
+    def is_mock(self) -> bool:
+        """Check if using mock implementation"""
+        return self._is_mock
+
+    @property
+    def hidden_dim(self) -> int:
+        """Get hidden dimension"""
+        return self._impl.hidden_dim
+
+    @property
+    def num_layers(self) -> int:
+        """Get number of layers"""
+        return self._impl.num_layers
+
+    @property
+    def temporal_window(self) -> int:
+        """Get temporal window size"""
+        return self._impl.temporal_window
+
+    @property
+    def num_heads(self) -> int:
+        """Get number of attention heads"""
+        return self._impl.num_heads
+
+    @property
+    def dropout(self) -> float:
+        """Get dropout rate"""
+        return self._impl.dropout
+
+    # For MockSTGNN compatibility
+    @property
+    def spatial_weights(self):
+        """Get spatial weights (mock only)"""
+        if hasattr(self._impl, 'spatial_weights'):
+            return self._impl.spatial_weights
+        return None
+
+    @property
+    def temporal_weights(self):
+        """Get temporal weights (mock only)"""
+        if hasattr(self._impl, 'temporal_weights'):
+            return self._impl.temporal_weights
+        return None
+
+    def forward(
+        self,
+        graph_data: GraphData,
+        return_attention: bool = False
+    ) -> Dict[str, np.ndarray]:
+        """Forward pass through the ST-GNN"""
+        return self._impl.forward(graph_data, return_attention)
+
+    def predict_risk(self, node_embeddings: np.ndarray) -> np.ndarray:
+        """Predict risk scores from node embeddings"""
+        return self._impl.predict_risk(node_embeddings)
+
+    def predict_future(
+        self,
+        graph_data: GraphData,
+        steps_ahead: int
+    ) -> np.ndarray:
+        """Predict future risk scores"""
+        return self._impl.predict_future(graph_data, steps_ahead)

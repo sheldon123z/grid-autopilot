@@ -11,7 +11,7 @@ from datetime import datetime, timedelta
 from enum import Enum
 
 from .situation_encoder import GridSituation
-from .stgnn import MockSTGNN, GraphData
+from .stgnn import STGNN, MockSTGNN, GraphData
 from .situation_evaluator import SituationLevel
 from .config import SituationConfig
 
@@ -86,7 +86,7 @@ class RiskPredictor:
 
     def __init__(
         self,
-        stgnn_model: MockSTGNN,
+        stgnn_model: STGNN | MockSTGNN,
         config: SituationConfig
     ):
         """

@@ -112,6 +112,127 @@ const riskColors: Record<RiskLevel, string> = {
 };
 
 // ══════════════════════════════════════════════════════════════════════════════
+// Gantt Chart Component
+// ══════════════════════════════════════════════════════════════════════════════
+
+function GanttChart({ tasks }: { tasks: SchedulingTask[] }) {
+  // Calculate date range for the chart
+  const now = new Date();
+  const startDate = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000); // 7 days ago
+  const endDate = new Date(now.getTime() + 14 * 24 * 60 * 60 * 1000); // 14 days ahead
+  const totalDays = Math.ceil((endDate.getTime() - startDate.getTime()) / (24 * 60 * 60 * 1000));
+
+  // Generate date headers
+  const dates: Date[] = [];
+  for (let i = 0; i < totalDays; i++) {
+    dates.push(new Date(startDate.getTime() + i * 24 * 60 * 60 * 1000));
+  }
+
+  // Calculate bar position for a task
+  const getTaskBarStyle = (task: SchedulingTask) => {
+    if (!task.scheduledAt) return null;
+
+    const taskStart = new Date(task.scheduledAt);
+    const taskEnd = new Date(taskStart.getTime() + task.estimatedDuration * 60 * 1000);
+
+    const startOffset = Math.max(0, (taskStart.getTime() - startDate.getTime()) / (24 * 60 * 60 * 1000));
+    const duration = (taskEnd.getTime() - taskStart.getTime()) / (24 * 60 * 60 * 1000);
+
+    const left = (startOffset / totalDays) * 100;
+    const width = Math.min((duration / totalDays) * 100, 100 - left);
+
+    return { left: `${left}%`, width: `${Math.max(width, 2)}%` };
+  };
+
+  const getBarColor = (status: TaskStatus) => {
+    switch (status) {
+      case "running": return "bg-grid-accent";
+      case "completed": return "bg-grid-success";
+      case "failed": return "bg-grid-danger";
+      case "awaiting_approval": return "bg-grid-warning";
+      default: return "bg-grid-muted";
+    }
+  };
+
+  return (
+    <div className="w-full overflow-x-auto">
+      {/* Header with dates */}
+      <div className="flex border-b border-grid-border/30 mb-2">
+        <div className="w-40 shrink-0 px-2 py-1 text-xs font-mono text-grid-dim">Task</div>
+        <div className="flex-1 flex">
+          {dates.map((date, i) => {
+            const isToday = date.toDateString() === now.toDateString();
+            return (
+              <div
+                key={i}
+                className={`flex-1 min-w-[24px] px-1 py-1 text-center text-2xs font-mono ${
+                  isToday ? "text-grid-accent bg-grid-accent/10" : "text-grid-dim"
+                }`}
+              >
+                {date.getDate()}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Task rows */}
+      <div className="space-y-1">
+        {tasks.map((task) => {
+          const barStyle = getTaskBarStyle(task);
+          return (
+            <div key={task.id} className="flex items-center h-8">
+              <div className="w-40 shrink-0 px-2 text-xs text-grid-text truncate">
+                {task.name}
+              </div>
+              <div className="flex-1 relative h-6 bg-grid-bg/20 rounded">
+                {/* Today marker */}
+                <div
+                  className="absolute top-0 bottom-0 w-px bg-grid-accent/50"
+                  style={{ left: `${((now.getTime() - startDate.getTime()) / (endDate.getTime() - startDate.getTime())) * 100}%` }}
+                />
+                {/* Task bar */}
+                {barStyle && (
+                  <div
+                    className={`absolute top-1 bottom-1 rounded ${getBarColor(task.status)} opacity-80 hover:opacity-100 transition-opacity cursor-pointer`}
+                    style={barStyle}
+                    title={`${task.name} - ${task.estimatedDuration} min`}
+                  >
+                    <span className="absolute inset-0 flex items-center justify-center text-2xs text-white font-medium truncate px-1">
+                      {task.estimatedDuration}m
+                    </span>
+                  </div>
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Legend */}
+      <div className="flex items-center gap-4 mt-4 text-2xs text-grid-muted">
+        <div className="flex items-center gap-1">
+          <div className="w-3 h-3 rounded bg-grid-muted" />
+          <span>Pending</span>
+        </div>
+        <div className="flex items-center gap-1">
+          <div className="w-3 h-3 rounded bg-grid-accent" />
+          <span>Running</span>
+        </div>
+        <div className="flex items-center gap-1">
+          <div className="w-3 h-3 rounded bg-grid-success" />
+          <span>Completed</span>
+        </div>
+        <div className="flex items-center gap-1">
+          <div className="w-3 h-3 rounded bg-grid-warning" />
+          <span>Awaiting</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
 // Main Component
 // ══════════════════════════════════════════════════════════════════════════════
 
@@ -121,6 +242,7 @@ export function SchedulingPanel() {
   const [selectedTask, setSelectedTask] = useState<SchedulingTask | null>(null);
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [searchTerm, setSearchTerm] = useState("");
+  const [showGantt, setShowGantt] = useState(false);
 
   useEffect(() => {
     loadTasks();
@@ -164,10 +286,23 @@ export function SchedulingPanel() {
             </div>
           </div>
 
-          <button className="btn-primary">
-            <span>➕</span>
-            <span>New Task</span>
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => setShowGantt(!showGantt)}
+              className={`px-3 py-2 rounded-lg border transition-all ${
+                showGantt
+                  ? "bg-grid-accent/20 border-grid-accent/40 text-grid-accent"
+                  : "bg-grid-bg/40 border-grid-border/30 text-grid-muted hover:text-grid-text"
+              }`}
+            >
+              <span>📊</span>
+              <span className="ml-2 text-sm">Gantt</span>
+            </button>
+            <button className="btn-primary">
+              <span>➕</span>
+              <span>New Task</span>
+            </button>
+          </div>
         </div>
 
         {/* Filters */}
@@ -195,6 +330,17 @@ export function SchedulingPanel() {
           </select>
         </div>
       </div>
+
+      {/* Gantt Chart View */}
+      {showGantt && (
+        <div className="panel p-5 mb-6 animate-slide-up">
+          <div className="flex items-center gap-2 mb-4">
+            <span className="text-lg">📊</span>
+            <h3 className="text-sm font-display font-bold text-grid-text">Timeline View</h3>
+          </div>
+          <GanttChart tasks={filteredTasks} />
+        </div>
+      )}
 
       {/* Main content */}
       <div className="grid grid-cols-12 gap-6">

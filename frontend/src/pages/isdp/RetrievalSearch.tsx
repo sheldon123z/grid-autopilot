@@ -302,6 +302,12 @@ export function RetrievalSearch() {
   const [searchHistory, setSearchHistory] = useState<SearchHistory[]>([]);
   const [filterType, setFilterType] = useState<string>("all");
 
+  // Infinite scroll state
+  const [page, setPage] = useState(1);
+  const [hasMore, setHasMore] = useState(true);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
+
   // QA State
   const [qaMessages, setQaMessages] = useState<QAMessage[]>([]);
   const [qaInput, setQaInput] = useState("");
@@ -334,11 +340,13 @@ export function RetrievalSearch() {
 
       setIsSearching(true);
       setResults([]);
+      setPage(1);
+      setHasMore(true);
 
       // Simulate API delay
       await new Promise((r) => setTimeout(r, 800));
 
-      const mockResults = generateMockResults(query);
+      const mockResults = generateMockResults(query, 8);
       setResults(mockResults);
       setIsSearching(false);
 
@@ -354,6 +362,49 @@ export function RetrievalSearch() {
     },
     [searchHistory]
   );
+
+  // Load more results (infinite scroll)
+  const loadMoreResults = useCallback(async () => {
+    if (isLoadingMore || !hasMore || !searchQuery.trim()) return;
+
+    setIsLoadingMore(true);
+    await new Promise((r) => setTimeout(r, 600));
+
+    const nextPage = page + 1;
+    if (nextPage > 5) {
+      // Max 5 pages (40 results)
+      setHasMore(false);
+      setIsLoadingMore(false);
+      return;
+    }
+
+    const moreResults = generateMockResults(searchQuery, 8).map((r, i) => ({
+      ...r,
+      id: `result-page${nextPage}-${i + 1}`,
+      score: r.score - (nextPage - 1) * 0.1, // Decrease relevance for later pages
+    }));
+
+    setResults((prev) => [...prev, ...moreResults]);
+    setPage(nextPage);
+    setIsLoadingMore(false);
+  }, [isLoadingMore, hasMore, searchQuery, page]);
+
+  // Scroll event handler for infinite scroll
+  useEffect(() => {
+    const container = scrollContainerRef.current;
+    if (!container || activeTab !== "search") return;
+
+    const handleScroll = () => {
+      const { scrollTop, scrollHeight, clientHeight } = container;
+      // Load more when scrolled to 80% of content
+      if (scrollTop + clientHeight >= scrollHeight * 0.8) {
+        loadMoreResults();
+      }
+    };
+
+    container.addEventListener("scroll", handleScroll);
+    return () => container.removeEventListener("scroll", handleScroll);
+  }, [loadMoreResults, activeTab]);
 
   // QA interaction
   const handleAskQuestion = useCallback(async () => {
@@ -544,7 +595,7 @@ export function RetrievalSearch() {
             </div>
 
             {/* Results */}
-            <div className="flex-1 overflow-auto">
+            <div ref={scrollContainerRef} className="flex-1 overflow-auto">
               {isSearching ? (
                 <div className="flex flex-col items-center justify-center h-64 text-grid-muted">
                   <Loader2 className="w-8 h-8 animate-spin mb-3" />
@@ -560,6 +611,19 @@ export function RetrievalSearch() {
                       onToggleFavorite={() => toggleFavorite(result.id)}
                     />
                   ))}
+                  {/* Infinite scroll loader */}
+                  {isLoadingMore && (
+                    <div className="flex items-center justify-center py-4 text-grid-muted">
+                      <Loader2 className="w-5 h-5 animate-spin mr-2" />
+                      <span className="text-sm">加载更多...</span>
+                    </div>
+                  )}
+                  {/* End of results indicator */}
+                  {!hasMore && results.length > 8 && (
+                    <div className="text-center py-4 text-grid-muted text-sm">
+                      没有更多结果了
+                    </div>
+                  )}
                 </div>
               ) : (
                 <div className="flex flex-col items-center justify-center h-64 text-grid-muted">

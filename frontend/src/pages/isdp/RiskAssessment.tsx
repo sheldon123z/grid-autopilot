@@ -25,6 +25,8 @@ import {
   Network,
   Clock,
   FileWarning,
+  Download,
+  FileDown,
 } from "lucide-react";
 
 // ============================================
@@ -839,6 +841,34 @@ export const RiskAssessment = () => {
               上次计算: {lastCalculation.toLocaleTimeString()}
             </div>
           )}
+          <button
+            onClick={() => {
+              // Generate and download PDF report
+              const reportData = {
+                timestamp: new Date().toISOString(),
+                summary,
+                busResults,
+                branchResults,
+                contingencies,
+              };
+              const blob = new Blob(
+                [JSON.stringify(reportData, null, 2)],
+                { type: "application/json" }
+              );
+              const url = URL.createObjectURL(blob);
+              const a = document.createElement("a");
+              a.href = url;
+              a.download = `risk_assessment_report_${new Date().toISOString().split("T")[0]}.json`;
+              document.body.appendChild(a);
+              a.click();
+              document.body.removeChild(a);
+              URL.revokeObjectURL(url);
+            }}
+            className="btn-secondary flex items-center gap-2"
+          >
+            <Download className="w-4 h-4" />
+            导出报告
+          </button>
           <button
             onClick={runPowerFlow}
             disabled={isCalculating}

@@ -1,8 +1,8 @@
 # Grid AutoPilot - 项目任务清单
 
-> **文档版本**: v2.4.0
-> **更新日期**: 2026-01-10
-> **项目状态**: Phase 5 智能增强核心模块已完成
+> **文档版本**: v2.5.0
+> **更新日期**: 2026-01-15
+> **项目状态**: AI模型集成进行中 (Gap Analysis Track A 已完成)
 > **测试覆盖**: 400+ 单元测试通过
 
 ---
@@ -65,6 +65,56 @@
 - **故障诊断系统**: WebSocket实时告警、诊断执行
 - **Agent监控系统**: 轮询状态更新、工具调用历史
 - **决策解释系统**: 推理链可视化、风险预测时间线
+
+---
+
+## AI模型集成 (Gap Analysis Plan)
+
+> **计划文档**: `~/.claude/plans/binary-enchanting-brook.md`
+> **目标**: 替换Mock实现为真实AI模型，对齐项目研究目标 4.1.1-4.1.5
+
+### Track A: Vision + NLP 模型集成 ✅ 100%
+
+- [x] **Vision Service - YOLO/OCR 集成**
+  - [x] `services/gmcp/vision/yolo_detector.py` - YOLOv8符号检测 (ultralytics)
+  - [x] `services/gmcp/vision/ocr_engine.py` - PaddleOCR文字识别
+  - [x] `services/gmcp/vision/main.py` - API更新，支持检测/OCR/图纸解析
+  - [x] Mock fallback机制 (ML依赖不可用时自动降级)
+  - [x] 单元测试 (9/9 通过)
+  - [x] API测试验证
+
+- [x] **NLP Service - Transformer 集成**
+  - [x] `services/gmcp/nlp/ner_model.py` - BERT NER (HuggingFace transformers)
+  - [x] `services/gmcp/nlp/intent_classifier.py` - 意图分类与槽位抽取
+  - [x] `services/gmcp/nlp/main.py` - 关系抽取 (LOCATED_AT, OPERATES_AT等)
+  - [x] 电力领域实体识别 (EQUIPMENT, VOLTAGE_LEVEL, LOCATION等)
+  - [x] Mock fallback机制 (网络不可用时pattern matching)
+  - [x] 单元测试 (12/12 通过)
+  - [x] API测试验证
+
+### Track B: ST-GNN PyTorch Geometric ⏳ 0%
+
+- [ ] **ST-GNN 实现升级**
+  - [ ] `services/fcds/situation/stgnn.py` - 替换NumPy mock为PyTorch Geometric
+  - [ ] GATv2Conv/TransformerConv 图卷积层
+  - [ ] 时空特征融合
+  - [ ] 单元测试
+
+### Track C: MAPPO 强化学习 ⏳ 0%
+
+- [ ] **MAPPO Agent 升级**
+  - [ ] `services/fcds/decision/mappo_agent.py` - Stable-Baselines3/RLlib集成
+  - [ ] 4-agent 协调策略
+  - [ ] 训练pipeline
+  - [ ] 单元测试
+
+### Track D: Multi-modal Fusion ⏳ 0%
+
+- [ ] **多模态融合层**
+  - [ ] Cross-modal attention机制
+  - [ ] Vision + NLP + Topology 特征融合
+  - [ ] 共享嵌入空间
+  - [ ] 单元测试
 
 ---
 
@@ -475,6 +525,7 @@ python -m pytest tests/unit/gmcp/test_digital_twin_simulation.py -v
 | 2026-01-10 | v2.2.0 | 添加 Phase 7 Chat-Driven Agent 实现任务清单 |
 | 2026-01-10 | v2.3.0 | 完成 Phase 7: 前端集成 (useAgentExecution, useQuickActions, CardActionHandler)、集成测试、文档更新 |
 | 2026-01-10 | v2.4.0 | 完成 Phase 5: 智能增强与智能体扩展 (评测框架、规程验证、故障助手、多智能体编排、反馈学习) |
+| 2026-01-15 | v2.5.0 | Gap Analysis Track A: Vision (YOLO/OCR) + NLP (BERT NER/Intent) 模型集成完成 |
 
 ---
 

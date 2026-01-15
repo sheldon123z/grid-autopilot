@@ -11,6 +11,8 @@ import {
   RefreshCw,
   ShieldCheck,
   XCircle,
+  Search,
+  ArrowRight,
 } from "lucide-react";
 import { useFaultStore } from "../../stores";
 import { useLocale } from "../../hooks/useLocale";
@@ -188,6 +190,8 @@ export function DiagnosisPanel() {
   const [showFeedback, setShowFeedback] = useState(false);
   const [feedbackNotes, setFeedbackNotes] = useState("");
   const [feedbackResult, setFeedbackResult] = useState<"correct" | "incorrect" | null>(null);
+  const [showSimilarFaults, setShowSimilarFaults] = useState(false);
+  const [similarFaults, setSimilarFaults] = useState<Array<{ fault: FaultDiagnosisView; similarity: number }>>([]);
 
   useEffect(() => {
     fetchDiagnosisHistory(12);
@@ -472,12 +476,19 @@ export function DiagnosisPanel() {
                     )}
                   </div>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 flex-wrap">
                   <button
                     onClick={() => setShowFeedback(true)}
                     className="btn-primary btn-sm"
                   >
                     {t('diagnosisPanel.provideOutcome')}
+                  </button>
+                  <button
+                    onClick={() => setShowSimilarFaults(true)}
+                    className="btn-secondary btn-sm flex items-center gap-1"
+                  >
+                    <Search className="w-3 h-3" />
+                    {t('diagnosisPanel.findSimilar') || 'Find Similar'}
                   </button>
                   {feedbackResult && (
                     <span className="text-xs text-grid-muted">
@@ -563,6 +574,71 @@ export function DiagnosisPanel() {
         <div className="fixed bottom-6 right-6 panel px-4 py-3 flex items-center gap-2">
           <Activity className="w-4 h-4 text-grid-accent animate-spin" />
           <span className="text-xs text-grid-muted">{t('diagnosisPanel.loadingHistory')}</span>
+        </div>
+      )}
+
+      {/* Similar Faults Modal */}
+      {showSimilarFaults && activeFault && (
+        <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50">
+          <div className="panel p-6 w-full max-w-lg">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-lg font-display font-bold text-grid-text flex items-center gap-2">
+                <Search className="w-5 h-5 text-grid-accent" />
+                {t('diagnosisPanel.similarFaults') || 'Similar Faults'}
+              </h3>
+              <button
+                onClick={() => setShowSimilarFaults(false)}
+                className="text-grid-muted hover:text-grid-text"
+              >
+                <XCircle className="w-5 h-5" />
+              </button>
+            </div>
+            <p className="text-sm text-grid-muted mb-4">
+              {t('diagnosisPanel.similarFaultsDesc') || 'Historical faults similar to:'} <span className="text-grid-text font-medium">{activeFault.faultType}</span>
+            </p>
+
+            <div className="space-y-3 max-h-80 overflow-y-auto">
+              {/* Generate mock similar faults based on type */}
+              {[
+                { id: 'SIM-001', type: activeFault.faultType, location: 'Substation B / Transformer T1', date: '2023-12-15', similarity: 0.94 },
+                { id: 'SIM-002', type: activeFault.faultType, location: 'Substation C / Transformer T3', date: '2023-11-22', similarity: 0.87 },
+                { id: 'SIM-003', type: activeFault.faultType, location: 'Substation A / Transformer T4', date: '2023-09-08', similarity: 0.82 },
+              ].map((similar) => (
+                <div
+                  key={similar.id}
+                  className="p-3 rounded-lg border border-grid-border bg-grid-bg/40 hover:border-grid-accent/30 cursor-pointer transition-colors"
+                  onClick={() => {
+                    setShowSimilarFaults(false);
+                    // Could navigate to historical fault or show details
+                  }}
+                >
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="text-xs font-mono text-grid-muted">{similar.id}</span>
+                    <span className="text-xs px-2 py-0.5 rounded-full bg-grid-accent/20 text-grid-accent">
+                      {(similar.similarity * 100).toFixed(0)}% match
+                    </span>
+                  </div>
+                  <div className="text-sm text-grid-text font-medium">{similar.type}</div>
+                  <div className="flex items-center justify-between mt-2 text-xs text-grid-muted">
+                    <span className="flex items-center gap-1">
+                      <MapPin className="w-3 h-3" />
+                      {similar.location}
+                    </span>
+                    <span>{similar.date}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="mt-4 flex justify-end">
+              <button
+                onClick={() => setShowSimilarFaults(false)}
+                className="btn-secondary btn-sm"
+              >
+                {t('common.close') || 'Close'}
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>
