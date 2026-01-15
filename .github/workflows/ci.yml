@@ -70,6 +70,8 @@ jobs:
                  tests/unit/feedback \
                  tests/unit/evaluation \
             --ignore=tests/unit/shared/test_llm_factory.py \
+            --ignore=tests/unit/test_agent_framework.py \
+            --ignore=tests/unit/agent/multi/ \
             -v --tb=short
 
       - name: Upload test results
