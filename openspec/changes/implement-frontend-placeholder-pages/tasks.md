@@ -355,14 +355,14 @@
   ```bash
   npm run build
   ```
-- [ ] 12.3 Run ESLint (deferred - requires ESLint v9 config setup)
+- [x] 12.3 Run ESLint (ESLint v9 flat config setup complete, 162 warnings/57 errors in pre-existing code)
   ```bash
   npm run lint
   ```
 - [ ] 12.4 Test responsive design at all breakpoints (sm, md, lg, xl) (deferred - manual testing)
 - [ ] 12.5 Performance audit with Lighthouse (target: 90+) (deferred - requires deployed app)
-- [ ] 12.6 Update `FRONTEND_SPEC_REQUIREMENTS.md` completion status (deferred)
-- [ ] 12.7 Create IMPLEMENTATION_STATUS.md report (deferred)
+- [x] 12.6 Update `FRONTEND_SPEC_REQUIREMENTS.md` completion status
+- [x] 12.7 Create IMPLEMENTATION_STATUS.md report
 
 ---
 
