@@ -9,13 +9,13 @@ evaluation, explanation, and execution monitoring tools.
 import os
 from typing import Any, Optional
 
-from services.isdp.chat.tools.base import (
+from .base import (
     BaseTool,
     HttpToolAdapter,
     ToolCategory,
     RiskLevel,
 )
-from services.isdp.chat.tools.registry import (
+from .registry import (
     GridToolRegistry,
     ToolDefinition,
     get_tool_registry,

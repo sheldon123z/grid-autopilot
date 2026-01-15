@@ -1,0 +1,20 @@
+{
+  "job_id": "45ba3b97",
+  "stage": "failed",
+  "description": "一组直流电源屏，包含充电模块、蓄电池组和配电单元，灰色立柜式设计，前面板带仪表显示和控制开关，高2.2米宽1.2米",
+  "folder_name": null,
+  "display_name": "一组直流电源屏，包含充电模块、蓄电池组和配电单元，灰色立柜式设计，前面板带仪表显示和控制开关，高2.",
+  "prompt": null,
+  "negative_prompt": null,
+  "analysis": null,
+  "confidence": null,
+  "detected_domain": null,
+  "style": null,
+  "image_path": null,
+  "image_base64": null,
+  "model_dir": null,
+  "model_files": null,
+  "error": "'type'",
+  "created_at": "2026-01-11T23:36:24.893950",
+  "completed_at": "2026-01-11T23:36:24.893982"
+}

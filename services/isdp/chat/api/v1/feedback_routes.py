@@ -5,8 +5,8 @@ from typing import Any, Optional
 from fastapi import APIRouter, Depends, Query, HTTPException
 from pydantic import BaseModel, Field
 
-from services.isdp.chat.services.dependencies import get_feedback_service
-from services.isdp.chat.services.feedback_service import FeedbackService
+from ...services.dependencies import get_feedback_service
+from ...services.feedback_service import FeedbackService
 
 router = APIRouter(prefix="/api/v1/feedback", tags=["feedback"])
 

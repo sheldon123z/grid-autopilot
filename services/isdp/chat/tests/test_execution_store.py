@@ -1,9 +1,9 @@
 import pytest
 from datetime import datetime, timedelta
 
-from services.isdp.chat.executions.config import ExecutionConfig
-from services.isdp.chat.executions.models import ExecutionSource, ExecutionSummary
-from services.isdp.chat.executions.store import ExecutionLimitError, InMemoryExecutionStore
+from .executions.config import ExecutionConfig
+from .executions.models import ExecutionSource, ExecutionSummary
+from .executions.store import ExecutionLimitError, InMemoryExecutionStore
 
 
 def build_summary(

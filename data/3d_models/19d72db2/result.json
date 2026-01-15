@@ -1,0 +1,20 @@
+{
+  "job_id": "19d72db2",
+  "stage": "failed",
+  "description": "一组35kV高压限流熔断器，三相排列，每相为陶瓷管状结构，白色外观，两端有铜质接线端子",
+  "folder_name": null,
+  "display_name": "一组35kV高压限流熔断器，三相排列，每相为陶瓷管状结构，白色外观，两端有铜质接线端子",
+  "prompt": null,
+  "negative_prompt": null,
+  "analysis": null,
+  "confidence": null,
+  "detected_domain": null,
+  "style": null,
+  "image_path": null,
+  "image_base64": null,
+  "model_dir": null,
+  "model_files": null,
+  "error": "'type'",
+  "created_at": "2026-01-11T23:36:24.816394",
+  "completed_at": "2026-01-11T23:36:24.816446"
+}

@@ -1,0 +1,20 @@
+{
+  "job_id": "cbbe3e1b",
+  "stage": "failed",
+  "description": "一根35kV变电站避雷针，采用不锈钢材质，顶部为尖锥形设计，底部有法兰盘固定座，高度约3米，配有接地引下线",
+  "folder_name": null,
+  "display_name": "一根35kV变电站避雷针，采用不锈钢材质，顶部为尖锥形设计，底部有法兰盘固定座，高度约3米，配有接地",
+  "prompt": null,
+  "negative_prompt": null,
+  "analysis": null,
+  "confidence": null,
+  "detected_domain": null,
+  "style": null,
+  "image_path": null,
+  "image_base64": null,
+  "model_dir": null,
+  "model_files": null,
+  "error": "'type'",
+  "created_at": "2026-01-11T23:36:24.700227",
+  "completed_at": "2026-01-11T23:36:24.700284"
+}

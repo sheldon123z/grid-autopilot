@@ -9,7 +9,7 @@ const __dirname = path.dirname(url.fileURLToPath(import.meta.url));
 
 // Plugin to serve 3D model files from data directory
 function serveModelsPlugin(): Plugin {
-  const modelsDir = path.resolve(__dirname, "../../../../data/3d_models");
+  const modelsDir = path.resolve(__dirname, "../data/3d_models");
 
   return {
     name: "serve-3d-models",
@@ -56,7 +56,7 @@ export default defineConfig({
         // Default includes
         path.resolve(__dirname),
         // Allow serving 3D models from data directory
-        path.resolve(__dirname, "../../../../data/3d_models"),
+        path.resolve(__dirname, "../data/3d_models"),
       ],
     },
     proxy: {

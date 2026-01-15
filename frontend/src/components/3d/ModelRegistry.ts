@@ -131,6 +131,32 @@ export const MODEL_REGISTRY: Record<string, ModelConfig> = {
     rotation: [0, 0, 0],
     offset: [0, 0, 0],
   },
+
+  // ============================================
+  // Environment Models - 环境模型
+  // ============================================
+
+  // Substation Control Building - 变电站控制室建筑
+  control_building: {
+    path: "/models/substation_structure/model/pbr/mesh_textured_pbr.glb",
+    scale: [0.8, 0.8, 0.8],
+    rotation: [0, 0, 0],
+    offset: [0, 0, 0],
+  },
+  substation_structure: {
+    path: "/models/substation_structure/model/pbr/mesh_textured_pbr.glb",
+    scale: [0.8, 0.8, 0.8],
+    rotation: [0, 0, 0],
+    offset: [0, 0, 0],
+  },
+
+  // Transmission Tower for Power Lines - 输电线路塔架
+  transmission_tower: {
+    path: "/models/tower_500kv/pbr/mesh_textured_pbr.glb",
+    scale: [0.6, 0.6, 0.6],
+    rotation: [0, 0, 0],
+    offset: [0, 0, 0],
+  },
 };
 
 // Get model config for equipment type

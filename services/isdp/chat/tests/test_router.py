@@ -7,7 +7,7 @@ Tests cover intent classification and module routing.
 import pytest
 from unittest.mock import AsyncMock, MagicMock
 
-from services.isdp.chat.agent.router import (
+from .agent.router import (
     RouterAgent,
     RoutingResult,
     route_node,
@@ -15,7 +15,7 @@ from services.isdp.chat.agent.router import (
     TASK_TYPE_RULES,
     RISK_INDICATORS,
 )
-from services.isdp.chat.agent.state import (
+from .agent.state import (
     ChatAgentState,
     ModuleType,
     TaskType,

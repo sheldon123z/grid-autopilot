@@ -5,7 +5,15 @@
         "hooks": [
           {
             "type": "command",
-            "command": "/Users/xiaodongzheng/exps/grid-autopilot/.claude/play_sound.sh"
+            "command": "python3 ${CLAUDE_PROJECT_ROOT}/.claude/smart_commit.py"
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "prompt",
+            "prompt": "分析本次任务是否涉及重大项目更改。检查以下指标：\n\n1. 文件操作数量：是否修改/创建/删除了5个或以上的文件？\n2. 代码规模：是否进行了大量代码重构（涉及多个关键文件）或新增/删减了显著的代码量？\n3. 架构变更：是否修改了项目结构、引入新的技术栈、改变了核心模块？\n4. 功能变更：是否添加了新的重要功能或删除了已有功能？\n\n仅当以上任何指标触发（特别是同时触发多个）时，才认为发生了\"重大更改\"。\n\n返回JSON格式的判断结果，包含以下字段：\n- hasMajorChanges: boolean - 是否发生重大更改\n- reason: string - 简明原因说明\n- changedAreas: string[] - 被修改的项目区域（如：架构、API、数据模型等）\n- recommendedUpdates: string[] - 需要更新的文档（CLAUDE.md, README.md, TODO.md等）\n- actionItems: string[] - 建议的后续操作（如：运行测试、更新API文档等）\n\n仅在确实发生重大更改时设置hasMajorChanges为true。如果没有重大更改，返回hasMajorChanges: false并留空其他字段。"
           }
         ]
       }
@@ -20,7 +28,8 @@
     "unit-testing@claude-code-workflows": true,
     "playwright@claude-plugins-official": true,
     "code-documentation@claude-code-workflows": true,
-    "ralph-loop@claude-plugins-official": true
+    "ralph-loop@claude-plugins-official": true,
+    "pyright-lsp@claude-plugins-official": true
   },
   "project": {
     "name": "Grid AutoPilot",

@@ -174,6 +174,7 @@ export interface StatusResponse {
   confidence: number;
   high_risk_nodes: string[];
   recommendations: string[];
+  active_alarms?: number;
 }
 
 /**

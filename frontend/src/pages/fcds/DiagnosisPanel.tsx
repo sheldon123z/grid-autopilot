@@ -1,0 +1,567 @@
+import { useEffect, useMemo, useState } from "react";
+import {
+  Activity,
+  AlertTriangle,
+  CheckCircle2,
+  ChevronRight,
+  ClipboardList,
+  FileSearch,
+  Flame,
+  MapPin,
+  RefreshCw,
+  ShieldCheck,
+  XCircle,
+} from "lucide-react";
+import { useFaultStore } from "../../stores";
+import type { FaultDiagnosisView, FaultStatus, RiskLevel } from "../../types/fault";
+
+const severityStyles: Record<
+  RiskLevel,
+  { label: string; badge: string; ring: string; icon: typeof Flame }
+> = {
+  low: {
+    label: "Low",
+    badge: "bg-grid-info/20 text-grid-info border-grid-info/30",
+    ring: "ring-grid-info/30",
+    icon: ShieldCheck,
+  },
+  medium: {
+    label: "Medium",
+    badge: "bg-grid-warning/20 text-grid-warning border-grid-warning/30",
+    ring: "ring-grid-warning/30",
+    icon: AlertTriangle,
+  },
+  high: {
+    label: "High",
+    badge: "bg-orange-500/20 text-orange-400 border-orange-500/30",
+    ring: "ring-orange-500/30",
+    icon: Flame,
+  },
+  critical: {
+    label: "Critical",
+    badge: "bg-grid-danger/20 text-grid-danger border-grid-danger/30",
+    ring: "ring-grid-danger/30",
+    icon: AlertTriangle,
+  },
+};
+
+const statusLabels: Record<FaultStatus, string> = {
+  detected: "Detected",
+  analyzing: "Analyzing",
+  diagnosed: "Diagnosed",
+  resolved: "Resolved",
+};
+
+const mockFaults: FaultDiagnosisView[] = [
+  {
+    id: "FD-2024-118",
+    faultType: "Transformer differential trip",
+    location: "Substation A / Transformer T2",
+    severity: "critical",
+    detectedAt: new Date(Date.now() - 1000 * 60 * 12).toISOString(),
+    affectedArea: ["BUS-110-A", "TRANS-T2", "LINE-110-4"],
+    rootCause: "Oil temperature spike triggered differential protection.",
+    confidence: 0.93,
+    suggestedActions: [
+      "Isolate Transformer T2",
+      "Verify cooling system telemetry",
+      "Prepare standby transformer",
+    ],
+    status: "diagnosed",
+    diagnosticChain: [
+      {
+        step: 1,
+        analysis: "Matched protection relay signatures",
+        evidence: ["Relay 87T operated", "T2 temperature 96C"],
+        confidence: 0.91,
+        timestamp: new Date(Date.now() - 1000 * 60 * 11).toISOString(),
+      },
+      {
+        step: 2,
+        analysis: "Excluded external fault based on line currents",
+        evidence: ["Line currents stable", "No bus fault alarms"],
+        confidence: 0.87,
+        timestamp: new Date(Date.now() - 1000 * 60 * 10).toISOString(),
+      },
+    ],
+  },
+  {
+    id: "FD-2024-119",
+    faultType: "Line overload",
+    location: "Line L-220-07",
+    severity: "high",
+    detectedAt: new Date(Date.now() - 1000 * 60 * 35).toISOString(),
+    affectedArea: ["LINE-220-07", "BUS-220-B"],
+    rootCause: "Sustained overload above 120% for 8 minutes.",
+    confidence: 0.79,
+    suggestedActions: ["Reduce corridor transfer", "Re-dispatch feeder loads"],
+    status: "analyzing",
+  },
+  {
+    id: "FD-2024-120",
+    faultType: "Breaker misoperation",
+    location: "Breaker CB-35-02",
+    severity: "medium",
+    detectedAt: new Date(Date.now() - 1000 * 60 * 90).toISOString(),
+    affectedArea: ["CB-35-02", "BUS-35-A"],
+    rootCause: "Trip coil current spike without fault current.",
+    confidence: 0.68,
+    suggestedActions: ["Inspect breaker mechanism", "Run insulation test"],
+    status: "detected",
+  },
+];
+
+function formatTime(value: string) {
+  return new Date(value).toLocaleString();
+}
+
+function TopologyOverlay({ fault }: { fault: FaultDiagnosisView | null }) {
+  const nodes = [
+    { id: "BUS-110-A", x: 40, y: 40 },
+    { id: "BUS-110-B", x: 140, y: 40 },
+    { id: "TRANS-T2", x: 90, y: 95 },
+    { id: "LINE-110-4", x: 40, y: 150 },
+    { id: "CB-35-02", x: 140, y: 150 },
+  ];
+
+  const highlight = new Set(
+    fault?.affectedArea?.length ? fault.affectedArea : fault?.location ? [fault.location] : []
+  );
+
+  return (
+    <div className="panel-inset p-4">
+      <div className="flex items-center justify-between mb-3">
+        <div className="flex items-center gap-2 text-sm font-semibold text-grid-text">
+          <MapPin className="w-4 h-4 text-grid-accent" />
+          Location Overlay
+        </div>
+        <span className="text-xs text-grid-muted">Simplified topology</span>
+      </div>
+      <svg viewBox="0 0 180 190" className="w-full h-44 rounded-lg bg-grid-bg/60 border border-grid-border">
+        <line x1="40" y1="40" x2="90" y2="95" stroke="#334155" strokeWidth="2" />
+        <line x1="140" y1="40" x2="90" y2="95" stroke="#334155" strokeWidth="2" />
+        <line x1="90" y1="95" x2="40" y2="150" stroke="#334155" strokeWidth="2" />
+        <line x1="90" y1="95" x2="140" y2="150" stroke="#334155" strokeWidth="2" />
+        {nodes.map((node) => {
+          const isHot = highlight.has(node.id);
+          return (
+            <g key={node.id}>
+              <circle
+                cx={node.x}
+                cy={node.y}
+                r={12}
+                className={isHot ? "fill-grid-danger" : "fill-grid-accent"}
+                opacity={isHot ? 0.9 : 0.6}
+              />
+              <text
+                x={node.x}
+                y={node.y + 22}
+                textAnchor="middle"
+                className="fill-grid-muted text-[7px]"
+              >
+                {node.id}
+              </text>
+            </g>
+          );
+        })}
+      </svg>
+    </div>
+  );
+}
+
+export function DiagnosisPanel() {
+  const {
+    faultViews,
+    selectedFault,
+    selectFault,
+    isLoadingDiagnosis,
+    error,
+    fetchDiagnosisHistory,
+  } = useFaultStore();
+
+  const [useMock, setUseMock] = useState(false);
+  const [statusFilter, setStatusFilter] = useState<FaultStatus | "all">("all");
+  const [search, setSearch] = useState("");
+  const [localSelectedId, setLocalSelectedId] = useState<string | null>(null);
+  const [showFeedback, setShowFeedback] = useState(false);
+  const [feedbackNotes, setFeedbackNotes] = useState("");
+  const [feedbackResult, setFeedbackResult] = useState<"correct" | "incorrect" | null>(null);
+
+  useEffect(() => {
+    fetchDiagnosisHistory(12);
+  }, [fetchDiagnosisHistory]);
+
+  useEffect(() => {
+    if (error && faultViews.length === 0) {
+      setUseMock(true);
+    }
+    if (!error && faultViews.length > 0) {
+      setUseMock(false);
+    }
+  }, [error, faultViews.length]);
+
+  const faults = useMock ? mockFaults : faultViews;
+  const selectedId = useMock ? localSelectedId : selectedFault?.id ?? null;
+
+  useEffect(() => {
+    if (!faults.length) return;
+    if (selectedId) return;
+    const firstId = faults[0].id;
+    if (useMock) {
+      setLocalSelectedId(firstId);
+    } else {
+      selectFault(firstId);
+    }
+  }, [faults, selectedId, selectFault, useMock]);
+
+  const filteredFaults = useMemo(() => {
+    return faults.filter((fault) => {
+      if (statusFilter !== "all" && fault.status !== statusFilter) {
+        return false;
+      }
+      const query = search.trim().toLowerCase();
+      if (!query) return true;
+      return (
+        fault.faultType.toLowerCase().includes(query) ||
+        fault.location.toLowerCase().includes(query)
+      );
+    });
+  }, [faults, search, statusFilter]);
+
+  const activeFault = useMemo(() => {
+    if (useMock) {
+      return mockFaults.find((fault) => fault.id === selectedId) ?? null;
+    }
+    return selectedFault ?? null;
+  }, [selectedId, selectedFault, useMock]);
+
+  const stats = useMemo(() => {
+    const total = faults.length;
+    const active = faults.filter((fault) => fault.status !== "resolved").length;
+    const avgConfidence =
+      faults.reduce((sum, fault) => sum + fault.confidence, 0) / Math.max(total, 1);
+    const critical = faults.filter((fault) => fault.severity === "critical").length;
+    return { total, active, avgConfidence, critical };
+  }, [faults]);
+
+  const handleSelect = (faultId: string) => {
+    if (useMock) {
+      setLocalSelectedId(faultId);
+    } else {
+      selectFault(faultId);
+    }
+  };
+
+  return (
+    <div className="space-y-6 animate-[fadeIn_0.5s_ease-out]">
+      <div className="flex items-start justify-between flex-wrap gap-4">
+        <div>
+          <h1 className="text-2xl font-display font-bold text-grid-text flex items-center gap-3">
+            <div className="p-2 rounded-xl bg-gradient-to-br from-grid-accent/20 to-cyan-500/20 border border-grid-accent/30">
+              <FileSearch className="w-6 h-6 text-grid-accent" />
+            </div>
+            Diagnosis Panel
+          </h1>
+          <p className="text-sm text-grid-muted mt-1">
+            Fault detection, diagnosis confidence, and localization summary.
+          </p>
+        </div>
+        <div className="flex items-center gap-3">
+          {useMock && (
+            <span className="text-xs px-2 py-1 rounded-full bg-grid-warning/20 text-grid-warning border border-grid-warning/30">
+              Mock data
+            </span>
+          )}
+          <button
+            onClick={() => fetchDiagnosisHistory(12)}
+            className="btn-secondary btn-sm flex items-center gap-2"
+          >
+            <RefreshCw className={`w-4 h-4 ${isLoadingDiagnosis ? "animate-spin" : ""}`} />
+            Refresh
+          </button>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div className="panel p-4">
+          <div className="text-xs text-grid-muted">Total diagnoses</div>
+          <div className="text-2xl font-display font-bold text-grid-text mt-2">
+            {stats.total}
+          </div>
+        </div>
+        <div className="panel p-4">
+          <div className="text-xs text-grid-muted">Active faults</div>
+          <div className="text-2xl font-display font-bold text-grid-text mt-2">
+            {stats.active}
+          </div>
+        </div>
+        <div className="panel p-4">
+          <div className="text-xs text-grid-muted">Critical faults</div>
+          <div className="text-2xl font-display font-bold text-grid-danger mt-2">
+            {stats.critical}
+          </div>
+        </div>
+        <div className="panel p-4">
+          <div className="text-xs text-grid-muted">Average confidence</div>
+          <div className="text-2xl font-display font-bold text-grid-text mt-2">
+            {(stats.avgConfidence * 100).toFixed(0)}%
+          </div>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="lg:col-span-2 space-y-4">
+          <div className="panel p-4">
+            <div className="flex flex-wrap items-center gap-3 mb-4">
+              <div className="relative flex-1 min-w-[220px]">
+                <input
+                  value={search}
+                  onChange={(event) => setSearch(event.target.value)}
+                  placeholder="Search fault type or location"
+                  className="w-full bg-grid-bg/60 border border-grid-border rounded-lg px-3 py-2 text-sm text-grid-text focus:outline-none focus:ring-2 focus:ring-grid-accent/40"
+                />
+              </div>
+              <select
+                value={statusFilter}
+                onChange={(event) => setStatusFilter(event.target.value as FaultStatus | "all")}
+                className="bg-grid-bg/60 border border-grid-border rounded-lg px-3 py-2 text-sm text-grid-text"
+              >
+                <option value="all">All status</option>
+                <option value="detected">Detected</option>
+                <option value="analyzing">Analyzing</option>
+                <option value="diagnosed">Diagnosed</option>
+                <option value="resolved">Resolved</option>
+              </select>
+            </div>
+
+            <div className="space-y-3">
+              {filteredFaults.length === 0 && (
+                <div className="text-sm text-grid-muted">No diagnosis records.</div>
+              )}
+              {filteredFaults.map((fault) => {
+                const severity = severityStyles[fault.severity];
+                const Icon = severity.icon;
+                const isSelected = fault.id === selectedId;
+                return (
+                  <button
+                    key={fault.id}
+                    onClick={() => handleSelect(fault.id)}
+                    className={`w-full text-left p-4 rounded-xl border transition-all ${
+                      isSelected
+                        ? "border-grid-accent/60 bg-grid-accent/10"
+                        : "border-grid-border bg-grid-bg/40 hover:border-grid-accent/40"
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <Icon className="w-4 h-4 text-grid-accent" />
+                          <span className="font-semibold text-grid-text">{fault.faultType}</span>
+                        </div>
+                        <p className="text-xs text-grid-muted mt-1">{fault.location}</p>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span className={`text-xs px-2 py-0.5 rounded-full border ${severity.badge}`}>
+                          {severity.label}
+                        </span>
+                        <ChevronRight className="w-4 h-4 text-grid-muted" />
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-3 text-xs text-grid-muted mt-3">
+                      <span>{statusLabels[fault.status]}</span>
+                      <span>{(fault.confidence * 100).toFixed(0)}% confidence</span>
+                      <span>{formatTime(fault.detectedAt)}</span>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="panel p-4">
+            <div className="flex items-center justify-between mb-3">
+              <h3 className="text-sm font-semibold text-grid-text flex items-center gap-2">
+                <ClipboardList className="w-4 h-4 text-grid-accent" />
+                Diagnosis Timeline
+              </h3>
+              <span className="text-xs text-grid-muted">Last 24h</span>
+            </div>
+            <div className="space-y-3">
+              {faults.slice(0, 4).map((fault) => (
+                <div key={fault.id} className="flex items-start gap-3">
+                  <div className="mt-1 h-2 w-2 rounded-full bg-grid-accent" />
+                  <div className="flex-1">
+                    <div className="text-sm text-grid-text">{fault.faultType}</div>
+                    <div className="text-xs text-grid-muted">{formatTime(fault.detectedAt)}</div>
+                  </div>
+                  <span className="text-xs text-grid-muted">{statusLabels[fault.status]}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        <div className="space-y-4">
+          <div className="panel p-5">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-semibold text-grid-text">Diagnosis Detail</h3>
+              {activeFault && (
+                <span
+                  className={`text-xs px-2 py-0.5 rounded-full border ${severityStyles[activeFault.severity].badge}`}
+                >
+                  {severityStyles[activeFault.severity].label}
+                </span>
+              )}
+            </div>
+            {!activeFault && (
+              <div className="text-sm text-grid-muted mt-4">Select a diagnosis to view details.</div>
+            )}
+            {activeFault && (
+              <div className="mt-4 space-y-4">
+                <div>
+                  <div className="text-xs text-grid-muted">Location</div>
+                  <div className="text-sm text-grid-text mt-1">{activeFault.location}</div>
+                </div>
+                <div>
+                  <div className="text-xs text-grid-muted">Root cause</div>
+                  <div className="text-sm text-grid-text mt-1">{activeFault.rootCause}</div>
+                </div>
+                <div>
+                  <div className="text-xs text-grid-muted">Suggested actions</div>
+                  <ul className="mt-2 space-y-1 text-sm text-grid-text">
+                    {activeFault.suggestedActions?.length ? (
+                      activeFault.suggestedActions.map((action) => (
+                        <li key={action} className="flex items-center gap-2">
+                          <CheckCircle2 className="w-4 h-4 text-grid-success" />
+                          {action}
+                        </li>
+                      ))
+                    ) : (
+                      <li className="text-grid-muted">No actions provided.</li>
+                    )}
+                  </ul>
+                </div>
+                <div>
+                  <div className="text-xs text-grid-muted">Diagnostic chain</div>
+                  <div className="mt-2 space-y-2">
+                    {activeFault.diagnosticChain?.length ? (
+                      activeFault.diagnosticChain.map((step) => (
+                        <div
+                          key={step.step}
+                          className="p-3 rounded-lg border border-grid-border bg-grid-bg/40"
+                        >
+                          <div className="flex items-center justify-between text-xs text-grid-muted">
+                            <span>Step {step.step}</span>
+                            <span>{formatTime(step.timestamp)}</span>
+                          </div>
+                          <p className="text-sm text-grid-text mt-2">{step.analysis}</p>
+                          <ul className="mt-2 text-xs text-grid-muted list-disc list-inside">
+                            {step.evidence.map((evidence) => (
+                              <li key={evidence}>{evidence}</li>
+                            ))}
+                          </ul>
+                        </div>
+                      ))
+                    ) : (
+                      <div className="text-sm text-grid-muted">No diagnostic chain available.</div>
+                    )}
+                  </div>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={() => setShowFeedback(true)}
+                    className="btn-primary btn-sm"
+                  >
+                    Provide outcome
+                  </button>
+                  {feedbackResult && (
+                    <span className="text-xs text-grid-muted">
+                      Outcome recorded: {feedbackResult}
+                    </span>
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
+
+          <TopologyOverlay fault={activeFault} />
+
+          {error && !useMock && (
+            <div className="panel p-4 border border-grid-danger/30">
+              <div className="flex items-center gap-2 text-grid-danger text-sm">
+                <XCircle className="w-4 h-4" />
+                {error}
+              </div>
+              <button
+                onClick={() => setUseMock(true)}
+                className="mt-3 btn-secondary btn-sm"
+              >
+                Switch to mock data
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {showFeedback && (
+        <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50">
+          <div className="panel p-6 w-full max-w-md">
+            <h3 className="text-lg font-display font-bold text-grid-text">Outcome feedback</h3>
+            <p className="text-sm text-grid-muted mt-1">
+              Confirm whether the diagnosis matches the field outcome.
+            </p>
+            <div className="mt-4 flex gap-2">
+              <button
+                onClick={() => setFeedbackResult("correct")}
+                className={`btn-secondary btn-sm flex items-center gap-1 ${
+                  feedbackResult === "correct" ? "bg-grid-success/20" : ""
+                }`}
+              >
+                <CheckCircle2 className="w-4 h-4" />
+                Correct
+              </button>
+              <button
+                onClick={() => setFeedbackResult("incorrect")}
+                className={`btn-secondary btn-sm flex items-center gap-1 ${
+                  feedbackResult === "incorrect" ? "bg-grid-danger/20" : ""
+                }`}
+              >
+                <AlertTriangle className="w-4 h-4" />
+                Incorrect
+              </button>
+            </div>
+            <textarea
+              value={feedbackNotes}
+              onChange={(event) => setFeedbackNotes(event.target.value)}
+              className="mt-4 w-full h-24 bg-grid-bg/60 border border-grid-border rounded-lg p-3 text-sm text-grid-text"
+              placeholder="Optional notes"
+            />
+            <div className="mt-4 flex items-center justify-between">
+              <span className="text-xs text-grid-muted">{feedbackNotes.length} chars</span>
+              <div className="flex items-center gap-2">
+                <button onClick={() => setShowFeedback(false)} className="btn-ghost btn-sm">
+                  Cancel
+                </button>
+                <button
+                  onClick={() => setShowFeedback(false)}
+                  className="btn-primary btn-sm"
+                >
+                  Submit
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {isLoadingDiagnosis && (
+        <div className="fixed bottom-6 right-6 panel px-4 py-3 flex items-center gap-2">
+          <Activity className="w-4 h-4 text-grid-accent animate-spin" />
+          <span className="text-xs text-grid-muted">Loading diagnosis history...</span>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default DiagnosisPanel;

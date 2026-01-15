@@ -42,7 +42,7 @@ from shared.llm.config import (
 from shared.llm.provider import LLMProvider
 from shared.llm.factory import ProviderManager
 
-from config import LLMEngineConfig, UnifiedLLMConfig, LLMProviderType
+from ..config import LLMEngineConfig, UnifiedLLMConfig, LLMProviderType
 
 
 def build_llm_config_from_unified(config: UnifiedLLMConfig) -> LLMConfig:

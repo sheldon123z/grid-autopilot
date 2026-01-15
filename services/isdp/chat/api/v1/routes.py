@@ -6,10 +6,10 @@ from typing import Any
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sse_starlette.sse import EventSourceResponse
 
-from models.requests import CreateSessionRequest, SendMessageRequest, UpdateSessionRequest
-from models.responses import MessageListResponse, MessageResponse, SessionListResponse, SessionResponse
-from services.chat_service import ChatService
-from services.dependencies import get_chat_service
+from ...models.requests import CreateSessionRequest, SendMessageRequest, UpdateSessionRequest
+from ...models.responses import MessageListResponse, MessageResponse, SessionListResponse, SessionResponse
+from ...services.chat_service import ChatService
+from ...services.dependencies import get_chat_service
 
 
 router = APIRouter(prefix="/api/v1/chat", tags=["chat"])

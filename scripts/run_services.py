@@ -153,13 +153,16 @@ class ServiceManager:
 
         # 设置环境变量
         env = os.environ.copy()
-        env["PYTHONPATH"] = f"{service_path}:{self.project_root}"
+        env["PYTHONPATH"] = str(self.project_root)
         env.update(config.env)
 
-        # 启动 uvicorn
+        # 启动 uvicorn - 从项目根目录启动，使用完整模块路径
+        relative_path = str(service_path.relative_to(self.project_root))
+        module_path = relative_path.replace("/", ".") + ".main"
+
         cmd = [
             sys.executable, "-m", "uvicorn",
-            "main:app",
+            f"{module_path}:app",
             "--host", "127.0.0.1",
             "--port", str(config.port),
             "--log-level", "warning",
@@ -168,7 +171,7 @@ class ServiceManager:
         try:
             process = subprocess.Popen(
                 cmd,
-                cwd=str(service_path),
+                cwd=str(self.project_root),
                 env=env,
                 stdout=subprocess.PIPE,
                 stderr=subprocess.PIPE,

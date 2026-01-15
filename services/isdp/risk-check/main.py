@@ -24,7 +24,10 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
-from config import ServiceSettings, get_settings
+try:
+    from .config import ServiceSettings, get_settings
+except ImportError:  # pragma: no cover - fallback for direct module imports
+    from config import ServiceSettings, get_settings  # type: ignore
 from contingency_analysis import ContingencyAnalyzer, ContingencyAnalysisResult
 from power_flow import (
     MockPowerFlowSolver,

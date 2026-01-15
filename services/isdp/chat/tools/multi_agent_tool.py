@@ -6,7 +6,7 @@ import os
 import time
 from typing import Any, Optional
 
-from services.isdp.chat.tools.base import BaseTool, ToolCategory, RiskLevel, ToolResult
+from .base import BaseTool, ToolCategory, RiskLevel, ToolResult
 from shared.agent.multi.orchestrator.graph import MultiAgentOrchestrator
 
 

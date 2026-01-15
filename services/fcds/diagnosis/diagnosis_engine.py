@@ -10,28 +10,52 @@ from pydantic import BaseModel, Field
 from datetime import datetime
 from enum import Enum
 
-from .fault_classifier import (
-    FaultClassifier,
-    MockFaultClassifier,
-    ElectricalFeatures,
-    AlarmInfo,
-    FaultType,
-    FaultSeverity,
-    FaultClassification
-)
-from .fault_locator import (
-    FaultLocator,
-    MockFaultLocator,
-    FaultLocation,
-    TopologyInfo,
-    MeasurementData
-)
-from .neural_symbolic import (
-    NeuralSymbolicReasoner,
-    NeuralEvidence,
-    EvidenceType,
-    ReasoningChain
-)
+try:
+    from .fault_classifier import (
+        FaultClassifier,
+        MockFaultClassifier,
+        ElectricalFeatures,
+        AlarmInfo,
+        FaultType,
+        FaultSeverity,
+        FaultClassification,
+    )
+    from .fault_locator import (
+        FaultLocator,
+        MockFaultLocator,
+        FaultLocation,
+        TopologyInfo,
+        MeasurementData,
+    )
+    from .neural_symbolic import (
+        NeuralSymbolicReasoner,
+        NeuralEvidence,
+        EvidenceType,
+        ReasoningChain,
+    )
+except ImportError:  # pragma: no cover - fallback for direct module imports
+    from fault_classifier import (  # type: ignore
+        FaultClassifier,
+        MockFaultClassifier,
+        ElectricalFeatures,
+        AlarmInfo,
+        FaultType,
+        FaultSeverity,
+        FaultClassification,
+    )
+    from fault_locator import (  # type: ignore
+        FaultLocator,
+        MockFaultLocator,
+        FaultLocation,
+        TopologyInfo,
+        MeasurementData,
+    )
+    from neural_symbolic import (  # type: ignore
+        NeuralSymbolicReasoner,
+        NeuralEvidence,
+        EvidenceType,
+        ReasoningChain,
+    )
 
 logger = logging.getLogger(__name__)
 

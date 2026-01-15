@@ -8,8 +8,8 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 from sse_starlette.sse import EventSourceResponse
 
-from config import get_settings, LLMProviderType
-from services.llm_client import UnifiedLLMClient
+from ...config import get_settings, LLMProviderType
+from ...services.llm_client import UnifiedLLMClient
 
 
 router = APIRouter(prefix="/api/v1/llm", tags=["llm"])

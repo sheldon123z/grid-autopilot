@@ -4,7 +4,6 @@
 
 import React, { useRef, useMemo, useState, useEffect } from "react";
 import { useGLTF, Html } from "@react-three/drei";
-import { useFrame } from "@react-three/fiber";
 import type { Group, Mesh, Material, MeshStandardMaterial } from "three";
 import { Color } from "three";
 import type { EquipmentState, ViewSettings } from "../../types/digitalTwin";
@@ -198,17 +197,9 @@ export function EquipmentModel({
     };
   }, [equipment.type, equipment.voltageLevel]);
 
-  // Animation for hover/select
+  // Animation for hover/select (no floating animation to prevent label flickering)
   const scale = isSelected ? 1.05 : isHovered ? 1.02 : 1;
   const emissiveIntensity = isSelected ? 0.3 : isHovered ? 0.1 : 0;
-
-  // Floating animation for selected items
-  useFrame((state) => {
-    if (groupRef.current && isSelected) {
-      groupRef.current.position.y =
-        equipment.position.y + Math.sin(state.clock.elapsedTime * 2) * 0.1;
-    }
-  });
 
   return (
     <group
@@ -250,17 +241,16 @@ export function EquipmentModel({
         </mesh>
       )}
 
-      {/* Label - zIndexRange ensures labels stay below modal overlay (z-50) */}
+      {/* Label - simplified without animations to prevent flickering */}
       {(showLabels || isSelected || isHovered) && (
         <Html
           position={[0, 4, 0]}
           center
-          occlude
+          distanceFactor={15}
           zIndexRange={[0, 10]}
           style={{
             pointerEvents: "none",
             opacity: isHovered || isSelected ? 1 : showLabels ? 0.7 : 0,
-            transition: "opacity 0.2s",
             zIndex: 10,
           }}
         >

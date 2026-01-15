@@ -211,6 +211,29 @@ make k8s-deploy-prod
 - TypeScript: 遵循 ESLint + Prettier 规范
 - 提交信息: 遵循 Conventional Commits 规范
 
+### Python 导入规范
+
+**相对导入规则:**
+- 同目录模块: `from .module import X`
+- 父目录模块: `from ..module import X`
+- **禁止**: 在目录 X 内使用 `from .X.module` (会查找不存在的 X/X/ 路径)
+
+**目录命名规则:**
+- Python 包目录只能使用: 字母、数字、下划线
+- **禁止**: 连字符 (-) 和其他特殊字符 (Python 模块名中 `-` 是减法运算符)
+
+**示例:**
+```python
+# ✓ 正确: 在 tools/ 目录内导入同级模块
+from .base import BaseTool
+
+# ✗ 错误: 在 tools/ 目录内使用自引用路径
+from .tools.base import BaseTool  # 会查找 tools/tools/base.py
+
+# ✓ 正确: 从子目录导入父目录模块
+from ..executions import ExecutionStore  # tests/ → chat/executions/
+```
+
 ### 分支策略
 - `main`: 生产分支
 - `develop`: 开发分支

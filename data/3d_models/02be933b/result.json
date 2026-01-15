@@ -1,0 +1,20 @@
+{
+  "job_id": "02be933b",
+  "stage": "failed",
+  "description": "一台变电站远程监控终端设备，黑色机柜，前面板有液晶显示屏和操作按钮，配有通信接口，高1.8米宽0.6米",
+  "folder_name": null,
+  "display_name": "一台变电站远程监控终端设备，黑色机柜，前面板有液晶显示屏和操作按钮，配有通信接口，高1.8米宽0.6",
+  "prompt": null,
+  "negative_prompt": null,
+  "analysis": null,
+  "confidence": null,
+  "detected_domain": null,
+  "style": null,
+  "image_path": null,
+  "image_base64": null,
+  "model_dir": null,
+  "model_files": null,
+  "error": "'type'",
+  "created_at": "2026-01-11T23:36:24.933147",
+  "completed_at": "2026-01-11T23:36:24.933189"
+}

@@ -6,7 +6,7 @@ from typing import Optional
 
 import asyncpg
 
-from config import ServiceSettings
+from ..config import ServiceSettings
 
 
 _pool: Optional[asyncpg.Pool] = None

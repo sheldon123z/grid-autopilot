@@ -21,7 +21,7 @@ from pydantic import BaseModel
 # Add project root to path
 sys.path.insert(0, str(Path(__file__).parent.parent.parent.parent.parent))
 
-from services.isdp.chat.agent.state import (
+from .state import (
     ChatAgentState,
     ExecutionPlan,
     PlanStep,
@@ -34,8 +34,8 @@ from services.isdp.chat.agent.state import (
     RiskLevel,
     create_initial_chat_state,
 )
-from services.isdp.chat.agent.router import RouterAgent, route_node
-from services.isdp.chat.executions import (
+from .router import RouterAgent, route_node
+from ..executions import (
     ExecutionProgress,
     ExecutionSource,
     ExecutionSummary,

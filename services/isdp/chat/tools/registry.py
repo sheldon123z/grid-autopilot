@@ -7,7 +7,7 @@ Centralized registry for all agent tools across GMCP, ISDP, and FCDS modules.
 from dataclasses import dataclass, field
 from typing import Any, Callable, Optional
 
-from services.isdp.chat.tools.base import (
+from .base import (
     BaseTool,
     ToolCategory,
     RiskLevel,
@@ -257,6 +257,19 @@ class GridToolRegistry:
         }
 
 
+_INITIALIZING = False
+
+
 def get_tool_registry() -> GridToolRegistry:
     """Get the singleton tool registry instance"""
-    return GridToolRegistry()
+    global _INITIALIZING
+    registry = GridToolRegistry()
+    if registry.stats()["total_tools"] == 0 and not _INITIALIZING:
+        from services.isdp.chat.tools import init_all_tools
+
+        _INITIALIZING = True
+        try:
+            init_all_tools()
+        finally:
+            _INITIALIZING = False
+    return registry

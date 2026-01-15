@@ -14,6 +14,11 @@ import type {
   EquipmentMeasurements,
   Vector3,
 } from "../types/digitalTwin";
+import {
+  type LayoutItem,
+  findNonOverlappingPosition,
+  getLayoutStats,
+} from "../utils/layoutCollision";
 
 const API_BASE = "/api/v1/digital-twin";
 
@@ -61,7 +66,7 @@ const mapEquipment = (data: Record<string, unknown>): EquipmentState => ({
     temperature: (data.measurements as Record<string, unknown>)?.temperature as number | undefined,
     loadingPercent: (data.measurements as Record<string, unknown>)?.loading_percent as number | undefined,
   },
-  alarms: (data.alarms as string[]) || [],
+  alarmIds: (data.alarms as string[]) || [],
   metadata: (data.metadata as Record<string, unknown>) || {},
   parentId: data.parent_id as string | undefined,
   children: data.children as string[] | undefined,
@@ -119,127 +124,228 @@ const mapScenarioEvent = (data: Record<string, unknown>): ScenarioEvent => ({
 
 const generateMockEquipment = (): EquipmentState[] => {
   const equipment: EquipmentState[] = [];
-  const types: EquipmentState["type"][] = ["substation", "transformer", "breaker", "busbar", "line", "generator", "load"];
+  const placedItems: LayoutItem[] = [];
   const statuses: EquipmentState["status"][] = ["normal", "normal", "normal", "warning", "fault"];
   const voltageLevels: EquipmentState["voltageLevel"][] = ["500kV", "220kV", "110kV", "35kV", "10kV"];
 
-  // Generate substations
+  // Helper function to add equipment with collision detection
+  const addEquipmentWithCollisionCheck = (
+    equipmentData: EquipmentState,
+    preferredPosition: Vector3
+  ): EquipmentState => {
+    const layoutItem: LayoutItem = {
+      id: equipmentData.id,
+      position: preferredPosition,
+      type: equipmentData.type,
+      voltageLevel: equipmentData.voltageLevel,
+    };
+
+    // Find non-overlapping position
+    const finalPosition = findNonOverlappingPosition(
+      layoutItem,
+      placedItems,
+      preferredPosition
+    );
+
+    // Add to placed items for future collision checks
+    placedItems.push({ ...layoutItem, position: finalPosition });
+
+    return { ...equipmentData, position: finalPosition };
+  };
+
+  // Layout configuration with increased spacing
+  const LAYOUT = {
+    substations: { startX: -40, spacing: 45, z: 0 },
+    transformers: { startX: -40, spacingX: 40, spacingZ: 25, z: 20 },
+    breakers: { startX: -45, spacingX: 25, spacingZ: 18, z: 55 },
+    lines: { startX: -35, spacing: 18, z: -25, y: 5 },
+    generators: { startX: -35, spacing: 55, z: -50 },
+    loads: { startX: -45, spacing: 25, z: 85 },
+  };
+
+  // Generate substations (positioned away from control building at [-55, 0, 50])
   for (let i = 0; i < 3; i++) {
-    equipment.push({
-      id: `SUB-${String(i + 1).padStart(3, "0")}`,
-      type: "substation",
-      name: `Substation ${i + 1}`,
-      nameZh: `变电站 ${i + 1}`,
-      position: { x: i * 30 - 30, y: 0, z: 0 },
-      status: statuses[i % statuses.length],
-      voltageLevel: voltageLevels[i % voltageLevels.length],
-      measurements: {
-        voltage: 220 + Math.random() * 10 - 5,
-        activePower: 100 + Math.random() * 50,
-        reactivePower: 30 + Math.random() * 20,
+    const preferredPos: Vector3 = {
+      x: LAYOUT.substations.startX + i * LAYOUT.substations.spacing,
+      y: 0,
+      z: LAYOUT.substations.z,
+    };
+
+    const eq = addEquipmentWithCollisionCheck(
+      {
+        id: `SUB-${String(i + 1).padStart(3, "0")}`,
+        type: "substation",
+        name: `Substation ${i + 1}`,
+        nameZh: `变电站 ${i + 1}`,
+        position: preferredPos,
+        status: statuses[i % statuses.length],
+        voltageLevel: voltageLevels[i % voltageLevels.length],
+        measurements: {
+          voltage: 220 + Math.random() * 10 - 5,
+          activePower: 100 + Math.random() * 50,
+          reactivePower: 30 + Math.random() * 20,
+        },
+        alarms: [],
+        metadata: {},
       },
-      alarms: [],
-      metadata: {},
-    });
+      preferredPos
+    );
+    equipment.push(eq);
   }
 
   // Generate transformers
   for (let i = 0; i < 6; i++) {
-    equipment.push({
-      id: `TR-${String(i + 1).padStart(3, "0")}`,
-      type: "transformer",
-      name: `Transformer ${i + 1}`,
-      nameZh: `变压器 ${i + 1}`,
-      position: { x: (i % 3) * 30 - 30, y: 0, z: 10 + Math.floor(i / 3) * 15 },
-      status: statuses[i % statuses.length],
-      voltageLevel: voltageLevels[i % voltageLevels.length],
-      measurements: {
-        voltage: 110 + Math.random() * 5 - 2.5,
-        current: 200 + Math.random() * 100,
-        activePower: 80 + Math.random() * 40,
-        temperature: 45 + Math.random() * 20,
-        loadingPercent: 60 + Math.random() * 30,
+    const preferredPos: Vector3 = {
+      x: LAYOUT.transformers.startX + (i % 3) * LAYOUT.transformers.spacingX,
+      y: 0,
+      z: LAYOUT.transformers.z + Math.floor(i / 3) * LAYOUT.transformers.spacingZ,
+    };
+
+    const eq = addEquipmentWithCollisionCheck(
+      {
+        id: `TR-${String(i + 1).padStart(3, "0")}`,
+        type: "transformer",
+        name: `Transformer ${i + 1}`,
+        nameZh: `变压器 ${i + 1}`,
+        position: preferredPos,
+        status: statuses[i % statuses.length],
+        voltageLevel: voltageLevels[i % voltageLevels.length],
+        measurements: {
+          voltage: 110 + Math.random() * 5 - 2.5,
+          current: 200 + Math.random() * 100,
+          activePower: 80 + Math.random() * 40,
+          temperature: 45 + Math.random() * 20,
+          loadingPercent: 60 + Math.random() * 30,
+        },
+        alarmIds: i === 3 ? ["High temperature warning"] : [],
+        metadata: {},
       },
-      alarms: i === 3 ? ["High temperature warning"] : [],
-      metadata: {},
-    });
+      preferredPos
+    );
+    equipment.push(eq);
   }
 
   // Generate breakers
   for (let i = 0; i < 12; i++) {
-    equipment.push({
-      id: `BRK-${String(i + 1).padStart(3, "0")}`,
-      type: "breaker",
-      name: `Breaker ${i + 1}`,
-      nameZh: `断路器 ${i + 1}`,
-      position: { x: (i % 4) * 20 - 30, y: 0, z: 35 + Math.floor(i / 4) * 10 },
-      status: i === 8 ? "fault" : "normal",
-      voltageLevel: voltageLevels[i % voltageLevels.length],
-      measurements: {
-        current: 100 + Math.random() * 50,
+    const preferredPos: Vector3 = {
+      x: LAYOUT.breakers.startX + (i % 4) * LAYOUT.breakers.spacingX,
+      y: 0,
+      z: LAYOUT.breakers.z + Math.floor(i / 4) * LAYOUT.breakers.spacingZ,
+    };
+
+    const eq = addEquipmentWithCollisionCheck(
+      {
+        id: `BRK-${String(i + 1).padStart(3, "0")}`,
+        type: "breaker",
+        name: `Breaker ${i + 1}`,
+        nameZh: `断路器 ${i + 1}`,
+        position: preferredPos,
+        status: i === 8 ? "fault" : "normal",
+        voltageLevel: voltageLevels[i % voltageLevels.length],
+        measurements: {
+          current: 100 + Math.random() * 50,
+        },
+        alarmIds: i === 8 ? ["Trip signal detected", "Protection activated"] : [],
+        metadata: { operationCount: Math.floor(Math.random() * 1000) },
       },
-      alarms: i === 8 ? ["Trip signal detected", "Protection activated"] : [],
-      metadata: { operationCount: Math.floor(Math.random() * 1000) },
-    });
+      preferredPos
+    );
+    equipment.push(eq);
   }
 
   // Generate lines
   for (let i = 0; i < 5; i++) {
-    equipment.push({
-      id: `LINE-${String(i + 1).padStart(3, "0")}`,
-      type: "line",
-      name: `Line ${i + 1}`,
-      nameZh: `线路 ${i + 1}`,
-      position: { x: i * 15 - 30, y: 5, z: -20 },
-      status: "normal",
-      voltageLevel: "220kV",
-      measurements: {
-        current: 300 + Math.random() * 100,
-        loadingPercent: 50 + Math.random() * 30,
+    const preferredPos: Vector3 = {
+      x: LAYOUT.lines.startX + i * LAYOUT.lines.spacing,
+      y: LAYOUT.lines.y,
+      z: LAYOUT.lines.z,
+    };
+
+    const eq = addEquipmentWithCollisionCheck(
+      {
+        id: `LINE-${String(i + 1).padStart(3, "0")}`,
+        type: "line",
+        name: `Line ${i + 1}`,
+        nameZh: `线路 ${i + 1}`,
+        position: preferredPos,
+        status: "normal",
+        voltageLevel: "220kV",
+        measurements: {
+          current: 300 + Math.random() * 100,
+          loadingPercent: 50 + Math.random() * 30,
+        },
+        alarms: [],
+        metadata: { length: 50 + Math.random() * 100 },
       },
-      alarms: [],
-      metadata: { length: 50 + Math.random() * 100 },
-    });
+      preferredPos
+    );
+    equipment.push(eq);
   }
 
   // Generate generators
   for (let i = 0; i < 2; i++) {
-    equipment.push({
-      id: `GEN-${String(i + 1).padStart(3, "0")}`,
-      type: "generator",
-      name: `Generator ${i + 1}`,
-      nameZh: `发电机 ${i + 1}`,
-      position: { x: i * 40 - 20, y: 0, z: -40 },
-      status: "normal",
-      voltageLevel: "220kV",
-      measurements: {
-        voltage: 220 + Math.random() * 2,
-        activePower: 200 + Math.random() * 100,
-        reactivePower: 50 + Math.random() * 30,
-        frequency: 50 + (Math.random() - 0.5) * 0.2,
+    const preferredPos: Vector3 = {
+      x: LAYOUT.generators.startX + i * LAYOUT.generators.spacing,
+      y: 0,
+      z: LAYOUT.generators.z,
+    };
+
+    const eq = addEquipmentWithCollisionCheck(
+      {
+        id: `GEN-${String(i + 1).padStart(3, "0")}`,
+        type: "generator",
+        name: `Generator ${i + 1}`,
+        nameZh: `发电机 ${i + 1}`,
+        position: preferredPos,
+        status: "normal",
+        voltageLevel: "220kV",
+        measurements: {
+          voltage: 220 + Math.random() * 2,
+          activePower: 200 + Math.random() * 100,
+          reactivePower: 50 + Math.random() * 30,
+          frequency: 50 + (Math.random() - 0.5) * 0.2,
+        },
+        alarms: [],
+        metadata: { capacity: 300 },
       },
-      alarms: [],
-      metadata: { capacity: 300 },
-    });
+      preferredPos
+    );
+    equipment.push(eq);
   }
 
   // Generate loads
   for (let i = 0; i < 4; i++) {
-    equipment.push({
-      id: `LOAD-${String(i + 1).padStart(3, "0")}`,
-      type: "load",
-      name: `Load ${i + 1}`,
-      nameZh: `负荷 ${i + 1}`,
-      position: { x: i * 20 - 30, y: 0, z: 60 },
-      status: "normal",
-      voltageLevel: "10kV",
-      measurements: {
-        activePower: 20 + Math.random() * 30,
-        reactivePower: 5 + Math.random() * 10,
+    const preferredPos: Vector3 = {
+      x: LAYOUT.loads.startX + i * LAYOUT.loads.spacing,
+      y: 0,
+      z: LAYOUT.loads.z,
+    };
+
+    const eq = addEquipmentWithCollisionCheck(
+      {
+        id: `LOAD-${String(i + 1).padStart(3, "0")}`,
+        type: "load",
+        name: `Load ${i + 1}`,
+        nameZh: `负荷 ${i + 1}`,
+        position: preferredPos,
+        status: "normal",
+        voltageLevel: "10kV",
+        measurements: {
+          activePower: 20 + Math.random() * 30,
+          reactivePower: 5 + Math.random() * 10,
+        },
+        alarms: [],
+        metadata: {},
       },
-      alarms: [],
-      metadata: {},
-    });
+      preferredPos
+    );
+    equipment.push(eq);
+  }
+
+  // Log layout stats for debugging
+  const stats = getLayoutStats(placedItems);
+  if (stats.collisions > 0) {
+    console.warn(`Layout has ${stats.collisions} remaining collisions after adjustment`);
   }
 
   return equipment;

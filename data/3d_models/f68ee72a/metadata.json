@@ -1,0 +1,10 @@
+{
+  "display_name": "一台35kV户外负荷开关，具有三相触头，采用SF6气体绝缘，灰色金属外壳，配有操作机构和分合闸指示器",
+  "folder_name": "f68ee72a",
+  "description": "一台35kV户外负荷开关，具有三相触头，采用SF6气体绝缘，灰色金属外壳，配有操作机构和分合闸指示器",
+  "equipment_type": "负荷开关",
+  "voltage_level": "35kV",
+  "domain": "power_grid",
+  "style": "photorealistic",
+  "created_at": "2026-01-11T23:47:27.936060"
+}
