@@ -151,3 +151,6 @@ status.json
 # Local development notes
 *.local.md
 *.local.json
+
+# Documentation automation reports
+DOCUMENTATION_UPDATE_REPORT.md

@@ -235,6 +235,18 @@ grid-autopilot/
 | [系统架构](docs/ARCHITECTURE.md) | 系统架构详解 |
 | [API 文档](docs/api/API_SPECIFICATION.md) | RESTful API 规范 |
 | [技术规范](specs/) | 各子系统技术规范 |
+| [文档索引](docs/INDEX.md) | 自动生成的文档索引 |
+
+### 文档自动化
+
+本项目采用自动化文档更新工作流，每两周自动检查并生成缺失的文档：
+
+- **自动执行**: 每两周自动运行一次
+- **手动触发**: 可通过 GitHub Actions 手动触发
+- **自动生成**: 为缺失文档的服务自动创建 README 文件
+- **Pull Request**: 自动创建 PR 供审核
+
+详见 [文档自动化工作流](.github/workflows/docs-automation.yml)。
 
 ## 开发规范
 
