@@ -71,7 +71,25 @@ class DocumentationUpdater:
 
     def generate_service_readme(self, service_path: Path) -> str:
         """Generate a basic README for a service."""
-        service_name = service_path.name.replace("_", " ").replace("-", " ").title()
+        # Mapping for common technical terms that should preserve capitalization
+        preserve_case = {
+            'api': 'API',
+            'llm': 'LLM',
+            'nlp': 'NLP',
+            'db': 'DB',
+            'v1': 'v1',
+            'v2': 'v2',
+            'gnn': 'GNN',
+            'ai': 'AI',
+            'id': 'ID',
+        }
+        
+        # Generate service name with proper capitalization
+        name_parts = service_path.name.replace("_", " ").replace("-", " ").split()
+        service_name = " ".join(
+            preserve_case.get(part.lower(), part.title()) 
+            for part in name_parts
+        )
         
         # Try to find main.py or __init__.py to extract docstring
         main_py = service_path / "main.py"
@@ -310,9 +328,9 @@ def main():
     updater = DocumentationUpdater(repo_root)
     changes_count = updater.run()
 
-    # Exit with 0 if changes were made, 1 if no changes
-    # This helps the GitHub Action know if there's something to commit
-    return 0 if changes_count > 0 else 0
+    # Always return 0 (success) - the workflow checks git diff to determine
+    # if there are actual changes to commit
+    return 0
 
 
 if __name__ == "__main__":

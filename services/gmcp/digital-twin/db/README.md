@@ -1,8 +1,8 @@
-# Db
+# DB
 
 ## Overview
 
-Db service for Grid AutoPilot system.
+DB service for Grid AutoPilot system.
 
 ## Features
 

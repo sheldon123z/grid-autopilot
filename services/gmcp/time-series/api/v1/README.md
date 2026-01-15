@@ -1,8 +1,8 @@
-# V1
+# v1
 
 ## Overview
 
-V1 service for Grid AutoPilot system.
+v1 service for Grid AutoPilot system.
 
 ## Features
 

@@ -1,8 +1,8 @@
-# Api
+# API
 
 ## Overview
 
-Api service for Grid AutoPilot system.
+API service for Grid AutoPilot system.
 
 ## Features
 

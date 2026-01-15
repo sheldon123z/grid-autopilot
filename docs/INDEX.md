@@ -1,6 +1,6 @@
 # Documentation Index
 
-*Auto-generated on 2026-01-15 09:15:34*
+*Auto-generated on 2026-01-15 09:19:42*
 
 ## Available Documentation
 
@@ -36,6 +36,7 @@
 
 - [Deployment](guides/DEPLOYMENT.md)
 - [Development](guides/DEVELOPMENT.md)
+- [Documentation Automation](guides/DOCUMENTATION_AUTOMATION.md)
 - [Evaluation Benchmarks](guides/EVALUATION_BENCHMARKS.md)
 - [Feedback Security Review](guides/FEEDBACK_SECURITY_REVIEW.md)
 - [Feedback System](guides/FEEDBACK_SYSTEM.md)
