@@ -1,8 +1,8 @@
 # Grid AutoPilot - 项目任务清单
 
-> **文档版本**: v2.10.0
+> **文档版本**: v2.11.0
 > **更新日期**: 2026-01-16
-> **项目状态**: Phase 4 完成 - 基础设施、监控、测试、API文档齐全
+> **项目状态**: Phase 4 完成 - 基础设施、监控、测试、API文档、运维手册齐全
 > **测试覆盖**: 400+ 单元测试 + 50+ 集成测试通过
 
 ---
@@ -174,7 +174,7 @@
 - [x] **文档完善** ✅
   - [x] API文档 (OpenAPI生成脚本 + FastAPI内置文档) ✅
   - [x] 部署指南 (Helm README) ✅
-  - [ ] 运维手册 ⏳
+  - [x] 运维手册 (OPERATIONS_MANUAL.md - 700+ lines, 10 sections) ✅
 
 **当前进度:**
 - 基础设施模块: 3/3 (100%) ✅
@@ -183,7 +183,7 @@
 - Helm Charts: 完成 ✅
 - 监控: 5/5 (100%) ✅
 - 集成测试: 1/4 (25%) - Health tests complete ✅
-- 文档: 3/3 (100%) ✅
+- 文档: 4/4 (100%) - API docs + Deployment guide + Operations manual ✅
 
 ---
 
