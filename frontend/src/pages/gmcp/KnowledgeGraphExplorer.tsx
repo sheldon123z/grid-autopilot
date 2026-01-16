@@ -11,8 +11,10 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import Editor, { type Monaco } from "@monaco-editor/react";
 import type { editor } from "monaco-editor";
-import { Plus, Edit2, Trash2, Link, X, Save, AlertTriangle } from "lucide-react";
+import { Plus, Edit2, Trash2, Link, X, Save, AlertTriangle, Brain } from "lucide-react";
 import type { KnowledgeEntity, KnowledgeRelation, KnowledgeQueryResult } from "../../types";
+import { useTranslation } from "../../hooks/useTranslation";
+import { PageHeader } from "../../components/ui/PageHeader";
 
 // ══════════════════════════════════════════════════════════════════════════════
 // Mock Data Generator
@@ -588,6 +590,8 @@ function DeleteConfirmDialog({
 // ══════════════════════════════════════════════════════════════════════════════
 
 export function KnowledgeGraphExplorer() {
+  const { t } = useTranslation("knowledgeGraph");
+
   const [queryResult, setQueryResult] = useState<KnowledgeQueryResult | null>(null);
   const [loading, setLoading] = useState(false);
   const [cypherQuery, setCypherQuery] = useState("MATCH (n)-[r]->(m) RETURN n, r, m LIMIT 25");
@@ -894,29 +898,19 @@ export function KnowledgeGraphExplorer() {
   return (
     <div className="min-h-screen p-6 animate-fade-in">
       {/* Header */}
-      <div className="panel-elevated p-6 mb-6 animate-slide-up">
-        <div className="flex items-center justify-between flex-wrap gap-4">
-          <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-grid-isdp/20 to-grid-isdp/5 flex items-center justify-center border border-grid-isdp/20">
-              <span className="text-2xl">🧠</span>
-            </div>
-            <div>
-              <h1 className="text-2xl font-display font-bold text-gradient-accent">
-                Knowledge Graph Explorer
-              </h1>
-              <p className="text-sm text-grid-muted font-mono">
-                Neo4j interactive browser with Cypher query interface
-              </p>
-            </div>
-          </div>
-          {/* CRUD Action Buttons */}
+      <PageHeader
+        icon={<Brain className="w-6 h-6" />}
+        title={t("title")}
+        subtitle={t("subtitle")}
+        platform="gmcp"
+        actions={
           <div className="flex items-center gap-2">
             <button
               onClick={handleCreateEntity}
               className="btn-primary"
             >
               <Plus className="w-4 h-4" />
-              <span>New Entity</span>
+              <span>{t("newEntity")}</span>
             </button>
             <button
               onClick={handleCreateRelation}
@@ -924,11 +918,11 @@ export function KnowledgeGraphExplorer() {
               className="btn-ghost"
             >
               <Link className="w-4 h-4" />
-              <span>Add Relation</span>
+              <span>{t("addRelation")}</span>
             </button>
           </div>
-        </div>
-      </div>
+        }
+      />
 
       {/* Main content */}
       <div className="grid grid-cols-12 gap-6">
@@ -940,7 +934,7 @@ export function KnowledgeGraphExplorer() {
               <div className="flex items-center gap-2">
                 <span className="text-sm">💻</span>
                 <h3 className="text-sm font-display font-bold text-grid-text">
-                  Cypher Query
+                  {t("cypherEditor")}
                 </h3>
               </div>
             </div>
@@ -966,7 +960,7 @@ export function KnowledgeGraphExplorer() {
               />
             </div>
             <div className="text-2xs text-grid-dim px-4 pt-2">
-              Press Ctrl+Space for autocomplete suggestions
+              {t("autocompleteHint")}
             </div>
             <div className="p-4 border-t border-grid-border/30">
               <button
@@ -979,7 +973,7 @@ export function KnowledgeGraphExplorer() {
                 ) : (
                   <>
                     <span>▶</span>
-                    <span>Execute Query</span>
+                    <span>{t("execute")}</span>
                   </>
                 )}
               </button>
@@ -991,12 +985,12 @@ export function KnowledgeGraphExplorer() {
             <div className="flex items-center gap-2 mb-4">
               <span className="text-sm">📜</span>
               <h3 className="text-sm font-display font-bold text-grid-text">
-                Query History
+                {t("queryHistory")}
               </h3>
             </div>
             <div className="space-y-2 max-h-[200px] overflow-y-auto scrollbar-thin">
               {queryHistory.length === 0 ? (
-                <div className="text-sm text-grid-dim text-center py-4">No history yet</div>
+                <div className="text-sm text-grid-dim text-center py-4">{t("noHistory")}</div>
               ) : (
                 queryHistory.map((query, idx) => (
                   <button

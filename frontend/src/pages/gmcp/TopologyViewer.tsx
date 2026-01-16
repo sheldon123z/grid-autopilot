@@ -11,12 +11,11 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import ReactECharts from "echarts-for-react";
 import type { EChartsOption } from "echarts";
-import { Network, RefreshCw, Eye, Search, MapPin, Brain, Route } from "lucide-react";
+import { Network, RefreshCw } from "lucide-react";
 import type { TopologyGraph, TopologyNode, TopologyEdge } from "../../types";
 import { useTranslation } from "../../hooks/useTranslation";
 import { PageHeader } from "../../components/ui/PageHeader";
-import { StatCard, StatGrid } from "../../components/ui/StatCard";
-import { Spinner } from "../../components/ui/LoadingState";
+import { FilterChip, FilterChipGroup } from "../../components/ui/FilterBar";
 
 // ══════════════════════════════════════════════════════════════════════════════
 // Mock Data Generator
@@ -157,6 +156,8 @@ interface GraphEdge {
 // ══════════════════════════════════════════════════════════════════════════════
 
 export function TopologyViewer() {
+  const { t } = useTranslation("topology");
+
   const [topology, setTopology] = useState<TopologyGraph | null>(null);
   const [loading, setLoading] = useState(true);
   const [selectedNode, setSelectedNode] = useState<TopologyNode | null>(null);
@@ -417,48 +418,55 @@ export function TopologyViewer() {
   return (
     <div className="min-h-screen p-6 animate-fade-in">
       {/* Header */}
-      <div className="panel-elevated p-6 mb-6 animate-slide-up">
-        <div className="flex items-center justify-between flex-wrap gap-4">
+      <PageHeader
+        icon={<Network className="w-6 h-6" />}
+        title={t("title")}
+        subtitle={t("subtitle")}
+        platform="gmcp"
+        actions={
           <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-grid-accent/20 to-grid-accent/5 flex items-center justify-center border border-grid-accent/20">
-              <span className="text-2xl">🔌</span>
-            </div>
-            <div>
-              <h1 className="text-2xl font-display font-bold text-gradient-accent">
-                Network Topology Hub
-              </h1>
-              <p className="text-sm text-grid-muted font-mono">
-                Interactive grid topology & GNN embedding visualization
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-3">
+            <FilterChipGroup>
+              <FilterChip
+                label={t("showPredictions")}
+                active={showPredictions}
+                onClick={() => setShowPredictions(!showPredictions)}
+                variant="accent"
+              />
+            </FilterChipGroup>
             <button
-              onClick={() => setShowPredictions(!showPredictions)}
-              className={`btn-sm ${showPredictions ? "btn-primary" : "btn-secondary"}`}
+              onClick={loadTopology}
+              disabled={loading}
+              className="btn-secondary btn-sm btn-icon"
             >
-              <span className="text-sm">🔮</span>
-              <span>Predictions</span>
-            </button>
-            <button onClick={loadTopology} disabled={loading} className="btn-secondary btn-sm btn-icon">
-              <span className={`text-lg ${loading ? "animate-spin" : ""}`}>↻</span>
+              <RefreshCw className={`w-4 h-4 ${loading ? "animate-spin" : ""}`} />
             </button>
           </div>
-        </div>
+        }
+      />
 
-        {/* Search bar */}
-        <div className="relative mt-4">
-          <input
-            type="text"
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder="Search nodes by name..."
-            className="input w-full pl-11"
-          />
-          <span className="absolute left-4 top-1/2 -translate-y-1/2 text-grid-accent text-lg">
-            🔍
-          </span>
+      {/* Search bar */}
+      <div className="panel rounded-xl p-4 mb-6 animate-slide-up animation-delay-100">
+        <div className="flex items-center gap-4">
+          <div className="relative flex-1">
+            <input
+              type="text"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              placeholder={t("searchPlaceholder")}
+              className="input w-full pl-11"
+            />
+            <span className="absolute left-4 top-1/2 -translate-y-1/2 text-grid-accent text-lg">
+              🔍
+            </span>
+          </div>
+          <div className="flex items-center gap-2 text-sm font-mono text-grid-muted">
+            <span className="px-2 py-1 rounded bg-grid-surface border border-grid-border">
+              {topology?.nodes.length || 0} {t("nodes")}
+            </span>
+            <span className="px-2 py-1 rounded bg-grid-surface border border-grid-border">
+              {topology?.edges.length || 0} {t("edges")}
+            </span>
+          </div>
         </div>
       </div>
 
@@ -472,13 +480,11 @@ export function TopologyViewer() {
                 <div className="flex items-center gap-2">
                   <div className="w-2 h-2 rounded-full bg-grid-accent animate-glow" />
                   <h3 className="text-sm font-display font-bold text-grid-text uppercase tracking-wide">
-                    Power Grid Topology
+                    {t("graphTitle")}
                   </h3>
                 </div>
-                <div className="flex items-center gap-2 text-xs font-mono text-grid-muted">
-                  <span>{topology?.nodes.length || 0} nodes</span>
-                  <span className="text-grid-border">•</span>
-                  <span>{topology?.edges.length || 0} edges</span>
+                <div className="text-xs font-mono text-grid-dim">
+                  {t("dragToMove")}
                 </div>
               </div>
             </div>
@@ -621,27 +627,27 @@ export function TopologyViewer() {
             <div className="flex items-center gap-2 mb-4">
               <span className="text-lg">⚡</span>
               <h3 className="text-sm font-display font-bold text-grid-text">
-                {selectedNode ? "Node Details" : "Select a Node"}
+                {selectedNode ? t("nodeDetails") : t("selectNode")}
               </h3>
             </div>
             {selectedNode ? (
               <div className="space-y-3">
                 <div>
                   <div className="text-2xs font-mono text-grid-dim uppercase tracking-widest mb-1">
-                    Name
+                    {t("name")}
                   </div>
                   <div className="text-base font-bold text-grid-text">{selectedNode.name}</div>
                 </div>
                 <div className="grid grid-cols-2 gap-3">
-                  <PropertyBox label="Type" value={selectedNode.type} />
-                  <PropertyBox label="Status" value={selectedNode.status} />
-                  <PropertyBox label="Voltage" value={selectedNode.voltageLevel} />
-                  <PropertyBox label="ID" value={selectedNode.id} />
+                  <PropertyBox label={t("type")} value={selectedNode.type} />
+                  <PropertyBox label={t("status")} value={selectedNode.status} />
+                  <PropertyBox label={t("voltage")} value={selectedNode.voltageLevel} />
+                  <PropertyBox label={t("nodeId")} value={selectedNode.id} />
                 </div>
                 <div className="divider my-3" />
                 <div>
                   <div className="text-2xs font-mono text-grid-dim uppercase tracking-widest mb-2">
-                    Properties
+                    {t("properties")}
                   </div>
                   <div className="space-y-1">
                     {Object.entries(selectedNode.properties).map(([key, value]) => (
@@ -656,7 +662,7 @@ export function TopologyViewer() {
             ) : (
               <div className="text-center py-8 text-grid-dim">
                 <div className="text-3xl mb-2">👆</div>
-                <div className="text-sm">Click a node to view details</div>
+                <div className="text-sm">{t("clickNodeToView")}</div>
               </div>
             )}
           </div>
@@ -667,7 +673,7 @@ export function TopologyViewer() {
               <div className="flex items-center gap-2 mb-4">
                 <span className="text-lg">🔮</span>
                 <h3 className="text-sm font-display font-bold text-grid-text">
-                  Link Predictions
+                  {t("linkPredictions")}
                 </h3>
                 <span className="badge-muted ml-auto">
                   {filteredPredictions.length}/{linkPredictions.length}
@@ -678,7 +684,7 @@ export function TopologyViewer() {
               <div className="mb-4 p-3 rounded-lg bg-grid-bg/40 border border-grid-border/20">
                 <div className="flex items-center justify-between mb-2">
                   <span className="text-xs font-mono text-grid-muted">
-                    Confidence Threshold
+                    {t("confidenceThreshold")}
                   </span>
                   <span className="text-xs font-bold text-grid-accent">
                     {(confidenceThreshold * 100).toFixed(0)}%
@@ -715,7 +721,7 @@ export function TopologyViewer() {
               <div className="space-y-2">
                 {filteredPredictions.length === 0 ? (
                   <div className="text-center py-4 text-grid-dim text-sm">
-                    No predictions above threshold
+                    {t("noPredictions")}
                   </div>
                 ) : (
                   filteredPredictions.map((pred, idx) => (
@@ -758,7 +764,7 @@ export function TopologyViewer() {
               <div className="flex items-center gap-2 mb-4">
                 <span className="text-lg">🔍</span>
                 <h3 className="text-sm font-display font-bold text-grid-text">
-                  Search Results
+                  {t("searchResults")}
                 </h3>
                 <span className="badge-muted">{filteredNodes.length}</span>
               </div>
@@ -783,10 +789,10 @@ export function TopologyViewer() {
               <div className="flex items-center gap-2">
                 <span className="text-lg">🧠</span>
                 <h3 className="text-sm font-display font-bold text-grid-text">
-                  GNN Embeddings (t-SNE)
+                  {t("gnnEmbeddings")}
                 </h3>
               </div>
-              <span className="badge-accent text-2xs">2D Projection</span>
+              <span className="badge-accent text-2xs">{t("projection2D")}</span>
             </div>
             <div className="h-[200px]">
               <ReactECharts
@@ -804,7 +810,7 @@ export function TopologyViewer() {
               />
             </div>
             <div className="mt-2 text-2xs text-grid-muted text-center">
-              Click points to highlight corresponding nodes
+              {t("clickPointsHint")}
             </div>
           </div>
 
@@ -812,22 +818,22 @@ export function TopologyViewer() {
           <div className="panel p-5 animate-slide-up animation-delay-350">
             <div className="flex items-center gap-2 mb-4">
               <span className="text-lg">📋</span>
-              <h3 className="text-sm font-display font-bold text-grid-text">Legend</h3>
+              <h3 className="text-sm font-display font-bold text-grid-text">{t("legend")}</h3>
             </div>
             <div className="grid grid-cols-2 gap-2 text-xs">
               {[
-                { type: "generator", label: "Generator" },
-                { type: "substation", label: "Substation" },
-                { type: "transformer", label: "Transformer" },
-                { type: "busbar", label: "Busbar" },
-                { type: "line", label: "Line" },
-                { type: "load", label: "Load" },
-              ].map(({ type, label }) => {
+                { type: "generator", labelKey: "generator" },
+                { type: "substation", labelKey: "substation" },
+                { type: "transformer", labelKey: "transformer" },
+                { type: "busbar", labelKey: "busbar" },
+                { type: "line", labelKey: "line" },
+                { type: "load", labelKey: "load" },
+              ].map(({ type, labelKey }) => {
                 const style = getNodeStyle(type, "normal");
                 return (
                   <div key={type} className="flex items-center gap-2">
                     <span>{style.icon}</span>
-                    <span className="text-grid-muted">{label}</span>
+                    <span className="text-grid-muted">{t(labelKey)}</span>
                   </div>
                 );
               })}
@@ -838,20 +844,20 @@ export function TopologyViewer() {
           <div className="panel p-5 animate-slide-up animation-delay-400">
             <div className="flex items-center gap-2 mb-4">
               <span className="text-lg">🛤️</span>
-              <h3 className="text-sm font-display font-bold text-grid-text">Path Finder</h3>
+              <h3 className="text-sm font-display font-bold text-grid-text">{t("pathFinder")}</h3>
             </div>
             <div className="space-y-3">
               {/* Start Node */}
               <div>
                 <label className="text-2xs font-mono text-grid-dim uppercase tracking-widest mb-1 block">
-                  Start Node
+                  {t("startNode")}
                 </label>
                 <select
                   value={pathStartNode || ""}
                   onChange={(e) => setPathStartNode(e.target.value || null)}
                   className="input w-full text-sm"
                 >
-                  <option value="">Select start node...</option>
+                  <option value="">{t("selectStartNode")}</option>
                   {topology?.nodes.map((node) => (
                     <option key={node.id} value={node.id}>
                       {node.name} ({node.type})
@@ -863,14 +869,14 @@ export function TopologyViewer() {
               {/* End Node */}
               <div>
                 <label className="text-2xs font-mono text-grid-dim uppercase tracking-widest mb-1 block">
-                  End Node
+                  {t("endNode")}
                 </label>
                 <select
                   value={pathEndNode || ""}
                   onChange={(e) => setPathEndNode(e.target.value || null)}
                   className="input w-full text-sm"
                 >
-                  <option value="">Select end node...</option>
+                  <option value="">{t("selectEndNode")}</option>
                   {topology?.nodes.map((node) => (
                     <option key={node.id} value={node.id}>
                       {node.name} ({node.type})
@@ -883,7 +889,7 @@ export function TopologyViewer() {
               {highlightedPath.length > 0 && (
                 <div className="p-3 rounded-lg bg-grid-bg/40 border border-grid-warning/30">
                   <div className="text-2xs font-mono text-grid-dim uppercase tracking-widest mb-2">
-                    Path Found ({highlightedPath.length} nodes)
+                    {t("pathFound", { count: highlightedPath.length })}
                   </div>
                   <div className="flex flex-wrap gap-1 items-center">
                     {highlightedPath.map((nodeId, idx) => {
@@ -903,7 +909,7 @@ export function TopologyViewer() {
 
               {pathStartNode && pathEndNode && highlightedPath.length === 0 && (
                 <div className="p-3 rounded-lg bg-grid-bg/40 border border-grid-error/30 text-center">
-                  <span className="text-xs text-grid-error">No path found</span>
+                  <span className="text-xs text-grid-error">{t("noPathFound")}</span>
                 </div>
               )}
 
@@ -913,7 +919,7 @@ export function TopologyViewer() {
                   onClick={clearPathSelection}
                   className="btn-secondary btn-sm w-full"
                 >
-                  Clear Selection
+                  {t("clearSelection")}
                 </button>
               )}
             </div>
