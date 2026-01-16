@@ -98,20 +98,24 @@ class DebtMetrics:
                     severity=severity.value,
                 ).set(0)
 
+        # Helper to get string value from enum or string
+        def get_val(v):
+            return v.value if hasattr(v, 'value') else v
+
         # Update totals by category and severity
         for item in snapshot.items:
             DEBT_TOTAL.labels(
-                category=item.category.value,
-                severity=item.severity.value,
+                category=get_val(item.category),
+                severity=get_val(item.severity),
             ).inc()
 
             # Track age
             from datetime import datetime
             age_days = (datetime.now() - item.first_detected).days
-            DEBT_AGE.labels(category=item.category.value).observe(age_days)
+            DEBT_AGE.labels(category=get_val(item.category)).observe(age_days)
 
             # Track priority
-            DEBT_PRIORITY.labels(category=item.category.value).observe(
+            DEBT_PRIORITY.labels(category=get_val(item.category)).observe(
                 item.priority_score
             )
 

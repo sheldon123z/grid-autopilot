@@ -1,5 +1,5 @@
 // ══════════════════════════════════════════════════════════════════════════════
-// TopologyViewer - Grid Network Intelligence Hub
+// TopologyViewer - Grid Network Intelligence Hub (Redesigned)
 // ══════════════════════════════════════════════════════════════════════════════
 // Aesthetic: "Neural Power Grid"
 // - Network graph with electric current flow visualization
@@ -11,7 +11,12 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import ReactECharts from "echarts-for-react";
 import type { EChartsOption } from "echarts";
+import { Network, RefreshCw, Eye, Search, MapPin, Brain, Route } from "lucide-react";
 import type { TopologyGraph, TopologyNode, TopologyEdge } from "../../types";
+import { useTranslation } from "../../hooks/useTranslation";
+import { PageHeader } from "../../components/ui/PageHeader";
+import { StatCard, StatGrid } from "../../components/ui/StatCard";
+import { Spinner } from "../../components/ui/LoadingState";
 
 // ══════════════════════════════════════════════════════════════════════════════
 // Mock Data Generator

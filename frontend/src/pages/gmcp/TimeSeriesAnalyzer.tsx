@@ -1,18 +1,37 @@
 // ══════════════════════════════════════════════════════════════════════════════
-// TimeSeriesAnalyzer - Electric Signal Intelligence Dashboard
+// TimeSeriesAnalyzer - Electric Signal Intelligence Dashboard (Redesigned)
 // ══════════════════════════════════════════════════════════════════════════════
 // Aesthetic: "Waveform Monitoring Station"
 // - Oscilloscope-inspired visualization with electric signal aesthetics
 // - Real-time data streaming with pulse animations
 // - Glassmorphic panels with neon scan lines
-// - Technical HUD overlays with holographic effects
+// - Full-width chart with collapsible statistics drawer
 // ══════════════════════════════════════════════════════════════════════════════
 
 import { useState, useEffect, useRef, useCallback } from "react";
 import ReactECharts from "echarts-for-react";
 import type { EChartsOption } from "echarts";
-import { Download } from "lucide-react";
+import {
+  Download,
+  Activity,
+  AlertTriangle,
+  BarChart3,
+  ChevronDown,
+  ChevronUp,
+  Zap,
+  RefreshCw,
+  Play,
+  Pause,
+  TrendingUp,
+  TrendingDown,
+  Minus,
+} from "lucide-react";
 import type { TimeSeriesData, TimeSeriesAnalysis, AnomalyResult } from "../../types";
+import { useTranslation } from "../../hooks/useTranslation";
+import { PageHeader } from "../../components/ui/PageHeader";
+import { StatCard, StatGrid } from "../../components/ui/StatCard";
+import { FilterChip, FilterChipGroup } from "../../components/ui/FilterBar";
+import { Spinner } from "../../components/ui/LoadingState";
 
 // ══════════════════════════════════════════════════════════════════════════════
 // Mock Data Generator (for demonstration when backend unavailable)
@@ -93,11 +112,14 @@ const generateMockAnalysis = (data: TimeSeriesData): TimeSeriesAnalysis => {
 // ══════════════════════════════════════════════════════════════════════════════
 
 export function TimeSeriesAnalyzer() {
+  const { t, isZh } = useTranslation("timeSeries");
   const [timeSeriesData, setTimeSeriesData] = useState<TimeSeriesData | null>(null);
   const [analysis, setAnalysis] = useState<TimeSeriesAnalysis | null>(null);
   const [loading, setLoading] = useState(true);
   const [isLive, setIsLive] = useState(false);
   const [selectedRange, setSelectedRange] = useState("1h");
+  const [showStats, setShowStats] = useState(true);
+  const [activeTab, setActiveTab] = useState<"waveform" | "spectrum" | "correlation">("waveform");
   const intervalRef = useRef<NodeJS.Timeout | null>(null);
 
   // Load initial data
@@ -149,7 +171,7 @@ export function TimeSeriesAnalyzer() {
   const getChartOption = (): EChartsOption => {
     if (!timeSeriesData || !analysis) return {};
 
-    const anomalyPoints = analysis.anomalies.map(a => ({
+    const anomalyPoints = analysis.anomalies.map((a) => ({
       coord: [a.timestamp, a.value],
       severity: a.severity,
       type: a.type,
@@ -158,10 +180,10 @@ export function TimeSeriesAnalyzer() {
     return {
       backgroundColor: "transparent",
       grid: {
-        left: "3%",
-        right: "4%",
-        bottom: "3%",
-        top: "5%",
+        left: "2%",
+        right: "2%",
+        bottom: "15%",
+        top: "3%",
         containLabel: true,
       },
       tooltip: {
@@ -187,7 +209,7 @@ export function TimeSeriesAnalyzer() {
       },
       xAxis: {
         type: "category",
-        data: timeSeriesData.timestamps.map(t => new Date(t).toLocaleTimeString()),
+        data: timeSeriesData.timestamps.map((t) => new Date(t).toLocaleTimeString()),
         axisLine: {
           lineStyle: {
             color: "rgba(48, 68, 100, 0.6)",
@@ -262,18 +284,18 @@ export function TimeSeriesAnalyzer() {
         {
           name: "Anomalies",
           type: "scatter",
-          data: anomalyPoints.map(p => [p.coord[0], p.coord[1]]),
+          data: anomalyPoints.map((p) => [p.coord[0], p.coord[1]]),
           symbol: "circle",
-          symbolSize: (_value: any, params: any) => {
+          symbolSize: (_value: unknown, params: { dataIndex: number }) => {
             const point = anomalyPoints[params.dataIndex];
-            return point.severity === "critical" ? 14 : point.severity === "major" ? 10 : 7;
+            return point?.severity === "critical" ? 14 : point?.severity === "major" ? 10 : 7;
           },
           itemStyle: {
-            color: (params: any) => {
+            color: (params: { dataIndex: number }) => {
               const point = anomalyPoints[params.dataIndex];
-              return point.severity === "critical"
+              return point?.severity === "critical"
                 ? "rgba(255, 55, 90, 0.9)"
-                : point.severity === "major"
+                : point?.severity === "major"
                 ? "rgba(255, 200, 0, 0.9)"
                 : "rgba(255, 200, 0, 0.7)";
             },
@@ -292,6 +314,7 @@ export function TimeSeriesAnalyzer() {
         {
           type: "slider",
           show: true,
+          height: 30,
           backgroundColor: "rgba(14, 20, 32, 0.6)",
           borderColor: "rgba(32, 45, 68, 0.8)",
           fillerColor: "rgba(0, 240, 255, 0.15)",
@@ -330,9 +353,8 @@ export function TimeSeriesAnalyzer() {
   const getSpectrumChartOption = (): EChartsOption => {
     // Generate mock FFT data
     const frequencies = Array.from({ length: 50 }, (_, i) => `${i * 2}Hz`);
-    const amplitudes = Array.from(
-      { length: 50 },
-      (_, i) => Math.abs(Math.sin(i * 0.3) * 100 * Math.exp(-i * 0.05))
+    const amplitudes = Array.from({ length: 50 }, (_, i) =>
+      Math.abs(Math.sin(i * 0.3) * 100 * Math.exp(-i * 0.05))
     );
 
     return {
@@ -341,19 +363,8 @@ export function TimeSeriesAnalyzer() {
         left: "3%",
         right: "4%",
         bottom: "3%",
-        top: "8%",
+        top: "3%",
         containLabel: true,
-      },
-      title: {
-        text: "FFT Spectrum",
-        left: "center",
-        top: 0,
-        textStyle: {
-          color: "rgba(0, 240, 255, 0.9)",
-          fontFamily: "Orbitron",
-          fontSize: 14,
-          fontWeight: 700,
-        },
       },
       tooltip: {
         trigger: "axis",
@@ -382,7 +393,7 @@ export function TimeSeriesAnalyzer() {
       },
       yAxis: {
         type: "value",
-        name: "Amplitude",
+        name: isZh ? "幅度" : "Amplitude",
         nameTextStyle: {
           color: "rgba(0, 240, 255, 0.8)",
           fontFamily: "Exo 2",
@@ -436,9 +447,9 @@ export function TimeSeriesAnalyzer() {
   // ═══════════════════════════════════════════════════════════════════════════
 
   const getCorrelationMatrixOption = (): EChartsOption => {
-    // Simulated multi-variable correlation matrix data
-    // In production, this would come from backend API analyzing multiple signals
-    const variables = ['Voltage', 'Current', 'Power', 'Frequency', 'Temperature', 'Humidity'];
+    const variablesEn = ["Voltage", "Current", "Power", "Frequency", "Temperature", "Humidity"];
+    const variablesZh = ["电压", "电流", "功率", "频率", "温度", "湿度"];
+    const variables = isZh ? variablesZh : variablesEn;
 
     // Generate correlation matrix data (symmetric, diagonal = 1)
     const correlationData: number[][] = [];
@@ -457,13 +468,13 @@ export function TimeSeriesAnalyzer() {
 
     return {
       grid: {
-        left: "15%",
-        right: "15%",
-        top: "10%",
-        bottom: "15%",
+        left: "12%",
+        right: "12%",
+        top: "5%",
+        bottom: "12%",
       },
       tooltip: {
-        position: 'top',
+        position: "top",
         backgroundColor: "rgba(14, 20, 32, 0.98)",
         borderColor: "rgba(0, 240, 255, 0.3)",
         borderWidth: 1,
@@ -473,13 +484,13 @@ export function TimeSeriesAnalyzer() {
         },
         formatter: (params) => {
           const data = (params as { data: number[] }).data;
-          if (!Array.isArray(data)) return '';
+          if (!Array.isArray(data)) return "";
           const [x, y, value] = data;
-          return `${variables[x]} ↔ ${variables[y]}<br/>Correlation: <b>${value.toFixed(2)}</b>`;
+          return `${variables[x]} ↔ ${variables[y]}<br/>${isZh ? "相关性" : "Correlation"}: <b>${value.toFixed(2)}</b>`;
         },
       },
       xAxis: {
-        type: 'category',
+        type: "category",
         data: variables,
         axisLine: {
           lineStyle: {
@@ -497,7 +508,7 @@ export function TimeSeriesAnalyzer() {
         },
       },
       yAxis: {
-        type: 'category',
+        type: "category",
         data: variables,
         axisLine: {
           lineStyle: {
@@ -517,34 +528,34 @@ export function TimeSeriesAnalyzer() {
         min: -1,
         max: 1,
         calculable: true,
-        orient: 'vertical',
-        right: '2%',
-        top: 'center',
+        orient: "vertical",
+        right: "2%",
+        top: "center",
         inRange: {
-          color: ['#4575b4', '#91bfdb', '#e0f3f8', '#fee090', '#fc8d59', '#d73027'],
+          color: ["#4575b4", "#91bfdb", "#e0f3f8", "#fee090", "#fc8d59", "#d73027"],
         },
         textStyle: {
-          color: 'rgba(120, 140, 165, 0.9)',
+          color: "rgba(120, 140, 165, 0.9)",
           fontFamily: "JetBrains Mono",
           fontSize: 10,
         },
       },
       series: [
         {
-          name: 'Correlation',
-          type: 'heatmap',
+          name: "Correlation",
+          type: "heatmap",
           data: correlationData,
           label: {
             show: true,
-            color: '#fff',
+            color: "#fff",
             fontFamily: "JetBrains Mono",
             fontSize: 10,
-            formatter: '{@[2]}',
+            formatter: "{@[2]}",
           },
           emphasis: {
             itemStyle: {
               shadowBlur: 10,
-              shadowColor: 'rgba(0, 240, 255, 0.5)',
+              shadowColor: "rgba(0, 240, 255, 0.5)",
             },
           },
         },
@@ -601,6 +612,18 @@ export function TimeSeriesAnalyzer() {
     URL.revokeObjectURL(url);
   }, [analysis, timeSeriesData, selectedRange]);
 
+  // Get trend icon
+  const getTrendIcon = (direction: string) => {
+    switch (direction) {
+      case "up":
+        return <TrendingUp className="w-4 h-4" />;
+      case "down":
+        return <TrendingDown className="w-4 h-4" />;
+      default:
+        return <Minus className="w-4 h-4" />;
+    }
+  };
+
   // ═══════════════════════════════════════════════════════════════════════════
   // Render
   // ═══════════════════════════════════════════════════════════════════════════
@@ -610,269 +633,290 @@ export function TimeSeriesAnalyzer() {
       {/* Animated scan line effect */}
       {isLive && <div className="scan-beam" />}
 
-      {/* Header with controls */}
-      <div className="panel-elevated p-6 mb-6 animate-slide-up">
-        <div className="flex items-center justify-between flex-wrap gap-4">
-          {/* Title section */}
-          <div>
-            <div className="flex items-center gap-3 mb-2">
-              <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-grid-accent/20 to-grid-accent/5 flex items-center justify-center border border-grid-accent/20">
-                <span className="text-2xl">⚡</span>
-              </div>
-              <div>
-                <h1 className="text-2xl font-display font-bold text-gradient-accent">
-                  Signal Intelligence Monitor
-                </h1>
-                <p className="text-sm text-grid-muted font-mono">
-                  Real-time waveform analysis & anomaly detection
-                </p>
-              </div>
-            </div>
-          </div>
-
-          {/* Live indicator & controls */}
-          <div className="flex items-center gap-4">
+      {/* Page Header */}
+      <PageHeader
+        icon={<Zap className="w-6 h-6" />}
+        title={t("title")}
+        subtitle={t("subtitle")}
+        platform="gmcp"
+        badge={
+          isLive
+            ? { text: t("live"), variant: "success" as const }
+            : { text: t("paused"), variant: "info" as const }
+        }
+        actions={
+          <div className="flex items-center gap-3">
             {/* Time range selector */}
-            <div className="flex items-center gap-2">
+            <FilterChipGroup>
               {["15m", "1h", "6h", "24h"].map((range) => (
-                <button
+                <FilterChip
                   key={range}
+                  label={range}
+                  active={selectedRange === range}
                   onClick={() => setSelectedRange(range)}
-                  className={`px-4 py-2 text-xs font-mono font-bold uppercase rounded-lg transition-all duration-200 ${
-                    selectedRange === range
-                      ? "bg-grid-accent text-grid-bg shadow-glow-sm shadow-grid-accent"
-                      : "bg-grid-panel/50 text-grid-muted hover:bg-grid-panel hover:text-grid-text border border-grid-border"
-                  }`}
-                >
-                  {range}
-                </button>
+                  variant="accent"
+                />
               ))}
-            </div>
+            </FilterChipGroup>
 
             {/* Live toggle */}
             <button
               onClick={() => setIsLive(!isLive)}
-              className={`flex items-center gap-2 px-4 py-2.5 rounded-xl font-semibold text-sm transition-all duration-300 ${
+              className={`flex items-center gap-2 px-4 py-2 rounded-lg font-semibold text-sm transition-all duration-300 ${
                 isLive
-                  ? "bg-grid-success/20 text-grid-success border border-grid-success/40 shadow-glow-sm shadow-grid-success"
+                  ? "bg-green-500/20 text-green-400 border border-green-500/40"
                   : "bg-grid-panel border border-grid-border text-grid-muted hover:text-grid-text"
               }`}
             >
-              <div
-                className={`w-2.5 h-2.5 rounded-full ${
-                  isLive ? "bg-grid-success animate-status-pulse" : "bg-grid-dim"
-                }`}
-              />
-              <span className="font-mono">{isLive ? "LIVE" : "PAUSED"}</span>
+              {isLive ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
+              <span className="font-mono">{isLive ? t("live") : t("paused")}</span>
             </button>
 
             {/* Refresh button */}
             <button
               onClick={loadData}
               disabled={loading}
-              className="btn-secondary btn-icon disabled:opacity-50 disabled:cursor-not-allowed"
+              className="p-2 rounded-lg bg-grid-panel border border-grid-border text-grid-muted hover:text-grid-text disabled:opacity-50 transition-colors"
             >
-              <span className={`text-lg ${loading ? "animate-spin" : ""}`}>↻</span>
+              <RefreshCw className={`w-4 h-4 ${loading ? "animate-spin" : ""}`} />
             </button>
           </div>
-        </div>
-      </div>
+        }
+      />
 
-      {/* Main content grid */}
-      <div className="grid grid-cols-12 gap-6">
-        {/* Main waveform chart - takes 2/3 width */}
-        <div className="col-span-12 lg:col-span-8 animate-slide-up animation-delay-100">
-          <div className="panel-neural p-6 h-[500px]">
-            {/* Chart header */}
-            <div className="flex items-center justify-between mb-4">
-              <div className="flex items-center gap-3">
-                <div className="w-2 h-2 rounded-full bg-grid-accent animate-glow" />
-                <h3 className="text-sm font-display font-bold text-grid-text uppercase tracking-wide">
-                  Waveform Monitor
-                </h3>
-                {timeSeriesData && (
-                  <span className="badge-accent font-mono">{timeSeriesData.measurementType}</span>
-                )}
-              </div>
-              <div className="flex items-center gap-2 text-xs font-mono text-grid-muted">
-                <span>{timeSeriesData?.values.length || 0} points</span>
+      {/* Main Chart Area - Full Width */}
+      <div className="mt-6">
+        {/* Tab Navigation */}
+        <div className="flex items-center justify-between mb-4">
+          <div className="flex gap-2">
+            <button
+              onClick={() => setActiveTab("waveform")}
+              className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all ${
+                activeTab === "waveform"
+                  ? "bg-cyan-500/20 text-cyan-400 border border-cyan-500/40"
+                  : "bg-grid-panel border border-grid-border text-grid-muted hover:text-grid-text"
+              }`}
+            >
+              <Activity className="w-4 h-4" />
+              {t("waveformMonitor")}
+            </button>
+            <button
+              onClick={() => setActiveTab("spectrum")}
+              className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all ${
+                activeTab === "spectrum"
+                  ? "bg-cyan-500/20 text-cyan-400 border border-cyan-500/40"
+                  : "bg-grid-panel border border-grid-border text-grid-muted hover:text-grid-text"
+              }`}
+            >
+              <BarChart3 className="w-4 h-4" />
+              {t("fftSpectrum")}
+            </button>
+            <button
+              onClick={() => setActiveTab("correlation")}
+              className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all ${
+                activeTab === "correlation"
+                  ? "bg-cyan-500/20 text-cyan-400 border border-cyan-500/40"
+                  : "bg-grid-panel border border-grid-border text-grid-muted hover:text-grid-text"
+              }`}
+            >
+              <Activity className="w-4 h-4 rotate-45" />
+              {t("correlationMatrix")}
+            </button>
+          </div>
+
+          <div className="flex items-center gap-4 text-xs font-mono text-grid-muted">
+            <span>
+              {timeSeriesData?.values.length || 0} {t("points")}
+            </span>
+            <span className="text-grid-border">•</span>
+            <span>
+              {selectedRange} {t("window")}
+            </span>
+            {timeSeriesData && (
+              <>
                 <span className="text-grid-border">•</span>
-                <span>{selectedRange} window</span>
-              </div>
-            </div>
-
-            {/* Chart */}
-            {loading ? (
-              <div className="flex items-center justify-center h-[420px]">
-                <div className="power-loading" />
-              </div>
-            ) : (
-              <ReactECharts
-                option={getChartOption()}
-                style={{ height: "420px", width: "100%" }}
-                opts={{ renderer: "canvas" }}
-                theme="dark"
-              />
+                <span className="badge-accent">{timeSeriesData.measurementType}</span>
+              </>
             )}
           </div>
         </div>
 
-        {/* Statistics panel - takes 1/3 width */}
-        <div className="col-span-12 lg:col-span-4 space-y-6 animate-slide-up animation-delay-150">
-          {/* Real-time metrics */}
-          <div className="panel p-5">
-            <div className="flex items-center gap-2 mb-4">
-              <div className="w-1.5 h-1.5 rounded-full bg-grid-accent animate-glow" />
-              <h3 className="text-xs font-mono font-bold text-grid-text uppercase tracking-wider">
-                Live Metrics
-              </h3>
+        {/* Chart Panel */}
+        <div className="panel-neural p-6 h-[420px]">
+          {loading ? (
+            <div className="flex items-center justify-center h-full">
+              <Spinner size="lg" />
             </div>
-            <div className="grid grid-cols-2 gap-3">
-              {analysis && (
-                <>
-                  <MetricCard
-                    label="Current"
-                    value={timeSeriesData?.values[timeSeriesData.values.length - 1].toFixed(2)}
-                    unit={timeSeriesData?.unit}
-                    trend="stable"
-                  />
-                  <MetricCard
-                    label="Mean"
-                    value={analysis.features.mean.toFixed(2)}
-                    unit={timeSeriesData?.unit}
-                  />
-                  <MetricCard
-                    label="Peak"
-                    value={analysis.features.max.toFixed(2)}
-                    unit={timeSeriesData?.unit}
-                    trend="up"
-                  />
-                  <MetricCard
-                    label="StdDev"
-                    value={analysis.features.std.toFixed(3)}
-                    unit={timeSeriesData?.unit}
-                  />
-                </>
-              )}
-            </div>
-          </div>
-
-          {/* Anomaly alerts */}
-          <div className="panel p-5">
-            <div className="flex items-center justify-between mb-4">
-              <div className="flex items-center gap-2">
-                <div className="w-1.5 h-1.5 rounded-full bg-grid-danger animate-warning-blink" />
-                <h3 className="text-xs font-mono font-bold text-grid-text uppercase tracking-wider">
-                  Anomalies
-                </h3>
-              </div>
-              {analysis && (
-                <span className="badge-danger">{analysis.anomalies.length} detected</span>
-              )}
-            </div>
-            <div className="space-y-2 max-h-[220px] overflow-y-auto scrollbar-thin">
-              {analysis?.anomalies.slice(0, 5).map((anomaly, idx) => (
-                <div
-                  key={idx}
-                  className={`p-3 rounded-lg border ${
-                    anomaly.severity === "critical"
-                      ? "bg-grid-danger/10 border-grid-danger/30"
-                      : anomaly.severity === "major"
-                      ? "bg-grid-warning/10 border-grid-warning/30"
-                      : "bg-grid-info/10 border-grid-info/30"
-                  }`}
-                >
-                  <div className="flex items-center justify-between mb-1">
-                    <span className="text-2xs font-mono font-bold uppercase tracking-wide text-grid-text">
-                      {anomaly.type}
-                    </span>
-                    <span
-                      className={`badge text-2xs ${
-                        anomaly.severity === "critical"
-                          ? "badge-danger"
-                          : anomaly.severity === "major"
-                          ? "badge-warning"
-                          : "badge-info"
-                      }`}
-                    >
-                      {anomaly.severity}
-                    </span>
-                  </div>
-                  <div className="text-xs text-grid-muted font-mono">
-                    {new Date(anomaly.timestamp).toLocaleTimeString()}
-                  </div>
-                  <div className="text-sm font-bold text-grid-text mt-1">
-                    {anomaly.value.toFixed(2)} {timeSeriesData?.unit}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        {/* FFT Spectrum */}
-        <div className="col-span-12 lg:col-span-6 animate-slide-up animation-delay-200">
-          <div className="panel p-6 h-[320px]">
+          ) : activeTab === "waveform" ? (
+            <ReactECharts
+              option={getChartOption()}
+              style={{ height: "100%", width: "100%" }}
+              opts={{ renderer: "canvas" }}
+              theme="dark"
+            />
+          ) : activeTab === "spectrum" ? (
             <ReactECharts
               option={getSpectrumChartOption()}
               style={{ height: "100%", width: "100%" }}
               opts={{ renderer: "canvas" }}
             />
-          </div>
-        </div>
-
-        {/* Statistical features */}
-        <div className="col-span-12 lg:col-span-6 animate-slide-up animation-delay-250">
-          <div className="panel p-6">
-            <div className="flex items-center justify-between mb-4">
-              <div className="flex items-center gap-2">
-                <span className="text-lg">📊</span>
-                <h3 className="text-sm font-display font-bold text-grid-text">
-                  Statistical Features
-                </h3>
-              </div>
-              <button
-                onClick={handleExportFeatures}
-                disabled={!analysis}
-                className="btn-sm btn-secondary flex items-center gap-1 disabled:opacity-50"
-                title="Export features as JSON"
-              >
-                <Download className="w-3 h-3" />
-                <span>Export</span>
-              </button>
-            </div>
-            {analysis && (
-              <div className="grid grid-cols-3 gap-4">
-                <FeatureBox label="Skewness" value={analysis.features.skewness.toFixed(3)} />
-                <FeatureBox label="Kurtosis" value={analysis.features.kurtosis.toFixed(3)} />
-                <FeatureBox label="Range" value={(analysis.features.max - analysis.features.min).toFixed(2)} />
-                <FeatureBox label="P25" value={analysis.features.percentiles["25"]?.toFixed(2)} />
-                <FeatureBox label="P50" value={analysis.features.percentiles["50"]?.toFixed(2)} />
-                <FeatureBox label="P95" value={analysis.features.percentiles["95"]?.toFixed(2)} />
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* Correlation Matrix Heatmap */}
-        <div className="col-span-12 animate-slide-up animation-delay-300">
-          <div className="panel p-6 h-[360px]">
-            <div className="flex items-center gap-2 mb-4">
-              <span className="text-lg">🔥</span>
-              <h3 className="text-sm font-display font-bold text-grid-text">
-                Signal Correlation Matrix
-              </h3>
-              <span className="text-xs text-grid-muted ml-auto">
-                Multi-variable correlation analysis
-              </span>
-            </div>
+          ) : (
             <ReactECharts
               option={getCorrelationMatrixOption()}
-              style={{ height: "280px", width: "100%" }}
+              style={{ height: "100%", width: "100%" }}
               opts={{ renderer: "canvas" }}
             />
-          </div>
+          )}
         </div>
+      </div>
+
+      {/* Collapsible Statistics Drawer */}
+      <div className="mt-6">
+        <button
+          onClick={() => setShowStats(!showStats)}
+          className="flex items-center gap-2 px-4 py-2 w-full bg-grid-panel/50 border border-grid-border rounded-t-xl text-sm font-medium text-grid-text hover:bg-grid-panel transition-colors"
+        >
+          {showStats ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+          {t("statisticalFeatures")} & {t("anomalies")}
+          {analysis && (
+            <span className="ml-auto badge-danger">
+              {analysis.anomalies.length} {t("detected")}
+            </span>
+          )}
+        </button>
+
+        {showStats && analysis && (
+          <div className="border border-t-0 border-grid-border rounded-b-xl bg-grid-panel/30 p-6">
+            <div className="grid grid-cols-12 gap-6">
+              {/* Live Metrics */}
+              <div className="col-span-12 lg:col-span-4">
+                <div className="flex items-center gap-2 mb-4">
+                  <Activity className="w-4 h-4 text-cyan-400" />
+                  <h3 className="text-sm font-display font-bold text-grid-text">{t("liveMetrics")}</h3>
+                </div>
+                <StatGrid columns={2}>
+                  <StatCard
+                    icon={<Zap className="w-4 h-4" />}
+                    label={t("current")}
+                    value={timeSeriesData?.values[timeSeriesData.values.length - 1].toFixed(2) || "--"}
+                    unit={timeSeriesData?.unit}
+                    trend={{
+                      value: 0,
+                      direction: analysis.trend.direction as "up" | "down" | "neutral",
+                    }}
+                    variant="accent"
+                    size="sm"
+                  />
+                  <StatCard
+                    label={t("mean")}
+                    value={analysis.features.mean.toFixed(2)}
+                    unit={timeSeriesData?.unit}
+                    size="sm"
+                  />
+                  <StatCard
+                    label={t("peak")}
+                    value={analysis.features.max.toFixed(2)}
+                    unit={timeSeriesData?.unit}
+                    trend={{ value: 0, direction: "up" }}
+                    size="sm"
+                  />
+                  <StatCard
+                    label={t("stdDev")}
+                    value={analysis.features.std.toFixed(3)}
+                    unit={timeSeriesData?.unit}
+                    size="sm"
+                  />
+                </StatGrid>
+              </div>
+
+              {/* Statistical Features */}
+              <div className="col-span-12 lg:col-span-4">
+                <div className="flex items-center justify-between mb-4">
+                  <div className="flex items-center gap-2">
+                    <BarChart3 className="w-4 h-4 text-cyan-400" />
+                    <h3 className="text-sm font-display font-bold text-grid-text">
+                      {t("statisticalFeatures")}
+                    </h3>
+                  </div>
+                  <button
+                    onClick={handleExportFeatures}
+                    disabled={!analysis}
+                    className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-grid-surface border border-grid-border text-xs text-grid-muted hover:text-grid-text disabled:opacity-50 transition-colors"
+                  >
+                    <Download className="w-3 h-3" />
+                    <span>{t("export")}</span>
+                  </button>
+                </div>
+                <div className="grid grid-cols-3 gap-3">
+                  <FeatureBox label={t("skewness")} value={analysis.features.skewness.toFixed(3)} />
+                  <FeatureBox label={t("kurtosis")} value={analysis.features.kurtosis.toFixed(3)} />
+                  <FeatureBox
+                    label={t("range")}
+                    value={(analysis.features.max - analysis.features.min).toFixed(2)}
+                  />
+                  <FeatureBox label="P25" value={analysis.features.percentiles["25"]?.toFixed(2)} />
+                  <FeatureBox label="P50" value={analysis.features.percentiles["50"]?.toFixed(2)} />
+                  <FeatureBox label="P95" value={analysis.features.percentiles["95"]?.toFixed(2)} />
+                </div>
+              </div>
+
+              {/* Anomaly Alerts */}
+              <div className="col-span-12 lg:col-span-4">
+                <div className="flex items-center justify-between mb-4">
+                  <div className="flex items-center gap-2">
+                    <AlertTriangle className="w-4 h-4 text-red-400" />
+                    <h3 className="text-sm font-display font-bold text-grid-text">{t("anomalies")}</h3>
+                  </div>
+                  <span className="badge-danger">
+                    {analysis.anomalies.length} {t("detected")}
+                  </span>
+                </div>
+                <div className="space-y-2 max-h-[180px] overflow-y-auto scrollbar-thin">
+                  {analysis.anomalies.length === 0 ? (
+                    <div className="text-center py-8 text-grid-muted text-sm">{t("noAnomalies")}</div>
+                  ) : (
+                    analysis.anomalies.slice(0, 5).map((anomaly, idx) => (
+                      <div
+                        key={idx}
+                        className={`p-3 rounded-lg border ${
+                          anomaly.severity === "critical"
+                            ? "bg-red-500/10 border-red-500/30"
+                            : anomaly.severity === "major"
+                            ? "bg-yellow-500/10 border-yellow-500/30"
+                            : "bg-blue-500/10 border-blue-500/30"
+                        }`}
+                      >
+                        <div className="flex items-center justify-between mb-1">
+                          <span className="text-xs font-mono font-bold uppercase tracking-wide text-grid-text flex items-center gap-1">
+                            {getTrendIcon(anomaly.type === "spike" ? "up" : "down")}
+                            {t(anomaly.type as "spike" | "dip")}
+                          </span>
+                          <span
+                            className={`badge text-xs ${
+                              anomaly.severity === "critical"
+                                ? "badge-danger"
+                                : anomaly.severity === "major"
+                                ? "badge-warning"
+                                : "badge-info"
+                            }`}
+                          >
+                            {t(anomaly.severity as "critical" | "major" | "minor")}
+                          </span>
+                        </div>
+                        <div className="text-xs text-grid-muted font-mono">
+                          {new Date(anomaly.timestamp).toLocaleTimeString()}
+                        </div>
+                        <div className="text-sm font-bold text-grid-text mt-1">
+                          {anomaly.value.toFixed(2)} {timeSeriesData?.unit}
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
@@ -882,44 +926,11 @@ export function TimeSeriesAnalyzer() {
 // Sub-components
 // ══════════════════════════════════════════════════════════════════════════════
 
-function MetricCard({
-  label,
-  value,
-  unit,
-  trend,
-}: {
-  label: string;
-  value?: string;
-  unit?: string;
-  trend?: "up" | "down" | "stable";
-}) {
-  return (
-    <div className="p-3 rounded-xl bg-grid-bg/50 border border-grid-border/40">
-      <div className="text-2xs font-mono text-grid-dim uppercase tracking-widest mb-1">
-        {label}
-      </div>
-      <div className="flex items-baseline gap-1">
-        <div className="text-xl font-display font-black text-grid-text">{value || "--"}</div>
-        {unit && <div className="text-xs font-mono text-grid-muted">{unit}</div>}
-      </div>
-      {trend && (
-        <div className={`text-2xs font-mono mt-1 ${
-          trend === "up" ? "text-grid-success" : trend === "down" ? "text-grid-danger" : "text-grid-muted"
-        }`}>
-          {trend === "up" ? "↗" : trend === "down" ? "↘" : "→"} {trend}
-        </div>
-      )}
-    </div>
-  );
-}
-
 function FeatureBox({ label, value }: { label: string; value?: string }) {
   return (
     <div className="p-3 rounded-lg bg-grid-bg/40 border border-grid-border/30">
-      <div className="text-2xs font-mono text-grid-dim uppercase tracking-widest mb-1">
-        {label}
-      </div>
-      <div className="text-lg font-display font-bold text-grid-accent">{value || "--"}</div>
+      <div className="text-2xs font-mono text-grid-dim uppercase tracking-widest mb-1">{label}</div>
+      <div className="text-lg font-display font-bold text-cyan-400">{value || "--"}</div>
     </div>
   );
 }

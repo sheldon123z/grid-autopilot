@@ -12,6 +12,11 @@ from typing import Optional
 from shared.debt.models import DebtSnapshot, DebtSeverity, DebtCategory
 
 
+def _get_val(v):
+    """Get string value from enum or string."""
+    return v.value if hasattr(v, 'value') else v
+
+
 class DebtReporter:
     """Generator for technical debt reports."""
 
@@ -111,10 +116,10 @@ class DebtReporter:
                     f"### {i}. {item.title}",
                     "",
                     f"- **File:** `{item.file_path}:{item.line_start}`",
-                    f"- **Category:** {item.category.value}",
-                    f"- **Severity:** {item.severity.value}",
+                    f"- **Category:** {_get_val(item.category)}",
+                    f"- **Severity:** {_get_val(item.severity)}",
                     f"- **Priority Score:** {item.priority_score:.1f}",
-                    f"- **Effort:** {item.effort_estimate.value}",
+                    f"- **Effort:** {_get_val(item.effort_estimate)}",
                     f"- **Auto-fixable:** {'Yes' if item.auto_fixable else 'No'}",
                     "",
                     f"> {item.description}",
@@ -280,7 +285,8 @@ def generate_todo_update(snapshot: DebtSnapshot) -> str:
 
     # Group by category and list top items
     for category in DebtCategory:
-        items = [i for i in snapshot.items if i.category == category]
+        cat_val = category.value
+        items = [i for i in snapshot.items if _get_val(i.category) == cat_val]
         if items:
             lines.append(f"#### {category.value.replace('_', ' ').title()}")
             lines.append("")
