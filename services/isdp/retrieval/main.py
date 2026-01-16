@@ -12,6 +12,7 @@ Performance targets:
 """
 
 import asyncio
+import logging
 import signal
 import sys
 from contextlib import asynccontextmanager
@@ -24,6 +25,9 @@ from fastapi import FastAPI, File, HTTPException, Query, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
+# Add shared module paths
+sys.path.insert(0, str((Path(__file__).parents[3] / "shared").resolve()))
+
 from config import ServiceSettings, get_settings
 from indexer.document_processor import ChunkConfig, DocumentChunk, DocumentProcessor
 from indexer.embedding_generator import EmbeddingGenerator
@@ -32,6 +36,29 @@ from retriever.dense_retriever import DenseRetriever, RetrievalResponse
 from retriever.hybrid_retriever import HybridRetriever
 from retriever.reranker import Reranker
 from rag_pipeline import RAGPipeline, RAGResponse
+
+# Shared infrastructure modules
+from errors import (
+    GridAutopilotError,
+    ServiceUnavailableError,
+    NotFoundError,
+    TimeoutError as GridTimeoutError,
+    setup_fastapi_error_handlers,
+)
+from health import (
+    HealthChecker,
+    check_http_endpoint,
+    check_port_listening,
+)
+from telemetry import (
+    setup_tracing,
+    setup_fastapi_tracing,
+    trace_async_function,
+    add_span_attribute,
+    add_span_event,
+)
+
+logger = logging.getLogger(__name__)
 
 
 # =============================================================================
@@ -166,6 +193,7 @@ _dense_retriever: Optional[DenseRetriever] = None
 _hybrid_retriever: Optional[HybridRetriever] = None
 _reranker: Optional[Reranker] = None
 _rag_pipeline: Optional[RAGPipeline] = None
+_health_checker: Optional[HealthChecker] = None
 _shutdown_event: Optional[asyncio.Event] = None
 
 
@@ -179,11 +207,30 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     """Application lifespan manager."""
     global _start_time, _settings, _document_processor, _embedding_generator
     global _milvus_indexer, _dense_retriever, _hybrid_retriever
-    global _reranker, _rag_pipeline, _shutdown_event
+    global _reranker, _rag_pipeline, _health_checker, _shutdown_event
 
     _start_time = datetime.now()
     _settings = get_settings()
     _shutdown_event = asyncio.Event()
+
+    # Initialize distributed tracing
+    jaeger_endpoint = None  # Set from environment if needed
+    if _settings.environment == "production" and jaeger_endpoint:
+        setup_tracing(
+            service_name="isdp-retrieval",
+            jaeger_endpoint=jaeger_endpoint,
+            sampling_rate=0.1,  # 10% sampling in production
+        )
+        logger.info(f"Distributed tracing enabled with Jaeger endpoint: {jaeger_endpoint}")
+    else:
+        # Console export in development
+        setup_tracing(
+            service_name="isdp-retrieval",
+            console_export=_settings.debug,
+            sampling_rate=1.0,  # 100% sampling in development
+        )
+        if _settings.debug:
+            logger.info("Distributed tracing enabled with console export (debug mode)")
 
     # Determine if we should use mock implementations
     use_mock = _settings.environment == "development" or _settings.debug
@@ -230,13 +277,63 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     )
     await _rag_pipeline.initialize()
 
-    print(f"ISDP Retrieval Service started on {_settings.host}:{_settings.port}")
-    print(f"Mode: {'Development (Mock)' if use_mock else 'Production'}")
+    # Initialize health checker
+    _health_checker = HealthChecker(
+        service_name="isdp-retrieval",
+        version="1.0.0",
+    )
+
+    # Register health checks
+    async def check_milvus_connection() -> tuple[bool, str]:
+        """Check Milvus vector database connection."""
+        if _milvus_indexer is None:
+            return False, "Milvus indexer not initialized"
+        if not _milvus_indexer.is_connected:
+            return False, "Milvus not connected"
+        return True, "Milvus connected"
+
+    async def check_embedding_generator() -> tuple[bool, str]:
+        """Check embedding generator status."""
+        if _embedding_generator is None:
+            return False, "Embedding generator not initialized"
+        if not _embedding_generator.is_initialized:
+            return False, "Embedding generator not initialized"
+        return True, f"Embedding generator ready (model: {_settings.embedding.model_name})"
+
+    async def check_rag_pipeline() -> tuple[bool, str]:
+        """Check RAG pipeline readiness."""
+        if _rag_pipeline is None:
+            return False, "RAG pipeline not initialized"
+        if not _rag_pipeline.is_initialized:
+            return False, "RAG pipeline not initialized"
+        return True, "RAG pipeline ready"
+
+    _health_checker.add_check(
+        "milvus",
+        check_milvus_connection,
+        timeout=5.0,
+        required_for_readiness=True,
+    )
+    _health_checker.add_check(
+        "embedding_generator",
+        check_embedding_generator,
+        timeout=3.0,
+        required_for_readiness=True,
+    )
+    _health_checker.add_check(
+        "rag_pipeline",
+        check_rag_pipeline,
+        timeout=2.0,
+        required_for_readiness=True,
+    )
+
+    logger.info(f"ISDP Retrieval Service started on {_settings.host}:{_settings.port}")
+    logger.info(f"Mode: {'Development (Mock)' if use_mock else 'Production'}")
 
     yield
 
     # Cleanup
-    print("Shutting down ISDP Retrieval Service...")
+    logger.info("Shutting down ISDP Retrieval Service...")
     if _milvus_indexer:
         await _milvus_indexer.disconnect()
     _shutdown_event.set()
@@ -262,39 +359,55 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# Setup global error handlers
+setup_fastapi_error_handlers(app)
+
+# Setup FastAPI instrumentation for tracing
+setup_fastapi_tracing(app, service_name="isdp-retrieval")
+
 
 # =============================================================================
 # Health & Status Endpoints
 # =============================================================================
 
 
-@app.get("/health", response_model=HealthResponse)
-async def health_check() -> HealthResponse:
-    """Health check endpoint."""
-    uptime = 0.0
-    if _start_time:
-        uptime = (datetime.now() - _start_time).total_seconds()
+@app.get("/health")
+async def health_check() -> dict:
+    """
+    Detailed health check endpoint (Kubernetes-compatible).
 
-    return HealthResponse(
-        status="healthy",
-        timestamp=datetime.now().isoformat(),
-        version="1.0.0",
-        uptime_seconds=uptime,
-    )
+    Returns comprehensive health status with all registered checks.
+    """
+    if _health_checker is None:
+        raise ServiceUnavailableError("isdp-retrieval", "Health checker not initialized")
+
+    return _health_checker.health()
 
 
-@app.get("/ready")
+@app.get("/health/live")
+async def liveness_check() -> dict:
+    """
+    Liveness probe endpoint (Kubernetes-compatible).
+
+    Simple check to verify the service is running.
+    """
+    if _health_checker is None:
+        raise ServiceUnavailableError("isdp-retrieval", "Health checker not initialized")
+
+    return _health_checker.liveness()
+
+
+@app.get("/health/ready")
 async def readiness_check() -> dict:
-    """Readiness check endpoint."""
-    ready = (
-        _milvus_indexer is not None
-        and _milvus_indexer.is_connected
-        and _embedding_generator is not None
-        and _embedding_generator.is_initialized
-    )
-    if not ready:
-        raise HTTPException(status_code=503, detail="Service not ready")
-    return {"ready": True}
+    """
+    Readiness probe endpoint (Kubernetes-compatible).
+
+    Checks if the service is ready to accept traffic (Milvus connected, embeddings ready, RAG initialized).
+    """
+    if _health_checker is None:
+        raise ServiceUnavailableError("isdp-retrieval", "Health checker not initialized")
+
+    return _health_checker.readiness()
 
 
 @app.get("/api/v1/config")
@@ -534,6 +647,7 @@ async def get_collection_stats(collection_name: str) -> CollectionStatsResponse:
 
 
 @app.post("/v1/search", response_model=RetrievalResponse)
+@trace_async_function(span_name="search_documents")
 async def search_documents(request: SearchRequest) -> RetrievalResponse:
     """
     Search for similar documents.
@@ -541,50 +655,70 @@ async def search_documents(request: SearchRequest) -> RetrievalResponse:
     Performs semantic search with optional hybrid retrieval and reranking.
     """
     if _dense_retriever is None or _hybrid_retriever is None:
-        raise HTTPException(status_code=503, detail="Service not initialized")
+        raise ServiceUnavailableError("isdp-retrieval", "Retrieval service not initialized")
 
-    # Determine retriever to use
-    use_hybrid = request.use_hybrid
-    if use_hybrid is None:
-        use_hybrid = _settings.retrieval.enable_hybrid
+    # Add trace attributes
+    use_hybrid = request.use_hybrid if request.use_hybrid is not None else _settings.retrieval.enable_hybrid
+    use_rerank = request.use_rerank if request.use_rerank is not None else _settings.retrieval.enable_rerank
 
-    retriever = _hybrid_retriever if use_hybrid else _dense_retriever
+    add_span_attribute("request.query_length", len(request.query))
+    add_span_attribute("request.top_k", request.top_k or _settings.retrieval.top_k)
+    add_span_attribute("request.use_hybrid", use_hybrid)
+    add_span_attribute("request.use_rerank", use_rerank)
+    add_span_attribute("request.collection", request.collection_name or _settings.milvus.collection_name)
 
-    # Perform retrieval
-    response = await retriever.retrieve(
-        query=request.query,
-        top_k=request.top_k,
-        collection_name=request.collection_name,
-        score_threshold=request.score_threshold,
-    )
+    try:
+        # Determine retriever to use
+        retriever = _hybrid_retriever if use_hybrid else _dense_retriever
 
-    # Optionally apply reranking
-    use_rerank = request.use_rerank
-    if use_rerank is None:
-        use_rerank = _settings.retrieval.enable_rerank
-
-    if use_rerank and _reranker and response.results:
-        rerank_response = await _reranker.rerank(
+        # Perform retrieval
+        response = await retriever.retrieve(
             query=request.query,
-            results=response.results,
-            top_k=request.top_k or _settings.retrieval.rerank_top_k,
+            top_k=request.top_k,
+            collection_name=request.collection_name,
+            score_threshold=request.score_threshold,
         )
 
-        # Convert rerank results back to retrieval results
-        from retriever.dense_retriever import RetrievalResult
-        response.results = [
-            RetrievalResult(
-                id=r.id,
-                content=r.content,
-                score=r.final_score,
-                source=r.source,
-                metadata=r.metadata,
-            )
-            for r in rerank_response.results
-        ]
-        response.took_ms += rerank_response.took_ms
+        add_span_event("retrieval_completed", {
+            "result_count": len(response.results),
+            "latency_ms": response.took_ms,
+        })
 
-    return response
+        # Optionally apply reranking
+        if use_rerank and _reranker and response.results:
+            rerank_response = await _reranker.rerank(
+                query=request.query,
+                results=response.results,
+                top_k=request.top_k or _settings.retrieval.rerank_top_k,
+            )
+
+            # Convert rerank results back to retrieval results
+            from retriever.dense_retriever import RetrievalResult
+            response.results = [
+                RetrievalResult(
+                    id=r.id,
+                    content=r.content,
+                    score=r.final_score,
+                    source=r.source,
+                    metadata=r.metadata,
+                )
+                for r in rerank_response.results
+            ]
+            response.took_ms += rerank_response.took_ms
+
+            add_span_event("reranking_completed", {
+                "result_count": len(response.results),
+                "rerank_latency_ms": rerank_response.took_ms,
+            })
+
+        # Add final response metrics
+        add_span_attribute("response.result_count", len(response.results))
+        add_span_attribute("response.total_latency_ms", response.took_ms)
+
+        return response
+    except Exception as e:
+        add_span_event("search_failed", {"error": str(e)})
+        raise GridAutopilotError(f"Search failed: {str(e)}", status_code=500)
 
 
 # =============================================================================
@@ -593,6 +727,7 @@ async def search_documents(request: SearchRequest) -> RetrievalResponse:
 
 
 @app.post("/v1/rag", response_model=RAGResponse)
+@trace_async_function(span_name="rag_query")
 async def rag_query(request: RAGRequest) -> RAGResponse:
     """
     RAG query: retrieve context and generate answer.
@@ -601,17 +736,42 @@ async def rag_query(request: RAGRequest) -> RAGResponse:
     and LLM-based answer generation.
     """
     if _rag_pipeline is None:
-        raise HTTPException(status_code=503, detail="Service not initialized")
+        raise ServiceUnavailableError("isdp-retrieval", "RAG pipeline not initialized")
 
-    response = await _rag_pipeline.query(
-        query=request.query,
-        top_k=request.top_k,
-        rerank_top_k=request.rerank_top_k,
-        collection_name=request.collection_name,
-        system_prompt=request.system_prompt,
-    )
+    # Add trace attributes
+    add_span_attribute("request.query_length", len(request.query))
+    add_span_attribute("request.top_k", request.top_k or _settings.retrieval.top_k)
+    add_span_attribute("request.rerank_top_k", request.rerank_top_k or _settings.retrieval.rerank_top_k)
+    add_span_attribute("request.collection", request.collection_name or _settings.milvus.collection_name)
+    if request.system_prompt:
+        add_span_attribute("request.custom_system_prompt", True)
 
-    return response
+    try:
+        response = await _rag_pipeline.query(
+            query=request.query,
+            top_k=request.top_k,
+            rerank_top_k=request.rerank_top_k,
+            collection_name=request.collection_name,
+            system_prompt=request.system_prompt,
+        )
+
+        # Add response metrics
+        add_span_attribute("response.retrieved_count", len(response.retrieved_chunks))
+        add_span_attribute("response.answer_length", len(response.answer))
+        add_span_attribute("response.retrieval_latency_ms", response.retrieval_took_ms)
+        add_span_attribute("response.generation_latency_ms", response.generation_took_ms)
+        add_span_attribute("response.total_latency_ms", response.total_took_ms)
+
+        add_span_event("rag_completed", {
+            "retrieved_chunks": len(response.retrieved_chunks),
+            "answer_length": len(response.answer),
+            "total_latency_ms": response.total_took_ms,
+        })
+
+        return response
+    except Exception as e:
+        add_span_event("rag_failed", {"error": str(e)})
+        raise GridAutopilotError(f"RAG query failed: {str(e)}", status_code=500)
 
 
 # =============================================================================
