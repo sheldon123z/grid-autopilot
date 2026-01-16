@@ -6,14 +6,19 @@ generation, validation, and management.
 """
 
 import logging
+import sys
 import uuid
 from contextlib import asynccontextmanager
 from datetime import datetime
+from pathlib import Path
 from typing import Any, Optional
 
-from fastapi import FastAPI, HTTPException, Query, Path, BackgroundTasks
+from fastapi import FastAPI, HTTPException, Query, Path as PathParam, BackgroundTasks
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
+
+# Add shared module paths
+sys.path.insert(0, str((Path(__file__).parents[3] / "shared").resolve()))
 
 from .config import get_config, ServiceConfig
 from .agent import SchedulingAgent, PlanState, PlanningPhase
@@ -25,6 +30,25 @@ from .plan_generator import (
 )
 from .constraint_checker import ConstraintChecker
 from .optimizer import MockOptimizer, OptimizationConfig
+
+# Shared infrastructure modules
+from errors import (
+    GridAutopilotError,
+    ServiceUnavailableError,
+    NotFoundError,
+    ValidationError,
+    setup_fastapi_error_handlers,
+)
+from health import (
+    HealthChecker,
+)
+from telemetry import (
+    setup_tracing,
+    setup_fastapi_tracing,
+    trace_async_function,
+    add_span_attribute,
+    add_span_event,
+)
 
 
 # Configure logging
@@ -38,6 +62,7 @@ logger = logging.getLogger(__name__)
 # In-memory storage for plans (use database in production)
 _plans_store: dict[str, SchedulingPlan] = {}
 _agent_sessions: dict[str, PlanState] = {}
+_health_checker: Optional[HealthChecker] = None
 
 
 # Request/Response Models
@@ -208,7 +233,73 @@ class PlanListResponse(BaseModel):
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Application lifespan manager."""
+    global _health_checker
+
     config = get_config()
+
+    # Initialize distributed tracing
+    jaeger_endpoint = None  # Set from environment if needed
+    if config.environment == "production" and jaeger_endpoint:
+        setup_tracing(
+            service_name="isdp-scheduling",
+            jaeger_endpoint=jaeger_endpoint,
+            sampling_rate=0.1,  # 10% sampling in production
+        )
+        logger.info(f"Distributed tracing enabled with Jaeger endpoint: {jaeger_endpoint}")
+    else:
+        # Console export in development
+        setup_tracing(
+            service_name="isdp-scheduling",
+            console_export=config.debug,
+            sampling_rate=1.0,  # 100% sampling in development
+        )
+        if config.debug:
+            logger.info("Distributed tracing enabled with console export (debug mode)")
+
+    # Initialize health checker
+    _health_checker = HealthChecker(
+        service_name="isdp-scheduling",
+        version="0.1.0",
+    )
+
+    # Register health checks
+    async def check_plan_generator() -> tuple[bool, str]:
+        """Check plan generator availability."""
+        if plan_generator is None:
+            return False, "Plan generator not initialized"
+        return True, "Plan generator ready"
+
+    async def check_constraint_checker() -> tuple[bool, str]:
+        """Check constraint checker availability."""
+        if constraint_checker is None:
+            return False, "Constraint checker not initialized"
+        return True, "Constraint checker ready"
+
+    async def check_scheduling_agent() -> tuple[bool, str]:
+        """Check scheduling agent availability."""
+        if scheduling_agent is None:
+            return False, "Scheduling agent not initialized"
+        return True, "Scheduling agent ready"
+
+    _health_checker.add_check(
+        "plan_generator",
+        check_plan_generator,
+        timeout=2.0,
+        required_for_readiness=True,
+    )
+    _health_checker.add_check(
+        "constraint_checker",
+        check_constraint_checker,
+        timeout=2.0,
+        required_for_readiness=True,
+    )
+    _health_checker.add_check(
+        "scheduling_agent",
+        check_scheduling_agent,
+        timeout=2.0,
+        required_for_readiness=True,
+    )
+
     logger.info(
         "Starting ISDP Scheduling Service on %s:%d",
         config.host,
@@ -239,6 +330,12 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# Setup global error handlers
+setup_fastapi_error_handlers(app)
+
+# Setup FastAPI instrumentation for tracing
+setup_fastapi_tracing(app, service_name="isdp-scheduling")
+
 
 # Initialize components
 plan_generator = PlanGenerator()
@@ -246,38 +343,44 @@ constraint_checker = ConstraintChecker()
 scheduling_agent = SchedulingAgent()
 
 
-# Health check endpoint
-@app.get("/health", response_model=HealthResponse, tags=["Health"])
-async def health_check() -> HealthResponse:
-    """Check service health.
-
-    Returns:
-        Health status of the service and its dependencies.
+# Health check endpoints
+@app.get("/health", tags=["Health"])
+async def health_check() -> dict:
     """
-    config = get_config()
-    checks = {
-        "agent": "healthy",
-        "optimizer": "healthy",
-        "constraint_checker": "healthy"
-    }
+    Detailed health check endpoint (Kubernetes-compatible).
 
-    return HealthResponse(
-        status="healthy",
-        service="isdp-scheduling",
-        version="0.1.0",
-        timestamp=datetime.now(),
-        checks=checks
-    )
-
-
-@app.get("/ready", tags=["Health"])
-async def readiness_check() -> dict[str, str]:
-    """Check if service is ready to accept requests.
-
-    Returns:
-        Readiness status.
+    Returns comprehensive health status with all registered checks.
     """
-    return {"status": "ready"}
+    if _health_checker is None:
+        raise ServiceUnavailableError("isdp-scheduling", "Health checker not initialized")
+
+    return _health_checker.health()
+
+
+@app.get("/health/live", tags=["Health"])
+async def liveness_check() -> dict:
+    """
+    Liveness probe endpoint (Kubernetes-compatible).
+
+    Simple check to verify the service is running.
+    """
+    if _health_checker is None:
+        raise ServiceUnavailableError("isdp-scheduling", "Health checker not initialized")
+
+    return _health_checker.liveness()
+
+
+@app.get("/health/ready", tags=["Health"])
+async def readiness_check() -> dict:
+    """
+    Readiness probe endpoint (Kubernetes-compatible).
+
+    Checks if the service is ready to accept traffic.
+    """
+    if _health_checker is None:
+        raise ServiceUnavailableError("isdp-scheduling", "Health checker not initialized")
+
+    return _health_checker.readiness()
 
 
 # Schedule endpoints
@@ -286,6 +389,7 @@ async def readiness_check() -> dict[str, str]:
     response_model=ScheduleResponse,
     tags=["Scheduling"]
 )
+@trace_async_function(span_name="create_schedule")
 async def create_schedule(
     request: ScheduleRequest,
     background_tasks: BackgroundTasks
@@ -304,9 +408,17 @@ async def create_schedule(
         Schedule response with plan ID and status.
 
     Raises:
-        HTTPException: If plan generation fails.
+        GridAutopilotError: If plan generation fails.
     """
     request_id = str(uuid.uuid4())
+
+    # Add trace attributes
+    add_span_attribute("request.request_id", request_id)
+    add_span_attribute("request.operation_type", request.operation_type)
+    add_span_attribute("request.equipment_count", len(request.equipment_ids))
+    add_span_attribute("request.priority", request.priority)
+    add_span_attribute("request.use_agent", request.use_agent)
+
     logger.info(
         "Creating schedule: request_id=%s, operation=%s, equipment=%s",
         request_id,
@@ -376,10 +488,8 @@ async def create_schedule(
 
     except Exception as e:
         logger.exception("Failed to create schedule: %s", str(e))
-        raise HTTPException(
-            status_code=500,
-            detail=f"Failed to create schedule: {str(e)}"
-        )
+        add_span_event("schedule_creation_failed", {"error": str(e)})
+        raise GridAutopilotError(f"Failed to create schedule: {str(e)}", status_code=500)
 
 
 @app.post(
@@ -387,6 +497,7 @@ async def create_schedule(
     response_model=ValidateResponse,
     tags=["Scheduling"]
 )
+@trace_async_function(span_name="validate_plan")
 async def validate_plan(request: ValidateRequest) -> ValidateResponse:
     """Validate a scheduling plan.
 
@@ -401,7 +512,7 @@ async def validate_plan(request: ValidateRequest) -> ValidateResponse:
         Validation results with pass/fail status and details.
 
     Raises:
-        HTTPException: If plan not found or validation fails.
+        GridAutopilotError: If plan not found or validation fails.
     """
     # Get plan to validate
     plan: Optional[SchedulingPlan] = None
@@ -409,22 +520,27 @@ async def validate_plan(request: ValidateRequest) -> ValidateResponse:
     if request.plan_id:
         plan = _plans_store.get(request.plan_id)
         if not plan:
-            raise HTTPException(
-                status_code=404,
-                detail=f"Plan not found: {request.plan_id}"
-            )
+            raise NotFoundError("plan", request.plan_id)
+        add_span_attribute("validation.plan_id", request.plan_id)
     elif request.plan:
         plan = request.plan
+        add_span_attribute("validation.inline_plan", True)
     else:
-        raise HTTPException(
-            status_code=400,
-            detail="Either plan_id or plan must be provided"
-        )
+        raise ValidationError("Either plan_id or plan must be provided")
 
+    add_span_attribute("validation.check_types", ",".join(request.check_types))
     logger.info("Validating plan: %s", plan.id)
 
     try:
         result = plan_generator.validate_plan(plan)
+
+        add_span_attribute("validation.is_valid", result["is_valid"])
+        add_span_attribute("validation.total_checks", result.get("total_constraints", 0))
+        add_span_attribute("validation.passed_checks", result.get("satisfied_count", 0))
+        add_span_event("validation_completed", {
+            "is_valid": result["is_valid"],
+            "passed_checks": result.get("satisfied_count", 0),
+        })
 
         return ValidateResponse(
             is_valid=result["is_valid"],
@@ -436,10 +552,8 @@ async def validate_plan(request: ValidateRequest) -> ValidateResponse:
 
     except Exception as e:
         logger.exception("Validation failed: %s", str(e))
-        raise HTTPException(
-            status_code=500,
-            detail=f"Validation failed: {str(e)}"
-        )
+        add_span_event("validation_failed", {"error": str(e)})
+        raise GridAutopilotError(f"Validation failed: {str(e)}", status_code=500)
 
 
 @app.get(
@@ -447,8 +561,9 @@ async def validate_plan(request: ValidateRequest) -> ValidateResponse:
     response_model=SchedulingPlan,
     tags=["Scheduling"]
 )
+@trace_async_function(span_name="get_plan")
 async def get_plan(
-    plan_id: str = Path(description="Plan ID to retrieve")
+    plan_id: str = PathParam(description="Plan ID to retrieve")
 ) -> SchedulingPlan:
     """Get plan details by ID.
 
@@ -462,15 +577,17 @@ async def get_plan(
         Full scheduling plan details.
 
     Raises:
-        HTTPException: If plan not found.
+        NotFoundError: If plan not found.
     """
+    add_span_attribute("request.plan_id", plan_id)
+
     plan = _plans_store.get(plan_id)
 
     if not plan:
-        raise HTTPException(
-            status_code=404,
-            detail=f"Plan not found: {plan_id}"
-        )
+        raise NotFoundError("plan", plan_id)
+
+    add_span_attribute("response.task_count", len(plan.tasks))
+    add_span_attribute("response.status", plan.status)
 
     return plan
 
