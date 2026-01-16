@@ -13,14 +13,38 @@ Features:
 """
 
 import signal
+import sys
+import time
 from contextlib import asynccontextmanager
 from datetime import datetime
+from pathlib import Path
 from typing import Any, AsyncGenerator, Optional
 
 import uvicorn
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
+
+# Add shared module paths
+sys.path.insert(0, str((Path(__file__).parents[3] / "shared").resolve()))
+
+from errors import (
+    GridAutopilotError,
+    ServiceUnavailableError,
+    NotFoundError,
+    ValidationError,
+    setup_fastapi_error_handlers,
+)
+from health import (
+    HealthChecker,
+)
+from telemetry import (
+    setup_tracing,
+    setup_fastapi_tracing,
+    trace_async_function,
+    add_span_attribute,
+    add_span_event,
+)
 
 from config import ServiceSettings, get_settings
 from ticket_generator import (
@@ -251,16 +275,26 @@ _settings: Optional[ServiceSettings] = None
 _generator: Optional[TicketGenerator] = None
 _validator: Optional[TicketValidator] = None
 _verification_client: Optional[VerificationClient] = None
+_health_checker: Optional[HealthChecker] = None
 _shutdown_requested: bool = False
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     """Application lifespan manager."""
-    global _start_time, _settings, _generator, _validator, _verification_client
+    global _start_time, _settings, _generator, _validator, _verification_client, _health_checker
 
     _start_time = datetime.now()
     _settings = get_settings()
+
+    # Initialize distributed tracing
+    setup_tracing(
+        service_name="isdp-ticket-gen",
+        console_export=True,  # Enable console export for development
+        sampling_rate=1.0,  # 100% sampling in development
+    )
+
+    # Initialize service components
     _generator = TicketGenerator()
     _validator = TicketValidator()
     if _settings.verification.enabled:
@@ -268,6 +302,54 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
             base_url=_settings.verification.base_url,
             timeout_seconds=_settings.verification.timeout_seconds,
         )
+
+    # Initialize health checker
+    _health_checker = HealthChecker(
+        service_name="isdp-ticket-gen",
+        version="1.0.0",
+    )
+
+    # Register health checks
+    async def check_generator() -> tuple[bool, str]:
+        """Check if ticket generator is initialized."""
+        if _generator is None:
+            return False, "Ticket generator not initialized"
+        return True, "Ticket generator ready"
+
+    async def check_validator() -> tuple[bool, str]:
+        """Check if ticket validator is initialized."""
+        if _validator is None:
+            return False, "Ticket validator not initialized"
+        return True, "Ticket validator ready"
+
+    async def check_verification_client() -> tuple[bool, str]:
+        """Check if verification client is ready (optional)."""
+        if _settings and _settings.verification.enabled:
+            if _verification_client is None:
+                return False, "Verification client not initialized"
+            return True, "Verification client ready"
+        return True, "Verification not enabled"
+
+    _health_checker.add_check(
+        "generator",
+        check_generator,
+        timeout=2.0,
+        required_for_readiness=True,
+    )
+
+    _health_checker.add_check(
+        "validator",
+        check_validator,
+        timeout=2.0,
+        required_for_readiness=True,
+    )
+
+    _health_checker.add_check(
+        "verification_client",
+        check_verification_client,
+        timeout=2.0,
+        required_for_readiness=False,  # Optional component
+    )
 
     print(f"ISDP Ticket-Gen Service started on {_settings.service.host}:{_settings.service.port}")
 
@@ -295,34 +377,40 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# Setup global error handlers
+setup_fastapi_error_handlers(app)
+
+# Setup FastAPI tracing
+setup_fastapi_tracing(app, service_name="isdp-ticket-gen")
+
 
 # =============================================================================
 # Health Check Endpoints
 # =============================================================================
 
 
-@app.get("/health", response_model=HealthResponse, tags=["Health"])
-async def health_check() -> HealthResponse:
-    """Health check endpoint."""
-    uptime = 0.0
-    if _start_time:
-        uptime = (datetime.now() - _start_time).total_seconds()
-
-    return HealthResponse(
-        status="healthy",
-        timestamp=datetime.now().isoformat(),
-        version="1.0.0",
-        uptime_seconds=uptime,
-    )
+@app.get("/health", tags=["Health"])
+async def health_check() -> dict:
+    """Detailed health check with all component statuses."""
+    if _health_checker is None:
+        raise ServiceUnavailableError("isdp-ticket-gen", "Health checker not initialized")
+    return _health_checker.health()
 
 
-@app.get("/ready", tags=["Health"])
+@app.get("/health/live", tags=["Health"])
+async def liveness_check() -> dict:
+    """Kubernetes liveness probe - is service running?"""
+    if _health_checker is None:
+        raise ServiceUnavailableError("isdp-ticket-gen", "Health checker not initialized")
+    return _health_checker.liveness()
+
+
+@app.get("/health/ready", tags=["Health"])
 async def readiness_check() -> dict:
-    """Readiness check endpoint."""
-    ready = _generator is not None and _validator is not None
-    if not ready:
-        raise HTTPException(status_code=503, detail="Service not ready")
-    return {"ready": True}
+    """Kubernetes readiness probe - is service ready for traffic?"""
+    if _health_checker is None:
+        raise ServiceUnavailableError("isdp-ticket-gen", "Health checker not initialized")
+    return _health_checker.readiness()
 
 
 # =============================================================================
@@ -411,6 +499,7 @@ async def get_template(ticket_type: TicketType) -> TemplateDetailResponse:
 
 
 @app.post("/v1/generate", response_model=GenerateTicketResponse, tags=["Generation"])
+@trace_async_function(span_name="generate_ticket")
 async def generate_ticket(
     request: GenerateTicketRequest,
     validate: bool = Query(default=True, description="Validate after generation"),
@@ -424,9 +513,19 @@ async def generate_ticket(
     and renders it to the requested format.
     """
     if _generator is None or _validator is None:
-        raise HTTPException(status_code=503, detail="Service not initialized")
+        raise ServiceUnavailableError("isdp-ticket-gen", "Service not initialized")
+
+    # Add trace attributes
+    add_span_attribute("request.ticket_type", request.ticket_type.value)
+    add_span_attribute("request.validate", validate)
+    add_span_attribute("request.render", render)
+    add_span_attribute("request.language", language)
+    add_span_attribute("request.steps_count", len(request.steps) if request.steps else 0)
+    add_span_attribute("request.safety_measures_count", len(request.safety_measures) if request.safety_measures else 0)
 
     try:
+        start_time = time.time()
+
         # Convert request to ticket data
         ticket_data = request.model_dump(exclude_none=True)
 
@@ -455,18 +554,33 @@ async def generate_ticket(
             ]
 
         # Generate ticket
+        add_span_event("ticket_generation_start")
+        generation_start = time.time()
         ticket = _generator.generate(request.ticket_type, ticket_data)
+        generation_time_ms = (time.time() - generation_start) * 1000
+        add_span_attribute("generation.latency_ms", generation_time_ms)
 
         # Validate if requested
         validation_result = None
         external_verification = None
+        validation_time_ms = 0
         if validate:
+            add_span_event("validation_start")
+            validation_start = time.time()
             validation_result = _validator.validate(ticket)
             external_verification = await _run_external_verification(
                 ticket,
                 context={"source": "ticket-gen", "ticket_type": request.ticket_type.value},
             )
+            validation_time_ms = (time.time() - validation_start) * 1000
+            add_span_attribute("validation.latency_ms", validation_time_ms)
+            add_span_attribute("validation.is_valid", validation_result.is_valid)
+
             if not validation_result.is_valid:
+                add_span_event("validation_failed", {
+                    "error_count": len(validation_result.errors),
+                    "warning_count": len(validation_result.warnings),
+                })
                 return GenerateTicketResponse(
                     success=False,
                     ticket=ticket,
@@ -477,8 +591,24 @@ async def generate_ticket(
 
         # Render if requested
         rendered_text = None
+        render_time_ms = 0
         if render:
+            add_span_event("rendering_start")
+            render_start = time.time()
             rendered_text = _generator.render(ticket, language=language)
+            render_time_ms = (time.time() - render_start) * 1000
+            add_span_attribute("render.latency_ms", render_time_ms)
+
+        total_latency_ms = (time.time() - start_time) * 1000
+        add_span_attribute("total.latency_ms", total_latency_ms)
+        add_span_event("ticket_generation_completed", {
+            "ticket_id": ticket.ticket_id,
+            "ticket_type": ticket.ticket_type.value,
+            "generation_latency_ms": generation_time_ms,
+            "validation_latency_ms": validation_time_ms,
+            "render_latency_ms": render_time_ms,
+            "total_latency_ms": total_latency_ms,
+        })
 
         return GenerateTicketResponse(
             success=True,
@@ -490,12 +620,21 @@ async def generate_ticket(
         )
 
     except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e))
+        add_span_event("generation_failed", {"error": str(e), "type": "ValueError"})
+        raise ValidationError(
+            message=str(e),
+            field="ticket_data",
+        )
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Generation error: {str(e)}")
+        add_span_event("generation_failed", {"error": str(e), "type": type(e).__name__})
+        raise GridAutopilotError(
+            message=f"Generation error: {str(e)}",
+            status_code=500,
+        )
 
 
 @app.post("/v1/render", response_model=RenderTicketResponse, tags=["Generation"])
+@trace_async_function(span_name="render_ticket")
 async def render_ticket(request: RenderTicketRequest) -> RenderTicketResponse:
     """
     Render an existing ticket to text format.
@@ -503,14 +642,23 @@ async def render_ticket(request: RenderTicketRequest) -> RenderTicketResponse:
     Takes a ticket object and renders it using the appropriate template.
     """
     if _generator is None:
-        raise HTTPException(status_code=503, detail="Service not initialized")
+        raise ServiceUnavailableError("isdp-ticket-gen", "Service not initialized")
+
+    add_span_attribute("request.ticket_id", request.ticket.ticket_id)
+    add_span_attribute("request.ticket_type", request.ticket.ticket_type.value)
+    add_span_attribute("request.language", request.language)
+    add_span_attribute("request.format", request.format)
 
     try:
+        start_time = time.time()
         rendered = _generator.render(
             request.ticket,
             language=request.language,
             format_type=request.format,
         )
+        latency_ms = (time.time() - start_time) * 1000
+        add_span_attribute("render.latency_ms", latency_ms)
+        add_span_event("render_completed", {"latency_ms": latency_ms})
 
         return RenderTicketResponse(
             rendered=rendered,
@@ -519,9 +667,11 @@ async def render_ticket(request: RenderTicketRequest) -> RenderTicketResponse:
         )
 
     except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e))
+        add_span_event("render_failed", {"error": str(e)})
+        raise ValidationError(message=str(e), field="ticket")
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Render error: {str(e)}")
+        add_span_event("render_failed", {"error": str(e)})
+        raise GridAutopilotError(message=f"Render error: {str(e)}", status_code=500)
 
 
 # =============================================================================
@@ -530,6 +680,7 @@ async def render_ticket(request: RenderTicketRequest) -> RenderTicketResponse:
 
 
 @app.post("/v1/validate", response_model=ValidationResponse, tags=["Validation"])
+@trace_async_function(span_name="validate_ticket")
 async def validate_ticket(request: ValidateTicketRequest) -> ValidationResponse:
     """
     Validate a ticket.
@@ -538,15 +689,30 @@ async def validate_ticket(request: ValidateTicketRequest) -> ValidationResponse:
     returns a comprehensive validation result.
     """
     if _validator is None:
-        raise HTTPException(status_code=503, detail="Service not initialized")
+        raise ServiceUnavailableError("isdp-ticket-gen", "Service not initialized")
+
+    add_span_attribute("request.ticket_id", request.ticket.ticket_id)
+    add_span_attribute("request.ticket_type", request.ticket.ticket_type.value)
+    add_span_attribute("request.rules_count", len(request.rules) if request.rules else 0)
 
     try:
+        start_time = time.time()
         result = _validator.validate(request.ticket, rules=request.rules)
         summary = _validator.get_validation_summary(result)
         external_verification = await _run_external_verification(
             request.ticket,
             context={"source": "ticket-gen", "ticket_type": request.ticket.ticket_type.value},
         )
+        latency_ms = (time.time() - start_time) * 1000
+
+        add_span_attribute("validation.is_valid", result.is_valid)
+        add_span_attribute("validation.error_count", len(result.errors))
+        add_span_attribute("validation.warning_count", len(result.warnings))
+        add_span_attribute("validation.latency_ms", latency_ms)
+        add_span_event("validation_completed", {
+            "is_valid": result.is_valid,
+            "latency_ms": latency_ms,
+        })
 
         return ValidationResponse(
             is_valid=result.is_valid,
@@ -556,10 +722,12 @@ async def validate_ticket(request: ValidateTicketRequest) -> ValidationResponse:
         )
 
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Validation error: {str(e)}")
+        add_span_event("validation_failed", {"error": str(e)})
+        raise GridAutopilotError(message=f"Validation error: {str(e)}", status_code=500)
 
 
 @app.post("/v1/validate/data", response_model=ValidationResponse, tags=["Validation"])
+@trace_async_function(span_name="validate_data")
 async def validate_data(request: ValidateDataRequest) -> ValidationResponse:
     """
     Validate ticket data before generation.
@@ -568,9 +736,12 @@ async def validate_data(request: ValidateDataRequest) -> ValidationResponse:
     to generate a full ticket.
     """
     if _validator is None:
-        raise HTTPException(status_code=503, detail="Service not initialized")
+        raise ServiceUnavailableError("isdp-ticket-gen", "Service not initialized")
+
+    add_span_attribute("request.ticket_type", request.ticket_type.value)
 
     try:
+        start_time = time.time()
         result = _validator.validate_data(request.data, request.ticket_type)
         summary = _validator.get_validation_summary(result)
         external_verification = None
@@ -584,6 +755,11 @@ async def validate_data(request: ValidateDataRequest) -> ValidationResponse:
             except Exception as exc:
                 external_verification = {"error": str(exc)}
 
+        latency_ms = (time.time() - start_time) * 1000
+        add_span_attribute("validation.is_valid", result.is_valid)
+        add_span_attribute("validation.latency_ms", latency_ms)
+        add_span_event("data_validation_completed", {"is_valid": result.is_valid, "latency_ms": latency_ms})
+
         return ValidationResponse(
             is_valid=result.is_valid,
             result=result,
@@ -592,7 +768,8 @@ async def validate_data(request: ValidateDataRequest) -> ValidationResponse:
         )
 
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Validation error: {str(e)}")
+        add_span_event("data_validation_failed", {"error": str(e)})
+        raise GridAutopilotError(message=f"Validation error: {str(e)}", status_code=500)
 
 
 @app.get("/v1/validation/rules", tags=["Validation"])
