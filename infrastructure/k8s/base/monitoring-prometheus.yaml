@@ -1,0 +1,385 @@
+# Prometheus Deployment for Grid AutoPilot Monitoring
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: prometheus-config
+  labels:
+    app: prometheus
+    component: monitoring
+data:
+  prometheus.yml: |
+    global:
+      scrape_interval: 15s
+      evaluation_interval: 15s
+      external_labels:
+        cluster: 'grid-autopilot'
+        environment: 'production'
+
+    # Alerting configuration
+    alerting:
+      alertmanagers:
+        - static_configs:
+            - targets: []
+              # - alertmanager:9093
+
+    # Load rules once and periodically evaluate them
+    rule_files:
+      - /etc/prometheus/rules/*.yml
+
+    # Scrape configurations
+    scrape_configs:
+      # Prometheus itself
+      - job_name: 'prometheus'
+        static_configs:
+          - targets: ['localhost:9090']
+
+      # ISDP Services
+      - job_name: 'isdp-llm-engine'
+        metrics_path: '/metrics'
+        static_configs:
+          - targets: ['isdp-llm-engine:8000']
+            labels:
+              service_group: 'isdp'
+              component: 'llm-engine'
+
+      - job_name: 'isdp-retrieval'
+        metrics_path: '/metrics'
+        static_configs:
+          - targets: ['isdp-retrieval:8001']
+            labels:
+              service_group: 'isdp'
+              component: 'retrieval'
+
+      - job_name: 'isdp-scheduling'
+        metrics_path: '/metrics'
+        static_configs:
+          - targets: ['isdp-scheduling:8002']
+            labels:
+              service_group: 'isdp'
+              component: 'scheduling'
+
+      - job_name: 'isdp-risk-check'
+        metrics_path: '/metrics'
+        static_configs:
+          - targets: ['isdp-risk-check:8003']
+            labels:
+              service_group: 'isdp'
+              component: 'risk-check'
+
+      - job_name: 'isdp-ticket-gen'
+        metrics_path: '/metrics'
+        static_configs:
+          - targets: ['isdp-ticket-gen:8004']
+            labels:
+              service_group: 'isdp'
+              component: 'ticket-gen'
+
+      - job_name: 'isdp-task-graph'
+        metrics_path: '/metrics'
+        static_configs:
+          - targets: ['isdp-task-graph:8005']
+            labels:
+              service_group: 'isdp'
+              component: 'task-graph'
+
+      # GMCP Services
+      - job_name: 'gmcp-data-ingestion'
+        metrics_path: '/metrics'
+        static_configs:
+          - targets: ['gmcp-data-ingestion:9000']
+            labels:
+              service_group: 'gmcp'
+              component: 'data-ingestion'
+
+      - job_name: 'gmcp-time-series'
+        metrics_path: '/metrics'
+        static_configs:
+          - targets: ['gmcp-time-series:9001']
+            labels:
+              service_group: 'gmcp'
+              component: 'time-series'
+
+      - job_name: 'gmcp-vision'
+        metrics_path: '/metrics'
+        static_configs:
+          - targets: ['gmcp-vision:9002']
+            labels:
+              service_group: 'gmcp'
+              component: 'vision'
+
+      - job_name: 'gmcp-nlp'
+        metrics_path: '/metrics'
+        static_configs:
+          - targets: ['gmcp-nlp:9003']
+            labels:
+              service_group: 'gmcp'
+              component: 'nlp'
+
+      - job_name: 'gmcp-topology'
+        metrics_path: '/metrics'
+        static_configs:
+          - targets: ['gmcp-topology:9004']
+            labels:
+              service_group: 'gmcp'
+              component: 'topology'
+
+      - job_name: 'gmcp-consistency'
+        metrics_path: '/metrics'
+        static_configs:
+          - targets: ['gmcp-consistency:9005']
+            labels:
+              service_group: 'gmcp'
+              component: 'consistency'
+
+      - job_name: 'gmcp-knowledge'
+        metrics_path: '/metrics'
+        static_configs:
+          - targets: ['gmcp-knowledge:9006']
+            labels:
+              service_group: 'gmcp'
+              component: 'knowledge'
+
+      - job_name: 'gmcp-digital-twin'
+        metrics_path: '/metrics'
+        static_configs:
+          - targets: ['gmcp-digital-twin:9007']
+            labels:
+              service_group: 'gmcp'
+              component: 'digital-twin'
+
+      # FCDS Services
+      - job_name: 'fcds-alarm-fusion'
+        metrics_path: '/metrics'
+        static_configs:
+          - targets: ['fcds-alarm-fusion:7000']
+            labels:
+              service_group: 'fcds'
+              component: 'alarm-fusion'
+
+      - job_name: 'fcds-diagnosis'
+        metrics_path: '/metrics'
+        static_configs:
+          - targets: ['fcds-diagnosis:7001']
+            labels:
+              service_group: 'fcds'
+              component: 'diagnosis'
+
+      - job_name: 'fcds-decision'
+        metrics_path: '/metrics'
+        static_configs:
+          - targets: ['fcds-decision:7002']
+            labels:
+              service_group: 'fcds'
+              component: 'decision'
+
+      - job_name: 'fcds-situation'
+        metrics_path: '/metrics'
+        static_configs:
+          - targets: ['fcds-situation:7003']
+            labels:
+              service_group: 'fcds'
+              component: 'situation'
+
+      # Kubernetes API server (optional, requires RBAC)
+      # - job_name: 'kubernetes-apiservers'
+      #   kubernetes_sd_configs:
+      #     - role: endpoints
+      #   scheme: https
+      #   tls_config:
+      #     ca_file: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
+      #   bearer_token_file: /var/run/secrets/kubernetes.io/serviceaccount/token
+
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: prometheus-rules
+  labels:
+    app: prometheus
+    component: monitoring
+data:
+  grid-autopilot-rules.yml: |
+    groups:
+      - name: grid_autopilot_health
+        interval: 30s
+        rules:
+          # Service availability
+          - alert: ServiceDown
+            expr: up{job=~"isdp-.*|gmcp-.*|fcds-.*"} == 0
+            for: 1m
+            labels:
+              severity: critical
+              component: "{{ $labels.component }}"
+            annotations:
+              summary: "Service {{ $labels.job }} is down"
+              description: "{{ $labels.job }} in {{ $labels.service_group }} has been down for more than 1 minute."
+
+          # High error rate
+          - alert: HighErrorRate
+            expr: rate(http_requests_total{status=~"5.."}[5m]) > 0.05
+            for: 5m
+            labels:
+              severity: warning
+            annotations:
+              summary: "High error rate on {{ $labels.job }}"
+              description: "{{ $labels.job }} has an error rate > 5% for 5 minutes."
+
+          # High latency
+          - alert: HighLatency
+            expr: histogram_quantile(0.95, rate(http_request_duration_seconds_bucket[5m])) > 1
+            for: 5m
+            labels:
+              severity: warning
+            annotations:
+              summary: "High latency on {{ $labels.job }}"
+              description: "{{ $labels.job }} p95 latency > 1s for 5 minutes."
+
+          # Memory usage
+          - alert: HighMemoryUsage
+            expr: (process_resident_memory_bytes / 1024 / 1024 / 1024) > 7
+            for: 5m
+            labels:
+              severity: warning
+            annotations:
+              summary: "High memory usage on {{ $labels.job }}"
+              description: "{{ $labels.job }} is using more than 7GB of memory."
+
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: prometheus
+  labels:
+    app: prometheus
+    component: monitoring
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: prometheus
+  template:
+    metadata:
+      labels:
+        app: prometheus
+        component: monitoring
+    spec:
+      serviceAccountName: prometheus
+      containers:
+      - name: prometheus
+        image: prom/prometheus:v2.48.0
+        args:
+          - '--config.file=/etc/prometheus/prometheus.yml'
+          - '--storage.tsdb.path=/prometheus'
+          - '--storage.tsdb.retention.time=15d'
+          - '--web.console.libraries=/usr/share/prometheus/console_libraries'
+          - '--web.console.templates=/usr/share/prometheus/consoles'
+          - '--web.enable-lifecycle'
+        ports:
+        - name: web
+          containerPort: 9090
+          protocol: TCP
+        volumeMounts:
+        - name: config
+          mountPath: /etc/prometheus
+        - name: rules
+          mountPath: /etc/prometheus/rules
+        - name: storage
+          mountPath: /prometheus
+        resources:
+          requests:
+            cpu: 500m
+            memory: 1Gi
+          limits:
+            cpu: 2000m
+            memory: 4Gi
+        livenessProbe:
+          httpGet:
+            path: /-/healthy
+            port: web
+          initialDelaySeconds: 30
+          periodSeconds: 10
+        readinessProbe:
+          httpGet:
+            path: /-/ready
+            port: web
+          initialDelaySeconds: 10
+          periodSeconds: 5
+      volumes:
+      - name: config
+        configMap:
+          name: prometheus-config
+      - name: rules
+        configMap:
+          name: prometheus-rules
+      - name: storage
+        emptyDir: {}
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: prometheus
+  labels:
+    app: prometheus
+    component: monitoring
+spec:
+  type: ClusterIP
+  ports:
+  - name: web
+    port: 9090
+    targetPort: web
+    protocol: TCP
+  selector:
+    app: prometheus
+
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: prometheus
+  labels:
+    app: prometheus
+    component: monitoring
+
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: prometheus
+  labels:
+    app: prometheus
+    component: monitoring
+rules:
+- apiGroups: [""]
+  resources:
+  - nodes
+  - nodes/proxy
+  - services
+  - endpoints
+  - pods
+  verbs: ["get", "list", "watch"]
+- apiGroups:
+  - extensions
+  resources:
+  - ingresses
+  verbs: ["get", "list", "watch"]
+- nonResourceURLs: ["/metrics"]
+  verbs: ["get"]
+
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: prometheus
+  labels:
+    app: prometheus
+    component: monitoring
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: prometheus
+subjects:
+- kind: ServiceAccount
+  name: prometheus
+  namespace: grid-autopilot

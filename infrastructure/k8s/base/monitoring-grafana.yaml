@@ -1,0 +1,441 @@
+# Grafana Deployment for Grid AutoPilot Monitoring
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-datasources
+  labels:
+    app: grafana
+    component: monitoring
+data:
+  datasources.yaml: |
+    apiVersion: 1
+    datasources:
+      - name: Prometheus
+        type: prometheus
+        access: proxy
+        url: http://prometheus:9090
+        isDefault: true
+        editable: true
+      - name: Jaeger
+        type: jaeger
+        access: proxy
+        url: http://jaeger-query:16686
+        editable: true
+
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-dashboards-config
+  labels:
+    app: grafana
+    component: monitoring
+data:
+  dashboards.yaml: |
+    apiVersion: 1
+    providers:
+      - name: 'Grid AutoPilot'
+        orgId: 1
+        folder: 'Grid AutoPilot'
+        type: file
+        disableDeletion: false
+        updateIntervalSeconds: 10
+        allowUiUpdates: true
+        options:
+          path: /etc/grafana/dashboards
+
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-dashboard-overview
+  labels:
+    app: grafana
+    component: monitoring
+    dashboard: overview
+data:
+  grid-autopilot-overview.json: |
+    {
+      "dashboard": {
+        "title": "Grid AutoPilot - System Overview",
+        "tags": ["grid-autopilot", "overview"],
+        "timezone": "browser",
+        "panels": [
+          {
+            "id": 1,
+            "title": "Service Availability",
+            "type": "stat",
+            "targets": [
+              {
+                "expr": "count(up{job=~\"isdp-.*|gmcp-.*|fcds-.*\"} == 1)",
+                "legendFormat": "Available Services"
+              }
+            ],
+            "gridPos": {"h": 4, "w": 6, "x": 0, "y": 0}
+          },
+          {
+            "id": 2,
+            "title": "Request Rate (req/s)",
+            "type": "graph",
+            "targets": [
+              {
+                "expr": "sum(rate(http_requests_total[5m])) by (service_group)",
+                "legendFormat": "{{service_group}}"
+              }
+            ],
+            "gridPos": {"h": 8, "w": 12, "x": 0, "y": 4}
+          },
+          {
+            "id": 3,
+            "title": "Error Rate (%)",
+            "type": "graph",
+            "targets": [
+              {
+                "expr": "sum(rate(http_requests_total{status=~\"5..\"}[5m])) by (service_group) / sum(rate(http_requests_total[5m])) by (service_group) * 100",
+                "legendFormat": "{{service_group}}"
+              }
+            ],
+            "gridPos": {"h": 8, "w": 12, "x": 12, "y": 4}
+          },
+          {
+            "id": 4,
+            "title": "P95 Latency",
+            "type": "graph",
+            "targets": [
+              {
+                "expr": "histogram_quantile(0.95, rate(http_request_duration_seconds_bucket[5m]))",
+                "legendFormat": "{{job}}"
+              }
+            ],
+            "gridPos": {"h": 8, "w": 24, "x": 0, "y": 12}
+          }
+        ],
+        "refresh": "10s",
+        "time": {"from": "now-1h", "to": "now"}
+      }
+    }
+
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-dashboard-isdp
+  labels:
+    app: grafana
+    component: monitoring
+    dashboard: isdp
+data:
+  isdp-services.json: |
+    {
+      "dashboard": {
+        "title": "ISDP Services",
+        "tags": ["grid-autopilot", "isdp"],
+        "timezone": "browser",
+        "panels": [
+          {
+            "id": 1,
+            "title": "LLM Engine - Request Rate",
+            "type": "graph",
+            "targets": [
+              {
+                "expr": "rate(http_requests_total{job=\"isdp-llm-engine\"}[5m])",
+                "legendFormat": "{{method}} {{path}}"
+              }
+            ],
+            "gridPos": {"h": 8, "w": 12, "x": 0, "y": 0}
+          },
+          {
+            "id": 2,
+            "title": "LLM Engine - Token Usage",
+            "type": "graph",
+            "targets": [
+              {
+                "expr": "rate(llm_tokens_total{job=\"isdp-llm-engine\"}[5m])",
+                "legendFormat": "{{model}}"
+              }
+            ],
+            "gridPos": {"h": 8, "w": 12, "x": 12, "y": 0}
+          },
+          {
+            "id": 3,
+            "title": "Retrieval - Search Latency",
+            "type": "graph",
+            "targets": [
+              {
+                "expr": "histogram_quantile(0.95, rate(search_duration_seconds_bucket{job=\"isdp-retrieval\"}[5m]))",
+                "legendFormat": "p95"
+              }
+            ],
+            "gridPos": {"h": 8, "w": 12, "x": 0, "y": 8}
+          },
+          {
+            "id": 4,
+            "title": "Scheduling - Plan Generation Time",
+            "type": "graph",
+            "targets": [
+              {
+                "expr": "rate(plan_generation_duration_seconds_sum{job=\"isdp-scheduling\"}[5m]) / rate(plan_generation_duration_seconds_count{job=\"isdp-scheduling\"}[5m])",
+                "legendFormat": "avg"
+              }
+            ],
+            "gridPos": {"h": 8, "w": 12, "x": 12, "y": 8}
+          }
+        ],
+        "refresh": "10s",
+        "time": {"from": "now-1h", "to": "now"}
+      }
+    }
+
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-dashboard-gmcp
+  labels:
+    app: grafana
+    component: monitoring
+    dashboard: gmcp
+data:
+  gmcp-services.json: |
+    {
+      "dashboard": {
+        "title": "GMCP Services",
+        "tags": ["grid-autopilot", "gmcp"],
+        "timezone": "browser",
+        "panels": [
+          {
+            "id": 1,
+            "title": "Data Ingestion - Events/s",
+            "type": "graph",
+            "targets": [
+              {
+                "expr": "rate(events_ingested_total{job=\"gmcp-data-ingestion\"}[5m])",
+                "legendFormat": "{{source}}"
+              }
+            ],
+            "gridPos": {"h": 8, "w": 12, "x": 0, "y": 0}
+          },
+          {
+            "id": 2,
+            "title": "Vision - Detection Latency",
+            "type": "graph",
+            "targets": [
+              {
+                "expr": "histogram_quantile(0.95, rate(vision_detection_duration_seconds_bucket{job=\"gmcp-vision\"}[5m]))",
+                "legendFormat": "p95"
+              }
+            ],
+            "gridPos": {"h": 8, "w": 12, "x": 12, "y": 0}
+          },
+          {
+            "id": 3,
+            "title": "NLP - Entity Extraction Rate",
+            "type": "graph",
+            "targets": [
+              {
+                "expr": "rate(entities_extracted_total{job=\"gmcp-nlp\"}[5m])",
+                "legendFormat": "{{entity_type}}"
+              }
+            ],
+            "gridPos": {"h": 8, "w": 12, "x": 0, "y": 8}
+          },
+          {
+            "id": 4,
+            "title": "Digital Twin - Simulation Time",
+            "type": "graph",
+            "targets": [
+              {
+                "expr": "rate(simulation_duration_seconds_sum{job=\"gmcp-digital-twin\"}[5m]) / rate(simulation_duration_seconds_count{job=\"gmcp-digital-twin\"}[5m])",
+                "legendFormat": "avg"
+              }
+            ],
+            "gridPos": {"h": 8, "w": 12, "x": 12, "y": 8}
+          }
+        ],
+        "refresh": "10s",
+        "time": {"from": "now-1h", "to": "now"}
+      }
+    }
+
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-dashboard-fcds
+  labels:
+    app: grafana
+    component: monitoring
+    dashboard: fcds
+data:
+  fcds-services.json: |
+    {
+      "dashboard": {
+        "title": "FCDS Services",
+        "tags": ["grid-autopilot", "fcds"],
+        "timezone": "browser",
+        "panels": [
+          {
+            "id": 1,
+            "title": "Alarm Fusion - Alarms/s",
+            "type": "graph",
+            "targets": [
+              {
+                "expr": "rate(alarms_processed_total{job=\"fcds-alarm-fusion\"}[5m])",
+                "legendFormat": "{{alarm_type}}"
+              }
+            ],
+            "gridPos": {"h": 8, "w": 12, "x": 0, "y": 0}
+          },
+          {
+            "id": 2,
+            "title": "Diagnosis - Diagnosis Time",
+            "type": "graph",
+            "targets": [
+              {
+                "expr": "histogram_quantile(0.95, rate(diagnosis_duration_seconds_bucket{job=\"fcds-diagnosis\"}[5m]))",
+                "legendFormat": "p95"
+              }
+            ],
+            "gridPos": {"h": 8, "w": 12, "x": 12, "y": 0}
+          },
+          {
+            "id": 3,
+            "title": "Decision - Confidence Score",
+            "type": "graph",
+            "targets": [
+              {
+                "expr": "avg(decision_confidence{job=\"fcds-decision\"}) by (decision_type)",
+                "legendFormat": "{{decision_type}}"
+              }
+            ],
+            "gridPos": {"h": 8, "w": 12, "x": 0, "y": 8}
+          },
+          {
+            "id": 4,
+            "title": "Situation - Risk Score",
+            "type": "graph",
+            "targets": [
+              {
+                "expr": "avg(situation_risk_score{job=\"fcds-situation\"})",
+                "legendFormat": "risk"
+              }
+            ],
+            "gridPos": {"h": 8, "w": 12, "x": 12, "y": 8}
+          }
+        ],
+        "refresh": "10s",
+        "time": {"from": "now-1h", "to": "now"}
+      }
+    }
+
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: grafana
+  labels:
+    app: grafana
+    component: monitoring
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: grafana
+  template:
+    metadata:
+      labels:
+        app: grafana
+        component: monitoring
+    spec:
+      containers:
+      - name: grafana
+        image: grafana/grafana:10.2.2
+        env:
+        - name: GF_SECURITY_ADMIN_USER
+          value: "admin"
+        - name: GF_SECURITY_ADMIN_PASSWORD
+          value: "admin"  # Change in production
+        - name: GF_USERS_ALLOW_SIGN_UP
+          value: "false"
+        - name: GF_SERVER_ROOT_URL
+          value: "http://localhost:3000"
+        - name: GF_INSTALL_PLUGINS
+          value: "grafana-piechart-panel"
+        ports:
+        - name: web
+          containerPort: 3000
+          protocol: TCP
+        volumeMounts:
+        - name: datasources
+          mountPath: /etc/grafana/provisioning/datasources
+        - name: dashboards-config
+          mountPath: /etc/grafana/provisioning/dashboards
+        - name: dashboard-overview
+          mountPath: /etc/grafana/dashboards/overview
+        - name: dashboard-isdp
+          mountPath: /etc/grafana/dashboards/isdp
+        - name: dashboard-gmcp
+          mountPath: /etc/grafana/dashboards/gmcp
+        - name: dashboard-fcds
+          mountPath: /etc/grafana/dashboards/fcds
+        - name: storage
+          mountPath: /var/lib/grafana
+        resources:
+          requests:
+            cpu: 250m
+            memory: 512Mi
+          limits:
+            cpu: 1000m
+            memory: 2Gi
+        livenessProbe:
+          httpGet:
+            path: /api/health
+            port: web
+          initialDelaySeconds: 30
+          periodSeconds: 10
+        readinessProbe:
+          httpGet:
+            path: /api/health
+            port: web
+          initialDelaySeconds: 10
+          periodSeconds: 5
+      volumes:
+      - name: datasources
+        configMap:
+          name: grafana-datasources
+      - name: dashboards-config
+        configMap:
+          name: grafana-dashboards-config
+      - name: dashboard-overview
+        configMap:
+          name: grafana-dashboard-overview
+      - name: dashboard-isdp
+        configMap:
+          name: grafana-dashboard-isdp
+      - name: dashboard-gmcp
+        configMap:
+          name: grafana-dashboard-gmcp
+      - name: dashboard-fcds
+        configMap:
+          name: grafana-dashboard-fcds
+      - name: storage
+        emptyDir: {}
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: grafana
+  labels:
+    app: grafana
+    component: monitoring
+spec:
+  type: ClusterIP
+  ports:
+  - name: web
+    port: 3000
+    targetPort: web
+    protocol: TCP
+  selector:
+    app: grafana

@@ -7,6 +7,9 @@ resources:
   - namespace.yaml
   # Monitoring Stack
   - monitoring-jaeger.yaml
+  - monitoring-prometheus.yaml
+  - monitoring-grafana.yaml
+  - monitoring-loki.yaml
   # ISDP Services
   - isdp-llm-engine-deployment.yaml
   - isdp-retrieval-deployment.yaml
