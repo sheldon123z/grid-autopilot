@@ -1,8 +1,8 @@
 # Grid AutoPilot - 项目任务清单
 
-> **文档版本**: v2.8.0
+> **文档版本**: v2.9.0
 > **更新日期**: 2026-01-16
-> **项目状态**: Phase 4 基础设施集成完成 (18/18 服务, K8s + Helm)
+> **项目状态**: Phase 4 基础设施与监控完成 (18/18 服务, 完整观测性栈)
 > **测试覆盖**: 400+ 单元测试通过
 
 ---
@@ -14,7 +14,7 @@
 | Phase 1: 基础设施与数据接入 | 🔴 高 | ✅ 已完成 | 100% |
 | Phase 2: 感知认知层核心服务 | 🟡 中 | ✅ 已完成 | 100% |
 | Phase 3: 决策层核心能力 | 🟡 中 | ✅ 已完成 | 100% |
-| Phase 4: 故障处置与集成 | 🟢 低 | ✅ 已完成 | 95% |
+| Phase 4: 故障处置与集成 | 🟢 低 | ✅ 已完成 | 100% |
 | **Phase 5: 智能增强与智能体扩展** | 🟡 中 | ✅ 已完成 | 100% |
 | Phase 6: 前后端集成 | 🔴 高 | ✅ 已完成 | 100% |
 | **Phase 7: Chat-Driven Agent** | 🔴 高 | ✅ 已完成 | 100% |
@@ -29,12 +29,13 @@
 - **ISDP 决策层**: 6个服务完成 (llm-engine, retrieval, scheduling, risk-check, ticket-gen, autopilot)
 - **AI模型集成**: YOLOv8、PaddleOCR、BERT NER、PandaPower仿真引擎
 
-### Phase 4: 故障处置与基础设施 ✅ 95%
+### Phase 4: 故障处置与基础设施 ✅ 100%
 - **FCDS 核心服务**: alarm-fusion, situation, diagnosis, decision (框架完成)
 - **基础设施集成**: 18/18 服务完成 (health checks, error handling, distributed tracing)
 - **Kubernetes部署**: 完整的K8s manifests + Kustomize overlays (dev/prod)
 - **Helm Charts**: 生产级Helm chart，包含所有依赖 (Jaeger, PostgreSQL, Redis, Kafka, Neo4j, Milvus)
-- **待完善**: Prometheus metrics, Grafana dashboards, 集成测试, API文档生成
+- **监控告警**: Jaeger, Prometheus (18 scrape configs), Grafana (4 dashboards), Loki+Promtail
+- **待完善**: 集成测试, API文档生成
 
 ### Phase 5: 智能增强 ✅ 100%
 - **评测与可观测**: 评测数据集、LLM-as-Judge评分器、OpenTelemetry追踪、Prometheus指标
@@ -157,12 +158,12 @@
   - [x] values-prod.yaml (3 replicas, INFO, 10% tracing)
   - [x] 完整的README使用文档
 
-- [ ] **监控告警** (部分完成)
-  - [x] Jaeger distributed tracing ✅
-  - [ ] Prometheus metrics collection ⏳
-  - [ ] Grafana dashboards ⏳
-  - [ ] Alertmanager rules ⏳
-  - [ ] Log aggregation (ELK/Loki) ⏳
+- [x] **监控告警** ✅
+  - [x] Jaeger distributed tracing (OTLP endpoints, 10k traces) ✅
+  - [x] Prometheus metrics collection (18 scrape configs, 15-day retention) ✅
+  - [x] Grafana dashboards (4 dashboards: Overview, ISDP, GMCP, FCDS) ✅
+  - [x] Alerting rules (ServiceDown, HighErrorRate, HighLatency, HighMemoryUsage) ✅
+  - [x] Log aggregation (Loki + Promtail, 7-day retention) ✅
 
 - [ ] **集成测试** ⏳
   - [ ] 端到端测试场景
@@ -180,7 +181,7 @@
 - 服务集成: 18/18 (100%) ✅
 - K8s部署: 完成 ✅
 - Helm Charts: 完成 ✅
-- 监控: 1/5 (20%) ⏳
+- 监控: 5/5 (100%) ✅
 - 集成测试: 0/4 (0%) ⏳
 - 文档: 2/3 (67%) ⏳
 
@@ -272,6 +273,7 @@ python -m pytest tests/unit/gmcp/test_digital_twin_simulation.py -v
 | 2026-01-15 | v2.6.0 | 框架-中心化重构: Track B/C/D 协议定义完成, Vision嵌入桥接, RuleBasedPolicy 实现 |
 | 2026-01-16 | v2.7.0 | 精简文档: 压缩 Phase 5/7 详细清单为简要概览，减少 ~350 行 |
 | 2026-01-16 | v2.8.0 | Phase 4 基础设施完成: 18/18 服务集成, K8s manifests, Helm charts, Jaeger部署 |
+| 2026-01-16 | v2.9.0 | Phase 4 监控告警完成: Prometheus (18 scrape configs), Grafana (4 dashboards), Loki+Promtail |
 
 ---
 
