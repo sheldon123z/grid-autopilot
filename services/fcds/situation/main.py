@@ -4,12 +4,35 @@ FCDS Situation Awareness Service - FastAPI Application
 Provides real-time grid situation assessment and risk prediction.
 """
 
+import logging
+import sys
+from contextlib import asynccontextmanager
+from datetime import datetime
+from pathlib import Path
+from typing import Dict, Optional, List
+
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
-from typing import Dict, Optional, List
-from datetime import datetime
-import logging
+
+# Add shared module paths
+sys.path.insert(0, str((Path(__file__).parents[3] / "shared").resolve()))
+
+from errors import (
+    GridAutopilotError,
+    ServiceUnavailableError,
+    NotFoundError,
+    ValidationError,
+    setup_fastapi_error_handlers,
+)
+from health import HealthChecker
+from telemetry import (
+    setup_tracing,
+    setup_fastapi_tracing,
+    trace_async_function,
+    add_span_attribute,
+    add_span_event,
+)
 
 from .config import config
 from .stgnn import MockSTGNN
@@ -38,11 +61,88 @@ logging.basicConfig(
 )
 logger = logging.getLogger(__name__)
 
+# Global state
+stgnn_model: Optional[MockSTGNN] = None
+situation_encoder: Optional[SituationEncoder] = None
+situation_evaluator: Optional[SituationEvaluator] = None
+risk_predictor: Optional[RiskPredictor] = None
+_health_checker: Optional[HealthChecker] = None
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """Application lifespan manager"""
+    global stgnn_model, situation_encoder, situation_evaluator, risk_predictor, _health_checker
+
+    logger.info("=" * 60)
+    logger.info("Starting FCDS Situation Awareness Service")
+    logger.info("=" * 60)
+    logger.info(f"Configuration:")
+    logger.info(f"  Host: {config.host}:{config.port}")
+    logger.info(f"  ST-GNN hidden_dim: {config.stgnn.hidden_dim}")
+    logger.info(f"  ST-GNN layers: {config.stgnn.num_layers}")
+    logger.info(f"  Temporal window: {config.stgnn.temporal_window}")
+    logger.info(f"  Update interval: {config.situation.update_interval}s")
+    logger.info("=" * 60)
+
+    # Initialize distributed tracing
+    setup_tracing(
+        service_name="fcds-situation",
+        console_export=True,
+        sampling_rate=1.0,  # 100% sampling in development
+    )
+
+    # Initialize models
+    stgnn_model = MockSTGNN(config.stgnn)
+    situation_encoder = SituationEncoder(feature_dim=config.stgnn.hidden_dim)
+    situation_evaluator = SituationEvaluator(stgnn_model, config.situation)
+    risk_predictor = RiskPredictor(stgnn_model, config.situation)
+
+    # Initialize health checker
+    _health_checker = HealthChecker(
+        service_name="fcds-situation",
+        version="0.1.0",
+    )
+
+    # Register health checks
+    async def check_stgnn() -> tuple[bool, str]:
+        if stgnn_model is None:
+            return False, "ST-GNN model not initialized"
+        return True, "ST-GNN model ready"
+
+    async def check_encoder() -> tuple[bool, str]:
+        if situation_encoder is None:
+            return False, "Situation encoder not initialized"
+        return True, "Situation encoder ready"
+
+    async def check_evaluator() -> tuple[bool, str]:
+        if situation_evaluator is None:
+            return False, "Situation evaluator not initialized"
+        return True, "Situation evaluator ready"
+
+    async def check_predictor() -> tuple[bool, str]:
+        if risk_predictor is None:
+            return False, "Risk predictor not initialized"
+        return True, "Risk predictor ready"
+
+    _health_checker.add_check("stgnn_model", check_stgnn, timeout=2.0, required_for_readiness=True)
+    _health_checker.add_check("situation_encoder", check_encoder, timeout=2.0, required_for_readiness=True)
+    _health_checker.add_check("situation_evaluator", check_evaluator, timeout=2.0, required_for_readiness=True)
+    _health_checker.add_check("risk_predictor", check_predictor, timeout=2.0, required_for_readiness=True)
+
+    logger.info("Situation Awareness Service initialized successfully")
+
+    yield
+
+    logger.info("Shutting down FCDS Situation Awareness Service")
+
+
 # Initialize FastAPI app
 app = FastAPI(
     title="FCDS Situation Awareness Service",
     description="Real-time grid situation assessment using spatio-temporal analysis",
-    version="0.1.0"
+    version="0.1.0",
+    lifespan=lifespan
 )
 
 # Add CORS middleware
@@ -54,24 +154,14 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Initialize models
-stgnn_model = MockSTGNN(config.stgnn)
-situation_encoder = SituationEncoder(feature_dim=config.stgnn.hidden_dim)
-situation_evaluator = SituationEvaluator(stgnn_model, config.situation)
-risk_predictor = RiskPredictor(stgnn_model, config.situation)
+# Setup global error handlers
+setup_fastapi_error_handlers(app)
 
-logger.info("Situation Awareness Service initialized successfully")
+# Setup FastAPI tracing
+setup_fastapi_tracing(app, service_name="fcds-situation")
 
 
 # Request/Response Models
-class HealthResponse(BaseModel):
-    """Health check response"""
-    status: str
-    timestamp: datetime
-    version: str
-    model_info: Dict[str, int]
-
-
 class EvaluateRequest(BaseModel):
     """Request for situation evaluation"""
     situation: GridSituation = Field(..., description="Current grid situation snapshot")
@@ -122,23 +212,28 @@ class PredictResponse(BaseModel):
 
 
 # API Endpoints
-@app.get("/health", response_model=HealthResponse)
-async def health_check():
-    """
-    Health check endpoint
+@app.get("/health")
+async def health_check() -> dict:
+    """Detailed health check with all component statuses."""
+    if _health_checker is None:
+        raise ServiceUnavailableError("fcds-situation", "Health checker not initialized")
+    return _health_checker.health()
 
-    Returns service status and configuration information.
-    """
-    return HealthResponse(
-        status="healthy",
-        timestamp=datetime.now(),
-        version="0.1.0",
-        model_info={
-            "hidden_dim": config.stgnn.hidden_dim,
-            "num_layers": config.stgnn.num_layers,
-            "temporal_window": config.stgnn.temporal_window
-        }
-    )
+
+@app.get("/health/live")
+async def liveness_check() -> dict:
+    """Kubernetes liveness probe - is service running?"""
+    if _health_checker is None:
+        raise ServiceUnavailableError("fcds-situation", "Health checker not initialized")
+    return _health_checker.liveness()
+
+
+@app.get("/health/ready")
+async def readiness_check() -> dict:
+    """Kubernetes readiness probe - is service ready for traffic?"""
+    if _health_checker is None:
+        raise ServiceUnavailableError("fcds-situation", "Health checker not initialized")
+    return _health_checker.readiness()
 
 
 @app.post("/v1/evaluate", response_model=EvaluateResponse)
@@ -155,6 +250,13 @@ async def evaluate_situation(request: EvaluateRequest):
     Returns:
         Situation score and optional risk predictions
     """
+    if situation_encoder is None:
+        raise ServiceUnavailableError("fcds-situation", "Situation encoder not initialized")
+    if situation_evaluator is None:
+        raise ServiceUnavailableError("fcds-situation", "Situation evaluator not initialized")
+    if risk_predictor is None and request.include_predictions:
+        raise ServiceUnavailableError("fcds-situation", "Risk predictor not initialized")
+
     try:
         logger.info("Evaluating grid situation")
 
@@ -234,6 +336,11 @@ async def predict_risk(request: PredictRequest):
     Returns:
         Risk predictions with confidence metrics
     """
+    if situation_encoder is None:
+        raise ServiceUnavailableError("fcds-situation", "Situation encoder not initialized")
+    if risk_predictor is None:
+        raise ServiceUnavailableError("fcds-situation", "Risk predictor not initialized")
+
     try:
         logger.info(f"Predicting risk for horizon: {request.time_horizon}")
 
@@ -269,28 +376,6 @@ async def predict_risk(request: PredictRequest):
             status_code=500,
             detail=f"Risk prediction failed: {str(e)}"
         )
-
-
-# Startup/Shutdown Events
-@app.on_event("startup")
-async def startup_event():
-    """Service startup initialization"""
-    logger.info("=" * 60)
-    logger.info("Starting FCDS Situation Awareness Service")
-    logger.info("=" * 60)
-    logger.info(f"Configuration:")
-    logger.info(f"  Host: {config.host}:{config.port}")
-    logger.info(f"  ST-GNN hidden_dim: {config.stgnn.hidden_dim}")
-    logger.info(f"  ST-GNN layers: {config.stgnn.num_layers}")
-    logger.info(f"  Temporal window: {config.stgnn.temporal_window}")
-    logger.info(f"  Update interval: {config.situation.update_interval}s")
-    logger.info("=" * 60)
-
-
-@app.on_event("shutdown")
-async def shutdown_event():
-    """Service shutdown cleanup"""
-    logger.info("Shutting down FCDS Situation Awareness Service")
 
 
 if __name__ == "__main__":
