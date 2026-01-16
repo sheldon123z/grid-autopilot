@@ -5,6 +5,8 @@ FCDS Fault Diagnosis Service
 """
 
 import logging
+import sys
+from pathlib import Path
 from typing import List, Optional
 from datetime import datetime, timedelta
 from contextlib import asynccontextmanager
@@ -12,6 +14,25 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, HTTPException, status, Query
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
+
+# Add shared module paths
+sys.path.insert(0, str((Path(__file__).parents[3] / "shared").resolve()))
+
+from errors import (
+    GridAutopilotError,
+    ServiceUnavailableError,
+    NotFoundError,
+    ValidationError,
+    setup_fastapi_error_handlers,
+)
+from health import HealthChecker
+from telemetry import (
+    setup_tracing,
+    setup_fastapi_tracing,
+    trace_async_function,
+    add_span_attribute,
+    add_span_event,
+)
 
 from .config import config
 from .diagnosis_engine import (
@@ -33,14 +54,22 @@ logger = logging.getLogger(__name__)
 
 # 全局诊断引擎实例
 diagnosis_engine: Optional[DiagnosisEngine] = None
+_health_checker: Optional[HealthChecker] = None
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """应用生命周期管理"""
-    global diagnosis_engine
+    global diagnosis_engine, _health_checker
 
     logger.info("Starting FCDS Diagnosis Service...")
+
+    # Initialize distributed tracing
+    setup_tracing(
+        service_name="fcds-diagnosis",
+        console_export=True,
+        sampling_rate=1.0,  # 100% sampling in development
+    )
 
     # 初始化诊断引擎
     diagnosis_engine = DiagnosisEngine(
@@ -50,6 +79,26 @@ async def lifespan(app: FastAPI):
     logger.info(
         f"Diagnosis engine initialized with threshold "
         f"{config.diagnosis.confidence_threshold}"
+    )
+
+    # Initialize health checker
+    _health_checker = HealthChecker(
+        service_name="fcds-diagnosis",
+        version="1.0.0",
+    )
+
+    # Register health checks
+    async def check_diagnosis_engine() -> tuple[bool, str]:
+        """Check if diagnosis engine is initialized."""
+        if diagnosis_engine is None:
+            return False, "Diagnosis engine not initialized"
+        return True, "Diagnosis engine ready"
+
+    _health_checker.add_check(
+        "diagnosis_engine",
+        check_diagnosis_engine,
+        timeout=2.0,
+        required_for_readiness=True,
     )
 
     yield
@@ -76,19 +125,16 @@ if config.service.enable_cors:
         allow_headers=["*"],
     )
 
+# Setup global error handlers
+setup_fastapi_error_handlers(app)
+
+# Setup FastAPI tracing
+setup_fastapi_tracing(app, service_name="fcds-diagnosis")
+
 
 # ============================================================================
 # API Models
 # ============================================================================
-
-
-class HealthResponse(BaseModel):
-    """健康检查响应"""
-
-    status: str
-    timestamp: datetime = Field(default_factory=datetime.now)
-    service: str = "fcds-diagnosis"
-    version: str = "1.0.0"
 
 
 class DiagnoseRequestAPI(BaseModel):
@@ -145,14 +191,28 @@ class StatisticsResponse(BaseModel):
 # ============================================================================
 
 
-@app.get("/health", response_model=HealthResponse)
-async def health_check():
-    """
-    健康检查
+@app.get("/health")
+async def health_check() -> dict:
+    """Detailed health check with all component statuses."""
+    if _health_checker is None:
+        raise ServiceUnavailableError("fcds-diagnosis", "Health checker not initialized")
+    return _health_checker.health()
 
-    返回服务状态信息。
-    """
-    return HealthResponse(status="healthy")
+
+@app.get("/health/live")
+async def liveness_check() -> dict:
+    """Kubernetes liveness probe - is service running?"""
+    if _health_checker is None:
+        raise ServiceUnavailableError("fcds-diagnosis", "Health checker not initialized")
+    return _health_checker.liveness()
+
+
+@app.get("/health/ready")
+async def readiness_check() -> dict:
+    """Kubernetes readiness probe - is service ready for traffic?"""
+    if _health_checker is None:
+        raise ServiceUnavailableError("fcds-diagnosis", "Health checker not initialized")
+    return _health_checker.readiness()
 
 
 @app.post(
@@ -173,10 +233,7 @@ async def diagnose_fault(request: DiagnoseRequestAPI):
         DiagnosisResult: 诊断结果
     """
     if diagnosis_engine is None:
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="Diagnosis engine not initialized"
-        )
+        raise ServiceUnavailableError("fcds-diagnosis", "Diagnosis engine not initialized")
 
     try:
         # 生成请求ID
@@ -243,10 +300,7 @@ async def locate_fault(request: LocateRequestAPI):
         LocateResponse: 定位结果
     """
     if diagnosis_engine is None:
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="Diagnosis engine not initialized"
-        )
+        raise ServiceUnavailableError("fcds-diagnosis", "Diagnosis engine not initialized")
 
     try:
         # 转换拓扑信息
@@ -311,10 +365,7 @@ async def get_diagnosis_history(
         历史诊断记录列表
     """
     if diagnosis_engine is None:
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="Diagnosis engine not initialized"
-        )
+        raise ServiceUnavailableError("fcds-diagnosis", "Diagnosis engine not initialized")
 
     try:
         # 获取历史记录
@@ -376,10 +427,7 @@ async def get_statistics():
         StatisticsResponse: 统计信息
     """
     if diagnosis_engine is None:
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="Diagnosis engine not initialized"
-        )
+        raise ServiceUnavailableError("fcds-diagnosis", "Diagnosis engine not initialized")
 
     try:
         stats = diagnosis_engine.get_statistics()
@@ -419,10 +467,7 @@ async def update_outcome(
         更新确认
     """
     if diagnosis_engine is None:
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="Diagnosis engine not initialized"
-        )
+        raise ServiceUnavailableError("fcds-diagnosis", "Diagnosis engine not initialized")
 
     try:
         diagnosis_engine.update_historical_outcome(event_id, outcome)

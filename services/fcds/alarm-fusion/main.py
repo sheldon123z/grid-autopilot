@@ -20,9 +20,11 @@ Performance targets:
 import asyncio
 import json
 import signal
+import sys
 from collections import defaultdict
 from contextlib import asynccontextmanager
 from datetime import datetime
+from pathlib import Path
 from typing import Any, AsyncGenerator, Optional
 
 import uvicorn
@@ -30,7 +32,25 @@ from fastapi import FastAPI, HTTPException, Query, WebSocket, WebSocketDisconnec
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
-from shared.models import AlarmSeverity, AlarmType
+# Add shared module paths
+sys.path.insert(0, str((Path(__file__).parents[3] / "shared").resolve()))
+
+from errors import (
+    GridAutopilotError,
+    ServiceUnavailableError,
+    NotFoundError,
+    ValidationError,
+    setup_fastapi_error_handlers,
+)
+from health import HealthChecker
+from models import AlarmSeverity, AlarmType
+from telemetry import (
+    setup_tracing,
+    setup_fastapi_tracing,
+    trace_async_function,
+    add_span_attribute,
+    add_span_event,
+)
 
 from alarm_aggregator import AggregationResult, AlarmAggregator, AlarmGroup
 from alarm_correlator import (
@@ -45,25 +65,6 @@ from config import ServiceSettings, get_settings
 
 
 # Request/Response Models
-class HealthResponse(BaseModel):
-    """Health check response."""
-
-    status: str = Field(..., description="Service health status")
-    timestamp: str = Field(..., description="Current timestamp")
-    version: str = Field(default="1.0.0", description="Service version")
-    uptime_seconds: float = Field(default=0.0, description="Service uptime")
-
-
-class ReadinessResponse(BaseModel):
-    """Readiness check response."""
-
-    ready: bool = Field(..., description="Whether service is ready")
-    components: dict[str, bool] = Field(
-        default_factory=dict,
-        description="Component readiness status"
-    )
-
-
 class AlarmRequest(BaseModel):
     """Request model for submitting alarms."""
 
@@ -155,6 +156,7 @@ _correlator: Optional[AlarmCorrelator] = None
 _aggregator: Optional[AlarmAggregator] = None
 _cep_engine: Optional[MockCEPEngine] = None
 _shutdown_event: Optional[asyncio.Event] = None
+_health_checker: Optional[HealthChecker] = None
 
 # WebSocket connections
 _ws_connections: set[WebSocket] = set()
@@ -308,11 +310,18 @@ async def _process_and_broadcast(alarm: AlarmEvent) -> ProcessingResult:
 async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     """Application lifespan manager."""
     global _start_time, _settings, _processor, _correlator
-    global _aggregator, _cep_engine, _shutdown_event, _ws_manager
+    global _aggregator, _cep_engine, _shutdown_event, _ws_manager, _health_checker
 
     _start_time = datetime.now()
     _settings = get_settings()
     _shutdown_event = asyncio.Event()
+
+    # Initialize distributed tracing
+    setup_tracing(
+        service_name="fcds-alarm-fusion",
+        console_export=True,
+        sampling_rate=1.0,  # 100% sampling in development
+    )
 
     # Initialize processor
     _processor = AlarmProcessor(
@@ -391,6 +400,42 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
         max_connections=_settings.websocket.max_connections
     )
 
+    # Initialize health checker
+    _health_checker = HealthChecker(
+        service_name="fcds-alarm-fusion",
+        version="1.0.0",
+    )
+
+    # Register health checks
+    async def check_processor() -> tuple[bool, str]:
+        """Check if alarm processor is initialized."""
+        if _processor is None:
+            return False, "Alarm processor not initialized"
+        return True, "Alarm processor ready"
+
+    async def check_correlator() -> tuple[bool, str]:
+        """Check if alarm correlator is initialized."""
+        if _correlator is None:
+            return False, "Alarm correlator not initialized"
+        return True, "Alarm correlator ready"
+
+    async def check_aggregator() -> tuple[bool, str]:
+        """Check if alarm aggregator is initialized."""
+        if _aggregator is None:
+            return False, "Alarm aggregator not initialized"
+        return True, "Alarm aggregator ready"
+
+    async def check_cep() -> tuple[bool, str]:
+        """Check if CEP engine is initialized."""
+        if _cep_engine is None:
+            return False, "CEP engine not initialized"
+        return True, "CEP engine ready"
+
+    _health_checker.add_check("processor", check_processor, timeout=2.0, required_for_readiness=True)
+    _health_checker.add_check("correlator", check_correlator, timeout=2.0, required_for_readiness=True)
+    _health_checker.add_check("aggregator", check_aggregator, timeout=2.0, required_for_readiness=True)
+    _health_checker.add_check("cep_engine", check_cep, timeout=2.0, required_for_readiness=True)
+
     print(f"FCDS Alarm Fusion Service started on {_settings.host}:{_settings.port}")
 
     yield
@@ -419,38 +464,36 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# Setup global error handlers
+setup_fastapi_error_handlers(app)
+
+# Setup FastAPI tracing
+setup_fastapi_tracing(app, service_name="fcds-alarm-fusion")
+
 
 # Health & Readiness Endpoints
-@app.get("/health", response_model=HealthResponse)
-async def health_check() -> HealthResponse:
-    """Health check endpoint."""
-    uptime = 0.0
-    if _start_time:
-        uptime = (datetime.now() - _start_time).total_seconds()
-
-    return HealthResponse(
-        status="healthy",
-        timestamp=datetime.now().isoformat(),
-        version="1.0.0",
-        uptime_seconds=uptime,
-    )
+@app.get("/health")
+async def health_check() -> dict:
+    """Detailed health check with all component statuses."""
+    if _health_checker is None:
+        raise ServiceUnavailableError("fcds-alarm-fusion", "Health checker not initialized")
+    return _health_checker.health()
 
 
-@app.get("/ready", response_model=ReadinessResponse)
-async def readiness_check() -> ReadinessResponse:
-    """Readiness check endpoint."""
-    components = {
-        "processor": _processor is not None,
-        "correlator": _correlator is not None,
-        "aggregator": _aggregator is not None,
-        "cep_engine": _cep_engine is not None,
-    }
-    ready = all(components.values())
+@app.get("/health/live")
+async def liveness_check() -> dict:
+    """Kubernetes liveness probe - is service running?"""
+    if _health_checker is None:
+        raise ServiceUnavailableError("fcds-alarm-fusion", "Health checker not initialized")
+    return _health_checker.liveness()
 
-    if not ready:
-        raise HTTPException(status_code=503, detail="Service not ready")
 
-    return ReadinessResponse(ready=ready, components=components)
+@app.get("/health/ready")
+async def readiness_check() -> dict:
+    """Kubernetes readiness probe - is service ready for traffic?"""
+    if _health_checker is None:
+        raise ServiceUnavailableError("fcds-alarm-fusion", "Health checker not initialized")
+    return _health_checker.readiness()
 
 
 @app.get("/metrics", response_model=MetricsResponse)

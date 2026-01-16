@@ -1,0 +1,28 @@
+# Shared modules requirements for Grid AutoPilot
+#
+# Install with: pip install -r shared/requirements.txt
+
+# Core dependencies
+fastapi>=0.104.0
+pydantic>=2.0.0
+python-dotenv>=1.0.0
+
+# Configuration hot reload
+watchdog>=3.0.0  # File system event monitoring
+PyYAML>=6.0.1    # YAML configuration files
+
+# Observability and monitoring
+opentelemetry-api>=1.20.0
+opentelemetry-sdk>=1.20.0
+opentelemetry-instrumentation-fastapi>=0.41b0
+opentelemetry-exporter-jaeger>=1.20.0
+prometheus-client>=0.18.0
+
+# Testing
+pytest>=7.4.0
+pytest-asyncio>=0.21.0
+pytest-cov>=4.1.0
+
+# Utilities
+httpx>=0.25.0  # Async HTTP client
+psutil>=5.9.0  # System monitoring
