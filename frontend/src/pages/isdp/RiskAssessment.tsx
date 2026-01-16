@@ -26,8 +26,9 @@ import {
   Clock,
   FileWarning,
   Download,
-  FileDown,
 } from "lucide-react";
+import { useTranslation } from "../../hooks/useTranslation";
+import { PageHeader } from "../../components/ui/PageHeader";
 
 // ============================================
 // Types
@@ -469,6 +470,8 @@ const LoadingBar = ({
 // ============================================
 
 export const RiskAssessment = () => {
+  const { t } = useTranslation("riskAssessment");
+
   // State
   const [busResults, setBusResults] = useState<BusResult[]>([]);
   const [branchResults, setBranchResults] = useState<BranchResult[]>([]);
@@ -821,73 +824,65 @@ export const RiskAssessment = () => {
   return (
     <div className="space-y-6 animate-[fadeIn_0.5s_ease-out]">
       {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-display font-bold text-grid-text flex items-center gap-3">
-            <div className="p-2 rounded-xl bg-gradient-to-br from-red-500/20 to-orange-500/20 border border-red-500/30">
-              <Shield className="w-6 h-6 text-red-400" />
-            </div>
-            风险评估
-          </h1>
-          <p className="text-grid-muted text-sm mt-1">
-            潮流计算、N-1分析、风险热力图、安全校验
-          </p>
-        </div>
-
-        <div className="flex items-center gap-3">
-          {lastCalculation && (
-            <div className="flex items-center gap-2 text-xs text-grid-muted">
-              <Clock className="w-4 h-4" />
-              上次计算: {lastCalculation.toLocaleTimeString()}
-            </div>
-          )}
-          <button
-            onClick={() => {
-              // Generate and download PDF report
-              const reportData = {
-                timestamp: new Date().toISOString(),
-                summary,
-                busResults,
-                branchResults,
-                contingencies,
-              };
-              const blob = new Blob(
-                [JSON.stringify(reportData, null, 2)],
-                { type: "application/json" }
-              );
-              const url = URL.createObjectURL(blob);
-              const a = document.createElement("a");
-              a.href = url;
-              a.download = `risk_assessment_report_${new Date().toISOString().split("T")[0]}.json`;
-              document.body.appendChild(a);
-              a.click();
-              document.body.removeChild(a);
-              URL.revokeObjectURL(url);
-            }}
-            className="btn-secondary flex items-center gap-2"
-          >
-            <Download className="w-4 h-4" />
-            导出报告
-          </button>
-          <button
-            onClick={runPowerFlow}
-            disabled={isCalculating}
-            className="btn-primary flex items-center gap-2"
-          >
-            {isCalculating ? (
-              <>
-                <RotateCcw className="w-4 h-4 animate-spin" />
-                计算中...
-              </>
-            ) : (
-              <>
-                <Play className="w-4 h-4" />
-                运行潮流计算
-              </>
+      <PageHeader
+        icon={<Shield className="w-6 h-6" />}
+        title={t("title")}
+        subtitle={t("subtitle")}
+        platform="isdp"
+        actions={
+          <div className="flex items-center gap-3">
+            {lastCalculation && (
+              <div className="flex items-center gap-2 text-xs text-grid-muted">
+                <Clock className="w-4 h-4" />
+                {lastCalculation.toLocaleTimeString()}
+              </div>
             )}
-          </button>
-        </div>
-      </div>
+            <button
+              onClick={() => {
+                const reportData = {
+                  timestamp: new Date().toISOString(),
+                  summary,
+                  busResults,
+                  branchResults,
+                  contingencies,
+                };
+                const blob = new Blob(
+                  [JSON.stringify(reportData, null, 2)],
+                  { type: "application/json" }
+                );
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement("a");
+                a.href = url;
+                a.download = `risk_assessment_report_${new Date().toISOString().split("T")[0]}.json`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+              }}
+              className="btn-secondary flex items-center gap-2"
+            >
+              <Download className="w-4 h-4" />
+            </button>
+            <button
+              onClick={runPowerFlow}
+              disabled={isCalculating}
+              className="btn-primary flex items-center gap-2"
+            >
+              {isCalculating ? (
+                <>
+                  <RotateCcw className="w-4 h-4 animate-spin" />
+                  {t("analyzing")}
+                </>
+              ) : (
+                <>
+                  <Play className="w-4 h-4" />
+                  {t("runAnalysis")}
+                </>
+              )}
+            </button>
+          </div>
+        }
+      />
 
       {/* Summary Metrics */}
       <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4">

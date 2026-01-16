@@ -34,6 +34,8 @@ import {
   Shield,
   Tag,
 } from "lucide-react";
+import { useTranslation } from "../../hooks/useTranslation";
+import { PageHeader } from "../../components/ui/PageHeader";
 
 // ============================================
 // Types
@@ -465,6 +467,8 @@ const TicketCard = ({
 // ============================================
 
 export const TicketManager = () => {
+  const { t } = useTranslation("ticketManagement");
+
   // State
   const [tickets, setTickets] = useState<GeneratedTicket[]>([]);
   const [templates] = useState<TicketTemplate[]>(mockTemplates);
@@ -567,27 +571,21 @@ export const TicketManager = () => {
   return (
     <div className="space-y-6 animate-[fadeIn_0.5s_ease-out]">
       {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-display font-bold text-grid-text flex items-center gap-3">
-            <div className="p-2 rounded-xl bg-gradient-to-br from-purple-500/20 to-blue-500/20 border border-purple-500/30">
-              <FileText className="w-6 h-6 text-purple-400" />
-            </div>
-            票据管理
-          </h1>
-          <p className="text-grid-muted text-sm mt-1">
-            工作票、倒闸操作票、操作票生成与管理
-          </p>
-        </div>
-
-        <button
-          onClick={() => setIsCreating(true)}
-          className="btn-primary flex items-center gap-2"
-        >
-          <Plus className="w-4 h-4" />
-          新建票据
-        </button>
-      </div>
+      <PageHeader
+        icon={<FileText className="w-6 h-6" />}
+        title={t("title")}
+        subtitle={t("subtitle")}
+        platform="isdp"
+        actions={
+          <button
+            onClick={() => setIsCreating(true)}
+            className="btn-primary flex items-center gap-2"
+          >
+            <Plus className="w-4 h-4" />
+            {t("newTicket")}
+          </button>
+        }
+      />
 
       {/* Summary Stats */}
       <div className="grid grid-cols-2 md:grid-cols-5 gap-4">

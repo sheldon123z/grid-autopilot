@@ -9,8 +9,11 @@
 // ══════════════════════════════════════════════════════════════════════════════
 
 import { useState, useEffect, useMemo } from "react";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, Calendar } from "lucide-react";
 import type { SchedulingTask, TaskStatus, RiskLevel } from "../../types";
+import { useTranslation } from "../../hooks/useTranslation";
+import { PageHeader } from "../../components/ui/PageHeader";
+import { FilterChip, FilterChipGroup } from "../../components/ui/FilterBar";
 
 // ══════════════════════════════════════════════════════════════════════════════
 // Mock Data
@@ -240,6 +243,8 @@ function GanttChart({ tasks }: { tasks: SchedulingTask[] }) {
 const ITEMS_PER_PAGE = 5;
 
 export function SchedulingPanel() {
+  const { t } = useTranslation("scheduling");
+
   const [tasks, setTasks] = useState<SchedulingTask[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedTask, setSelectedTask] = useState<SchedulingTask | null>(null);
@@ -286,49 +291,38 @@ export function SchedulingPanel() {
   return (
     <div className="min-h-screen p-6 animate-fade-in">
       {/* Header */}
-      <div className="panel-elevated p-6 mb-6 animate-slide-up">
-        <div className="flex items-center justify-between flex-wrap gap-4">
-          <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-grid-isdp/20 to-grid-isdp/5 flex items-center justify-center border border-grid-isdp/20">
-              <span className="text-2xl">📅</span>
-            </div>
-            <div>
-              <h1 className="text-2xl font-display font-bold text-gradient-accent">
-                Scheduling Command Center
-              </h1>
-              <p className="text-sm text-grid-muted font-mono">
-                Intelligent task orchestration with AI agent assistance
-              </p>
-            </div>
-          </div>
-
+      <PageHeader
+        icon={<Calendar className="w-6 h-6" />}
+        title={t("title")}
+        subtitle={t("subtitle")}
+        platform="isdp"
+        actions={
           <div className="flex items-center gap-2">
-            <button
-              onClick={() => setShowGantt(!showGantt)}
-              className={`px-3 py-2 rounded-lg border transition-all ${
-                showGantt
-                  ? "bg-grid-accent/20 border-grid-accent/40 text-grid-accent"
-                  : "bg-grid-bg/40 border-grid-border/30 text-grid-muted hover:text-grid-text"
-              }`}
-            >
-              <span>📊</span>
-              <span className="ml-2 text-sm">Gantt</span>
-            </button>
+            <FilterChipGroup>
+              <FilterChip
+                label={t("ganttView")}
+                active={showGantt}
+                onClick={() => setShowGantt(!showGantt)}
+                variant="accent"
+              />
+            </FilterChipGroup>
             <button className="btn-primary">
               <span>➕</span>
-              <span>New Task</span>
+              <span>{t("newTask")}</span>
             </button>
           </div>
-        </div>
+        }
+      />
 
-        {/* Filters */}
-        <div className="flex items-center gap-4 mt-6">
+      {/* Filters */}
+      <div className="panel rounded-xl p-4 mb-6 animate-slide-up animation-delay-100">
+        <div className="flex items-center gap-4">
           <div className="relative flex-1">
             <input
               type="text"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder="Search tasks..."
+              placeholder={t("searchPlaceholder")}
               className="input w-full pl-11"
             />
             <span className="absolute left-4 top-1/2 -translate-y-1/2 text-grid-accent">🔍</span>
@@ -338,11 +332,11 @@ export function SchedulingPanel() {
             onChange={(e) => setStatusFilter(e.target.value)}
             className="input w-48"
           >
-            <option value="all">All Status</option>
-            <option value="pending">Pending</option>
-            <option value="running">Running</option>
-            <option value="completed">Completed</option>
-            <option value="awaiting_approval">Awaiting Approval</option>
+            <option value="all">{t("allStatus")}</option>
+            <option value="pending">{t("pending")}</option>
+            <option value="running">{t("running")}</option>
+            <option value="completed">{t("completed")}</option>
+            <option value="awaiting_approval">{t("awaitingApproval")}</option>
           </select>
         </div>
       </div>

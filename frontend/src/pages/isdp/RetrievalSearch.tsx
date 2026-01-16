@@ -29,6 +29,8 @@ import {
   Tag,
   File,
 } from "lucide-react";
+import { useTranslation } from "../../hooks/useTranslation";
+import { PageHeader } from "../../components/ui/PageHeader";
 
 // ============================================
 // Types
@@ -293,6 +295,8 @@ function ChatMessage({ message }: { message: QAMessage }) {
 // ============================================
 
 export function RetrievalSearch() {
+  const { t } = useTranslation("retrieval");
+
   // State
   const [activeTab, setActiveTab] = useState<"search" | "qa" | "history">("search");
   const [searchQuery, setSearchQuery] = useState("");
@@ -495,31 +499,24 @@ export function RetrievalSearch() {
   return (
     <div className="h-full flex flex-col bg-grid-bg">
       {/* Header */}
-      <div className="border-b border-grid-border bg-grid-panel/50 px-6 py-4">
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-xl font-display font-bold text-grid-text flex items-center gap-2">
-              <Database className="w-5 h-5 text-grid-accent" />
-              知识检索
-            </h1>
-            <p className="text-sm text-grid-muted mt-1">
-              RAG增强的智能知识检索与问答系统
-            </p>
-          </div>
-
-          {/* Tab Switcher */}
+      <PageHeader
+        icon={<Database className="w-6 h-6" />}
+        title={t("title")}
+        subtitle={t("subtitle")}
+        platform="isdp"
+        actions={
           <div className="flex items-center gap-1 bg-grid-bg/50 rounded-lg p-1">
             {[
-              { key: "search", icon: Search, label: "向量搜索" },
-              { key: "qa", icon: MessageSquare, label: "智能问答" },
-              { key: "history", icon: History, label: "搜索历史" },
+              { key: "search", icon: Search, label: t("search") },
+              { key: "qa", icon: MessageSquare, label: t("qaPanel") },
+              { key: "history", icon: History, label: t("recentSearches") },
             ].map(({ key, icon: Icon, label }) => (
               <button
                 key={key}
                 onClick={() => setActiveTab(key as typeof activeTab)}
                 className={`flex items-center gap-1.5 px-3 py-1.5 rounded text-sm transition-all ${
                   activeTab === key
-                    ? "bg-grid-accent text-white"
+                    ? "bg-isdp-primary text-white"
                     : "text-grid-muted hover:text-grid-text"
                 }`}
               >
@@ -528,8 +525,8 @@ export function RetrievalSearch() {
               </button>
             ))}
           </div>
-        </div>
-      </div>
+        }
+      />
 
       {/* Main Content */}
       <div className="flex-1 overflow-hidden">
@@ -545,51 +542,51 @@ export function RetrievalSearch() {
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && handleSearch(searchQuery)}
-                  placeholder="输入搜索关键词，支持自然语言查询..."
-                  className="w-full bg-grid-card border border-grid-border rounded-lg pl-10 pr-4 py-3 text-grid-text placeholder-grid-muted focus:outline-none focus:border-grid-accent transition-colors"
+                  placeholder={t("searchPlaceholder")}
+                  className="w-full bg-grid-card border border-grid-border rounded-lg pl-10 pr-4 py-3 text-grid-text placeholder-grid-muted focus:outline-none focus:border-isdp-primary transition-colors"
                 />
               </div>
               <button
                 onClick={() => handleSearch(searchQuery)}
                 disabled={isSearching || !searchQuery.trim()}
-                className="px-6 py-3 bg-grid-accent text-white rounded-lg hover:bg-grid-accent/80 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center gap-2"
+                className="px-6 py-3 bg-isdp-primary text-white rounded-lg hover:bg-isdp-primary/80 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center gap-2"
               >
                 {isSearching ? (
                   <Loader2 className="w-5 h-5 animate-spin" />
                 ) : (
                   <Zap className="w-5 h-5" />
                 )}
-                搜索
+                {t("search")}
               </button>
             </div>
 
             {/* Filters */}
             <div className="flex items-center gap-3 mb-4">
               <Filter className="w-4 h-4 text-grid-muted" />
-              <span className="text-sm text-grid-muted">类型筛选:</span>
+              <span className="text-sm text-grid-muted">{t("documentType")}:</span>
               {[
-                { key: "all", label: "全部" },
-                { key: "document", label: "文档" },
-                { key: "regulation", label: "法规" },
-                { key: "manual", label: "手册" },
-                { key: "case", label: "案例" },
-                { key: "faq", label: "问答" },
-              ].map(({ key, label }) => (
+                { key: "all", labelKey: "sources" },
+                { key: "document", labelKey: "sources" },
+                { key: "regulation", labelKey: "regulation" },
+                { key: "manual", labelKey: "manual" },
+                { key: "case", labelKey: "record" },
+                { key: "faq", labelKey: "qaPanel" },
+              ].map(({ key, labelKey }) => (
                 <button
                   key={key}
                   onClick={() => setFilterType(key)}
                   className={`px-2 py-1 text-xs rounded transition-colors ${
                     filterType === key
-                      ? "bg-grid-accent/20 text-grid-accent border border-grid-accent/30"
+                      ? "bg-isdp-primary/20 text-isdp-primary border border-isdp-primary/30"
                       : "text-grid-muted hover:text-grid-text bg-grid-card border border-grid-border"
                   }`}
                 >
-                  {label}
+                  {key === "all" ? t("sources") : t(labelKey)}
                 </button>
               ))}
               {results.length > 0 && (
                 <span className="ml-auto text-sm text-grid-muted">
-                  找到 {filteredResults.length} 条结果
+                  {filteredResults.length} {t("results")}
                 </span>
               )}
             </div>
@@ -599,7 +596,7 @@ export function RetrievalSearch() {
               {isSearching ? (
                 <div className="flex flex-col items-center justify-center h-64 text-grid-muted">
                   <Loader2 className="w-8 h-8 animate-spin mb-3" />
-                  <p>正在搜索知识库...</p>
+                  <p>{t("searching")}</p>
                 </div>
               ) : filteredResults.length > 0 ? (
                 <div className="grid gap-3">
@@ -615,21 +612,21 @@ export function RetrievalSearch() {
                   {isLoadingMore && (
                     <div className="flex items-center justify-center py-4 text-grid-muted">
                       <Loader2 className="w-5 h-5 animate-spin mr-2" />
-                      <span className="text-sm">加载更多...</span>
+                      <span className="text-sm">{t("searching")}</span>
                     </div>
                   )}
                   {/* End of results indicator */}
                   {!hasMore && results.length > 8 && (
                     <div className="text-center py-4 text-grid-muted text-sm">
-                      没有更多结果了
+                      {t("noResults")}
                     </div>
                   )}
                 </div>
               ) : (
                 <div className="flex flex-col items-center justify-center h-64 text-grid-muted">
                   <Search className="w-12 h-12 mb-4 opacity-50" />
-                  <p className="text-lg mb-2">输入关键词开始搜索</p>
-                  <p className="text-sm">支持自然语言查询和语义相似度匹配</p>
+                  <p className="text-lg mb-2">{t("searchPlaceholder")}</p>
+                  <p className="text-sm">{t("subtitle")}</p>
                 </div>
               )}
             </div>
@@ -643,12 +640,12 @@ export function RetrievalSearch() {
             <div className="flex-1 overflow-auto p-6 space-y-4">
               {qaMessages.length === 0 ? (
                 <div className="flex flex-col items-center justify-center h-full text-grid-muted">
-                  <div className="w-16 h-16 rounded-2xl bg-emerald-500/10 flex items-center justify-center mb-4">
-                    <Sparkles className="w-8 h-8 text-emerald-400" />
+                  <div className="w-16 h-16 rounded-2xl bg-isdp-primary/10 flex items-center justify-center mb-4">
+                    <Sparkles className="w-8 h-8 text-isdp-primary" />
                   </div>
-                  <p className="text-lg mb-2">RAG智能问答</p>
+                  <p className="text-lg mb-2">{t("qaPanel")}</p>
                   <p className="text-sm text-center max-w-md">
-                    基于知识库的智能问答系统，可以回答关于电网运维、设备管理、操作规程等方面的问题
+                    {t("subtitle")}
                   </p>
                   <div className="mt-6 grid grid-cols-2 gap-2">
                     {[
@@ -662,9 +659,9 @@ export function RetrievalSearch() {
                         onClick={() => {
                           setQaInput(q);
                         }}
-                        className="text-left px-3 py-2 bg-grid-card border border-grid-border rounded-lg text-sm text-grid-text hover:border-grid-accent/50 transition-colors"
+                        className="text-left px-3 py-2 bg-grid-card border border-grid-border rounded-lg text-sm text-grid-text hover:border-isdp-primary/50 transition-colors"
                       >
-                        <ChevronRight className="w-3 h-3 inline mr-1 text-grid-accent" />
+                        <ChevronRight className="w-3 h-3 inline mr-1 text-isdp-primary" />
                         {q}
                       </button>
                     ))}
@@ -688,21 +685,21 @@ export function RetrievalSearch() {
                   value={qaInput}
                   onChange={(e) => setQaInput(e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && !e.shiftKey && handleAskQuestion()}
-                  placeholder="输入您的问题..."
+                  placeholder={t("searchPlaceholder")}
                   disabled={isAnswering}
-                  className="flex-1 bg-grid-card border border-grid-border rounded-lg px-4 py-3 text-grid-text placeholder-grid-muted focus:outline-none focus:border-grid-accent disabled:opacity-50 transition-colors"
+                  className="flex-1 bg-grid-card border border-grid-border rounded-lg px-4 py-3 text-grid-text placeholder-grid-muted focus:outline-none focus:border-isdp-primary disabled:opacity-50 transition-colors"
                 />
                 <button
                   onClick={handleAskQuestion}
                   disabled={isAnswering || !qaInput.trim()}
-                  className="px-6 py-3 bg-emerald-500 text-white rounded-lg hover:bg-emerald-500/80 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center gap-2"
+                  className="px-6 py-3 bg-isdp-primary text-white rounded-lg hover:bg-isdp-primary/80 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center gap-2"
                 >
                   {isAnswering ? (
                     <Loader2 className="w-5 h-5 animate-spin" />
                   ) : (
                     <MessageSquare className="w-5 h-5" />
                   )}
-                  提问
+                  {t("askQuestion")}
                 </button>
               </div>
             </div>
@@ -713,7 +710,7 @@ export function RetrievalSearch() {
         {activeTab === "history" && (
           <div className="h-full overflow-auto p-6">
             <div className="flex items-center justify-between mb-4">
-              <h2 className="text-lg font-medium text-grid-text">搜索历史</h2>
+              <h2 className="text-lg font-medium text-grid-text">{t("recentSearches")}</h2>
               {searchHistory.length > 0 && (
                 <button
                   onClick={() => {
@@ -722,7 +719,7 @@ export function RetrievalSearch() {
                   }}
                   className="text-sm text-grid-muted hover:text-red-400 transition-colors"
                 >
-                  清空历史
+                  {t("noResults")}
                 </button>
               )}
             </div>
@@ -730,14 +727,14 @@ export function RetrievalSearch() {
             {searchHistory.length === 0 ? (
               <div className="flex flex-col items-center justify-center h-64 text-grid-muted">
                 <Clock className="w-12 h-12 mb-4 opacity-50" />
-                <p>暂无搜索历史</p>
+                <p>{t("noResults")}</p>
               </div>
             ) : (
               <div className="space-y-2">
                 {searchHistory.map((item, i) => (
                   <div
                     key={i}
-                    className="flex items-center justify-between p-3 bg-grid-card border border-grid-border rounded-lg hover:border-grid-accent/30 transition-colors cursor-pointer"
+                    className="flex items-center justify-between p-3 bg-grid-card border border-grid-border rounded-lg hover:border-isdp-primary/30 transition-colors cursor-pointer"
                     onClick={() => {
                       setSearchQuery(item.query);
                       setActiveTab("search");
@@ -749,7 +746,7 @@ export function RetrievalSearch() {
                       <span className="text-grid-text">{item.query}</span>
                     </div>
                     <div className="flex items-center gap-4 text-sm text-grid-muted">
-                      <span>{item.resultCount} 结果</span>
+                      <span>{item.resultCount} {t("results")}</span>
                       <span>{new Date(item.timestamp).toLocaleString()}</span>
                       <RefreshCw className="w-4 h-4" />
                     </div>

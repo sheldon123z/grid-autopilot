@@ -28,6 +28,8 @@ import {
   TrendingUp,
   MapPin,
 } from "lucide-react";
+import { useTranslation } from "../../hooks/useTranslation";
+import { PageHeader } from "../../components/ui/PageHeader";
 
 // ============================================
 // Types
@@ -590,6 +592,8 @@ const TopologyOverlay = ({
 // ============================================
 
 export const ConsistencyChecker = () => {
+  const { t } = useTranslation("consistency");
+
   // State
   const [discrepancies, setDiscrepancies] = useState<Discrepancy[]>([]);
   const [checkResults, setCheckResults] = useState<CheckResult[]>([]);
@@ -757,45 +761,39 @@ export const ConsistencyChecker = () => {
   return (
     <div className="space-y-6 animate-[fadeIn_0.5s_ease-out]">
       {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-display font-bold text-grid-text flex items-center gap-3">
-            <div className="p-2 rounded-xl bg-gradient-to-br from-cyan-500/20 to-blue-500/20 border border-cyan-500/30">
-              <GitCompare className="w-6 h-6 text-cyan-400" />
-            </div>
-            图实校验
-          </h1>
-          <p className="text-grid-muted text-sm mt-1">
-            模型与实际状态一致性校验、差异报告
-          </p>
-        </div>
-
-        <div className="flex items-center gap-3">
-          {latestResult && (
-            <div className="flex items-center gap-2 text-xs text-grid-muted">
-              <Clock className="w-4 h-4" />
-              上次校验: {new Date(latestResult.timestamp).toLocaleTimeString()}
-            </div>
-          )}
-          <button
-            onClick={runCheck}
-            disabled={isChecking}
-            className="btn-primary flex items-center gap-2"
-          >
-            {isChecking ? (
-              <>
-                <RefreshCw className="w-4 h-4 animate-spin" />
-                校验中...
-              </>
-            ) : (
-              <>
-                <FileSearch className="w-4 h-4" />
-                运行校验
-              </>
+      <PageHeader
+        icon={<GitCompare className="w-6 h-6" />}
+        title={t("title")}
+        subtitle={t("subtitle")}
+        platform="gmcp"
+        actions={
+          <div className="flex items-center gap-3">
+            {latestResult && (
+              <div className="flex items-center gap-2 text-xs text-grid-muted">
+                <Clock className="w-4 h-4" />
+                {t("lastCheck")}: {new Date(latestResult.timestamp).toLocaleTimeString()}
+              </div>
             )}
-          </button>
-        </div>
-      </div>
+            <button
+              onClick={runCheck}
+              disabled={isChecking}
+              className="btn-primary flex items-center gap-2"
+            >
+              {isChecking ? (
+                <>
+                  <RefreshCw className="w-4 h-4 animate-spin" />
+                  {t("checking")}
+                </>
+              ) : (
+                <>
+                  <FileSearch className="w-4 h-4" />
+                  {t("runCheck")}
+                </>
+              )}
+            </button>
+          </div>
+        }
+      />
 
       {/* Summary Metrics */}
       <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4">
