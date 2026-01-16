@@ -1,7 +1,7 @@
 # Phase 4: Infrastructure Integration Status
 
 **Last Updated:** 2026-01-16
-**Status:** In Progress (30% Complete)
+**Status:** In Progress (35% Complete)
 
 ## Overview
 
@@ -52,7 +52,7 @@ Phase 4 focuses on production readiness by implementing core infrastructure modu
   - Graceful fallback if OpenTelemetry unavailable
   - Configurable sampling rate (production vs development)
 
-### 2. Service Integration ✅
+### 2. Service Integration ✅ (Progress: 9% = 2/22 services)
 
 #### ISDP LLM Engine Service
 - **Status:** Fully Integrated ✅
@@ -72,6 +72,22 @@ Phase 4 focuses on production readiness by implementing core infrastructure modu
     - `POST /v1/completions` - With span attributes (model, tokens, latency)
     - `POST /v1/chat/completions` - With span attributes
     - `POST /api/v1/templates/{name}/generate` - With template tracing
+  - Replaced manual HTTPException with GridAutopilotError subclasses
+
+#### ISDP Retrieval Service
+- **Status:** Fully Integrated ✅
+- **Changes:**
+  - Added infrastructure module imports
+  - Initialized distributed tracing in lifespan with environment-based sampling
+  - Created health checker with 3 checks:
+    1. `milvus` - Vector database connection (required for readiness)
+    2. `embedding_generator` - Embedding model status (required for readiness)
+    3. `rag_pipeline` - RAG pipeline readiness (required for readiness)
+  - Replaced old health endpoints with K8s-compatible endpoints
+  - Added global error handlers via `setup_fastapi_error_handlers()`
+  - Added tracing to critical endpoints:
+    - `POST /v1/search` - Semantic search with span attributes (query_length, top_k, use_hybrid, use_rerank, result_count, latency)
+    - `POST /v1/rag` - RAG query with retrieval and generation metrics (retrieved_count, answer_length, retrieval_latency, generation_latency)
   - Replaced manual HTTPException with GridAutopilotError subclasses
 
 ### 3. Documentation ✅
@@ -185,7 +201,7 @@ Phase 4 focuses on production readiness by implementing core infrastructure modu
 ### Code Quality
 - **Infrastructure Modules:** 3 modules, ~1,260 lines of code
 - **Test Coverage:** 0% (tests pending)
-- **Services Integrated:** 1/22 (4.5%)
+- **Services Integrated:** 2/22 (9%)
 
 ### Performance Targets
 - **Health Check Response Time:** <100ms (cached), <5s (fresh)
