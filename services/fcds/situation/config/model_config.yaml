@@ -1,0 +1,98 @@
+# Situation Awareness Model Configuration
+#
+# This file allows configuration-driven selection of model backends.
+# Priority: Environment variables > This file > Defaults
+
+# Backend Selection
+# Options: "mock", "pyg-gat", "graph-transformer", "onnx"
+backend: "mock"
+
+# Fallback Behavior
+# If true, falls back to mock if selected backend fails to load
+fallback_to_mock: true
+
+# Model Configuration
+model_config:
+  # Common parameters (applicable to all backends)
+  input_dim: 10
+  hidden_dim: 64
+  num_layers: 3
+  num_heads: 4
+  dropout: 0.1
+
+  # Device selection (for PyTorch backends)
+  device: "cpu"  # or "cuda" for GPU
+
+  # Forecast horizons (in minutes)
+  forecast_horizons: [5, 15, 60]
+
+  # PyG GAT specific
+  # concat_heads: true
+
+  # Graph Transformer specific
+  # use_edge_features: false
+
+  # ONNX specific (only used when backend: "onnx")
+  # model_path: "models/situation_model.onnx"
+  # execution_provider: "CPUExecutionProvider"  # or "CUDAExecutionProvider"
+  # enable_profiling: false
+
+# =============================================================================
+# Configuration Examples for Different Backends
+# =============================================================================
+
+# Example 1: Mock (default, no dependencies)
+# backend: "mock"
+# model_config:
+#   hidden_dim: 64
+#   num_layers: 3
+
+# Example 2: PyTorch Geometric GAT (requires torch-geometric)
+# backend: "pyg-gat"
+# model_config:
+#   input_dim: 10
+#   hidden_dim: 128
+#   num_layers: 4
+#   num_heads: 8
+#   dropout: 0.2
+#   device: "cuda"
+
+# Example 3: Graph Transformer (requires torch)
+# backend: "graph-transformer"
+# model_config:
+#   input_dim: 10
+#   hidden_dim: 256
+#   num_layers: 6
+#   num_heads: 8
+#   dropout: 0.1
+#   use_edge_features: true
+#   device: "cuda"
+
+# Example 4: ONNX Production Inference (requires onnxruntime)
+# backend: "onnx"
+# model_config:
+#   model_path: "/path/to/model.onnx"
+#   hidden_dim: 128
+#   execution_provider: "CUDAExecutionProvider"
+#   enable_profiling: false
+
+# =============================================================================
+# Environment Variable Overrides
+# =============================================================================
+
+# Backend selection:
+#   SITUATION_MODEL_BACKEND=pyg-gat
+
+# Model configuration:
+#   SITUATION_MODEL_HIDDEN_DIM=128
+#   SITUATION_MODEL_NUM_LAYERS=4
+#   SITUATION_MODEL_NUM_HEADS=8
+#   SITUATION_MODEL_DROPOUT=0.2
+#   SITUATION_MODEL_DEVICE=cuda
+
+# ONNX specific:
+#   SITUATION_MODEL_ONNX_PATH=/path/to/model.onnx
+#   SITUATION_MODEL_ONNX_PROVIDER=CUDAExecutionProvider
+
+# Fallback control:
+#   SITUATION_MODEL_FALLBACK=false

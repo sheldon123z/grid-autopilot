@@ -288,23 +288,41 @@ def _register_default_backends():
 
     ModelRegistry.register("mock", factory=mock_factory)
 
-    # Try to register PyG backend if available
+    # Register new PyG GAT backend (from backends/)
     try:
-        from ..stgnn import STGNN, _PYG_AVAILABLE
+        from ..backends import PyGGATModel
 
-        if _PYG_AVAILABLE:
-            def pyg_gat_factory(**config):
-                from ..config import STGNNConfig
-                stgnn_config = STGNNConfig(**config)
-                stgnn = STGNN(stgnn_config, force_mock=False)
-                if not stgnn.is_mock:
-                    return MockSTGNNAdapter(stgnn._impl)
-                return MockSTGNNAdapter(stgnn._impl)
+        def pyg_gat_factory(**config):
+            return PyGGATModel(**config)
 
-            ModelRegistry.register("pyg-gat", factory=pyg_gat_factory)
-            logger.info("Registered PyG-GAT backend")
-    except ImportError:
-        logger.debug("PyTorch Geometric not available, skipping PyG backend registration")
+        ModelRegistry.register("pyg-gat", factory=pyg_gat_factory)
+        logger.info("Registered PyG-GAT backend (new implementation)")
+    except ImportError as e:
+        logger.debug(f"PyG-GAT backend not available: {e}")
+
+    # Register Graph Transformer backend
+    try:
+        from ..backends import GraphTransformerModel
+
+        def graph_transformer_factory(**config):
+            return GraphTransformerModel(**config)
+
+        ModelRegistry.register("graph-transformer", factory=graph_transformer_factory)
+        logger.info("Registered Graph Transformer backend")
+    except ImportError as e:
+        logger.debug(f"Graph Transformer backend not available: {e}")
+
+    # Register ONNX inference backend
+    try:
+        from ..backends import ONNXInferenceModel
+
+        def onnx_factory(**config):
+            return ONNXInferenceModel(**config)
+
+        ModelRegistry.register("onnx", factory=onnx_factory)
+        logger.info("Registered ONNX inference backend")
+    except ImportError as e:
+        logger.debug(f"ONNX backend not available: {e}")
 
 
 # Run auto-registration

@@ -69,7 +69,7 @@
   - [x] BERT NER (HuggingFace)、意图分类与槽位抽取
   - [x] 电力领域实体识别、单元测试 (12/12 通过)
 
-### Track B: 态势感知框架 (Framework-Centric) ⏳ 40%
+### Track B: 态势感知框架 (Framework-Centric) ✅ 100%
 
 > **设计理念**: 协议驱动设计，模型无关，可插拔后端
 
@@ -77,12 +77,13 @@
   - [x] SituationAwarenessModel 协议、ModelRegistry 模型注册表
   - [x] NodeEmbeddings, RiskScores, Trajectories, AttentionWeights 数据类
   - [x] MockSTGNNAdapter - 兼容现有 MockSTGNN
-- [ ] **Phase 2: 后端实现**
-  - [ ] PyTorch Geometric GAT 后端
-  - [ ] Graph Transformer 后端
-  - [ ] ONNX 推理后端 (生产)
-- [ ] **Phase 3: 配置驱动选择**
-  - [ ] YAML 配置支持、后端热切换
+- [x] **Phase 2: 后端实现**
+  - [x] PyTorch Geometric GAT 后端 (pyg_gat.py, 400 lines)
+  - [x] Graph Transformer 后端 (graph_transformer.py, 450 lines)
+  - [x] ONNX 推理后端 (onnx_inference.py, 350 lines)
+- [x] **Phase 3: 配置驱动选择**
+  - [x] YAML 配置支持 (model_config.yaml)
+  - [x] 环境变量覆盖、后端热切换 (config_loader.py, 350 lines)
 
 ### Track C: 决策策略框架 (Framework-Centric) ⏳ 60%
 
