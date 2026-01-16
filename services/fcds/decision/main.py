@@ -5,12 +5,33 @@ Generates fault handling decisions using MAPPO agents.
 """
 
 import logging
+import sys
 from contextlib import asynccontextmanager
+from pathlib import Path
 from typing import Any
 
 from fastapi import FastAPI, HTTPException, status
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
+
+# Add shared module paths
+sys.path.insert(0, str((Path(__file__).parents[3] / "shared").resolve()))
+
+from errors import (
+    GridAutopilotError,
+    ServiceUnavailableError,
+    NotFoundError,
+    ValidationError,
+    setup_fastapi_error_handlers,
+)
+from health import HealthChecker
+from telemetry import (
+    setup_tracing,
+    setup_fastapi_tracing,
+    trace_async_function,
+    add_span_attribute,
+    add_span_event,
+)
 
 from .action_validator import ActionValidator
 from .config import ServiceConfig, config
@@ -34,6 +55,7 @@ class AppState:
     environment: MockGridEnvironment | None = None
     coordinator: MAPPOCoordinator | None = None
     validator: ActionValidator | None = None
+    health_checker: HealthChecker | None = None
     config: ServiceConfig = config
 
 
@@ -45,6 +67,13 @@ async def lifespan(app: FastAPI):
     """Application lifespan manager."""
     # Startup
     logger.info("Starting FCDS Decision Service...")
+
+    # Initialize distributed tracing
+    setup_tracing(
+        service_name="fcds-decision",
+        console_export=True,
+        sampling_rate=1.0,  # 100% sampling in development
+    )
 
     # Initialize components
     logger.info("Initializing environment...")
@@ -73,6 +102,42 @@ async def lifespan(app: FastAPI):
         validator=app_state.validator
     )
 
+    # Initialize health checker
+    app_state.health_checker = HealthChecker(
+        service_name="fcds-decision",
+        version="1.0.0",
+    )
+
+    # Register health checks
+    async def check_decision_generator() -> tuple[bool, str]:
+        """Check if decision generator is initialized."""
+        if app_state.decision_generator is None:
+            return False, "Decision generator not initialized"
+        return True, "Decision generator ready"
+
+    async def check_environment() -> tuple[bool, str]:
+        """Check if environment is initialized."""
+        if app_state.environment is None:
+            return False, "Environment not initialized"
+        return True, "Environment ready"
+
+    async def check_coordinator() -> tuple[bool, str]:
+        """Check if MAPPO coordinator is initialized."""
+        if app_state.coordinator is None:
+            return False, "MAPPO coordinator not initialized"
+        return True, "MAPPO coordinator ready"
+
+    async def check_validator() -> tuple[bool, str]:
+        """Check if action validator is initialized."""
+        if app_state.validator is None:
+            return False, "Action validator not initialized"
+        return True, "Action validator ready"
+
+    app_state.health_checker.add_check("decision_generator", check_decision_generator, timeout=2.0, required_for_readiness=True)
+    app_state.health_checker.add_check("environment", check_environment, timeout=2.0, required_for_readiness=True)
+    app_state.health_checker.add_check("coordinator", check_coordinator, timeout=2.0, required_for_readiness=True)
+    app_state.health_checker.add_check("validator", check_validator, timeout=2.0, required_for_readiness=True)
+
     # Load pre-trained model if available
     if app_state.config.model_path:
         logger.info(f"Loading model from {app_state.config.model_path}")
@@ -94,17 +159,14 @@ app = FastAPI(
     lifespan=lifespan
 )
 
+# Setup global error handlers
+setup_fastapi_error_handlers(app)
+
+# Setup FastAPI tracing
+setup_fastapi_tracing(app, service_name="fcds-decision")
+
 
 # Request/Response models
-class HealthResponse(BaseModel):
-    """Health check response."""
-
-    status: str = Field(default="healthy")
-    service: str = Field(default="fcds-decision")
-    version: str = Field(default="1.0.0")
-    components: dict[str, str] = Field(default_factory=dict)
-
-
 class DecideRequest(BaseModel):
     """Decision generation request."""
 
@@ -161,22 +223,28 @@ class ExplainResponse(BaseModel):
 
 
 # Endpoints
-@app.get("/health", response_model=HealthResponse)
-async def health_check() -> HealthResponse:
-    """Health check endpoint."""
-    components = {
-        "decision_generator": "initialized" if app_state.decision_generator else "not_initialized",
-        "environment": "initialized" if app_state.environment else "not_initialized",
-        "coordinator": "initialized" if app_state.coordinator else "not_initialized",
-        "validator": "initialized" if app_state.validator else "not_initialized",
-    }
+@app.get("/health")
+async def health_check() -> dict:
+    """Detailed health check with all component statuses."""
+    if app_state.health_checker is None:
+        raise ServiceUnavailableError("fcds-decision", "Health checker not initialized")
+    return app_state.health_checker.health()
 
-    all_healthy = all(status == "initialized" for status in components.values())
 
-    return HealthResponse(
-        status="healthy" if all_healthy else "degraded",
-        components=components
-    )
+@app.get("/health/live")
+async def liveness_check() -> dict:
+    """Kubernetes liveness probe - is service running?"""
+    if app_state.health_checker is None:
+        raise ServiceUnavailableError("fcds-decision", "Health checker not initialized")
+    return app_state.health_checker.liveness()
+
+
+@app.get("/health/ready")
+async def readiness_check() -> dict:
+    """Kubernetes readiness probe - is service ready for traffic?"""
+    if app_state.health_checker is None:
+        raise ServiceUnavailableError("fcds-decision", "Health checker not initialized")
+    return app_state.health_checker.readiness()
 
 
 @app.post("/v1/decide", response_model=DecideResponse, status_code=status.HTTP_200_OK)
@@ -186,10 +254,7 @@ async def generate_decision(request: DecideRequest) -> DecideResponse:
     Generates a multi-step decision plan using MAPPO agents.
     """
     if not app_state.decision_generator:
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="Decision generator not initialized"
-        )
+        raise ServiceUnavailableError("fcds-decision", "Decision generator not initialized")
 
     try:
         logger.info(f"Generating decision for fault {request.fault_id}")
@@ -233,16 +298,10 @@ async def validate_decision(request: ValidateRequest) -> ValidateResponse:
     Validates all steps in the decision against safety and operational constraints.
     """
     if not app_state.validator:
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="Validator not initialized"
-        )
+        raise ServiceUnavailableError("fcds-decision", "Validator not initialized")
 
     if not app_state.environment:
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="Environment not initialized"
-        )
+        raise ServiceUnavailableError("fcds-decision", "Environment not initialized")
 
     try:
         logger.info(f"Validating decision {request.decision_id}")
@@ -314,10 +373,7 @@ async def explain_decision(request: ExplainRequest) -> ExplainResponse:
     Provides human-readable explanation of the decision rationale and steps.
     """
     if not app_state.decision_generator:
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="Decision generator not initialized"
-        )
+        raise ServiceUnavailableError("fcds-decision", "Decision generator not initialized")
 
     try:
         logger.info(f"Explaining decision {request.decision_id}")
