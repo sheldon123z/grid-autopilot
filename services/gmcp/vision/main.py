@@ -14,14 +14,36 @@ Performance targets:
 """
 
 import logging
+import sys
+import time
 from contextlib import asynccontextmanager
 from datetime import datetime
+from pathlib import Path
 from typing import Any, AsyncGenerator
 
 import uvicorn
 from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
+
+# Add shared module paths
+sys.path.insert(0, str((Path(__file__).parents[3] / "shared").resolve()))
+
+from errors import (
+    GridAutopilotError,
+    ServiceUnavailableError,
+    NotFoundError,
+    ValidationError,
+    setup_fastapi_error_handlers,
+)
+from health import HealthChecker
+from telemetry import (
+    setup_tracing,
+    setup_fastapi_tracing,
+    trace_async_function,
+    add_span_attribute,
+    add_span_event,
+)
 
 from config import ServiceConfig, get_config
 from yolo_detector import YOLODetector, Detection as YOLODetection
@@ -36,6 +58,7 @@ _start_time: datetime | None = None
 _config: ServiceConfig | None = None
 _yolo_detector: YOLODetector | None = None
 _ocr_engine: OCREngine | None = None
+_health_checker: HealthChecker | None = None
 
 
 class HealthResponse(BaseModel):
@@ -120,10 +143,17 @@ class DiagramParseResponse(BaseModel):
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     """Application lifespan manager."""
-    global _start_time, _config, _yolo_detector, _ocr_engine
+    global _start_time, _config, _yolo_detector, _ocr_engine, _health_checker
 
     _start_time = datetime.now()
     _config = get_config()
+
+    # Initialize distributed tracing
+    setup_tracing(
+        service_name="gmcp-vision",
+        console_export=True,
+        sampling_rate=1.0,
+    )
 
     # Initialize YOLO detector
     logger.info("Initializing YOLO detector...")
@@ -136,6 +166,25 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     _ocr_engine = OCREngine(_config.ocr)
     if not _ocr_engine.load_model():
         logger.warning("OCR model load failed, using mock mode")
+
+    # Initialize health checker
+    _health_checker = HealthChecker(
+        service_name="gmcp-vision",
+        version="1.0.0",
+    )
+
+    async def check_yolo() -> tuple[bool, str]:
+        if _yolo_detector is None:
+            return False, "YOLO detector not initialized"
+        return True, f"YOLO ready ({'mock' if _yolo_detector.is_mock else 'real'} mode)"
+
+    async def check_ocr() -> tuple[bool, str]:
+        if _ocr_engine is None:
+            return False, "OCR engine not initialized"
+        return True, f"OCR ready ({'mock' if _ocr_engine.is_mock else 'real'} mode)"
+
+    _health_checker.add_check("yolo_detector", check_yolo, timeout=2.0, required_for_readiness=True)
+    _health_checker.add_check("ocr_engine", check_ocr, timeout=2.0, required_for_readiness=True)
 
     yolo_mode = "mock" if _yolo_detector.is_mock else "real"
     ocr_mode = "mock" if _ocr_engine.is_mock else "real"
@@ -165,53 +214,35 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# Setup global error handlers
+setup_fastapi_error_handlers(app)
 
-@app.get("/health", response_model=HealthResponse)
-async def health_check() -> HealthResponse:
-    """Health check endpoint."""
-    uptime = 0.0
-    if _start_time:
-        uptime = (datetime.now() - _start_time).total_seconds()
-
-    models_loaded = (
-        _yolo_detector is not None and _yolo_detector.is_loaded() and
-        _ocr_engine is not None and _ocr_engine.is_loaded()
-    )
-
-    # Determine mode - default to "unknown" if not initialized
-    if _yolo_detector is None:
-        yolo_mode = "not_initialized"
-    elif _yolo_detector.is_mock:
-        yolo_mode = "mock"
-    else:
-        yolo_mode = "real"
-
-    if _ocr_engine is None:
-        ocr_mode = "not_initialized"
-    elif _ocr_engine.is_mock:
-        ocr_mode = "mock"
-    else:
-        ocr_mode = "real"
-
-    return HealthResponse(
-        status="healthy",
-        timestamp=datetime.now().isoformat(),
-        version="1.0.0",
-        uptime_seconds=uptime,
-        models_loaded=models_loaded,
-        yolo_mode=yolo_mode,
-        ocr_mode=ocr_mode,
-    )
+# Setup FastAPI tracing
+setup_fastapi_tracing(app, service_name="gmcp-vision")
 
 
-@app.get("/ready")
+@app.get("/health")
+async def health_check() -> dict:
+    """Detailed health check with all component statuses."""
+    if _health_checker is None:
+        raise ServiceUnavailableError("gmcp-vision", "Health checker not initialized")
+    return _health_checker.health()
+
+
+@app.get("/health/live")
+async def liveness_check() -> dict:
+    """Kubernetes liveness probe - is service running?"""
+    if _health_checker is None:
+        raise ServiceUnavailableError("gmcp-vision", "Health checker not initialized")
+    return _health_checker.liveness()
+
+
+@app.get("/health/ready")
 async def readiness_check() -> dict:
-    """Readiness check endpoint."""
-    if _yolo_detector is None or not _yolo_detector.is_loaded():
-        raise HTTPException(status_code=503, detail="YOLO detector not loaded")
-    if _ocr_engine is None or not _ocr_engine.is_loaded():
-        raise HTTPException(status_code=503, detail="OCR engine not loaded")
-    return {"ready": True}
+    """Kubernetes readiness probe - is service ready for traffic?"""
+    if _health_checker is None:
+        raise ServiceUnavailableError("gmcp-vision", "Health checker not initialized")
+    return _health_checker.readiness()
 
 
 @app.post("/api/v1/detect", response_model=DetectionResponse)
