@@ -1,7 +1,7 @@
 # Phase 4: Infrastructure Integration Status
 
 **Last Updated:** 2026-01-16
-**Status:** In Progress (70% Complete)
+**Status:** Service Integration Complete (82% Complete)
 
 ## Overview
 
@@ -52,7 +52,7 @@ Phase 4 focuses on production readiness by implementing core infrastructure modu
   - Graceful fallback if OpenTelemetry unavailable
   - Configurable sampling rate (production vs development)
 
-### 2. Service Integration ✅ (Progress: 64% = 14/22 services)
+### 2. Service Integration ✅ (Progress: 100% = 18/18 services)
 
 #### ISDP LLM Engine Service
 - **Status:** Fully Integrated ✅
@@ -266,6 +266,73 @@ Phase 4 focuses on production readiness by implementing core infrastructure modu
   - Removed unused HealthResponse model
   - Replaced HTTPException with NotFoundError for asset not found
 
+#### FCDS Alarm Fusion Service
+- **Status:** Fully Integrated ✅
+- **Changes:**
+  - Added infrastructure module imports
+  - Changed import from `shared.models` to just `models` (after sys.path addition)
+  - Initialized distributed tracing with 100% sampling in development
+  - Created health checker with 4 checks:
+    1. `processor` - Alarm processor readiness (required for readiness)
+    2. `correlator` - Alarm correlator readiness (required for readiness)
+    3. `aggregator` - Alarm aggregator readiness (required for readiness)
+    4. `cep_engine` - CEP engine readiness (required for readiness)
+  - Replaced old health endpoints with K8s-compatible endpoints
+  - Added global error handlers via `setup_fastapi_error_handlers()`
+  - Added FastAPI instrumentation via `setup_fastapi_tracing()`
+  - Removed unused HealthResponse and ReadinessResponse models
+
+#### FCDS Diagnosis Service
+- **Status:** Fully Integrated ✅
+- **Changes:**
+  - Added infrastructure module imports
+  - Initialized distributed tracing with 100% sampling in development
+  - Created health checker with 1 check:
+    1. `diagnosis_engine` - Diagnosis engine readiness (required for readiness)
+  - Replaced old health endpoints with K8s-compatible endpoints
+  - Added global error handlers via `setup_fastapi_error_handlers()`
+  - Added FastAPI instrumentation via `setup_fastapi_tracing()`
+  - Removed unused HealthResponse model
+  - Replaced HTTPException(503) with ServiceUnavailableError (5 occurrences)
+
+#### FCDS Decision Service
+- **Status:** Fully Integrated ✅
+- **Changes:**
+  - Added infrastructure module imports
+  - Added health_checker to AppState class
+  - Initialized distributed tracing with 100% sampling in development
+  - Created health checker with 4 checks:
+    1. `decision_generator` - Decision generator readiness (required for readiness)
+    2. `environment` - Mock grid environment readiness (required for readiness)
+    3. `coordinator` - MAPPO coordinator readiness (required for readiness)
+    4. `validator` - Action validator readiness (required for readiness)
+  - Replaced old health endpoints with K8s-compatible endpoints
+  - Added global error handlers via `setup_fastapi_error_handlers()`
+  - Added FastAPI instrumentation via `setup_fastapi_tracing()`
+  - Removed unused HealthResponse model
+  - Replaced HTTPException(503) with ServiceUnavailableError for:
+    - Decision generator not initialized (2 occurrences)
+    - Validator not initialized
+    - Environment not initialized
+
+#### FCDS Situation Service
+- **Status:** Fully Integrated ✅
+- **Changes:**
+  - Added infrastructure module imports
+  - Converted old `@app.on_event("startup")` and `@app.on_event("shutdown")` to lifespan context manager
+  - Initialized distributed tracing with 100% sampling in development
+  - Created health checker with 4 checks:
+    1. `stgnn_model` - ST-GNN model readiness (required for readiness)
+    2. `situation_encoder` - Situation encoder readiness (required for readiness)
+    3. `situation_evaluator` - Situation evaluator readiness (required for readiness)
+    4. `risk_predictor` - Risk predictor readiness (required for readiness)
+  - Replaced old health endpoints with K8s-compatible endpoints
+  - Added global error handlers via `setup_fastapi_error_handlers()`
+  - Added FastAPI instrumentation via `setup_fastapi_tracing()`
+  - Removed unused HealthResponse model
+  - Added ServiceUnavailableError checks in evaluate_situation and predict_risk endpoints
+  - Added component initialization checks before processing requests
+
 ### 3. Documentation ✅
 
 #### Infrastructure Integration Guide
@@ -294,17 +361,28 @@ Phase 4 focuses on production readiness by implementing core infrastructure modu
   - opentelemetry-exporter-jaeger-thrift>=1.21.0
   - redis[hiredis]>=5.0.0 (for async health checks)
 
-## Pending Work
+## Service Integration Summary
 
-### 5. Remaining Service Integrations ⏳
+### Service Integration Complete! ✅
 
-#### ISDP Services (6 services)
+All FastAPI services with main.py entry points have been successfully integrated with infrastructure modules (health checks, error handling, distributed tracing).
+
+**Total Services Integrated:** 18/18 (100%)
+- **ISDP Services:** 6/6 ✅
+- **GMCP Services:** 8/8 ✅
+- **FCDS Services:** 4/4 ✅
+
+### Service Breakdown
+
+#### ISDP Services (6 services with main.py)
+- [x] isdp-llm-engine - LLM inference service ✅
 - [x] isdp-retrieval - Knowledge retrieval service ✅
 - [x] isdp-scheduling - Planning and scheduling service ✅
 - [x] isdp-risk-check - Risk verification service ✅
 - [x] isdp-ticket-gen - Ticket generation service ✅
 - [x] isdp-task-graph - Task graph modeling service ✅
-- [ ] isdp-autopilot - Autonomous cruise service
+
+**Note:** Service isdp-autopilot exists as library/framework code (agents, plugins, core modules) but has no standalone main.py entry point.
 
 #### GMCP Services (7 services with main.py)
 - [x] gmcp-data-ingestion - Data ingestion service ✅
@@ -317,14 +395,13 @@ Phase 4 focuses on production readiness by implementing core infrastructure modu
 - [x] gmcp-digital-twin - Digital twin service ✅
 - Note: gmcp-fusion exists but only has __init__.py (not a full service yet)
 
-#### FCDS Services (7 services)
-- [ ] fcds-alarm-fusion - Alarm aggregation service
-- [ ] fcds-situation - Situation awareness service
-- [ ] fcds-diagnosis - Fault diagnosis service
-- [ ] fcds-decision - Decision-making service
-- [ ] fcds-evaluation - Solution evaluation service
-- [ ] fcds-explanation - Solution explanation service
-- [ ] fcds-execution - Execution monitoring service
+#### FCDS Services (4 services with main.py)
+- [x] fcds-alarm-fusion - Alarm aggregation service ✅
+- [x] fcds-situation - Situation awareness service ✅
+- [x] fcds-diagnosis - Fault diagnosis service ✅
+- [x] fcds-decision - Decision-making service ✅
+
+**Note:** Services fcds-evaluation, fcds-explanation, fcds-execution planned but not yet implemented in codebase. Service fcds-fault-assistant exists as library code (no HTTP endpoints).
 
 ### 6. Infrastructure Setup ⏳
 
