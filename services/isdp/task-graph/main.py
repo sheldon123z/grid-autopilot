@@ -6,14 +6,38 @@ decomposition, scheduling, and execution management.
 """
 
 import logging
+import sys
+import time
 import uuid
 from contextlib import asynccontextmanager
 from datetime import datetime
+from pathlib import Path as FilePath
 from typing import Any, Optional
 
 from fastapi import FastAPI, HTTPException, Query, Path, BackgroundTasks
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
+
+# Add shared module paths
+sys.path.insert(0, str((FilePath(__file__).parents[3] / "shared").resolve()))
+
+from errors import (
+    GridAutopilotError,
+    ServiceUnavailableError,
+    NotFoundError,
+    ValidationError,
+    setup_fastapi_error_handlers,
+)
+from health import (
+    HealthChecker,
+)
+from telemetry import (
+    setup_tracing,
+    setup_fastapi_tracing,
+    trace_async_function,
+    add_span_attribute,
+    add_span_event,
+)
 
 from .config import get_config
 from .models import (
@@ -40,6 +64,11 @@ logger = logging.getLogger(__name__)
 
 # In-memory storage (use database in production)
 _graphs_store: dict[str, TaskGraph] = {}
+
+# Global service components
+_health_checker: Optional[HealthChecker] = None
+_scheduler: Optional[DAGScheduler] = None
+_decomposer: Optional[TaskDecomposer] = None
 
 
 # Request/Response Models
@@ -173,7 +202,54 @@ class GraphListResponse(BaseModel):
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Application lifespan manager."""
+    global _health_checker, _scheduler, _decomposer
+
     config = get_config()
+
+    # Initialize distributed tracing
+    setup_tracing(
+        service_name="isdp-task-graph",
+        console_export=True,
+        sampling_rate=1.0,  # 100% sampling in development
+    )
+
+    # Initialize service components
+    _scheduler = DAGScheduler()
+    _decomposer = TaskDecomposer()
+
+    # Initialize health checker
+    _health_checker = HealthChecker(
+        service_name="isdp-task-graph",
+        version="1.0.0",
+    )
+
+    # Register health checks
+    async def check_scheduler() -> tuple[bool, str]:
+        """Check if scheduler is initialized."""
+        if _scheduler is None:
+            return False, "Scheduler not initialized"
+        return True, "Scheduler ready"
+
+    async def check_decomposer() -> tuple[bool, str]:
+        """Check if decomposer is initialized."""
+        if _decomposer is None:
+            return False, "Decomposer not initialized"
+        return True, "Decomposer ready"
+
+    _health_checker.add_check(
+        "scheduler",
+        check_scheduler,
+        timeout=2.0,
+        required_for_readiness=True,
+    )
+
+    _health_checker.add_check(
+        "decomposer",
+        check_decomposer,
+        timeout=2.0,
+        required_for_readiness=True,
+    )
+
     logger.info(
         "Starting ISDP Task Graph Service on %s:%d",
         config.host,
@@ -203,46 +279,64 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# Setup global error handlers
+setup_fastapi_error_handlers(app)
+
+# Setup FastAPI tracing
+setup_fastapi_tracing(app, service_name="isdp-task-graph")
+
 # Initialize components
 scheduler = DAGScheduler()
 decomposer = TaskDecomposer()
 
 
 # Health check endpoints
-@app.get("/health", response_model=HealthResponse, tags=["Health"])
-async def health_check() -> HealthResponse:
-    """Check service health."""
-    return HealthResponse(
-        status="healthy",
-        service="isdp-task-graph",
-        version="0.1.0",
-        timestamp=datetime.now(),
-        checks={
-            "scheduler": "healthy",
-            "decomposer": "healthy",
-            "storage": "healthy"
-        }
-    )
+@app.get("/health", tags=["Health"])
+async def health_check() -> dict:
+    """Detailed health check with all component statuses."""
+    if _health_checker is None:
+        raise ServiceUnavailableError("isdp-task-graph", "Health checker not initialized")
+    return _health_checker.health()
 
 
-@app.get("/ready", tags=["Health"])
-async def readiness_check() -> dict[str, str]:
-    """Check if service is ready."""
-    return {"status": "ready"}
+@app.get("/health/live", tags=["Health"])
+async def liveness_check() -> dict:
+    """Kubernetes liveness probe - is service running?"""
+    if _health_checker is None:
+        raise ServiceUnavailableError("isdp-task-graph", "Health checker not initialized")
+    return _health_checker.liveness()
+
+
+@app.get("/health/ready", tags=["Health"])
+async def readiness_check() -> dict:
+    """Kubernetes readiness probe - is service ready for traffic?"""
+    if _health_checker is None:
+        raise ServiceUnavailableError("isdp-task-graph", "Health checker not initialized")
+    return _health_checker.readiness()
 
 
 # Graph CRUD endpoints
 @app.post("/v1/graphs", tags=["Graphs"])
+@trace_async_function(span_name="create_graph")
 async def create_graph(request: CreateGraphRequest) -> dict[str, Any]:
     """Create a new task graph.
 
     Creates either an empty graph or an auto-decomposed graph
     based on the task type and parameters.
     """
+    if _decomposer is None:
+        raise ServiceUnavailableError("isdp-task-graph", "Decomposer not initialized")
+
+    add_span_attribute("request.auto_decompose", request.auto_decompose)
+    add_span_attribute("request.task_type", request.task_type if request.task_type else "none")
+
     try:
+        start_time = time.time()
+
         if request.auto_decompose and request.equipment_ids:
             # Auto decompose based on task type
-            graph = decomposer.decompose(
+            add_span_event("decomposition_start")
+            graph = _decomposer.decompose(
                 task_type=request.task_type,
                 equipment_ids=request.equipment_ids,
                 priority=request.priority,
@@ -261,6 +355,12 @@ async def create_graph(request: CreateGraphRequest) -> dict[str, Any]:
             )
 
         _graphs_store[graph.id] = graph
+        latency_ms = (time.time() - start_time) * 1000
+
+        add_span_attribute("graph.id", graph.id)
+        add_span_attribute("graph.task_count", len(graph.tasks))
+        add_span_attribute("graph.latency_ms", latency_ms)
+        add_span_event("graph_created", {"graph_id": graph.id, "task_count": len(graph.tasks), "latency_ms": latency_ms})
         logger.info("Created graph: %s", graph.id)
 
         return {
@@ -272,8 +372,9 @@ async def create_graph(request: CreateGraphRequest) -> dict[str, Any]:
         }
 
     except Exception as e:
+        add_span_event("graph_creation_failed", {"error": str(e)})
         logger.exception("Failed to create graph: %s", str(e))
-        raise HTTPException(status_code=500, detail=str(e))
+        raise GridAutopilotError(message=str(e), status_code=500)
 
 
 @app.get("/v1/graphs/{graph_id}", tags=["Graphs"])
