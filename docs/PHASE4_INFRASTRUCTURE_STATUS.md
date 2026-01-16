@@ -1,7 +1,7 @@
 # Phase 4: Infrastructure Integration Status
 
 **Last Updated:** 2026-01-16
-**Status:** In Progress (45% Complete)
+**Status:** In Progress (50% Complete)
 
 ## Overview
 
@@ -52,7 +52,7 @@ Phase 4 focuses on production readiness by implementing core infrastructure modu
   - Graceful fallback if OpenTelemetry unavailable
   - Configurable sampling rate (production vs development)
 
-### 2. Service Integration ✅ (Progress: 23% = 5/22 services)
+### 2. Service Integration ✅ (Progress: 27% = 6/22 services)
 
 #### ISDP LLM Engine Service
 - **Status:** Fully Integrated ✅
@@ -144,6 +144,20 @@ Phase 4 focuses on production readiness by implementing core infrastructure modu
     - `POST /v1/validate/data` - Pre-generation data validation
   - Replaced manual HTTPException with GridAutopilotError subclasses
 
+#### ISDP Task Graph Service
+- **Status:** Fully Integrated ✅
+- **Changes:**
+  - Added infrastructure module imports
+  - Initialized distributed tracing with 100% sampling in development
+  - Created health checker with 2 checks:
+    1. `scheduler` - DAG scheduler availability (required for readiness)
+    2. `decomposer` - Task decomposer availability (required for readiness)
+  - Replaced old health endpoints with K8s-compatible endpoints
+  - Added global error handlers via `setup_fastapi_error_handlers()`
+  - Added tracing to critical endpoint:
+    - `POST /v1/graphs` - Graph creation with auto-decomposition metrics
+  - Replaced HTTPException with GridAutopilotError
+
 ### 3. Documentation ✅
 
 #### Infrastructure Integration Guide
@@ -181,7 +195,7 @@ Phase 4 focuses on production readiness by implementing core infrastructure modu
 - [x] isdp-scheduling - Planning and scheduling service ✅
 - [x] isdp-risk-check - Risk verification service ✅
 - [x] isdp-ticket-gen - Ticket generation service ✅
-- [ ] isdp-task-graph - Task graph modeling service
+- [x] isdp-task-graph - Task graph modeling service ✅
 - [ ] isdp-autopilot - Autonomous cruise service
 
 #### GMCP Services (8 services)
@@ -255,7 +269,7 @@ Phase 4 focuses on production readiness by implementing core infrastructure modu
 ### Code Quality
 - **Infrastructure Modules:** 3 modules, ~1,260 lines of code
 - **Test Coverage:** 0% (tests pending)
-- **Services Integrated:** 5/22 (23%)
+- **Services Integrated:** 6/22 (27%)
 
 ### Performance Targets
 - **Health Check Response Time:** <100ms (cached), <5s (fresh)
