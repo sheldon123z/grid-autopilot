@@ -13,9 +13,11 @@ Performance targets:
 - Throughput: >50 validations/second
 """
 
+import sys
 from contextlib import asynccontextmanager
 from datetime import datetime
 from enum import Enum
+from pathlib import Path
 from typing import Any, AsyncGenerator
 
 import uvicorn
@@ -23,19 +25,31 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
+# Add shared module paths
+sys.path.insert(0, str((Path(__file__).parents[3] / "shared").resolve()))
+
+from errors import (
+    GridAutopilotError,
+    ServiceUnavailableError,
+    NotFoundError,
+    ValidationError,
+    setup_fastapi_error_handlers,
+)
+from health import HealthChecker
+from telemetry import (
+    setup_tracing,
+    setup_fastapi_tracing,
+    trace_async_function,
+    add_span_attribute,
+    add_span_event,
+)
+
 from config import ServiceConfig, get_config
 
 # Global state
 _start_time: datetime | None = None
 _config: ServiceConfig | None = None
-
-
-class HealthResponse(BaseModel):
-    """Health check response."""
-    status: str
-    timestamp: str
-    version: str
-    uptime_seconds: float
+_health_checker: HealthChecker | None = None
 
 
 class DiscrepancyType(str, Enum):
@@ -119,10 +133,37 @@ class CorrectionResult(BaseModel):
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     """Application lifespan manager."""
-    global _start_time, _config
+    global _start_time, _config, _health_checker
 
     _start_time = datetime.now()
     _config = get_config()
+
+    # Initialize distributed tracing
+    setup_tracing(
+        service_name="gmcp-consistency",
+        console_export=True,
+        sampling_rate=1.0,  # 100% sampling in development
+    )
+
+    # Initialize health checker
+    _health_checker = HealthChecker(
+        service_name="gmcp-consistency",
+        version="1.0.0",
+    )
+
+    # Register health checks
+    async def check_service() -> tuple[bool, str]:
+        """Check if service is initialized."""
+        if _config is None:
+            return False, "Service not initialized"
+        return True, "Service ready"
+
+    _health_checker.add_check(
+        "service",
+        check_service,
+        timeout=2.0,
+        required_for_readiness=True,
+    )
 
     print(f"GMCP Consistency Service started on {_config.host}:{_config.port}")
 
@@ -146,26 +187,35 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# Setup global error handlers
+setup_fastapi_error_handlers(app)
 
-@app.get("/health", response_model=HealthResponse)
-async def health_check() -> HealthResponse:
-    """Health check endpoint."""
-    uptime = 0.0
-    if _start_time:
-        uptime = (datetime.now() - _start_time).total_seconds()
-
-    return HealthResponse(
-        status="healthy",
-        timestamp=datetime.now().isoformat(),
-        version="1.0.0",
-        uptime_seconds=uptime,
-    )
+# Setup FastAPI tracing
+setup_fastapi_tracing(app, service_name="gmcp-consistency")
 
 
-@app.get("/ready")
+@app.get("/health")
+async def health_check() -> dict:
+    """Detailed health check with all component statuses."""
+    if _health_checker is None:
+        raise ServiceUnavailableError("gmcp-consistency", "Health checker not initialized")
+    return _health_checker.health()
+
+
+@app.get("/health/live")
+async def liveness_check() -> dict:
+    """Kubernetes liveness probe - is service running?"""
+    if _health_checker is None:
+        raise ServiceUnavailableError("gmcp-consistency", "Health checker not initialized")
+    return _health_checker.liveness()
+
+
+@app.get("/health/ready")
 async def readiness_check() -> dict:
-    """Readiness check endpoint."""
-    return {"ready": True}
+    """Kubernetes readiness probe - is service ready for traffic?"""
+    if _health_checker is None:
+        raise ServiceUnavailableError("gmcp-consistency", "Health checker not initialized")
+    return _health_checker.readiness()
 
 
 def compute_label_similarity(label1: str | None, label2: str | None) -> float:
@@ -388,7 +438,7 @@ async def get_discrepancy_types() -> dict:
 async def get_service_config() -> dict:
     """Get current service configuration."""
     if _config is None:
-        raise HTTPException(status_code=503, detail="Service not initialized")
+        raise ServiceUnavailableError("gmcp-consistency", "Service not initialized")
     return {
         "service_name": _config.service_name,
         "version": _config.service_version,

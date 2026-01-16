@@ -13,8 +13,10 @@ Performance targets:
 - Throughput: >100 queries/second
 """
 
+import sys
 from contextlib import asynccontextmanager
 from datetime import datetime
+from pathlib import Path
 from typing import Any, AsyncGenerator
 
 import uvicorn
@@ -22,21 +24,32 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
+# Add shared module paths
+sys.path.insert(0, str((Path(__file__).parents[3] / "shared").resolve()))
+
+from errors import (
+    GridAutopilotError,
+    ServiceUnavailableError,
+    NotFoundError,
+    ValidationError,
+    setup_fastapi_error_handlers,
+)
+from health import HealthChecker
+from telemetry import (
+    setup_tracing,
+    setup_fastapi_tracing,
+    trace_async_function,
+    add_span_attribute,
+    add_span_event,
+)
+
 from config import ServiceSettings, get_settings
 
 # Global state
 _start_time: datetime | None = None
 _settings: ServiceSettings | None = None
 _neo4j_connected: bool = False
-
-
-class HealthResponse(BaseModel):
-    """Health check response."""
-    status: str
-    timestamp: str
-    version: str
-    uptime_seconds: float
-    neo4j_connected: bool
+_health_checker: HealthChecker | None = None
 
 
 class EntityRequest(BaseModel):
@@ -97,11 +110,40 @@ class ReasoningResponse(BaseModel):
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     """Application lifespan manager."""
-    global _start_time, _settings, _neo4j_connected
+    global _start_time, _settings, _neo4j_connected, _health_checker
 
     _start_time = datetime.now()
     _settings = get_settings()
+
+    # Initialize distributed tracing
+    setup_tracing(
+        service_name="gmcp-knowledge",
+        console_export=True,
+        sampling_rate=1.0,  # 100% sampling in development
+    )
+
+    # Connect to Neo4j
     _neo4j_connected = True  # Would connect to Neo4j here
+
+    # Initialize health checker
+    _health_checker = HealthChecker(
+        service_name="gmcp-knowledge",
+        version="1.0.0",
+    )
+
+    # Register health checks
+    async def check_neo4j() -> tuple[bool, str]:
+        """Check if Neo4j is connected."""
+        if not _neo4j_connected:
+            return False, "Neo4j not connected"
+        return True, "Neo4j connected"
+
+    _health_checker.add_check(
+        "neo4j",
+        check_neo4j,
+        timeout=2.0,
+        required_for_readiness=True,
+    )
 
     print(f"GMCP Knowledge Service started on {_settings.host}:{_settings.port}")
 
@@ -125,34 +167,40 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# Setup global error handlers
+setup_fastapi_error_handlers(app)
+
+# Setup FastAPI tracing
+setup_fastapi_tracing(app, service_name="gmcp-knowledge")
+
 
 # In-memory mock graph storage
 _mock_entities: dict[str, EntityResponse] = {}
 _mock_relations: list[dict[str, Any]] = []
 
 
-@app.get("/health", response_model=HealthResponse)
-async def health_check() -> HealthResponse:
-    """Health check endpoint."""
-    uptime = 0.0
-    if _start_time:
-        uptime = (datetime.now() - _start_time).total_seconds()
-
-    return HealthResponse(
-        status="healthy",
-        timestamp=datetime.now().isoformat(),
-        version="1.0.0",
-        uptime_seconds=uptime,
-        neo4j_connected=_neo4j_connected,
-    )
+@app.get("/health")
+async def health_check() -> dict:
+    """Detailed health check with all component statuses."""
+    if _health_checker is None:
+        raise ServiceUnavailableError("gmcp-knowledge", "Health checker not initialized")
+    return _health_checker.health()
 
 
-@app.get("/ready")
+@app.get("/health/live")
+async def liveness_check() -> dict:
+    """Kubernetes liveness probe - is service running?"""
+    if _health_checker is None:
+        raise ServiceUnavailableError("gmcp-knowledge", "Health checker not initialized")
+    return _health_checker.liveness()
+
+
+@app.get("/health/ready")
 async def readiness_check() -> dict:
-    """Readiness check endpoint."""
-    if not _neo4j_connected:
-        raise HTTPException(status_code=503, detail="Neo4j not connected")
-    return {"ready": True}
+    """Kubernetes readiness probe - is service ready for traffic?"""
+    if _health_checker is None:
+        raise ServiceUnavailableError("gmcp-knowledge", "Health checker not initialized")
+    return _health_checker.readiness()
 
 
 @app.post("/api/v1/entities", response_model=EntityResponse)
@@ -172,7 +220,7 @@ async def create_entity(request: EntityRequest) -> EntityResponse:
 async def get_entity(entity_id: str) -> EntityResponse:
     """Get an entity by ID."""
     if entity_id not in _mock_entities:
-        raise HTTPException(status_code=404, detail=f"Entity {entity_id} not found")
+        raise NotFoundError("entity", entity_id)
     return _mock_entities[entity_id]
 
 
@@ -297,7 +345,7 @@ async def get_stats() -> dict:
 async def get_service_config() -> dict:
     """Get current service configuration."""
     if _settings is None:
-        raise HTTPException(status_code=503, detail="Service not initialized")
+        raise ServiceUnavailableError("gmcp-knowledge", "Service not initialized")
     return {
         "service_name": _settings.service_name,
         "neo4j_uri": _settings.neo4j_uri,

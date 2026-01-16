@@ -16,14 +16,35 @@ Performance targets:
 
 import asyncio
 import signal
+import sys
 from contextlib import asynccontextmanager
 from datetime import datetime
+from pathlib import Path
 from typing import Any, AsyncGenerator
 
 import uvicorn
 from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
+
+# Add shared module paths
+sys.path.insert(0, str((Path(__file__).parents[3] / "shared").resolve()))
+
+from errors import (
+    GridAutopilotError,
+    ServiceUnavailableError,
+    NotFoundError,
+    ValidationError,
+    setup_fastapi_error_handlers,
+)
+from health import HealthChecker
+from telemetry import (
+    setup_tracing,
+    setup_fastapi_tracing,
+    trace_async_function,
+    add_span_attribute,
+    add_span_event,
+)
 
 from config import ServiceConfig, get_config
 
@@ -35,6 +56,7 @@ from config import ServiceConfig, get_config
 _start_time: datetime | None = None
 _config: ServiceConfig | None = None
 _shutdown_event: asyncio.Event | None = None
+_health_checker: HealthChecker | None = None
 
 # Dependency connection states
 _postgres_connected: bool = False
@@ -45,19 +67,6 @@ _kafka_connected: bool = False
 # =============================================================================
 # Response Models
 # =============================================================================
-
-
-class HealthResponse(BaseModel):
-    """Health check response."""
-
-    status: str = Field(..., description="Service health status")
-    timestamp: str = Field(..., description="Current timestamp")
-    version: str = Field(default="1.0.0", description="Service version")
-    uptime_seconds: float = Field(default=0.0, description="Service uptime")
-    dependencies: dict[str, str] = Field(
-        default_factory=dict,
-        description="Dependency health status",
-    )
 
 
 class MetricsResponse(BaseModel):
@@ -128,18 +137,54 @@ _mock_states: dict[str, EquipmentState] = {}
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     """Application lifespan manager."""
-    global _start_time, _config, _shutdown_event
+    global _start_time, _config, _shutdown_event, _health_checker
     global _postgres_connected, _redis_connected, _kafka_connected
 
     _start_time = datetime.now()
     _config = get_config()
     _shutdown_event = asyncio.Event()
 
+    # Initialize distributed tracing
+    setup_tracing(
+        service_name="gmcp-digital-twin",
+        console_export=True,
+        sampling_rate=1.0,  # 100% sampling in development
+    )
+
     # Initialize connections (mock for now)
     # In production, these would connect to actual services
     _postgres_connected = True  # await init_postgres()
     _redis_connected = True  # await init_redis()
     _kafka_connected = True  # await init_kafka()
+
+    # Initialize health checker
+    _health_checker = HealthChecker(
+        service_name="gmcp-digital-twin",
+        version="1.0.0",
+    )
+
+    # Register health checks
+    async def check_postgres() -> tuple[bool, str]:
+        """Check PostgreSQL connection."""
+        if not _postgres_connected:
+            return False, "PostgreSQL not connected"
+        return True, "PostgreSQL connected"
+
+    async def check_redis() -> tuple[bool, str]:
+        """Check Redis connection."""
+        if not _redis_connected:
+            return False, "Redis not connected"
+        return True, "Redis connected"
+
+    async def check_kafka() -> tuple[bool, str]:
+        """Check Kafka connection."""
+        if not _kafka_connected:
+            return False, "Kafka not connected"
+        return True, "Kafka connected"
+
+    _health_checker.add_check("postgres", check_postgres, timeout=2.0, required_for_readiness=True)
+    _health_checker.add_check("redis", check_redis, timeout=2.0, required_for_readiness=True)
+    _health_checker.add_check("kafka", check_kafka, timeout=2.0, required_for_readiness=False)
 
     print(f"GMCP Digital Twin Service started on {_config.host}:{_config.port}")
     print(f"  - PostgreSQL: {'connected' if _postgres_connected else 'disconnected'}")
@@ -176,43 +221,40 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# Setup global error handlers
+setup_fastapi_error_handlers(app)
+
+# Setup FastAPI tracing
+setup_fastapi_tracing(app, service_name="gmcp-digital-twin")
+
 
 # =============================================================================
 # Health and Status Endpoints
 # =============================================================================
 
 
-@app.get("/health", response_model=HealthResponse, tags=["Health"])
-async def health_check() -> HealthResponse:
-    """Health check endpoint."""
-    uptime = 0.0
-    if _start_time:
-        uptime = (datetime.now() - _start_time).total_seconds()
-
-    # Determine overall status
-    all_healthy = all([_postgres_connected, _redis_connected, _kafka_connected])
-    status = "healthy" if all_healthy else "degraded"
-
-    return HealthResponse(
-        status=status,
-        timestamp=datetime.now().isoformat(),
-        version="1.0.0",
-        uptime_seconds=uptime,
-        dependencies={
-            "postgresql": "connected" if _postgres_connected else "disconnected",
-            "redis": "connected" if _redis_connected else "disconnected",
-            "kafka": "connected" if _kafka_connected else "disconnected",
-        },
-    )
+@app.get("/health", tags=["Health"])
+async def health_check() -> dict:
+    """Detailed health check with all component statuses."""
+    if _health_checker is None:
+        raise ServiceUnavailableError("gmcp-digital-twin", "Health checker not initialized")
+    return _health_checker.health()
 
 
-@app.get("/ready", tags=["Health"])
+@app.get("/health/live", tags=["Health"])
+async def liveness_check() -> dict:
+    """Kubernetes liveness probe - is service running?"""
+    if _health_checker is None:
+        raise ServiceUnavailableError("gmcp-digital-twin", "Health checker not initialized")
+    return _health_checker.liveness()
+
+
+@app.get("/health/ready", tags=["Health"])
 async def readiness_check() -> dict:
-    """Readiness check endpoint."""
-    ready = all([_postgres_connected, _redis_connected])
-    if not ready:
-        raise HTTPException(status_code=503, detail="Service not ready")
-    return {"ready": True}
+    """Kubernetes readiness probe - is service ready for traffic?"""
+    if _health_checker is None:
+        raise ServiceUnavailableError("gmcp-digital-twin", "Health checker not initialized")
+    return _health_checker.readiness()
 
 
 @app.get("/metrics", response_model=MetricsResponse, tags=["Health"])
@@ -285,7 +327,7 @@ async def create_asset(
 async def get_asset(asset_id: str) -> Asset:
     """Get asset by ID."""
     if asset_id not in _mock_assets:
-        raise HTTPException(status_code=404, detail=f"Asset not found: {asset_id}")
+        raise NotFoundError("asset", asset_id)
     return _mock_assets[asset_id]
 
 
