@@ -91,8 +91,19 @@ debt = [
     "vulture>=2.10",          # Dead code detection
 ]
 
+observability = [
+    # Distributed tracing (OpenTelemetry)
+    "opentelemetry-api>=1.21.0",
+    "opentelemetry-sdk>=1.21.0",
+    "opentelemetry-instrumentation-fastapi>=0.42b0",
+    "opentelemetry-instrumentation-requests>=0.42b0",
+    "opentelemetry-exporter-jaeger-thrift>=1.21.0",
+    # Redis for async operations (health checks)
+    "redis[hiredis]>=5.0.0",
+]
+
 all = [
-    "grid-autopilot[dev,ml,llm,db,vision,debt]",
+    "grid-autopilot[dev,ml,llm,db,vision,debt,observability]",
 ]
 
 [project.urls]

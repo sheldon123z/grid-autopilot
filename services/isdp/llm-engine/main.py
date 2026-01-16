@@ -15,6 +15,7 @@ Performance targets:
 """
 
 import asyncio
+import logging
 import signal
 import sys
 from contextlib import asynccontextmanager
@@ -27,6 +28,9 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
+# Add shared module paths
+sys.path.insert(0, str((Path(__file__).parents[3] / "shared").resolve()))
+
 from config import ServiceConfig, get_config
 from inference_service import (
     InferenceService,
@@ -38,6 +42,29 @@ from inference_service import (
 )
 from prompt_manager import PromptManager, get_prompt_manager, TemplateNotFoundError
 from response_parser import ResponseParser, get_parser
+
+# Shared infrastructure modules
+from errors import (
+    GridAutopilotError,
+    ServiceUnavailableError,
+    TimeoutError as GridTimeoutError,
+    setup_fastapi_error_handlers,
+)
+from health import (
+    HealthChecker,
+    check_http_endpoint,
+    check_port_listening,
+)
+from telemetry import (
+    setup_tracing,
+    setup_fastapi_tracing,
+    trace_async_function,
+    add_span_attribute,
+)
+
+from pathlib import Path
+
+logger = logging.getLogger(__name__)
 
 
 # Request/Response Models
@@ -118,6 +145,7 @@ _config: ServiceConfig | None = None
 _inference_service: InferenceService | None = None
 _prompt_manager: PromptManager | None = None
 _parser: ResponseParser | None = None
+_health_checker: HealthChecker | None = None
 _shutdown_event: asyncio.Event | None = None
 _metrics: dict[str, Any] = {
     "total_requests": 0,
@@ -131,11 +159,30 @@ _metrics: dict[str, Any] = {
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     """Application lifespan manager."""
-    global _start_time, _config, _inference_service, _prompt_manager, _parser, _shutdown_event
+    global _start_time, _config, _inference_service, _prompt_manager, _parser, _health_checker, _shutdown_event
 
     _start_time = datetime.now()
     _config = get_config()
     _shutdown_event = asyncio.Event()
+
+    # Initialize distributed tracing
+    jaeger_endpoint = None  # Set from environment if needed
+    if _config.environment == "production" and jaeger_endpoint:
+        setup_tracing(
+            service_name=_config.service_name,
+            jaeger_endpoint=jaeger_endpoint,
+            sampling_rate=0.1,  # 10% sampling in production
+        )
+        logger.info(f"Distributed tracing enabled with Jaeger endpoint: {jaeger_endpoint}")
+    else:
+        # Console export in development
+        setup_tracing(
+            service_name=_config.service_name,
+            console_export=_config.debug,
+            sampling_rate=1.0,  # 100% sampling in development
+        )
+        if _config.debug:
+            logger.info("Distributed tracing enabled with console export (debug mode)")
 
     # Initialize components
     _prompt_manager = PromptManager(
@@ -150,14 +197,74 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     _inference_service = InferenceService(_config)
     await _inference_service.initialize()
 
-    print(f"ISDP LLM Engine Service started on {_config.host}:{_config.port}")
-    print(f"Backend: {_config.backend.value}")
-    print(f"Model: {_config.llm.model_name}")
+    # Initialize health checker
+    _health_checker = HealthChecker(
+        service_name=_config.service_name,
+        version=_config.service_version,
+    )
+
+    # Register health checks
+    async def check_inference_service() -> tuple[bool, str]:
+        """Check if inference service is ready."""
+        if _inference_service is None:
+            return False, "Inference service not initialized"
+        ready = await _inference_service.is_ready()
+        return ready, "Model loaded and ready" if ready else "Model not ready"
+
+    async def check_prompt_manager() -> tuple[bool, str]:
+        """Check if prompt manager is working."""
+        if _prompt_manager is None:
+            return False, "Prompt manager not initialized"
+        templates = _prompt_manager.list_templates()
+        return True, f"Prompt manager ready ({len(templates)} templates loaded)"
+
+    async def check_cache_connection() -> tuple[bool, str]:
+        """Check Redis cache connection (if enabled)."""
+        if not _config.cache.enabled:
+            return True, "Cache disabled"
+        try:
+            # Try to connect to Redis
+            import redis.asyncio as redis
+            client = redis.Redis(
+                host=_config.cache.redis_host,
+                port=_config.cache.redis_port,
+                password=_config.cache.redis_password,
+                db=_config.cache.redis_db,
+                socket_connect_timeout=2.0,
+            )
+            await client.ping()
+            await client.close()
+            return True, "Redis cache available"
+        except Exception as e:
+            return False, f"Redis cache unavailable: {str(e)}"
+
+    _health_checker.add_check(
+        "inference_service",
+        check_inference_service,
+        timeout=5.0,
+        required_for_readiness=True,
+    )
+    _health_checker.add_check(
+        "prompt_manager",
+        check_prompt_manager,
+        timeout=2.0,
+        required_for_readiness=True,
+    )
+    _health_checker.add_check(
+        "cache",
+        check_cache_connection,
+        timeout=3.0,
+        required_for_readiness=False,  # Cache is optional
+    )
+
+    logger.info(f"ISDP LLM Engine Service started on {_config.host}:{_config.port}")
+    logger.info(f"Backend: {_config.backend.value}")
+    logger.info(f"Model: {_config.llm.model_name}")
 
     yield
 
     # Cleanup
-    print("Shutting down ISDP LLM Engine Service...")
+    logger.info("Shutting down ISDP LLM Engine Service...")
     if _inference_service:
         await _inference_service.shutdown()
     _shutdown_event.set()
@@ -180,43 +287,50 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# Setup global error handlers
+setup_fastapi_error_handlers(app)
 
-@app.get("/health", response_model=HealthResponse)
-async def health_check() -> HealthResponse:
-    """Health check endpoint."""
-    uptime = 0.0
-    if _start_time:
-        uptime = (datetime.now() - _start_time).total_seconds()
-
-    model_ready = False
-    if _inference_service:
-        model_ready = await _inference_service.is_ready()
-
-    backend = "unknown"
-    if _config:
-        backend = _config.backend.value
-
-    return HealthResponse(
-        status="healthy",
-        timestamp=datetime.now().isoformat(),
-        version="1.0.0",
-        uptime_seconds=uptime,
-        model_ready=model_ready,
-        backend=backend,
-    )
+# Setup FastAPI instrumentation for tracing
+setup_fastapi_tracing(app, service_name="isdp-llm-engine")
 
 
-@app.get("/ready")
+@app.get("/health")
+async def health_check() -> dict:
+    """
+    Detailed health check endpoint (Kubernetes-compatible).
+
+    Returns comprehensive health status with all registered checks.
+    """
+    if _health_checker is None:
+        raise ServiceUnavailableError("isdp-llm-engine", "Health checker not initialized")
+
+    return _health_checker.health()
+
+
+@app.get("/health/live")
+async def liveness_check() -> dict:
+    """
+    Liveness probe endpoint (Kubernetes-compatible).
+
+    Simple check to verify the service is running.
+    """
+    if _health_checker is None:
+        raise ServiceUnavailableError("isdp-llm-engine", "Health checker not initialized")
+
+    return _health_checker.liveness()
+
+
+@app.get("/health/ready")
 async def readiness_check() -> dict:
-    """Readiness check endpoint."""
-    if _inference_service is None:
-        raise HTTPException(status_code=503, detail="Service not initialized")
+    """
+    Readiness probe endpoint (Kubernetes-compatible).
 
-    ready = await _inference_service.is_ready()
-    if not ready:
-        raise HTTPException(status_code=503, detail="Model not ready")
+    Checks if the service is ready to accept traffic (model loaded, dependencies available).
+    """
+    if _health_checker is None:
+        raise ServiceUnavailableError("isdp-llm-engine", "Health checker not initialized")
 
-    return {"ready": True}
+    return _health_checker.readiness()
 
 
 @app.get("/metrics", response_model=MetricsResponse)
@@ -237,6 +351,7 @@ async def get_metrics() -> MetricsResponse:
 
 
 @app.post("/v1/completions")
+@trace_async_function(span_name="create_completion")
 async def create_completion(request: CompletionRequest) -> dict:
     """
     Create a text completion.
@@ -244,9 +359,15 @@ async def create_completion(request: CompletionRequest) -> dict:
     OpenAI-compatible endpoint for text completion.
     """
     if _inference_service is None:
-        raise HTTPException(status_code=503, detail="Service not initialized")
+        raise ServiceUnavailableError("isdp-llm-engine", "Inference service not initialized")
 
     _metrics["total_requests"] += 1
+
+    # Add trace attributes
+    add_span_attribute("request.model", request.model)
+    add_span_attribute("request.max_tokens", request.max_tokens or 0)
+    add_span_attribute("request.stream", request.stream)
+    add_span_attribute("request.prompt_length", len(request.prompt))
 
     try:
         if request.stream:
@@ -282,20 +403,26 @@ async def create_completion(request: CompletionRequest) -> dict:
             )
             _metrics["total_completions"] += 1
             _metrics["total_latency_ms"] += response.latency_ms
+
+            # Add response metrics to trace
+            add_span_attribute("response.tokens", response.usage.get("total_tokens", 0))
+            add_span_attribute("response.latency_ms", response.latency_ms)
+
             return response.to_dict()
 
     except ModelNotReadyError as e:
         _metrics["total_errors"] += 1
-        raise HTTPException(status_code=503, detail=str(e))
+        raise ServiceUnavailableError("isdp-llm-engine", str(e))
     except InferenceError as e:
         _metrics["total_errors"] += 1
-        raise HTTPException(status_code=500, detail=str(e))
+        raise GridAutopilotError(str(e), status_code=500)
     except Exception as e:
         _metrics["total_errors"] += 1
-        raise HTTPException(status_code=500, detail=f"Completion failed: {str(e)}")
+        raise GridAutopilotError(f"Completion failed: {str(e)}", status_code=500)
 
 
 @app.post("/v1/chat/completions")
+@trace_async_function(span_name="create_chat_completion")
 async def create_chat_completion(request: ChatCompletionRequest) -> dict:
     """
     Create a chat completion.
@@ -303,9 +430,15 @@ async def create_chat_completion(request: ChatCompletionRequest) -> dict:
     OpenAI-compatible endpoint for chat completion.
     """
     if _inference_service is None:
-        raise HTTPException(status_code=503, detail="Service not initialized")
+        raise ServiceUnavailableError("isdp-llm-engine", "Inference service not initialized")
 
     _metrics["total_requests"] += 1
+
+    # Add trace attributes
+    add_span_attribute("request.model", request.model)
+    add_span_attribute("request.max_tokens", request.max_tokens or 0)
+    add_span_attribute("request.stream", request.stream)
+    add_span_attribute("request.message_count", len(request.messages))
 
     try:
         messages = [
@@ -346,17 +479,22 @@ async def create_chat_completion(request: ChatCompletionRequest) -> dict:
             )
             _metrics["total_chat_completions"] += 1
             _metrics["total_latency_ms"] += response.latency_ms
+
+            # Add response metrics to trace
+            add_span_attribute("response.tokens", response.usage.get("total_tokens", 0))
+            add_span_attribute("response.latency_ms", response.latency_ms)
+
             return response.to_dict()
 
     except ModelNotReadyError as e:
         _metrics["total_errors"] += 1
-        raise HTTPException(status_code=503, detail=str(e))
+        raise ServiceUnavailableError("isdp-llm-engine", str(e))
     except InferenceError as e:
         _metrics["total_errors"] += 1
-        raise HTTPException(status_code=500, detail=str(e))
+        raise GridAutopilotError(str(e), status_code=500)
     except Exception as e:
         _metrics["total_errors"] += 1
-        raise HTTPException(status_code=500, detail=f"Chat completion failed: {str(e)}")
+        raise GridAutopilotError(f"Chat completion failed: {str(e)}", status_code=500)
 
 
 @app.get("/v1/models")
@@ -454,6 +592,7 @@ async def render_template(request: TemplateRenderRequest) -> dict:
 
 
 @app.post("/api/v1/templates/{template_name}/generate")
+@trace_async_function(span_name="generate_from_template")
 async def generate_from_template(
     template_name: str,
     variables: dict[str, Any],
@@ -462,9 +601,13 @@ async def generate_from_template(
 ) -> dict:
     """Render template and generate completion."""
     if _prompt_manager is None or _inference_service is None:
-        raise HTTPException(status_code=503, detail="Service not initialized")
+        raise ServiceUnavailableError("isdp-llm-engine", "Service not initialized")
 
     _metrics["total_requests"] += 1
+
+    # Add trace attributes
+    add_span_attribute("template.name", template_name)
+    add_span_attribute("template.variable_count", len(variables))
 
     try:
         # Render template to chat format
@@ -485,6 +628,10 @@ async def generate_from_template(
         _metrics["total_chat_completions"] += 1
         _metrics["total_latency_ms"] += response.latency_ms
 
+        # Add response metrics to trace
+        add_span_attribute("response.tokens", response.usage.get("total_tokens", 0))
+        add_span_attribute("response.latency_ms", response.latency_ms)
+
         return {
             "template": template_name,
             "response": response.to_dict(),
@@ -492,13 +639,14 @@ async def generate_from_template(
         }
 
     except TemplateNotFoundError:
-        raise HTTPException(status_code=404, detail=f"Template not found: {template_name}")
+        from errors import NotFoundError
+        raise NotFoundError("template", template_name)
     except ModelNotReadyError as e:
         _metrics["total_errors"] += 1
-        raise HTTPException(status_code=503, detail=str(e))
+        raise ServiceUnavailableError("isdp-llm-engine", str(e))
     except Exception as e:
         _metrics["total_errors"] += 1
-        raise HTTPException(status_code=500, detail=str(e))
+        raise GridAutopilotError(str(e), status_code=500)
 
 
 # Response Parsing Endpoints
