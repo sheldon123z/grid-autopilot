@@ -1,7 +1,7 @@
 # Phase 4: Infrastructure Integration Status
 
 **Last Updated:** 2026-01-16
-**Status:** In Progress (50% Complete)
+**Status:** In Progress (55% Complete)
 
 ## Overview
 
@@ -52,7 +52,7 @@ Phase 4 focuses on production readiness by implementing core infrastructure modu
   - Graceful fallback if OpenTelemetry unavailable
   - Configurable sampling rate (production vs development)
 
-### 2. Service Integration ✅ (Progress: 27% = 6/22 services)
+### 2. Service Integration ✅ (Progress: 32% = 7/22 services)
 
 #### ISDP LLM Engine Service
 - **Status:** Fully Integrated ✅
@@ -158,6 +158,20 @@ Phase 4 focuses on production readiness by implementing core infrastructure modu
     - `POST /v1/graphs` - Graph creation with auto-decomposition metrics
   - Replaced HTTPException with GridAutopilotError
 
+#### GMCP Data Ingestion Service
+- **Status:** Fully Integrated ✅
+- **Changes:**
+  - Added infrastructure module imports
+  - Initialized distributed tracing with 100% sampling in development
+  - Created health checker with 3 checks:
+    1. `normalizer` - Data normalizer availability (required for readiness)
+    2. `quality_checker` - Quality checker availability (required for readiness)
+    3. `kafka_publisher` - Kafka connection status (required for readiness)
+  - Replaced old health endpoints with K8s-compatible endpoints
+  - Added global error handlers via `setup_fastapi_error_handlers()`
+  - Added FastAPI instrumentation via `setup_fastapi_tracing()`
+  - Replaced HTTPException with ServiceUnavailableError
+
 ### 3. Documentation ✅
 
 #### Infrastructure Integration Guide
@@ -199,7 +213,7 @@ Phase 4 focuses on production readiness by implementing core infrastructure modu
 - [ ] isdp-autopilot - Autonomous cruise service
 
 #### GMCP Services (8 services)
-- [ ] gmcp-data-ingestion - Data ingestion service
+- [x] gmcp-data-ingestion - Data ingestion service ✅
 - [ ] gmcp-time-series - Time series analysis service
 - [ ] gmcp-vision - Visual recognition service
 - [ ] gmcp-nlp - Text understanding service
@@ -269,7 +283,7 @@ Phase 4 focuses on production readiness by implementing core infrastructure modu
 ### Code Quality
 - **Infrastructure Modules:** 3 modules, ~1,260 lines of code
 - **Test Coverage:** 0% (tests pending)
-- **Services Integrated:** 6/22 (27%)
+- **Services Integrated:** 7/22 (32%)
 
 ### Performance Targets
 - **Health Check Response Time:** <100ms (cached), <5s (fresh)
