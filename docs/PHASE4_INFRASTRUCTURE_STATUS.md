@@ -1,7 +1,7 @@
 # Phase 4: Infrastructure Integration Status
 
 **Last Updated:** 2026-01-16
-**Status:** In Progress (35% Complete)
+**Status:** In Progress (40% Complete)
 
 ## Overview
 
@@ -52,7 +52,7 @@ Phase 4 focuses on production readiness by implementing core infrastructure modu
   - Graceful fallback if OpenTelemetry unavailable
   - Configurable sampling rate (production vs development)
 
-### 2. Service Integration ✅ (Progress: 9% = 2/22 services)
+### 2. Service Integration ✅ (Progress: 18% = 4/22 services)
 
 #### ISDP LLM Engine Service
 - **Status:** Fully Integrated ✅
@@ -90,6 +90,42 @@ Phase 4 focuses on production readiness by implementing core infrastructure modu
     - `POST /v1/rag` - RAG query with retrieval and generation metrics (retrieved_count, answer_length, retrieval_latency, generation_latency)
   - Replaced manual HTTPException with GridAutopilotError subclasses
 
+#### ISDP Scheduling Service
+- **Status:** Fully Integrated ✅
+- **Changes:**
+  - Added infrastructure module imports
+  - Initialized distributed tracing in lifespan with 100% sampling in development
+  - Created health checker with 3 checks:
+    1. `plan_generator` - Plan generation readiness (required for readiness)
+    2. `constraint_checker` - Constraint validation availability (required for readiness)
+    3. `scheduling_agent` - Agent execution readiness (required for readiness)
+  - Replaced old health endpoints with K8s-compatible endpoints
+  - Added global error handlers via `setup_fastapi_error_handlers()`
+  - Added tracing to critical endpoints:
+    - `POST /v1/schedule` - Schedule creation with span attributes (request_id, operation_type, equipment_count, priority, use_agent, plan_generation_time, constraint_check_time, agent_execution_time, total_latency)
+    - `POST /v1/schedule/optimize` - Schedule optimization with optimization metrics
+    - `POST /v1/constraints/check` - Constraint checking with violation metrics
+  - Replaced manual HTTPException with GridAutopilotError subclasses
+
+#### ISDP Risk Check Service
+- **Status:** Fully Integrated ✅
+- **Changes:**
+  - Added infrastructure module imports
+  - Initialized distributed tracing with environment-based sampling (10% production, 100% development)
+  - Created health checker with 4 checks:
+    1. `power_flow_solver` - Power flow calculation availability (required for readiness)
+    2. `contingency_analyzer` - N-1 contingency analysis readiness (required for readiness)
+    3. `risk_evaluator` - Risk assessment engine availability (required for readiness)
+    4. `safety_checker` - Safety rule verification readiness (required for readiness)
+  - Replaced old health endpoints with K8s-compatible endpoints
+  - Added global error handlers via `setup_fastapi_error_handlers()`
+  - Added tracing to critical endpoints:
+    - `POST /v1/power-flow` - Power flow calculation with span attributes (network_id, bus_count, converged, iterations, latency)
+    - `POST /v1/contingency` - Contingency analysis with span attributes (n1_secure, contingencies_analyzed, critical_count, latency)
+    - `POST /v1/risk-assessment` - Full risk assessment with comprehensive metrics (power_flow, contingency, risk_evaluation, safety_check latencies)
+    - `POST /v1/safety-check` - Safety rule verification with violation metrics
+  - Replaced manual HTTPException with GridAutopilotError subclasses (ServiceUnavailableError, ValidationError, GridAutopilotError)
+
 ### 3. Documentation ✅
 
 #### Infrastructure Integration Guide
@@ -123,9 +159,9 @@ Phase 4 focuses on production readiness by implementing core infrastructure modu
 ### 5. Remaining Service Integrations ⏳
 
 #### ISDP Services (6 services)
-- [ ] isdp-retrieval - Knowledge retrieval service
-- [ ] isdp-scheduling - Planning and scheduling service
-- [ ] isdp-risk-check - Risk verification service
+- [x] isdp-retrieval - Knowledge retrieval service ✅
+- [x] isdp-scheduling - Planning and scheduling service ✅
+- [x] isdp-risk-check - Risk verification service ✅
 - [ ] isdp-ticket-gen - Ticket generation service
 - [ ] isdp-task-graph - Task graph modeling service
 - [ ] isdp-autopilot - Autonomous cruise service
@@ -201,7 +237,7 @@ Phase 4 focuses on production readiness by implementing core infrastructure modu
 ### Code Quality
 - **Infrastructure Modules:** 3 modules, ~1,260 lines of code
 - **Test Coverage:** 0% (tests pending)
-- **Services Integrated:** 2/22 (9%)
+- **Services Integrated:** 4/22 (18%)
 
 ### Performance Targets
 - **Health Check Response Time:** <100ms (cached), <5s (fresh)
