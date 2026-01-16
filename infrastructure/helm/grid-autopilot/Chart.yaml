@@ -1,0 +1,40 @@
+apiVersion: v2
+name: grid-autopilot
+description: Grid AutoPilot - AI-Powered Grid Scheduling and Fault Handling System
+type: application
+version: 0.1.0
+appVersion: "1.0.0"
+keywords:
+  - grid
+  - power-grid
+  - ai
+  - scheduling
+  - fault-handling
+maintainers:
+  - name: Grid AutoPilot Team
+    email: grid-autopilot@example.com
+dependencies:
+  - name: jaeger
+    version: "0.71.x"
+    repository: "https://jaegertracing.github.io/helm-charts"
+    condition: monitoring.jaeger.enabled
+  - name: postgresql
+    version: "12.x.x"
+    repository: "https://charts.bitnami.com/bitnami"
+    condition: postgresql.enabled
+  - name: redis
+    version: "18.x.x"
+    repository: "https://charts.bitnami.com/bitnami"
+    condition: redis.enabled
+  - name: kafka
+    version: "26.x.x"
+    repository: "https://charts.bitnami.com/bitnami"
+    condition: kafka.enabled
+  - name: neo4j
+    version: "5.x.x"
+    repository: "https://helm.neo4j.com/neo4j"
+    condition: neo4j.enabled
+  - name: milvus
+    version: "4.x.x"
+    repository: "https://zilliztech.github.io/milvus-helm/"
+    condition: milvus.enabled

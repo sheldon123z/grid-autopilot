@@ -1,0 +1,112 @@
+# Production Environment Overrides
+
+common:
+  environment: production
+  logLevel: INFO
+  samplingRate: 0.1  # 10% tracing in production
+
+# Increase replicas for high availability
+isdp:
+  llmEngine:
+    replicaCount: 3
+    autoscaling:
+      enabled: true
+      minReplicas: 3
+      maxReplicas: 10
+  retrieval:
+    replicaCount: 3
+  scheduling:
+    replicaCount: 3
+  riskCheck:
+    replicaCount: 3
+  ticketGen:
+    replicaCount: 3
+  taskGraph:
+    replicaCount: 3
+
+gmcp:
+  dataIngestion:
+    replicaCount: 3
+  timeSeries:
+    replicaCount: 3
+  vision:
+    replicaCount: 3
+  nlp:
+    replicaCount: 3
+  topology:
+    replicaCount: 3
+  consistency:
+    replicaCount: 3
+  knowledge:
+    replicaCount: 3
+  digitalTwin:
+    replicaCount: 3
+
+fcds:
+  alarmFusion:
+    replicaCount: 3
+  diagnosis:
+    replicaCount: 3
+  decision:
+    replicaCount: 3
+  situation:
+    replicaCount: 3
+
+# Production-grade infrastructure
+postgresql:
+  primary:
+    persistence:
+      size: 100Gi
+    resources:
+      requests:
+        cpu: 500m
+        memory: 2Gi
+      limits:
+        cpu: 2000m
+        memory: 8Gi
+
+kafka:
+  replicaCount: 3
+  persistence:
+    size: 500Gi
+  resources:
+    requests:
+      cpu: 1000m
+      memory: 4Gi
+    limits:
+      cpu: 4000m
+      memory: 16Gi
+
+neo4j:
+  volumes:
+    data:
+      defaultStorageClass:
+        requests:
+          storage: 100Gi
+  resources:
+    requests:
+      cpu: 2000m
+      memory: 8Gi
+    limits:
+      cpu: 8000m
+      memory: 32Gi
+
+milvus:
+  cluster:
+    enabled: true  # Use cluster mode for production
+  standalone:
+    persistence:
+      size: 200Gi
+  resources:
+    requests:
+      cpu: 4000m
+      memory: 16Gi
+    limits:
+      cpu: 16000m
+      memory: 64Gi
+
+# Production monitoring with persistence
+monitoring:
+  jaeger:
+    allInOne:
+      enabled: false  # Use proper Jaeger deployment in production

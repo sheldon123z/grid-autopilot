@@ -1,0 +1,100 @@
+# Development Environment Overrides
+
+common:
+  environment: development
+  logLevel: DEBUG
+  samplingRate: 1.0  # 100% tracing in development
+
+# Reduce replicas for development
+isdp:
+  llmEngine:
+    replicaCount: 1
+  retrieval:
+    replicaCount: 1
+  scheduling:
+    replicaCount: 1
+  riskCheck:
+    replicaCount: 1
+  ticketGen:
+    replicaCount: 1
+  taskGraph:
+    replicaCount: 1
+
+gmcp:
+  dataIngestion:
+    replicaCount: 1
+  timeSeries:
+    replicaCount: 1
+  vision:
+    replicaCount: 1
+  nlp:
+    replicaCount: 1
+  topology:
+    replicaCount: 1
+  consistency:
+    replicaCount: 1
+  knowledge:
+    replicaCount: 1
+  digitalTwin:
+    replicaCount: 1
+
+fcds:
+  alarmFusion:
+    replicaCount: 1
+  diagnosis:
+    replicaCount: 1
+  decision:
+    replicaCount: 1
+  situation:
+    replicaCount: 1
+
+# Use smaller resources for development
+postgresql:
+  primary:
+    persistence:
+      size: 10Gi
+    resources:
+      requests:
+        cpu: 100m
+        memory: 256Mi
+      limits:
+        cpu: 500m
+        memory: 1Gi
+
+kafka:
+  replicaCount: 1
+  persistence:
+    size: 20Gi
+  resources:
+    requests:
+      cpu: 100m
+      memory: 512Mi
+    limits:
+      cpu: 500m
+      memory: 2Gi
+
+neo4j:
+  volumes:
+    data:
+      defaultStorageClass:
+        requests:
+          storage: 10Gi
+  resources:
+    requests:
+      cpu: 250m
+      memory: 1Gi
+    limits:
+      cpu: 1000m
+      memory: 4Gi
+
+milvus:
+  standalone:
+    persistence:
+      size: 20Gi
+  resources:
+    requests:
+      cpu: 500m
+      memory: 2Gi
+    limits:
+      cpu: 2000m
+      memory: 8Gi
