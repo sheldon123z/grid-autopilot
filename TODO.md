@@ -1,8 +1,8 @@
 # Grid AutoPilot - 项目任务清单
 
-> **文档版本**: v2.13.0
+> **文档版本**: v2.14.0
 > **更新日期**: 2026-01-16
-> **项目状态**: Phase 4 完成 - 基础设施、监控、完整测试套件、API文档、运维手册齐全
+> **项目状态**: 安全加固进行中 - JWT认证与RBAC完成
 > **测试覆盖**: 400+ 单元测试 + 90+ 集成测试 + 10+ 性能/压力测试
 
 ---
@@ -212,8 +212,8 @@
 
 ### 安全加固
 
-- [ ] 实现RBAC权限控制
-- [ ] 添加API认证 (JWT/OAuth2)
+- [x] 添加API认证 (JWT/OAuth2) ✅ (shared/auth/jwt_auth.py + FastAPI integration)
+- [x] 实现RBAC权限控制 ✅ (JWT roles + permissions + FastAPI dependencies)
 - [ ] 敏感数据加密
 - [ ] 审计日志记录
 - [ ] 安全扫描集成
@@ -287,6 +287,10 @@ python -m pytest tests/unit/gmcp/test_digital_twin_simulation.py -v
 | 2026-01-16 | v2.8.0 | Phase 4 基础设施完成: 18/18 服务集成, K8s manifests, Helm charts, Jaeger部署 |
 | 2026-01-16 | v2.9.0 | Phase 4 监控告警完成: Prometheus (18 scrape configs), Grafana (4 dashboards), Loki+Promtail |
 | 2026-01-16 | v2.10.0 | Phase 4 测试与文档完成: 集成测试 (health 11 tests), OpenAPI文档生成工具 |
+| 2026-01-16 | v2.11.0 | 完成 E2E测试 (39 tests), 性能测试 (10+ benchmarks), 压力测试 (5 scenarios), 运维手册 (700+ lines) |
+| 2026-01-16 | v2.12.0 | 完成配置热更新系统 (shared/config/hot_reload.py + FastAPI integration + 17 tests) |
+| 2026-01-16 | v2.13.0 | 完成FCDS基础设施集成 (alarm-fusion, diagnosis) |
+| 2026-01-16 | v2.14.0 | 完成JWT认证与RBAC (shared/auth/jwt_auth.py + fastapi_auth.py, OAuth2支持, 角色权限控制) |
 
 ---
 
