@@ -14,14 +14,36 @@ Performance targets:
 """
 
 import logging
+import sys
+import time
 from contextlib import asynccontextmanager
 from datetime import datetime
+from pathlib import Path
 from typing import Any, AsyncGenerator
 
 import uvicorn
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
+
+# Add shared module paths
+sys.path.insert(0, str((Path(__file__).parents[3] / "shared").resolve()))
+
+from errors import (
+    GridAutopilotError,
+    ServiceUnavailableError,
+    NotFoundError,
+    ValidationError,
+    setup_fastapi_error_handlers,
+)
+from health import HealthChecker
+from telemetry import (
+    setup_tracing,
+    setup_fastapi_tracing,
+    trace_async_function,
+    add_span_attribute,
+    add_span_event,
+)
 
 from config import ServiceConfig, get_config
 from ner_model import NERModel, Entity as NEREntity
@@ -36,17 +58,7 @@ _start_time: datetime | None = None
 _config: ServiceConfig | None = None
 _ner_model: NERModel | None = None
 _intent_classifier: IntentClassifier | None = None
-
-
-class HealthResponse(BaseModel):
-    """Health check response."""
-    status: str
-    timestamp: str
-    version: str
-    uptime_seconds: float
-    models_loaded: bool
-    ner_mode: str = "unknown"
-    intent_mode: str = "unknown"
+_health_checker: HealthChecker | None = None
 
 
 class TextRequest(BaseModel):
@@ -93,10 +105,17 @@ class NLPResponse(BaseModel):
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     """Application lifespan manager."""
-    global _start_time, _config, _ner_model, _intent_classifier
+    global _start_time, _config, _ner_model, _intent_classifier, _health_checker
 
     _start_time = datetime.now()
     _config = get_config()
+
+    # Initialize distributed tracing
+    setup_tracing(
+        service_name="gmcp-nlp",
+        console_export=True,
+        sampling_rate=1.0,
+    )
 
     # Initialize NER model
     logger.info("Initializing NER model...")
@@ -109,6 +128,25 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     _intent_classifier = IntentClassifier(_config.intent)
     if not _intent_classifier.load_model():
         logger.warning("Intent classifier load failed, using mock mode")
+
+    # Initialize health checker
+    _health_checker = HealthChecker(
+        service_name="gmcp-nlp",
+        version="1.0.0",
+    )
+
+    async def check_ner() -> tuple[bool, str]:
+        if _ner_model is None:
+            return False, "NER model not initialized"
+        return True, f"NER ready ({'mock' if _ner_model.is_mock else 'real'} mode)"
+
+    async def check_intent() -> tuple[bool, str]:
+        if _intent_classifier is None:
+            return False, "Intent classifier not initialized"
+        return True, f"Intent ready ({'mock' if _intent_classifier.is_mock else 'real'} mode)"
+
+    _health_checker.add_check("ner_model", check_ner, timeout=2.0, required_for_readiness=True)
+    _health_checker.add_check("intent_classifier", check_intent, timeout=2.0, required_for_readiness=True)
 
     ner_mode = "mock" if _ner_model.is_mock else "real"
     intent_mode = "mock" if _intent_classifier.is_mock else "real"
@@ -138,53 +176,35 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# Setup global error handlers
+setup_fastapi_error_handlers(app)
 
-@app.get("/health", response_model=HealthResponse)
-async def health_check() -> HealthResponse:
-    """Health check endpoint."""
-    uptime = 0.0
-    if _start_time:
-        uptime = (datetime.now() - _start_time).total_seconds()
-
-    models_loaded = (
-        _ner_model is not None and _ner_model.is_loaded() and
-        _intent_classifier is not None and _intent_classifier.is_loaded()
-    )
-
-    # Determine modes
-    if _ner_model is None:
-        ner_mode = "not_initialized"
-    elif _ner_model.is_mock:
-        ner_mode = "mock"
-    else:
-        ner_mode = "real"
-
-    if _intent_classifier is None:
-        intent_mode = "not_initialized"
-    elif _intent_classifier.is_mock:
-        intent_mode = "mock"
-    else:
-        intent_mode = "real"
-
-    return HealthResponse(
-        status="healthy",
-        timestamp=datetime.now().isoformat(),
-        version="1.0.0",
-        uptime_seconds=uptime,
-        models_loaded=models_loaded,
-        ner_mode=ner_mode,
-        intent_mode=intent_mode,
-    )
+# Setup FastAPI tracing
+setup_fastapi_tracing(app, service_name="gmcp-nlp")
 
 
-@app.get("/ready")
+@app.get("/health")
+async def health_check() -> dict:
+    """Detailed health check with all component statuses."""
+    if _health_checker is None:
+        raise ServiceUnavailableError("gmcp-nlp", "Health checker not initialized")
+    return _health_checker.health()
+
+
+@app.get("/health/live")
+async def liveness_check() -> dict:
+    """Kubernetes liveness probe - is service running?"""
+    if _health_checker is None:
+        raise ServiceUnavailableError("gmcp-nlp", "Health checker not initialized")
+    return _health_checker.liveness()
+
+
+@app.get("/health/ready")
 async def readiness_check() -> dict:
-    """Readiness check endpoint."""
-    if _ner_model is None or not _ner_model.is_loaded():
-        raise HTTPException(status_code=503, detail="NER model not loaded")
-    if _intent_classifier is None or not _intent_classifier.is_loaded():
-        raise HTTPException(status_code=503, detail="Intent classifier not loaded")
-    return {"ready": True}
+    """Kubernetes readiness probe - is service ready for traffic?"""
+    if _health_checker is None:
+        raise ServiceUnavailableError("gmcp-nlp", "Health checker not initialized")
+    return _health_checker.readiness()
 
 
 def _extract_relations(entities: list[Entity]) -> list[Relation]:

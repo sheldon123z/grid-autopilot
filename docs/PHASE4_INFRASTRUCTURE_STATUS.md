@@ -1,7 +1,7 @@
 # Phase 4: Infrastructure Integration Status
 
 **Last Updated:** 2026-01-16
-**Status:** In Progress (55% Complete)
+**Status:** In Progress (60% Complete)
 
 ## Overview
 
@@ -52,7 +52,7 @@ Phase 4 focuses on production readiness by implementing core infrastructure modu
   - Graceful fallback if OpenTelemetry unavailable
   - Configurable sampling rate (production vs development)
 
-### 2. Service Integration ✅ (Progress: 32% = 7/22 services)
+### 2. Service Integration ✅ (Progress: 45% = 10/22 services)
 
 #### ISDP LLM Engine Service
 - **Status:** Fully Integrated ✅
@@ -172,6 +172,45 @@ Phase 4 focuses on production readiness by implementing core infrastructure modu
   - Added FastAPI instrumentation via `setup_fastapi_tracing()`
   - Replaced HTTPException with ServiceUnavailableError
 
+#### GMCP Time-Series Service
+- **Status:** Fully Integrated ✅
+- **Changes:**
+  - Added infrastructure module imports
+  - Initialized distributed tracing with 100% sampling in development
+  - Created health checker with 1 check:
+    1. `model` - Model loading status (required for readiness)
+  - Replaced old health endpoints with K8s-compatible endpoints
+  - Added global error handlers via `setup_fastapi_error_handlers()`
+  - Added FastAPI instrumentation via `setup_fastapi_tracing()`
+  - Replaced HTTPException with ServiceUnavailableError
+
+#### GMCP Vision Service
+- **Status:** Fully Integrated ✅
+- **Changes:**
+  - Added infrastructure module imports
+  - Initialized distributed tracing with 100% sampling in development
+  - Created health checker with 2 checks:
+    1. `yolo_detector` - YOLO detector availability with mode reporting (mock/real) (required for readiness)
+    2. `ocr_engine` - OCR engine availability with mode reporting (mock/real) (required for readiness)
+  - Replaced old health endpoints with K8s-compatible endpoints
+  - Added global error handlers via `setup_fastapi_error_handlers()`
+  - Added FastAPI instrumentation via `setup_fastapi_tracing()`
+  - Replaced HTTPException with ServiceUnavailableError
+
+#### GMCP NLP Service
+- **Status:** Fully Integrated ✅
+- **Changes:**
+  - Added infrastructure module imports
+  - Initialized distributed tracing with 100% sampling in development
+  - Created health checker with 2 checks:
+    1. `ner_model` - NER model availability with mode reporting (mock/real) (required for readiness)
+    2. `intent_classifier` - Intent classifier availability with mode reporting (mock/real) (required for readiness)
+  - Replaced old health endpoints with K8s-compatible endpoints
+  - Added global error handlers via `setup_fastapi_error_handlers()`
+  - Added FastAPI instrumentation via `setup_fastapi_tracing()`
+  - Removed unused HealthResponse model
+  - Replaced HTTPException with ServiceUnavailableError
+
 ### 3. Documentation ✅
 
 #### Infrastructure Integration Guide
@@ -214,9 +253,9 @@ Phase 4 focuses on production readiness by implementing core infrastructure modu
 
 #### GMCP Services (8 services)
 - [x] gmcp-data-ingestion - Data ingestion service ✅
-- [ ] gmcp-time-series - Time series analysis service
-- [ ] gmcp-vision - Visual recognition service
-- [ ] gmcp-nlp - Text understanding service
+- [x] gmcp-time-series - Time series analysis service ✅
+- [x] gmcp-vision - Visual recognition service ✅
+- [x] gmcp-nlp - Text understanding service ✅
 - [ ] gmcp-topology - Topology modeling service
 - [ ] gmcp-consistency - Graph-reality validation service
 - [ ] gmcp-knowledge - Knowledge graph service
