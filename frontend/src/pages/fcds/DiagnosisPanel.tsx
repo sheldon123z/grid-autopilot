@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { useFaultStore } from "../../stores";
 import { useLocale } from "../../hooks/useLocale";
+import { PageHeader } from "../../components/ui/PageHeader";
 import type { FaultDiagnosisView, FaultStatus, RiskLevel } from "../../types/fault";
 
 const severityStyles: Record<
@@ -260,33 +261,28 @@ export function DiagnosisPanel() {
 
   return (
     <div className="space-y-6 animate-[fadeIn_0.5s_ease-out]">
-      <div className="flex items-start justify-between flex-wrap gap-4">
-        <div>
-          <h1 className="text-2xl font-display font-bold text-grid-text flex items-center gap-3">
-            <div className="p-2 rounded-xl bg-gradient-to-br from-grid-accent/20 to-cyan-500/20 border border-grid-accent/30">
-              <FileSearch className="w-6 h-6 text-grid-accent" />
-            </div>
-            {t('diagnosisPanel.title')}
-          </h1>
-          <p className="text-sm text-grid-muted mt-1">
-            {t('diagnosisPanel.subtitle')}
-          </p>
-        </div>
-        <div className="flex items-center gap-3">
-          {useMock && (
-            <span className="text-xs px-2 py-1 rounded-full bg-grid-warning/20 text-grid-warning border border-grid-warning/30">
-              {t('decisionCenter.mockData')}
-            </span>
-          )}
-          <button
-            onClick={() => fetchDiagnosisHistory(12)}
-            className="btn-secondary btn-sm flex items-center gap-2"
-          >
-            <RefreshCw className={`w-4 h-4 ${isLoadingDiagnosis ? "animate-spin" : ""}`} />
-            {t('common.refresh')}
-          </button>
-        </div>
-      </div>
+      <PageHeader
+        icon={<FileSearch className="w-6 h-6" />}
+        title={t('diagnosisPanel.title')}
+        subtitle={t('diagnosisPanel.subtitle')}
+        platform="fcds"
+        actions={
+          <div className="flex items-center gap-3">
+            {useMock && (
+              <span className="text-xs px-2 py-1 rounded-full bg-grid-warning/20 text-grid-warning border border-grid-warning/30">
+                {t('decisionCenter.mockData')}
+              </span>
+            )}
+            <button
+              onClick={() => fetchDiagnosisHistory(12)}
+              className="btn-secondary btn-sm flex items-center gap-2"
+            >
+              <RefreshCw className={`w-4 h-4 ${isLoadingDiagnosis ? "animate-spin" : ""}`} />
+              {t('common.refresh')}
+            </button>
+          </div>
+        }
+      />
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         <div className="panel p-4">

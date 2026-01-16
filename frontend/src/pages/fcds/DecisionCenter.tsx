@@ -16,6 +16,7 @@ import {
 import { DecisionExplainer } from "../../components/DecisionExplainer";
 import { useDecisionStore } from "../../stores";
 import { useLocale } from "../../hooks/useLocale";
+import { PageHeader } from "../../components/ui/PageHeader";
 
 interface DecisionActionView {
   id: string;
@@ -103,29 +104,24 @@ export function DecisionCenter() {
 
   return (
     <div className="space-y-6 animate-[fadeIn_0.5s_ease-out]">
-      <div className="flex items-start justify-between gap-4 flex-wrap">
-        <div>
-          <h1 className="text-2xl font-display font-bold text-grid-text flex items-center gap-3">
-            <div className="p-2 rounded-xl bg-gradient-to-br from-grid-accent/20 to-purple-500/20 border border-grid-accent/30">
-              <Brain className="w-6 h-6 text-grid-accent" />
-            </div>
-            {t('decisionCenter.title')}
-          </h1>
-          <p className="text-sm text-grid-muted mt-1">
-            {t('decisionCenter.subtitle')}
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          {useMockData && (
-            <span className="text-xs px-2 py-1 rounded-full bg-grid-warning/20 text-grid-warning border border-grid-warning/30">
-              {t('decisionCenter.mockData')}
-            </span>
-          )}
-          <button onClick={() => evaluateSituation()} className="btn-secondary btn-sm">
-            <RefreshCw className={`w-4 h-4 ${isEvaluating ? "animate-spin" : ""}`} />
-          </button>
-        </div>
-      </div>
+      <PageHeader
+        icon={<Brain className="w-6 h-6" />}
+        title={t('decisionCenter.title')}
+        subtitle={t('decisionCenter.subtitle')}
+        platform="fcds"
+        actions={
+          <div className="flex items-center gap-2">
+            {useMockData && (
+              <span className="text-xs px-2 py-1 rounded-full bg-grid-warning/20 text-grid-warning border border-grid-warning/30">
+                {t('decisionCenter.mockData')}
+              </span>
+            )}
+            <button onClick={() => evaluateSituation()} className="btn-secondary btn-sm">
+              <RefreshCw className={`w-4 h-4 ${isEvaluating ? "animate-spin" : ""}`} />
+            </button>
+          </div>
+        }
+      />
 
       {error && !explanation && (
         <div className="panel p-4 border border-grid-danger/30">

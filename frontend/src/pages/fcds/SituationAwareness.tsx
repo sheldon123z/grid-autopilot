@@ -20,6 +20,7 @@ import {
 import type { TimeHorizon } from "../../types/decision";
 import { useDecisionStore } from "../../stores";
 import { useLocale } from "../../hooks/useLocale";
+import { PageHeader } from "../../components/ui/PageHeader";
 
 const fallbackRisks: Record<string, number> = {
   "BUS-110-A": 0.2,
@@ -96,31 +97,26 @@ export function SituationAwareness() {
 
   return (
     <div className="space-y-6 animate-[fadeIn_0.5s_ease-out]">
-      <div className="flex items-start justify-between gap-4 flex-wrap">
-        <div>
-          <h1 className="text-2xl font-display font-bold text-grid-text flex items-center gap-3">
-            <div className="p-2 rounded-xl bg-gradient-to-br from-grid-accent/20 to-blue-500/20 border border-grid-accent/30">
-              <Activity className="w-6 h-6 text-grid-accent" />
+      <PageHeader
+        icon={<Activity className="w-6 h-6" />}
+        title={t('situationAwareness.title')}
+        subtitle={t('situationAwareness.subtitle')}
+        platform="fcds"
+        actions={
+          <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2 text-xs text-grid-muted">
+              {live ? <Wifi className="w-4 h-4 text-grid-success" /> : <WifiOff className="w-4 h-4" />}
+              {live ? t('situationAwareness.live') : t('situationAwareness.paused')}
             </div>
-            {t('situationAwareness.title')}
-          </h1>
-          <p className="text-sm text-grid-muted mt-1">
-            {t('situationAwareness.subtitle')}
-          </p>
-        </div>
-        <div className="flex items-center gap-3">
-          <div className="flex items-center gap-2 text-xs text-grid-muted">
-            {live ? <Wifi className="w-4 h-4 text-grid-success" /> : <WifiOff className="w-4 h-4" />}
-            {live ? t('situationAwareness.live') : t('situationAwareness.paused')}
+            <button onClick={() => setLive((prev) => !prev)} className="btn-secondary btn-sm">
+              {live ? t('situationAwareness.pauseUpdates') : t('situationAwareness.resumeUpdates')}
+            </button>
+            <button onClick={() => evaluateSituation()} className="btn-secondary btn-sm">
+              <RefreshCw className={`w-4 h-4 ${isEvaluating ? "animate-spin" : ""}`} />
+            </button>
           </div>
-          <button onClick={() => setLive((prev) => !prev)} className="btn-secondary btn-sm">
-            {live ? t('situationAwareness.pauseUpdates') : t('situationAwareness.resumeUpdates')}
-          </button>
-          <button onClick={() => evaluateSituation()} className="btn-secondary btn-sm">
-            <RefreshCw className={`w-4 h-4 ${isEvaluating ? "animate-spin" : ""}`} />
-          </button>
-        </div>
-      </div>
+        }
+      />
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         <div className="panel p-4">
