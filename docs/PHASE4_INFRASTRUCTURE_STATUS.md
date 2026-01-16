@@ -1,7 +1,7 @@
 # Phase 4: Infrastructure Integration Status
 
 **Last Updated:** 2026-01-16
-**Status:** In Progress (60% Complete)
+**Status:** In Progress (70% Complete)
 
 ## Overview
 
@@ -52,7 +52,7 @@ Phase 4 focuses on production readiness by implementing core infrastructure modu
   - Graceful fallback if OpenTelemetry unavailable
   - Configurable sampling rate (production vs development)
 
-### 2. Service Integration ✅ (Progress: 45% = 10/22 services)
+### 2. Service Integration ✅ (Progress: 64% = 14/22 services)
 
 #### ISDP LLM Engine Service
 - **Status:** Fully Integrated ✅
@@ -211,6 +211,61 @@ Phase 4 focuses on production readiness by implementing core infrastructure modu
   - Removed unused HealthResponse model
   - Replaced HTTPException with ServiceUnavailableError
 
+#### GMCP Topology Service
+- **Status:** Fully Integrated ✅
+- **Changes:**
+  - Added infrastructure module imports
+  - Initialized distributed tracing with 100% sampling in development
+  - Created health checker with 1 check:
+    1. `model` - Model loading status (required for readiness)
+  - Replaced old health endpoints with K8s-compatible endpoints
+  - Added global error handlers via `setup_fastapi_error_handlers()`
+  - Added FastAPI instrumentation via `setup_fastapi_tracing()`
+  - Removed unused HealthResponse model
+  - Replaced HTTPException with ServiceUnavailableError for config endpoint
+
+#### GMCP Consistency Service
+- **Status:** Fully Integrated ✅
+- **Changes:**
+  - Added infrastructure module imports
+  - Initialized distributed tracing with 100% sampling in development
+  - Created health checker with 1 check:
+    1. `service` - Service initialization status (required for readiness)
+  - Replaced old health endpoints with K8s-compatible endpoints
+  - Added global error handlers via `setup_fastapi_error_handlers()`
+  - Added FastAPI instrumentation via `setup_fastapi_tracing()`
+  - Removed unused HealthResponse model
+  - Replaced HTTPException with ServiceUnavailableError for config endpoint
+
+#### GMCP Knowledge Service
+- **Status:** Fully Integrated ✅
+- **Changes:**
+  - Added infrastructure module imports
+  - Initialized distributed tracing with 100% sampling in development
+  - Created health checker with 1 check:
+    1. `neo4j` - Neo4j database connection (required for readiness)
+  - Replaced old health endpoints with K8s-compatible endpoints
+  - Added global error handlers via `setup_fastapi_error_handlers()`
+  - Added FastAPI instrumentation via `setup_fastapi_tracing()`
+  - Removed unused HealthResponse model
+  - Replaced HTTPException with NotFoundError for entity not found
+  - Replaced HTTPException with ServiceUnavailableError for config endpoint
+
+#### GMCP Digital Twin Service
+- **Status:** Fully Integrated ✅
+- **Changes:**
+  - Added infrastructure module imports
+  - Initialized distributed tracing with 100% sampling in development
+  - Created health checker with 3 checks:
+    1. `postgres` - PostgreSQL database connection (required for readiness)
+    2. `redis` - Redis cache connection (required for readiness)
+    3. `kafka` - Kafka message queue connection (optional, not required for readiness)
+  - Replaced old health endpoints with K8s-compatible endpoints
+  - Added global error handlers via `setup_fastapi_error_handlers()`
+  - Added FastAPI instrumentation via `setup_fastapi_tracing()`
+  - Removed unused HealthResponse model
+  - Replaced HTTPException with NotFoundError for asset not found
+
 ### 3. Documentation ✅
 
 #### Infrastructure Integration Guide
@@ -251,15 +306,16 @@ Phase 4 focuses on production readiness by implementing core infrastructure modu
 - [x] isdp-task-graph - Task graph modeling service ✅
 - [ ] isdp-autopilot - Autonomous cruise service
 
-#### GMCP Services (8 services)
+#### GMCP Services (7 services with main.py)
 - [x] gmcp-data-ingestion - Data ingestion service ✅
 - [x] gmcp-time-series - Time series analysis service ✅
 - [x] gmcp-vision - Visual recognition service ✅
 - [x] gmcp-nlp - Text understanding service ✅
-- [ ] gmcp-topology - Topology modeling service
-- [ ] gmcp-consistency - Graph-reality validation service
-- [ ] gmcp-knowledge - Knowledge graph service
-- [ ] gmcp-digital-twin - Digital twin service
+- [x] gmcp-topology - Topology modeling service ✅
+- [x] gmcp-consistency - Graph-reality validation service ✅
+- [x] gmcp-knowledge - Knowledge graph service ✅
+- [x] gmcp-digital-twin - Digital twin service ✅
+- Note: gmcp-fusion exists but only has __init__.py (not a full service yet)
 
 #### FCDS Services (7 services)
 - [ ] fcds-alarm-fusion - Alarm aggregation service
