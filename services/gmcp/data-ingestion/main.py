@@ -13,14 +13,37 @@ Performance targets:
 import asyncio
 import signal
 import sys
+import time
 from contextlib import asynccontextmanager
 from datetime import datetime
+from pathlib import Path
 from typing import AsyncGenerator
 
 import uvicorn
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
+
+# Add shared module paths
+sys.path.insert(0, str((Path(__file__).parents[3] / "shared").resolve()))
+
+from errors import (
+    GridAutopilotError,
+    ServiceUnavailableError,
+    NotFoundError,
+    ValidationError,
+    setup_fastapi_error_handlers,
+)
+from health import (
+    HealthChecker,
+)
+from telemetry import (
+    setup_tracing,
+    setup_fastapi_tracing,
+    trace_async_function,
+    add_span_attribute,
+    add_span_event,
+)
 
 from config import ServiceSettings, get_settings
 from processors.normalizer import DataNormalizer
@@ -61,17 +84,25 @@ _settings: ServiceSettings | None = None
 _normalizer: DataNormalizer | None = None
 _quality_checker: QualityChecker | None = None
 _publisher: KafkaPublisher | None = None
+_health_checker: HealthChecker | None = None
 _shutdown_event: asyncio.Event | None = None
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     """Application lifespan manager."""
-    global _start_time, _settings, _normalizer, _quality_checker, _publisher, _shutdown_event
+    global _start_time, _settings, _normalizer, _quality_checker, _publisher, _health_checker, _shutdown_event
 
     _start_time = datetime.now()
     _settings = get_settings()
     _shutdown_event = asyncio.Event()
+
+    # Initialize distributed tracing
+    setup_tracing(
+        service_name="gmcp-data-ingestion",
+        console_export=True,
+        sampling_rate=1.0,  # 100% sampling in development
+    )
 
     # Initialize components
     _normalizer = DataNormalizer()
@@ -80,6 +111,54 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
 
     # Start publisher
     await _publisher.start()
+
+    # Initialize health checker
+    _health_checker = HealthChecker(
+        service_name="gmcp-data-ingestion",
+        version="1.0.0",
+    )
+
+    # Register health checks
+    async def check_normalizer() -> tuple[bool, str]:
+        """Check if normalizer is initialized."""
+        if _normalizer is None:
+            return False, "Normalizer not initialized"
+        return True, "Normalizer ready"
+
+    async def check_quality_checker() -> tuple[bool, str]:
+        """Check if quality checker is initialized."""
+        if _quality_checker is None:
+            return False, "Quality checker not initialized"
+        return True, "Quality checker ready"
+
+    async def check_publisher() -> tuple[bool, str]:
+        """Check if Kafka publisher is connected."""
+        if _publisher is None:
+            return False, "Publisher not initialized"
+        if _publisher.state != AdapterState.CONNECTED:
+            return False, f"Publisher state: {_publisher.state.value}"
+        return True, "Publisher connected"
+
+    _health_checker.add_check(
+        "normalizer",
+        check_normalizer,
+        timeout=2.0,
+        required_for_readiness=True,
+    )
+
+    _health_checker.add_check(
+        "quality_checker",
+        check_quality_checker,
+        timeout=2.0,
+        required_for_readiness=True,
+    )
+
+    _health_checker.add_check(
+        "kafka_publisher",
+        check_publisher,
+        timeout=2.0,
+        required_for_readiness=True,
+    )
 
     print(f"GMCP Data Ingestion Service started on {_settings.host}:{_settings.port}")
 
@@ -109,29 +188,35 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# Setup global error handlers
+setup_fastapi_error_handlers(app)
 
-@app.get("/health", response_model=HealthResponse)
-async def health_check() -> HealthResponse:
-    """Health check endpoint."""
-    uptime = 0.0
-    if _start_time:
-        uptime = (datetime.now() - _start_time).total_seconds()
-
-    return HealthResponse(
-        status="healthy",
-        timestamp=datetime.now().isoformat(),
-        version="1.0.0",
-        uptime_seconds=uptime,
-    )
+# Setup FastAPI tracing
+setup_fastapi_tracing(app, service_name="gmcp-data-ingestion")
 
 
-@app.get("/ready")
+@app.get("/health")
+async def health_check() -> dict:
+    """Detailed health check with all component statuses."""
+    if _health_checker is None:
+        raise ServiceUnavailableError("gmcp-data-ingestion", "Health checker not initialized")
+    return _health_checker.health()
+
+
+@app.get("/health/live")
+async def liveness_check() -> dict:
+    """Kubernetes liveness probe - is service running?"""
+    if _health_checker is None:
+        raise ServiceUnavailableError("gmcp-data-ingestion", "Health checker not initialized")
+    return _health_checker.liveness()
+
+
+@app.get("/health/ready")
 async def readiness_check() -> dict:
-    """Readiness check endpoint."""
-    ready = _publisher is not None and _publisher.is_connected
-    if not ready:
-        raise HTTPException(status_code=503, detail="Service not ready")
-    return {"ready": True}
+    """Kubernetes readiness probe - is service ready for traffic?"""
+    if _health_checker is None:
+        raise ServiceUnavailableError("gmcp-data-ingestion", "Health checker not initialized")
+    return _health_checker.readiness()
 
 
 @app.get("/metrics", response_model=MetricsResponse)
