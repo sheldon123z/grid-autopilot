@@ -1,0 +1,92 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: isdp-retrieval
+  labels:
+    app: isdp-retrieval
+    component: retrieval
+    service-group: isdp
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: isdp-retrieval
+  template:
+    metadata:
+      labels:
+        app: isdp-retrieval
+        component: retrieval
+        service-group: isdp
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8001"
+    spec:
+      containers:
+      - name: retrieval
+        image: grid-autopilot/isdp-retrieval:latest
+        imagePullPolicy: IfNotPresent
+        ports:
+        - name: http
+          containerPort: 8001
+          protocol: TCP
+        env:
+        - name: SERVICE_NAME
+          value: "isdp-retrieval"
+        - name: LOG_LEVEL
+          valueFrom:
+            configMapKeyRef:
+              name: grid-autopilot-config
+              key: LOG_LEVEL
+        - name: MILVUS_HOST
+          value: "milvus-standalone"
+        - name: MILVUS_PORT
+          value: "19530"
+        - name: JAEGER_ENDPOINT
+          value: "http://jaeger-collector:14268/api/traces"
+        - name: OPENTELEMETRY_SAMPLING_RATE
+          value: "0.1"
+        envFrom:
+        - secretRef:
+            name: isdp-retrieval-secrets
+            optional: true
+        resources:
+          requests:
+            cpu: "250m"
+            memory: "1Gi"
+          limits:
+            cpu: "1000m"
+            memory: "4Gi"
+        livenessProbe:
+          httpGet:
+            path: /health/live
+            port: http
+          initialDelaySeconds: 30
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 3
+        readinessProbe:
+          httpGet:
+            path: /health/ready
+            port: http
+          initialDelaySeconds: 15
+          periodSeconds: 5
+          timeoutSeconds: 3
+          failureThreshold: 3
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: isdp-retrieval
+  labels:
+    app: isdp-retrieval
+    component: retrieval
+    service-group: isdp
+spec:
+  type: ClusterIP
+  ports:
+  - port: 8001
+    targetPort: http
+    protocol: TCP
+    name: http
+  selector:
+    app: isdp-retrieval

@@ -1,0 +1,105 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: isdp-llm-engine
+  labels:
+    app: isdp-llm-engine
+    component: llm
+    service-group: isdp
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: isdp-llm-engine
+  template:
+    metadata:
+      labels:
+        app: isdp-llm-engine
+        component: llm
+        service-group: isdp
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8000"
+        prometheus.io/path: "/metrics"
+    spec:
+      containers:
+      - name: llm-engine
+        image: grid-autopilot/isdp-llm-engine:latest
+        imagePullPolicy: IfNotPresent
+        ports:
+        - name: http
+          containerPort: 8000
+          protocol: TCP
+        env:
+        - name: SERVICE_NAME
+          value: "isdp-llm-engine"
+        - name: LOG_LEVEL
+          valueFrom:
+            configMapKeyRef:
+              name: grid-autopilot-config
+              key: LOG_LEVEL
+        - name: ENVIRONMENT
+          valueFrom:
+            configMapKeyRef:
+              name: grid-autopilot-config
+              key: ENVIRONMENT
+        - name: JAEGER_ENDPOINT
+          value: "http://jaeger-collector:14268/api/traces"
+        - name: OPENTELEMETRY_SAMPLING_RATE
+          value: "0.1"
+        envFrom:
+        - secretRef:
+            name: isdp-llm-engine-secrets
+            optional: true
+        resources:
+          requests:
+            cpu: "500m"
+            memory: "2Gi"
+          limits:
+            cpu: "2000m"
+            memory: "8Gi"
+        livenessProbe:
+          httpGet:
+            path: /health/live
+            port: http
+            scheme: HTTP
+          initialDelaySeconds: 30
+          periodSeconds: 10
+          timeoutSeconds: 5
+          successThreshold: 1
+          failureThreshold: 3
+        readinessProbe:
+          httpGet:
+            path: /health/ready
+            port: http
+            scheme: HTTP
+          initialDelaySeconds: 10
+          periodSeconds: 5
+          timeoutSeconds: 3
+          successThreshold: 1
+          failureThreshold: 3
+        volumeMounts:
+        - name: model-cache
+          mountPath: /app/models
+      volumes:
+      - name: model-cache
+        emptyDir:
+          sizeLimit: 10Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: isdp-llm-engine
+  labels:
+    app: isdp-llm-engine
+    component: llm
+    service-group: isdp
+spec:
+  type: ClusterIP
+  ports:
+  - port: 8000
+    targetPort: http
+    protocol: TCP
+    name: http
+  selector:
+    app: isdp-llm-engine

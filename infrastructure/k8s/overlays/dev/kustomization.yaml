@@ -20,3 +20,45 @@ configMapGenerator:
       - DATABASE_HOST=postgres-dev
       - REDIS_HOST=redis-dev
       - KAFKA_BROKERS=kafka-dev:9092
+      - OPENTELEMETRY_SAMPLING_RATE=1.0
+      - JAEGER_ENDPOINT=http://jaeger-collector-dev:14268/api/traces
+
+replicas:
+  - name: jaeger
+    count: 1
+  - name: isdp-llm-engine
+    count: 1
+  - name: isdp-retrieval
+    count: 1
+  - name: isdp-scheduling
+    count: 1
+  - name: isdp-risk-check
+    count: 1
+  - name: isdp-ticket-gen
+    count: 1
+  - name: isdp-task-graph
+    count: 1
+  - name: gmcp-data-ingestion
+    count: 1
+  - name: gmcp-time-series
+    count: 1
+  - name: gmcp-vision
+    count: 1
+  - name: gmcp-nlp
+    count: 1
+  - name: gmcp-topology
+    count: 1
+  - name: gmcp-consistency
+    count: 1
+  - name: gmcp-knowledge
+    count: 1
+  - name: gmcp-digital-twin
+    count: 1
+  - name: fcds-alarm-fusion
+    count: 1
+  - name: fcds-diagnosis
+    count: 1
+  - name: fcds-decision
+    count: 1
+  - name: fcds-situation
+    count: 1

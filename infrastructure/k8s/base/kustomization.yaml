@@ -5,12 +5,26 @@ namespace: grid-autopilot
 
 resources:
   - namespace.yaml
+  # Monitoring Stack
+  - monitoring-jaeger.yaml
+  # ISDP Services
+  - isdp-llm-engine-deployment.yaml
+  - isdp-retrieval-deployment.yaml
+  - isdp-scheduling-deployment.yaml
+  - isdp-services.yaml
+  # GMCP Services
+  - gmcp-services.yaml
+  # FCDS Services
+  - fcds-services.yaml
 
 commonLabels:
   app.kubernetes.io/part-of: grid-autopilot-system
+  app.kubernetes.io/managed-by: kustomize
 
 configMapGenerator:
   - name: grid-autopilot-config
     literals:
       - ENVIRONMENT=base
       - LOG_LEVEL=INFO
+      - JAEGER_ENDPOINT=http://jaeger-collector:14268/api/traces
+      - OPENTELEMETRY_SAMPLING_RATE=0.1
