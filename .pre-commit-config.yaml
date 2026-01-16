@@ -41,7 +41,7 @@ repos:
         args: ['--ignore-missing-imports']
         exclude: ^(tests/|docs/)
 
-  # Security checks
+  # Security: Python security linter
   - repo: https://github.com/PyCQA/bandit
     rev: 1.7.7
     hooks:
@@ -49,6 +49,45 @@ repos:
         args: ['-c', 'pyproject.toml']
         additional_dependencies: ['bandit[toml]']
         exclude: ^tests/
+
+  # Security: Secret detection
+  - repo: https://github.com/Yelp/detect-secrets
+    rev: v1.4.0
+    hooks:
+      - id: detect-secrets
+        args: ['--baseline', '.secrets.baseline']
+        exclude: package.lock.json
+
+  # Security: Check for known vulnerabilities in dependencies
+  - repo: https://github.com/Lucas-C/pre-commit-hooks-safety
+    rev: v1.3.2
+    hooks:
+      - id: python-safety-dependencies-check
+        files: requirements.*\.txt$
+
+  # Docker: Dockerfile linting
+  - repo: https://github.com/hadolint/hadolint
+    rev: v2.12.0
+    hooks:
+      - id: hadolint-docker
+
+  # Custom: Enforce no hardcoded secrets
+  - repo: local
+    hooks:
+      - id: check-secrets-pattern
+        name: Check for hardcoded secrets
+        entry: bash -c 'if grep -r -E "(password|secret|api_key|token)\s*=\s*[\"'\''][^\"'\'']+[\"'\'']" --include="*.py" --include="*.js" --include="*.ts" --exclude-dir=tests services/ shared/ 2>/dev/null; then echo "Found hardcoded secrets!"; exit 1; fi || exit 0'
+        language: system
+        pass_filenames: false
+
+  # Custom: Enforce encryption for sensitive fields
+  - repo: local
+    hooks:
+      - id: check-pii-encryption
+        name: Check PII fields are encrypted
+        entry: bash -c 'if grep -r "password.*:.*str" --include="*.py" services/ 2>/dev/null | grep -v "EncryptedStr\|hashed_password\|@encrypt_fields"; then echo "Found unencrypted password fields!"; exit 1; fi || exit 0'
+        language: system
+        pass_filenames: false
 
 # CI settings
 ci:

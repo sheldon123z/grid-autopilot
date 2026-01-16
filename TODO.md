@@ -1,9 +1,9 @@
 # Grid AutoPilot - 项目任务清单
 
-> **文档版本**: v2.14.0
+> **文档版本**: v2.16.0
 > **更新日期**: 2026-01-16
-> **项目状态**: 安全加固进行中 - JWT认证与RBAC完成
-> **测试覆盖**: 400+ 单元测试 + 90+ 集成测试 + 10+ 性能/压力测试
+> **项目状态**: 安全加固完成 ✅ - 全部5项安全措施已实施
+> **测试覆盖**: 426+ 单元测试 + 90+ 集成测试 + 10+ 性能/压力测试
 
 ---
 
@@ -214,9 +214,9 @@
 
 - [x] 添加API认证 (JWT/OAuth2) ✅ (shared/auth/jwt_auth.py + FastAPI integration)
 - [x] 实现RBAC权限控制 ✅ (JWT roles + permissions + FastAPI dependencies)
-- [ ] 敏感数据加密
-- [ ] 审计日志记录
-- [ ] 安全扫描集成
+- [x] 敏感数据加密 ✅ (shared/security/encryption.py + field_encryption + secret_manager + 26 tests)
+- [x] 审计日志记录 ✅ (shared/security/audit.py - AuditLogger + AuditLog + Query支持)
+- [x] 安全扫描集成 ✅ (GitHub Actions + pre-commit hooks + scripts/security_scan.sh)
 
 ---
 
@@ -291,6 +291,8 @@ python -m pytest tests/unit/gmcp/test_digital_twin_simulation.py -v
 | 2026-01-16 | v2.12.0 | 完成配置热更新系统 (shared/config/hot_reload.py + FastAPI integration + 17 tests) |
 | 2026-01-16 | v2.13.0 | 完成FCDS基础设施集成 (alarm-fusion, diagnosis) |
 | 2026-01-16 | v2.14.0 | 完成JWT认证与RBAC (shared/auth/jwt_auth.py + fastapi_auth.py, OAuth2支持, 角色权限控制) |
+| 2026-01-16 | v2.15.0 | 完成敏感数据加密 (AES-256-GCM, 字段加密, 密钥管理, 26 tests) |
+| 2026-01-16 | v2.16.0 | 完成安全扫描集成 (GitHub Actions workflow, pre-commit hooks, 本地扫描脚本) - 技术债务全部完成 ✅ |
 
 ---
 
