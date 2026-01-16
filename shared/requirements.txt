@@ -7,6 +7,11 @@ fastapi>=0.104.0
 pydantic>=2.0.0
 python-dotenv>=1.0.0
 
+# Authentication and security
+PyJWT>=2.8.0  # JWT token handling
+passlib[bcrypt]>=1.7.4  # Password hashing
+python-multipart>=0.0.6  # OAuth2 form data support
+
 # Configuration hot reload
 watchdog>=3.0.0  # File system event monitoring
 PyYAML>=6.0.1    # YAML configuration files

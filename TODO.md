@@ -207,8 +207,8 @@
 - [x] 实现分布式追踪 (OpenTelemetry) ✅ (shared/telemetry/)
 - [x] 添加健康检查端点 ✅ (shared/health/)
 - [x] 添加API文档自动生成 ✅ (scripts/generate_api_docs.py, scripts/fetch_api_docs.sh)
-- [ ] 优化模型推理延迟
-- [ ] 实现配置热更新
+- [x] 实现配置热更新 ✅ (shared/config/hot_reload.py + FastAPI integration + 17 tests)
+- [ ] 优化模型推理延迟 ⏳
 
 ### 安全加固
 
