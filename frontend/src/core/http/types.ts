@@ -1,0 +1,54 @@
+// ============================================
+// HTTP Client Types
+// ============================================
+
+export interface RequestConfig extends RequestInit {
+  url?: string;
+  timeout?: number;
+  params?: Record<string, string | number | boolean>;
+  retries?: number;
+  currentRetry?: number;
+  baseURL?: string;
+}
+
+export interface HttpClientConfig {
+  baseURL: string;
+  timeout: number;
+  headers?: Record<string, string>;
+  interceptors?: {
+    request?: RequestInterceptor[];
+    response?: ResponseInterceptor[];
+  };
+}
+
+export interface RequestInterceptor {
+  onFulfilled: (config: RequestConfig) => RequestConfig | Promise<RequestConfig>;
+  onRejected?: (error: any) => any;
+}
+
+export interface ResponseInterceptor {
+  onFulfilled: (response: Response) => Response | Promise<Response>;
+  onRejected?: (error: any) => any;
+}
+
+export class ApiError extends Error {
+  constructor(
+    public status: number,
+    public statusText: string,
+    public data?: unknown,
+    public response?: Response
+  ) {
+    super(`API Error: ${status} ${statusText}`);
+    this.name = "ApiError";
+  }
+}
+
+export function isRetryableError(error: ApiError): boolean {
+  // Retry on network errors or 5xx server errors
+  return (
+    !error.status ||
+    error.status >= 500 ||
+    error.status === 408 || // Request Timeout
+    error.status === 429 // Too Many Requests
+  );
+}

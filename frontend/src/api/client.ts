@@ -34,85 +34,72 @@ import type {
   DecisionExplanation,
 } from "../types";
 
+// Import new HttpClient infrastructure
+import { httpClient, ApiError } from "../core/http";
+import type { RequestConfig as HttpRequestConfig } from "../core/http";
+
 // ============================================
 // Configuration
 // ============================================
 
 const API_BASE = "/api";
-const DEFAULT_TIMEOUT = 30000;
 
 // ============================================
-// HTTP Client
+// HTTP Client (now using core/http/HttpClient)
 // ============================================
 
+// Legacy RequestConfig interface for backwards compatibility
 interface RequestConfig extends RequestInit {
   timeout?: number;
   params?: Record<string, string | number | boolean | undefined>;
 }
 
-class ApiError extends Error {
-  constructor(
-    public status: number,
-    public statusText: string,
-    public data?: unknown
-  ) {
-    super(`API Error: ${status} ${statusText}`);
-    this.name = "ApiError";
-  }
-}
+// Export ApiError for backwards compatibility
+export { ApiError };
 
+/**
+ * Legacy request function - now wraps HttpClient
+ * Maintains backwards compatibility with existing code
+ */
 async function request<T>(
   endpoint: string,
   config: RequestConfig = {}
 ): Promise<T> {
-  const { timeout = DEFAULT_TIMEOUT, params, ...fetchConfig } = config;
+  const { timeout, params, method = "GET", body, headers, ...rest } = config;
 
-  // Build URL with query params
-  let url = `${API_BASE}${endpoint}`;
-  if (params) {
-    const searchParams = new URLSearchParams();
-    Object.entries(params).forEach(([key, value]) => {
-      if (value !== undefined) {
-        searchParams.append(key, String(value));
-      }
-    });
-    const queryString = searchParams.toString();
-    if (queryString) {
-      url += `?${queryString}`;
-    }
-  }
+  // Convert params to filter undefined values
+  const cleanParams = params
+    ? Object.fromEntries(
+        Object.entries(params).filter(([_, value]) => value !== undefined)
+      )
+    : undefined;
 
-  // Create abort controller for timeout
-  const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), timeout);
+  // Build HttpClient config
+  const httpConfig: HttpRequestConfig = {
+    timeout,
+    params: cleanParams as Record<string, string | number | boolean>,
+    headers: headers as Record<string, string>,
+    ...rest,
+  };
 
-  try {
-    const response = await fetch(url, {
-      ...fetchConfig,
-      signal: controller.signal,
-      headers: {
-        "Content-Type": "application/json",
-        ...fetchConfig.headers,
-      },
-    });
-
-    clearTimeout(timeoutId);
-
-    if (!response.ok) {
-      const errorData = await response.json().catch(() => null);
-      throw new ApiError(response.status, response.statusText, errorData);
-    }
-
-    return response.json();
-  } catch (error) {
-    clearTimeout(timeoutId);
-    if (error instanceof ApiError) {
-      throw error;
-    }
-    if (error instanceof Error && error.name === "AbortError") {
-      throw new Error("Request timeout");
-    }
-    throw error;
+  // Use HttpClient based on method
+  switch (method.toUpperCase()) {
+    case "GET":
+      return httpClient.get<T>(endpoint, httpConfig);
+    case "POST":
+      // Parse body if it's a string
+      const postData = typeof body === "string" ? JSON.parse(body) : body;
+      return httpClient.post<T>(endpoint, postData, httpConfig);
+    case "PUT":
+      const putData = typeof body === "string" ? JSON.parse(body) : body;
+      return httpClient.put<T>(endpoint, putData, httpConfig);
+    case "DELETE":
+      return httpClient.delete<T>(endpoint, httpConfig);
+    case "PATCH":
+      const patchData = typeof body === "string" ? JSON.parse(body) : body;
+      return httpClient.patch<T>(endpoint, patchData, httpConfig);
+    default:
+      throw new Error(`Unsupported HTTP method: ${method}`);
   }
 }
 
