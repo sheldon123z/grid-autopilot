@@ -57,6 +57,38 @@ export const zhCN = {
     collapse: '折叠',
     selectAll: '全选',
     unselectAll: '取消全选',
+    retry: '重试',
+    chartError: '图表加载失败',
+    showing: '显示',
+    of: '共',
+    rows: '行',
+    selected: '已选择',
+  },
+
+  // 时间范围选择器
+  timeRange: {
+    last1h: '最近1小时',
+    last6h: '最近6小时',
+    last24h: '最近24小时',
+    last7d: '最近7天',
+    last30d: '最近30天',
+    custom: '自定义',
+    presets: '快捷选项',
+    customRange: '自定义范围',
+    apply: '应用',
+    realTime: '实时',
+    realTimeMode: '实时模式',
+  },
+
+  // 导出
+  export: {
+    export: '导出',
+    exporting: '导出中...',
+    json: 'JSON 格式',
+    csv: 'CSV 格式',
+    excel: 'Excel 格式',
+    success: '导出成功',
+    error: '导出失败',
   },
 
   // 导航

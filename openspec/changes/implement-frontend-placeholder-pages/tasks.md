@@ -386,7 +386,7 @@ After each page implementation, verify:
 During implementation, extract reusable components:
 
 - [ ] `GraphCanvas` - @antv/g6 wrapper (Topology, Knowledge, Decision)
-- [ ] `EChartsWrapper` - ECharts container with loading/error (TimeSeries, Heatmap)
-- [ ] `DataTable` - Virtual scrolling table (all list views)
-- [ ] `TimeRangePicker` - Date range with presets
-- [ ] `ExportButton` - PDF/Excel export utility
+- [x] `EChartsWrapper` - ECharts container with loading/error (TimeSeries, Heatmap)
+- [x] `DataTable` - Virtual scrolling table (all list views)
+- [x] `TimeRangePicker` - Date range with presets
+- [x] `ExportButton` - JSON/CSV/Excel export utility

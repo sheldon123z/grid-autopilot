@@ -59,6 +59,38 @@ export const enUS: Locale = {
     collapse: 'Collapse',
     selectAll: 'Select All',
     unselectAll: 'Unselect All',
+    retry: 'Retry',
+    chartError: 'Failed to load chart',
+    showing: 'Showing',
+    of: 'of',
+    rows: 'rows',
+    selected: 'selected',
+  },
+
+  // Time Range Picker
+  timeRange: {
+    last1h: 'Last 1 hour',
+    last6h: 'Last 6 hours',
+    last24h: 'Last 24 hours',
+    last7d: 'Last 7 days',
+    last30d: 'Last 30 days',
+    custom: 'Custom',
+    presets: 'Presets',
+    customRange: 'Custom Range',
+    apply: 'Apply',
+    realTime: 'Real-time',
+    realTimeMode: 'Real-time Mode',
+  },
+
+  // Export
+  export: {
+    export: 'Export',
+    exporting: 'Exporting...',
+    json: 'JSON Format',
+    csv: 'CSV Format',
+    excel: 'Excel Format',
+    success: 'Export successful',
+    error: 'Export failed',
   },
 
   // Navigation
