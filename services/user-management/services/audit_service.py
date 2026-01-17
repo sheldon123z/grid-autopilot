@@ -47,19 +47,19 @@ class AuditService:
             status: Operation status ("success" or "failure")
             error_message: Error message if status is failure
         """
-        await self.audit_repo.create(
-            user_id=user_id,
-            organization_id=organization_id,
-            action=action,
-            resource_type=resource_type,
-            resource_id=resource_id,
-            old_values=old_values,
-            new_values=new_values,
-            ip_address=ip_address,
-            user_agent=user_agent,
-            status=status,
-            error_message=error_message,
-        )
+        data = {
+            "user_id": user_id,
+            "action": action,
+            "resource_type": resource_type,
+            "resource_id": resource_id,
+            "old_values": old_values,
+            "new_values": new_values,
+            "ip_address": ip_address,
+            "user_agent": user_agent,
+            "status": status,
+            "error_message": error_message,
+        }
+        await self.audit_repo.create(data, organization_id=organization_id)
 
     async def get_audit_logs(
         self,

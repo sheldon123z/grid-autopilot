@@ -152,7 +152,8 @@ class AuthService:
         user.failed_login_attempts = 0
         user.is_locked = False
         user.last_login_at = datetime.utcnow()
-        await self.db.commit()
+        await self.db.flush()  # Flush changes but don't commit yet to avoid expiring attributes
+        await self.db.refresh(user)  # Refresh to get updated values
 
         # Get user roles and permissions
         roles, permissions = await self.user_repo.get_user_roles_and_permissions(user.id)
@@ -201,6 +202,8 @@ class AuthService:
             settings=user.settings,
             roles=roles,
             permissions=permissions,
+            current_organization=None,  # Avoid lazy loading
+            organizations=[],  # Avoid lazy loading
         )
 
         return LoginResponse(

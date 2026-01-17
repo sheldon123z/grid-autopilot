@@ -3,6 +3,7 @@ Pytest configuration and fixtures.
 """
 import asyncio
 import sys
+import os
 from pathlib import Path
 import pytest
 from typing import AsyncGenerator
@@ -11,8 +12,11 @@ from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine, async_sess
 # Add parent directory to path
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
+# Set test database URL before importing config
+os.environ["DATABASE_URL"] = "sqlite+aiosqlite:///./test.db"
+
 from config import settings
-from database import Base
+from database import Base, get_db
 from models.database import Organization, User, Role, Permission
 from repositories import UserRepository
 
@@ -56,6 +60,11 @@ async def test_db_setup(test_engine):
 @pytest.fixture
 async def db_session(test_engine, test_db_setup) -> AsyncGenerator[AsyncSession, None]:
     """Create database session for tests."""
+    # Clear all tables before each test
+    async with test_engine.begin() as conn:
+        for table in reversed(Base.metadata.sorted_tables):
+            await conn.execute(table.delete())
+
     async_session = async_sessionmaker(
         test_engine,
         class_=AsyncSession,
@@ -63,7 +72,19 @@ async def db_session(test_engine, test_db_setup) -> AsyncGenerator[AsyncSession,
     )
     async with async_session() as session:
         yield session
-        await session.rollback()
+
+
+@pytest.fixture(autouse=True)
+async def override_get_db(db_session):
+    """Override get_db dependency for all tests."""
+    from main import app
+
+    async def override_dependency():
+        yield db_session
+
+    app.dependency_overrides[get_db] = override_dependency
+    yield
+    app.dependency_overrides.clear()
 
 
 @pytest.fixture

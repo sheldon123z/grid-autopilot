@@ -13,7 +13,7 @@ from sqlalchemy.orm import joinedload
 
 from shared.db.repositories import BaseRepository
 
-from models.database import User, UserRole
+from models.database import User, UserRole, Role, RolePermission, Permission
 
 logger = logging.getLogger(__name__)
 
@@ -548,4 +548,57 @@ class UserRepository(BaseRepository[User]):
                 return await self.delete(user_id, organization_id, soft_delete=False)
         except Exception as e:
             logger.error(f"Error deleting user {user_id}: {e}")
+            raise
+
+    async def get_user_roles_and_permissions(self, user_id: UUID) -> tuple[list[str], list[str]]:
+        """
+        Get user roles and permissions.
+
+        Args:
+            user_id: User ID
+
+        Returns:
+            Tuple of (role names, permission strings)
+        """
+        try:
+            # Query user roles
+            roles_query = (
+                select(Role)
+                .join(UserRole, UserRole.role_id == Role.id)
+                .where(UserRole.user_id == user_id)
+            )
+            roles_result = await self.session.execute(roles_query)
+            roles = list(roles_result.scalars().all())
+
+            # Extract role names
+            role_names = [role.slug for role in roles]
+
+            # Get permissions from roles
+            permission_set = set()
+            for role in roles:
+                # Get permissions from role_permissions table
+                perms_query = (
+                    select(Permission)
+                    .join(RolePermission, RolePermission.permission_id == Permission.id)
+                    .where(RolePermission.role_id == role.id)
+                )
+                perms_result = await self.session.execute(perms_query)
+                permissions = list(perms_result.scalars().all())
+
+                # Add permission strings like "resource:action"
+                for perm in permissions:
+                    permission_set.add(f"{perm.resource}:{perm.action}")
+
+                # Also add permissions from role.permissions JSON field
+                if role.permissions:
+                    for resource, actions in role.permissions.items():
+                        if isinstance(actions, list):
+                            for action in actions:
+                                permission_set.add(f"{resource}:{action}")
+                        elif isinstance(actions, str):
+                            permission_set.add(f"{resource}:{actions}")
+
+            return role_names, list(permission_set)
+        except Exception as e:
+            logger.error(f"Error getting user roles and permissions for user {user_id}: {e}")
             raise
