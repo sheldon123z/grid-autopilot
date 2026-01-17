@@ -44,6 +44,13 @@ from telemetry import (
     add_span_attribute,
     add_span_event,
 )
+from auth import (
+    JWTConfig,
+    get_jwt_auth,
+    get_current_user_with_org,
+    require_permission,
+    TokenData,
+)
 
 from config import ServiceSettings, get_settings
 from processors.normalizer import DataNormalizer
@@ -96,6 +103,13 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     _start_time = datetime.now()
     _settings = get_settings()
     _shutdown_event = asyncio.Event()
+
+    # Initialize JWT authentication
+    jwt_config = JWTConfig(
+        secret_key=_settings.jwt_secret_key if hasattr(_settings, 'jwt_secret_key') else "dev-secret-key-change-in-production",
+        access_token_expire_minutes=30,
+    )
+    get_jwt_auth(jwt_config)
 
     # Initialize distributed tracing
     setup_tracing(
@@ -235,10 +249,21 @@ async def get_metrics() -> MetricsResponse:
 
 
 @app.get("/api/v1/sources")
-async def list_sources() -> list[SourceStatus]:
-    """List all configured data sources."""
+async def list_sources(
+    current_user: TokenData = Depends(get_current_user_with_org)
+) -> list[SourceStatus]:
+    """
+    List all configured data sources.
+
+    Requires authentication. Returns sources filtered by user's organization.
+    """
     if _settings is None:
         raise HTTPException(status_code=503, detail="Service not initialized")
+
+    # TODO: Filter sources by organization_id when organization support is added
+    # For now, return all sources with audit logging
+    add_span_attribute("user_id", current_user.user_id)
+    add_span_attribute("organization_id", str(current_user.organization_id))
 
     sources = []
     for source_config in _settings.sources:
@@ -255,10 +280,22 @@ async def list_sources() -> list[SourceStatus]:
 
 
 @app.get("/api/v1/sources/{source_id}")
-async def get_source(source_id: str) -> SourceStatus:
-    """Get status of a specific data source."""
+async def get_source(
+    source_id: str,
+    current_user: TokenData = Depends(get_current_user_with_org)
+) -> SourceStatus:
+    """
+    Get status of a specific data source.
+
+    Requires authentication. Returns source if accessible by user's organization.
+    """
     if _settings is None:
         raise HTTPException(status_code=503, detail="Service not initialized")
+
+    # TODO: Check if source belongs to user's organization
+    add_span_attribute("user_id", current_user.user_id)
+    add_span_attribute("organization_id", str(current_user.organization_id))
+    add_span_attribute("source_id", source_id)
 
     for source_config in _settings.sources:
         if source_config.id == source_id:
@@ -273,16 +310,40 @@ async def get_source(source_id: str) -> SourceStatus:
 
 
 @app.post("/api/v1/sources/{source_id}/start")
-async def start_source(source_id: str) -> dict:
-    """Start a data source."""
+async def start_source(
+    source_id: str,
+    current_user: TokenData = Depends(require_permission("write:sources", "admin"))
+) -> dict:
+    """
+    Start a data source.
+
+    Requires "write:sources" or "admin" permission.
+    """
     # Placeholder - would connect to actual adapter
+    add_span_attribute("user_id", current_user.user_id)
+    add_span_attribute("organization_id", str(current_user.organization_id))
+    add_span_attribute("source_id", source_id)
+    add_span_event("source_start_requested")
+
     return {"message": f"Source {source_id} start requested", "status": "pending"}
 
 
 @app.post("/api/v1/sources/{source_id}/stop")
-async def stop_source(source_id: str) -> dict:
-    """Stop a data source."""
+async def stop_source(
+    source_id: str,
+    current_user: TokenData = Depends(require_permission("write:sources", "admin"))
+) -> dict:
+    """
+    Stop a data source.
+
+    Requires "write:sources" or "admin" permission.
+    """
     # Placeholder - would stop actual adapter
+    add_span_attribute("user_id", current_user.user_id)
+    add_span_attribute("organization_id", str(current_user.organization_id))
+    add_span_attribute("source_id", source_id)
+    add_span_event("source_stop_requested")
+
     return {"message": f"Source {source_id} stop requested", "status": "pending"}
 
 

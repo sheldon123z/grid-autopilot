@@ -25,6 +25,20 @@ async def lifespan(app: FastAPI):
     """Lifespan context manager for startup and shutdown events."""
     # Startup
     logger.info(f"Starting {settings.SERVICE_NAME} v{settings.VERSION}")
+
+    # SECURITY: Warn if JWT secret is not properly configured
+    if not settings.is_jwt_secret_secure:
+        logger.warning(
+            "SECURITY WARNING: JWT_SECRET_KEY is using an insecure default value! "
+            "Please set a secure key via environment variable JWT_SECRET_KEY. "
+            "Generate with: python -c \"import secrets; print(secrets.token_urlsafe(64))\""
+        )
+        if not settings.DEBUG:
+            logger.error(
+                "CRITICAL: Insecure JWT secret in non-DEBUG mode. "
+                "This is a security vulnerability!"
+            )
+
     yield
     # Shutdown
     logger.info(f"Shutting down {settings.SERVICE_NAME}")
@@ -39,14 +53,56 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-# Configure CORS
+# Configure CORS - Restricted to specific methods and headers for security
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.CORS_ORIGINS,
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=[
+        "Authorization",
+        "Content-Type",
+        "Accept",
+        "Origin",
+        "X-Requested-With",
+    ],
 )
+
+
+# Security headers middleware (OWASP recommended)
+@app.middleware("http")
+async def add_security_headers(request: Request, call_next):
+    """Add security headers to all responses."""
+    response = await call_next(request)
+
+    # Prevent MIME type sniffing
+    response.headers["X-Content-Type-Options"] = "nosniff"
+
+    # Prevent clickjacking
+    response.headers["X-Frame-Options"] = "DENY"
+
+    # Enable XSS filter
+    response.headers["X-XSS-Protection"] = "1; mode=block"
+
+    # Referrer policy
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+
+    # Content Security Policy
+    response.headers["Content-Security-Policy"] = (
+        "default-src 'self'; "
+        "script-src 'self'; "
+        "style-src 'self' 'unsafe-inline'; "
+        "img-src 'self' data:; "
+        "font-src 'self'; "
+        "frame-ancestors 'none';"
+    )
+
+    # Permissions Policy
+    response.headers["Permissions-Policy"] = (
+        "geolocation=(), microphone=(), camera=()"
+    )
+
+    return response
 
 
 # Global exception handlers

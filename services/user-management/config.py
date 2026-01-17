@@ -21,10 +21,27 @@ class Settings(BaseSettings):
     DB_ECHO: bool = False
 
     # JWT Token
-    JWT_SECRET_KEY: str = "your-secret-key-change-this-in-production"
+    # SECURITY: Must be set via environment variable in production
+    # Generate with: python -c "import secrets; print(secrets.token_urlsafe(64))"
+    JWT_SECRET_KEY: str = "CHANGE_THIS_IN_PRODUCTION_GENERATE_SECURE_KEY"
     JWT_ALGORITHM: str = "HS256"
     JWT_ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
     JWT_REFRESH_TOKEN_EXPIRE_DAYS: int = 7
+
+    # Security validation
+    @property
+    def is_jwt_secret_secure(self) -> bool:
+        """Check if JWT secret is properly configured."""
+        insecure_defaults = [
+            "your-secret-key-change-this-in-production",
+            "CHANGE_THIS_IN_PRODUCTION_GENERATE_SECURE_KEY",
+            "secret",
+            "changeme",
+        ]
+        return (
+            self.JWT_SECRET_KEY not in insecure_defaults
+            and len(self.JWT_SECRET_KEY) >= 32
+        )
 
     # Password
     PASSWORD_MIN_LENGTH: int = 8

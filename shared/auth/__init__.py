@@ -53,8 +53,10 @@ from .jwt_auth import (
     User,
     get_jwt_auth,
     get_current_user,
+    get_current_user_with_org,
     require_roles,
     require_permissions,
+    require_permission,
 )
 
 from .fastapi_auth import (
@@ -74,8 +76,10 @@ __all__ = [
     "User",
     "get_jwt_auth",
     "get_current_user",
+    "get_current_user_with_org",
     "require_roles",
     "require_permissions",
+    "require_permission",
     # FastAPI Integration
     "FastAPIAuthIntegration",
     "setup_authentication",

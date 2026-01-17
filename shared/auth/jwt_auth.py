@@ -29,6 +29,7 @@ class TokenData(BaseModel):
 
     user_id: str
     username: str
+    organization_id: Optional[int] = None
     roles: List[str] = []
     permissions: List[str] = []
     exp: Optional[datetime] = None
@@ -117,6 +118,7 @@ class JWTAuth:
         username: str,
         roles: List[str] = None,
         permissions: List[str] = None,
+        organization_id: Optional[int] = None,
         extra_claims: Dict[str, Any] = None
     ) -> str:
         """
@@ -127,6 +129,7 @@ class JWTAuth:
             username: Username
             roles: User roles
             permissions: User permissions
+            organization_id: Organization ID for multi-tenant support
             extra_claims: Additional claims to include in token
 
         Returns:
@@ -150,6 +153,10 @@ class JWTAuth:
             "type": "access",
             **extra_claims
         }
+
+        # Add organization_id if provided
+        if organization_id is not None:
+            claims["organization_id"] = organization_id
 
         # Encode token
         token = jwt.encode(
@@ -201,7 +208,8 @@ class JWTAuth:
         user_id: str,
         username: str,
         roles: List[str] = None,
-        permissions: List[str] = None
+        permissions: List[str] = None,
+        organization_id: Optional[int] = None
     ) -> TokenPair:
         """
         Create access and refresh token pair.
@@ -211,11 +219,12 @@ class JWTAuth:
             username: Username
             roles: User roles
             permissions: User permissions
+            organization_id: Organization ID for multi-tenant support
 
         Returns:
             Token pair with access and refresh tokens
         """
-        access_token = self.create_access_token(user_id, username, roles, permissions)
+        access_token = self.create_access_token(user_id, username, roles, permissions, organization_id)
         refresh_token = self.create_refresh_token(user_id, username)
 
         return TokenPair(
@@ -258,6 +267,7 @@ class JWTAuth:
             token_data = TokenData(
                 user_id=payload.get("sub"),
                 username=payload.get("username"),
+                organization_id=payload.get("organization_id"),
                 roles=payload.get("roles", []),
                 permissions=payload.get("permissions", []),
                 exp=datetime.fromtimestamp(payload.get("exp")) if payload.get("exp") else None
@@ -436,3 +446,83 @@ def require_permissions(*required_permissions: str):
         return current_user
 
     return check_permissions
+
+
+def get_current_user_with_org(
+    credentials: HTTPAuthorizationCredentials = Security(security),
+    auth: JWTAuth = Depends(lambda: get_jwt_auth())
+) -> TokenData:
+    """
+    FastAPI dependency to get current authenticated user with organization context.
+
+    This is the recommended dependency for multi-tenant services. It ensures that:
+    1. User is authenticated
+    2. organization_id is present in the token
+    3. User context includes organization for data filtering
+
+    Usage:
+        ```python
+        from shared.auth import get_current_user_with_org
+
+        @app.get("/api/v1/data")
+        async def get_data(current_user: TokenData = Depends(get_current_user_with_org)):
+            # current_user.organization_id is guaranteed to be set
+            # Use it for multi-tenant data filtering
+            data = await repository.get_all(organization_id=current_user.organization_id)
+            return data
+        ```
+    """
+    token = credentials.credentials
+    user_data = auth.verify_token(token)
+
+    # Verify organization_id is present
+    if user_data.organization_id is None:
+        raise HTTPException(
+            status_code=403,
+            detail="Organization context required. Please re-authenticate."
+        )
+
+    return user_data
+
+
+def require_permission(*required_permissions: str):
+    """
+    Decorator-style permission check for FastAPI routes.
+
+    This is a convenience wrapper that can be used as a dependency.
+
+    Args:
+        *required_permissions: Required permission names
+
+    Returns:
+        Dependency function that checks permissions and returns user with org
+
+    Usage:
+        ```python
+        from shared.auth import require_permission
+
+        @app.post("/api/v1/data")
+        async def create_data(
+            data: DataCreate,
+            current_user: TokenData = Depends(require_permission("write:data"))
+        ):
+            # Only users with "write:data" permission can access this
+            return await service.create(data, current_user.organization_id)
+        ```
+    """
+    def check_permission(current_user: TokenData = Depends(get_current_user_with_org)) -> TokenData:
+        user_permissions = set(current_user.permissions)
+
+        # Check for wildcard permissions (e.g., "admin" or "*")
+        if "*" in user_permissions or "admin" in current_user.roles:
+            return current_user
+
+        # Check for specific permissions
+        if not user_permissions.intersection(required_permissions):
+            raise HTTPException(
+                status_code=403,
+                detail=f"Insufficient permissions. Required: {', '.join(required_permissions)}"
+            )
+        return current_user
+
+    return check_permission
