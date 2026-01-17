@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
-import type { ChatSession } from "../../types/chat";
-import { chatApi } from "../../services/chatApi";
+import type { ChatSession } from "../types/chat";
+import { chatApi } from "../services/chatApi";
 
 const DEFAULT_USER_ID = "default";
 

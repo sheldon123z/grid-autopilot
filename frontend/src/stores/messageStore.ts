@@ -1,6 +1,6 @@
 import { create } from "zustand";
-import type { ChatMessage } from "../../types/chat";
-import { chatApi } from "../../services/chatApi";
+import type { ChatMessage } from "../types/chat";
+import { chatApi } from "../services/chatApi";
 
 const createId = () => {
   if (typeof crypto !== "undefined" && "randomUUID" in crypto) {
@@ -17,10 +17,10 @@ interface MessageState {
   sendMessage: (
     content: string,
     sessionId: string,
-    context?: ChatMessage,
     onChunk: (chunk: string) => void,
     onComplete: () => void,
-    onError: (error: Error) => void
+    onError: (error: Error) => void,
+    context?: any
   ) => Promise<void>;
 
   setStreamingMessage: (messageId: string | null) => void;
@@ -43,7 +43,7 @@ export const useMessageStore = create<MessageState>()((set, get) => ({
     }));
   },
 
-  sendMessage: async (content, sessionId, context, onChunk, onComplete, onError) => {
+  sendMessage: async (content, sessionId, onChunk, onComplete, onError, context) => {
     const messageId = createId();
 
     set((state) => ({
@@ -77,7 +77,8 @@ export const useMessageStore = create<MessageState>()((set, get) => ({
         content,
         onChunk,
         onComplete,
-        onError
+        onError,
+        context
       );
     } finally {
       set({ streamingMessageId: null });

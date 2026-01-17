@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
-import type { QuickChatState, SelectionContext } from "../../types/chat";
+import type { QuickChatState, SelectionContext } from "../types/chat";
 
 interface UIState {
   isSidebarOpen: boolean;

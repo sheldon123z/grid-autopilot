@@ -4,11 +4,11 @@
   - [x] 1.1.2 创建ChatBody子组件
   - [x] 1.1.3 创建ChatInput子组件
   - [x] 1.1.4 创建ChatSettings子组件
-- [ ] 1.2 重构状态管理架构
-  - [ ] 1.2.1 创建useSessionStore独立store
-  - [ ] 1.2.2 创建useMessageStore独立store
-  - [ ] 1.2.3 创建useUIStore独立store
-  - [ ] 1.2.4 迁移现有状态到新架构
+- [x] 1.2 重构状态管理架构
+  - [x] 1.2.1 创建useSessionStore独立store
+  - [x] 1.2.2 创建useMessageStore独立store
+  - [x] 1.2.3 创建useUIStore独立store
+  - [x] 1.2.4 迁移现有状态到新架构
 - [ ] 1.3 消除代码重复
   - [ ] 1.3.1 抽象通用API调用hooks
   - [ ] 1.3.2 创建通用错误处理组件
