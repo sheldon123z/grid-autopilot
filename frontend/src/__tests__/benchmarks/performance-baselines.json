@@ -1,0 +1,404 @@
+{
+  "$schema": "./performance-baselines.schema.json",
+  "version": "1.0.0",
+  "createdAt": "2025-01-17T00:00:00.000Z",
+  "updatedAt": "2025-01-17T00:00:00.000Z",
+  "environment": {
+    "node": ">=18.0.0",
+    "vitest": ">=1.0.0",
+    "notes": "Baseline measured on development machine, results may vary"
+  },
+  "baselines": {
+    "messageRendering": {
+      "description": "Message rendering performance baselines",
+      "metrics": {
+        "render100Messages": {
+          "target": 15,
+          "unit": "ms",
+          "threshold": {
+            "warning": 20,
+            "critical": 30
+          },
+          "notes": "100 messages should render within 15ms"
+        },
+        "render500Messages": {
+          "target": 50,
+          "unit": "ms",
+          "threshold": {
+            "warning": 70,
+            "critical": 100
+          },
+          "notes": "500 messages should render within 50ms"
+        },
+        "render1000Messages": {
+          "target": 100,
+          "unit": "ms",
+          "threshold": {
+            "warning": 130,
+            "critical": 180
+          },
+          "notes": "1000 messages should render within 100ms"
+        },
+        "renderLongMessages": {
+          "target": 25,
+          "unit": "ms",
+          "threshold": {
+            "warning": 35,
+            "critical": 50
+          },
+          "notes": "50 long messages with 10 paragraphs each"
+        }
+      }
+    },
+    "virtualScroll": {
+      "description": "Virtual scrolling performance baselines",
+      "metrics": {
+        "initialRender1000Items": {
+          "target": 10,
+          "unit": "ms",
+          "threshold": {
+            "warning": 15,
+            "critical": 25
+          },
+          "notes": "Initial virtual scroll calculation for 1000 items"
+        },
+        "scrollToMiddle": {
+          "target": 5,
+          "unit": "ms",
+          "threshold": {
+            "warning": 8,
+            "critical": 15
+          },
+          "notes": "Scroll to position 500 in 1000 item list"
+        },
+        "scrollToBottom": {
+          "target": 5,
+          "unit": "ms",
+          "threshold": {
+            "warning": 8,
+            "critical": 15
+          },
+          "notes": "Scroll to bottom of 1000 item list"
+        },
+        "rapidScroll": {
+          "target": 20,
+          "unit": "ms",
+          "threshold": {
+            "warning": 30,
+            "critical": 50
+          },
+          "notes": "20 scroll position updates in sequence"
+        },
+        "dynamicHeightEstimation": {
+          "target": 8,
+          "unit": "ms",
+          "threshold": {
+            "warning": 12,
+            "critical": 20
+          },
+          "notes": "Calculate offsets for 1000 variable-height items"
+        }
+      }
+    },
+    "memoryUsage": {
+      "description": "Memory usage baselines",
+      "metrics": {
+        "create100Messages": {
+          "target": 3,
+          "unit": "MB",
+          "threshold": {
+            "warning": 5,
+            "critical": 10
+          },
+          "notes": "Memory allocation for 100 message objects"
+        },
+        "create500Messages": {
+          "target": 12,
+          "unit": "MB",
+          "threshold": {
+            "warning": 18,
+            "critical": 30
+          },
+          "notes": "Memory allocation for 500 message objects"
+        },
+        "create1000Messages": {
+          "target": 25,
+          "unit": "MB",
+          "threshold": {
+            "warning": 35,
+            "critical": 50
+          },
+          "notes": "Memory allocation for 1000 message objects"
+        },
+        "messagesWithCards": {
+          "target": 5,
+          "unit": "MB",
+          "threshold": {
+            "warning": 8,
+            "critical": 15
+          },
+          "notes": "100 messages with 20% having card attachments"
+        },
+        "cleanupOldMessages": {
+          "target": 2,
+          "unit": "ms",
+          "threshold": {
+            "warning": 5,
+            "critical": 10
+          },
+          "notes": "Time to cleanup messages exceeding 500 limit"
+        }
+      }
+    },
+    "componentLifecycle": {
+      "description": "Component mount/unmount performance",
+      "metrics": {
+        "mount50Components": {
+          "target": 10,
+          "unit": "ms",
+          "threshold": {
+            "warning": 15,
+            "critical": 25
+          },
+          "notes": "Mount 50 message bubble components"
+        },
+        "mountUnmount50Components": {
+          "target": 15,
+          "unit": "ms",
+          "threshold": {
+            "warning": 25,
+            "critical": 40
+          },
+          "notes": "Mount and unmount 50 components"
+        },
+        "mount100Components": {
+          "target": 20,
+          "unit": "ms",
+          "threshold": {
+            "warning": 30,
+            "critical": 50
+          },
+          "notes": "Mount 100 message bubble components"
+        },
+        "rapidMountUnmountCycles": {
+          "target": 30,
+          "unit": "ms",
+          "threshold": {
+            "warning": 50,
+            "critical": 80
+          },
+          "notes": "10 cycles of mount/unmount 20 components"
+        }
+      }
+    },
+    "apiResponseHandling": {
+      "description": "API response processing performance",
+      "metrics": {
+        "process100MessagesResponse": {
+          "target": 8,
+          "unit": "ms",
+          "threshold": {
+            "warning": 12,
+            "critical": 20
+          },
+          "notes": "Process API response with 100 messages including dedup and sort"
+        },
+        "process500MessagesResponse": {
+          "target": 30,
+          "unit": "ms",
+          "threshold": {
+            "warning": 45,
+            "critical": 70
+          },
+          "notes": "Process API response with 500 messages"
+        },
+        "deduplicateMessages": {
+          "target": 3,
+          "unit": "ms",
+          "threshold": {
+            "warning": 5,
+            "critical": 10
+          },
+          "notes": "Deduplicate 120 messages (100 unique + 20 duplicates)"
+        },
+        "jsonSerializationDeserialization": {
+          "target": 15,
+          "unit": "ms",
+          "threshold": {
+            "warning": 25,
+            "critical": 40
+          },
+          "notes": "JSON stringify and parse 100 messages"
+        },
+        "batchStateUpdate": {
+          "target": 5,
+          "unit": "ms",
+          "threshold": {
+            "warning": 8,
+            "critical": 15
+          },
+          "notes": "Add 10 new messages to existing 100 with dedup check"
+        }
+      }
+    },
+    "stateManagement": {
+      "description": "State management performance",
+      "metrics": {
+        "singleMessageStateUpdate": {
+          "target": 2,
+          "unit": "ms",
+          "threshold": {
+            "warning": 4,
+            "critical": 8
+          },
+          "notes": "Update state with single new message"
+        },
+        "streamingContentAppend": {
+          "target": 1,
+          "unit": "ms",
+          "threshold": {
+            "warning": 2,
+            "critical": 5
+          },
+          "notes": "Append 50 streaming chunks to message content"
+        },
+        "findMessageById": {
+          "target": 1,
+          "unit": "ms",
+          "threshold": {
+            "warning": 2,
+            "critical": 5
+          },
+          "notes": "Find message by ID in 500 messages"
+        },
+        "filterMessagesByRole": {
+          "target": 2,
+          "unit": "ms",
+          "threshold": {
+            "warning": 4,
+            "critical": 8
+          },
+          "notes": "Filter 500 messages by role"
+        },
+        "sortMessagesByDate": {
+          "target": 10,
+          "unit": "ms",
+          "threshold": {
+            "warning": 15,
+            "critical": 25
+          },
+          "notes": "Sort 500 shuffled messages by date"
+        }
+      }
+    },
+    "cardRendering": {
+      "description": "Chat card rendering performance",
+      "metrics": {
+        "renderSimpleTaskCard": {
+          "target": 2,
+          "unit": "ms",
+          "threshold": {
+            "warning": 4,
+            "critical": 8
+          },
+          "notes": "Render simple task card with 2 actions"
+        },
+        "renderComplexExecutionLogCard": {
+          "target": 8,
+          "unit": "ms",
+          "threshold": {
+            "warning": 12,
+            "critical": 20
+          },
+          "notes": "Render execution log card with 50 log entries"
+        },
+        "renderMultipleCards": {
+          "target": 10,
+          "unit": "ms",
+          "threshold": {
+            "warning": 15,
+            "critical": 25
+          },
+          "notes": "Render 10 mixed cards"
+        }
+      }
+    },
+    "settingsUpdate": {
+      "description": "Settings update performance",
+      "metrics": {
+        "updateSingleSetting": {
+          "target": 1,
+          "unit": "ms",
+          "threshold": {
+            "warning": 2,
+            "critical": 5
+          },
+          "notes": "Update single temperature setting"
+        },
+        "updateAllSettings": {
+          "target": 2,
+          "unit": "ms",
+          "threshold": {
+            "warning": 4,
+            "critical": 8
+          },
+          "notes": "Update all chat settings at once"
+        },
+        "persistSettingsToStorage": {
+          "target": 1,
+          "unit": "ms",
+          "threshold": {
+            "warning": 2,
+            "critical": 5
+          },
+          "notes": "Serialize settings for localStorage"
+        }
+      }
+    }
+  },
+  "aggregateTargets": {
+    "description": "Overall performance targets for chat module",
+    "targets": {
+      "firstContentfulPaint": {
+        "target": 1800,
+        "unit": "ms",
+        "notes": "Time to first meaningful content"
+      },
+      "timeToInteractive": {
+        "target": 3500,
+        "unit": "ms",
+        "notes": "Time until chat is fully interactive"
+      },
+      "maxMemoryUsage": {
+        "target": 60,
+        "unit": "MB",
+        "notes": "Maximum memory usage during chat session"
+      },
+      "scrollFrameRate": {
+        "target": 60,
+        "unit": "fps",
+        "notes": "Target frame rate during scrolling"
+      },
+      "messageRenderLatency": {
+        "target": 16,
+        "unit": "ms",
+        "notes": "Max time to render single message (60fps budget)"
+      }
+    }
+  },
+  "regressionThresholds": {
+    "description": "Thresholds for detecting performance regressions",
+    "warning": {
+      "percentage": 10,
+      "description": "10% slower than baseline triggers warning"
+    },
+    "critical": {
+      "percentage": 25,
+      "description": "25% slower than baseline triggers failure"
+    },
+    "improvement": {
+      "percentage": -10,
+      "description": "10% faster than baseline is notable improvement"
+    }
+  }
+}

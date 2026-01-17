@@ -8,6 +8,8 @@ export default defineConfig({
     globals: true,
     setupFiles: ["./src/__tests__/setup.ts"],
     include: ["src/**/*.{test,spec}.{ts,tsx}"],
+    // Exclude benchmark files from regular test runs
+    exclude: ["src/**/*.bench.{ts,tsx}", "node_modules/**"],
     coverage: {
       provider: "v8",
       reporter: ["text", "json", "html", "lcov"],
@@ -38,4 +40,7 @@ export default defineConfig({
     // Fail fast on first test failure in CI
     bail: process.env.CI ? 1 : 0,
   },
+  // Benchmark configuration
+  // Run with: npx vitest bench
+  // Or: npm run bench
 });

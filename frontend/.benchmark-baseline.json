@@ -1,0 +1,84 @@
+{
+  "version": "1.0.0",
+  "timestamp": 1737105600000,
+  "results": [
+    {
+      "name": "Message List Rendering - 100 items",
+      "duration": 12.5,
+      "memory": 2.3,
+      "timestamp": 1737105600000
+    },
+    {
+      "name": "Message List Rendering - 500 items",
+      "duration": 45.2,
+      "memory": 11.5,
+      "timestamp": 1737105600000
+    },
+    {
+      "name": "Message List Rendering - 1000 items",
+      "duration": 92.8,
+      "memory": 23.1,
+      "timestamp": 1737105600000
+    },
+    {
+      "name": "Virtual Scroll - Initial Render 100 items",
+      "duration": 8.3,
+      "memory": 1.8,
+      "timestamp": 1737105600000
+    },
+    {
+      "name": "Virtual Scroll - Scroll to Position 50",
+      "duration": 3.2,
+      "memory": 0.5,
+      "timestamp": 1737105600000
+    },
+    {
+      "name": "Virtual Scroll - Scroll to Position 500",
+      "duration": 3.5,
+      "memory": 0.6,
+      "timestamp": 1737105600000
+    },
+    {
+      "name": "State Update - Single Message",
+      "duration": 1.2,
+      "memory": 0.1,
+      "timestamp": 1737105600000
+    },
+    {
+      "name": "State Update - Batch 10 Messages",
+      "duration": 4.8,
+      "memory": 0.8,
+      "timestamp": 1737105600000
+    },
+    {
+      "name": "Card Rendering - Simple Card",
+      "duration": 2.1,
+      "memory": 0.3,
+      "timestamp": 1737105600000
+    },
+    {
+      "name": "Card Rendering - Complex Card",
+      "duration": 8.7,
+      "memory": 1.9,
+      "timestamp": 1737105600000
+    },
+    {
+      "name": "Settings Update - Temperature",
+      "duration": 0.8,
+      "memory": 0.1,
+      "timestamp": 1737105600000
+    },
+    {
+      "name": "Settings Update - All Settings",
+      "duration": 1.5,
+      "memory": 0.2,
+      "timestamp": 1737105600000
+    },
+    {
+      "name": "JSON Serialization - 100 Messages",
+      "duration": 15.6,
+      "memory": 3.2,
+      "timestamp": 1737105600000
+    }
+  ]
+}
