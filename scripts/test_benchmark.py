@@ -174,11 +174,17 @@ class TestJWTBenchmarks:
             organization_id=1,
         )
 
+        # create_access_token returns (token, jti) tuple
         assert result is not None
-        assert len(result) > 0
+        assert isinstance(result, tuple)
+        assert len(result) == 2
+
+        token, jti = result
+        assert token is not None
+        assert jti is not None
 
         # Verify it's a JWT (3 parts separated by dots)
-        parts = result.split(".")
+        parts = token.split(".")
         assert len(parts) == 3
 
         if benchmark.stats:
@@ -199,7 +205,14 @@ class TestJWTBenchmarks:
             organization_id=1,
         )
 
+        # create_refresh_token returns (token, jti) tuple
         assert result is not None
+        assert isinstance(result, tuple)
+        assert len(result) == 2
+
+        token, jti = result
+        assert token is not None
+        assert jti is not None
 
         if benchmark.stats:
             avg_ms = benchmark.stats["mean"] * 1000
@@ -210,9 +223,9 @@ class TestJWTBenchmarks:
         """Benchmark token decoding."""
         from utils.jwt import create_access_token, decode_token
 
-        # Pre-create token
+        # Pre-create token (returns tuple)
         user_id = uuid4()
-        token = create_access_token(
+        token, _ = create_access_token(
             user_id=user_id,
             username="testuser",
             email="test@example.com",
@@ -237,9 +250,9 @@ class TestJWTBenchmarks:
         """Benchmark token type verification."""
         from utils.jwt import create_access_token, decode_token, verify_token_type
 
-        # Pre-create and decode token
+        # Pre-create and decode token (create_access_token returns tuple)
         user_id = uuid4()
-        token = create_access_token(
+        token, _ = create_access_token(
             user_id=user_id,
             username="testuser",
             email="test@example.com",
@@ -475,6 +488,7 @@ class TestBatchBenchmarks:
         user_ids = [uuid4() for _ in range(100)]
 
         def create_all():
+            # create_access_token returns (token, jti) tuples
             return [
                 create_access_token(
                     user_id=uid,
@@ -483,13 +497,15 @@ class TestBatchBenchmarks:
                     roles=["user"],
                     permissions=["read"],
                     organization_id=1,
-                )
+                )[0]  # Get just the token from the tuple
                 for i, uid in enumerate(user_ids)
             ]
 
         results = benchmark(create_all)
 
         assert len(results) == 100
+        # Verify each result is a token string
+        assert all(isinstance(r, str) for r in results)
 
         if benchmark.stats:
             avg_ms = benchmark.stats["mean"] * 1000

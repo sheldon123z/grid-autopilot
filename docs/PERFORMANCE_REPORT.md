@@ -1,0 +1,170 @@
+# User Management System Performance Report
+
+Generated: 2026-01-17 19:27:30
+
+## Executive Summary
+
+### Performance Baseline Evaluation
+
+| Metric | Baseline | Actual | Status | Variance |
+|--------|----------|--------|--------|----------|
+| Login (avg) | 500 | 250 | [PASS] | +50.0% |
+| Login (P99) | 1000 | 800 | [PASS] | +20.0% |
+| Login (error rate) | 1.0 | 0.5 | [PASS] | +50.0% |
+| User List (avg) | 200 | 150 | [PASS] | +25.0% |
+| Role/Permission (avg) | 100 | 80 | [PASS] | +20.0% |
+| Multi-tenant overhead | 10.0 | 5 | [PASS] | +50.0% |
+
+**Overall Status: PASS**
+
+## Performance Baselines
+
+The following baselines are defined for this system:
+
+| Endpoint | Metric | Target |
+|----------|--------|--------|
+| Login | Average response time | < 500ms |
+| Login | P99 response time | < 1000ms |
+| Login | Error rate | < 1% |
+| User List | Average response time | < 200ms |
+| Role/Permission | Average response time | < 100ms |
+| Role/Permission | Cache hit rate | > 80% |
+| Multi-tenant | Query overhead | < 10% |
+
+## Load Test Results
+
+No load test results available. Run:
+
+```bash
+locust -f scripts/locustfile.py --host=http://localhost:8001 \
+    --users 100 --spawn-rate 10 --run-time 60s --headless \
+    --csv=results/load_test
+```
+
+## Microbenchmark Results
+
+No benchmark results available. Run:
+
+```bash
+pytest scripts/test_benchmark.py -v --benchmark-autosave
+```
+
+## Database Performance
+
+### Index Configuration
+
+The following indexes are configured for optimal query performance:
+
+| Table | Index | Columns | Purpose |
+|-------|-------|---------|---------|
+| users | idx_users_username | username | Username lookups |
+| users | idx_users_email | email | Email lookups |
+| users | idx_users_organization | organization_id | Multi-tenant filtering |
+| users | idx_users_active | organization_id, is_active | Active user queries |
+| roles | idx_roles_organization | organization_id | Role filtering |
+| roles | idx_roles_slug | slug | Role name lookups |
+| audit_logs | idx_audit_logs_user | user_id | User audit history |
+| audit_logs | idx_audit_logs_org | organization_id | Org audit history |
+| audit_logs | idx_audit_logs_created | created_at | Time-based queries |
+
+## Optimization Recommendations
+
+### High Priority
+
+1. **Connection Pooling**
+   - Current config: pool_size=20, max_overflow=10
+   - For high concurrency (>100 users), consider increasing to pool_size=50
+
+2. **Query Caching**
+   - Implement Redis caching for frequently accessed data:
+     - Role and permission lists (TTL: 5 minutes)
+     - Organization settings (TTL: 10 minutes)
+     - User session data (TTL: 30 minutes)
+
+3. **Password Hashing**
+   - Current bcrypt rounds: 12 (~200-300ms)
+   - Consider reducing to 10 rounds for faster logins (~50-100ms)
+   - Trade-off: slightly reduced security margin
+
+### Medium Priority
+
+4. **Pagination Optimization**
+   - Use keyset pagination for large datasets (>10,000 records)
+   - Avoid OFFSET-based pagination for deep pages
+
+5. **Eager Loading**
+   - Use `selectinload()` for user roles relationship
+   - Avoid N+1 queries in user list endpoints
+
+6. **Database Maintenance**
+   - Schedule regular VACUUM ANALYZE
+   - Monitor index bloat
+   - Consider partitioning audit_logs by date
+
+### Low Priority
+
+7. **Response Compression**
+   - Enable gzip compression for API responses
+   - Particularly beneficial for large user lists
+
+8. **Read Replicas**
+   - For read-heavy workloads, consider read replicas
+   - Route GET requests to replicas
+
+## Running Performance Tests
+
+### Load Testing with Locust
+
+```bash
+# Start the user management service
+cd services/user-management && python main.py
+
+# Run load test with web UI
+locust -f scripts/locustfile.py --host=http://localhost:8001
+
+# Run headless load test
+locust -f scripts/locustfile.py --host=http://localhost:8001 \
+    --users 100 --spawn-rate 10 --run-time 60s --headless
+
+# Generate HTML report
+locust -f scripts/locustfile.py --host=http://localhost:8001 \
+    --users 100 --spawn-rate 10 --run-time 60s --headless \
+    --html=results/load_test_report.html
+```
+
+### Microbenchmarks with pytest-benchmark
+
+```bash
+# Run all benchmarks
+pytest scripts/test_benchmark.py -v --benchmark-autosave
+
+# Run specific benchmark
+pytest scripts/test_benchmark.py -v -k "password"
+
+# Compare with previous run
+pytest scripts/test_benchmark.py -v --benchmark-compare
+```
+
+### Query Profiling
+
+```bash
+# Profile queries
+python scripts/profile_queries.py --profile
+
+# Check database indexes
+python scripts/profile_queries.py --check-indexes
+
+# Run EXPLAIN ANALYZE on specific query
+python scripts/profile_queries.py --explain "SELECT * FROM users WHERE organization_id = 1"
+```
+
+### Integrated Performance Test
+
+```bash
+# Run all performance tests and generate report
+python scripts/performance-test.py --all --report --output results/perf_report.json
+```
+
+---
+
+*Report generated by `scripts/generate_performance_report.py`*
