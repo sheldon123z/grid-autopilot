@@ -523,6 +523,31 @@ export const zhCN = {
     stable: '稳定',
     up: '上升',
     down: '下降',
+    // Chart labels
+    timeAxis: '时间',
+    valueAxis: '数值',
+    signalStrength: '信号强度',
+    anomalyScore: '异常评分',
+    threshold: '阈值',
+    baseline: '基线',
+    // Controls
+    autoRefresh: '自动刷新',
+    pauseLive: '暂停实时',
+    resumeLive: '恢复实时',
+    selectSignals: '选择信号',
+    showAll: '显示全部',
+    hideAll: '隐藏全部',
+    // Empty states
+    noSignalData: '暂无信号数据',
+    connectingToStream: '正在连接数据流...',
+    streamDisconnected: '数据流已断开',
+    // Filters
+    filterByType: '按类型筛选',
+    filterBySeverity: '按严重度筛选',
+    dateRange: '日期范围',
+    // Export
+    exportAsImage: '导出为图片',
+    exportAsData: '导出为数据',
   },
 
   // 拓扑分析

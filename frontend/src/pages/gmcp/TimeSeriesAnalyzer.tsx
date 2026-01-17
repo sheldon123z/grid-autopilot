@@ -629,7 +629,7 @@ export function TimeSeriesAnalyzer() {
   // ═══════════════════════════════════════════════════════════════════════════
 
   return (
-    <div className="min-h-screen p-6 animate-fade-in">
+    <div className="min-h-screen p-6 space-y-6 animate-fade-in">
       {/* Animated scan line effect */}
       {isLive && <div className="scan-beam" />}
 

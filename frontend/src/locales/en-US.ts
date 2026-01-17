@@ -525,6 +525,31 @@ export const enUS: Locale = {
     stable: 'stable',
     up: 'up',
     down: 'down',
+    // Chart labels
+    timeAxis: 'Time',
+    valueAxis: 'Value',
+    signalStrength: 'Signal Strength',
+    anomalyScore: 'Anomaly Score',
+    threshold: 'Threshold',
+    baseline: 'Baseline',
+    // Controls
+    autoRefresh: 'Auto Refresh',
+    pauseLive: 'Pause Live',
+    resumeLive: 'Resume Live',
+    selectSignals: 'Select Signals',
+    showAll: 'Show All',
+    hideAll: 'Hide All',
+    // Empty states
+    noSignalData: 'No signal data available',
+    connectingToStream: 'Connecting to data stream...',
+    streamDisconnected: 'Data stream disconnected',
+    // Filters
+    filterByType: 'Filter by Type',
+    filterBySeverity: 'Filter by Severity',
+    dateRange: 'Date Range',
+    // Export
+    exportAsImage: 'Export as Image',
+    exportAsData: 'Export as Data',
   },
 
   // Topology Analysis

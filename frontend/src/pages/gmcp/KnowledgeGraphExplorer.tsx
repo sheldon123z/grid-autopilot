@@ -11,7 +11,7 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import Editor, { type Monaco } from "@monaco-editor/react";
 import type { editor } from "monaco-editor";
-import { Plus, Edit2, Trash2, Link, X, Save, AlertTriangle, Brain } from "lucide-react";
+import { Plus, Edit2, Trash2, Link, X, Save, AlertTriangle, Brain, ChevronLeft, ChevronRight } from "lucide-react";
 import type { KnowledgeEntity, KnowledgeRelation, KnowledgeQueryResult } from "../../types";
 import { useTranslation } from "../../hooks/useTranslation";
 import { PageHeader } from "../../components/ui/PageHeader";
@@ -601,6 +601,7 @@ export function KnowledgeGraphExplorer() {
   const [graphNodes, setGraphNodes] = useState<GraphNode[]>([]);
   const [dragging, setDragging] = useState<string | null>(null);
   const [offset, setOffset] = useState({ x: 0, y: 0 });
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const svgRef = useRef<SVGSVGElement>(null);
 
   // CRUD dialog states
@@ -924,10 +925,12 @@ export function KnowledgeGraphExplorer() {
         }
       />
 
-      {/* Main content */}
-      <div className="grid grid-cols-12 gap-6">
-        {/* Query panel */}
-        <div className="col-span-12 lg:col-span-4 space-y-6">
+      {/* Main content - Enhanced with collapsible sidebar */}
+      <div className="relative grid grid-cols-12 gap-6">
+        {/* Collapsible Query panel - Left sidebar */}
+        <div className={`col-span-12 lg:col-span-4 xl:col-span-3 space-y-6 transition-all duration-300 ${
+          sidebarCollapsed ? "lg:hidden xl:hidden" : ""
+        }`}>
           {/* Cypher editor */}
           <div className="panel animate-slide-up animation-delay-100">
             <div className="p-4 border-b border-grid-border/30">
@@ -1068,9 +1071,23 @@ export function KnowledgeGraphExplorer() {
           </div>
         </div>
 
-        {/* Results panel */}
-        <div className="col-span-12 lg:col-span-8">
-          <div className="panel-neural animate-slide-up animation-delay-100">
+        {/* Results panel - Full width when sidebar collapsed */}
+        <div className={`col-span-12 transition-all duration-300 ${
+          sidebarCollapsed ? "lg:col-span-12" : "lg:col-span-8 xl:col-span-9"
+        }`}>
+          <div className="panel-neural animate-slide-up animation-delay-100 relative">
+            {/* Floating toggle button for sidebar */}
+            <button
+              onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
+              className="absolute top-4 left-4 z-20 p-2 bg-grid-bg/95 backdrop-blur-sm rounded-lg border border-grid-border/50 hover:border-grid-accent/50 transition-colors shadow-lg"
+              title={sidebarCollapsed ? "Show Query Panel" : "Hide Query Panel"}
+            >
+              {sidebarCollapsed ? (
+                <ChevronRight className="w-4 h-4 text-grid-accent" />
+              ) : (
+                <ChevronLeft className="w-4 h-4 text-grid-accent" />
+              )}
+            </button>
             {/* Tabs */}
             <div className="flex items-center justify-between p-4 border-b border-grid-border/30">
               <div className="flex items-center gap-1">

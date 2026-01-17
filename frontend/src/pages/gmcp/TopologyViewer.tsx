@@ -470,27 +470,24 @@ export function TopologyViewer() {
         </div>
       </div>
 
-      {/* Main content grid */}
+      {/* Main content grid - Enhanced layout with maximized graph */}
       <div className="grid grid-cols-12 gap-6">
-        {/* Graph visualization */}
-        <div className="col-span-12 lg:col-span-8">
-          <div className="panel-neural animate-slide-up animation-delay-100">
-            <div className="p-4 border-b border-grid-border/30">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <div className="w-2 h-2 rounded-full bg-grid-accent animate-glow" />
-                  <h3 className="text-sm font-display font-bold text-grid-text uppercase tracking-wide">
-                    {t("graphTitle")}
-                  </h3>
-                </div>
-                <div className="text-xs font-mono text-grid-dim">
-                  {t("dragToMove")}
-                </div>
-              </div>
+        {/* Graph visualization - 80% width on large screens */}
+        <div className="col-span-12 xl:col-span-9">
+          <div className="panel-neural animate-slide-up animation-delay-100 relative">
+            {/* Floating toolbar - positioned at top */}
+            <div className="absolute top-4 left-4 z-20 flex items-center gap-2 bg-grid-bg/95 backdrop-blur-sm px-4 py-2 rounded-lg border border-grid-border/50 shadow-lg">
+              <div className="w-2 h-2 rounded-full bg-grid-accent animate-glow" />
+              <h3 className="text-xs font-display font-bold text-grid-text uppercase tracking-wide">
+                {t("graphTitle")}
+              </h3>
+              <span className="text-2xs font-mono text-grid-dim ml-2">
+                {t("dragToMove")}
+              </span>
             </div>
 
             {/* SVG Graph */}
-            <div className="relative overflow-hidden" style={{ height: 500 }}>
+            <div className="relative overflow-hidden rounded-xl" style={{ height: 580 }}>
               {loading ? (
                 <div className="flex items-center justify-center h-full">
                   <div className="power-loading" />
@@ -620,8 +617,8 @@ export function TopologyViewer() {
           </div>
         </div>
 
-        {/* Side panels */}
-        <div className="col-span-12 lg:col-span-4 space-y-6">
+        {/* Side panels - 20% width on XL screens, slide-out on smaller */}
+        <div className="col-span-12 xl:col-span-3 space-y-6">
           {/* Node details */}
           <div className="panel p-5 animate-slide-up animation-delay-200">
             <div className="flex items-center gap-2 mb-4">

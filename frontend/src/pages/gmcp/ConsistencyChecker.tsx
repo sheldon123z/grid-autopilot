@@ -759,7 +759,7 @@ export const ConsistencyChecker = () => {
   }, [discrepancies]);
 
   return (
-    <div className="space-y-6 animate-[fadeIn_0.5s_ease-out]">
+    <div className="min-h-screen p-6 space-y-6 animate-[fadeIn_0.5s_ease-out]">
       {/* Header */}
       <PageHeader
         icon={<GitCompare className="w-6 h-6" />}
@@ -906,16 +906,113 @@ export const ConsistencyChecker = () => {
                 </select>
               </div>
 
-              {/* Discrepancy List */}
-              <div className="space-y-3">
-                {filteredDiscrepancies.map((d) => (
-                  <DiscrepancyCard
-                    key={d.id}
-                    discrepancy={d}
-                    isSelected={selectedDiscrepancy?.id === d.id}
-                    onClick={() => setSelectedDiscrepancy(d)}
-                  />
-                ))}
+              {/* Discrepancy List - Grouped by Severity */}
+              <div className="space-y-4">
+                {severityFilter === "all" ? (
+                  // Group by severity when no filter is applied
+                  <>
+                    {/* Critical Issues */}
+                    {filteredDiscrepancies.filter((d) => d.severity === "critical").length > 0 && (
+                      <div>
+                        <h4 className="text-xs font-semibold text-red-400 mb-2 flex items-center gap-2">
+                          <XCircle className="w-4 h-4" />
+                          严重问题 ({filteredDiscrepancies.filter((d) => d.severity === "critical").length})
+                        </h4>
+                        <div className="space-y-3">
+                          {filteredDiscrepancies
+                            .filter((d) => d.severity === "critical")
+                            .map((d) => (
+                              <DiscrepancyCard
+                                key={d.id}
+                                discrepancy={d}
+                                isSelected={selectedDiscrepancy?.id === d.id}
+                                onClick={() => setSelectedDiscrepancy(d)}
+                              />
+                            ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Major Issues */}
+                    {filteredDiscrepancies.filter((d) => d.severity === "major").length > 0 && (
+                      <div>
+                        <h4 className="text-xs font-semibold text-orange-400 mb-2 flex items-center gap-2">
+                          <AlertTriangle className="w-4 h-4" />
+                          重要问题 ({filteredDiscrepancies.filter((d) => d.severity === "major").length})
+                        </h4>
+                        <div className="space-y-3">
+                          {filteredDiscrepancies
+                            .filter((d) => d.severity === "major")
+                            .map((d) => (
+                              <DiscrepancyCard
+                                key={d.id}
+                                discrepancy={d}
+                                isSelected={selectedDiscrepancy?.id === d.id}
+                                onClick={() => setSelectedDiscrepancy(d)}
+                              />
+                            ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Minor Issues */}
+                    {filteredDiscrepancies.filter((d) => d.severity === "minor").length > 0 && (
+                      <div>
+                        <h4 className="text-xs font-semibold text-yellow-400 mb-2 flex items-center gap-2">
+                          <Info className="w-4 h-4" />
+                          一般问题 ({filteredDiscrepancies.filter((d) => d.severity === "minor").length})
+                        </h4>
+                        <div className="space-y-3">
+                          {filteredDiscrepancies
+                            .filter((d) => d.severity === "minor")
+                            .map((d) => (
+                              <DiscrepancyCard
+                                key={d.id}
+                                discrepancy={d}
+                                isSelected={selectedDiscrepancy?.id === d.id}
+                                onClick={() => setSelectedDiscrepancy(d)}
+                              />
+                            ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Warning Issues */}
+                    {filteredDiscrepancies.filter((d) => d.severity === "warning").length > 0 && (
+                      <div>
+                        <h4 className="text-xs font-semibold text-blue-400 mb-2 flex items-center gap-2">
+                          <Info className="w-4 h-4" />
+                          提示信息 ({filteredDiscrepancies.filter((d) => d.severity === "warning").length})
+                        </h4>
+                        <div className="space-y-3">
+                          {filteredDiscrepancies
+                            .filter((d) => d.severity === "warning")
+                            .map((d) => (
+                              <DiscrepancyCard
+                                key={d.id}
+                                discrepancy={d}
+                                isSelected={selectedDiscrepancy?.id === d.id}
+                                onClick={() => setSelectedDiscrepancy(d)}
+                              />
+                            ))}
+                        </div>
+                      </div>
+                    )}
+                  </>
+                ) : (
+                  // Show flat list when filter is applied
+                  <div className="space-y-3">
+                    {filteredDiscrepancies.map((d) => (
+                      <DiscrepancyCard
+                        key={d.id}
+                        discrepancy={d}
+                        isSelected={selectedDiscrepancy?.id === d.id}
+                        onClick={() => setSelectedDiscrepancy(d)}
+                      />
+                    ))}
+                  </div>
+                )}
+
                 {filteredDiscrepancies.length === 0 && (
                   <div className="panel p-12 text-center">
                     <CheckCircle className="w-12 h-12 text-green-400 mx-auto mb-4" />

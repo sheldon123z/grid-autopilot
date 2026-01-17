@@ -3,20 +3,23 @@ import {
   Activity,
   AlertTriangle,
   CheckCircle2,
+  ChevronDown,
   ChevronRight,
+  Clock,
   ClipboardList,
   FileSearch,
   Flame,
   MapPin,
   RefreshCw,
+  Search,
   ShieldCheck,
   XCircle,
-  Search,
-  ArrowRight,
 } from "lucide-react";
 import { useFaultStore } from "../../stores";
 import { useLocale } from "../../hooks/useLocale";
 import { PageHeader } from "../../components/ui/PageHeader";
+import { StatCard, StatGrid } from "../../components/ui/StatCard";
+import { FilterBar } from "../../components/ui/FilterBar";
 import type { FaultDiagnosisView, FaultStatus, RiskLevel } from "../../types/fault";
 
 const severityStyles: Record<
@@ -192,7 +195,8 @@ export function DiagnosisPanel() {
   const [feedbackNotes, setFeedbackNotes] = useState("");
   const [feedbackResult, setFeedbackResult] = useState<"correct" | "incorrect" | null>(null);
   const [showSimilarFaults, setShowSimilarFaults] = useState(false);
-  const [similarFaults, setSimilarFaults] = useState<Array<{ fault: FaultDiagnosisView; similarity: number }>>([]);
+  const [showDiagnosticChain, setShowDiagnosticChain] = useState(true);
+  const [showSimilarSection, setShowSimilarSection] = useState(false);
 
   useEffect(() => {
     fetchDiagnosisHistory(12);
@@ -266,79 +270,334 @@ export function DiagnosisPanel() {
         title={t('diagnosisPanel.title')}
         subtitle={t('diagnosisPanel.subtitle')}
         platform="fcds"
+        badge={useMock ? { text: t('decisionCenter.mockData'), variant: 'warning' } : undefined}
         actions={
-          <div className="flex items-center gap-3">
-            {useMock && (
-              <span className="text-xs px-2 py-1 rounded-full bg-grid-warning/20 text-grid-warning border border-grid-warning/30">
-                {t('decisionCenter.mockData')}
-              </span>
-            )}
-            <button
-              onClick={() => fetchDiagnosisHistory(12)}
-              className="btn-secondary btn-sm flex items-center gap-2"
-            >
-              <RefreshCw className={`w-4 h-4 ${isLoadingDiagnosis ? "animate-spin" : ""}`} />
-              {t('common.refresh')}
-            </button>
-          </div>
+          <button
+            onClick={() => fetchDiagnosisHistory(12)}
+            className="btn-secondary btn-sm flex items-center gap-2"
+          >
+            <RefreshCw className={`w-4 h-4 ${isLoadingDiagnosis ? "animate-spin" : ""}`} />
+            {t('common.refresh')}
+          </button>
         }
       />
 
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <div className="panel p-4">
-          <div className="text-xs text-grid-muted">{t('diagnosisPanel.totalDiagnoses')}</div>
-          <div className="text-2xl font-display font-bold text-grid-text mt-2">
-            {stats.total}
-          </div>
-        </div>
-        <div className="panel p-4">
-          <div className="text-xs text-grid-muted">{t('diagnosisPanel.activeFaults')}</div>
-          <div className="text-2xl font-display font-bold text-grid-text mt-2">
-            {stats.active}
-          </div>
-        </div>
-        <div className="panel p-4">
-          <div className="text-xs text-grid-muted">{t('diagnosisPanel.criticalFaults')}</div>
-          <div className="text-2xl font-display font-bold text-grid-danger mt-2">
-            {stats.critical}
-          </div>
-        </div>
-        <div className="panel p-4">
-          <div className="text-xs text-grid-muted">{t('diagnosisPanel.averageConfidence')}</div>
-          <div className="text-2xl font-display font-bold text-grid-text mt-2">
-            {(stats.avgConfidence * 100).toFixed(0)}%
-          </div>
-        </div>
-      </div>
+      <StatGrid columns={4}>
+        <StatCard
+          icon={<ClipboardList className="w-5 h-5" />}
+          label={t('diagnosisPanel.totalDiagnoses')}
+          value={stats.total}
+          variant="default"
+        />
+        <StatCard
+          icon={<Activity className="w-5 h-5" />}
+          label={t('diagnosisPanel.activeFaults')}
+          value={stats.active}
+          variant="accent"
+        />
+        <StatCard
+          icon={<Flame className="w-5 h-5" />}
+          label={t('diagnosisPanel.criticalFaults')}
+          value={stats.critical}
+          variant="danger"
+        />
+        <StatCard
+          icon={<ShieldCheck className="w-5 h-5" />}
+          label={t('diagnosisPanel.averageConfidence')}
+          value={`${(stats.avgConfidence * 100).toFixed(0)}%`}
+          variant="success"
+        />
+      </StatGrid>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2 space-y-4">
-          <div className="panel p-4">
-            <div className="flex flex-wrap items-center gap-3 mb-4">
-              <div className="relative flex-1 min-w-[220px]">
-                <input
-                  value={search}
-                  onChange={(event) => setSearch(event.target.value)}
-                  placeholder={t('diagnosisPanel.searchPlaceholder')}
-                  className="w-full bg-grid-bg/60 border border-grid-border rounded-lg px-3 py-2 text-sm text-grid-text focus:outline-none focus:ring-2 focus:ring-grid-accent/40"
-                />
-              </div>
-              <select
-                value={statusFilter}
-                onChange={(event) => setStatusFilter(event.target.value as FaultStatus | "all")}
-                className="bg-grid-bg/60 border border-grid-border rounded-lg px-3 py-2 text-sm text-grid-text"
-              >
-                <option value="all">{t('diagnosisPanel.allStatus')}</option>
-                <option value="detected">{t('diagnosisPanel.detected')}</option>
-                <option value="analyzing">{t('diagnosisPanel.analyzing')}</option>
-                <option value="diagnosed">{t('diagnosisPanel.diagnosed')}</option>
-                <option value="resolved">{t('diagnosisPanel.resolved')}</option>
-              </select>
+      {error && !useMock && (
+        <div className="panel p-4 border border-orange-500/30 bg-orange-500/10">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2 text-orange-400 text-sm">
+              <AlertTriangle className="w-4 h-4" />
+              {error}
             </div>
+            <button
+              onClick={() => setUseMock(true)}
+              className="btn-secondary btn-sm"
+            >
+              {t('diagnosisPanel.switchToMock')}
+            </button>
+          </div>
+        </div>
+      )}
 
-            <div className="space-y-3">
+      <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
+        <div className="xl:col-span-2 space-y-6">
+          {/* Primary Diagnosis Card (Hero) */}
+          {activeFault && (
+            <div className="panel-elevated p-6 rounded-2xl border-2 border-orange-500/30 bg-gradient-to-br from-orange-500/10 to-transparent">
+              <div className="flex items-start justify-between mb-4">
+                <div className="flex items-center gap-3">
+                  <div className="p-3 rounded-xl bg-orange-500/20 border border-orange-500/30">
+                    <Flame className="w-6 h-6 text-orange-400" />
+                  </div>
+                  <div>
+                    <h2 className="text-xl font-display font-bold text-grid-text">
+                      {activeFault.faultType}
+                    </h2>
+                    <div className="flex items-center gap-2 mt-1">
+                      <MapPin className="w-3 h-3 text-grid-muted" />
+                      <p className="text-sm text-grid-muted">{activeFault.location}</p>
+                    </div>
+                  </div>
+                </div>
+                <span
+                  className={`text-xs px-3 py-1.5 rounded-lg border font-semibold ${severityStyles[activeFault.severity].badge}`}
+                >
+                  {t(severityStyles[activeFault.severity].labelKey)}
+                </span>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4 mb-4">
+                <div className="panel-inset p-3 rounded-lg">
+                  <div className="text-xs text-grid-muted mb-1">{t('diagnosisPanel.detectedAt')}</div>
+                  <div className="text-sm text-grid-text font-medium flex items-center gap-2">
+                    <Clock className="w-3 h-3" />
+                    {formatTime(activeFault.detectedAt)}
+                  </div>
+                </div>
+                <div className="panel-inset p-3 rounded-lg">
+                  <div className="text-xs text-grid-muted mb-1">{t('diagnosisPanel.confidence')}</div>
+                  <div className="text-lg text-grid-text font-display font-bold">
+                    {(activeFault.confidence * 100).toFixed(0)}%
+                  </div>
+                </div>
+              </div>
+
+              <div className="space-y-4">
+                <div>
+                  <div className="text-xs text-grid-muted uppercase tracking-wider mb-2">
+                    {t('diagnosisPanel.rootCause')}
+                  </div>
+                  <div className="panel-inset p-3 rounded-lg text-sm text-grid-text">
+                    {activeFault.rootCause}
+                  </div>
+                </div>
+
+                <div>
+                  <div className="text-xs text-grid-muted uppercase tracking-wider mb-2">
+                    {t('diagnosisPanel.suggestedActions')}
+                  </div>
+                  <div className="space-y-2">
+                    {activeFault.suggestedActions?.length ? (
+                      activeFault.suggestedActions.map((action, index) => (
+                        <div
+                          key={action}
+                          className="flex items-center gap-3 p-3 rounded-lg panel-inset hover:bg-grid-bg/60 transition-colors"
+                        >
+                          <div className="flex items-center justify-center w-6 h-6 rounded-full bg-green-500/20 text-green-400 text-xs font-bold">
+                            {index + 1}
+                          </div>
+                          <span className="text-sm text-grid-text">{action}</span>
+                        </div>
+                      ))
+                    ) : (
+                      <div className="text-sm text-grid-muted">{t('diagnosisPanel.noActionsProvided')}</div>
+                    )}
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-3 pt-2">
+                  <button
+                    onClick={() => setShowFeedback(true)}
+                    className="btn-primary flex-1"
+                  >
+                    {t('diagnosisPanel.provideOutcome')}
+                  </button>
+                  <button
+                    onClick={() => setShowSimilarFaults(true)}
+                    className="btn-secondary flex items-center gap-2"
+                  >
+                    <Search className="w-4 h-4" />
+                    {t('diagnosisPanel.findSimilar') || 'Find Similar'}
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Horizontal Timeline */}
+          <div className="panel p-5">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-sm font-semibold text-grid-text flex items-center gap-2">
+                <Clock className="w-4 h-4 text-pink-400" />
+                {t('diagnosisPanel.diagnosticTimeline')}
+              </h3>
+              <span className="text-xs text-grid-muted">{t('diagnosisPanel.last24h')}</span>
+            </div>
+            <div className="overflow-x-auto pb-2">
+              <div className="flex gap-4 min-w-max">
+                {faults.slice(0, 6).map((fault, index) => {
+                  const severity = severityStyles[fault.severity];
+                  const Icon = severity.icon;
+                  return (
+                    <button
+                      key={fault.id}
+                      onClick={() => handleSelect(fault.id)}
+                      className={`flex-shrink-0 w-48 p-3 rounded-lg border transition-all ${
+                        fault.id === selectedId
+                          ? "border-pink-500/60 bg-pink-500/10 scale-105"
+                          : "border-grid-border bg-grid-bg/40 hover:border-pink-500/40"
+                      }`}
+                    >
+                      <div className="flex items-center gap-2 mb-2">
+                        <Icon className="w-3 h-3 text-pink-400" />
+                        <span className={`text-xs px-1.5 py-0.5 rounded border ${severity.badge}`}>
+                          {t(severity.labelKey)}
+                        </span>
+                      </div>
+                      <div className="text-sm text-grid-text font-medium truncate mb-1">
+                        {fault.faultType}
+                      </div>
+                      <div className="text-xs text-grid-muted">
+                        {new Date(fault.detectedAt).toLocaleTimeString()}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+
+          {/* Diagnostic Chain (Collapsible) */}
+          {activeFault?.diagnosticChain?.length ? (
+            <div className="panel p-5">
+              <button
+                onClick={() => setShowDiagnosticChain(!showDiagnosticChain)}
+                className="w-full flex items-center justify-between mb-4"
+              >
+                <h3 className="text-sm font-semibold text-grid-text flex items-center gap-2">
+                  <ClipboardList className="w-4 h-4 text-pink-400" />
+                  {t('diagnosisPanel.diagnosticChain')}
+                </h3>
+                <ChevronDown
+                  className={`w-4 h-4 text-grid-muted transition-transform ${
+                    showDiagnosticChain ? "rotate-180" : ""
+                  }`}
+                />
+              </button>
+              {showDiagnosticChain && (
+                <div className="space-y-3">
+                  {activeFault.diagnosticChain.map((step) => (
+                    <div
+                      key={step.step}
+                      className="p-4 rounded-lg border border-grid-border bg-grid-bg/40"
+                    >
+                      <div className="flex items-center justify-between text-xs text-grid-muted mb-2">
+                        <span className="flex items-center gap-2">
+                          <div className="w-6 h-6 rounded-full bg-pink-500/20 text-pink-400 flex items-center justify-center text-xs font-bold">
+                            {step.step}
+                          </div>
+                          {t('decisionCenter.step')} {step.step}
+                        </span>
+                        <span>{formatTime(step.timestamp)}</span>
+                      </div>
+                      <p className="text-sm text-grid-text mb-2">{step.analysis}</p>
+                      <div className="text-xs text-grid-muted">
+                        <span className="font-medium">{t('diagnosisPanel.evidence')}:</span>
+                        <ul className="mt-1 space-y-1">
+                          {step.evidence.map((ev) => (
+                            <li key={ev} className="flex items-center gap-2">
+                              <CheckCircle2 className="w-3 h-3 text-green-400" />
+                              {ev}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          ) : null}
+
+          {/* Similar Faults (Collapsible Section) */}
+          <div className="panel p-5">
+            <button
+              onClick={() => setShowSimilarSection(!showSimilarSection)}
+              className="w-full flex items-center justify-between mb-4"
+            >
+              <h3 className="text-sm font-semibold text-grid-text flex items-center gap-2">
+                <Search className="w-4 h-4 text-pink-400" />
+                {t('diagnosisPanel.similarFaults') || 'Similar Historical Faults'}
+              </h3>
+              <ChevronDown
+                className={`w-4 h-4 text-grid-muted transition-transform ${
+                  showSimilarSection ? "rotate-180" : ""
+                }`}
+              />
+            </button>
+            {showSimilarSection && activeFault && (
+              <div className="space-y-2">
+                {[
+                  { id: 'SIM-001', type: activeFault.faultType, location: 'Substation B / Transformer T1', date: '2023-12-15', similarity: 0.94 },
+                  { id: 'SIM-002', type: activeFault.faultType, location: 'Substation C / Transformer T3', date: '2023-11-22', similarity: 0.87 },
+                  { id: 'SIM-003', type: activeFault.faultType, location: 'Substation A / Transformer T4', date: '2023-09-08', similarity: 0.82 },
+                ].map((similar) => (
+                  <div
+                    key={similar.id}
+                    className="p-3 rounded-lg border border-grid-border bg-grid-bg/40 hover:border-pink-500/30 cursor-pointer transition-colors"
+                  >
+                    <div className="flex items-center justify-between mb-1">
+                      <span className="text-xs font-mono text-grid-muted">{similar.id}</span>
+                      <span className="text-xs px-2 py-0.5 rounded-full bg-pink-500/20 text-pink-400">
+                        {(similar.similarity * 100).toFixed(0)}% match
+                      </span>
+                    </div>
+                    <div className="text-sm text-grid-text font-medium mb-1">{similar.type}</div>
+                    <div className="flex items-center justify-between text-xs text-grid-muted">
+                      <span className="flex items-center gap-1">
+                        <MapPin className="w-3 h-3" />
+                        {similar.location}
+                      </span>
+                      <span>{similar.date}</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Sidebar */}
+        <div className="space-y-6">
+          {/* Filter Bar */}
+          <FilterBar
+            searchValue={search}
+            onSearchChange={setSearch}
+            searchPlaceholder={t('diagnosisPanel.searchPlaceholder')}
+            filters={[
+              {
+                key: 'status',
+                label: t('diagnosisPanel.status') || 'Status',
+                value: statusFilter,
+                onChange: (value) => setStatusFilter(value as FaultStatus | "all"),
+                options: [
+                  { value: 'all', label: t('diagnosisPanel.allStatus') },
+                  { value: 'detected', label: t('diagnosisPanel.detected') },
+                  { value: 'analyzing', label: t('diagnosisPanel.analyzing') },
+                  { value: 'diagnosed', label: t('diagnosisPanel.diagnosed') },
+                  { value: 'resolved', label: t('diagnosisPanel.resolved') },
+                ],
+              },
+            ]}
+          />
+
+          {/* Fault List */}
+          <div className="panel p-4">
+            <h3 className="text-sm font-semibold text-grid-text mb-3">
+              {t('diagnosisPanel.faultList') || 'All Diagnoses'}
+            </h3>
+            <div className="space-y-2 max-h-[600px] overflow-y-auto">
               {filteredFaults.length === 0 && (
-                <div className="text-sm text-grid-muted">{t('diagnosisPanel.noDiagnosisRecords')}</div>
+                <div className="text-sm text-grid-muted text-center py-4">
+                  {t('diagnosisPanel.noDiagnosisRecords')}
+                </div>
               )}
               {filteredFaults.map((fault) => {
                 const severity = severityStyles[fault.severity];
@@ -348,31 +607,28 @@ export function DiagnosisPanel() {
                   <button
                     key={fault.id}
                     onClick={() => handleSelect(fault.id)}
-                    className={`w-full text-left p-4 rounded-xl border transition-all ${
+                    className={`w-full text-left p-3 rounded-lg border transition-all ${
                       isSelected
-                        ? "border-grid-accent/60 bg-grid-accent/10"
-                        : "border-grid-border bg-grid-bg/40 hover:border-grid-accent/40"
+                        ? "border-pink-500/60 bg-pink-500/10"
+                        : "border-grid-border bg-grid-bg/40 hover:border-pink-500/40"
                     }`}
                   >
-                    <div className="flex items-start justify-between gap-3">
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <Icon className="w-4 h-4 text-grid-accent" />
-                          <span className="font-semibold text-grid-text">{fault.faultType}</span>
-                        </div>
-                        <p className="text-xs text-grid-muted mt-1">{fault.location}</p>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <span className={`text-xs px-2 py-0.5 rounded-full border ${severity.badge}`}>
-                          {t(severity.labelKey)}
-                        </span>
-                        <ChevronRight className="w-4 h-4 text-grid-muted" />
-                      </div>
+                    <div className="flex items-center gap-2 mb-1">
+                      <Icon className="w-3 h-3 text-pink-400" />
+                      <span className={`text-xs px-1.5 py-0.5 rounded border ${severity.badge}`}>
+                        {t(severity.labelKey)}
+                      </span>
                     </div>
-                    <div className="flex items-center gap-3 text-xs text-grid-muted mt-3">
+                    <div className="text-sm text-grid-text font-medium mb-1 line-clamp-1">
+                      {fault.faultType}
+                    </div>
+                    <div className="text-xs text-grid-muted line-clamp-1">
+                      {fault.location}
+                    </div>
+                    <div className="flex items-center gap-2 text-xs text-grid-muted mt-2">
+                      <span>{(fault.confidence * 100).toFixed(0)}%</span>
+                      <span>•</span>
                       <span>{t(statusLabelKeys[fault.status])}</span>
-                      <span>{(fault.confidence * 100).toFixed(0)}% {t('diagnosisPanel.confidence')}</span>
-                      <span>{formatTime(fault.detectedAt)}</span>
                     </div>
                   </button>
                 );
@@ -380,138 +636,8 @@ export function DiagnosisPanel() {
             </div>
           </div>
 
-          <div className="panel p-4">
-            <div className="flex items-center justify-between mb-3">
-              <h3 className="text-sm font-semibold text-grid-text flex items-center gap-2">
-                <ClipboardList className="w-4 h-4 text-grid-accent" />
-                {t('diagnosisPanel.diagnosticTimeline')}
-              </h3>
-              <span className="text-xs text-grid-muted">{t('diagnosisPanel.last24h')}</span>
-            </div>
-            <div className="space-y-3">
-              {faults.slice(0, 4).map((fault) => (
-                <div key={fault.id} className="flex items-start gap-3">
-                  <div className="mt-1 h-2 w-2 rounded-full bg-grid-accent" />
-                  <div className="flex-1">
-                    <div className="text-sm text-grid-text">{fault.faultType}</div>
-                    <div className="text-xs text-grid-muted">{formatTime(fault.detectedAt)}</div>
-                  </div>
-                  <span className="text-xs text-grid-muted">{t(statusLabelKeys[fault.status])}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        <div className="space-y-4">
-          <div className="panel p-5">
-            <div className="flex items-center justify-between">
-              <h3 className="text-sm font-semibold text-grid-text">{t('diagnosisPanel.diagnosisDetail')}</h3>
-              {activeFault && (
-                <span
-                  className={`text-xs px-2 py-0.5 rounded-full border ${severityStyles[activeFault.severity].badge}`}
-                >
-                  {t(severityStyles[activeFault.severity].labelKey)}
-                </span>
-              )}
-            </div>
-            {!activeFault && (
-              <div className="text-sm text-grid-muted mt-4">{t('diagnosisPanel.selectDiagnosis')}</div>
-            )}
-            {activeFault && (
-              <div className="mt-4 space-y-4">
-                <div>
-                  <div className="text-xs text-grid-muted">{t('diagnosisPanel.location')}</div>
-                  <div className="text-sm text-grid-text mt-1">{activeFault.location}</div>
-                </div>
-                <div>
-                  <div className="text-xs text-grid-muted">{t('diagnosisPanel.rootCause')}</div>
-                  <div className="text-sm text-grid-text mt-1">{activeFault.rootCause}</div>
-                </div>
-                <div>
-                  <div className="text-xs text-grid-muted">{t('diagnosisPanel.suggestedActions')}</div>
-                  <ul className="mt-2 space-y-1 text-sm text-grid-text">
-                    {activeFault.suggestedActions?.length ? (
-                      activeFault.suggestedActions.map((action) => (
-                        <li key={action} className="flex items-center gap-2">
-                          <CheckCircle2 className="w-4 h-4 text-grid-success" />
-                          {action}
-                        </li>
-                      ))
-                    ) : (
-                      <li className="text-grid-muted">{t('diagnosisPanel.noActionsProvided')}</li>
-                    )}
-                  </ul>
-                </div>
-                <div>
-                  <div className="text-xs text-grid-muted">{t('diagnosisPanel.diagnosticChain')}</div>
-                  <div className="mt-2 space-y-2">
-                    {activeFault.diagnosticChain?.length ? (
-                      activeFault.diagnosticChain.map((step) => (
-                        <div
-                          key={step.step}
-                          className="p-3 rounded-lg border border-grid-border bg-grid-bg/40"
-                        >
-                          <div className="flex items-center justify-between text-xs text-grid-muted">
-                            <span>{t('decisionCenter.step')} {step.step}</span>
-                            <span>{formatTime(step.timestamp)}</span>
-                          </div>
-                          <p className="text-sm text-grid-text mt-2">{step.analysis}</p>
-                          <div className="mt-2 text-xs text-grid-muted">
-                            <span className="font-medium">{t('diagnosisPanel.evidence')}:</span>
-                            <ul className="mt-1 list-disc list-inside">
-                              {step.evidence.map((ev) => (
-                                <li key={ev}>{ev}</li>
-                              ))}
-                            </ul>
-                          </div>
-                        </div>
-                      ))
-                    ) : (
-                      <div className="text-sm text-grid-muted">{t('diagnosisPanel.noDiagnosticChain')}</div>
-                    )}
-                  </div>
-                </div>
-                <div className="flex items-center gap-2 flex-wrap">
-                  <button
-                    onClick={() => setShowFeedback(true)}
-                    className="btn-primary btn-sm"
-                  >
-                    {t('diagnosisPanel.provideOutcome')}
-                  </button>
-                  <button
-                    onClick={() => setShowSimilarFaults(true)}
-                    className="btn-secondary btn-sm flex items-center gap-1"
-                  >
-                    <Search className="w-3 h-3" />
-                    {t('diagnosisPanel.findSimilar') || 'Find Similar'}
-                  </button>
-                  {feedbackResult && (
-                    <span className="text-xs text-grid-muted">
-                      {t('diagnosisPanel.outcomeRecorded')}: {feedbackResult === 'correct' ? t('diagnosisPanel.correct') : t('diagnosisPanel.incorrect')}
-                    </span>
-                  )}
-                </div>
-              </div>
-            )}
-          </div>
-
+          {/* Topology Overlay */}
           <TopologyOverlay fault={activeFault} t={t} />
-
-          {error && !useMock && (
-            <div className="panel p-4 border border-grid-danger/30">
-              <div className="flex items-center gap-2 text-grid-danger text-sm">
-                <XCircle className="w-4 h-4" />
-                {error}
-              </div>
-              <button
-                onClick={() => setUseMock(true)}
-                className="mt-3 btn-secondary btn-sm"
-              >
-                {t('diagnosisPanel.switchToMock')}
-              </button>
-            </div>
-          )}
         </div>
       </div>
 

@@ -115,6 +115,7 @@ interface FilterChipProps {
   active?: boolean;
   onClick?: () => void;
   count?: number;
+  icon?: React.ReactNode;
   variant?: "default" | "accent" | "success" | "warning" | "danger";
 }
 
@@ -146,6 +147,7 @@ export function FilterChip({
   active = false,
   onClick,
   count,
+  icon,
   variant = "default",
 }: FilterChipProps) {
   const styles = chipVariants[variant];
@@ -157,9 +159,11 @@ export function FilterChip({
         px-3 py-1.5 rounded-lg border
         text-xs font-medium
         transition-all duration-200
+        flex items-center gap-1.5
         ${active ? styles.active : styles.inactive}
       `}
     >
+      {icon}
       {label}
       {count !== undefined && (
         <span className="ml-1.5 px-1.5 py-0.5 rounded bg-white/10 text-2xs">

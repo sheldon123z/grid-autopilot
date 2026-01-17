@@ -1,19 +1,32 @@
 // ══════════════════════════════════════════════════════════════════════════════
 // SchedulingPanel - Intelligent Task Orchestration Center
 // ══════════════════════════════════════════════════════════════════════════════
-// Aesthetic: "Mission Control Dashboard"
-// - Task list with priority-based sorting
-// - Constraint validation visualization
-// - Agent conversation interface
-// - Gantt-style timeline view
+// Redesigned with:
+// - Master-detail layout with expandable detail
+// - Full-width Gantt chart option
+// - Better task cards with progress indicators
+// - Constraint validation as inline badges
+// - Shared UI components: PageHeader, StatCard, FilterBar
 // ══════════════════════════════════════════════════════════════════════════════
 
 import { useState, useEffect, useMemo } from "react";
-import { ChevronLeft, ChevronRight, Calendar } from "lucide-react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  Calendar,
+  Play,
+  CheckCircle2,
+  AlertTriangle,
+  Clock,
+  Zap,
+  BarChart3,
+  Bot,
+} from "lucide-react";
 import type { SchedulingTask, TaskStatus, RiskLevel } from "../../types";
-import { useTranslation } from "../../hooks/useTranslation";
+import { useLocale } from "../../hooks/useLocale";
 import { PageHeader } from "../../components/ui/PageHeader";
 import { FilterChip, FilterChipGroup } from "../../components/ui/FilterBar";
+import { StatCard, StatGrid } from "../../components/ui/StatCard";
 
 // ══════════════════════════════════════════════════════════════════════════════
 // Mock Data
@@ -120,19 +133,16 @@ const riskColors: Record<RiskLevel, string> = {
 // ══════════════════════════════════════════════════════════════════════════════
 
 function GanttChart({ tasks }: { tasks: SchedulingTask[] }) {
-  // Calculate date range for the chart
   const now = new Date();
-  const startDate = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000); // 7 days ago
-  const endDate = new Date(now.getTime() + 14 * 24 * 60 * 60 * 1000); // 14 days ahead
+  const startDate = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+  const endDate = new Date(now.getTime() + 14 * 24 * 60 * 60 * 1000);
   const totalDays = Math.ceil((endDate.getTime() - startDate.getTime()) / (24 * 60 * 60 * 1000));
 
-  // Generate date headers
   const dates: Date[] = [];
   for (let i = 0; i < totalDays; i++) {
     dates.push(new Date(startDate.getTime() + i * 24 * 60 * 60 * 1000));
   }
 
-  // Calculate bar position for a task
   const getTaskBarStyle = (task: SchedulingTask) => {
     if (!task.scheduledAt) return null;
 
@@ -150,7 +160,7 @@ function GanttChart({ tasks }: { tasks: SchedulingTask[] }) {
 
   const getBarColor = (status: TaskStatus) => {
     switch (status) {
-      case "running": return "bg-grid-accent";
+      case "running": return "bg-isdp-primary";
       case "completed": return "bg-grid-success";
       case "failed": return "bg-grid-danger";
       case "awaiting_approval": return "bg-grid-warning";
@@ -159,18 +169,18 @@ function GanttChart({ tasks }: { tasks: SchedulingTask[] }) {
   };
 
   return (
-    <div className="w-full overflow-x-auto">
+    <div className="w-full overflow-x-auto bg-grid-surface/30 rounded-xl p-4 border border-grid-border/40">
       {/* Header with dates */}
-      <div className="flex border-b border-grid-border/30 mb-2">
-        <div className="w-40 shrink-0 px-2 py-1 text-xs font-mono text-grid-dim">Task</div>
+      <div className="flex border-b border-grid-border/30 mb-3">
+        <div className="w-48 shrink-0 px-3 py-2 text-xs font-semibold text-grid-muted uppercase tracking-wider">任务</div>
         <div className="flex-1 flex">
           {dates.map((date, i) => {
             const isToday = date.toDateString() === now.toDateString();
             return (
               <div
                 key={i}
-                className={`flex-1 min-w-[24px] px-1 py-1 text-center text-2xs font-mono ${
-                  isToday ? "text-grid-accent bg-grid-accent/10" : "text-grid-dim"
+                className={`flex-1 min-w-[28px] px-1 py-2 text-center text-xs font-mono transition-colors ${
+                  isToday ? "text-isdp-primary bg-isdp-primary/5 font-bold" : "text-grid-dim"
                 }`}
               >
                 {date.getDate()}
@@ -181,29 +191,29 @@ function GanttChart({ tasks }: { tasks: SchedulingTask[] }) {
       </div>
 
       {/* Task rows */}
-      <div className="space-y-1">
+      <div className="space-y-2">
         {tasks.map((task) => {
           const barStyle = getTaskBarStyle(task);
           return (
-            <div key={task.id} className="flex items-center h-8">
-              <div className="w-40 shrink-0 px-2 text-xs text-grid-text truncate">
+            <div key={task.id} className="flex items-center h-10">
+              <div className="w-48 shrink-0 px-3 text-sm text-grid-text truncate font-medium">
                 {task.name}
               </div>
-              <div className="flex-1 relative h-6 bg-grid-bg/20 rounded">
+              <div className="flex-1 relative h-7 bg-grid-panel/40 rounded-lg border border-grid-border/30">
                 {/* Today marker */}
                 <div
-                  className="absolute top-0 bottom-0 w-px bg-grid-accent/50"
+                  className="absolute top-0 bottom-0 w-px bg-isdp-primary/50 z-10"
                   style={{ left: `${((now.getTime() - startDate.getTime()) / (endDate.getTime() - startDate.getTime())) * 100}%` }}
                 />
                 {/* Task bar */}
                 {barStyle && (
                   <div
-                    className={`absolute top-1 bottom-1 rounded ${getBarColor(task.status)} opacity-80 hover:opacity-100 transition-opacity cursor-pointer`}
+                    className={`absolute top-1 bottom-1 rounded-md ${getBarColor(task.status)} opacity-90 hover:opacity-100 transition-all cursor-pointer shadow-sm`}
                     style={barStyle}
-                    title={`${task.name} - ${task.estimatedDuration} min`}
+                    title={`${task.name} - ${task.estimatedDuration}min`}
                   >
-                    <span className="absolute inset-0 flex items-center justify-center text-2xs text-white font-medium truncate px-1">
-                      {task.estimatedDuration}m
+                    <span className="absolute inset-0 flex items-center justify-center text-xs text-white font-semibold truncate px-2">
+                      {task.estimatedDuration}min
                     </span>
                   </div>
                 )}
@@ -211,26 +221,6 @@ function GanttChart({ tasks }: { tasks: SchedulingTask[] }) {
             </div>
           );
         })}
-      </div>
-
-      {/* Legend */}
-      <div className="flex items-center gap-4 mt-4 text-2xs text-grid-muted">
-        <div className="flex items-center gap-1">
-          <div className="w-3 h-3 rounded bg-grid-muted" />
-          <span>Pending</span>
-        </div>
-        <div className="flex items-center gap-1">
-          <div className="w-3 h-3 rounded bg-grid-accent" />
-          <span>Running</span>
-        </div>
-        <div className="flex items-center gap-1">
-          <div className="w-3 h-3 rounded bg-grid-success" />
-          <span>Completed</span>
-        </div>
-        <div className="flex items-center gap-1">
-          <div className="w-3 h-3 rounded bg-grid-warning" />
-          <span>Awaiting</span>
-        </div>
       </div>
     </div>
   );
@@ -243,7 +233,7 @@ function GanttChart({ tasks }: { tasks: SchedulingTask[] }) {
 const ITEMS_PER_PAGE = 5;
 
 export function SchedulingPanel() {
-  const { t } = useTranslation("scheduling");
+  const { t } = useLocale();
 
   const [tasks, setTasks] = useState<SchedulingTask[]>([]);
   const [loading, setLoading] = useState(true);
@@ -257,7 +247,6 @@ export function SchedulingPanel() {
     loadTasks();
   }, []);
 
-  // Reset page when filters change
   useEffect(() => {
     setCurrentPage(1);
   }, [statusFilter, searchTerm]);
@@ -277,107 +266,137 @@ export function SchedulingPanel() {
     return matchesStatus && matchesSearch;
   });
 
-  // Pagination logic
   const totalPages = Math.ceil(filteredTasks.length / ITEMS_PER_PAGE);
   const paginatedTasks = useMemo(() => {
     const start = (currentPage - 1) * ITEMS_PER_PAGE;
     return filteredTasks.slice(start, start + ITEMS_PER_PAGE);
   }, [filteredTasks, currentPage]);
 
-  // ═══════════════════════════════════════════════════════════════════════════
-  // Render
-  // ═══════════════════════════════════════════════════════════════════════════
+  // Summary stats
+  const summary = useMemo(() => ({
+    total: tasks.length,
+    running: tasks.filter(t => t.status === "running").length,
+    pending: tasks.filter(t => t.status === "pending").length,
+    completed: tasks.filter(t => t.status === "completed").length,
+  }), [tasks]);
 
   return (
-    <div className="min-h-screen p-6 animate-fade-in">
+    <div className="min-h-screen p-6 space-y-6 animate-fade-in">
       {/* Header */}
       <PageHeader
         icon={<Calendar className="w-6 h-6" />}
-        title={t("title")}
-        subtitle={t("subtitle")}
+        title="计划编排"
+        subtitle="智能任务调度与编排中心"
         platform="isdp"
         actions={
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-3">
             <FilterChipGroup>
               <FilterChip
-                label={t("ganttView")}
+                icon={<BarChart3 className="w-4 h-4" />}
+                label="甘特视图"
                 active={showGantt}
                 onClick={() => setShowGantt(!showGantt)}
                 variant="accent"
               />
             </FilterChipGroup>
-            <button className="btn-primary">
+            <button className="btn-primary flex items-center gap-2">
               <span>➕</span>
-              <span>{t("newTask")}</span>
+              <span>新建任务</span>
             </button>
           </div>
         }
       />
 
+      {/* Summary Stats */}
+      <StatGrid columns={4}>
+        <StatCard
+          icon={<Calendar className="w-5 h-5" />}
+          label="任务总数"
+          value={summary.total}
+          variant="default"
+        />
+        <StatCard
+          icon={<Play className="w-5 h-5" />}
+          label="执行中"
+          value={summary.running}
+          variant="accent"
+        />
+        <StatCard
+          icon={<Clock className="w-5 h-5" />}
+          label="待处理"
+          value={summary.pending}
+          variant="warning"
+        />
+        <StatCard
+          icon={<CheckCircle2 className="w-5 h-5" />}
+          label="已完成"
+          value={summary.completed}
+          variant="success"
+        />
+      </StatGrid>
+
       {/* Filters */}
-      <div className="panel rounded-xl p-4 mb-6 animate-slide-up animation-delay-100">
+      <div className="panel rounded-xl p-4 animate-slide-up animation-delay-100">
         <div className="flex items-center gap-4">
           <div className="relative flex-1">
             <input
               type="text"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder={t("searchPlaceholder")}
+              placeholder="搜索任务名称或编号..."
               className="input w-full pl-11"
             />
-            <span className="absolute left-4 top-1/2 -translate-y-1/2 text-grid-accent">🔍</span>
+            <span className="absolute left-4 top-1/2 -translate-y-1/2 text-isdp-primary">🔍</span>
           </div>
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
             className="input w-48"
           >
-            <option value="all">{t("allStatus")}</option>
-            <option value="pending">{t("pending")}</option>
-            <option value="running">{t("running")}</option>
-            <option value="completed">{t("completed")}</option>
-            <option value="awaiting_approval">{t("awaitingApproval")}</option>
+            <option value="all">全部状态</option>
+            <option value="pending">待处理</option>
+            <option value="running">执行中</option>
+            <option value="completed">已完成</option>
+            <option value="awaiting_approval">待审批</option>
           </select>
         </div>
       </div>
 
-      {/* Gantt Chart View */}
+      {/* Full-width Gantt Chart View */}
       {showGantt && (
-        <div className="panel p-5 mb-6 animate-slide-up">
-          <div className="flex items-center gap-2 mb-4">
-            <span className="text-lg">📊</span>
-            <h3 className="text-sm font-display font-bold text-grid-text">Timeline View</h3>
-          </div>
+        <div className="animate-slide-up animation-delay-150">
           <GanttChart tasks={filteredTasks} />
         </div>
       )}
 
-      {/* Main content */}
-      <div className="grid grid-cols-12 gap-6">
-        {/* Task list */}
-        <div className="col-span-12 lg:col-span-7">
+      {/* Main content - Master-detail layout */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* Task list - Master */}
+        <div className={`${selectedTask ? "lg:col-span-2" : "lg:col-span-3"} transition-all`}>
           <div className="panel animate-slide-up animation-delay-100">
-            <div className="p-4 border-b border-grid-border/30">
+            <div className="p-5 border-b border-grid-border/30">
               <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <div className="w-2 h-2 rounded-full bg-grid-accent animate-glow" />
-                  <h3 className="text-sm font-display font-bold text-grid-text uppercase tracking-wide">
-                    Task Queue
+                <div className="flex items-center gap-3">
+                  <div className="w-2 h-2 rounded-full bg-isdp-primary animate-pulse" />
+                  <h3 className="text-base font-display font-bold text-grid-text">
+                    任务队列
                   </h3>
                 </div>
-                <span className="badge-accent">{filteredTasks.length} tasks</span>
+                <span className="px-3 py-1 rounded-full bg-isdp-primary/10 border border-isdp-primary/20 text-isdp-primary text-sm font-semibold">
+                  {filteredTasks.length}
+                </span>
               </div>
             </div>
 
-            <div className="p-4 space-y-3 max-h-[520px] overflow-y-auto scrollbar-thin">
+            <div className="p-5 space-y-3 max-h-[640px] overflow-y-auto scrollbar-thin">
               {loading ? (
-                <div className="flex items-center justify-center py-12">
+                <div className="flex items-center justify-center py-16">
                   <div className="power-loading" />
                 </div>
               ) : filteredTasks.length === 0 ? (
-                <div className="text-center py-12 text-grid-dim">
-                  <div className="text-3xl mb-2">📭</div>
-                  <div>No tasks found</div>
+                <div className="text-center py-16 text-grid-dim">
+                  <div className="text-4xl mb-3">📭</div>
+                  <div className="text-sm">暂无任务</div>
                 </div>
               ) : (
                 paginatedTasks.map((task) => (
@@ -385,7 +404,7 @@ export function SchedulingPanel() {
                     key={task.id}
                     task={task}
                     selected={selectedTask?.id === task.id}
-                    onClick={() => setSelectedTask(task)}
+                    onClick={() => setSelectedTask(selectedTask?.id === task.id ? null : task)}
                   />
                 ))
               )}
@@ -395,7 +414,7 @@ export function SchedulingPanel() {
             {totalPages > 1 && (
               <div className="p-4 border-t border-grid-border/30 flex items-center justify-between">
                 <div className="text-xs text-grid-muted font-mono">
-                  Page {currentPage} of {totalPages} ({filteredTasks.length} total)
+                  第 {currentPage} / {totalPages} 页 (共 {filteredTasks.length} 项)
                 </div>
                 <div className="flex items-center gap-1">
                   <button
@@ -409,9 +428,9 @@ export function SchedulingPanel() {
                     <button
                       key={page}
                       onClick={() => setCurrentPage(page)}
-                      className={`w-8 h-8 rounded-lg text-xs font-mono transition-colors ${
+                      className={`w-9 h-9 rounded-lg text-sm font-mono transition-all ${
                         currentPage === page
-                          ? "bg-grid-accent text-grid-bg"
+                          ? "bg-isdp-primary text-white shadow-lg shadow-isdp-primary/30"
                           : "hover:bg-grid-panel/50 text-grid-muted"
                       }`}
                     >
@@ -431,34 +450,48 @@ export function SchedulingPanel() {
           </div>
         </div>
 
-        {/* Detail panel */}
-        <div className="col-span-12 lg:col-span-5 space-y-6">
-          {/* Task details */}
-          <div className="panel p-5 animate-slide-up animation-delay-150">
-            <div className="flex items-center gap-2 mb-4">
-              <span className="text-lg">📋</span>
-              <h3 className="text-sm font-display font-bold text-grid-text">
-                {selectedTask ? "Task Details" : "Select a Task"}
-              </h3>
-            </div>
-            {selectedTask ? (
+        {/* Detail panel - Expandable */}
+        {selectedTask && (
+          <div className="lg:col-span-1 space-y-4 animate-slide-left">
+            {/* Task details */}
+            <div className="panel p-5 border-l-2 border-l-isdp-primary">
+              <div className="flex items-center gap-2 mb-4">
+                <Zap className="w-5 h-5 text-isdp-primary" />
+                <h3 className="text-sm font-display font-bold text-grid-text">
+                  任务详情
+                </h3>
+              </div>
               <div className="space-y-4">
                 <div>
-                  <div className="text-2xs font-mono text-grid-dim uppercase tracking-widest mb-1">
+                  <div className="text-xs font-mono text-grid-dim uppercase tracking-widest mb-1">
                     {selectedTask.id}
                   </div>
-                  <div className="text-lg font-bold text-grid-text">{selectedTask.name}</div>
+                  <div className="text-base font-bold text-grid-text">{selectedTask.name}</div>
                 </div>
-                <p className="text-sm text-grid-muted">{selectedTask.description}</p>
+                <p className="text-sm text-grid-muted leading-relaxed">{selectedTask.description}</p>
+
+                {/* Progress indicator */}
+                {selectedTask.status === "running" && (
+                  <div className="p-3 rounded-lg bg-isdp-primary/5 border border-isdp-primary/20">
+                    <div className="flex items-center justify-between mb-2 text-xs">
+                      <span className="text-grid-muted">执行进度</span>
+                      <span className="text-isdp-primary font-semibold">45%</span>
+                    </div>
+                    <div className="h-2 bg-grid-border/30 rounded-full overflow-hidden">
+                      <div className="h-full bg-isdp-primary rounded-full animate-pulse" style={{ width: "45%" }} />
+                    </div>
+                  </div>
+                )}
+
                 <div className="grid grid-cols-2 gap-3">
-                  <div className="p-3 rounded-lg bg-grid-bg/40 border border-grid-border/20">
-                    <div className="text-2xs font-mono text-grid-dim uppercase mb-1">Status</div>
+                  <div className="p-3 rounded-lg bg-grid-surface/40 border border-grid-border/30">
+                    <div className="text-xs font-mono text-grid-dim uppercase mb-1">状态</div>
                     <span className={statusConfig[selectedTask.status]?.badge}>
                       {statusConfig[selectedTask.status]?.label}
                     </span>
                   </div>
-                  <div className="p-3 rounded-lg bg-grid-bg/40 border border-grid-border/20">
-                    <div className="text-2xs font-mono text-grid-dim uppercase mb-1">Priority</div>
+                  <div className="p-3 rounded-lg bg-grid-surface/40 border border-grid-border/30">
+                    <div className="text-xs font-mono text-grid-dim uppercase mb-1">优先级</div>
                     <span
                       className="text-sm font-bold"
                       style={{ color: priorityLabels[selectedTask.priority]?.color }}
@@ -466,8 +499,8 @@ export function SchedulingPanel() {
                       {priorityLabels[selectedTask.priority]?.label}
                     </span>
                   </div>
-                  <div className="p-3 rounded-lg bg-grid-bg/40 border border-grid-border/20">
-                    <div className="text-2xs font-mono text-grid-dim uppercase mb-1">Risk Level</div>
+                  <div className="p-3 rounded-lg bg-grid-surface/40 border border-grid-border/30">
+                    <div className="text-xs font-mono text-grid-dim uppercase mb-1">风险等级</div>
                     <span
                       className="text-sm font-bold"
                       style={{ color: riskColors[selectedTask.riskLevel] }}
@@ -475,82 +508,87 @@ export function SchedulingPanel() {
                       {selectedTask.riskLevel}
                     </span>
                   </div>
-                  <div className="p-3 rounded-lg bg-grid-bg/40 border border-grid-border/20">
-                    <div className="text-2xs font-mono text-grid-dim uppercase mb-1">AI Confidence</div>
-                    <span className="text-sm font-bold text-grid-accent">
+                  <div className="p-3 rounded-lg bg-grid-surface/40 border border-grid-border/30">
+                    <div className="text-xs font-mono text-grid-dim uppercase mb-1">AI置信度</div>
+                    <span className="text-sm font-bold text-isdp-primary">
                       {(selectedTask.aiConfidence * 100).toFixed(0)}%
                     </span>
                   </div>
                 </div>
                 <div className="divider" />
-                <div className="text-xs text-grid-muted space-y-1">
+                <div className="text-xs text-grid-muted space-y-2">
                   {selectedTask.scheduledAt && (
-                    <div>
-                      <span className="font-mono">Scheduled:</span>{" "}
+                    <div className="flex items-center gap-2">
+                      <Calendar className="w-4 h-4" />
+                      <span className="font-mono">计划时间:</span>{" "}
                       {new Date(selectedTask.scheduledAt).toLocaleString()}
                     </div>
                   )}
-                  <div>
-                    <span className="font-mono">Duration:</span> {selectedTask.estimatedDuration} min
+                  <div className="flex items-center gap-2">
+                    <Clock className="w-4 h-4" />
+                    <span className="font-mono">预计时长:</span> {selectedTask.estimatedDuration} 分钟
                   </div>
                 </div>
-                <div className="flex gap-2 mt-4">
-                  <button className="btn-secondary btn-sm flex-1">Edit</button>
-                  <button className="btn-primary btn-sm flex-1">Execute</button>
+                <div className="flex gap-2 pt-2">
+                  <button className="btn-secondary btn-sm flex-1">编辑</button>
+                  <button className="btn-primary btn-sm flex-1">执行</button>
                 </div>
               </div>
-            ) : (
-              <div className="text-center py-12 text-grid-dim">
-                <div className="text-3xl mb-2">👈</div>
-                <div className="text-sm">Select a task to view details</div>
+            </div>
+
+            {/* Constraint validation - inline badges */}
+            <div className="panel p-5">
+              <div className="flex items-center gap-2 mb-4">
+                <CheckCircle2 className="w-5 h-5 text-green-400" />
+                <h3 className="text-sm font-display font-bold text-grid-text">约束校验</h3>
               </div>
-            )}
-          </div>
-
-          {/* Constraint validation */}
-          <div className="panel p-5 animate-slide-up animation-delay-200">
-            <div className="flex items-center gap-2 mb-4">
-              <span className="text-lg">✅</span>
-              <h3 className="text-sm font-display font-bold text-grid-text">Constraint Check</h3>
-            </div>
-            <div className="space-y-2">
-              {selectedTask?.constraints && selectedTask.constraints.length > 0 ? (
-                selectedTask.constraints.map((c) => (
-                  <ConstraintItem
-                    key={c.id}
-                    label={c.description}
-                    status={c.satisfied ? "pass" : "fail"}
-                  />
-                ))
-              ) : (
-                <>
-                  <ConstraintItem label="Safety Rules" status="pass" />
-                  <ConstraintItem label="Resource Availability" status="pass" />
-                  <ConstraintItem label="Time Window" status="pass" />
-                </>
-              )}
-            </div>
-          </div>
-
-          {/* AI Assistant */}
-          <div className="panel p-5 animate-slide-up animation-delay-250">
-            <div className="flex items-center gap-2 mb-4">
-              <span className="text-lg">🤖</span>
-              <h3 className="text-sm font-display font-bold text-grid-text">AI Assistant</h3>
-            </div>
-            <div className="bg-grid-bg/40 rounded-lg p-4 mb-4">
-              <div className="text-sm text-grid-muted">
-                Based on current grid load and maintenance windows, I recommend scheduling this task
-                for Feb 1st 06:00-18:00. This avoids peak demand periods and allows sufficient buffer
-                time.
+              <div className="space-y-2">
+                {selectedTask?.constraints && selectedTask.constraints.length > 0 ? (
+                  selectedTask.constraints.map((c) => (
+                    <div
+                      key={c.id}
+                      className={`flex items-center gap-2 p-3 rounded-lg border ${
+                        c.satisfied
+                          ? "bg-green-500/5 border-green-500/20"
+                          : "bg-red-500/5 border-red-500/20"
+                      }`}
+                    >
+                      <span className={c.satisfied ? "text-green-400" : "text-red-400"}>
+                        {c.satisfied ? "✓" : "✗"}
+                      </span>
+                      <span className="text-sm text-grid-text flex-1">{c.description}</span>
+                    </div>
+                  ))
+                ) : (
+                  <>
+                    <ConstraintBadge label="安全规则" status="pass" />
+                    <ConstraintBadge label="资源可用" status="pass" />
+                    <ConstraintBadge label="时间窗口" status="pass" />
+                  </>
+                )}
               </div>
             </div>
-            <div className="flex gap-2">
-              <button className="btn-secondary btn-sm flex-1">Ask Agent</button>
-              <button className="btn-primary btn-sm flex-1">Apply Suggestion</button>
+
+            {/* AI Assistant */}
+            <div className="panel p-5 bg-gradient-to-br from-purple-500/5 to-blue-500/5 border border-purple-500/20">
+              <div className="flex items-center gap-2 mb-3">
+                <Bot className="w-5 h-5 text-purple-400" />
+                <h3 className="text-sm font-display font-bold text-grid-text">AI 助手</h3>
+              </div>
+              <div className="bg-grid-bg/60 rounded-lg p-4 mb-3 border border-grid-border/30">
+                <div className="text-sm text-grid-muted leading-relaxed">
+                  根据当前电网负荷和维护窗口分析，建议将此任务安排在 2月1日 06:00-18:00 执行。该时段避开了用电高峰，且预留了充足的缓冲时间。
+                </div>
+              </div>
+              <div className="flex gap-2">
+                <button className="btn-secondary btn-sm flex-1">咨询建议</button>
+                <button className="btn-primary btn-sm flex-1 bg-purple-500/20 border-purple-500/30 hover:bg-purple-500/30 text-purple-300">
+                  应用方案
+                </button>
+              </div>
             </div>
           </div>
-        </div>
+        )}
       </div>
     </div>
   );
@@ -575,52 +613,70 @@ function TaskCard({
   return (
     <div
       onClick={onClick}
-      className={`p-4 rounded-xl border cursor-pointer transition-all duration-200 ${
+      className={`p-4 rounded-xl border cursor-pointer transition-all duration-200 hover:shadow-lg ${
         selected
-          ? "bg-grid-accent/10 border-grid-accent/40"
-          : "bg-grid-bg/40 border-grid-border/30 hover:border-grid-accent/20"
+          ? "bg-isdp-primary/10 border-isdp-primary/40 shadow-lg shadow-isdp-primary/10"
+          : "bg-grid-surface/40 border-grid-border/30 hover:border-isdp-primary/30"
       }`}
     >
-      <div className="flex items-start justify-between mb-2">
-        <div>
-          <div className="text-2xs font-mono text-grid-dim">{task.id}</div>
-          <div className="font-semibold text-grid-text">{task.name}</div>
+      <div className="flex items-start justify-between mb-3">
+        <div className="flex-1">
+          <div className="text-xs font-mono text-grid-dim mb-1">{task.id}</div>
+          <div className="font-semibold text-grid-text text-sm">{task.name}</div>
         </div>
         <div
-          className="w-2 h-2 rounded-full"
+          className="w-2 h-2 rounded-full shrink-0"
           style={{ backgroundColor: priority?.color, boxShadow: `0 0 8px ${priority?.color}` }}
         />
       </div>
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-3">
         <span className={status?.badge}>{status?.label}</span>
-        <span className="text-xs text-grid-muted font-mono">
-          {task.scheduledAt ? new Date(task.scheduledAt).toLocaleDateString() : "Not scheduled"}
+        <span className="text-xs text-grid-muted font-mono flex items-center gap-1">
+          <Calendar className="w-3 h-3" />
+          {task.scheduledAt ? new Date(task.scheduledAt).toLocaleDateString() : "未计划"}
         </span>
       </div>
+
+      {/* Constraint badges inline */}
+      {task.constraints && task.constraints.length > 0 && (
+        <div className="flex flex-wrap gap-1 mt-3 pt-3 border-t border-grid-border/20">
+          {task.constraints.map((c) => (
+            <span
+              key={c.id}
+              className={`text-xs px-2 py-0.5 rounded-full ${
+                c.satisfied
+                  ? "bg-green-500/10 text-green-400 border border-green-500/20"
+                  : "bg-red-500/10 text-red-400 border border-red-500/20"
+              }`}
+            >
+              {c.satisfied ? "✓" : "✗"} {c.description}
+            </span>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
 
-function ConstraintItem({
+function ConstraintBadge({
   label,
   status,
-  message,
 }: {
   label: string;
   status: "pass" | "fail" | "warning";
-  message?: string;
 }) {
   const icon = status === "pass" ? "✓" : status === "warning" ? "⚠" : "✗";
-  const color =
-    status === "pass" ? "text-grid-success" : status === "warning" ? "text-grid-warning" : "text-grid-danger";
+  const colorClass =
+    status === "pass"
+      ? "bg-green-500/5 border-green-500/20 text-green-400"
+      : status === "warning"
+        ? "bg-yellow-500/5 border-yellow-500/20 text-yellow-400"
+        : "bg-red-500/5 border-red-500/20 text-red-400";
 
   return (
-    <div className="flex items-center justify-between p-2 rounded-lg bg-grid-bg/30">
+    <div className={`flex items-center justify-between p-3 rounded-lg border ${colorClass}`}>
       <span className="text-sm text-grid-text">{label}</span>
-      <div className="flex items-center gap-2">
-        {message && <span className="text-xs text-grid-muted">{message}</span>}
-        <span className={`${color} font-bold`}>{icon}</span>
-      </div>
+      <span className="font-bold text-base">{icon}</span>
     </div>
   );
 }

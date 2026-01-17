@@ -10,7 +10,7 @@ interface StatCardProps {
     value: number;
     direction: "up" | "down" | "neutral";
   };
-  variant?: "default" | "accent" | "success" | "warning" | "danger";
+  variant?: "default" | "accent" | "success" | "warning" | "danger" | "info";
   size?: "sm" | "md" | "lg";
   className?: string;
 }
@@ -40,6 +40,11 @@ const variantStyles = {
     card: "bg-red-500/10 border-red-500/20",
     value: "text-red-400",
     icon: "bg-red-500/20 text-red-400",
+  },
+  info: {
+    card: "bg-blue-500/10 border-blue-500/20",
+    value: "text-blue-400",
+    icon: "bg-blue-500/20 text-blue-400",
   },
 };
 
