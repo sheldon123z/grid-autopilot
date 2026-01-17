@@ -1,0 +1,385 @@
+"""
+Authentication service for login, logout, and token management.
+"""
+from datetime import datetime, timedelta
+from typing import Optional, Tuple
+from uuid import UUID
+
+from fastapi import HTTPException, status
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from ..models.database import User
+from ..models.schemas import LoginRequest, LoginResponse, TokenResponse, UserResponse
+from ..repositories.user_repository import UserRepository
+from ..utils.jwt import create_access_token, create_refresh_token, decode_token, verify_token_type
+from ..utils.password import verify_password, validate_password_strength, hash_password
+from ..config import settings
+from .audit_service import AuditService
+
+
+class AuthService:
+    """Authentication service."""
+
+    def __init__(self, db: AsyncSession):
+        self.db = db
+        self.user_repo = UserRepository(db)
+        self.audit_service = AuditService(db)
+
+    async def login(
+        self,
+        request: LoginRequest,
+        ip_address: Optional[str] = None,
+        user_agent: Optional[str] = None,
+    ) -> LoginResponse:
+        """
+        Authenticate user and generate tokens.
+
+        Args:
+            request: Login request with username/password
+            ip_address: Client IP address
+            user_agent: User agent string
+
+        Returns:
+            LoginResponse with tokens and user info
+
+        Raises:
+            HTTPException: If authentication fails
+        """
+        # Get user by username
+        user = await self.user_repo.get_by_username(request.username)
+
+        if not user:
+            # Log failed login attempt
+            await self.audit_service.create_audit_log(
+                user_id=None,
+                organization_id=None,
+                action="login_failed",
+                resource_type="user",
+                resource_id=request.username,
+                ip_address=ip_address,
+                user_agent=user_agent,
+                status="failure",
+                error_message="Invalid username",
+            )
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Invalid username or password",
+            )
+
+        # Check if account is locked
+        if user.is_locked:
+            await self.audit_service.create_audit_log(
+                user_id=user.id,
+                organization_id=user.organization_id,
+                action="login_failed",
+                resource_type="user",
+                resource_id=str(user.id),
+                ip_address=ip_address,
+                user_agent=user_agent,
+                status="failure",
+                error_message="Account locked",
+            )
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail=f"Account is locked. Try again after {settings.ACCOUNT_LOCKOUT_MINUTES} minutes.",
+            )
+
+        # Check if account is active
+        if not user.is_active:
+            await self.audit_service.create_audit_log(
+                user_id=user.id,
+                organization_id=user.organization_id,
+                action="login_failed",
+                resource_type="user",
+                resource_id=str(user.id),
+                ip_address=ip_address,
+                user_agent=user_agent,
+                status="failure",
+                error_message="Account inactive",
+            )
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Account is inactive",
+            )
+
+        # Verify password
+        if not verify_password(request.password, user.password_hash):
+            # Increment failed login attempts
+            user.failed_login_attempts += 1
+
+            # Lock account if max attempts reached
+            if user.failed_login_attempts >= settings.MAX_LOGIN_ATTEMPTS:
+                user.is_locked = True
+                await self.db.commit()
+
+                await self.audit_service.create_audit_log(
+                    user_id=user.id,
+                    organization_id=user.organization_id,
+                    action="account_locked",
+                    resource_type="user",
+                    resource_id=str(user.id),
+                    ip_address=ip_address,
+                    user_agent=user_agent,
+                    status="success",
+                    new_values={"reason": "Max login attempts exceeded"},
+                )
+
+                raise HTTPException(
+                    status_code=status.HTTP_403_FORBIDDEN,
+                    detail=f"Account locked due to too many failed login attempts. Try again after {settings.ACCOUNT_LOCKOUT_MINUTES} minutes.",
+                )
+
+            await self.db.commit()
+
+            await self.audit_service.create_audit_log(
+                user_id=user.id,
+                organization_id=user.organization_id,
+                action="login_failed",
+                resource_type="user",
+                resource_id=str(user.id),
+                ip_address=ip_address,
+                user_agent=user_agent,
+                status="failure",
+                error_message="Invalid password",
+            )
+
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Invalid username or password",
+            )
+
+        # Reset failed login attempts on successful login
+        user.failed_login_attempts = 0
+        user.is_locked = False
+        user.last_login_at = datetime.utcnow()
+        await self.db.commit()
+
+        # Get user roles and permissions
+        roles, permissions = await self.user_repo.get_user_roles_and_permissions(user.id)
+
+        # Generate tokens
+        access_token = create_access_token(
+            user_id=user.id,
+            username=user.username,
+            email=user.email,
+            roles=roles,
+            permissions=permissions,
+            organization_id=user.organization_id,
+        )
+
+        refresh_token = create_refresh_token(
+            user_id=user.id,
+            organization_id=user.organization_id,
+        )
+
+        # Log successful login
+        await self.audit_service.create_audit_log(
+            user_id=user.id,
+            organization_id=user.organization_id,
+            action="login",
+            resource_type="user",
+            resource_id=str(user.id),
+            ip_address=ip_address,
+            user_agent=user_agent,
+            status="success",
+        )
+
+        # Build user response
+        user_response = UserResponse(
+            id=user.id,
+            username=user.username,
+            email=user.email,
+            full_name=user.full_name,
+            phone=user.phone,
+            avatar_url=user.avatar_url,
+            organization_id=user.organization_id,
+            is_active=user.is_active,
+            is_locked=user.is_locked,
+            last_login_at=user.last_login_at,
+            created_at=user.created_at,
+            updated_at=user.updated_at,
+            settings=user.settings,
+            roles=roles,
+            permissions=permissions,
+        )
+
+        return LoginResponse(
+            access_token=access_token,
+            refresh_token=refresh_token,
+            token_type="bearer",
+            expires_in=settings.JWT_ACCESS_TOKEN_EXPIRE_MINUTES * 60,
+            user=user_response,
+        )
+
+    async def logout(
+        self,
+        user_id: UUID,
+        organization_id: int,
+        ip_address: Optional[str] = None,
+        user_agent: Optional[str] = None,
+    ) -> dict:
+        """
+        Log out user and record audit log.
+
+        Args:
+            user_id: User UUID
+            organization_id: Organization ID
+            ip_address: Client IP address
+            user_agent: User agent string
+
+        Returns:
+            Success message
+        """
+        await self.audit_service.create_audit_log(
+            user_id=user_id,
+            organization_id=organization_id,
+            action="logout",
+            resource_type="user",
+            resource_id=str(user_id),
+            ip_address=ip_address,
+            user_agent=user_agent,
+            status="success",
+        )
+
+        return {"message": "Logged out successfully"}
+
+    async def refresh_tokens(self, refresh_token: str) -> TokenResponse:
+        """
+        Refresh access token using refresh token.
+
+        Args:
+            refresh_token: Refresh token string
+
+        Returns:
+            New token pair
+
+        Raises:
+            HTTPException: If refresh token is invalid
+        """
+        try:
+            payload = decode_token(refresh_token)
+
+            # Verify token type
+            if not verify_token_type(payload, "refresh"):
+                raise HTTPException(
+                    status_code=status.HTTP_401_UNAUTHORIZED,
+                    detail="Invalid token type",
+                )
+
+            user_id = UUID(payload.get("sub"))
+            organization_id = payload.get("organization_id")
+
+            # Get user
+            user = await self.user_repo.get_by_id(user_id)
+            if not user or not user.is_active:
+                raise HTTPException(
+                    status_code=status.HTTP_401_UNAUTHORIZED,
+                    detail="User not found or inactive",
+                )
+
+            # Get user roles and permissions
+            roles, permissions = await self.user_repo.get_user_roles_and_permissions(user.id)
+
+            # Generate new tokens
+            new_access_token = create_access_token(
+                user_id=user.id,
+                username=user.username,
+                email=user.email,
+                roles=roles,
+                permissions=permissions,
+                organization_id=user.organization_id,
+            )
+
+            new_refresh_token = create_refresh_token(
+                user_id=user.id,
+                organization_id=user.organization_id,
+            )
+
+            return TokenResponse(
+                access_token=new_access_token,
+                refresh_token=new_refresh_token,
+                token_type="bearer",
+                expires_in=settings.JWT_ACCESS_TOKEN_EXPIRE_MINUTES * 60,
+            )
+
+        except Exception as e:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Invalid or expired refresh token",
+            )
+
+    async def change_password(
+        self,
+        user_id: UUID,
+        old_password: str,
+        new_password: str,
+        ip_address: Optional[str] = None,
+        user_agent: Optional[str] = None,
+    ) -> dict:
+        """
+        Change user password.
+
+        Args:
+            user_id: User UUID
+            old_password: Current password
+            new_password: New password
+            ip_address: Client IP address
+            user_agent: User agent string
+
+        Returns:
+            Success message
+
+        Raises:
+            HTTPException: If password change fails
+        """
+        # Get user
+        user = await self.user_repo.get_by_id(user_id)
+        if not user:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="User not found",
+            )
+
+        # Verify old password
+        if not verify_password(old_password, user.password_hash):
+            await self.audit_service.create_audit_log(
+                user_id=user_id,
+                organization_id=user.organization_id,
+                action="change_password_failed",
+                resource_type="user",
+                resource_id=str(user_id),
+                ip_address=ip_address,
+                user_agent=user_agent,
+                status="failure",
+                error_message="Invalid old password",
+            )
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Invalid old password",
+            )
+
+        # Validate new password strength
+        is_valid, errors = validate_password_strength(new_password)
+        if not is_valid:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail={"message": "Password does not meet requirements", "errors": errors},
+            )
+
+        # Update password
+        user.password_hash = hash_password(new_password)
+        await self.db.commit()
+
+        # Log password change
+        await self.audit_service.create_audit_log(
+            user_id=user_id,
+            organization_id=user.organization_id,
+            action="change_password",
+            resource_type="user",
+            resource_id=str(user_id),
+            ip_address=ip_address,
+            user_agent=user_agent,
+            status="success",
+        )
+
+        return {"message": "Password changed successfully"}

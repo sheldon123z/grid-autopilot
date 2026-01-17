@@ -1,0 +1,113 @@
+"""
+Authentication API routes.
+"""
+from fastapi import APIRouter, Depends, Request
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from ..database import get_db
+from ..middleware.auth import get_current_user, CurrentUser
+from ..middleware.rate_limit import rate_limit_login
+from ..models.schemas import (
+    LoginRequest,
+    LoginResponse,
+    RefreshTokenRequest,
+    TokenResponse,
+    ChangePasswordRequest,
+)
+from ..services.auth_service import AuthService
+
+
+router = APIRouter(prefix="/api/v1/auth", tags=["Authentication"])
+
+
+@router.post("/login", response_model=LoginResponse)
+async def login(
+    request: Request,
+    login_req: LoginRequest,
+    db: AsyncSession = Depends(get_db),
+    _rate_limit: dict = Depends(rate_limit_login),
+):
+    """
+    User login endpoint.
+
+    Authenticates user and returns JWT tokens.
+
+    Rate limit: 5 requests per minute per IP.
+    """
+    auth_service = AuthService(db)
+
+    # Get client info
+    ip_address = request.client.host if request.client else None
+    user_agent = request.headers.get("user-agent")
+
+    return await auth_service.login(
+        request=login_req,
+        ip_address=ip_address,
+        user_agent=user_agent,
+    )
+
+
+@router.post("/logout")
+async def logout(
+    request: Request,
+    current_user: CurrentUser = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """
+    User logout endpoint.
+
+    Records logout in audit log.
+    """
+    auth_service = AuthService(db)
+
+    # Get client info
+    ip_address = request.client.host if request.client else None
+    user_agent = request.headers.get("user-agent")
+
+    return await auth_service.logout(
+        user_id=current_user.user_id,
+        organization_id=current_user.organization_id,
+        ip_address=ip_address,
+        user_agent=user_agent,
+    )
+
+
+@router.post("/refresh", response_model=TokenResponse)
+async def refresh_tokens(
+    refresh_req: RefreshTokenRequest,
+    db: AsyncSession = Depends(get_db),
+):
+    """
+    Refresh access token endpoint.
+
+    Uses refresh token to generate new token pair.
+    """
+    auth_service = AuthService(db)
+    return await auth_service.refresh_tokens(refresh_req.refresh_token)
+
+
+@router.post("/change-password")
+async def change_password(
+    request: Request,
+    password_req: ChangePasswordRequest,
+    current_user: CurrentUser = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """
+    Change password endpoint.
+
+    Requires authentication.
+    """
+    auth_service = AuthService(db)
+
+    # Get client info
+    ip_address = request.client.host if request.client else None
+    user_agent = request.headers.get("user-agent")
+
+    return await auth_service.change_password(
+        user_id=current_user.user_id,
+        old_password=password_req.old_password,
+        new_password=password_req.new_password,
+        ip_address=ip_address,
+        user_agent=user_agent,
+    )

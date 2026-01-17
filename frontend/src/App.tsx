@@ -51,6 +51,15 @@ const DecisionCenter = lazy(() => import("./pages/fcds/DecisionCenter").then(m =
 // Help Page - Lazy loaded
 const HelpPage = lazy(() => import("./pages/HelpPage").then(m => ({ default: m.HelpPage })));
 
+// Auth Pages - Lazy loaded
+const LoginPage = lazy(() => import("./pages/auth/LoginPage"));
+const UsersPage = lazy(() => import("./pages/admin/UsersPage").then(m => ({ default: m.default || m.UsersPage })));
+const RolesPage = lazy(() => import("./pages/admin/RolesPage").then(m => ({ default: m.default || m.RolesPage })));
+const OrganizationsPage = lazy(() => import("./pages/admin/OrganizationsPage").then(m => ({ default: m.default || m.OrganizationsPage })));
+const ProfilePage = lazy(() => import("./pages/profile/ProfilePage").then(m => ({ default: m.default || m.ProfilePage })));
+const AuditLogsPage = lazy(() => import("./pages/admin/AuditLogsPage").then(m => ({ default: m.default || m.AuditLogsPage })));
+
+import { AuthGuard, PublicRoute } from "./components/auth/AuthGuard";
 import "./styles/globals.css";
 
 // ============================================
@@ -122,9 +131,23 @@ export default function App() {
           <Preload3DResources />
 
           <Routes>
+            {/* Public Routes - Not wrapped in Layout */}
+            <Route path="/login" element={
+              <LazyRoute element={
+                <PublicRoute>
+                  <LoginPage />
+                </PublicRoute>
+              } />
+            } />
+
+            {/* Protected Routes - Wrapped in Layout */}
             <Route path="/" element={<Layout />}>
               {/* Dashboard - Not lazy loaded for fast initial render */}
-              <Route index element={<Dashboard />} />
+              <Route index element={
+                <AuthGuard>
+                  <Dashboard />
+                </AuthGuard>
+              } />
 
               {/* GMCP Routes - Lazy loaded */}
               <Route path="gmcp">
@@ -159,6 +182,47 @@ export default function App() {
                 <Route path="diagnosis" element={<LazyRoute element={<DiagnosisPanel />} />} />
                 <Route path="situation" element={<LazyRoute element={<SituationAwareness />} />} />
                 <Route path="decision" element={<LazyRoute element={<DecisionCenter />} />} />
+              </Route>
+
+              {/* User Profile - Lazy loaded */}
+              <Route path="profile" element={
+                <LazyRoute element={
+                  <AuthGuard>
+                    <ProfilePage />
+                  </AuthGuard>
+                } />
+              } />
+
+              {/* Admin Routes - Lazy loaded with permission checks */}
+              <Route path="admin">
+                <Route path="users" element={
+                  <LazyRoute element={
+                    <AuthGuard requiredPermissions={['users:read']}>
+                      <UsersPage />
+                    </AuthGuard>
+                  } />
+                } />
+                <Route path="roles" element={
+                  <LazyRoute element={
+                    <AuthGuard requiredPermissions={['roles:read']}>
+                      <RolesPage />
+                    </AuthGuard>
+                  } />
+                } />
+                <Route path="organizations" element={
+                  <LazyRoute element={
+                    <AuthGuard requiredPermissions={['organizations:read']}>
+                      <OrganizationsPage />
+                    </AuthGuard>
+                  } />
+                } />
+                <Route path="audit-logs" element={
+                  <LazyRoute element={
+                    <AuthGuard requiredPermissions={['audit:read']}>
+                      <AuditLogsPage />
+                    </AuthGuard>
+                  } />
+                } />
               </Route>
 
               {/* Help & Documentation - Lazy loaded */}

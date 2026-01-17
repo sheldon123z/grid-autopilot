@@ -11,7 +11,7 @@ import { EventBus } from "../events";
 // ============================================
 
 export interface AdapterConfig {
-  baseURL: string;
+  baseURL?: string;
   wsURL?: string;
   timeout?: number;
   headers?: Record<string, string>;

@@ -119,7 +119,7 @@ export class HttpClient {
   // Core Request Handler
   // ============================================
 
-  private async request<T>(config: RequestConfig): Promise<T> {
+  async request<T>(config: RequestConfig): Promise<T> {
     // 1. Merge with default config
     let finalConfig: RequestConfig = {
       ...config,
@@ -162,7 +162,7 @@ export class HttpClient {
       }
 
       // 6. Parse response
-      return this.parseResponse<T>(finalResponse);
+      return this.parseResponse<T>(finalResponse, finalConfig);
     } catch (error) {
       // 7. Apply response interceptors (error path)
       let finalError = error;
@@ -238,7 +238,22 @@ export class HttpClient {
     }
   }
 
-  private async parseResponse<T>(response: Response): Promise<T> {
+  private async parseResponse<T>(response: Response, config?: RequestConfig): Promise<T> {
+    // Handle explicit responseType
+    if (config?.responseType) {
+      switch (config.responseType) {
+        case 'json':
+          return response.json();
+        case 'text':
+          return response.text() as unknown as T;
+        case 'blob':
+          return response.blob() as unknown as T;
+        case 'arraybuffer':
+          return response.arrayBuffer() as unknown as T;
+      }
+    }
+
+    // Auto-detect from content-type header
     const contentType = response.headers.get("content-type");
 
     if (contentType?.includes("application/json")) {

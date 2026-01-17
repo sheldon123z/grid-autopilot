@@ -27,7 +27,15 @@ interface StatusFeedbackProps {
   className?: string;
 }
 
-const statusConfig = {
+type StatusConfig = {
+  icon: React.ComponentType<{ className?: string }> | null;
+  color: string;
+  bgColor: string;
+  borderColor: string;
+  iconClass?: string;
+};
+
+const statusConfig: Record<FeedbackStatus, StatusConfig> = {
   idle: {
     icon: null,
     color: "text-grid-muted",

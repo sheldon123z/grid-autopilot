@@ -30,3 +30,6 @@ export const httpClient = new HttpClient({
     response: [retryInterceptor, errorInterceptor],
   },
 });
+
+// Default export for backwards compatibility
+export default httpClient;

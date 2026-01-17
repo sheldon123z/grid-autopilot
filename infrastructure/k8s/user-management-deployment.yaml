@@ -1,0 +1,147 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: user-management-config
+  namespace: grid-autopilot
+data:
+  JWT_ALGORITHM: "HS256"
+  ACCESS_TOKEN_EXPIRE_MINUTES: "30"
+  REFRESH_TOKEN_EXPIRE_DAYS: "7"
+  RATE_LIMIT_PER_MINUTE: "100"
+  LOGIN_RATE_LIMIT_PER_MINUTE: "5"
+  MAX_FAILED_LOGIN_ATTEMPTS: "5"
+  ACCOUNT_LOCKOUT_DURATION_MINUTES: "30"
+  LOG_LEVEL: "INFO"
+  CORS_ORIGINS: '["https://gridautopilot.example.com"]'
+
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: user-management-secret
+  namespace: grid-autopilot
+type: Opaque
+data:
+  # echo -n 'your-jwt-secret-key' | base64
+  JWT_SECRET_KEY: eW91ci1qd3Qtc2VjcmV0LWtleS1jaGFuZ2UtaW4tcHJvZHVjdGlvbg==
+  # Database URL: postgresql://grid_user:grid_password_change_me@postgres:5432/grid_autopilot
+  DATABASE_URL: cG9zdGdyZXNxbDovL2dyaWRfdXNlcjpncmlkX3Bhc3N3b3JkX2NoYW5nZV9tZUBwb3N0Z3Jlczo1NDMyL2dyaWRfYXV0b3BpbG90
+  # Redis URL: redis://:redis_password_change_me@redis:6379/0
+  REDIS_URL: cmVkaXM6Ly86cmVkaXNfcGFzc3dvcmRfY2hhbmdlX21lQHJlZGlzOjYzNzkvMA==
+
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: user-management
+  namespace: grid-autopilot
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: user-management
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  template:
+    metadata:
+      labels:
+        app: user-management
+        version: v1
+    spec:
+      initContainers:
+      - name: wait-for-postgres
+        image: busybox:1.35
+        command: ['sh', '-c', 'until nc -z postgres 5432; do echo waiting for postgres; sleep 2; done;']
+      - name: run-migrations
+        image: your-registry/user-management:latest
+        command: ['alembic', 'upgrade', 'head']
+        envFrom:
+        - configMapRef:
+            name: user-management-config
+        - secretRef:
+            name: user-management-secret
+      containers:
+      - name: user-management
+        image: your-registry/user-management:latest
+        ports:
+        - containerPort: 8000
+          name: http
+        envFrom:
+        - configMapRef:
+            name: user-management-config
+        - secretRef:
+            name: user-management-secret
+        resources:
+          requests:
+            cpu: 200m
+            memory: 256Mi
+          limits:
+            cpu: 1000m
+            memory: 512Mi
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 8000
+          initialDelaySeconds: 30
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 3
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: 8000
+          initialDelaySeconds: 10
+          periodSeconds: 5
+          timeoutSeconds: 3
+          failureThreshold: 3
+        volumeMounts:
+        - name: logs
+          mountPath: /app/logs
+      volumes:
+      - name: logs
+        emptyDir: {}
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: user-management
+  namespace: grid-autopilot
+spec:
+  selector:
+    app: user-management
+  ports:
+  - port: 8000
+    targetPort: 8000
+    name: http
+  type: ClusterIP
+
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: user-management-hpa
+  namespace: grid-autopilot
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: user-management
+  minReplicas: 3
+  maxReplicas: 10
+  metrics:
+  - type: Resource
+    resource:
+      name: cpu
+      target:
+        type: Utilization
+        averageUtilization: 70
+  - type: Resource
+    resource:
+      name: memory
+      target:
+        type: Utilization
+        averageUtilization: 80

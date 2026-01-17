@@ -9,6 +9,7 @@ export interface RequestConfig extends RequestInit {
   retries?: number;
   currentRetry?: number;
   baseURL?: string;
+  responseType?: 'json' | 'text' | 'blob' | 'arraybuffer';
 }
 
 export interface HttpClientConfig {
