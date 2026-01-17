@@ -40,29 +40,48 @@ Grid AutoPilot has mature backend services (GMCP for perception, ISDP for schedu
 - Semantic Kernel: Less Python ecosystem maturity
 - AutoGen: More suited for multi-agent chat, not tool orchestration
 
-### 2. Hierarchical Prompt Architecture
+### 2. Python-Based Prompt Management with Hierarchical Architecture
 
-**Decision**: Five-level prompt hierarchy (Global → Router → Module → Playbook → Formatter)
+**Decision**: Five-level prompt hierarchy (Global → Router → Module → Playbook → Formatter) managed in Python code
 
 **Rationale**:
 - Separation of concerns: safety constraints in global, domain logic in module
 - Reusability: Playbooks can be composed across modules
 - Maintainability: Changes to one level don't affect others
+- **Type safety**: Prompt parameters validated with Pydantic models
+- **Dynamic composition**: Runtime variable interpolation and conditional logic
+- **Version control**: Prompts integrated with code, easier testing and CI/CD
+- **DRY principle**: Shared prompt fragments via Python functions
 
 **Structure**:
-```
+```python
 prompts/
-├── system/global.md           # Safety, permissions, output format
-├── router/intent_router.md    # Module and task classification
-├── modules/
-│   ├── gmcp/system.md        # GMCP-specific context
-│   ├── isdp/system.md        # ISDP-specific context
-│   └── fcds/system.md        # FCDS-specific context
-├── playbooks/
-│   ├── equipment_inspection.md
-│   ├── fault_diagnosis.md
-│   └── ...
-└── formatter/card_formatter.md  # Result → UI card conversion
+├── __init__.py              # Prompt registry and exports
+├── templates.py             # Prompt content definitions
+│   ├── SYSTEM_GLOBAL       # Safety, permissions, output format
+│   ├── ROUTER_INTENT       # Module and task classification
+│   ├── MODULE_GMCP         # GMCP-specific context
+│   ├── MODULE_ISDP         # ISDP-specific context
+│   ├── MODULE_FCDS         # FCDS-specific context
+│   ├── PLAYBOOK_*          # Reusable task patterns
+│   └── FORMATTER_CARD      # Result → UI card conversion
+└── manager.py               # Prompt loading and composition logic
+```
+
+**Example**:
+```python
+# templates.py
+ROUTER_INTENT = """
+You are a routing agent for Grid AutoPilot. Classify user intent:
+- GMCP: {gmcp_capabilities}
+- ISDP: {isdp_capabilities}
+- FCDS: {fcds_capabilities}
+"""
+
+# manager.py
+def get_router_prompt(available_modules: list[str]) -> str:
+    capabilities = {mod: get_module_tools(mod) for mod in available_modules}
+    return ROUTER_INTENT.format(**capabilities)
 ```
 
 ### 3. Tool Wrapper Pattern
@@ -91,19 +110,22 @@ def fetch_alarms(
     ...
 ```
 
-### 4. SSE + WebSocket Hybrid for Real-time Updates
+### 4. SSE + HTTP Control for Real-time Updates
 
-**Decision**: Use SSE for chat streaming, WebSocket for execution monitoring
+**Decision**: Use SSE for chat streaming and execution monitoring, with HTTP POST for control commands
 
 **Rationale**:
-- SSE is simpler for unidirectional text streaming (chat responses)
-- WebSocket needed for bidirectional execution control (pause/resume/cancel)
+- SSE is simpler and sufficient for unidirectional updates (chat responses, execution progress)
+- HTTP POST provides reliable control commands (pause/resume/cancel) without WebSocket complexity
+- Avoids WebSocket connection management overhead and reconnection logic
 - Existing chat service uses SSE, minimizes breaking changes
+- Already proven architecture in production chat services
 
 **Flow**:
 ```
 Chat Input → SSE Stream (thinking, partial response)
-Execution Start → WebSocket (tool progress, status updates)
+Execution Start → SSE Stream (tool progress, status updates)
+Control Commands → HTTP POST (pause/resume/cancel)
 Execution Complete → SSE Stream (final response with cards)
 ```
 

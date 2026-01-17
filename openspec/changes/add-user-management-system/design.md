@@ -777,7 +777,93 @@ CREATE INDEX idx_data_org_time ON business_table(organization_id, timestamp DESC
 
 **步骤**：
 1. 备份现有数据库
-2. 创建迁移脚本：
+2. 创建迁移脚本
+
+### Phase 2: Service Migration (Week 2-3)
+
+### Phase 3: Frontend Migration (Week 4-5)
+
+### Enterprise SSO Strategy (Phase 2+ Optional)
+
+## Data Migration Strategy
+
+**Decision**: 使用分阶段迁移策略（推荐）
+
+**Rationale**: 更简单可控，回滚风险低，适合多租户首次引入
+
+**Phase 1: Add Fields (Day 1-3)**
+- 为所有业务表添加 `organization_id` 字段
+- 设置默认值（NULL或创建一个默认组织）
+- 创建数据库迁移脚本
+
+**Phase 2: Data Mapping (Day 4-7)**
+- **For New Systems**: 设置 `organization_id = NULL` (所有数据属于"默认组织")
+- **For Upgrades**: 创建"默认组织"，将所有现有数据关联到它
+
+**Phase 3: Verification & Rollback (Day 8)**
+- 数据验证和完整性检查
+- 回滚脚本
+
+**Default Organization Creation**:
+```sql
+-- 在数据库迁移脚本中创建默认组织
+INSERT INTO organizations (name, slug, description, is_active) 
+VALUES ('Default Organization', 'default', 'Default organization for migrated data', TRUE);
+```
+
+**Data Mapping (For Upgrades)**:
+```sql
+-- 将所有现有数据关联到默认组织
+UPDATE users SET organization_id = (SELECT id FROM organizations WHERE slug = 'default') WHERE organization_id IS NULL;
+UPDATE time_series_data SET organization_id = (SELECT id FROM organizations WHERE slug = 'default') WHERE organization_id IS NULL;
+-- ... 对所有其他业务表
+```
+
+**Rollback Triggers**:
+- 迁移脚本执行失败
+- 数据验证失败（约束冲突、数据不一致）
+- 性能测试不达标（查询时间增加>50%）
+- 用户反馈严重问题
+
+**Rollback Steps**:
+```bash
+# scripts/rollback-org-migration.sh
+
+# 方式1：从备份恢复（如果有）
+psql -h localhost -U user -d grid_autopilot < backup_before_migration.sql
+
+# 方式2：回滚迁移（如果无备份）
+alembic downgrade base
+
+# 方式3：删除新添加的organization_id字段（DROP COLUMN）
+```
+
+**Backup Strategy**:
+```
+迁移前:
+1. 完整数据库备份（pg_dump）
+  2. 导出关键表数据（CSV格式）
+  3. 备份配置文件
+
+迁移中:
+1. 持续备份（WAL归档，更快速）
+  2. 在新表创建时立即备份旧表
+  3. 记录当前服务版本
+
+迁移后:
+1. 保留备份至少30天
+  2. 验证备份可恢复
+  3. 记录当前服务版本
+```
+
+**Verification**:
+```bash
+# 验证数据完整性
+psql -h localhost -U user -d grid_autopilot -c "SELECT COUNT(*) FROM organizations;"
+psql -h localhost -U user -d grid_autopilot -c "SELECT COUNT(*) FROM users WHERE organization_id IS NULL;"
+```
+
+## Enterprise SSO Strategy (Phase 2+ Optional)
    ```bash
    alembic revision --autogenerate -m "add user management tables"
    ```
