@@ -2,6 +2,7 @@
 // Grid AutoPilot - Application Entry
 // ============================================
 
+import { Suspense, lazy } from "react";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { Layout } from "./components/layout";
 import { Dashboard } from "./pages/Dashboard";
@@ -14,37 +15,53 @@ import {
   TextSelectionPopover,
   PlatformChatProvider,
 } from "./components/Chat";
+import { Spinner } from "./components/ui/LoadingState";
+import { RoutePreloader, Preload3DResources } from "./components/ui/Preload";
 
-// GMCP Pages
-import { DataSourceManager } from "./pages/gmcp/DataSourceManager";
-import { DigitalTwin } from "./pages/gmcp/DigitalTwin";
-import { GMCPAIAssistant } from "./pages/gmcp/AIAssistant";
-import { TimeSeriesAnalyzer } from "./pages/gmcp/TimeSeriesAnalyzer";
-import { TopologyViewer } from "./pages/gmcp/TopologyViewer";
-import { KnowledgeGraphExplorer } from "./pages/gmcp/KnowledgeGraphExplorer";
-import { ConsistencyChecker } from "./pages/gmcp/ConsistencyChecker";
+// ============================================
+// Lazy-loaded Pages for Bundle Optimization
+// ============================================
 
-// ISDP Pages
-import { LLMAssistant } from "./pages/isdp/LLMAssistant";
-import { TaskGraph } from "./pages/isdp/TaskGraph";
-import { ComplianceDashboard } from "./pages/isdp/ComplianceDashboard";
-import { ExecutionCenter } from "./pages/isdp/ExecutionCenter";
-import { SchedulingPanel } from "./pages/isdp/SchedulingPanel";
-import { RetrievalSearch } from "./pages/isdp/RetrievalSearch";
-import { RiskAssessment } from "./pages/isdp/RiskAssessment";
-import { TicketManager } from "./pages/isdp/TicketManager";
+// GMCP Pages - Lazy loaded
+const DataSourceManager = lazy(() => import("./pages/gmcp/DataSourceManager").then(m => ({ default: m.DataSourceManager })));
+const DigitalTwin = lazy(() => import("./pages/gmcp/DigitalTwin").then(m => ({ default: m.DigitalTwin })));
+const GMCPAIAssistant = lazy(() => import("./pages/gmcp/AIAssistant").then(m => ({ default: m.GMCPAIAssistant })));
+const TimeSeriesAnalyzer = lazy(() => import("./pages/gmcp/TimeSeriesAnalyzer").then(m => ({ default: m.TimeSeriesAnalyzer })));
+const TopologyViewer = lazy(() => import("./pages/gmcp/TopologyViewer").then(m => ({ default: m.TopologyViewer })));
+const KnowledgeGraphExplorer = lazy(() => import("./pages/gmcp/KnowledgeGraphExplorer").then(m => ({ default: m.KnowledgeGraphExplorer })));
+const ConsistencyChecker = lazy(() => import("./pages/gmcp/ConsistencyChecker").then(m => ({ default: m.ConsistencyChecker })));
 
-// FCDS Pages
-import { AlarmCenter } from "./pages/fcds/AlarmCenter";
-import { FCDSAIAssistant } from "./pages/fcds/AIAssistant";
-import { DiagnosisPanel } from "./pages/fcds/DiagnosisPanel";
-import { SituationAwareness } from "./pages/fcds/SituationAwareness";
-import { DecisionCenter } from "./pages/fcds/DecisionCenter";
+// ISDP Pages - Lazy loaded
+const LLMAssistant = lazy(() => import("./pages/isdp/LLMAssistant").then(m => ({ default: m.LLMAssistant })));
+const TaskGraph = lazy(() => import("./pages/isdp/TaskGraph").then(m => ({ default: m.TaskGraph })));
+const ComplianceDashboard = lazy(() => import("./pages/isdp/ComplianceDashboard").then(m => ({ default: m.ComplianceDashboard })));
+const ExecutionCenter = lazy(() => import("./pages/isdp/ExecutionCenter").then(m => ({ default: m.ExecutionCenter })));
+const SchedulingPanel = lazy(() => import("./pages/isdp/SchedulingPanel").then(m => ({ default: m.SchedulingPanel })));
+const RetrievalSearch = lazy(() => import("./pages/isdp/RetrievalSearch").then(m => ({ default: m.RetrievalSearch })));
+const RiskAssessment = lazy(() => import("./pages/isdp/RiskAssessment").then(m => ({ default: m.RiskAssessment })));
+const TicketManager = lazy(() => import("./pages/isdp/TicketManager").then(m => ({ default: m.TicketManager })));
 
-// Help Page
-import { HelpPage } from "./pages/HelpPage";
+// FCDS Pages - Lazy loaded
+const AlarmCenter = lazy(() => import("./pages/fcds/AlarmCenter").then(m => ({ default: m.AlarmCenter })));
+const FCDSAIAssistant = lazy(() => import("./pages/fcds/AIAssistant").then(m => ({ default: m.FCDSAIAssistant })));
+const DiagnosisPanel = lazy(() => import("./pages/fcds/DiagnosisPanel").then(m => ({ default: m.DiagnosisPanel })));
+const SituationAwareness = lazy(() => import("./pages/fcds/SituationAwareness").then(m => ({ default: m.SituationAwareness })));
+const DecisionCenter = lazy(() => import("./pages/fcds/DecisionCenter").then(m => ({ default: m.DecisionCenter })));
+
+// Help Page - Lazy loaded
+const HelpPage = lazy(() => import("./pages/HelpPage").then(m => ({ default: m.HelpPage })));
 
 import "./styles/globals.css";
+
+// ============================================
+// Route Preload Configuration
+// ============================================
+
+const ROUTE_PRELOADS = [
+  { importFn: () => import("./pages/gmcp/AIAssistant"), key: "gmcp-ai" },
+  { importFn: () => import("./pages/isdp/LLMAssistant"), key: "isdp-llm" },
+  { importFn: () => import("./pages/fcds/AIAssistant"), key: "fcds-ai" },
+];
 
 // ============================================
 // Placeholder Pages (to be implemented)
@@ -63,6 +80,33 @@ function PlaceholderPage({ title, description }: { title: string; description: s
 }
 
 // ============================================
+// Page Loading Fallback
+// ============================================
+
+function PageLoadingFallback() {
+  return (
+    <div className="flex items-center justify-center h-[60vh]">
+      <div className="text-center">
+        <Spinner size="lg" />
+        <p className="text-grid-muted mt-4">Loading...</p>
+      </div>
+    </div>
+  );
+}
+
+// ============================================
+// Lazy Route Wrapper with Suspense
+// ============================================
+
+function LazyRoute({ element }: { element: React.ReactNode }) {
+  return (
+    <Suspense fallback={<PageLoadingFallback />}>
+      {element}
+    </Suspense>
+  );
+}
+
+// ============================================
 // App Component
 // ============================================
 
@@ -71,48 +115,54 @@ export default function App() {
     <BrowserRouter>
       <ChatProvider>
         <PlatformChatProvider enabledPlatforms={["gmcp", "fcds"]}>
+          {/* Preload common routes after initial render */}
+          <RoutePreloader routes={ROUTE_PRELOADS} delay={3000} />
+
+          {/* Preload 3D resources when idle (for Digital Twin page) */}
+          <Preload3DResources />
+
           <Routes>
             <Route path="/" element={<Layout />}>
-              {/* Dashboard */}
+              {/* Dashboard - Not lazy loaded for fast initial render */}
               <Route index element={<Dashboard />} />
 
-              {/* GMCP Routes */}
+              {/* GMCP Routes - Lazy loaded */}
               <Route path="gmcp">
                 <Route index element={<Navigate to="ai-assistant" replace />} />
-                <Route path="ai-assistant" element={<GMCPAIAssistant />} />
-                <Route path="data-sources" element={<DataSourceManager />} />
-                <Route path="time-series" element={<TimeSeriesAnalyzer />} />
-                <Route path="topology" element={<TopologyViewer />} />
-                <Route path="knowledge" element={<KnowledgeGraphExplorer />} />
-                <Route path="consistency" element={<ConsistencyChecker />} />
-                <Route path="digital-twin" element={<DigitalTwin />} />
+                <Route path="ai-assistant" element={<LazyRoute element={<GMCPAIAssistant />} />} />
+                <Route path="data-sources" element={<LazyRoute element={<DataSourceManager />} />} />
+                <Route path="time-series" element={<LazyRoute element={<TimeSeriesAnalyzer />} />} />
+                <Route path="topology" element={<LazyRoute element={<TopologyViewer />} />} />
+                <Route path="knowledge" element={<LazyRoute element={<KnowledgeGraphExplorer />} />} />
+                <Route path="consistency" element={<LazyRoute element={<ConsistencyChecker />} />} />
+                <Route path="digital-twin" element={<LazyRoute element={<DigitalTwin />} />} />
               </Route>
 
-              {/* ISDP Routes */}
+              {/* ISDP Routes - Lazy loaded */}
               <Route path="isdp">
                 <Route index element={<Navigate to="llm-assistant" replace />} />
-                <Route path="llm-assistant" element={<LLMAssistant />} />
-                <Route path="task-graph" element={<TaskGraph />} />
-                <Route path="executions" element={<ExecutionCenter />} />
-                <Route path="scheduling" element={<SchedulingPanel />} />
-                <Route path="retrieval" element={<RetrievalSearch />} />
-                <Route path="risk" element={<RiskAssessment />} />
-                <Route path="tickets" element={<TicketManager />} />
-                <Route path="compliance" element={<ComplianceDashboard />} />
+                <Route path="llm-assistant" element={<LazyRoute element={<LLMAssistant />} />} />
+                <Route path="task-graph" element={<LazyRoute element={<TaskGraph />} />} />
+                <Route path="executions" element={<LazyRoute element={<ExecutionCenter />} />} />
+                <Route path="scheduling" element={<LazyRoute element={<SchedulingPanel />} />} />
+                <Route path="retrieval" element={<LazyRoute element={<RetrievalSearch />} />} />
+                <Route path="risk" element={<LazyRoute element={<RiskAssessment />} />} />
+                <Route path="tickets" element={<LazyRoute element={<TicketManager />} />} />
+                <Route path="compliance" element={<LazyRoute element={<ComplianceDashboard />} />} />
               </Route>
 
-              {/* FCDS Routes */}
+              {/* FCDS Routes - Lazy loaded */}
               <Route path="fcds">
                 <Route index element={<Navigate to="ai-assistant" replace />} />
-                <Route path="ai-assistant" element={<FCDSAIAssistant />} />
-                <Route path="alarms" element={<AlarmCenter />} />
-                <Route path="diagnosis" element={<DiagnosisPanel />} />
-                <Route path="situation" element={<SituationAwareness />} />
-                <Route path="decision" element={<DecisionCenter />} />
+                <Route path="ai-assistant" element={<LazyRoute element={<FCDSAIAssistant />} />} />
+                <Route path="alarms" element={<LazyRoute element={<AlarmCenter />} />} />
+                <Route path="diagnosis" element={<LazyRoute element={<DiagnosisPanel />} />} />
+                <Route path="situation" element={<LazyRoute element={<SituationAwareness />} />} />
+                <Route path="decision" element={<LazyRoute element={<DecisionCenter />} />} />
               </Route>
 
-              {/* Help & Documentation */}
-              <Route path="help" element={<HelpPage />} />
+              {/* Help & Documentation - Lazy loaded */}
+              <Route path="help" element={<LazyRoute element={<HelpPage />} />} />
 
               {/* 404 */}
               <Route

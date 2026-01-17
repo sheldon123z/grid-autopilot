@@ -1,73 +1,100 @@
-import { useEffect, useRef } from "react";
-import { Bot, Copy, User } from "lucide-react";
+/**
+ * ChatMessageList - High-performance message list for the Global Chat Sidebar
+ *
+ * This component connects to the chatStore and uses virtual scrolling
+ * for optimal performance with large message lists.
+ *
+ * Features:
+ * - Virtual scrolling via @tanstack/react-virtual
+ * - Auto-scroll to bottom on new messages
+ * - Lazy loading for older messages
+ * - Memory-efficient rendering
+ * - Integration with chatStore pagination
+ */
+
+import { useRef, useCallback, useMemo, useEffect } from "react";
 import { useChatStore } from "../../stores/chatStore";
-import type { ChatMessage } from "../../types/chat";
-import { FeedbackWidget } from "./FeedbackWidget";
-
-function MessageBubble({ message }: { message: ChatMessage }) {
-  const isUser = message.role === "user";
-
-  const handleCopy = () => {
-    navigator.clipboard.writeText(message.content).catch(() => undefined);
-  };
-
-  return (
-    <div className={`flex gap-3 ${isUser ? "flex-row-reverse" : "flex-row"}`}>
-      <div
-        className={`w-9 h-9 rounded-xl flex items-center justify-center ${
-          isUser ? "bg-grid-accent/20 text-grid-accent" : "bg-grid-isdp/20 text-grid-isdp"
-        }`}
-      >
-        {isUser ? <User className="w-4 h-4" /> : <Bot className="w-4 h-4" />}
-      </div>
-      <div className={`max-w-[75%] ${isUser ? "text-right" : "text-left"}`}>
-        <div
-          className={`px-4 py-3 rounded-2xl text-sm whitespace-pre-wrap break-words ${
-            isUser
-              ? "bg-grid-accent/15 text-grid-text rounded-tr-md"
-              : "bg-grid-panel text-grid-text rounded-tl-md"
-          }`}
-        >
-          {message.content || (message.streaming ? "..." : "")}
-        </div>
-        {message.role === "assistant" && !message.streaming && message.content && (
-          <>
-            <button
-              onClick={handleCopy}
-              className="mt-1 p-1 rounded text-grid-muted hover:text-grid-text hover:bg-grid-panel"
-              title="复制"
-            >
-              <Copy className="w-3.5 h-3.5" />
-            </button>
-            <FeedbackWidget message={message} />
-          </>
-        )}
-      </div>
-    </div>
-  );
-}
+import { VirtualChatMessageList, VirtualChatMessageListRef } from "./VirtualChatMessageList";
+import { useMemoryMonitor } from "../../hooks/useMemoryMonitor";
+import { useAppStore } from "../../stores/appStore";
 
 export function ChatMessageList() {
+  const virtualListRef = useRef<VirtualChatMessageListRef>(null);
+  const { locale } = useAppStore();
+  const isZh = locale?.startsWith("zh") ?? true;
+
+  // Store selectors
   const activeSessionId = useChatStore((state) => state.activeSessionId);
   const messages = useChatStore((state) =>
     activeSessionId ? state.messages[activeSessionId] || [] : []
   );
-  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const isLoading = useChatStore((state) => state.isLoading);
+  const streamingMessageId = useChatStore((state) => state.streamingMessageId);
 
+  // Pagination state
+  const pagination = useChatStore((state) =>
+    activeSessionId ? state.pagination[activeSessionId] : null
+  );
+  const loadMoreMessages = useChatStore((state) => state.loadMoreMessages);
+  const cleanupOldMessages = useChatStore((state) => state.cleanupOldMessages);
+
+  // Get streaming content from the streaming message
+  const streamingContent = useMemo(() => {
+    if (!streamingMessageId) return "";
+    const streamingMessage = messages.find((m) => m.id === streamingMessageId);
+    return streamingMessage?.content || "";
+  }, [messages, streamingMessageId]);
+
+  // Memory monitoring
+  useMemoryMonitor({
+    enabled: true,
+    interval: 15000,
+    warningThreshold: 75,
+    criticalThreshold: 90,
+    onWarning: () => {
+      if (activeSessionId && messages.length > 400) {
+        cleanupOldMessages(activeSessionId);
+      }
+    },
+    onCritical: () => {
+      if (activeSessionId) {
+        cleanupOldMessages(activeSessionId);
+      }
+    },
+  });
+
+  // Load more handler
+  const handleLoadMore = useCallback(() => {
+    if (activeSessionId && pagination?.hasMore && !pagination?.isLoadingMore) {
+      loadMoreMessages(activeSessionId);
+    }
+  }, [activeSessionId, pagination, loadMoreMessages]);
+
+  // Load messages when session changes
+  const loadMessages = useChatStore((state) => state.loadMessages);
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages]);
+    if (activeSessionId && messages.length === 0) {
+      loadMessages(activeSessionId);
+    }
+  }, [activeSessionId, messages.length, loadMessages]);
 
   return (
-    <div className="flex-1 overflow-y-auto px-4 py-4 space-y-4">
-      {messages.length === 0 ? (
-        <div className="text-center text-sm text-grid-muted py-10">
-          发送消息开始对话
-        </div>
-      ) : (
-        messages.map((message) => <MessageBubble key={message.id} message={message} />)
-      )}
-      <div ref={messagesEndRef} />
-    </div>
+    <VirtualChatMessageList
+      ref={virtualListRef}
+      messages={messages}
+      isLoading={isLoading && !!streamingMessageId}
+      streamingContent={streamingContent}
+      isCompact={false}
+      isZh={isZh}
+      onLoadMore={handleLoadMore}
+      hasMore={pagination?.hasMore ?? false}
+      isLoadingMore={pagination?.isLoadingMore ?? false}
+      emptyMessage={isZh ? "发送消息开始对话" : "Send a message to start conversation"}
+      className="flex-1 px-4 py-4"
+      estimatedMessageHeight={100}
+      overscan={5}
+    />
   );
 }
+
+export default ChatMessageList;

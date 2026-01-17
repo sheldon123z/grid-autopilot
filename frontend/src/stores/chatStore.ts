@@ -11,6 +11,20 @@ import { executionApi } from "../services/executionApi";
 
 const DEFAULT_USER_ID = "default";
 
+// ============ Pagination & Memory Configuration ============
+
+/** Default page size for message loading */
+const DEFAULT_PAGE_SIZE = 50;
+
+/** Maximum messages to keep in memory per session */
+const MAX_MESSAGES_IN_MEMORY = 500;
+
+/** Threshold at which to start cleanup (percentage of max) */
+const CLEANUP_THRESHOLD = 0.8;
+
+/** Number of messages to remove during cleanup */
+const CLEANUP_BATCH_SIZE = 100;
+
 const createId = () => {
   if (typeof crypto !== "undefined" && "randomUUID" in crypto) {
     return crypto.randomUUID();
@@ -18,10 +32,25 @@ const createId = () => {
   return `${Date.now()}-${Math.random().toString(16).slice(2)}`;
 };
 
+// ============ Pagination State ============
+
+export interface MessagePaginationState {
+  /** Current page number (1-indexed) */
+  page: number;
+  /** Total number of messages available */
+  total: number;
+  /** Whether more messages are available to load */
+  hasMore: boolean;
+  /** Whether currently loading more messages */
+  isLoadingMore: boolean;
+}
+
 interface ChatState {
   sessions: ChatSession[];
   activeSessionId: string | null;
   messages: Record<string, ChatMessage[]>;
+  /** Pagination state per session */
+  pagination: Record<string, MessagePaginationState>;
 
   isSidebarOpen: boolean;
   isSessionListOpen: boolean;
@@ -40,6 +69,8 @@ interface ChatState {
 
   sendMessage: (content: string, sessionId?: string, context?: ChatSession["contextData"]) => Promise<void>;
   loadMessages: (sessionId: string) => Promise<void>;
+  /** Load more (older) messages for a session */
+  loadMoreMessages: (sessionId: string) => Promise<void>;
   startBackgroundExecution: (content: string, sessionId?: string) => Promise<void>;
 
   toggleSidebar: () => void;
@@ -54,6 +85,13 @@ interface ChatState {
   setStreamingMessage: (messageId: string | null) => void;
   appendToStreamingMessage: (content: string) => void;
   finalizeStreamingMessage: () => void;
+
+  /** Cleanup old messages when memory threshold exceeded */
+  cleanupOldMessages: (sessionId?: string) => void;
+  /** Get pagination state for a session */
+  getPagination: (sessionId: string) => MessagePaginationState | null;
+  /** Check if session has more messages to load */
+  hasMoreMessages: (sessionId: string) => boolean;
 }
 
 export const useChatStore = create<ChatState>()(
@@ -62,6 +100,7 @@ export const useChatStore = create<ChatState>()(
       sessions: [],
       activeSessionId: null,
       messages: {},
+      pagination: {},
       isSidebarOpen: false,
       isSessionListOpen: false,
       isLoading: false,
@@ -170,13 +209,98 @@ export const useChatStore = create<ChatState>()(
       },
 
       loadMessages: async (sessionId) => {
-        const response = await chatApi.getMessages(sessionId, 100);
+        const response = await chatApi.getMessages(sessionId, DEFAULT_PAGE_SIZE);
         set((state) => ({
           messages: {
             ...state.messages,
             [sessionId]: response.messages,
           },
+          pagination: {
+            ...state.pagination,
+            [sessionId]: {
+              page: 1,
+              total: response.total,
+              hasMore: response.hasMore,
+              isLoadingMore: false,
+            },
+          },
         }));
+      },
+
+      loadMoreMessages: async (sessionId) => {
+        const state = get();
+        const currentPagination = state.pagination[sessionId];
+
+        // Don't load if already loading or no more messages
+        if (!currentPagination || currentPagination.isLoadingMore || !currentPagination.hasMore) {
+          return;
+        }
+
+        // Set loading state
+        set((s) => ({
+          pagination: {
+            ...s.pagination,
+            [sessionId]: {
+              ...s.pagination[sessionId],
+              isLoadingMore: true,
+            },
+          },
+        }));
+
+        try {
+          const currentMessages = state.messages[sessionId] || [];
+          const oldestMessageId = currentMessages[0]?.id;
+
+          // Load older messages (before the oldest current message)
+          const response = await chatApi.getMessages(sessionId, DEFAULT_PAGE_SIZE, oldestMessageId);
+
+          set((s) => {
+            const existingMessages = s.messages[sessionId] || [];
+            // Prepend older messages, avoiding duplicates
+            const existingIds = new Set(existingMessages.map((m) => m.id));
+            const newMessages = response.messages.filter((m) => !existingIds.has(m.id));
+
+            // Check if we should cleanup (memory management)
+            const totalMessages = newMessages.length + existingMessages.length;
+            let finalMessages = [...newMessages, ...existingMessages];
+
+            if (totalMessages > MAX_MESSAGES_IN_MEMORY * CLEANUP_THRESHOLD) {
+              // Remove oldest messages from the end (newest first, oldest last)
+              const toRemove = Math.min(CLEANUP_BATCH_SIZE, finalMessages.length - DEFAULT_PAGE_SIZE);
+              if (toRemove > 0) {
+                finalMessages = finalMessages.slice(0, finalMessages.length - toRemove);
+              }
+            }
+
+            return {
+              messages: {
+                ...s.messages,
+                [sessionId]: finalMessages,
+              },
+              pagination: {
+                ...s.pagination,
+                [sessionId]: {
+                  page: currentPagination.page + 1,
+                  total: response.total,
+                  hasMore: response.hasMore,
+                  isLoadingMore: false,
+                },
+              },
+            };
+          });
+        } catch (error) {
+          // Reset loading state on error
+          set((s) => ({
+            pagination: {
+              ...s.pagination,
+              [sessionId]: {
+                ...s.pagination[sessionId],
+                isLoadingMore: false,
+              },
+            },
+          }));
+          throw error;
+        }
       },
 
       startBackgroundExecution: async (content, sessionId) => {
@@ -280,6 +404,46 @@ export const useChatStore = create<ChatState>()(
 
           return { messages: updatedMessages, streamingMessageId: null };
         }),
+
+      // ============ Memory Management ============
+
+      cleanupOldMessages: (sessionId?: string) => {
+        set((state) => {
+          const updatedMessages = { ...state.messages };
+          const sessionsToClean = sessionId ? [sessionId] : Object.keys(updatedMessages);
+
+          sessionsToClean.forEach((sid) => {
+            const messages = updatedMessages[sid];
+            if (!messages || messages.length <= MAX_MESSAGES_IN_MEMORY * CLEANUP_THRESHOLD) {
+              return;
+            }
+
+            // Keep the most recent messages, remove older ones
+            const toKeep = MAX_MESSAGES_IN_MEMORY - CLEANUP_BATCH_SIZE;
+            updatedMessages[sid] = messages.slice(-toKeep);
+
+            // Update pagination to reflect that we have more messages available
+            const currentPagination = state.pagination[sid];
+            if (currentPagination) {
+              state.pagination[sid] = {
+                ...currentPagination,
+                hasMore: true, // Since we removed messages, there are more to load
+              };
+            }
+          });
+
+          return { messages: updatedMessages };
+        });
+      },
+
+      getPagination: (sessionId: string) => {
+        return get().pagination[sessionId] || null;
+      },
+
+      hasMoreMessages: (sessionId: string) => {
+        const pagination = get().pagination[sessionId];
+        return pagination?.hasMore ?? false;
+      },
     }),
     {
       name: "grid-chat-storage",

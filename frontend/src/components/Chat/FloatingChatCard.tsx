@@ -1,6 +1,7 @@
 // ============================================
 // Grid AutoPilot - Floating Chat Card
-// A draggable, resizable AI assistant card
+// A draggable, resizable AI assistant card with
+// performance optimizations for large message lists
 // ============================================
 
 import { useState, useRef, useEffect, useCallback } from "react";
@@ -9,6 +10,7 @@ import { Bot } from "lucide-react";
 import { useAppStore } from "../../stores/appStore";
 import { llmApi, type LLMProvider, type LLMProviderInfo } from "../../api/client";
 import type { ChatMessage } from "../../types";
+import { useMemoryMonitor } from "../../hooks/useMemoryMonitor";
 
 // Import sub-components
 import { ChatHeader } from "./parts/ChatHeader";
@@ -17,10 +19,16 @@ import { ChatBody } from "./parts/ChatBody";
 import { ChatInput } from "./parts/ChatInput";
 
 // ============================================
-// Storage Key
+// Storage Key & Memory Configuration
 // ============================================
 
 const FLOATING_CHAT_KEY = "grid-floating-chat-state";
+
+/** Maximum messages to keep in memory */
+const MAX_MESSAGES = 200;
+
+/** Number of messages to keep when cleanup is triggered */
+const CLEANUP_KEEP_COUNT = 100;
 
 interface FloatingChatState {
   messages: ChatMessage[];
@@ -102,10 +110,48 @@ export function FloatingChatCard({ isOpen, onClose, initialPosition, contextPlat
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const settingsRef = useRef<HTMLDivElement>(null);
 
+  // Memory cleanup function
+  const cleanupMessages = useCallback(() => {
+    setMessages((prev) => {
+      if (prev.length > MAX_MESSAGES) {
+        // Keep the most recent messages, preserving the welcome message if it exists
+        const hasWelcomeMessage = prev[0]?.role === "assistant" && prev.length > CLEANUP_KEEP_COUNT;
+        if (hasWelcomeMessage) {
+          return [prev[0], ...prev.slice(-CLEANUP_KEEP_COUNT + 1)];
+        }
+        return prev.slice(-CLEANUP_KEEP_COUNT);
+      }
+      return prev;
+    });
+  }, []);
+
+  // Memory monitoring - triggers cleanup when memory is high
+  useMemoryMonitor({
+    enabled: true,
+    interval: 10000, // Check every 10 seconds
+    warningThreshold: 75,
+    criticalThreshold: 90,
+    onWarning: () => {
+      // On warning, clean up if we have many messages
+      if (messages.length > MAX_MESSAGES * 0.8) {
+        cleanupMessages();
+      }
+    },
+    onCritical: () => {
+      // On critical, force cleanup
+      cleanupMessages();
+    },
+  });
+
   // Persist state
   useEffect(() => {
+    // Don't persist if messages exceed a reasonable limit for storage
+    const messagesToSave = messages.length > CLEANUP_KEEP_COUNT
+      ? messages.slice(-CLEANUP_KEEP_COUNT)
+      : messages;
+
     saveState({
-      messages,
+      messages: messagesToSave,
       provider: selectedProvider,
       model: selectedModel,
       systemPrompt,

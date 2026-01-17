@@ -63,51 +63,82 @@ export const CardBase: React.FC<CardBaseProps> = ({
     }
   };
 
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (expandable && (e.key === 'Enter' || e.key === ' ')) {
+      e.preventDefault();
+      handleToggle();
+    }
+  };
+
+  const titleId = `${cardId}-title`;
+  const contentId = `${cardId}-content`;
+
   return (
-    <div
+    <article
       id={cardId}
       className={`
         rounded-lg border shadow-sm overflow-hidden
         ${variantStyles[variant]}
         ${className}
       `}
+      aria-labelledby={titleId}
     >
       {/* Header */}
-      <div
+      <header
         className={`
           flex items-center justify-between px-4 py-3
           ${expandable ? 'cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-800' : ''}
           bg-white dark:bg-gray-900
         `}
         onClick={handleToggle}
+        onKeyDown={handleKeyDown}
+        role={expandable ? 'button' : undefined}
+        tabIndex={expandable ? 0 : undefined}
+        aria-expanded={expandable ? isExpanded : undefined}
+        aria-controls={expandable ? contentId : undefined}
       >
-        <h3 className="font-medium text-gray-900 dark:text-gray-100">
+        <h3 id={titleId} className="font-medium text-gray-900 dark:text-gray-100">
           {title}
         </h3>
         {expandable && (
           <button
-            className="p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-700"
-            aria-label={isExpanded ? 'Collapse' : 'Expand'}
+            className="p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
+            aria-label={isExpanded ? 'Collapse card' : 'Expand card'}
+            onClick={(e) => {
+              e.stopPropagation();
+              handleToggle();
+            }}
+            tabIndex={-1}
+            type="button"
           >
             {isExpanded ? (
-              <ChevronUp className="w-4 h-4 text-gray-500" />
+              <ChevronUp className="w-4 h-4 text-gray-500" aria-hidden="true" />
             ) : (
-              <ChevronDown className="w-4 h-4 text-gray-500" />
+              <ChevronDown className="w-4 h-4 text-gray-500" aria-hidden="true" />
             )}
           </button>
         )}
-      </div>
+      </header>
 
       {/* Content */}
       {(!expandable || isExpanded) && (
-        <div className="px-4 py-3 border-t border-gray-100 dark:border-gray-800">
+        <div
+          id={contentId}
+          className="px-4 py-3 border-t border-gray-100 dark:border-gray-800"
+          role="region"
+          aria-labelledby={titleId}
+        >
           {children}
         </div>
       )}
 
       {/* Action Bar */}
       {actions.length > 0 && (!expandable || isExpanded) && (
-        <div className="px-4 py-3 border-t border-gray-100 dark:border-gray-800 bg-gray-50 dark:bg-gray-800/50 flex gap-2 flex-wrap">
+        <footer
+          className="px-4 py-3 border-t border-gray-100 dark:border-gray-800 bg-gray-50 dark:bg-gray-800/50 flex gap-2 flex-wrap"
+          role="toolbar"
+          aria-label="Card actions"
+        >
           {actions.map((action) => (
             <button
               key={action.action_id}
@@ -117,17 +148,20 @@ export const CardBase: React.FC<CardBaseProps> = ({
               }}
               className={`
                 px-3 py-1.5 rounded-md text-sm font-medium transition-colors
+                focus:outline-none focus:ring-2 focus:ring-offset-1
                 ${action.primary
-                  ? 'bg-blue-600 text-white hover:bg-blue-700'
-                  : 'bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-200 border border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-600'
+                  ? 'bg-blue-600 text-white hover:bg-blue-700 focus:ring-blue-500'
+                  : 'bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-200 border border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-600 focus:ring-gray-400'
                 }
               `}
+              aria-label={action.label}
+              type="button"
             >
               {action.label}
             </button>
           ))}
-        </div>
+        </footer>
       )}
-    </div>
+    </article>
   );
 };

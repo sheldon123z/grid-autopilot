@@ -1,3 +1,33 @@
+/**
+ * Chat API Service
+ *
+ * Provides a comprehensive API client for managing chat sessions and messages
+ * in the Grid AutoPilot AI conversation system.
+ *
+ * @module services/chatApi
+ *
+ * @example
+ * ```typescript
+ * import { chatApi } from '@/services/chatApi';
+ *
+ * // Create a new chat session
+ * const session = await chatApi.createSession({
+ *   userId: 'user-123',
+ *   title: 'New Conversation',
+ *   context: { task: { id: 'task-456', name: 'Analysis Task' } }
+ * });
+ *
+ * // Send a message with streaming response
+ * await chatApi.sendMessage(
+ *   session.id,
+ *   'Hello, AI!',
+ *   (chunk) => console.log('Received:', chunk),
+ *   () => console.log('Complete'),
+ *   (error) => console.error('Error:', error)
+ * );
+ * ```
+ */
+
 import type {
   ChatMessage,
   ChatSession,
@@ -5,19 +35,45 @@ import type {
   SessionListResponse,
 } from "../types/chat";
 
+/**
+ * Base URL for all chat API endpoints
+ * @constant
+ */
 const API_BASE = "/api/v1/chat";
 
+/**
+ * Request payload for creating a new chat session
+ * @interface
+ */
 interface CreateSessionRequest {
+  /** Unique user identifier */
   userId: string;
+  /** Optional session title (defaults to "新对话") */
   title?: string;
+  /** Optional contextual metadata (task, fault, selection) */
   context?: ChatSession["contextData"];
 }
 
+/**
+ * Request payload for updating an existing chat session
+ * @interface
+ */
 interface UpdateSessionRequest {
+  /** New session title */
   title?: string;
+  /** Updated contextual metadata */
   context?: ChatSession["contextData"];
 }
 
+/**
+ * Maps backend session response to frontend ChatSession type
+ *
+ * Converts snake_case API fields to camelCase frontend fields
+ *
+ * @param session - Raw session data from API
+ * @returns Normalized ChatSession object
+ * @internal
+ */
 const mapSession = (session: any): ChatSession => ({
   id: session.id,
   userId: session.user_id,
@@ -28,6 +84,15 @@ const mapSession = (session: any): ChatSession => ({
   updatedAt: session.updated_at,
 });
 
+/**
+ * Maps backend message response to frontend ChatMessage type
+ *
+ * Converts snake_case API fields to camelCase frontend fields
+ *
+ * @param message - Raw message data from API
+ * @returns Normalized ChatMessage object
+ * @internal
+ */
 const mapMessage = (message: any): ChatMessage => ({
   id: message.id,
   sessionId: message.session_id,
@@ -38,7 +103,42 @@ const mapMessage = (message: any): ChatMessage => ({
   createdAt: message.created_at,
 });
 
+/**
+ * Chat API Client
+ *
+ * Comprehensive client for managing chat sessions, messages, and streaming responses.
+ * All methods throw errors on failure - wrap in try/catch for error handling.
+ *
+ * @namespace
+ */
 export const chatApi = {
+  /**
+   * Create a new chat session
+   *
+   * Creates a new conversation session with optional title and context metadata.
+   * The session can store contextual information like active tasks, faults, or
+   * selected text for contextual AI interactions.
+   *
+   * @param data - Session creation parameters
+   * @returns Newly created ChatSession object
+   * @throws {Error} If session creation fails
+   *
+   * @example
+   * ```typescript
+   * const session = await chatApi.createSession({
+   *   userId: 'user-123',
+   *   title: 'Fault Analysis',
+   *   context: {
+   *     fault: {
+   *       id: 'fault-456',
+   *       type: 'transformer',
+   *       location: 'Station A',
+   *       severity: 'high'
+   *     }
+   *   }
+   * });
+   * ```
+   */
   createSession: async (data: CreateSessionRequest): Promise<ChatSession> => {
     const res = await fetch(`${API_BASE}/sessions`, {
       method: "POST",
@@ -54,6 +154,24 @@ export const chatApi = {
     return mapSession(json);
   },
 
+  /**
+   * List chat sessions for a user
+   *
+   * Retrieves a paginated list of chat sessions ordered by most recent first.
+   * Returns session metadata including title, message count, and timestamps.
+   *
+   * @param userId - User identifier
+   * @param page - Page number (1-indexed, default: 1)
+   * @param pageSize - Number of sessions per page (default: 20)
+   * @returns Paginated list of sessions with total count
+   * @throws {Error} If fetching sessions fails
+   *
+   * @example
+   * ```typescript
+   * const { sessions, total } = await chatApi.listSessions('user-123', 1, 50);
+   * console.log(`Showing ${sessions.length} of ${total} sessions`);
+   * ```
+   */
   listSessions: async (
     userId: string,
     page = 1,
@@ -72,6 +190,25 @@ export const chatApi = {
     };
   },
 
+  /**
+   * Update an existing chat session
+   *
+   * Updates session title and/or context metadata. Commonly used to rename
+   * sessions or update contextual information as conversation evolves.
+   *
+   * @param sessionId - Session identifier
+   * @param data - Fields to update (title and/or context)
+   * @returns Updated ChatSession object
+   * @throws {Error} If session not found or update fails
+   *
+   * @example
+   * ```typescript
+   * const updated = await chatApi.updateSession('session-123', {
+   *   title: 'Transformer Fault Analysis - Resolved',
+   *   context: { ...existingContext, resolution: 'completed' }
+   * });
+   * ```
+   */
   updateSession: async (
     sessionId: string,
     data: UpdateSessionRequest
@@ -89,13 +226,56 @@ export const chatApi = {
     return mapSession(json);
   },
 
+  /**
+   * Delete a chat session
+   *
+   * Permanently deletes a session and all associated messages.
+   * This operation cannot be undone.
+   *
+   * @param sessionId - Session identifier
+   * @throws {Error} If session not found or deletion fails
+   *
+   * @example
+   * ```typescript
+   * await chatApi.deleteSession('session-123');
+   * ```
+   */
   deleteSession: async (sessionId: string): Promise<void> => {
     const res = await fetch(`${API_BASE}/sessions/${sessionId}`, { method: "DELETE" });
     if (!res.ok) throw new Error("Failed to delete session");
   },
 
-  getMessages: async (sessionId: string, limit = 50): Promise<MessageListResponse> => {
-    const res = await fetch(`${API_BASE}/sessions/${sessionId}/messages?limit=${limit}`);
+  /**
+   * Get messages from a chat session
+   *
+   * Retrieves messages from a session, ordered chronologically (oldest first).
+   * Messages include content, role (user/assistant/system), token usage, and latency.
+   * Supports cursor-based pagination using the `beforeId` parameter.
+   *
+   * @param sessionId - Session identifier
+   * @param limit - Maximum number of messages to retrieve (default: 50)
+   * @param beforeId - Optional cursor: load messages older than this message ID
+   * @returns Message list with pagination metadata
+   * @throws {Error} If session not found or fetching fails
+   *
+   * @example
+   * ```typescript
+   * // Initial load
+   * const { messages, total, hasMore } = await chatApi.getMessages('session-123', 50);
+   *
+   * // Load older messages (pagination)
+   * if (hasMore) {
+   *   const oldestId = messages[0].id;
+   *   const olderMessages = await chatApi.getMessages('session-123', 50, oldestId);
+   * }
+   * ```
+   */
+  getMessages: async (sessionId: string, limit = 50, beforeId?: string): Promise<MessageListResponse> => {
+    let url = `${API_BASE}/sessions/${sessionId}/messages?limit=${limit}`;
+    if (beforeId) {
+      url += `&before=${encodeURIComponent(beforeId)}`;
+    }
+    const res = await fetch(url);
     if (!res.ok) throw new Error("Failed to get messages");
     const json = await res.json();
     return {
@@ -105,6 +285,48 @@ export const chatApi = {
     };
   },
 
+  /**
+   * Send a message and stream the AI response
+   *
+   * Sends a user message to the chat session and streams back the AI assistant's
+   * response in real-time using Server-Sent Events (SSE). Supports contextual
+   * information for more relevant AI responses.
+   *
+   * The streaming format follows the SSE protocol:
+   * - Lines starting with "data: " contain JSON payloads
+   * - "data: [DONE]" signals completion
+   * - Error payloads contain an "error" field
+   *
+   * @param sessionId - Session identifier
+   * @param content - User message content
+   * @param onChunk - Callback invoked for each content chunk received
+   * @param onComplete - Callback invoked when streaming completes successfully
+   * @param onError - Callback invoked on any error (network, parsing, API error)
+   * @param context - Optional contextual metadata for this message
+   *
+   * @example
+   * ```typescript
+   * await chatApi.sendMessage(
+   *   'session-123',
+   *   'Analyze the recent power outage',
+   *   (chunk) => {
+   *     // Update UI with streaming content
+   *     setStreamingText(prev => prev + chunk);
+   *   },
+   *   () => {
+   *     // Finalize message display
+   *     setIsStreaming(false);
+   *   },
+   *   (error) => {
+   *     // Handle errors
+   *     showErrorToast(error.message);
+   *   },
+   *   {
+   *     fault: { id: 'fault-789', type: 'outage' }
+   *   }
+   * );
+   * ```
+   */
   sendMessage: async (
     sessionId: string,
     content: string,

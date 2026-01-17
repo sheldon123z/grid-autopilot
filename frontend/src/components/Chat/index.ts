@@ -6,3 +6,7 @@ export { CursorAssistant } from "./CursorAssistant";
 export { QuickChatDialog } from "./QuickChatDialog";
 export { FloatingChatCard, FloatingChatButton } from "./FloatingChatCard";
 export { PlatformChatProvider, usePlatformChat } from "./PlatformChatProvider";
+
+// Virtual scrolling components
+export { VirtualChatMessageList } from "./VirtualChatMessageList";
+export type { VirtualChatMessageListProps, VirtualChatMessageListRef } from "./VirtualChatMessageList";

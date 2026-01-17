@@ -10,15 +10,32 @@ export default defineConfig({
     include: ["src/**/*.{test,spec}.{ts,tsx}"],
     coverage: {
       provider: "v8",
-      reporter: ["text", "json", "html"],
+      reporter: ["text", "json", "html", "lcov"],
       include: ["src/**/*.{ts,tsx}"],
       exclude: [
         "src/__tests__/**",
         "src/types/**",
         "src/main.tsx",
         "**/*.d.ts",
+        "**/*.config.*",
+        "**/mockData/**",
       ],
+      // Coverage thresholds for quality gate
+      thresholds: {
+        lines: 80,
+        functions: 80,
+        branches: 75,
+        statements: 80,
+      },
     },
     mockReset: true,
+    // Performance settings
+    poolOptions: {
+      threads: {
+        singleThread: false,
+      },
+    },
+    // Fail fast on first test failure in CI
+    bail: process.env.CI ? 1 : 0,
   },
 });

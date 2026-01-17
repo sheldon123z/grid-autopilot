@@ -52,6 +52,146 @@ Chat/
 
 ## 核心组件
 
+### 组件 Props 参考
+
+详细的组件 Props 和类型定义，便于开发时快速查阅。
+
+#### ChatProvider
+
+**Props:** 无
+
+**功能:**
+- 在应用启动时自动加载会话列表
+- 监听 activeSessionId 变化并加载对应消息
+- 提供全局状态上下文
+
+---
+
+#### GlobalChatSidebar
+
+**Props:** 无
+
+**状态来源:** `useChatStore`
+
+**控制方式:**
+```typescript
+const { isSidebarOpen, openSidebar, closeSidebar } = useChatStore();
+```
+
+---
+
+#### FloatingChatCard
+
+```typescript
+interface FloatingChatCardProps {
+  isOpen: boolean;                           // 是否打开
+  onClose: () => void;                       // 关闭回调
+  initialPosition?: { x: number; y: number }; // 初始位置
+  contextPlatform?: "gmcp" | "isdp" | "fcds"; // 平台上下文
+}
+```
+
+**示例:**
+```tsx
+<FloatingChatCard
+  isOpen={isOpen}
+  onClose={() => setIsOpen(false)}
+  initialPosition={{ x: 100, y: 100 }}
+  contextPlatform="gmcp"
+/>
+```
+
+---
+
+#### FloatingChatButton
+
+```typescript
+interface FloatingChatButtonProps {
+  onClick: () => void;                // 点击回调
+  isActive?: boolean;                 // 是否激活状态
+  platform?: "gmcp" | "isdp" | "fcds"; // 平台标识
+}
+```
+
+---
+
+#### FeedbackWidget
+
+```typescript
+interface FeedbackWidgetProps {
+  message: ChatMessage;  // 要反馈的消息
+}
+```
+
+**消息对象必需字段:**
+- `id` - 消息 ID
+- `sessionId` - 会话 ID
+- `content` - 消息内容
+
+---
+
+#### ChatCardRenderer
+
+```typescript
+interface ChatCardRendererProps {
+  data: CardData;  // 卡片数据
+  onAction?: (actionId: string, payload?: Record<string, unknown>) => void;
+}
+
+interface CardData {
+  card_id: string;                      // 卡片唯一 ID
+  card_type: CardType;                  // 卡片类型
+  title: string;                        // 卡片标题
+  content: Record<string, unknown>;     // 卡片内容数据
+  actions: CardAction[];                // 可用动作列表
+  expandable: boolean;                  // 是否可展开
+  expanded: boolean;                    // 默认展开状态
+  metadata?: Record<string, unknown>;   // 额外元数据
+}
+```
+
+---
+
+#### CardBase
+
+```typescript
+interface CardBaseProps {
+  cardId: string;                       // 卡片 ID
+  title: string;                        // 卡片标题
+  expandable?: boolean;                 // 是否可展开 (默认: true)
+  defaultExpanded?: boolean;            // 默认展开 (默认: false)
+  actions?: CardAction[];               // 动作列表
+  onAction?: (actionId: string, payload?: Record<string, unknown>) => void;
+  children: React.ReactNode;            // 卡片内容
+  className?: string;                   // 额外 CSS 类
+  variant?: 'default' | 'success' | 'warning' | 'error' | 'info';
+}
+```
+
+---
+
+#### CursorAssistant
+
+**Props:** 无
+
+**行为:**
+- 自动检测页面上的文本输入框
+- 在输入框获得焦点时显示 AI 助手按钮
+- 跟随输入框位置和滚动
+
+---
+
+#### TextSelectionPopover
+
+**Props:** 无
+
+**行为:**
+- 监听页面文本选择事件
+- 在选择文本时显示快捷操作菜单
+- 支持 "发送到 AI" 和 "复制" 操作
+
+---
+
 ### 1. ChatProvider
 
 全局聊天状态管理和数据加载提供者。

@@ -282,5 +282,55 @@ export default defineConfig({
   build: {
     outDir: "dist",
     sourcemap: true,
+    // Production build optimizations
+    rollupOptions: {
+      output: {
+        // Manual chunk splitting for better caching
+        manualChunks: {
+          // Core React libraries
+          react: ["react", "react-dom", "react-router-dom"],
+          // UI component libraries
+          ui: [
+            "@radix-ui/react-checkbox",
+            "@radix-ui/react-dialog",
+            "@radix-ui/react-dropdown-menu",
+            "@radix-ui/react-progress",
+            "@radix-ui/react-select",
+            "@radix-ui/react-switch",
+            "@radix-ui/react-tabs",
+            "@radix-ui/react-tooltip",
+          ],
+          // 3D rendering libraries (lazy loaded)
+          three: ["three", "@react-three/fiber", "@react-three/drei"],
+          // Chart libraries
+          charts: ["echarts", "echarts-for-react", "recharts"],
+          // Graph library
+          graph: ["@antv/g6"],
+          // State management & utilities
+          utils: ["zustand", "lodash-es", "clsx", "tailwind-merge"],
+        },
+      },
+    },
+    // Chunk size warning limit (500kb)
+    chunkSizeWarningLimit: 500,
+    // Minification options
+    minify: "terser",
+    terserOptions: {
+      compress: {
+        drop_console: true, // Remove console.log in production
+        drop_debugger: true,
+      },
+    },
+  },
+  // Build performance optimizations
+  optimizeDeps: {
+    include: [
+      "react",
+      "react-dom",
+      "react-router-dom",
+      "zustand",
+      "@monaco-editor/react",
+    ],
+    exclude: ["@react-three/fiber", "@react-three/drei", "three"],
   },
 });
