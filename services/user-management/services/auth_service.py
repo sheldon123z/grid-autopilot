@@ -11,7 +11,15 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from models.database import User
 from models.schemas import LoginRequest, LoginResponse, TokenResponse, UserResponse
 from repositories.user_repository import UserRepository
-from utils.jwt import create_access_token, create_refresh_token, decode_token, verify_token_type
+from utils.jwt import (
+    create_access_token_simple as create_access_token,
+    create_refresh_token_simple as create_refresh_token,
+    decode_token,
+    verify_token_type,
+    get_token_jti,
+    get_token_expiration,
+)
+from utils.token_blacklist import token_blacklist
 from utils.password import verify_password, validate_password_strength, hash_password
 from config import settings
 from .audit_service import AuditService

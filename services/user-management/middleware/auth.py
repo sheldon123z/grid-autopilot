@@ -8,7 +8,8 @@ from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from jose import JWTError
 
-from utils.jwt import decode_token, verify_token_type
+from utils.jwt import decode_token, verify_token_type, get_token_jti
+from utils.token_blacklist import token_blacklist
 
 
 security = HTTPBearer()
@@ -84,6 +85,15 @@ async def get_current_user(
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="Invalid token type",
+                headers={"WWW-Authenticate": "Bearer"},
+            )
+
+        # Check if token has been revoked (blacklisted)
+        jti = get_token_jti(payload)
+        if jti and token_blacklist.is_blacklisted(jti):
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Token has been revoked",
                 headers={"WWW-Authenticate": "Bearer"},
             )
 
