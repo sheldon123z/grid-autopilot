@@ -13,7 +13,7 @@ from sqlalchemy.orm import joinedload
 
 from shared.db.repositories import BaseRepository
 
-from ..models.database import User, UserRole
+from models.database import User, UserRole
 
 logger = logging.getLogger(__name__)
 

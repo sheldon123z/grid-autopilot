@@ -10,7 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from shared.db.repositories import BaseRepository
 
-from ..models.database import Organization, User
+from models.database import Organization, User
 
 logger = logging.getLogger(__name__)
 

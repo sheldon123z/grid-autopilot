@@ -17,8 +17,8 @@ from models.database import Organization, User, Role, Permission
 from repositories import UserRepository
 
 
-# Test database URL (use a separate test database)
-TEST_DATABASE_URL = settings.DATABASE_URL.replace("grid_autopilot", "grid_autopilot_test")
+# Test database URL (use SQLite for testing)
+TEST_DATABASE_URL = "sqlite+aiosqlite:///./test.db"
 
 
 @pytest.fixture(scope="session")

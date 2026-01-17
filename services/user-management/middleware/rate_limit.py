@@ -3,7 +3,7 @@ Rate limiting middleware.
 """
 from fastapi import HTTPException, Request, status
 
-from ..utils.rate_limit import rate_limiter
+from utils.rate_limit import rate_limiter
 
 
 async def rate_limit_login(request: Request):

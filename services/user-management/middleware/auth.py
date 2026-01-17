@@ -8,7 +8,7 @@ from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from jose import JWTError
 
-from ..utils.jwt import decode_token, verify_token_type
+from utils.jwt import decode_token, verify_token_type
 
 
 security = HTTPBearer()

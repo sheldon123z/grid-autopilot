@@ -7,8 +7,8 @@ from fastapi import HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 from uuid import UUID
 
-from ..models.schemas import RoleCreate, RoleUpdate, RoleResponse
-from ..repositories.role_repository import RoleRepository
+from models.schemas import RoleCreate, RoleUpdate, RoleResponse
+from repositories.role_repository import RoleRepository
 from .audit_service import AuditService
 
 

@@ -4,7 +4,7 @@ End-to-end tests for user management system.
 Tests complete user journeys from registration to usage.
 """
 import pytest
-from httpx import AsyncClient
+from httpx import AsyncClient, ASGITransport
 from typing import Dict
 
 from main import app
@@ -16,7 +16,7 @@ class TestCompleteUserJourney:
     @pytest.mark.asyncio
     async def test_user_registration_to_first_login(self, db_session, test_organization):
         """Test complete flow: organization -> user creation -> login -> API usage."""
-        async with AsyncClient(app=app, base_url="http://test") as client:
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
             # Step 1: Create organization (simulating admin action)
             org_response = await client.post(
                 "/api/v1/organizations",
@@ -90,7 +90,7 @@ class TestCompleteUserJourney:
     @pytest.mark.asyncio
     async def test_role_based_access_control_flow(self, db_session, test_organization):
         """Test RBAC flow: create role -> assign permissions -> assign to user -> verify access."""
-        async with AsyncClient(app=app, base_url="http://test") as client:
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
             from models.database import User
             from utils.password import hash_password
 
@@ -188,7 +188,7 @@ class TestCompleteUserJourney:
     @pytest.mark.asyncio
     async def test_multi_tenant_isolation_e2e(self, db_session):
         """Test complete multi-tenant isolation across organizations."""
-        async with AsyncClient(app=app, base_url="http://test") as client:
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
             from models.database import Organization, User
             from utils.password import hash_password
 
@@ -257,7 +257,7 @@ class TestCompleteUserJourney:
     @pytest.mark.asyncio
     async def test_password_reset_flow(self, db_session, test_user):
         """Test complete password reset flow."""
-        async with AsyncClient(app=app, base_url="http://test") as client:
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
             # Step 1: Request password reset
             reset_request = await client.post(
                 "/api/v1/auth/request-password-reset",
@@ -305,7 +305,7 @@ class TestCompleteUserJourney:
     @pytest.mark.asyncio
     async def test_session_management_flow(self, db_session, test_user):
         """Test session management: login, use, refresh, logout."""
-        async with AsyncClient(app=app, base_url="http://test") as client:
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
             # Step 1: Login
             login_response = await client.post(
                 "/api/v1/auth/login",
@@ -349,7 +349,7 @@ class TestCompleteUserJourney:
     @pytest.mark.asyncio
     async def test_audit_trail_e2e(self, db_session, test_user, test_organization):
         """Test that all user actions are properly audited."""
-        async with AsyncClient(app=app, base_url="http://test") as client:
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
             # Login
             login_response = await client.post(
                 "/api/v1/auth/login",
@@ -407,7 +407,7 @@ class TestCompleteUserJourney:
 
         async def user_workflow(username: str, email: str):
             """Simulate a user's workflow."""
-            async with AsyncClient(app=app, base_url="http://test") as client:
+            async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
                 from models.database import User
                 from utils.password import hash_password
 
@@ -451,7 +451,7 @@ class TestCompleteUserJourney:
     @pytest.mark.asyncio
     async def test_security_headers_and_csrf(self, db_session, test_user):
         """Test security headers are properly set."""
-        async with AsyncClient(app=app, base_url="http://test") as client:
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
             response = await client.post(
                 "/api/v1/auth/login",
                 json={"username": "testuser", "password": "TestPassword123!"}
@@ -465,7 +465,7 @@ class TestCompleteUserJourney:
     @pytest.mark.asyncio
     async def test_input_validation_and_sanitization(self, db_session, test_user, test_organization):
         """Test input validation and XSS prevention."""
-        async with AsyncClient(app=app, base_url="http://test") as client:
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
             # Login
             login_response = await client.post(
                 "/api/v1/auth/login",

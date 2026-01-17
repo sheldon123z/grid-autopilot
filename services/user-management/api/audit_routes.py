@@ -8,10 +8,10 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from ..database import get_db
-from ..middleware.auth import require_permission, CurrentUser
-from ..models.schemas import AuditLogListResponse
-from ..services.audit_service import AuditService
+from database import get_db
+from middleware.auth import require_permission, CurrentUser
+from models.schemas import AuditLogListResponse
+from services.audit_service import AuditService
 
 
 router = APIRouter(prefix="/api/v1/audit", tags=["Audit Logs"])

@@ -4,16 +4,16 @@ Role and permission management API routes.
 from fastapi import APIRouter, Depends, Query, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from ..database import get_db
-from ..middleware.auth import require_permission, CurrentUser
-from ..models.schemas import (
+from database import get_db
+from middleware.auth import require_permission, CurrentUser
+from models.schemas import (
     RoleCreate,
     RoleUpdate,
     RoleResponse,
     RoleListResponse,
     PermissionListResponse,
 )
-from ..services.role_service import RoleService
+from services.role_service import RoleService
 
 
 router = APIRouter(prefix="/api/v1", tags=["Roles & Permissions"])

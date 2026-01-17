@@ -7,15 +7,15 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Query, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from ..database import get_db
-from ..middleware.auth import get_current_user, require_permission, CurrentUser
-from ..models.schemas import (
+from database import get_db
+from middleware.auth import get_current_user, require_permission, CurrentUser
+from models.schemas import (
     UserCreate,
     UserUpdate,
     UserResponse,
     UserListResponse,
 )
-from ..services.user_service import UserService
+from services.user_service import UserService
 
 
 router = APIRouter(prefix="/api/v1/users", tags=["Users"])

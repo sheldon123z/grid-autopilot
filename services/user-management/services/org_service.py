@@ -7,8 +7,8 @@ from uuid import UUID
 from fastapi import HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from ..models.schemas import OrganizationCreate, OrganizationUpdate, OrganizationResponse
-from ..repositories.org_repository import OrgRepository
+from models.schemas import OrganizationCreate, OrganizationUpdate, OrganizationResponse
+from repositories.org_repository import OrganizationRepository
 from .audit_service import AuditService
 
 
@@ -17,7 +17,7 @@ class OrgService:
 
     def __init__(self, db: AsyncSession):
         self.db = db
-        self.org_repo = OrgRepository(db)
+        self.org_repo = OrganizationRepository(db)
         self.audit_service = AuditService(db)
 
     async def create_organization(

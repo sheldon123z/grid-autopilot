@@ -9,7 +9,7 @@ Tests complete API workflows including:
 - Audit logging
 """
 import pytest
-from httpx import AsyncClient
+from httpx import AsyncClient, ASGITransport
 from typing import Dict, Any
 
 from main import app
@@ -22,7 +22,7 @@ class TestAuthenticationFlow:
     @pytest.mark.asyncio
     async def test_login_success(self, db_session, test_user):
         """Test successful login."""
-        async with AsyncClient(app=app, base_url="http://test") as client:
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
             response = await client.post(
                 "/api/v1/auth/login",
                 json={
@@ -39,7 +39,7 @@ class TestAuthenticationFlow:
     @pytest.mark.asyncio
     async def test_login_invalid_credentials(self, db_session, test_user):
         """Test login with invalid credentials."""
-        async with AsyncClient(app=app, base_url="http://test") as client:
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
             response = await client.post(
                 "/api/v1/auth/login",
                 json={
@@ -52,7 +52,7 @@ class TestAuthenticationFlow:
     @pytest.mark.asyncio
     async def test_refresh_token(self, db_session, test_user):
         """Test token refresh flow."""
-        async with AsyncClient(app=app, base_url="http://test") as client:
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
             # First login
             login_response = await client.post(
                 "/api/v1/auth/login",
@@ -77,7 +77,7 @@ class TestAuthenticationFlow:
     @pytest.mark.asyncio
     async def test_logout(self, db_session, test_user):
         """Test logout flow."""
-        async with AsyncClient(app=app, base_url="http://test") as client:
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
             # Login first
             login_response = await client.post(
                 "/api/v1/auth/login",
@@ -98,7 +98,7 @@ class TestAuthenticationFlow:
     @pytest.mark.asyncio
     async def test_account_lockout(self, db_session, test_user):
         """Test account lockout after failed login attempts."""
-        async with AsyncClient(app=app, base_url="http://test") as client:
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
             # Attempt failed logins
             for _ in range(5):
                 await client.post(
@@ -139,7 +139,7 @@ class TestUserCRUD:
     @pytest.mark.asyncio
     async def test_create_user(self, db_session, test_user, test_organization):
         """Test user creation."""
-        async with AsyncClient(app=app, base_url="http://test") as client:
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
             headers = await self.get_auth_headers(client)
 
             response = await client.post(
@@ -161,7 +161,7 @@ class TestUserCRUD:
     @pytest.mark.asyncio
     async def test_get_user_list(self, db_session, test_user):
         """Test getting user list."""
-        async with AsyncClient(app=app, base_url="http://test") as client:
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
             headers = await self.get_auth_headers(client)
 
             response = await client.get(
@@ -177,7 +177,7 @@ class TestUserCRUD:
     @pytest.mark.asyncio
     async def test_get_user_detail(self, db_session, test_user):
         """Test getting user details."""
-        async with AsyncClient(app=app, base_url="http://test") as client:
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
             headers = await self.get_auth_headers(client)
 
             response = await client.get(
@@ -192,7 +192,7 @@ class TestUserCRUD:
     @pytest.mark.asyncio
     async def test_update_user(self, db_session, test_user):
         """Test updating user."""
-        async with AsyncClient(app=app, base_url="http://test") as client:
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
             headers = await self.get_auth_headers(client)
 
             response = await client.put(
@@ -211,7 +211,7 @@ class TestUserCRUD:
     @pytest.mark.asyncio
     async def test_delete_user(self, db_session, test_user, test_organization):
         """Test deleting user."""
-        async with AsyncClient(app=app, base_url="http://test") as client:
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
             headers = await self.get_auth_headers(client)
 
             # Create a user to delete
@@ -261,7 +261,7 @@ class TestRoleManagement:
     @pytest.mark.asyncio
     async def test_create_role(self, db_session, test_user, test_organization):
         """Test role creation."""
-        async with AsyncClient(app=app, base_url="http://test") as client:
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
             headers = await self.get_auth_headers(client)
 
             response = await client.post(
@@ -282,7 +282,7 @@ class TestRoleManagement:
     @pytest.mark.asyncio
     async def test_assign_role_to_user(self, db_session, test_user, test_role):
         """Test assigning role to user."""
-        async with AsyncClient(app=app, base_url="http://test") as client:
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
             headers = await self.get_auth_headers(client)
 
             response = await client.post(
@@ -294,7 +294,7 @@ class TestRoleManagement:
     @pytest.mark.asyncio
     async def test_get_user_permissions(self, db_session, test_user, test_role, test_permission):
         """Test getting user permissions."""
-        async with AsyncClient(app=app, base_url="http://test") as client:
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
             headers = await self.get_auth_headers(client)
 
             # Assign role to user
@@ -337,7 +337,7 @@ class TestOrganizationManagement:
     @pytest.mark.asyncio
     async def test_create_organization(self, db_session, test_user):
         """Test organization creation."""
-        async with AsyncClient(app=app, base_url="http://test") as client:
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
             headers = await self.get_auth_headers(client)
 
             response = await client.post(
@@ -357,7 +357,7 @@ class TestOrganizationManagement:
     @pytest.mark.asyncio
     async def test_get_organization_list(self, db_session, test_user):
         """Test getting organization list."""
-        async with AsyncClient(app=app, base_url="http://test") as client:
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
             headers = await self.get_auth_headers(client)
 
             response = await client.get(
@@ -372,7 +372,7 @@ class TestOrganizationManagement:
     @pytest.mark.asyncio
     async def test_update_organization(self, db_session, test_user, test_organization):
         """Test updating organization."""
-        async with AsyncClient(app=app, base_url="http://test") as client:
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
             headers = await self.get_auth_headers(client)
 
             response = await client.put(
@@ -406,7 +406,7 @@ class TestAuditLogging:
     @pytest.mark.asyncio
     async def test_audit_log_creation(self, db_session, test_user):
         """Test that actions create audit logs."""
-        async with AsyncClient(app=app, base_url="http://test") as client:
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
             headers = await self.get_auth_headers(client)
 
             # Perform an action
@@ -429,7 +429,7 @@ class TestAuditLogging:
     @pytest.mark.asyncio
     async def test_audit_log_filtering(self, db_session, test_user):
         """Test filtering audit logs."""
-        async with AsyncClient(app=app, base_url="http://test") as client:
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
             headers = await self.get_auth_headers(client)
 
             # Get audit logs for specific user
@@ -448,7 +448,7 @@ class TestMultiTenantIsolation:
     @pytest.mark.asyncio
     async def test_organization_data_isolation(self, db_session):
         """Test that users from different organizations cannot access each other's data."""
-        async with AsyncClient(app=app, base_url="http://test") as client:
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
             from models.database import Organization, User
             from utils.password import hash_password
 
@@ -498,7 +498,7 @@ class TestRateLimiting:
     @pytest.mark.asyncio
     async def test_login_rate_limiting(self, db_session, test_user):
         """Test rate limiting on login endpoint."""
-        async with AsyncClient(app=app, base_url="http://test") as client:
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
             # Attempt multiple logins rapidly
             responses = []
             for _ in range(10):
@@ -521,7 +521,7 @@ class TestPasswordPolicy:
     @pytest.mark.asyncio
     async def test_weak_password_rejected(self, db_session, test_user, test_organization):
         """Test that weak passwords are rejected."""
-        async with AsyncClient(app=app, base_url="http://test") as client:
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
             # Login first
             login_response = await client.post(
                 "/api/v1/auth/login",
@@ -547,7 +547,7 @@ class TestPasswordPolicy:
     @pytest.mark.asyncio
     async def test_password_change(self, db_session, test_user):
         """Test password change functionality."""
-        async with AsyncClient(app=app, base_url="http://test") as client:
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
             # Login first
             login_response = await client.post(
                 "/api/v1/auth/login",

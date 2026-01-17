@@ -7,9 +7,9 @@ from uuid import UUID
 from fastapi import HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from ..models.schemas import UserCreate, UserUpdate, UserResponse
-from ..repositories.user_repository import UserRepository
-from ..utils.password import hash_password, validate_password_strength
+from models.schemas import UserCreate, UserUpdate, UserResponse
+from repositories.user_repository import UserRepository
+from utils.password import hash_password, validate_password_strength
 from .audit_service import AuditService
 
 

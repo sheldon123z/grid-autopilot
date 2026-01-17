@@ -8,12 +8,12 @@ from uuid import UUID
 from fastapi import HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from ..models.database import User
-from ..models.schemas import LoginRequest, LoginResponse, TokenResponse, UserResponse
-from ..repositories.user_repository import UserRepository
-from ..utils.jwt import create_access_token, create_refresh_token, decode_token, verify_token_type
-from ..utils.password import verify_password, validate_password_strength, hash_password
-from ..config import settings
+from models.database import User
+from models.schemas import LoginRequest, LoginResponse, TokenResponse, UserResponse
+from repositories.user_repository import UserRepository
+from utils.jwt import create_access_token, create_refresh_token, decode_token, verify_token_type
+from utils.password import verify_password, validate_password_strength, hash_password
+from config import settings
 from .audit_service import AuditService
 
 
@@ -46,7 +46,7 @@ class AuthService:
             HTTPException: If authentication fails
         """
         # Get user by username
-        user = await self.user_repo.get_by_username(request.username)
+        user = await self.user_repo.get_user_by_username(request.username)
 
         if not user:
             # Log failed login attempt

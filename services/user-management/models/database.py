@@ -15,11 +15,11 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
 )
-from sqlalchemy.dialects.postgresql import INET, JSONB, UUID
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
 
-from ..database import Base
+from database import Base
+from database.types import JSONB_OR_JSON, INET_OR_STRING, UUID_OR_STRING
 
 
 class Organization(Base):
@@ -32,7 +32,7 @@ class Organization(Base):
     slug = Column(String(100), unique=True, nullable=False, index=True)
     description = Column(Text, nullable=True)
     logo_url = Column(String(500), nullable=True)
-    settings = Column(JSONB, default={}, nullable=False)
+    settings = Column(JSONB_OR_JSON, default={}, nullable=False)
     is_active = Column(Boolean, default=True, nullable=False, index=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
     updated_at = Column(
@@ -57,7 +57,7 @@ class User(Base):
 
     __tablename__ = "users"
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid4)
+    id = Column(UUID_OR_STRING, primary_key=True, default=uuid4)
     username = Column(String(100), nullable=False, unique=True, index=True)
     email = Column(String(255), nullable=False, unique=True, index=True)
     full_name = Column(String(255), nullable=True)
@@ -71,7 +71,7 @@ class User(Base):
     is_locked = Column(Boolean, default=False, nullable=False)
     failed_login_attempts = Column(Integer, default=0, nullable=False)
     last_login_at = Column(DateTime(timezone=True), nullable=True)
-    settings = Column(JSONB, default={}, nullable=False)
+    settings = Column(JSONB_OR_JSON, default={}, nullable=False)
     created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
     updated_at = Column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False
@@ -79,7 +79,12 @@ class User(Base):
 
     # Relationships
     organization = relationship("Organization", back_populates="users")
-    user_roles = relationship("UserRole", back_populates="user", cascade="all, delete-orphan")
+    user_roles = relationship(
+        "UserRole",
+        foreign_keys="UserRole.user_id",
+        back_populates="user",
+        cascade="all, delete-orphan"
+    )
     audit_logs = relationship("AuditLog", back_populates="user")
     password_reset_tokens = relationship(
         "PasswordResetToken", back_populates="user", cascade="all, delete-orphan"
@@ -112,7 +117,7 @@ class Role(Base):
     )
     is_system = Column(Boolean, default=False, nullable=False)
     is_default = Column(Boolean, default=False, nullable=False)
-    permissions = Column(JSONB, default={}, nullable=False)
+    permissions = Column(JSONB_OR_JSON, default={}, nullable=False)
     created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
     updated_at = Column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False
@@ -180,7 +185,7 @@ class UserRole(Base):
     __tablename__ = "user_roles"
 
     user_id = Column(
-        UUID(as_uuid=True),
+        UUID_OR_STRING,
         ForeignKey("users.id", ondelete="CASCADE"),
         primary_key=True,
         nullable=False,
@@ -195,7 +200,7 @@ class UserRole(Base):
         nullable=False,
     )
     assigned_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
-    assigned_by = Column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=True)
+    assigned_by = Column(UUID_OR_STRING, ForeignKey("users.id"), nullable=True)
 
     # Relationships
     user = relationship("User", foreign_keys=[user_id], back_populates="user_roles")
@@ -215,16 +220,16 @@ class AuditLog(Base):
     __tablename__ = "audit_logs"
 
     id = Column(Integer, primary_key=True, index=True)
-    user_id = Column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    user_id = Column(UUID_OR_STRING, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
     organization_id = Column(
         Integer, ForeignKey("organizations.id", ondelete="SET NULL"), nullable=True
     )
     action = Column(String(100), nullable=False, index=True)
     resource_type = Column(String(100), nullable=True)
     resource_id = Column(String(255), nullable=True)
-    old_values = Column(JSONB, nullable=True)
-    new_values = Column(JSONB, nullable=True)
-    ip_address = Column(INET, nullable=True)
+    old_values = Column(JSONB_OR_JSON, nullable=True)
+    new_values = Column(JSONB_OR_JSON, nullable=True)
+    ip_address = Column(INET_OR_STRING, nullable=True)
     user_agent = Column(Text, nullable=True)
     status = Column(String(50), nullable=True)
     error_message = Column(Text, nullable=True)
@@ -248,9 +253,9 @@ class PasswordResetToken(Base):
 
     __tablename__ = "password_reset_tokens"
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid4)
+    id = Column(UUID_OR_STRING, primary_key=True, default=uuid4)
     user_id = Column(
-        UUID(as_uuid=True),
+        UUID_OR_STRING,
         ForeignKey("users.id", ondelete="CASCADE"),
         nullable=False,
         index=True,

@@ -7,8 +7,8 @@ from uuid import uuid4
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from ..models.database import User, Role, Organization, AuditLog, Permission, RolePermission
-from ..repositories import (
+from models.database import User, Role, Organization, AuditLog, Permission, RolePermission
+from repositories import (
     UserRepository,
     RoleRepository,
     OrganizationRepository,

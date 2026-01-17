@@ -6,7 +6,7 @@ from typing import Tuple
 
 import bcrypt
 
-from ..config import settings
+from config import settings
 
 
 def hash_password(password: str) -> str:

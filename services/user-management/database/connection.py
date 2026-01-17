@@ -6,7 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine, async_sess
 from sqlalchemy.orm import declarative_base
 
 try:
-    from ..config import settings
+    from config import settings
 except ImportError:
     from config import settings
 

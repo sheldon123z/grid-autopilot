@@ -6,15 +6,15 @@ from typing import Optional
 from fastapi import APIRouter, Depends, Query, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from ..database import get_db
-from ..middleware.auth import require_permission, CurrentUser
-from ..models.schemas import (
+from database import get_db
+from middleware.auth import require_permission, CurrentUser
+from models.schemas import (
     OrganizationCreate,
     OrganizationUpdate,
     OrganizationResponse,
     OrganizationListResponse,
 )
-from ..services.org_service import OrgService
+from services.org_service import OrgService
 
 
 router = APIRouter(prefix="/api/v1/organizations", tags=["Organizations"])

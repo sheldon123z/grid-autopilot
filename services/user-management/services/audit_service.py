@@ -7,7 +7,7 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from ..repositories.audit_repository import AuditRepository
+from repositories.audit_repository import AuditRepository
 
 
 class AuditService:
