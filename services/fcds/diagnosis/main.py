@@ -227,7 +227,10 @@ async def readiness_check() -> dict:
     response_model=DiagnosisResult,
     status_code=status.HTTP_200_OK
 )
-async def diagnose_fault(request: DiagnoseRequestAPI):
+async def diagnose_fault(
+    request: DiagnoseRequestAPI,
+    current_user: TokenData = Depends(get_current_user_with_org),
+):
     """
     诊断故障
 
@@ -239,6 +242,9 @@ async def diagnose_fault(request: DiagnoseRequestAPI):
     Returns:
         DiagnosisResult: 诊断结果
     """
+    add_span_attribute("user_id", current_user.user_id)
+    add_span_attribute("organization_id", str(current_user.organization_id))
+
     if diagnosis_engine is None:
         raise ServiceUnavailableError("fcds-diagnosis", "Diagnosis engine not initialized")
 
@@ -294,7 +300,10 @@ async def diagnose_fault(request: DiagnoseRequestAPI):
     response_model=LocateResponse,
     status_code=status.HTTP_200_OK
 )
-async def locate_fault(request: LocateRequestAPI):
+async def locate_fault(
+    request: LocateRequestAPI,
+    current_user: TokenData = Depends(get_current_user_with_org),
+):
     """
     定位故障位置
 
@@ -306,6 +315,9 @@ async def locate_fault(request: LocateRequestAPI):
     Returns:
         LocateResponse: 定位结果
     """
+    add_span_attribute("user_id", current_user.user_id)
+    add_span_attribute("organization_id", str(current_user.organization_id))
+
     if diagnosis_engine is None:
         raise ServiceUnavailableError("fcds-diagnosis", "Diagnosis engine not initialized")
 
@@ -352,6 +364,7 @@ async def locate_fault(request: LocateRequestAPI):
     status_code=status.HTTP_200_OK
 )
 async def get_diagnosis_history(
+    current_user: TokenData = Depends(get_current_user_with_org),
     fault_type: Optional[FaultType] = Query(None, description="故障类型"),
     location: Optional[str] = Query(None, description="位置"),
     days: int = Query(7, ge=1, le=30, description="查询天数"),
@@ -371,6 +384,9 @@ async def get_diagnosis_history(
     Returns:
         历史诊断记录列表
     """
+    add_span_attribute("user_id", current_user.user_id)
+    add_span_attribute("organization_id", str(current_user.organization_id))
+
     if diagnosis_engine is None:
         raise ServiceUnavailableError("fcds-diagnosis", "Diagnosis engine not initialized")
 
@@ -424,7 +440,9 @@ async def get_diagnosis_history(
     response_model=StatisticsResponse,
     status_code=status.HTTP_200_OK
 )
-async def get_statistics():
+async def get_statistics(
+    current_user: TokenData = Depends(get_current_user_with_org),
+):
     """
     获取诊断统计
 
@@ -433,6 +451,9 @@ async def get_statistics():
     Returns:
         StatisticsResponse: 统计信息
     """
+    add_span_attribute("user_id", current_user.user_id)
+    add_span_attribute("organization_id", str(current_user.organization_id))
+
     if diagnosis_engine is None:
         raise ServiceUnavailableError("fcds-diagnosis", "Diagnosis engine not initialized")
 
@@ -459,7 +480,8 @@ async def get_statistics():
 )
 async def update_outcome(
     event_id: str,
-    outcome: str = Query(..., description="实际结果")
+    outcome: str = Query(..., description="实际结果"),
+    current_user: TokenData = Depends(get_current_user_with_org),
 ):
     """
     更新诊断结果
@@ -473,6 +495,9 @@ async def update_outcome(
     Returns:
         更新确认
     """
+    add_span_attribute("user_id", current_user.user_id)
+    add_span_attribute("organization_id", str(current_user.organization_id))
+
     if diagnosis_engine is None:
         raise ServiceUnavailableError("fcds-diagnosis", "Diagnosis engine not initialized")
 

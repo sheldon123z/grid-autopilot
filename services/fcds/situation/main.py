@@ -244,7 +244,10 @@ async def readiness_check() -> dict:
 
 
 @app.post("/v1/evaluate", response_model=EvaluateResponse)
-async def evaluate_situation(request: EvaluateRequest):
+async def evaluate_situation(
+    request: EvaluateRequest,
+    current_user: TokenData = Depends(get_current_user_with_org),
+):
     """
     Evaluate current grid situation
 
@@ -257,6 +260,9 @@ async def evaluate_situation(request: EvaluateRequest):
     Returns:
         Situation score and optional risk predictions
     """
+    add_span_attribute("user_id", current_user.user_id)
+    add_span_attribute("organization_id", str(current_user.organization_id))
+
     if situation_encoder is None:
         raise ServiceUnavailableError("fcds-situation", "Situation encoder not initialized")
     if situation_evaluator is None:
@@ -307,7 +313,9 @@ async def evaluate_situation(request: EvaluateRequest):
 
 
 @app.get("/v1/status", response_model=StatusResponse)
-async def get_status():
+async def get_status(
+    current_user: TokenData = Depends(get_current_user_with_org),
+):
     """
     Get current grid situation status
 
@@ -316,6 +324,9 @@ async def get_status():
     Note: This endpoint requires actual grid data integration in production.
     Currently returns a mock status.
     """
+    add_span_attribute("user_id", current_user.user_id)
+    add_span_attribute("organization_id", str(current_user.organization_id))
+
     # In production, this would fetch current grid data from data sources
     # For now, return a mock status
     logger.info("Retrieving grid status")
@@ -331,7 +342,10 @@ async def get_status():
 
 
 @app.post("/v1/predict", response_model=PredictResponse)
-async def predict_risk(request: PredictRequest):
+async def predict_risk(
+    request: PredictRequest,
+    current_user: TokenData = Depends(get_current_user_with_org),
+):
     """
     Predict future grid risk
 
@@ -343,6 +357,9 @@ async def predict_risk(request: PredictRequest):
     Returns:
         Risk predictions with confidence metrics
     """
+    add_span_attribute("user_id", current_user.user_id)
+    add_span_attribute("organization_id", str(current_user.organization_id))
+
     if situation_encoder is None:
         raise ServiceUnavailableError("fcds-situation", "Situation encoder not initialized")
     if risk_predictor is None:
