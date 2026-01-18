@@ -255,11 +255,17 @@ async def readiness_check() -> dict:
 
 
 @app.post("/v1/decide", response_model=DecideResponse, status_code=status.HTTP_200_OK)
-async def generate_decision(request: DecideRequest) -> DecideResponse:
+async def generate_decision(
+    request: DecideRequest,
+    current_user: TokenData = Depends(get_current_user_with_org),
+) -> DecideResponse:
     """Generate fault handling decision.
 
     Generates a multi-step decision plan using MAPPO agents.
     """
+    add_span_attribute("user_id", current_user.user_id)
+    add_span_attribute("organization_id", str(current_user.organization_id))
+
     if not app_state.decision_generator:
         raise ServiceUnavailableError("fcds-decision", "Decision generator not initialized")
 
@@ -299,11 +305,17 @@ async def generate_decision(request: DecideRequest) -> DecideResponse:
 
 
 @app.post("/v1/validate", response_model=ValidateResponse, status_code=status.HTTP_200_OK)
-async def validate_decision(request: ValidateRequest) -> ValidateResponse:
+async def validate_decision(
+    request: ValidateRequest,
+    current_user: TokenData = Depends(get_current_user_with_org),
+) -> ValidateResponse:
     """Validate a decision plan.
 
     Validates all steps in the decision against safety and operational constraints.
     """
+    add_span_attribute("user_id", current_user.user_id)
+    add_span_attribute("organization_id", str(current_user.organization_id))
+
     if not app_state.validator:
         raise ServiceUnavailableError("fcds-decision", "Validator not initialized")
 
@@ -374,11 +386,17 @@ async def validate_decision(request: ValidateRequest) -> ValidateResponse:
 
 
 @app.post("/v1/explain", response_model=ExplainResponse, status_code=status.HTTP_200_OK)
-async def explain_decision(request: ExplainRequest) -> ExplainResponse:
+async def explain_decision(
+    request: ExplainRequest,
+    current_user: TokenData = Depends(get_current_user_with_org),
+) -> ExplainResponse:
     """Explain a decision plan.
 
     Provides human-readable explanation of the decision rationale and steps.
     """
+    add_span_attribute("user_id", current_user.user_id)
+    add_span_attribute("organization_id", str(current_user.organization_id))
+
     if not app_state.decision_generator:
         raise ServiceUnavailableError("fcds-decision", "Decision generator not initialized")
 

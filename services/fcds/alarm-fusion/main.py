@@ -517,7 +517,10 @@ async def get_metrics() -> MetricsResponse:
 
 # Alarm Endpoints
 @app.post("/v1/alarms", response_model=AlarmResponse)
-async def receive_alarm(request: AlarmRequest) -> AlarmResponse:
+async def receive_alarm(
+    request: AlarmRequest,
+    current_user: TokenData = Depends(get_current_user_with_org),
+) -> AlarmResponse:
     """
     Receive and process a single alarm event.
 
@@ -529,6 +532,9 @@ async def receive_alarm(request: AlarmRequest) -> AlarmResponse:
     5. Processed through CEP patterns
     6. Broadcast to WebSocket subscribers
     """
+    add_span_attribute("user_id", current_user.user_id)
+    add_span_attribute("organization_id", str(current_user.organization_id))
+
     if _processor is None:
         raise HTTPException(status_code=503, detail="Service not initialized")
 
@@ -551,10 +557,16 @@ async def receive_alarm(request: AlarmRequest) -> AlarmResponse:
 
 
 @app.post("/v1/alarms/batch", response_model=list[AlarmResponse])
-async def receive_alarm_batch(request: AlarmBatchRequest) -> list[AlarmResponse]:
+async def receive_alarm_batch(
+    request: AlarmBatchRequest,
+    current_user: TokenData = Depends(get_current_user_with_org),
+) -> list[AlarmResponse]:
     """
     Receive and process a batch of alarm events.
     """
+    add_span_attribute("user_id", current_user.user_id)
+    add_span_attribute("organization_id", str(current_user.organization_id))
+
     if _processor is None:
         raise HTTPException(status_code=503, detail="Service not initialized")
 
@@ -584,12 +596,18 @@ async def receive_alarm_batch(request: AlarmBatchRequest) -> list[AlarmResponse]
 
 # Correlation Endpoints
 @app.post("/v1/correlate", response_model=CorrelationResponse)
-async def correlate_alarms(request: CorrelationRequest) -> CorrelationResponse:
+async def correlate_alarms(
+    request: CorrelationRequest,
+    current_user: TokenData = Depends(get_current_user_with_org),
+) -> CorrelationResponse:
     """
     Manually trigger correlation analysis for alarms.
 
     Returns correlation groups and root cause analysis.
     """
+    add_span_attribute("user_id", current_user.user_id)
+    add_span_attribute("organization_id", str(current_user.organization_id))
+
     if _correlator is None:
         raise HTTPException(status_code=503, detail="Service not initialized")
 
@@ -615,6 +633,7 @@ async def correlate_alarms(request: CorrelationRequest) -> CorrelationResponse:
 # Aggregation Endpoints
 @app.get("/v1/aggregated", response_model=AggregatedAlarmsResponse)
 async def get_aggregated_alarms(
+    current_user: TokenData = Depends(get_current_user_with_org),
     min_count: int = Query(default=1, ge=1, description="Minimum alarm count"),
     include_inactive: bool = Query(default=False, description="Include inactive groups"),
     limit: int = Query(default=100, ge=1, le=1000, description="Maximum groups to return"),
@@ -625,6 +644,9 @@ async def get_aggregated_alarms(
     Returns groups of alarms that have been aggregated based on
     configured grouping criteria.
     """
+    add_span_attribute("user_id", current_user.user_id)
+    add_span_attribute("organization_id", str(current_user.organization_id))
+
     if _aggregator is None:
         raise HTTPException(status_code=503, detail="Service not initialized")
 
@@ -644,8 +666,14 @@ async def get_aggregated_alarms(
 
 
 @app.get("/v1/aggregated/{group_id}")
-async def get_alarm_group(group_id: str) -> dict[str, Any]:
+async def get_alarm_group(
+    group_id: str,
+    current_user: TokenData = Depends(get_current_user_with_org),
+) -> dict[str, Any]:
     """Get a specific alarm group by ID."""
+    add_span_attribute("user_id", current_user.user_id)
+    add_span_attribute("organization_id", str(current_user.organization_id))
+
     if _aggregator is None:
         raise HTTPException(status_code=503, detail="Service not initialized")
 
@@ -658,8 +686,13 @@ async def get_alarm_group(group_id: str) -> dict[str, Any]:
 
 # CEP Endpoints
 @app.get("/v1/cep/patterns")
-async def get_cep_patterns() -> dict[str, Any]:
+async def get_cep_patterns(
+    current_user: TokenData = Depends(get_current_user_with_org),
+) -> dict[str, Any]:
     """Get active CEP patterns."""
+    add_span_attribute("user_id", current_user.user_id)
+    add_span_attribute("organization_id", str(current_user.organization_id))
+
     if _cep_engine is None:
         raise HTTPException(status_code=503, detail="Service not initialized")
 
@@ -672,9 +705,13 @@ async def get_cep_patterns() -> dict[str, Any]:
 
 @app.get("/v1/cep/matches")
 async def get_cep_matches(
+    current_user: TokenData = Depends(get_current_user_with_org),
     limit: int = Query(default=100, ge=1, le=1000)
 ) -> dict[str, Any]:
     """Get recent CEP pattern matches."""
+    add_span_attribute("user_id", current_user.user_id)
+    add_span_attribute("organization_id", str(current_user.organization_id))
+
     if _cep_engine is None:
         raise HTTPException(status_code=503, detail="Service not initialized")
 
