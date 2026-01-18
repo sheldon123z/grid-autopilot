@@ -10,13 +10,21 @@ Provides REST API endpoints for agent execution control:
 
 import asyncio
 import json
+import sys
 from datetime import datetime
+from pathlib import Path
 from typing import Any, Optional
 from uuid import uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
+
+# Add shared module paths
+sys.path.insert(0, str((Path(__file__).parents[5] / "shared").resolve()))
+
+from auth import get_current_user_with_org, TokenData
+from telemetry import add_span_attribute
 
 from ...agent import (
     ChatAgentOrchestrator,
@@ -132,6 +140,7 @@ def get_execution_store() -> InMemoryExecutionStore:
 @router.post("/execute", response_class=StreamingResponse)
 async def execute_agent(
     request: ExecuteRequest,
+    current_user: TokenData = Depends(get_current_user_with_org),
     orchestrator: ChatAgentOrchestrator = Depends(get_orchestrator),
 ):
     """
@@ -139,6 +148,9 @@ async def execute_agent(
 
     Returns a stream of Server-Sent Events with execution progress.
     """
+    add_span_attribute("user_id", current_user.user_id)
+    add_span_attribute("organization_id", str(current_user.organization_id))
+
     session_id = request.session_id or str(uuid4())
     execution_store = get_execution_store()
 
@@ -187,11 +199,15 @@ async def execute_agent(
 @router.get("/{execution_id}", response_model=ExecutionStatusResponse)
 async def get_execution_status(
     execution_id: str,
+    current_user: TokenData = Depends(get_current_user_with_org),
     orchestrator: ChatAgentOrchestrator = Depends(get_orchestrator),
 ):
     """
     Get current status of an execution.
     """
+    add_span_attribute("user_id", current_user.user_id)
+    add_span_attribute("organization_id", str(current_user.organization_id))
+
     execution_store = get_execution_store()
     summary = execution_store.get(execution_id)
     if not summary:
@@ -221,11 +237,15 @@ async def get_execution_status(
 @router.post("/async", response_model=ExecutionSummaryResponse)
 async def start_background_execution(
     request: ExecuteRequest,
+    current_user: TokenData = Depends(get_current_user_with_org),
     orchestrator: ChatAgentOrchestrator = Depends(get_orchestrator),
 ):
     """
     Start execution in background without streaming.
     """
+    add_span_attribute("user_id", current_user.user_id)
+    add_span_attribute("organization_id", str(current_user.organization_id))
+
     session_id = request.session_id or str(uuid4())
     execution_store = get_execution_store()
 
@@ -262,11 +282,15 @@ async def start_background_execution(
 @router.post("/{execution_id}/pause", response_model=ActionResponse)
 async def pause_execution(
     execution_id: str,
+    current_user: TokenData = Depends(get_current_user_with_org),
     orchestrator: ChatAgentOrchestrator = Depends(get_orchestrator),
 ):
     """
     Pause an ongoing execution.
     """
+    add_span_attribute("user_id", current_user.user_id)
+    add_span_attribute("organization_id", str(current_user.organization_id))
+
     success = await orchestrator.pause_execution(execution_id)
     if not success:
         raise HTTPException(status_code=404, detail="Execution not found or cannot be paused")
@@ -281,11 +305,15 @@ async def pause_execution(
 @router.post("/{execution_id}/resume", response_model=ActionResponse)
 async def resume_execution(
     execution_id: str,
+    current_user: TokenData = Depends(get_current_user_with_org),
     orchestrator: ChatAgentOrchestrator = Depends(get_orchestrator),
 ):
     """
     Resume a paused execution.
     """
+    add_span_attribute("user_id", current_user.user_id)
+    add_span_attribute("organization_id", str(current_user.organization_id))
+
     success = await orchestrator.resume_execution(execution_id)
     if not success:
         raise HTTPException(status_code=404, detail="Execution not found or not paused")
@@ -300,11 +328,15 @@ async def resume_execution(
 @router.post("/{execution_id}/cancel", response_model=ActionResponse)
 async def cancel_execution(
     execution_id: str,
+    current_user: TokenData = Depends(get_current_user_with_org),
     orchestrator: ChatAgentOrchestrator = Depends(get_orchestrator),
 ):
     """
     Cancel an ongoing execution.
     """
+    add_span_attribute("user_id", current_user.user_id)
+    add_span_attribute("organization_id", str(current_user.organization_id))
+
     success = await orchestrator.cancel_execution(execution_id)
     if not success:
         raise HTTPException(status_code=404, detail="Execution not found")
@@ -320,11 +352,15 @@ async def cancel_execution(
 async def confirm_execution(
     execution_id: str,
     request: ConfirmRequest,
+    current_user: TokenData = Depends(get_current_user_with_org),
     orchestrator: ChatAgentOrchestrator = Depends(get_orchestrator),
 ):
     """
     Confirm or reject a pending confirmation.
     """
+    add_span_attribute("user_id", current_user.user_id)
+    add_span_attribute("organization_id", str(current_user.organization_id))
+
     success = await orchestrator.confirm_execution(execution_id, request.confirmed)
     if not success:
         raise HTTPException(status_code=404, detail="Execution not found")
@@ -339,6 +375,7 @@ async def confirm_execution(
 
 @router.get("/", response_model=list[ExecutionStatusResponse])
 async def list_executions(
+    current_user: TokenData = Depends(get_current_user_with_org),
     session_id: Optional[str] = Query(None, description="Filter by session ID"),
     status: Optional[str] = Query(None, description="Filter by status"),
     limit: int = Query(20, ge=1, le=100, description="Maximum number of results"),
@@ -346,6 +383,9 @@ async def list_executions(
     """
     List executions with optional filters.
     """
+    add_span_attribute("user_id", current_user.user_id)
+    add_span_attribute("organization_id", str(current_user.organization_id))
+
     execution_store = get_execution_store()
     summaries = execution_store.list(session_id=session_id, status=status, limit=limit)
     results: list[ExecutionStatusResponse] = []
@@ -375,10 +415,14 @@ async def list_executions(
 @router.get("/{execution_id}/detail", response_model=ExecutionDetailResponse)
 async def get_execution_detail(
     execution_id: str,
+    current_user: TokenData = Depends(get_current_user_with_org),
 ):
     """
     Get detailed execution info including cards and errors.
     """
+    add_span_attribute("user_id", current_user.user_id)
+    add_span_attribute("organization_id", str(current_user.organization_id))
+
     execution_store = get_execution_store()
     detail = execution_store.get_detail(execution_id)
     if not detail:
@@ -410,12 +454,16 @@ async def get_execution_detail(
 @router.get("/{execution_id}/events", response_model=ExecutionEventBatchResponse)
 async def get_execution_events(
     execution_id: str,
+    current_user: TokenData = Depends(get_current_user_with_org),
     after_cursor: int = Query(0, ge=0, description="Return events after this cursor"),
     limit: int = Query(200, ge=1, le=500, description="Max events to return"),
 ):
     """
     Get execution events for replay.
     """
+    add_span_attribute("user_id", current_user.user_id)
+    add_span_attribute("organization_id", str(current_user.organization_id))
+
     execution_store = get_execution_store()
     events, next_cursor = execution_store.get_events(
         execution_id=execution_id,

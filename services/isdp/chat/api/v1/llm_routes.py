@@ -1,12 +1,20 @@
 """LLM API routes for direct chat completions and provider management."""
 
 import json
+import sys
+from pathlib import Path
 from typing import Any, Optional
 
 import httpx
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 from sse_starlette.sse import EventSourceResponse
+
+# Add shared module paths
+sys.path.insert(0, str((Path(__file__).parents[5] / "shared").resolve()))
+
+from auth import get_current_user_with_org, TokenData
+from telemetry import add_span_attribute
 
 from ...config import get_settings, LLMProviderType
 from ...services.llm_client import UnifiedLLMClient
@@ -322,8 +330,13 @@ def _check_provider_configured(provider_type: str) -> bool:
 
 
 @router.get("/providers")
-async def list_providers() -> dict:
+async def list_providers(
+    current_user: TokenData = Depends(get_current_user_with_org),
+) -> dict:
     """List available LLM providers with dynamic model discovery."""
+    add_span_attribute("user_id", current_user.user_id)
+    add_span_attribute("organization_id", str(current_user.organization_id))
+
     providers = []
 
     for provider_id, info in PROVIDER_DEFINITIONS.items():
@@ -347,8 +360,14 @@ async def list_providers() -> dict:
 
 
 @router.get("/models")
-async def list_models(provider: Optional[str] = None) -> dict:
+async def list_models(
+    current_user: TokenData = Depends(get_current_user_with_org),
+    provider: Optional[str] = None,
+) -> dict:
     """List available models for a provider."""
+    add_span_attribute("user_id", current_user.user_id)
+    add_span_attribute("organization_id", str(current_user.organization_id))
+
     if provider == "ollama":
         # Dynamic discovery for Ollama
         ollama_models = await _get_ollama_models()
@@ -371,11 +390,17 @@ class OllamaPullRequest(BaseModel):
 
 
 @router.post("/ollama/pull")
-async def pull_ollama_model(request: OllamaPullRequest):
+async def pull_ollama_model(
+    request: OllamaPullRequest,
+    current_user: TokenData = Depends(get_current_user_with_org),
+):
     """
     Pull/download an Ollama model.
     Returns streaming progress updates.
     """
+    add_span_attribute("user_id", current_user.user_id)
+    add_span_attribute("organization_id", str(current_user.organization_id))
+
     settings = get_settings()
     base_url = settings.llm.ollama_base_url
 
@@ -401,8 +426,13 @@ async def pull_ollama_model(request: OllamaPullRequest):
 
 
 @router.get("/ollama/status")
-async def ollama_status() -> dict:
+async def ollama_status(
+    current_user: TokenData = Depends(get_current_user_with_org),
+) -> dict:
     """Check Ollama server status and running models."""
+    add_span_attribute("user_id", current_user.user_id)
+    add_span_attribute("organization_id", str(current_user.organization_id))
+
     settings = get_settings()
     base_url = settings.llm.ollama_base_url
 
@@ -453,6 +483,7 @@ class FetchedModel(BaseModel):
 async def fetch_provider_models(
     provider_id: str,
     request: FetchModelsRequest,
+    current_user: TokenData = Depends(get_current_user_with_org),
 ) -> dict:
     """
     Dynamically fetch available models from a provider's API.
@@ -462,6 +493,9 @@ async def fetch_provider_models(
     - ollama: Fetches from local Ollama server (requires base_url)
     - vllm: Fetches from local vLLM server (requires base_url, optional api_key)
     """
+    add_span_attribute("user_id", current_user.user_id)
+    add_span_attribute("organization_id", str(current_user.organization_id))
+
     supported_providers = ["openrouter", "ollama", "vllm"]
 
     if provider_id not in supported_providers:
@@ -505,8 +539,13 @@ async def fetch_provider_models(
 
 
 @router.get("/config")
-async def get_config() -> LLMConfig:
+async def get_config(
+    current_user: TokenData = Depends(get_current_user_with_org),
+) -> LLMConfig:
     """Get current LLM configuration."""
+    add_span_attribute("user_id", current_user.user_id)
+    add_span_attribute("organization_id", str(current_user.organization_id))
+
     settings = get_settings()
     llm = settings.llm
 
@@ -530,8 +569,14 @@ async def get_config() -> LLMConfig:
 
 
 @router.post("/chat/completions")
-async def chat_completions(request: ChatCompletionRequest):
+async def chat_completions(
+    request: ChatCompletionRequest,
+    current_user: TokenData = Depends(get_current_user_with_org),
+):
     """OpenAI-compatible chat completions endpoint with streaming support."""
+    add_span_attribute("user_id", current_user.user_id)
+    add_span_attribute("organization_id", str(current_user.organization_id))
+
     from services.dependencies import get_llm_client
     from services.llm_client import UnifiedLLMClient
 

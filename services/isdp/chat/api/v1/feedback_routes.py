@@ -1,9 +1,17 @@
 """API routes for feedback collection."""
 
+import sys
+from pathlib import Path
 from typing import Any, Optional
 
 from fastapi import APIRouter, Depends, Query, HTTPException
 from pydantic import BaseModel, Field
+
+# Add shared module paths
+sys.path.insert(0, str((Path(__file__).parents[5] / "shared").resolve()))
+
+from auth import get_current_user_with_org, TokenData
+from telemetry import add_span_attribute
 
 from ...services.dependencies import get_feedback_service
 from ...services.feedback_service import FeedbackService
@@ -56,8 +64,12 @@ class FeedbackSummaryResponse(BaseModel):
 @router.post("/rating")
 async def submit_rating(
     request: RatingRequest,
+    current_user: TokenData = Depends(get_current_user_with_org),
     service: FeedbackService = Depends(get_feedback_service),
 ) -> dict[str, Any]:
+    add_span_attribute("user_id", current_user.user_id)
+    add_span_attribute("organization_id", str(current_user.organization_id))
+
     if not service.enabled:
         raise HTTPException(status_code=503, detail="Feedback collection disabled")
     feedback = service.collect_rating(
@@ -77,8 +89,12 @@ async def submit_rating(
 @router.post("/correction")
 async def submit_correction(
     request: CorrectionRequest,
+    current_user: TokenData = Depends(get_current_user_with_org),
     service: FeedbackService = Depends(get_feedback_service),
 ) -> dict[str, Any]:
+    add_span_attribute("user_id", current_user.user_id)
+    add_span_attribute("organization_id", str(current_user.organization_id))
+
     if not service.enabled:
         raise HTTPException(status_code=503, detail="Feedback collection disabled")
     feedback = service.collect_correction(
@@ -98,8 +114,12 @@ async def submit_correction(
 @router.post("/rejection")
 async def submit_rejection(
     request: RejectionRequest,
+    current_user: TokenData = Depends(get_current_user_with_org),
     service: FeedbackService = Depends(get_feedback_service),
 ) -> dict[str, Any]:
+    add_span_attribute("user_id", current_user.user_id)
+    add_span_attribute("organization_id", str(current_user.organization_id))
+
     if not service.enabled:
         raise HTTPException(status_code=503, detail="Feedback collection disabled")
     feedback = service.collect_rejection(
@@ -117,8 +137,12 @@ async def submit_rejection(
 
 @router.get("/summary", response_model=FeedbackSummaryResponse)
 async def get_summary(
+    current_user: TokenData = Depends(get_current_user_with_org),
     service: FeedbackService = Depends(get_feedback_service),
 ) -> FeedbackSummaryResponse:
+    add_span_attribute("user_id", current_user.user_id)
+    add_span_attribute("organization_id", str(current_user.organization_id))
+
     if not service.enabled:
         raise HTTPException(status_code=503, detail="Feedback collection disabled")
     return FeedbackSummaryResponse(**service.get_summary())
@@ -126,9 +150,13 @@ async def get_summary(
 
 @router.get("/recent")
 async def get_recent_feedback(
+    current_user: TokenData = Depends(get_current_user_with_org),
     limit: int = Query(20, ge=1, le=200),
     service: FeedbackService = Depends(get_feedback_service),
 ) -> dict[str, Any]:
+    add_span_attribute("user_id", current_user.user_id)
+    add_span_attribute("organization_id", str(current_user.organization_id))
+
     if not service.enabled:
         raise HTTPException(status_code=503, detail="Feedback collection disabled")
     items = service.store.list_feedback()

@@ -1,10 +1,18 @@
 """API routes for chat service."""
 
 import json
+import sys
+from pathlib import Path
 from typing import Any
+
+# Add shared module paths
+sys.path.insert(0, str((Path(__file__).parents[5] / "shared").resolve()))
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sse_starlette.sse import EventSourceResponse
+
+from auth import get_current_user_with_org, TokenData
+from telemetry import add_span_attribute
 
 from ...models.requests import CreateSessionRequest, SendMessageRequest, UpdateSessionRequest
 from ...models.responses import MessageListResponse, MessageResponse, SessionListResponse, SessionResponse
@@ -43,8 +51,12 @@ def _message_to_response(message: dict) -> MessageResponse:
 @router.post("/sessions", response_model=SessionResponse)
 async def create_session(
     request: CreateSessionRequest,
+    current_user: TokenData = Depends(get_current_user_with_org),
     service: ChatService = Depends(get_chat_service),
 ) -> SessionResponse:
+    add_span_attribute("user_id", current_user.user_id)
+    add_span_attribute("organization_id", str(current_user.organization_id))
+
     session = await service.create_session(
         user_id=request.user_id,
         title=request.title or "新对话",
@@ -55,11 +67,15 @@ async def create_session(
 
 @router.get("/sessions", response_model=SessionListResponse)
 async def list_sessions(
+    current_user: TokenData = Depends(get_current_user_with_org),
     service: ChatService = Depends(get_chat_service),
     user_id: str = Query(..., min_length=1),
     page: int = Query(1, ge=1),
     page_size: int = Query(20, ge=1, le=100),
 ) -> SessionListResponse:
+    add_span_attribute("user_id", current_user.user_id)
+    add_span_attribute("organization_id", str(current_user.organization_id))
+
     sessions, total = await service.list_sessions(user_id, page, page_size)
     return SessionListResponse(
         sessions=[_session_to_response(s, s.get("message_count", 0)) for s in sessions],
@@ -72,8 +88,12 @@ async def list_sessions(
 @router.get("/sessions/{session_id}", response_model=SessionResponse)
 async def get_session(
     session_id: str,
+    current_user: TokenData = Depends(get_current_user_with_org),
     service: ChatService = Depends(get_chat_service),
 ) -> SessionResponse:
+    add_span_attribute("user_id", current_user.user_id)
+    add_span_attribute("organization_id", str(current_user.organization_id))
+
     session = await service.get_session(session_id)
     if not session:
         raise HTTPException(status_code=404, detail="Session not found")
@@ -84,8 +104,12 @@ async def get_session(
 async def update_session(
     session_id: str,
     request: UpdateSessionRequest,
+    current_user: TokenData = Depends(get_current_user_with_org),
     service: ChatService = Depends(get_chat_service),
 ) -> SessionResponse:
+    add_span_attribute("user_id", current_user.user_id)
+    add_span_attribute("organization_id", str(current_user.organization_id))
+
     session = await service.update_session(
         session_id,
         title=request.title,
@@ -99,8 +123,12 @@ async def update_session(
 @router.delete("/sessions/{session_id}")
 async def delete_session(
     session_id: str,
+    current_user: TokenData = Depends(get_current_user_with_org),
     service: ChatService = Depends(get_chat_service),
 ) -> dict:
+    add_span_attribute("user_id", current_user.user_id)
+    add_span_attribute("organization_id", str(current_user.organization_id))
+
     await service.delete_session(session_id)
     return {"success": True}
 
@@ -108,10 +136,14 @@ async def delete_session(
 @router.get("/sessions/{session_id}/messages", response_model=MessageListResponse)
 async def get_messages(
     session_id: str,
+    current_user: TokenData = Depends(get_current_user_with_org),
     service: ChatService = Depends(get_chat_service),
     limit: int = Query(50, ge=1, le=200),
     offset: int = Query(0, ge=0),
 ) -> MessageListResponse:
+    add_span_attribute("user_id", current_user.user_id)
+    add_span_attribute("organization_id", str(current_user.organization_id))
+
     messages, total = await service.get_messages(session_id, limit, offset)
     has_more = total > offset + limit
     return MessageListResponse(
@@ -125,8 +157,12 @@ async def get_messages(
 async def send_message(
     session_id: str,
     request: SendMessageRequest,
+    current_user: TokenData = Depends(get_current_user_with_org),
     service: ChatService = Depends(get_chat_service),
 ):
+    add_span_attribute("user_id", current_user.user_id)
+    add_span_attribute("organization_id", str(current_user.organization_id))
+
     if request.stream:
         async def event_generator() -> Any:
             try:
