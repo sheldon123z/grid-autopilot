@@ -151,6 +151,13 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     _config = get_config()
     _shutdown_event = asyncio.Event()
 
+    # Initialize authentication
+    setup_service_auth(
+        app,
+        jwt_secret_key=_config.jwt_secret_key if hasattr(_config, 'jwt_secret_key') else "dev-secret-key-change-in-production",
+        service_name="gmcp-digital-twin"
+    )
+
     # Initialize distributed tracing
     setup_tracing(
         service_name="gmcp-digital-twin",

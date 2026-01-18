@@ -245,6 +245,13 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     _settings = get_settings()
     _shutdown_event = asyncio.Event()
 
+    # Initialize authentication
+    setup_service_auth(
+        app,
+        jwt_secret_key=_settings.jwt_secret_key if hasattr(_settings, 'jwt_secret_key') else "dev-secret-key-change-in-production",
+        service_name="isdp-risk-check"
+    )
+
     # Initialize distributed tracing
     jaeger_endpoint = None  # Set from environment if needed
     if _settings.environment == "production" and jaeger_endpoint:

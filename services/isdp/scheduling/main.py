@@ -244,6 +244,13 @@ async def lifespan(app: FastAPI):
 
     config = get_config()
 
+    # Initialize authentication
+    setup_service_auth(
+        app,
+        jwt_secret_key=config.jwt_secret_key if hasattr(config, 'jwt_secret_key') else "dev-secret-key-change-in-production",
+        service_name="isdp-scheduling"
+    )
+
     # Initialize distributed tracing
     jaeger_endpoint = None  # Set from environment if needed
     if config.environment == "production" and jaeger_endpoint:

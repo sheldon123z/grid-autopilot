@@ -71,6 +71,13 @@ async def lifespan(app: FastAPI):
 
     logger.info("Starting FCDS Diagnosis Service...")
 
+    # Initialize authentication
+    setup_service_auth(
+        app,
+        jwt_secret_key=config.jwt_secret_key if hasattr(config, 'jwt_secret_key') else "dev-secret-key-change-in-production",
+        service_name="fcds-diagnosis"
+    )
+
     # Initialize distributed tracing
     setup_tracing(
         service_name="fcds-diagnosis",

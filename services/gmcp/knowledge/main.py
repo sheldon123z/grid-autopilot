@@ -122,6 +122,13 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     _start_time = datetime.now()
     _settings = get_settings()
 
+    # Initialize authentication
+    setup_service_auth(
+        app,
+        jwt_secret_key=_settings.jwt_secret_key if hasattr(_settings, 'jwt_secret_key') else "dev-secret-key-change-in-production",
+        service_name="gmcp-knowledge"
+    )
+
     # Initialize distributed tracing
     setup_tracing(
         service_name="gmcp-knowledge",

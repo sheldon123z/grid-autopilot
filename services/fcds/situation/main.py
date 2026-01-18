@@ -92,6 +92,13 @@ async def lifespan(app: FastAPI):
     logger.info(f"  Update interval: {config.situation.update_interval}s")
     logger.info("=" * 60)
 
+    # Initialize authentication
+    setup_service_auth(
+        app,
+        jwt_secret_key=config.jwt_secret_key if hasattr(config, 'jwt_secret_key') else "dev-secret-key-change-in-production",
+        service_name="fcds-situation"
+    )
+
     # Initialize distributed tracing
     setup_tracing(
         service_name="fcds-situation",
