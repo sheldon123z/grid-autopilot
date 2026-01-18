@@ -325,12 +325,18 @@ async def readiness_check() -> dict:
 # Graph CRUD endpoints
 @app.post("/v1/graphs", tags=["Graphs"])
 @trace_async_function(span_name="create_graph")
-async def create_graph(request: CreateGraphRequest) -> dict[str, Any]:
+async def create_graph(
+    request: CreateGraphRequest,
+    current_user: TokenData = Depends(get_current_user_with_org),
+) -> dict[str, Any]:
     """Create a new task graph.
 
     Creates either an empty graph or an auto-decomposed graph
     based on the task type and parameters.
     """
+    add_span_attribute("user_id", current_user.user_id)
+    add_span_attribute("organization_id", str(current_user.organization_id))
+
     if _decomposer is None:
         raise ServiceUnavailableError("isdp-task-graph", "Decomposer not initialized")
 
@@ -385,8 +391,14 @@ async def create_graph(request: CreateGraphRequest) -> dict[str, Any]:
 
 
 @app.get("/v1/graphs/{graph_id}", tags=["Graphs"])
-async def get_graph(graph_id: str = Path(description="Graph ID")) -> dict[str, Any]:
+async def get_graph(
+    graph_id: str = Path(description="Graph ID"),
+    current_user: TokenData = Depends(get_current_user_with_org),
+) -> dict[str, Any]:
     """Get graph details by ID."""
+    add_span_attribute("user_id", current_user.user_id)
+    add_span_attribute("organization_id", str(current_user.organization_id))
+
     graph = _graphs_store.get(graph_id)
     if not graph:
         raise HTTPException(status_code=404, detail="Graph not found")
@@ -395,11 +407,15 @@ async def get_graph(graph_id: str = Path(description="Graph ID")) -> dict[str, A
 
 @app.get("/v1/graphs", response_model=GraphListResponse, tags=["Graphs"])
 async def list_graphs(
+    current_user: TokenData = Depends(get_current_user_with_org),
     status: Optional[str] = Query(default=None),
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=20, ge=1, le=100)
 ) -> GraphListResponse:
     """List all task graphs."""
+    add_span_attribute("user_id", current_user.user_id)
+    add_span_attribute("organization_id", str(current_user.organization_id))
+
     graphs = list(_graphs_store.values())
 
     if status:
@@ -432,8 +448,14 @@ async def list_graphs(
 
 
 @app.delete("/v1/graphs/{graph_id}", tags=["Graphs"])
-async def delete_graph(graph_id: str = Path(description="Graph ID")) -> dict[str, str]:
+async def delete_graph(
+    graph_id: str = Path(description="Graph ID"),
+    current_user: TokenData = Depends(get_current_user_with_org),
+) -> dict[str, str]:
     """Delete a task graph."""
+    add_span_attribute("user_id", current_user.user_id)
+    add_span_attribute("organization_id", str(current_user.organization_id))
+
     if graph_id not in _graphs_store:
         raise HTTPException(status_code=404, detail="Graph not found")
     del _graphs_store[graph_id]
@@ -445,9 +467,13 @@ async def delete_graph(graph_id: str = Path(description="Graph ID")) -> dict[str
 @app.post("/v1/graphs/{graph_id}/tasks", tags=["Tasks"])
 async def add_task(
     graph_id: str = Path(description="Graph ID"),
-    request: AddTaskRequest = None
+    request: AddTaskRequest = None,
+    current_user: TokenData = Depends(get_current_user_with_org),
 ) -> dict[str, Any]:
     """Add a task to a graph."""
+    add_span_attribute("user_id", current_user.user_id)
+    add_span_attribute("organization_id", str(current_user.organization_id))
+
     graph = _graphs_store.get(graph_id)
     if not graph:
         raise HTTPException(status_code=404, detail="Graph not found")
@@ -488,9 +514,13 @@ async def add_task(
 @app.get("/v1/graphs/{graph_id}/tasks/{task_id}", tags=["Tasks"])
 async def get_task(
     graph_id: str = Path(description="Graph ID"),
-    task_id: str = Path(description="Task ID")
+    task_id: str = Path(description="Task ID"),
+    current_user: TokenData = Depends(get_current_user_with_org),
 ) -> dict[str, Any]:
     """Get task details."""
+    add_span_attribute("user_id", current_user.user_id)
+    add_span_attribute("organization_id", str(current_user.organization_id))
+
     graph = _graphs_store.get(graph_id)
     if not graph:
         raise HTTPException(status_code=404, detail="Graph not found")
@@ -506,9 +536,13 @@ async def get_task(
 async def update_task(
     graph_id: str = Path(description="Graph ID"),
     task_id: str = Path(description="Task ID"),
-    request: TaskUpdateRequest = None
+    request: TaskUpdateRequest = None,
+    current_user: TokenData = Depends(get_current_user_with_org),
 ) -> dict[str, Any]:
     """Update task status or properties."""
+    add_span_attribute("user_id", current_user.user_id)
+    add_span_attribute("organization_id", str(current_user.organization_id))
+
     graph = _graphs_store.get(graph_id)
     if not graph:
         raise HTTPException(status_code=404, detail="Graph not found")
@@ -544,9 +578,13 @@ async def update_task(
 @app.delete("/v1/graphs/{graph_id}/tasks/{task_id}", tags=["Tasks"])
 async def remove_task(
     graph_id: str = Path(description="Graph ID"),
-    task_id: str = Path(description="Task ID")
+    task_id: str = Path(description="Task ID"),
+    current_user: TokenData = Depends(get_current_user_with_org),
 ) -> dict[str, str]:
     """Remove a task from a graph."""
+    add_span_attribute("user_id", current_user.user_id)
+    add_span_attribute("organization_id", str(current_user.organization_id))
+
     graph = _graphs_store.get(graph_id)
     if not graph:
         raise HTTPException(status_code=404, detail="Graph not found")
@@ -561,9 +599,13 @@ async def remove_task(
 @app.post("/v1/graphs/{graph_id}/dependencies", tags=["Dependencies"])
 async def add_dependency(
     graph_id: str = Path(description="Graph ID"),
-    request: AddDependencyRequest = None
+    request: AddDependencyRequest = None,
+    current_user: TokenData = Depends(get_current_user_with_org),
 ) -> dict[str, Any]:
     """Add a dependency between tasks."""
+    add_span_attribute("user_id", current_user.user_id)
+    add_span_attribute("organization_id", str(current_user.organization_id))
+
     graph = _graphs_store.get(graph_id)
     if not graph:
         raise HTTPException(status_code=404, detail="Graph not found")
@@ -590,9 +632,13 @@ async def add_dependency(
 @app.post("/v1/graphs/{graph_id}/schedule", tags=["Scheduling"])
 async def schedule_graph(
     graph_id: str = Path(description="Graph ID"),
-    start_time: Optional[datetime] = Query(default=None)
+    start_time: Optional[datetime] = Query(default=None),
+    current_user: TokenData = Depends(get_current_user_with_org),
 ) -> dict[str, Any]:
     """Schedule tasks in the graph."""
+    add_span_attribute("user_id", current_user.user_id)
+    add_span_attribute("organization_id", str(current_user.organization_id))
+
     graph = _graphs_store.get(graph_id)
     if not graph:
         raise HTTPException(status_code=404, detail="Graph not found")
@@ -613,9 +659,13 @@ async def schedule_graph(
 
 @app.get("/v1/graphs/{graph_id}/critical-path", tags=["Scheduling"])
 async def get_critical_path(
-    graph_id: str = Path(description="Graph ID")
+    graph_id: str = Path(description="Graph ID"),
+    current_user: TokenData = Depends(get_current_user_with_org),
 ) -> dict[str, Any]:
     """Get the critical path through the graph."""
+    add_span_attribute("user_id", current_user.user_id)
+    add_span_attribute("organization_id", str(current_user.organization_id))
+
     graph = _graphs_store.get(graph_id)
     if not graph:
         raise HTTPException(status_code=404, detail="Graph not found")
@@ -641,9 +691,13 @@ async def get_critical_path(
 
 @app.get("/v1/graphs/{graph_id}/conflicts", tags=["Scheduling"])
 async def detect_conflicts(
-    graph_id: str = Path(description="Graph ID")
+    graph_id: str = Path(description="Graph ID"),
+    current_user: TokenData = Depends(get_current_user_with_org),
 ) -> dict[str, Any]:
     """Detect conflicts in the graph."""
+    add_span_attribute("user_id", current_user.user_id)
+    add_span_attribute("organization_id", str(current_user.organization_id))
+
     graph = _graphs_store.get(graph_id)
     if not graph:
         raise HTTPException(status_code=404, detail="Graph not found")
@@ -661,9 +715,13 @@ async def detect_conflicts(
 
 @app.get("/v1/graphs/{graph_id}/progress", tags=["Execution"])
 async def get_progress(
-    graph_id: str = Path(description="Graph ID")
+    graph_id: str = Path(description="Graph ID"),
+    current_user: TokenData = Depends(get_current_user_with_org),
 ) -> dict[str, Any]:
     """Get execution progress."""
+    add_span_attribute("user_id", current_user.user_id)
+    add_span_attribute("organization_id", str(current_user.organization_id))
+
     graph = _graphs_store.get(graph_id)
     if not graph:
         raise HTTPException(status_code=404, detail="Graph not found")
@@ -673,9 +731,13 @@ async def get_progress(
 
 @app.get("/v1/graphs/{graph_id}/ready-tasks", tags=["Execution"])
 async def get_ready_tasks(
-    graph_id: str = Path(description="Graph ID")
+    graph_id: str = Path(description="Graph ID"),
+    current_user: TokenData = Depends(get_current_user_with_org),
 ) -> dict[str, Any]:
     """Get tasks ready for execution."""
+    add_span_attribute("user_id", current_user.user_id)
+    add_span_attribute("organization_id", str(current_user.organization_id))
+
     graph = _graphs_store.get(graph_id)
     if not graph:
         raise HTTPException(status_code=404, detail="Graph not found")
@@ -690,8 +752,14 @@ async def get_ready_tasks(
 
 # Decomposition endpoints
 @app.post("/v1/decompose/text", tags=["Decomposition"])
-async def decompose_from_text(request: DecomposeTextRequest) -> dict[str, Any]:
+async def decompose_from_text(
+    request: DecomposeTextRequest,
+    current_user: TokenData = Depends(get_current_user_with_org),
+) -> dict[str, Any]:
     """Decompose a task from natural language text."""
+    add_span_attribute("user_id", current_user.user_id)
+    add_span_attribute("organization_id", str(current_user.organization_id))
+
     try:
         graph = decomposer.decompose_from_text(
             text=request.text,
@@ -714,8 +782,13 @@ async def decompose_from_text(request: DecomposeTextRequest) -> dict[str, Any]:
 
 
 @app.get("/v1/templates", tags=["Templates"])
-async def list_templates() -> dict[str, Any]:
+async def list_templates(
+    current_user: TokenData = Depends(get_current_user_with_org),
+) -> dict[str, Any]:
     """List available task decomposition templates."""
+    add_span_attribute("user_id", current_user.user_id)
+    add_span_attribute("organization_id", str(current_user.organization_id))
+
     return {
         "templates": [
             {

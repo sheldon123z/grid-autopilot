@@ -426,13 +426,18 @@ async def readiness_check() -> dict:
 
 
 @app.get("/v1/templates", response_model=TemplateListResponse, tags=["Templates"])
-async def list_templates() -> TemplateListResponse:
+async def list_templates(
+    current_user: TokenData = Depends(get_current_user_with_org),
+) -> TemplateListResponse:
     """
     List available ticket templates.
 
     Returns information about all available templates including
     operation tickets, work tickets, and switching orders.
     """
+    add_span_attribute("user_id", current_user.user_id)
+    add_span_attribute("organization_id", str(current_user.organization_id))
+
     if _generator is None:
         raise HTTPException(status_code=503, detail="Service not initialized")
 
@@ -458,13 +463,19 @@ async def list_templates() -> TemplateListResponse:
 
 
 @app.get("/v1/templates/{ticket_type}", response_model=TemplateDetailResponse, tags=["Templates"])
-async def get_template(ticket_type: TicketType) -> TemplateDetailResponse:
+async def get_template(
+    ticket_type: TicketType,
+    current_user: TokenData = Depends(get_current_user_with_org),
+) -> TemplateDetailResponse:
     """
     Get detailed template information.
 
     Returns the complete template structure including all sections
     and fields for the specified ticket type.
     """
+    add_span_attribute("user_id", current_user.user_id)
+    add_span_attribute("organization_id", str(current_user.organization_id))
+
     if _generator is None:
         raise HTTPException(status_code=503, detail="Service not initialized")
 
@@ -509,6 +520,7 @@ async def get_template(ticket_type: TicketType) -> TemplateDetailResponse:
 @trace_async_function(span_name="generate_ticket")
 async def generate_ticket(
     request: GenerateTicketRequest,
+    current_user: TokenData = Depends(get_current_user_with_org),
     validate: bool = Query(default=True, description="Validate after generation"),
     render: bool = Query(default=True, description="Render ticket to text"),
     language: str = Query(default="zh-CN", description="Render language"),
@@ -519,6 +531,9 @@ async def generate_ticket(
     Creates a ticket with the specified data, optionally validates it,
     and renders it to the requested format.
     """
+    add_span_attribute("user_id", current_user.user_id)
+    add_span_attribute("organization_id", str(current_user.organization_id))
+
     if _generator is None or _validator is None:
         raise ServiceUnavailableError("isdp-ticket-gen", "Service not initialized")
 
@@ -642,12 +657,18 @@ async def generate_ticket(
 
 @app.post("/v1/render", response_model=RenderTicketResponse, tags=["Generation"])
 @trace_async_function(span_name="render_ticket")
-async def render_ticket(request: RenderTicketRequest) -> RenderTicketResponse:
+async def render_ticket(
+    request: RenderTicketRequest,
+    current_user: TokenData = Depends(get_current_user_with_org),
+) -> RenderTicketResponse:
     """
     Render an existing ticket to text format.
 
     Takes a ticket object and renders it using the appropriate template.
     """
+    add_span_attribute("user_id", current_user.user_id)
+    add_span_attribute("organization_id", str(current_user.organization_id))
+
     if _generator is None:
         raise ServiceUnavailableError("isdp-ticket-gen", "Service not initialized")
 
@@ -688,13 +709,19 @@ async def render_ticket(request: RenderTicketRequest) -> RenderTicketResponse:
 
 @app.post("/v1/validate", response_model=ValidationResponse, tags=["Validation"])
 @trace_async_function(span_name="validate_ticket")
-async def validate_ticket(request: ValidateTicketRequest) -> ValidationResponse:
+async def validate_ticket(
+    request: ValidateTicketRequest,
+    current_user: TokenData = Depends(get_current_user_with_org),
+) -> ValidationResponse:
     """
     Validate a ticket.
 
     Runs all configured validation rules against the ticket and
     returns a comprehensive validation result.
     """
+    add_span_attribute("user_id", current_user.user_id)
+    add_span_attribute("organization_id", str(current_user.organization_id))
+
     if _validator is None:
         raise ServiceUnavailableError("isdp-ticket-gen", "Service not initialized")
 
@@ -735,13 +762,19 @@ async def validate_ticket(request: ValidateTicketRequest) -> ValidationResponse:
 
 @app.post("/v1/validate/data", response_model=ValidationResponse, tags=["Validation"])
 @trace_async_function(span_name="validate_data")
-async def validate_data(request: ValidateDataRequest) -> ValidationResponse:
+async def validate_data(
+    request: ValidateDataRequest,
+    current_user: TokenData = Depends(get_current_user_with_org),
+) -> ValidationResponse:
     """
     Validate ticket data before generation.
 
     Pre-validates ticket data to catch errors before attempting
     to generate a full ticket.
     """
+    add_span_attribute("user_id", current_user.user_id)
+    add_span_attribute("organization_id", str(current_user.organization_id))
+
     if _validator is None:
         raise ServiceUnavailableError("isdp-ticket-gen", "Service not initialized")
 
@@ -780,13 +813,18 @@ async def validate_data(request: ValidateDataRequest) -> ValidationResponse:
 
 
 @app.get("/v1/validation/rules", tags=["Validation"])
-async def list_validation_rules() -> dict:
+async def list_validation_rules(
+    current_user: TokenData = Depends(get_current_user_with_org),
+) -> dict:
     """
     List available validation rules.
 
     Returns information about all configured validation rules
     that can be used for ticket validation.
     """
+    add_span_attribute("user_id", current_user.user_id)
+    add_span_attribute("organization_id", str(current_user.organization_id))
+
     if _validator is None:
         raise HTTPException(status_code=503, detail="Service not initialized")
 
