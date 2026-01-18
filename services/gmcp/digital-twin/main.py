@@ -289,11 +289,15 @@ async def get_metrics() -> MetricsResponse:
 
 @app.get("/api/v1/assets", tags=["Assets"])
 async def list_assets(
+    current_user: TokenData = Depends(get_current_user_with_org),
     asset_type: str | None = None,
     limit: int = 100,
     offset: int = 0,
 ) -> dict:
     """List all 3D assets."""
+    add_span_attribute("user_id", current_user.user_id)
+    add_span_attribute("organization_id", str(current_user.organization_id))
+
     assets = list(_mock_assets.values())
 
     if asset_type:
@@ -315,8 +319,12 @@ async def create_asset(
     name: str,
     asset_type: str,
     format: str = "glb",
+    current_user: TokenData = Depends(get_current_user_with_org),
 ) -> Asset:
     """Create a new 3D asset (placeholder - actual upload would be multipart)."""
+    add_span_attribute("user_id", current_user.user_id)
+    add_span_attribute("organization_id", str(current_user.organization_id))
+
     import uuid
 
     asset_id = str(uuid.uuid4())
@@ -331,16 +339,28 @@ async def create_asset(
 
 
 @app.get("/api/v1/assets/{asset_id}", tags=["Assets"])
-async def get_asset(asset_id: str) -> Asset:
+async def get_asset(
+    asset_id: str,
+    current_user: TokenData = Depends(get_current_user_with_org),
+) -> Asset:
     """Get asset by ID."""
+    add_span_attribute("user_id", current_user.user_id)
+    add_span_attribute("organization_id", str(current_user.organization_id))
+
     if asset_id not in _mock_assets:
         raise NotFoundError("asset", asset_id)
     return _mock_assets[asset_id]
 
 
 @app.delete("/api/v1/assets/{asset_id}", tags=["Assets"])
-async def delete_asset(asset_id: str) -> dict:
+async def delete_asset(
+    asset_id: str,
+    current_user: TokenData = Depends(get_current_user_with_org),
+) -> dict:
     """Delete an asset."""
+    add_span_attribute("user_id", current_user.user_id)
+    add_span_attribute("organization_id", str(current_user.organization_id))
+
     if asset_id in _mock_assets:
         del _mock_assets[asset_id]
     return {"deleted": True, "asset_id": asset_id}
@@ -352,8 +372,13 @@ async def delete_asset(asset_id: str) -> dict:
 
 
 @app.get("/api/v1/scenes", tags=["Scenes"])
-async def list_scenes() -> dict:
+async def list_scenes(
+    current_user: TokenData = Depends(get_current_user_with_org),
+) -> dict:
     """List all scene configurations."""
+    add_span_attribute("user_id", current_user.user_id)
+    add_span_attribute("organization_id", str(current_user.organization_id))
+
     return {
         "items": [s.model_dump() for s in _mock_scenes.values()],
         "total": len(_mock_scenes),
@@ -365,8 +390,12 @@ async def create_scene(
     name: str,
     description: str = "",
     region: str | None = None,
+    current_user: TokenData = Depends(get_current_user_with_org),
 ) -> Scene:
     """Create a new scene configuration."""
+    add_span_attribute("user_id", current_user.user_id)
+    add_span_attribute("organization_id", str(current_user.organization_id))
+
     import uuid
 
     scene_id = str(uuid.uuid4())
@@ -381,8 +410,14 @@ async def create_scene(
 
 
 @app.get("/api/v1/scenes/{scene_id}", tags=["Scenes"])
-async def get_scene(scene_id: str) -> Scene:
+async def get_scene(
+    scene_id: str,
+    current_user: TokenData = Depends(get_current_user_with_org),
+) -> Scene:
     """Get scene configuration by ID."""
+    add_span_attribute("user_id", current_user.user_id)
+    add_span_attribute("organization_id", str(current_user.organization_id))
+
     if scene_id not in _mock_scenes:
         raise HTTPException(status_code=404, detail=f"Scene not found: {scene_id}")
     return _mock_scenes[scene_id]
@@ -394,8 +429,14 @@ async def get_scene(scene_id: str) -> Scene:
 
 
 @app.get("/api/v1/state/equipment/{equipment_id}", tags=["State"])
-async def get_equipment_state(equipment_id: str) -> EquipmentState:
+async def get_equipment_state(
+    equipment_id: str,
+    current_user: TokenData = Depends(get_current_user_with_org),
+) -> EquipmentState:
     """Get current state of an equipment."""
+    add_span_attribute("user_id", current_user.user_id)
+    add_span_attribute("organization_id", str(current_user.organization_id))
+
     if equipment_id not in _mock_states:
         # Return default state for unknown equipment
         return EquipmentState(
@@ -409,8 +450,12 @@ async def get_equipment_state(equipment_id: str) -> EquipmentState:
 @app.post("/api/v1/state/bulk", tags=["State"])
 async def get_bulk_equipment_state(
     equipment_ids: list[str],
+    current_user: TokenData = Depends(get_current_user_with_org),
 ) -> dict[str, EquipmentState]:
     """Get state for multiple equipment."""
+    add_span_attribute("user_id", current_user.user_id)
+    add_span_attribute("organization_id", str(current_user.organization_id))
+
     result = {}
     for eq_id in equipment_ids:
         if eq_id in _mock_states:
@@ -430,8 +475,13 @@ async def get_bulk_equipment_state(
 
 
 @app.get("/api/v1/simulations/scenarios", tags=["Simulation"])
-async def list_scenarios() -> dict:
+async def list_scenarios(
+    current_user: TokenData = Depends(get_current_user_with_org),
+) -> dict:
     """List available simulation scenarios."""
+    add_span_attribute("user_id", current_user.user_id)
+    add_span_attribute("organization_id", str(current_user.organization_id))
+
     return {
         "items": [
             {
@@ -463,8 +513,12 @@ async def start_simulation(
     scene_id: str | None = None,
     duration_seconds: int = 300,
     playback_speed: float = 1.0,
+    current_user: TokenData = Depends(get_current_user_with_org),
 ) -> dict:
     """Start a new simulation."""
+    add_span_attribute("user_id", current_user.user_id)
+    add_span_attribute("organization_id", str(current_user.organization_id))
+
     import uuid
 
     simulation_id = str(uuid.uuid4())
@@ -482,8 +536,14 @@ async def start_simulation(
 
 
 @app.get("/api/v1/simulations/{simulation_id}", tags=["Simulation"])
-async def get_simulation(simulation_id: str) -> dict:
+async def get_simulation(
+    simulation_id: str,
+    current_user: TokenData = Depends(get_current_user_with_org),
+) -> dict:
     """Get simulation status and results."""
+    add_span_attribute("user_id", current_user.user_id)
+    add_span_attribute("organization_id", str(current_user.organization_id))
+
     # Mock response
     return {
         "simulation_id": simulation_id,
@@ -501,8 +561,12 @@ async def control_simulation(
     action: str,  # play, pause, stop, seek
     seek_time_ms: int | None = None,
     playback_speed: float | None = None,
+    current_user: TokenData = Depends(get_current_user_with_org),
 ) -> dict:
     """Control simulation playback."""
+    add_span_attribute("user_id", current_user.user_id)
+    add_span_attribute("organization_id", str(current_user.organization_id))
+
     return {
         "simulation_id": simulation_id,
         "action": action,
@@ -626,8 +690,13 @@ async def websocket_simulation_endpoint(websocket: WebSocket, simulation_id: str
 
 
 @app.get("/api/v1/config", tags=["Config"])
-async def get_service_config() -> dict:
+async def get_service_config(
+    current_user: TokenData = Depends(get_current_user_with_org),
+) -> dict:
     """Get current service configuration (non-sensitive)."""
+    add_span_attribute("user_id", current_user.user_id)
+    add_span_attribute("organization_id", str(current_user.organization_id))
+
     if _config is None:
         raise HTTPException(status_code=503, detail="Service not initialized")
 

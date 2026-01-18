@@ -15,6 +15,7 @@ import asyncio
 import logging
 import signal
 import sys
+import time
 from contextlib import asynccontextmanager
 from datetime import datetime
 from pathlib import Path
@@ -452,13 +453,19 @@ async def get_metrics() -> dict:
 
 @app.post("/v1/power-flow", response_model=PowerFlowResult, tags=["Power Flow"])
 @trace_async_function(span_name="calculate_power_flow")
-async def calculate_power_flow(request: PowerFlowRequest) -> PowerFlowResult:
+async def calculate_power_flow(
+    request: PowerFlowRequest,
+    current_user: TokenData = Depends(get_current_user_with_org),
+) -> PowerFlowResult:
     """
     Calculate power flow for the given network.
 
     Performs AC power flow calculation using Newton-Raphson method (mocked).
     Returns bus voltages, line flows, generator outputs, and system statistics.
     """
+    add_span_attribute("user_id", current_user.user_id)
+    add_span_attribute("organization_id", str(current_user.organization_id))
+
     if _power_flow_solver is None:
         raise ServiceUnavailableError("isdp-risk-check", "Power flow solver not initialized")
 
@@ -518,7 +525,10 @@ async def calculate_power_flow(request: PowerFlowRequest) -> PowerFlowResult:
 
 @app.post("/v1/contingency", response_model=ContingencyAnalysisResult, tags=["Contingency"])
 @trace_async_function(span_name="analyze_contingencies")
-async def analyze_contingencies(request: ContingencyRequest) -> ContingencyAnalysisResult:
+async def analyze_contingencies(
+    request: ContingencyRequest,
+    current_user: TokenData = Depends(get_current_user_with_org),
+) -> ContingencyAnalysisResult:
     """
     Perform N-1 contingency analysis.
 
@@ -526,6 +536,9 @@ async def analyze_contingencies(request: ContingencyRequest) -> ContingencyAnaly
     in the post-contingency state. Returns overall N-1 security status
     and detailed results for each contingency.
     """
+    add_span_attribute("user_id", current_user.user_id)
+    add_span_attribute("organization_id", str(current_user.organization_id))
+
     if _contingency_analyzer is None or _power_flow_solver is None:
         raise ServiceUnavailableError("isdp-risk-check", "Contingency analyzer not initialized")
 
@@ -598,7 +611,10 @@ async def analyze_contingencies(request: ContingencyRequest) -> ContingencyAnaly
 
 @app.post("/v1/risk-assessment", response_model=FullRiskAssessmentResponse, tags=["Risk"])
 @trace_async_function(span_name="perform_risk_assessment")
-async def perform_risk_assessment(request: RiskAssessmentRequest) -> FullRiskAssessmentResponse:
+async def perform_risk_assessment(
+    request: RiskAssessmentRequest,
+    current_user: TokenData = Depends(get_current_user_with_org),
+) -> FullRiskAssessmentResponse:
     """
     Perform comprehensive risk assessment.
 
@@ -609,10 +625,12 @@ async def perform_risk_assessment(request: RiskAssessmentRequest) -> FullRiskAss
     - Optional safety rule verification
     - Mitigation recommendations
     """
+    add_span_attribute("user_id", current_user.user_id)
+    add_span_attribute("organization_id", str(current_user.organization_id))
+
     if any(c is None for c in [_power_flow_solver, _risk_evaluator, _safety_checker, _contingency_analyzer]):
         raise ServiceUnavailableError("isdp-risk-check", "Service components not initialized")
 
-    import time
     from uuid import uuid4
 
     # Add trace attributes
@@ -690,13 +708,19 @@ async def perform_risk_assessment(request: RiskAssessmentRequest) -> FullRiskAss
 
 @app.post("/v1/safety-check", response_model=SafetyCheckReport, tags=["Risk"])
 @trace_async_function(span_name="perform_safety_check")
-async def perform_safety_check(request: PowerFlowRequest) -> SafetyCheckReport:
+async def perform_safety_check(
+    request: PowerFlowRequest,
+    current_user: TokenData = Depends(get_current_user_with_org),
+) -> SafetyCheckReport:
     """
     Perform safety rule verification on power flow results.
 
     Checks voltage limits, loading limits, stability constraints,
     and generation reserves. Returns detailed violation report.
     """
+    add_span_attribute("user_id", current_user.user_id)
+    add_span_attribute("organization_id", str(current_user.organization_id))
+
     if _power_flow_solver is None or _safety_checker is None:
         raise ServiceUnavailableError("isdp-risk-check", "Service components not initialized")
 
@@ -754,8 +778,13 @@ async def perform_safety_check(request: PowerFlowRequest) -> SafetyCheckReport:
 
 
 @app.get("/v1/config", tags=["Config"])
-async def get_configuration() -> dict:
+async def get_configuration(
+    current_user: TokenData = Depends(get_current_user_with_org),
+) -> dict:
     """Get current service configuration (non-sensitive)."""
+    add_span_attribute("user_id", current_user.user_id)
+    add_span_attribute("organization_id", str(current_user.organization_id))
+
     if _settings is None:
         raise ServiceUnavailableError("isdp-risk-check", "Service not initialized")
 
@@ -783,8 +812,13 @@ async def get_configuration() -> dict:
 
 
 @app.get("/v1/safety-rules", tags=["Config"])
-async def list_safety_rules() -> dict:
+async def list_safety_rules(
+    current_user: TokenData = Depends(get_current_user_with_org),
+) -> dict:
     """List available safety rules and their status."""
+    add_span_attribute("user_id", current_user.user_id)
+    add_span_attribute("organization_id", str(current_user.organization_id))
+
     if _safety_checker is None:
         raise ServiceUnavailableError("isdp-risk-check", "Service not initialized")
 

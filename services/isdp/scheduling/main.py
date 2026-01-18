@@ -13,7 +13,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, Optional
 
-from fastapi import Depends, FastAPI, HTTPException, Query, Path as PathParam, BackgroundTasks
+from fastapi import Depends, FastAPI, HTTPException, Query, Path, BackgroundTasks
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
@@ -399,7 +399,8 @@ async def readiness_check() -> dict:
 @trace_async_function(span_name="create_schedule")
 async def create_schedule(
     request: ScheduleRequest,
-    background_tasks: BackgroundTasks
+    background_tasks: BackgroundTasks,
+    current_user: TokenData = Depends(get_current_user_with_org),
 ) -> ScheduleResponse:
     """Create a new scheduling plan.
 
@@ -417,6 +418,9 @@ async def create_schedule(
     Raises:
         GridAutopilotError: If plan generation fails.
     """
+    add_span_attribute("user_id", current_user.user_id)
+    add_span_attribute("organization_id", str(current_user.organization_id))
+
     request_id = str(uuid.uuid4())
 
     # Add trace attributes
@@ -505,7 +509,10 @@ async def create_schedule(
     tags=["Scheduling"]
 )
 @trace_async_function(span_name="validate_plan")
-async def validate_plan(request: ValidateRequest) -> ValidateResponse:
+async def validate_plan(
+    request: ValidateRequest,
+    current_user: TokenData = Depends(get_current_user_with_org),
+) -> ValidateResponse:
     """Validate a scheduling plan.
 
     Validates a plan against time, resource, safety, and sequence
@@ -521,6 +528,9 @@ async def validate_plan(request: ValidateRequest) -> ValidateResponse:
     Raises:
         GridAutopilotError: If plan not found or validation fails.
     """
+    add_span_attribute("user_id", current_user.user_id)
+    add_span_attribute("organization_id", str(current_user.organization_id))
+
     # Get plan to validate
     plan: Optional[SchedulingPlan] = None
 
@@ -570,7 +580,8 @@ async def validate_plan(request: ValidateRequest) -> ValidateResponse:
 )
 @trace_async_function(span_name="get_plan")
 async def get_plan(
-    plan_id: str = PathParam(description="Plan ID to retrieve")
+    plan_id: str = Path(description="Plan ID to retrieve"),
+    current_user: TokenData = Depends(get_current_user_with_org),
 ) -> SchedulingPlan:
     """Get plan details by ID.
 
@@ -586,6 +597,8 @@ async def get_plan(
     Raises:
         NotFoundError: If plan not found.
     """
+    add_span_attribute("user_id", current_user.user_id)
+    add_span_attribute("organization_id", str(current_user.organization_id))
     add_span_attribute("request.plan_id", plan_id)
 
     plan = _plans_store.get(plan_id)
@@ -605,6 +618,7 @@ async def get_plan(
     tags=["Scheduling"]
 )
 async def list_plans(
+    current_user: TokenData = Depends(get_current_user_with_org),
     status: Optional[str] = Query(
         default=None,
         description="Filter by status"
@@ -630,6 +644,9 @@ async def list_plans(
     Returns:
         Paginated list of plan summaries.
     """
+    add_span_attribute("user_id", current_user.user_id)
+    add_span_attribute("organization_id", str(current_user.organization_id))
+
     plans = list(_plans_store.values())
 
     # Filter by status
@@ -672,7 +689,8 @@ async def list_plans(
     tags=["Scheduling"]
 )
 async def delete_plan(
-    plan_id: str = Path(description="Plan ID to delete")
+    plan_id: str = Path(description="Plan ID to delete"),
+    current_user: TokenData = Depends(get_current_user_with_org),
 ) -> dict[str, str]:
     """Delete a scheduling plan.
 
@@ -685,6 +703,9 @@ async def delete_plan(
     Raises:
         HTTPException: If plan not found.
     """
+    add_span_attribute("user_id", current_user.user_id)
+    add_span_attribute("organization_id", str(current_user.organization_id))
+
     if plan_id not in _plans_store:
         raise HTTPException(
             status_code=404,
@@ -722,7 +743,8 @@ class ApproveRejectRequest(BaseModel):
 )
 async def approve_plan(
     plan_id: str = Path(description="Plan ID to approve"),
-    request: Optional[ApproveRejectRequest] = None
+    request: Optional[ApproveRejectRequest] = None,
+    current_user: TokenData = Depends(get_current_user_with_org),
 ) -> SchedulingPlan:
     """Approve a scheduling plan.
 
@@ -738,6 +760,9 @@ async def approve_plan(
     Raises:
         HTTPException: If plan not found or already approved.
     """
+    add_span_attribute("user_id", current_user.user_id)
+    add_span_attribute("organization_id", str(current_user.organization_id))
+
     plan = _plans_store.get(plan_id)
 
     if not plan:
@@ -784,7 +809,8 @@ async def approve_plan(
 )
 async def reject_plan(
     plan_id: str = Path(description="Plan ID to reject"),
-    request: Optional[ApproveRejectRequest] = None
+    request: Optional[ApproveRejectRequest] = None,
+    current_user: TokenData = Depends(get_current_user_with_org),
 ) -> SchedulingPlan:
     """Reject a scheduling plan.
 
@@ -800,6 +826,9 @@ async def reject_plan(
     Raises:
         HTTPException: If plan not found or already cancelled.
     """
+    add_span_attribute("user_id", current_user.user_id)
+    add_span_attribute("organization_id", str(current_user.organization_id))
+
     plan = _plans_store.get(plan_id)
 
     if not plan:
@@ -843,12 +872,17 @@ async def reject_plan(
     "/v1/operations",
     tags=["Scheduling"]
 )
-async def list_operations() -> dict[str, list[str]]:
+async def list_operations(
+    current_user: TokenData = Depends(get_current_user_with_org),
+) -> dict[str, list[str]]:
     """List supported operation types.
 
     Returns:
         List of supported operation types.
     """
+    add_span_attribute("user_id", current_user.user_id)
+    add_span_attribute("organization_id", str(current_user.organization_id))
+
     return {
         "operations": plan_generator.get_supported_operations()
     }
@@ -858,12 +892,17 @@ async def list_operations() -> dict[str, list[str]]:
     "/v1/constraints",
     tags=["Scheduling"]
 )
-async def list_constraints() -> dict[str, list[dict[str, Any]]]:
+async def list_constraints(
+    current_user: TokenData = Depends(get_current_user_with_org),
+) -> dict[str, list[dict[str, Any]]]:
     """List available constraints.
 
     Returns:
         List of available constraint definitions.
     """
+    add_span_attribute("user_id", current_user.user_id)
+    add_span_attribute("organization_id", str(current_user.organization_id))
+
     return {
         "constraints": constraint_checker.list_constraints()
     }
@@ -875,7 +914,8 @@ async def list_constraints() -> dict[str, list[dict[str, Any]]]:
     tags=["Agent"]
 )
 async def get_agent_session(
-    session_id: str = Path(description="Agent session ID")
+    session_id: str = Path(description="Agent session ID"),
+    current_user: TokenData = Depends(get_current_user_with_org),
 ) -> dict[str, Any]:
     """Get agent session details.
 
@@ -890,6 +930,9 @@ async def get_agent_session(
     Raises:
         HTTPException: If session not found.
     """
+    add_span_attribute("user_id", current_user.user_id)
+    add_span_attribute("organization_id", str(current_user.organization_id))
+
     state = _agent_sessions.get(session_id)
 
     if not state:
