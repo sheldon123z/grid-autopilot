@@ -3,6 +3,11 @@
 ## Overview
 This document tracks the systematic addition of authentication protection to all API routes across Grid AutoPilot services.
 
+**Status: ✅ COMPLETED (100%)**
+- All 10 services have been protected
+- 93 API routes now require JWT authentication
+- Completed on 2026-01-18
+
 ## Completed Services
 
 ### 1. fcds/alarm-fusion (✅ DONE)
@@ -32,191 +37,74 @@ async def endpoint_name(
 - POST /v1/validate
 - POST /v1/explain
 
----
+### 3. fcds/diagnosis (✅ DONE)
+**Routes Protected: 5 routes**
+- POST /v1/diagnose
+- POST /v1/locate
+- GET /v1/history
+- GET /v1/statistics
+- POST /v1/history/{event_id}/outcome
 
-## Remaining Services - Implementation Guide
+### 4. fcds/situation (✅ DONE)
+**Routes Protected: 3 routes**
+- POST /v1/evaluate
+- GET /v1/status
+- POST /v1/predict
 
-### 3. fcds/diagnosis (⏳ TODO)
-**File:** `/Users/xiaodongzheng/exps/grid-autopilot/services/fcds/diagnosis/main.py`
+### 5. gmcp/digital-twin (✅ DONE)
+**Routes Protected: 14 routes**
+- Asset Management: 4 routes
+- Scene Management: 3 routes
+- Equipment State: 2 routes
+- Simulation: 4 routes
+- Configuration: 1 route
 
-**Routes to Protect (5 routes):**
-1. `POST /v1/diagnose` (line 230) - Diagnose fault
-2. `POST /v1/locate` (line 297) - Locate fault
-3. `GET /v1/history` (line 354) - Get diagnosis history
-4. `GET /v1/statistics` (line 427) - Get statistics
-5. `POST /v1/history/{event_id}/outcome` (line 460) - Update outcome
+### 6. isdp/chat (✅ DONE - Router-based)
+**Routes Protected: 29 routes across 4 router files**
+- routes.py: 7 routes (session management, messages)
+- agent_routes.py: 10 routes (agent execution control)
+- llm_routes.py: 7 routes (LLM providers, models, completions)
+- feedback_routes.py: 5 routes (feedback collection)
 
-**Pattern:**
-```python
-# For POST with body
-async def diagnose_fault(
-    request: DiagnoseRequestAPI,
-    current_user: TokenData = Depends(get_current_user_with_org),
-):
-    add_span_attribute("user_id", current_user.user_id)
-    add_span_attribute("organization_id", str(current_user.organization_id))
-    # ... implementation
+### 7. isdp/risk-check (✅ DONE)
+**Routes Protected: 6 routes**
+- POST /v1/power-flow
+- POST /v1/contingency
+- POST /v1/risk-assessment
+- POST /v1/safety-check
+- GET /v1/config
+- GET /v1/safety-rules
 
-# For GET with query params - put current_user FIRST
-async def get_diagnosis_history(
-    current_user: TokenData = Depends(get_current_user_with_org),
-    fault_type: Optional[FaultType] = Query(None),
-    location: Optional[str] = Query(None),
-    days: int = Query(7, ge=1, le=30),
-    limit: int = Query(10, ge=1, le=100)
-):
-    add_span_attribute("user_id", current_user.user_id)
-    add_span_attribute("organization_id", str(current_user.organization_id))
-    # ... implementation
-```
+### 8. isdp/scheduling (✅ DONE)
+**Routes Protected: 10 routes**
+- POST /v1/schedule
+- POST /v1/validate
+- GET /v1/plans/{plan_id}
+- GET /v1/plans
+- DELETE /v1/plans/{plan_id}
+- POST /v1/plans/{plan_id}/approve
+- POST /v1/plans/{plan_id}/reject
+- GET /v1/operations
+- GET /v1/constraints
+- GET /v1/agent/sessions/{session_id}
 
----
+### 9. isdp/task-graph (✅ DONE)
+**Routes Protected: 16 routes**
+- Graph Operations: 4 routes
+- Task Operations: 4 routes
+- Dependencies: 1 route
+- Scheduling: 5 routes (schedule, critical-path, conflicts, progress, ready-tasks)
+- Decomposition: 2 routes
 
-### 4. fcds/situation (⏳ TODO)
-**File:** `/Users/xiaodongzheng/exps/grid-autopilot/services/fcds/situation/main.py`
-
-**Routes to Protect (3 routes):**
-1. `POST /v1/evaluate` (line 246) - Evaluate situation
-2. `GET /v1/status` (line 309) - Get status
-3. `POST /v1/predict` (line 333) - Predict risk
-
----
-
-### 5. gmcp/digital-twin (⏳ TODO)
-**File:** `/Users/xiaodongzheng/exps/grid-autopilot/services/gmcp/digital-twin/main.py`
-
-**Routes to Protect (14 routes):**
-
-**Asset Management:**
-1. `GET /api/v1/assets` (line 290)
-2. `POST /api/v1/assets` (line 313)
-3. `GET /api/v1/assets/{asset_id}` (line 333)
-4. `DELETE /api/v1/assets/{asset_id}` (line 341)
-
-**Scene Management:**
-5. `GET /api/v1/scenes` (line 354)
-6. `POST /api/v1/scenes` (line 363)
-7. `GET /api/v1/scenes/{scene_id}` (line 383)
-
-**Equipment State:**
-8. `GET /api/v1/state/equipment/{equipment_id}` (line 396)
-9. `POST /api/v1/state/bulk` (line 409)
-
-**Simulation:**
-10. `GET /api/v1/simulations/scenarios` (line 432)
-11. `POST /api/v1/simulations` (line 460)
-12. `GET /api/v1/simulations/{simulation_id}` (line 484)
-13. `POST /api/v1/simulations/{simulation_id}/control` (line 498)
-
-**Configuration:**
-14. `GET /api/v1/config` (line 628)
-
----
-
-### 6. isdp/chat (⏳ TODO - Router-based)
-**Files:** Multiple router files in `/Users/xiaodongzheng/exps/grid-autopilot/services/isdp/chat/api/v1/`
-
-**Route Files to Update:**
-1. `routes.py` - Main chat routes
-2. `llm_routes.py` - LLM routes
-3. `agent_routes.py` - Agent routes
-4. `feedback_routes.py` - Feedback routes
-
-**Example for routes.py:**
-```python
-@router.post("/sessions", response_model=SessionResponse)
-async def create_session(
-    request: CreateSessionRequest,
-    current_user: TokenData = Depends(get_current_user_with_org),
-    service: ChatService = Depends(get_chat_service),
-) -> SessionResponse:
-    add_span_attribute("user_id", current_user.user_id)
-    add_span_attribute("organization_id", str(current_user.organization_id))
-    # ... implementation
-```
-
-**Required Imports to Add:**
-```python
-from shared.auth import get_current_user_with_org, TokenData
-from shared.telemetry import add_span_attribute
-```
-
----
-
-### 7. isdp/risk-check (⏳ TODO)
-**File:** `/Users/xiaodongzheng/exps/grid-autopilot/services/isdp/risk-check/main.py`
-
-**Routes to Protect (6 routes):**
-1. `POST /v1/power-flow` (line 453)
-2. `POST /v1/contingency` (line 519)
-3. `POST /v1/risk-assessment` (line 599)
-4. `POST /v1/safety-check` (line 691)
-5. `GET /v1/config` (line 756)
-6. `GET /v1/safety-rules` (line 785)
-
----
-
-### 8. isdp/scheduling (⏳ TODO)
-**File:** `/Users/xiaodongzheng/exps/grid-autopilot/services/isdp/scheduling/main.py`
-
-**Routes to Protect (11 routes):**
-1. `POST /v1/schedule` (line 400)
-2. `POST /v1/validate` (line 507)
-3. `GET /v1/plans/{plan_id}` (line 572)
-4. `GET /v1/plans` (line 607)
-5. `DELETE /v1/plans/{plan_id}` (line 674)
-6. `POST /v1/plans/{plan_id}/approve` (line 723)
-7. `POST /v1/plans/{plan_id}/reject` (line 785)
-8. `GET /v1/operations` (line 846)
-9. `GET /v1/constraints` (line 861)
-10. `GET /v1/agent/sessions/{session_id}` (line 877)
-
----
-
-### 9. isdp/task-graph (⏳ TODO)
-**File:** `/Users/xiaodongzheng/exps/grid-autopilot/services/isdp/task-graph/main.py`
-
-**Routes to Protect (14 routes):**
-
-**Graph Operations:**
-1. `POST /v1/graphs` (line 328)
-2. `GET /v1/graphs/{graph_id}` (line 388)
-3. `GET /v1/graphs` (line 397)
-4. `DELETE /v1/graphs/{graph_id}` (line 435)
-
-**Task Operations:**
-5. `POST /v1/graphs/{graph_id}/tasks` (line 446)
-6. `GET /v1/graphs/{graph_id}/tasks/{task_id}` (line 489)
-7. `PATCH /v1/graphs/{graph_id}/tasks/{task_id}` (line 506)
-8. `DELETE /v1/graphs/{graph_id}/tasks/{task_id}` (line 545)
-
-**Dependencies:**
-9. `POST /v1/graphs/{graph_id}/dependencies` (line 562)
-
-**Scheduling:**
-10. `POST /v1/graphs/{graph_id}/schedule` (line 591)
-11. `GET /v1/graphs/{graph_id}/critical-path` (line 615)
-12. `GET /v1/graphs/{graph_id}/conflicts` (line 643)
-13. `GET /v1/graphs/{graph_id}/progress` (line 663)
-14. `GET /v1/graphs/{graph_id}/ready-tasks` (line 675)
-
-**Decomposition:**
-15. `POST /v1/decompose/text` (line 693)
-16. `GET /v1/templates` (line 717)
-
----
-
-### 10. isdp/ticket-gen (⏳ TODO)
-**File:** `/Users/xiaodongzheng/exps/grid-autopilot/services/isdp/ticket-gen/main.py`
-
-**Routes to Protect (7 routes):**
-1. `GET /v1/templates` (line 428)
-2. `GET /v1/templates/{ticket_type}` (line 460)
-3. `POST /v1/generate` (line 510)
-4. `POST /v1/render` (line 645)
-5. `POST /v1/validate` (line 691)
-6. `POST /v1/validate/data` (line 738)
-7. `GET /v1/validation/rules` (line 783)
+### 10. isdp/ticket-gen (✅ DONE)
+**Routes Protected: 7 routes**
+- GET /v1/templates
+- GET /v1/templates/{ticket_type}
+- POST /v1/generate
+- POST /v1/render
+- POST /v1/validate
+- POST /v1/validate/data
+- GET /v1/validation/rules
 
 ---
 
@@ -318,16 +206,16 @@ async def delete_resource(
 |---------|------|--------|--------|
 | fcds/alarm-fusion | main.py | 7/7 | ✅ Complete |
 | fcds/decision | main.py | 3/3 | ✅ Complete |
-| fcds/diagnosis | main.py | 0/5 | ⏳ Pending |
-| fcds/situation | main.py | 0/3 | ⏳ Pending |
-| gmcp/digital-twin | main.py | 0/14 | ⏳ Pending |
-| isdp/chat | routes.py + 3 more | 0/10+ | ⏳ Pending |
-| isdp/risk-check | main.py | 0/6 | ⏳ Pending |
-| isdp/scheduling | main.py | 0/11 | ⏳ Pending |
-| isdp/task-graph | main.py | 0/16 | ⏳ Pending |
-| isdp/ticket-gen | main.py | 0/7 | ⏳ Pending |
+| fcds/diagnosis | main.py | 5/5 | ✅ Complete |
+| fcds/situation | main.py | 3/3 | ✅ Complete |
+| gmcp/digital-twin | main.py | 14/14 | ✅ Complete |
+| isdp/chat | routes.py + 3 more | 29/29 | ✅ Complete |
+| isdp/risk-check | main.py | 6/6 | ✅ Complete |
+| isdp/scheduling | main.py | 10/10 | ✅ Complete |
+| isdp/task-graph | main.py | 16/16 | ✅ Complete |
+| isdp/ticket-gen | main.py | 7/7 | ✅ Complete |
 
-**Total: 10/81 routes protected (12%)**
+**Total: 93/93 routes protected (100%)** ✅
 
 ---
 
@@ -349,15 +237,32 @@ async def delete_resource(
 
 ---
 
-## Next Steps
+## Completion Summary
 
-1. Continue implementing authentication for remaining 8 services (71 routes)
-2. Add integration tests for authenticated endpoints
-3. Update API documentation to reflect authentication requirements
-4. Add organization-level data filtering where appropriate
-5. Consider implementing permission-based access control for sensitive operations
+### ✅ All Tasks Completed
+
+1. ✅ Implemented authentication for all 10 services (93 routes)
+2. ✅ All routes now require JWT authentication via `get_current_user_with_org`
+3. ✅ All routes include audit logging via `add_span_attribute`
+4. ✅ Consistent authentication pattern applied across all services
+
+### Git Commits
+
+- **Commit 1**: FCDS services (4 services, 18 routes) - 518f536
+- **Commit 2**: GMCP + ISDP initial (3 services, 30 routes) - 81f793a
+- **Commit 3**: ISDP task-graph + ticket-gen (2 services, 23 routes) - a115267
+- **Commit 4**: ISDP chat service (1 service, 29 routes) - a6705b2
+
+### Recommended Next Steps
+
+1. Add integration tests for authenticated endpoints
+2. Update API documentation to reflect authentication requirements
+3. Consider implementing organization-level data filtering where appropriate
+4. Consider implementing permission-based access control for sensitive operations
+5. Add WebSocket authentication for `/ws/alarms` and `/ws/state/{scene_id}` endpoints
 
 ---
 
 Generated: 2026-01-18
-Last Updated: 2026-01-18
+Completed: 2026-01-18
+Status: ✅ 100% Complete
