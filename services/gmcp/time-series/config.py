@@ -228,6 +228,13 @@ class ServiceConfig(BaseSettings):
     log_level: LogLevel = Field(default=LogLevel.INFO, description="Log level")
     debug: bool = Field(default=False, description="Debug mode")
 
+    # JWT Authentication
+    jwt_secret_key: str = Field(
+        default="dev-secret-key-change-in-production",
+        env="JWT_SECRET_KEY",
+        description="JWT secret key for token verification"
+    )
+
     # Performance settings
     max_batch_size: int = Field(default=256, ge=1, description="Maximum batch size")
     request_timeout: float = Field(default=30.0, gt=0, description="Request timeout in seconds")

@@ -23,7 +23,7 @@ from pathlib import Path
 from typing import Any, AsyncGenerator
 
 import uvicorn
-from fastapi import FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
@@ -47,6 +47,12 @@ from telemetry import (
     add_span_attribute,
     add_span_event,
 )
+from auth import (
+    get_current_user_with_org,
+    require_permission,
+    TokenData,
+)
+from auth.integration_template import setup_service_auth
 
 from config import ServiceConfig, get_config
 
@@ -103,6 +109,13 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
 
     _start_time = datetime.now()
     _config = get_config()
+
+    # Initialize authentication
+    setup_service_auth(
+        app,
+        jwt_secret_key=_config.jwt_secret_key,
+        service_name="gmcp-time-series"
+    )
 
     # Initialize distributed tracing
     setup_tracing(
@@ -241,12 +254,18 @@ def detect_anomalies_simple(data: list[float], threshold: float = 3.0) -> list[d
 
 
 @app.post("/api/v1/analyze", response_model=TimeSeriesResponse)
-async def analyze_time_series(request: TimeSeriesRequest) -> TimeSeriesResponse:
+async def analyze_time_series(
+    request: TimeSeriesRequest,
+    current_user: TokenData = Depends(get_current_user_with_org)
+) -> TimeSeriesResponse:
     """
     Analyze time series data.
 
     Performs feature extraction and anomaly detection based on request parameters.
+    Requires authentication.
     """
+    add_span_attribute("user_id", current_user.user_id)
+    add_span_attribute("organization_id", str(current_user.organization_id))
     start = datetime.now()
 
     features = None
@@ -278,8 +297,13 @@ async def analyze_time_series(request: TimeSeriesRequest) -> TimeSeriesResponse:
 
 
 @app.post("/api/v1/features", response_model=FeatureResponse)
-async def extract_features(request: TimeSeriesRequest) -> FeatureResponse:
-    """Extract features from time series data."""
+async def extract_features(
+    request: TimeSeriesRequest,
+    current_user: TokenData = Depends(get_current_user_with_org)
+) -> FeatureResponse:
+    """Extract features from time series data. Requires authentication."""
+    add_span_attribute("user_id", current_user.user_id)
+    add_span_attribute("organization_id", str(current_user.organization_id))
     stat_features = compute_statistical_features(request.data)
     return FeatureResponse(
         statistical_features=stat_features,
@@ -289,8 +313,13 @@ async def extract_features(request: TimeSeriesRequest) -> FeatureResponse:
 
 
 @app.post("/api/v1/anomalies", response_model=AnomalyResponse)
-async def detect_anomalies(request: TimeSeriesRequest) -> AnomalyResponse:
-    """Detect anomalies in time series data."""
+async def detect_anomalies(
+    request: TimeSeriesRequest,
+    current_user: TokenData = Depends(get_current_user_with_org)
+) -> AnomalyResponse:
+    """Detect anomalies in time series data. Requires authentication."""
+    add_span_attribute("user_id", current_user.user_id)
+    add_span_attribute("organization_id", str(current_user.organization_id))
     detected = detect_anomalies_simple(request.data)
     return AnomalyResponse(
         anomalies=detected,
@@ -300,8 +329,12 @@ async def detect_anomalies(request: TimeSeriesRequest) -> AnomalyResponse:
 
 
 @app.get("/api/v1/config")
-async def get_service_config() -> dict:
-    """Get current service configuration."""
+async def get_service_config(
+    current_user: TokenData = Depends(get_current_user_with_org)
+) -> dict:
+    """Get current service configuration. Requires authentication."""
+    add_span_attribute("user_id", current_user.user_id)
+    add_span_attribute("organization_id", str(current_user.organization_id))
     if _config is None:
         raise HTTPException(status_code=503, detail="Service not initialized")
     return {

@@ -22,7 +22,7 @@ from pathlib import Path
 from typing import Any, AsyncGenerator
 
 import uvicorn
-from fastapi import FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
@@ -44,6 +44,12 @@ from telemetry import (
     add_span_attribute,
     add_span_event,
 )
+from auth import (
+    get_current_user_with_org,
+    require_permission,
+    TokenData,
+)
+from auth.integration_template import setup_service_auth
 
 from config import ServiceConfig, get_config
 from ner_model import NERModel, Entity as NEREntity
@@ -109,6 +115,13 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
 
     _start_time = datetime.now()
     _config = get_config()
+
+    # Initialize authentication
+    setup_service_auth(
+        app,
+        jwt_secret_key=_config.jwt_secret_key,
+        service_name="gmcp-nlp"
+    )
 
     # Initialize distributed tracing
     setup_tracing(
@@ -274,12 +287,18 @@ def _extract_relations(entities: list[Entity]) -> list[Relation]:
 
 
 @app.post("/api/v1/analyze", response_model=NLPResponse)
-async def analyze_text(request: TextRequest) -> NLPResponse:
+async def analyze_text(
+    request: TextRequest,
+    current_user: TokenData = Depends(get_current_user_with_org)
+) -> NLPResponse:
     """
     Perform full NLP analysis on text.
 
     Includes entity extraction, relation extraction, and intent classification.
+    Requires authentication.
     """
+    add_span_attribute("user_id", current_user.user_id)
+    add_span_attribute("organization_id", str(current_user.organization_id))
     start = datetime.now()
 
     if _ner_model is None or _intent_classifier is None:
@@ -332,8 +351,13 @@ async def analyze_text(request: TextRequest) -> NLPResponse:
 
 
 @app.post("/api/v1/entities")
-async def extract_entities(request: TextRequest) -> dict:
-    """Extract named entities from text."""
+async def extract_entities(
+    request: TextRequest,
+    current_user: TokenData = Depends(get_current_user_with_org)
+) -> dict:
+    """Extract named entities from text. Requires authentication."""
+    add_span_attribute("user_id", current_user.user_id)
+    add_span_attribute("organization_id", str(current_user.organization_id))
     if _ner_model is None:
         raise HTTPException(status_code=503, detail="NER model not initialized")
 
@@ -359,8 +383,13 @@ async def extract_entities(request: TextRequest) -> dict:
 
 
 @app.post("/api/v1/intent")
-async def classify_intent(request: TextRequest) -> dict:
-    """Classify the intent of the text."""
+async def classify_intent(
+    request: TextRequest,
+    current_user: TokenData = Depends(get_current_user_with_org)
+) -> dict:
+    """Classify the intent of the text. Requires authentication."""
+    add_span_attribute("user_id", current_user.user_id)
+    add_span_attribute("organization_id", str(current_user.organization_id))
     if _intent_classifier is None:
         raise HTTPException(status_code=503, detail="Intent classifier not initialized")
 
@@ -379,8 +408,10 @@ async def classify_intent(request: TextRequest) -> dict:
 
 
 @app.get("/api/v1/entity-types")
-async def get_entity_types() -> dict:
-    """Get supported entity types."""
+async def get_entity_types(
+    current_user: TokenData = Depends(get_current_user_with_org)
+) -> dict:
+    """Get supported entity types. Requires authentication."""
     if _config is None:
         raise HTTPException(status_code=503, detail="Service not initialized")
     return {
@@ -390,8 +421,10 @@ async def get_entity_types() -> dict:
 
 
 @app.get("/api/v1/intents")
-async def get_intents() -> dict:
-    """Get supported intents."""
+async def get_intents(
+    current_user: TokenData = Depends(get_current_user_with_org)
+) -> dict:
+    """Get supported intents. Requires authentication."""
     if _config is None:
         raise HTTPException(status_code=503, detail="Service not initialized")
     return {
@@ -401,8 +434,10 @@ async def get_intents() -> dict:
 
 
 @app.get("/api/v1/config")
-async def get_service_config() -> dict:
-    """Get current service configuration."""
+async def get_service_config(
+    current_user: TokenData = Depends(get_current_user_with_org)
+) -> dict:
+    """Get current service configuration. Requires authentication."""
     if _config is None:
         raise HTTPException(status_code=503, detail="Service not initialized")
     return {

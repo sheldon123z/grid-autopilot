@@ -28,7 +28,7 @@ from pathlib import Path
 from typing import Any, AsyncGenerator, Optional
 
 import uvicorn
-from fastapi import FastAPI, HTTPException, Query, WebSocket, WebSocketDisconnect
+from fastapi import Depends, FastAPI, HTTPException, Query, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
@@ -45,6 +45,13 @@ from errors import (
 from health import HealthChecker
 from models import AlarmSeverity, AlarmType
 from telemetry import (
+from auth import (
+    get_current_user_with_org,
+    require_permission,
+    TokenData,
+)
+from auth.integration_template import setup_service_auth
+
     setup_tracing,
     setup_fastapi_tracing,
     trace_async_function,

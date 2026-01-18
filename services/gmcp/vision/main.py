@@ -22,7 +22,7 @@ from pathlib import Path
 from typing import Any, AsyncGenerator
 
 import uvicorn
-from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi import Depends, FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
@@ -44,6 +44,12 @@ from telemetry import (
     add_span_attribute,
     add_span_event,
 )
+from auth import (
+    get_current_user_with_org,
+    require_permission,
+    TokenData,
+)
+from auth.integration_template import setup_service_auth
 
 from config import ServiceConfig, get_config
 from yolo_detector import YOLODetector, Detection as YOLODetection
@@ -148,6 +154,13 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     _start_time = datetime.now()
     _config = get_config()
 
+    # Initialize authentication
+    setup_service_auth(
+        app,
+        jwt_secret_key=_config.jwt_secret_key,
+        service_name="gmcp-vision"
+    )
+
     # Initialize distributed tracing
     setup_tracing(
         service_name="gmcp-vision",
@@ -246,13 +259,19 @@ async def readiness_check() -> dict:
 
 
 @app.post("/api/v1/detect", response_model=DetectionResponse)
-async def detect_symbols(file: UploadFile = File(...)) -> DetectionResponse:
+async def detect_symbols(
+    file: UploadFile = File(...),
+    current_user: TokenData = Depends(get_current_user_with_org)
+) -> DetectionResponse:
     """
     Detect symbols in an electrical diagram image.
 
     Supports JPEG, PNG, BMP formats.
     Uses YOLO model for symbol detection.
+    Requires authentication.
     """
+    add_span_attribute("user_id", current_user.user_id)
+    add_span_attribute("organization_id", str(current_user.organization_id))
     start = datetime.now()
 
     if _yolo_detector is None:
@@ -303,13 +322,19 @@ async def detect_symbols(file: UploadFile = File(...)) -> DetectionResponse:
 
 
 @app.post("/api/v1/ocr", response_model=OCRResponse)
-async def recognize_text(file: UploadFile = File(...)) -> OCRResponse:
+async def recognize_text(
+    file: UploadFile = File(...),
+    current_user: TokenData = Depends(get_current_user_with_org)
+) -> OCRResponse:
     """
     Perform OCR on an image.
 
     Extracts text from diagrams, labels, and documents.
     Uses PaddleOCR for Chinese/English text recognition.
+    Requires authentication.
     """
+    add_span_attribute("user_id", current_user.user_id)
+    add_span_attribute("organization_id", str(current_user.organization_id))
     start = datetime.now()
 
     if _ocr_engine is None:
@@ -354,12 +379,18 @@ async def recognize_text(file: UploadFile = File(...)) -> OCRResponse:
 
 
 @app.post("/api/v1/parse-diagram", response_model=DiagramParseResponse)
-async def parse_diagram(file: UploadFile = File(...)) -> DiagramParseResponse:
+async def parse_diagram(
+    file: UploadFile = File(...),
+    current_user: TokenData = Depends(get_current_user_with_org)
+) -> DiagramParseResponse:
     """
     Parse an electrical diagram to extract topology.
 
     Combines symbol detection and OCR to build a graph representation.
+    Requires authentication.
     """
+    add_span_attribute("user_id", current_user.user_id)
+    add_span_attribute("organization_id", str(current_user.organization_id))
     start = datetime.now()
 
     if _yolo_detector is None or _ocr_engine is None:
@@ -498,8 +529,10 @@ def _extract_voltage_levels(text_blocks: list[OCRTextBlock]) -> list[str]:
 
 
 @app.get("/api/v1/symbol-classes")
-async def get_symbol_classes() -> dict:
-    """Get supported symbol classes."""
+async def get_symbol_classes(
+    current_user: TokenData = Depends(get_current_user_with_org)
+) -> dict:
+    """Get supported symbol classes. Requires authentication."""
     if _config is None:
         raise HTTPException(status_code=503, detail="Service not initialized")
     return {
@@ -509,8 +542,10 @@ async def get_symbol_classes() -> dict:
 
 
 @app.get("/api/v1/config")
-async def get_service_config() -> dict:
-    """Get current service configuration."""
+async def get_service_config(
+    current_user: TokenData = Depends(get_current_user_with_org)
+) -> dict:
+    """Get current service configuration. Requires authentication."""
     if _config is None:
         raise HTTPException(status_code=503, detail="Service not initialized")
     return {

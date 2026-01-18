@@ -45,12 +45,11 @@ from telemetry import (
     add_span_event,
 )
 from auth import (
-    JWTConfig,
-    get_jwt_auth,
     get_current_user_with_org,
     require_permission,
     TokenData,
 )
+from auth.integration_template import setup_service_auth
 
 from config import ServiceSettings, get_settings
 from processors.normalizer import DataNormalizer
@@ -104,12 +103,12 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     _settings = get_settings()
     _shutdown_event = asyncio.Event()
 
-    # Initialize JWT authentication
-    jwt_config = JWTConfig(
-        secret_key=_settings.jwt_secret_key if hasattr(_settings, 'jwt_secret_key') else "dev-secret-key-change-in-production",
-        access_token_expire_minutes=30,
+    # Initialize authentication
+    setup_service_auth(
+        app,
+        jwt_secret_key=_settings.jwt_secret_key if hasattr(_settings, 'jwt_secret_key') else "dev-secret-key-change-in-production",
+        service_name="gmcp-data-ingestion"
     )
-    get_jwt_auth(jwt_config)
 
     # Initialize distributed tracing
     setup_tracing(

@@ -2,17 +2,30 @@
 
 import os
 import signal
+import sys
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 # Clear proxy environment variables that interfere with database connections
 for key in ["http_proxy", "https_proxy", "HTTP_PROXY", "HTTPS_PROXY"]:
     os.environ.pop(key, None)
+
+# Add shared module paths
+sys.path.insert(0, str((Path(__file__).parents[3] / "shared").resolve()))
+
 from datetime import datetime
 from typing import AsyncGenerator, Optional, Union
 
 import uvicorn
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+
+from auth import (
+    get_current_user_with_org,
+    require_permission,
+    TokenData,
+)
+from auth.integration_template import setup_service_auth
 
 from .api.v1.routes import router as chat_router
 from .api.v1.llm_routes import router as llm_router
@@ -37,6 +50,13 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     global _start_time, _llm_client
     settings = get_settings()
     _start_time = datetime.now()
+
+    # Initialize authentication
+    setup_service_auth(
+        app,
+        jwt_secret_key=settings.jwt_secret_key,
+        service_name="isdp-chat"
+    )
 
     pool = await init_pool(settings)
     await apply_schema(settings)

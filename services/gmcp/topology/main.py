@@ -21,7 +21,7 @@ from pathlib import Path
 from typing import Any, AsyncGenerator
 
 import uvicorn
-from fastapi import FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
@@ -43,6 +43,12 @@ from telemetry import (
     add_span_attribute,
     add_span_event,
 )
+from auth import (
+    get_current_user_with_org,
+    require_permission,
+    TokenData,
+)
+from auth.integration_template import setup_service_auth
 
 from config import ServiceConfig, get_config
 
@@ -115,6 +121,13 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
 
     _start_time = datetime.now()
     _config = get_config()
+
+    # Initialize authentication
+    setup_service_auth(
+        app,
+        jwt_secret_key=_config.jwt_secret_key,
+        service_name="gmcp-topology"
+    )
 
     # Initialize distributed tracing
     setup_tracing(
@@ -206,12 +219,18 @@ def generate_mock_embedding(dim: int = 128) -> list[float]:
 
 
 @app.post("/api/v1/analyze", response_model=TopologyResponse)
-async def analyze_topology(request: TopologyGraphRequest) -> TopologyResponse:
+async def analyze_topology(
+    request: TopologyGraphRequest,
+    current_user: TokenData = Depends(get_current_user_with_org)
+) -> TopologyResponse:
     """
     Analyze topology graph.
 
     Computes node/graph embeddings, predicts links, and detects changes.
+    Requires authentication.
     """
+    add_span_attribute("user_id", current_user.user_id)
+    add_span_attribute("organization_id", str(current_user.organization_id))
     start = datetime.now()
 
     node_embeddings = None
@@ -265,8 +284,13 @@ async def analyze_topology(request: TopologyGraphRequest) -> TopologyResponse:
 
 
 @app.post("/api/v1/embeddings")
-async def compute_embeddings(request: TopologyGraphRequest) -> dict:
-    """Compute node and graph embeddings."""
+async def compute_embeddings(
+    request: TopologyGraphRequest,
+    current_user: TokenData = Depends(get_current_user_with_org)
+) -> dict:
+    """Compute node and graph embeddings. Requires authentication."""
+    add_span_attribute("user_id", current_user.user_id)
+    add_span_attribute("organization_id", str(current_user.organization_id))
     node_embeddings = [
         {"node_id": node.id, "embedding": generate_mock_embedding(128)}
         for node in request.nodes
@@ -279,8 +303,13 @@ async def compute_embeddings(request: TopologyGraphRequest) -> dict:
 
 
 @app.post("/api/v1/predict-links")
-async def predict_links(request: TopologyGraphRequest) -> list[LinkPrediction]:
-    """Predict potential links in the topology."""
+async def predict_links(
+    request: TopologyGraphRequest,
+    current_user: TokenData = Depends(get_current_user_with_org)
+) -> list[LinkPrediction]:
+    """Predict potential links in the topology. Requires authentication."""
+    add_span_attribute("user_id", current_user.user_id)
+    add_span_attribute("organization_id", str(current_user.organization_id))
     import random
     predictions = []
 
@@ -308,16 +337,20 @@ async def predict_links(request: TopologyGraphRequest) -> list[LinkPrediction]:
 
 
 @app.get("/api/v1/node-types")
-async def get_node_types() -> dict:
-    """Get available node types."""
+async def get_node_types(
+    current_user: TokenData = Depends(get_current_user_with_org)
+) -> dict:
+    """Get available node types. Requires authentication."""
     if _config is None:
         raise ServiceUnavailableError("gmcp-topology", "Service not initialized")
     return {"node_types": _config.node_type_map}
 
 
 @app.get("/api/v1/config")
-async def get_service_config() -> dict:
-    """Get current service configuration."""
+async def get_service_config(
+    current_user: TokenData = Depends(get_current_user_with_org)
+) -> dict:
+    """Get current service configuration. Requires authentication."""
     if _config is None:
         raise ServiceUnavailableError("gmcp-topology", "Service not initialized")
     return {

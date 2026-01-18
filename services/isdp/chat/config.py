@@ -120,6 +120,12 @@ class ServiceSettings(BaseSettings):
     host: str = Field(default="0.0.0.0")
     port: int = Field(default=8102, ge=1, le=65535)
     debug: bool = Field(default=False)
+    # JWT Authentication
+    jwt_secret_key: str = Field(
+        default="dev-secret-key-change-in-production",
+        env="JWT_SECRET_KEY",
+        description="JWT secret key for token verification"
+    )
     log_level: str = Field(default="INFO")
 
     database: DatabaseConfig = Field(default_factory=DatabaseConfig)

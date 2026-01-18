@@ -23,7 +23,7 @@ from datetime import datetime
 from typing import Any, AsyncGenerator, Optional
 
 import uvicorn
-from fastapi import FastAPI, HTTPException, Query, Request, BackgroundTasks
+from fastapi import Depends, FastAPI, HTTPException, Query, Request, BackgroundTasks
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
@@ -56,6 +56,13 @@ from health import (
     check_port_listening,
 )
 from telemetry import (
+from auth import (
+    get_current_user_with_org,
+    require_permission,
+    TokenData,
+)
+from auth.integration_template import setup_service_auth
+
     setup_tracing,
     setup_fastapi_tracing,
     trace_async_function,
@@ -552,7 +559,8 @@ async def list_templates(
 
 
 @app.get("/api/v1/templates/{template_name}")
-async def get_template(template_name: str) -> dict:
+async def get_template(template_name: str,
+    current_user: TokenData = Depends(get_current_user_with_org)) -> dict:
     """Get detailed information about a template."""
     if _prompt_manager is None:
         raise HTTPException(status_code=503, detail="Service not initialized")
@@ -565,7 +573,8 @@ async def get_template(template_name: str) -> dict:
 
 
 @app.post("/api/v1/templates/render")
-async def render_template(request: TemplateRenderRequest) -> dict:
+async def render_template(request: TemplateRenderRequest,
+    current_user: TokenData = Depends(get_current_user_with_org)) -> dict:
     """Render a prompt template with provided variables."""
     if _prompt_manager is None:
         raise HTTPException(status_code=503, detail="Service not initialized")
@@ -651,7 +660,8 @@ async def generate_from_template(
 
 # Response Parsing Endpoints
 @app.post("/api/v1/parse/json")
-async def parse_json_response(text: str = "") -> dict:
+async def parse_json_response(text: str = "",
+    current_user: TokenData = Depends(get_current_user_with_org)) -> dict:
     """Parse JSON from LLM response text."""
     if _parser is None:
         raise HTTPException(status_code=503, detail="Service not initialized")
@@ -661,7 +671,8 @@ async def parse_json_response(text: str = "") -> dict:
 
 
 @app.post("/api/v1/parse/actions")
-async def parse_actions(text: str = "") -> dict:
+async def parse_actions(text: str = "",
+    current_user: TokenData = Depends(get_current_user_with_org)) -> dict:
     """Extract actions from LLM response text."""
     if _parser is None:
         raise HTTPException(status_code=503, detail="Service not initialized")
@@ -676,7 +687,8 @@ async def parse_actions(text: str = "") -> dict:
 
 
 @app.post("/api/v1/parse/schedule")
-async def parse_schedule(text: str = "") -> dict:
+async def parse_schedule(text: str = "",
+    current_user: TokenData = Depends(get_current_user_with_org)) -> dict:
     """Parse schedule data from LLM response."""
     if _parser is None:
         raise HTTPException(status_code=503, detail="Service not initialized")
@@ -686,7 +698,8 @@ async def parse_schedule(text: str = "") -> dict:
 
 
 @app.post("/api/v1/parse/ticket")
-async def parse_ticket(text: str = "") -> dict:
+async def parse_ticket(text: str = "",
+    current_user: TokenData = Depends(get_current_user_with_org)) -> dict:
     """Parse ticket data from LLM response."""
     if _parser is None:
         raise HTTPException(status_code=503, detail="Service not initialized")
@@ -696,7 +709,8 @@ async def parse_ticket(text: str = "") -> dict:
 
 
 @app.post("/api/v1/parse/diagnosis")
-async def parse_diagnosis(text: str = "") -> dict:
+async def parse_diagnosis(text: str = "",
+    current_user: TokenData = Depends(get_current_user_with_org)) -> dict:
     """Parse diagnosis data from LLM response."""
     if _parser is None:
         raise HTTPException(status_code=503, detail="Service not initialized")
@@ -707,7 +721,7 @@ async def parse_diagnosis(text: str = "") -> dict:
 
 # Configuration Endpoint
 @app.get("/api/v1/config")
-async def get_service_config() -> dict:
+async def get_service_config(current_user: TokenData = Depends(get_current_user_with_org)) -> dict:
     """Get current service configuration (non-sensitive)."""
     if _config is None:
         raise HTTPException(status_code=503, detail="Service not initialized")

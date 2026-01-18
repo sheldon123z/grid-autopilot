@@ -203,6 +203,12 @@ class ServiceConfig(BaseSettings):
     workers: int = Field(default=4, description="Number of worker processes")
     log_level: str = Field(default="INFO", description="Logging level")
     debug: bool = Field(default=False, description="Debug mode")
+    # JWT Authentication
+    jwt_secret_key: str = Field(
+        default="dev-secret-key-change-in-production",
+        env="JWT_SECRET_KEY",
+        description="JWT secret key for token verification"
+    )
 
     # CORS configuration
     cors_origins: list[str] = Field(

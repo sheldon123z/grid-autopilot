@@ -61,6 +61,13 @@ class ServiceConfig(BaseModel):
     port: int = Field(default=8080, description="Service port")
     log_level: str = Field(default="INFO", description="Logging level")
 
+    # JWT Authentication
+    jwt_secret_key: str = Field(
+        default="dev-secret-key-change-in-production",
+        env="JWT_SECRET_KEY",
+        description="JWT secret key for token verification"
+    )
+
     # MAPPO configuration
     mappo: MAPPOConfig = Field(default_factory=MAPPOConfig)
 

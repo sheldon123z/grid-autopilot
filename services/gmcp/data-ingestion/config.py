@@ -197,6 +197,13 @@ class ServiceSettings(BaseSettings):
     log_format: str = Field(default="json", description="Log format (json or console)")
     environment: str = Field(default="development", description="Deployment environment")
 
+    # JWT Authentication
+    jwt_secret_key: str = Field(
+        default="dev-secret-key-change-in-production",
+        env="JWT_SECRET_KEY",
+        description="JWT secret key for token verification"
+    )
+
     # Component configurations
     kafka: KafkaConfig = Field(default_factory=KafkaConfig, description="Kafka configuration")
     minio: MinIOConfig = Field(default_factory=MinIOConfig, description="MinIO configuration")

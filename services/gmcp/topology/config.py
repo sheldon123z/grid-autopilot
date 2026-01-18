@@ -80,6 +80,13 @@ class ServiceConfig(BaseSettings):
     log_level: str = Field(default="INFO", description="Logging level")
     debug: bool = Field(default=False, description="Debug mode")
 
+    # JWT Authentication
+    jwt_secret_key: str = Field(
+        default="dev-secret-key-change-in-production",
+        env="JWT_SECRET_KEY",
+        description="JWT secret key for token verification"
+    )
+
     # Performance targets
     target_accuracy: float = Field(default=0.95, description="Target accuracy threshold")
     target_p99_latency_ms: float = Field(default=50.0, description="Target P99 latency in ms")

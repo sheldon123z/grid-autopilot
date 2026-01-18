@@ -70,6 +70,12 @@ class ServiceConfig(BaseSettings):
     workers: int = Field(default=2)
     log_level: str = Field(default="INFO")
     debug: bool = Field(default=False)
+    # JWT Authentication
+    jwt_secret_key: str = Field(
+        default="dev-secret-key-change-in-production",
+        env="JWT_SECRET_KEY",
+        description="JWT secret key for token verification"
+    )
 
     # Performance targets
     target_accuracy: float = Field(

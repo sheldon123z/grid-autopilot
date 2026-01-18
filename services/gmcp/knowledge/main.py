@@ -20,7 +20,7 @@ from pathlib import Path
 from typing import Any, AsyncGenerator
 
 import uvicorn
-from fastapi import FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
@@ -36,6 +36,13 @@ from errors import (
 )
 from health import HealthChecker
 from telemetry import (
+from auth import (
+    get_current_user_with_org,
+    require_permission,
+    TokenData,
+)
+from auth.integration_template import setup_service_auth
+
     setup_tracing,
     setup_fastapi_tracing,
     trace_async_function,
@@ -225,7 +232,8 @@ async def get_entity(entity_id: str) -> EntityResponse:
 
 
 @app.delete("/api/v1/entities/{entity_id}")
-async def delete_entity(entity_id: str) -> dict:
+async def delete_entity(entity_id: str,
+    current_user: TokenData = Depends(get_current_user_with_org)) -> dict:
     """Delete an entity."""
     if entity_id in _mock_entities:
         del _mock_entities[entity_id]
@@ -233,7 +241,8 @@ async def delete_entity(entity_id: str) -> dict:
 
 
 @app.post("/api/v1/relations")
-async def create_relation(request: RelationRequest) -> dict:
+async def create_relation(request: RelationRequest,
+    current_user: TokenData = Depends(get_current_user_with_org)) -> dict:
     """Create a relation between entities."""
     relation = {
         "source_id": request.source_id,
@@ -306,7 +315,7 @@ async def execute_reasoning(request: ReasoningRequest) -> ReasoningResponse:
 
 
 @app.get("/api/v1/ontology")
-async def get_ontology() -> dict:
+async def get_ontology(current_user: TokenData = Depends(get_current_user_with_org)) -> dict:
     """Get the knowledge graph ontology."""
     return {
         "entity_types": [
@@ -331,7 +340,7 @@ async def get_ontology() -> dict:
 
 
 @app.get("/api/v1/stats")
-async def get_stats() -> dict:
+async def get_stats(current_user: TokenData = Depends(get_current_user_with_org)) -> dict:
     """Get graph statistics."""
     return {
         "total_entities": len(_mock_entities),
@@ -342,7 +351,7 @@ async def get_stats() -> dict:
 
 
 @app.get("/api/v1/config")
-async def get_service_config() -> dict:
+async def get_service_config(current_user: TokenData = Depends(get_current_user_with_org)) -> dict:
     """Get current service configuration."""
     if _settings is None:
         raise ServiceUnavailableError("gmcp-knowledge", "Service not initialized")

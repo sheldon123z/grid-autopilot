@@ -380,6 +380,12 @@ class ServiceSettings(BaseSettings):
     host: str = Field(default="0.0.0.0", description="Service host")
     port: int = Field(default=8020, description="Service port")
     debug: bool = Field(default=False, description="Debug mode")
+    # JWT Authentication
+    jwt_secret_key: str = Field(
+        default="dev-secret-key-change-in-production",
+        env="JWT_SECRET_KEY",
+        description="JWT secret key for token verification"
+    )
     log_level: str = Field(default="INFO", description="Log level")
     log_format: str = Field(
         default="json",

@@ -20,6 +20,7 @@ class ServiceConfig:
         max_concurrent_tasks: Maximum concurrent task executions.
         task_timeout_seconds: Default task execution timeout.
         db_url: Database connection URL.
+        jwt_secret_key: JWT secret key for token verification.
     """
 
     host: str = "0.0.0.0"
@@ -29,6 +30,7 @@ class ServiceConfig:
     max_concurrent_tasks: int = 50
     task_timeout_seconds: int = 3600
     db_url: str = "postgresql://localhost:5432/task_graph"
+    jwt_secret_key: str = "dev-secret-key-change-in-production"
 
 
 @lru_cache
@@ -49,4 +51,5 @@ def get_config() -> ServiceConfig:
             "TASK_GRAPH_DB_URL",
             "postgresql://localhost:5432/task_graph"
         ),
+        jwt_secret_key=os.getenv("JWT_SECRET_KEY", "dev-secret-key-change-in-production"),
     )

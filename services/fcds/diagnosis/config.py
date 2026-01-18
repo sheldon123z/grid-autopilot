@@ -99,6 +99,13 @@ class ServiceConfig(BaseModel):
         description="诊断历史保留天数"
     )
 
+    # JWT Authentication
+    jwt_secret_key: str = Field(
+        default="dev-secret-key-change-in-production",
+        env="JWT_SECRET_KEY",
+        description="JWT secret key for token verification"
+    )
+
 
 class AppConfig(BaseModel):
     """应用总配置"""

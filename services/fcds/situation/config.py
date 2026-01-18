@@ -69,6 +69,13 @@ class ServiceConfig(BaseModel):
     host: str = Field(default="0.0.0.0", description="Service host")
     port: int = Field(default=8080, description="Service port")
 
+    # JWT Authentication
+    jwt_secret_key: str = Field(
+        default="dev-secret-key-change-in-production",
+        env="JWT_SECRET_KEY",
+        description="JWT secret key for token verification"
+    )
+
     # Model configuration
     stgnn: STGNNConfig = Field(default_factory=STGNNConfig)
     situation: SituationConfig = Field(default_factory=SituationConfig)

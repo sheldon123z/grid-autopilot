@@ -14,7 +14,7 @@ from datetime import datetime
 from pathlib import Path as FilePath
 from typing import Any, Optional
 
-from fastapi import FastAPI, HTTPException, Query, Path, BackgroundTasks
+from fastapi import Depends, FastAPI, HTTPException, Query, Path, BackgroundTasks
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
@@ -32,6 +32,13 @@ from health import (
     HealthChecker,
 )
 from telemetry import (
+from auth import (
+    get_current_user_with_org,
+    require_permission,
+    TokenData,
+)
+from auth.integration_template import setup_service_auth
+
     setup_tracing,
     setup_fastapi_tracing,
     trace_async_function,
