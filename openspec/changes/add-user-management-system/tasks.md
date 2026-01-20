@@ -36,36 +36,36 @@
 ### 1.2 Repository层实现
 - [x] 1.2.1 创建 `shared/db/repositories/base_repository.py` - Repository基类
 - [x] 1.2.2 创建 `services/user-management/repositories/user_repository.py` - UserRepository类
-  - [ ] 1.2.2.1 实现 `create_user()` 方法
-  - [ ] 1.2.2.2 实现 `get_user_by_id()` 方法
-  - [ ] 1.2.2.3 实现 `get_user_by_username()` 方法
-  - [ ] 1.2.2.4 实现 `get_users_paginated()` 方法
-  - [ ] 1.2.2.5 实现 `update_user()` 方法
-  - [ ] 1.2.2.6 实现 `delete_user()` 方法
-  - [ ] 1.2.2.7 实现 `activate_user()` / `deactivate_user()` 方法
-  - [ ] 1.2.2.8 实现 `verify_password()` 方法
+  - [x] 1.2.2.1 实现 `create_user()` 方法
+  - [x] 1.2.2.2 实现 `get_user_by_id()` 方法
+  - [x] 1.2.2.3 实现 `get_user_by_username()` 方法
+  - [x] 1.2.2.4 实现 `get_users_paginated()` 方法
+  - [x] 1.2.2.5 实现 `update_user()` 方法
+  - [x] 1.2.2.6 实现 `delete_user()` 方法
+  - [x] 1.2.2.7 实现 `activate_user()` / `deactivate_user()` 方法
+  - [x] 1.2.2.8 实现 `verify_password()` 方法
 - [x] 1.2.3 创建 `services/user-management/repositories/role_repository.py` - RoleRepository类
-  - [ ] 1.2.3.1 实现 CRUD操作方法
-  - [ ] 1.2.3.2 实现 `assign_permission_to_role()` 方法
-  - [ ] 1.2.3.3 实现 `remove_permission_from_role()` 方法
-  - [ ] 1.2.3.4 实现 `get_roles_with_permissions()` 方法
+  - [x] 1.2.3.1 实现 CRUD操作方法
+  - [x] 1.2.3.2 实现 `assign_permission_to_role()` 方法
+  - [x] 1.2.3.3 实现 `remove_permission_from_role()` 方法
+  - [x] 1.2.3.4 实现 `get_roles_with_permissions()` 方法
 - [x] 1.2.4 创建 `services/user-management/repositories/org_repository.py` - OrganizationRepository类
-  - [ ] 1.2.4.1 实现 CRUD操作方法
-  - [ ] 1.2.4.2 实现 `get_user_organizations()` 方法
+  - [x] 1.2.4.1 实现 CRUD操作方法
+  - [x] 1.2.4.2 实现 `get_user_organizations()` 方法
 - [x] 1.2.5 创建 `services/user-management/repositories/audit_repository.py` - AuditRepository类
-  - [ ] 1.2.5.1 实现 `create_audit_log()` 方法
-  - [ ] 1.2.5.2 实现 `get_audit_logs_paginated()` 方法
-  - [ ] 1.2.5.3 实现高级搜索和过滤方法
+  - [x] 1.2.5.1 实现 `create_audit_log()` 方法
+  - [x] 1.2.5.2 实现 `get_audit_logs_paginated()` 方法
+  - [x] 1.2.5.3 实现高级搜索和过滤方法
 - [x] 1.2.6 编写Repository层单元测试（`services/user-management/tests/test_repositories.py`）
 
 ### 1.3 Pydantic模型定义
 - [x] 1.3.1 创建 `services/user-management/models/schemas.py`
-  - [ ] 1.3.1.1 定义请求模型（LoginRequest, RegisterRequest, CreateUserRequest, etc.）
-  - [ ] 1.3.1.2 定义响应模型（UserResponse, TokenResponse, RoleResponse, etc.）
-  - [ ] 1.3.1.3 定义分页模型（PaginatedResponse）
+  - [x] 1.3.1.1 定义请求模型（LoginRequest, RegisterRequest, CreateUserRequest, etc.）
+  - [x] 1.3.1.2 定义响应模型（UserResponse, TokenResponse, RoleResponse, etc.）
+  - [x] 1.3.1.3 定义分页模型（PaginatedResponse）
 - [x] 1.3.2 创建 `services/user-management/models/database.py`
-  - [ ] 1.3.2.1 定义ORM模型（User, Role, Permission, Organization, etc.）
-  - [ ] 1.3.2.2 定义关联关系（relationships）
+  - [x] 1.3.2.1 定义ORM模型（User, Role, Permission, Organization, etc.）
+  - [x] 1.3.2.2 定义关联关系（relationships）
 
 ## Phase 2: 后端服务 (Week 3-4)
 
@@ -159,14 +159,14 @@
   - [ ] 2.6.2.3 实现权限检查（需要admin或audit:read权限）
 
 ### 2.7 增强shared/auth
-- [ ] 2.7.1 修改 `shared/auth/jwt_auth.py`
-  - [ ] 2.7.1.1 在TokenData模型中添加 `organization_id` 字段
-  - [ ] 2.7.1.2 在 `create_access_token()` 方法中添加 `organization_id` claim
-  - [ ] 2.7.1.3 更新JWT token payload结构
-- [ ] 2.7.2 修改 `shared/auth/fastapi_auth.py`
-  - [ ] 2.7.2.1 替换内存用户存储为数据库查询
-  - [ ] 2.7.2.2 集成UserRepository验证用户
-  - [ ] 2.7.2.3 更新登录流程以支持organization_id
+- [x] 2.7.1 修改 `shared/auth/jwt_auth.py`
+  - [x] 2.7.1.1 在TokenData模型中添加 `organization_id` 字段
+  - [x] 2.7.1.2 在 `create_access_token()` 方法中添加 `organization_id` claim
+  - [x] 2.7.1.3 更新JWT token payload结构
+- [x] 2.7.2 修改 `shared/auth/fastapi_auth.py`
+  - [x] 2.7.2.1 替换内存用户存储为数据库查询
+  - [x] 2.7.2.2 集成UserRepository验证用户
+  - [x] 2.7.2.3 更新登录流程以支持organization_id
 - [x] 2.7.2.4 添加多组织支持（用户可属于多个组织）
 - [x] 2.7.3 编写集成测试
 
@@ -267,36 +267,36 @@
 
 ### 3.1 认证状态管理
 - [x] 3.1.1 创建 `frontend/src/stores/authStore.ts`
-  - [ ] 3.1.1.1 定义AuthState接口（isAuthenticated, user, token, refreshToken, currentOrganization, organizations, permissions）
-  - [ ] 3.1.1.2 实现login action
-  - [ ] 3.1.1.3 实现logout action
-  - [ ] 3.1.1.4 实现refreshToken action
-  - [ ] 3.1.1.5 实现switchOrganization action
-  - [ ] 3.1.1.6 实现updateProfile action
-  - [ ] 3.1.1.7 添加zustand persist中间件（存储token到localStorage）
+   - [x] 3.1.1.1 定义AuthState接口（isAuthenticated, user, token, refreshToken, currentOrganization, organizations, permissions）
+   - [x] 3.1.1.2 实现login action
+   - [x] 3.1.1.3 实现logout action
+   - [x] 3.1.1.4 实现refreshToken action
+   - [x] 3.1.1.5 实现switchOrganization action
+   - [x] 3.1.1.6 实现updateProfile action
+   - [x] 3.1.1.7 添加zustand persist中间件（存储token到localStorage）
 - [x] 3.1.2 编写authStore单元测试
 
 ### 3.2 API客户端
 - [x] 3.2.1 创建 `frontend/src/api/authApi.ts`
-  - [ ] 3.2.1.1 实现login() API调用
-  - [ ] 3.2.1.2 实现logout() API调用
-  - [ ] 3.2.1.3 实现refreshToken() API调用
-  - [ ] 3.2.1.4 实现changePassword() API调用
+   - [x] 3.2.1.1 实现login() API调用
+   - [x] 3.2.1.2 实现logout() API调用
+   - [x] 3.2.1.3 实现refreshToken() API调用
+   - [x] 3.2.1.4 实现changePassword() API调用
 - [x] 3.2.2 创建 `frontend/src/api/userApi.ts`
-  - [ ] 3.2.2.1 实现用户CRUD API调用
-  - [ ] 3.2.2.2 实现角色分配API调用
-  - [ ] 3.2.2.3 实现组织切换API调用
+   - [x] 3.2.2.1 实现用户CRUD API调用
+   - [x] 3.2.2.2 实现角色分配API调用
+   - [x] 3.2.2.3 实现组织切换API调用
 - [x] 3.2.3 创建 `frontend/src/api/roleApi.ts`
-  - [ ] 3.2.3.1 实现角色CRUD API调用
-  - [ ] 3.2.3.2 实现权限分配API调用
+   - [x] 3.2.3.1 实现角色CRUD API调用
+   - [x] 3.2.3.2 实现权限分配API调用
 - [x] 3.2.4 创建 `frontend/src/api/orgApi.ts`
-  - [ ] 3.2.4.1 实现组织CRUD API调用
+   - [x] 3.2.4.1 实现组织CRUD API调用
 - [x] 3.2.5 创建 `frontend/src/api/auditApi.ts`
-  - [ ] 3.2.5.1 实现审计日志查询API调用
-  - [ ] 3.2.5.2 实现审计日志导出API调用
+   - [x] 3.2.5.1 实现审计日志查询API调用
+   - [x] 3.2.5.2 实现审计日志导出API调用
 - [x] 3.2.6 修改 `frontend/src/core/http/interceptors/authInterceptor.ts`
-  - [ ] 3.2.6.1 添加organization_id到请求头（从authStore获取）
-  - [ ] 3.2.6.2 实现自动token刷新（401时调用refreshToken）
+   - [x] 3.2.6.1 添加organization_id到请求头（从authStore获取）
+   - [x] 3.2.6.2 实现自动token刷新（401时调用refreshToken）
 
 ### 3.3 登录和注册页面
 - [x] 3.3.1 创建 `frontend/src/pages/auth/Login.tsx`
@@ -312,14 +312,14 @@
   - [ ] 3.3.2.3 实现注册逻辑（调用authApi.register）
   - [ ] 3.3.2.4 处理注册成功（自动登录或跳转到登录页）
 - [x] 3.3.3 创建 `frontend/src/components/auth/LoginForm.tsx`
-  - [ ] 3.3.3.1 实现表单布局和样式
-  - [ ] 3.3.3.2 实现输入验证
-  - [ ] 3.3.3.3 实现错误显示
-  - [ ] 3.3.3.4 添加加载状态
+   - [x] 3.3.3.1
+   - [x] 3.3.3.2
+   - [x] 3.3.3.3
+   - [x] 3.3.3.4
 - [x] 3.3.4 创建 `frontend/src/components/auth/RegisterForm.tsx`
-  - [ ] 3.3.4.1 实现表单布局和样式
-  - [ ] 3.3.4.2 实现输入验证和密码强度指示
-  - [ ] 3.3.4.3 添加加载状态
+   - [x] 3.3.4.1
+   - [x] 3.3.4.2
+   - [x] 3.3.4.3
 
 ### 3.4 用户管理页面
 - [x] 3.4.1 创建 `frontend/src/pages/admin/UserManagement.tsx`
@@ -401,10 +401,10 @@
 
 ### 3.9 路由守卫和认证组件
 - [x] 3.9.1 创建 `frontend/src/components/auth/AuthGuard.tsx`
-  - [ ] 3.9.1.1 实现认证检查（未登录重定向到登录页）
-  - [ ] 3.9.1.2 实现角色检查（requiredRoles参数）
-  - [ ] 3.9.1.3 实现权限检查（requiredPermissions参数）
-  - [ ] 3.9.1.4 实现组织检查（用户属于组织）
+  - [x] 3.9.1.1 实现认证检查（未登录重定向到登录页）
+  - [x] 3.9.1.2 实现角色检查（requiredRoles参数）
+  - [x] 3.9.1.3 实现权限检查（requiredPermissions参数）
+  - [x] 3.9.1.4 实现组织检查（用户属于组织）
 - [x] 3.9.2 创建 `frontend/src/components/auth/PublicRoute.tsx`
   - [ ] 3.9.2.1 公开路由包装器（登录页、注册页）
 - [ ] 3.9.3 修改 `frontend/src/router/index.ts`
