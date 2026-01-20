@@ -1,0 +1,244 @@
+# Prometheus Alerting Rules for User Management System
+#
+# Alerts for:
+# - High error rates
+# - Slow response times
+# - Connection pool exhaustion
+# - Low cache hit rates
+# - Database performance issues
+
+groups:
+  - name: user_management_alerts
+    interval: 30s
+    rules:
+      # API Error Rate
+      - alert: HighAPIErrorRate
+        expr: |
+          (
+            sum(rate(http_requests_total{job="user-management", status=~"5.."}[5m]))
+            /
+            sum(rate(http_requests_total{job="user-management"}[5m]))
+          ) > 0.05
+        for: 5m
+        labels:
+          severity: critical
+          component: api
+        annotations:
+          summary: "High API error rate detected"
+          description: "API error rate is {{ $value | humanizePercentage }} (threshold: 5%)"
+
+      # Slow API Response Time
+      - alert: SlowAPIResponse
+        expr: |
+          histogram_quantile(0.95,
+            sum(rate(http_request_duration_seconds_bucket{job="user-management"}[5m])) by (le, endpoint)
+          ) > 1.0
+        for: 10m
+        labels:
+          severity: warning
+          component: api
+        annotations:
+          summary: "API response time is slow"
+          description: "P95 response time for {{ $labels.endpoint }} is {{ $value }}s (threshold: 1s)"
+
+      # Login Performance
+      - alert: SlowLoginPerformance
+        expr: |
+          histogram_quantile(0.99,
+            sum(rate(http_request_duration_seconds_bucket{job="user-management", endpoint="/api/auth/login"}[5m])) by (le)
+          ) > 1.0
+        for: 5m
+        labels:
+          severity: warning
+          component: auth
+        annotations:
+          summary: "Login performance degraded"
+          description: "P99 login time is {{ $value }}s (SLA: 1s)"
+
+      # Database Connection Pool
+      - alert: ConnectionPoolExhausted
+        expr: |
+          (
+            db_connection_pool_checked_out{job="user-management"}
+            /
+            db_connection_pool_size{job="user-management"}
+          ) > 0.9
+        for: 5m
+        labels:
+          severity: critical
+          component: database
+        annotations:
+          summary: "Database connection pool near exhaustion"
+          description: "Connection pool utilization is {{ $value | humanizePercentage }} (threshold: 90%)"
+
+      # Redis Cache Hit Rate
+      - alert: LowCacheHitRate
+        expr: |
+          (
+            sum(rate(redis_keyspace_hits_total{job="redis"}[10m]))
+            /
+            (sum(rate(redis_keyspace_hits_total{job="redis"}[10m])) + sum(rate(redis_keyspace_misses_total{job="redis"}[10m])))
+          ) < 0.7
+        for: 15m
+        labels:
+          severity: warning
+          component: cache
+        annotations:
+          summary: "Redis cache hit rate is low"
+          description: "Cache hit rate is {{ $value | humanizePercentage }} (threshold: 70%)"
+
+      # Database Query Performance
+      - alert: SlowDatabaseQueries
+        expr: |
+          histogram_quantile(0.95,
+            sum(rate(db_query_duration_seconds_bucket{job="user-management"}[5m])) by (le, query_type)
+          ) > 0.2
+        for: 10m
+        labels:
+          severity: warning
+          component: database
+        annotations:
+          summary: "Database queries are slow"
+          description: "P95 query time for {{ $labels.query_type }} is {{ $value }}s (threshold: 200ms)"
+
+      # Multi-tenant Query Performance
+      - alert: SlowOrganizationQueries
+        expr: |
+          histogram_quantile(0.95,
+            sum(rate(db_query_duration_seconds_bucket{job="user-management", query_type="organization_filtered"}[5m])) by (le)
+          ) > 0.3
+        for: 10m
+        labels:
+          severity: warning
+          component: database
+        annotations:
+          summary: "Organization-filtered queries are slow"
+          description: "P95 organization query time is {{ $value }}s (threshold: 300ms)"
+
+      # Failed Login Attempts
+      - alert: HighFailedLoginRate
+        expr: |
+          sum(rate(auth_login_attempts_total{job="user-management", status="failed"}[5m])) > 10
+        for: 5m
+        labels:
+          severity: warning
+          component: security
+        annotations:
+          summary: "High rate of failed login attempts"
+          description: "Failed login rate is {{ $value }} per second (threshold: 10/s)"
+
+      # Account Lockouts
+      - alert: HighAccountLockoutRate
+        expr: |
+          sum(rate(auth_account_lockouts_total{job="user-management"}[10m])) > 5
+        for: 10m
+        labels:
+          severity: warning
+          component: security
+        annotations:
+          summary: "High rate of account lockouts"
+          description: "Account lockout rate is {{ $value }} per second (threshold: 5/s)"
+
+      # Database Connection Errors
+      - alert: DatabaseConnectionErrors
+        expr: |
+          sum(rate(db_connection_errors_total{job="user-management"}[5m])) > 1
+        for: 5m
+        labels:
+          severity: critical
+          component: database
+        annotations:
+          summary: "Database connection errors detected"
+          description: "Connection error rate is {{ $value }} per second"
+
+      # Redis Connection Errors
+      - alert: RedisConnectionErrors
+        expr: |
+          sum(rate(redis_connection_errors_total{job="user-management"}[5m])) > 1
+        for: 5m
+        labels:
+          severity: critical
+          component: cache
+        annotations:
+          summary: "Redis connection errors detected"
+          description: "Redis error rate is {{ $value }} per second"
+
+  - name: database_alerts
+    interval: 60s
+    rules:
+      # PostgreSQL Down
+      - alert: PostgreSQLDown
+        expr: pg_up{job="postgres"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          component: database
+        annotations:
+          summary: "PostgreSQL is down"
+          description: "PostgreSQL instance {{ $labels.instance }} is down"
+
+      # High Database CPU
+      - alert: HighDatabaseCPU
+        expr: |
+          rate(pg_stat_database_tup_fetched{job="postgres"}[5m]) > 10000
+        for: 10m
+        labels:
+          severity: warning
+          component: database
+        annotations:
+          summary: "High database CPU usage"
+          description: "Database is processing {{ $value }} tuples/s"
+
+      # Database Locks
+      - alert: DatabaseDeadlocks
+        expr: |
+          rate(pg_stat_database_deadlocks{job="postgres"}[5m]) > 0
+        for: 5m
+        labels:
+          severity: warning
+          component: database
+        annotations:
+          summary: "Database deadlocks detected"
+          description: "Deadlock rate is {{ $value }} per second"
+
+  - name: redis_alerts
+    interval: 30s
+    rules:
+      # Redis Down
+      - alert: RedisDown
+        expr: redis_up{job="redis"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          component: cache
+        annotations:
+          summary: "Redis is down"
+          description: "Redis instance {{ $labels.instance }} is down"
+
+      # High Redis Memory
+      - alert: HighRedisMemory
+        expr: |
+          (
+            redis_memory_used_bytes{job="redis"}
+            /
+            redis_memory_max_bytes{job="redis"}
+          ) > 0.9
+        for: 10m
+        labels:
+          severity: warning
+          component: cache
+        annotations:
+          summary: "Redis memory usage is high"
+          description: "Redis memory usage is {{ $value | humanizePercentage }} (threshold: 90%)"
+
+      # Redis Evictions
+      - alert: RedisEvictions
+        expr: |
+          rate(redis_evicted_keys_total{job="redis"}[5m]) > 10
+        for: 10m
+        labels:
+          severity: warning
+          component: cache
+        annotations:
+          summary: "Redis is evicting keys"
+          description: "Redis eviction rate is {{ $value }} keys/s (threshold: 10/s)"
