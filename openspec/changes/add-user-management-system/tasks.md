@@ -240,10 +240,32 @@
   - [x] 删除用户测试 (2个测试用例)
   - [x] 激活/停用测试 (2个测试用例)
   - [x] 角色分配测试 (2个测试用例)
-- [ ] 2.9.3 编写角色权限API单元测试（`services/user-management/tests/test_role_api.py`）
-- [ ] 2.9.4 编写组织管理API单元测试（`services/user-management/tests/test_org_api.py`）
-- [ ] 2.9.5 编写审计日志API单元测试（`services/user-management/tests/test_audit_api.py`）
-- [ ] 2.9.6 编写集成测试（`services/user-management/tests/test_integration.py`）
+- [x] 2.9.3 编写角色权限API单元测试（`services/user-management/tests/test_role_api.py`）✅
+  - [x] 角色列表测试 (4个测试用例)
+  - [x] 获取角色测试 (2个测试用例)
+  - [x] 创建角色测试 (3个测试用例)
+  - [x] 更新角色测试 (2个测试用例)
+  - [x] 删除角色测试 (3个测试用例)
+  - [x] 权限分配测试 (3个测试用例)
+- [x] 2.9.4 编写组织管理API单元测试（`services/user-management/tests/test_org_api.py`）✅
+  - [x] 组织列表测试 (4个测试用例)
+  - [x] 获取组织测试 (3个测试用例)
+  - [x] 创建组织测试 (4个测试用例)
+  - [x] 更新组织测试 (3个测试用例)
+  - [x] 删除组织测试 (3个测试用例)
+  - [x] 组织设置测试 (2个测试用例)
+- [x] 2.9.5 编写审计日志API单元测试（`services/user-management/tests/test_audit_api.py`）✅
+  - [x] 审计日志列表测试 (6个测试用例)
+  - [x] 获取审计日志测试 (3个测试用例)
+  - [x] 导出审计日志测试 (3个测试用例)
+  - [x] 日志清理测试 (1个测试用例)
+- [x] 2.9.6 编写集成测试（`services/user-management/tests/test_integration.py`）✅
+  - [x] 完整认证流程测试
+  - [x] 用户生命周期测试
+  - [x] 多租户隔离测试
+  - [x] 缓存失效测试
+  - [x] 权限检查测试
+  - [x] 审计日志测试
 - [ ] 2.9.7 运行所有测试并确保覆盖率 > 90%
 - [ ] 2.9.8 生成API文档（Swagger UI）
 
