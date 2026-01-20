@@ -266,8 +266,14 @@
   - [x] 缓存失效测试
   - [x] 权限检查测试
   - [x] 审计日志测试
-- [ ] 2.9.7 运行所有测试并确保覆盖率 > 90%
-- [ ] 2.9.8 生成API文档（Swagger UI）
+- [ ] 2.9.7 运行所有测试并确保覆盖率 > 90% (pytest配置已就绪，需解决config验证问题)
+- [x] 2.9.8 生成API文档（Swagger UI）✅
+  - [x] 2.9.8.1 创建OpenAPI schema生成脚本
+  - [x] 2.9.8.2 生成openapi.json (27个API端点)
+  - [x] 2.9.8.3 创建API文档 (API_DOCUMENTATION.md)
+  - [x] 2.9.8.4 配置Swagger UI (/docs端点)
+  - [x] 2.9.8.5 配置ReDoc (/redoc端点)
+  - [x] 2.9.8.6 添加pytest和coverage配置
 
 ### 2.9 其他服务集成
 - [x] 2.9.1 为GMCP服务添加认证中间件（`services/gmcp/main.py`）✅ (2026-01-18完成)
