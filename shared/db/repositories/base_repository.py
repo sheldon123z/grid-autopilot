@@ -37,6 +37,44 @@ class BaseRepository(Generic[ModelType]):
         self.model = model
         self.session = session
 
+    def _enforce_query_limit(self, limit: int, context: str = "") -> int:
+        """
+        Enforce query result limit to prevent resource exhaustion.
+
+        This is a security measure to prevent unbounded queries that could
+        exhaust database and application resources.
+
+        Args:
+            limit: Requested limit
+            context: Context string for logging (e.g., "get_all", "paginate")
+
+        Returns:
+            Validated limit (capped at MAX_ROWS_PER_QUERY)
+
+        Raises:
+            ValueError: If limit is negative or zero
+        """
+        # Import here to avoid circular dependency
+        try:
+            from config import settings
+            max_limit = settings.MAX_ROWS_PER_QUERY
+        except ImportError:
+            # Fallback if config not available
+            max_limit = 1000
+            logger.warning("config.settings not available, using default MAX_ROWS_PER_QUERY=1000")
+
+        if limit <= 0:
+            raise ValueError(f"Query limit must be positive, got {limit}")
+
+        if limit > max_limit:
+            logger.warning(
+                f"{self.model.__name__}.{context}: Query limit {limit} exceeds "
+                f"MAX_ROWS_PER_QUERY {max_limit}, capping at {max_limit}"
+            )
+            return max_limit
+
+        return limit
+
     async def get_by_id(
         self,
         id: Any,
@@ -79,8 +117,24 @@ class BaseRepository(Generic[ModelType]):
 
         Returns:
             List of model instances
+
+        Raises:
+            ValueError: If number of IDs exceeds MAX_ROWS_PER_QUERY
         """
         try:
+            # Enforce limit on number of IDs to prevent resource exhaustion
+            try:
+                from config import settings
+                max_ids = settings.MAX_ROWS_PER_QUERY
+            except ImportError:
+                max_ids = 1000
+
+            if len(ids) > max_ids:
+                raise ValueError(
+                    f"Number of IDs ({len(ids)}) exceeds MAX_ROWS_PER_QUERY ({max_ids}). "
+                    f"Please batch your requests or use pagination."
+                )
+
             query = select(self.model).where(self.model.id.in_(ids))
 
             # Apply organization filter if model has organization_id
@@ -89,6 +143,9 @@ class BaseRepository(Generic[ModelType]):
 
             result = await self.session.execute(query)
             return list(result.scalars().all())
+        except ValueError:
+            # Re-raise ValueError for proper error handling
+            raise
         except Exception as e:
             logger.error(f"Error getting {self.model.__name__} by IDs: {e}")
             raise
@@ -105,12 +162,18 @@ class BaseRepository(Generic[ModelType]):
         Args:
             organization_id: Organization ID for multi-tenant filtering
             skip: Number of records to skip
-            limit: Maximum number of records to return
+            limit: Maximum number of records to return (capped at MAX_ROWS_PER_QUERY)
 
         Returns:
             List of model instances
+
+        Raises:
+            ValueError: If limit is invalid
         """
         try:
+            # Enforce query limit to prevent resource exhaustion
+            limit = self._enforce_query_limit(limit, context="get_all")
+
             query = select(self.model)
 
             # Apply organization filter if model has organization_id
@@ -120,6 +183,9 @@ class BaseRepository(Generic[ModelType]):
             query = query.offset(skip).limit(limit)
             result = await self.session.execute(query)
             return list(result.scalars().all())
+        except ValueError:
+            # Re-raise ValueError for proper error handling
+            raise
         except Exception as e:
             logger.error(f"Error getting all {self.model.__name__}: {e}")
             raise
@@ -370,7 +436,7 @@ class BaseRepository(Generic[ModelType]):
 
         Args:
             page: Page number (1-indexed)
-            size: Page size
+            size: Page size (capped at MAX_PAGE_SIZE)
             organization_id: Organization ID for multi-tenant filtering
             filters: Additional filters (column: value)
             order_by: Column name to order by
@@ -378,8 +444,33 @@ class BaseRepository(Generic[ModelType]):
 
         Returns:
             Tuple of (items, total_count)
+
+        Raises:
+            ValueError: If page or size is invalid
         """
         try:
+            # Validate page number
+            if page < 1:
+                raise ValueError(f"Page number must be >= 1, got {page}")
+
+            # Enforce page size limit (use MAX_PAGE_SIZE instead of MAX_ROWS_PER_QUERY for pagination)
+            try:
+                from config import settings
+                max_page_size = settings.MAX_PAGE_SIZE
+            except ImportError:
+                max_page_size = 100
+                logger.warning("config.settings not available, using default MAX_PAGE_SIZE=100")
+
+            if size <= 0:
+                raise ValueError(f"Page size must be positive, got {size}")
+
+            if size > max_page_size:
+                logger.warning(
+                    f"{self.model.__name__}.paginate: Page size {size} exceeds "
+                    f"MAX_PAGE_SIZE {max_page_size}, capping at {max_page_size}"
+                )
+                size = max_page_size
+
             # Build query
             query = select(self.model)
 
@@ -411,6 +502,9 @@ class BaseRepository(Generic[ModelType]):
             items = list(result.scalars().all())
 
             return items, total
+        except ValueError:
+            # Re-raise ValueError for proper error handling
+            raise
         except Exception as e:
             logger.error(f"Error paginating {self.model.__name__}: {e}")
             raise

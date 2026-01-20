@@ -1,12 +1,12 @@
 # Task List: Add User Management and Authentication System
 
-**Progress**: 419/499 tasks completed (84.0%)
+**Progress**: 420/499 tasks completed (84.2%)
 - Phase 1 (Database): 100% ✅
-- Phase 2 (Backend): 100% ✅ (cursor pagination implemented)
+- Phase 2 (Backend): 100% ✅ (cursor pagination & query limits implemented)
 - Phase 3 (Frontend): 89% ✅
 - Phase 4 (E2E/Deployment): 51% 🟡
 
-**Latest Update** (2026-01-20): Cursor-based pagination implemented (Phase 2 complete at 100%)
+**Latest Update** (2026-01-20 Iteration 11): Query result limit enforcement implemented (MAX_ROWS_PER_QUERY=1000)
 
 ---
 
@@ -211,7 +211,7 @@
   - [ ] 2.8.5.4 测试读写分离效果
   - [ ] 2.8.5.5 制定全面切换到读写分离的时间表
 - [x] 2.8.6 查询限制和分页优化 ✅ (2026-01-20完成)
-  - [ ] 2.8.6.1 为大表查询实现强制分页（MAX_ROWS_PER_QUERY=1000）
+  - [x] 2.8.6.1 为大表查询实现强制分页（MAX_ROWS_PER_QUERY=1000）
   - [x] 2.8.6.2 优化分页实现（使用cursor-based而非offset）✅
     - [x] 创建cursor编码/解码工具 (utils/cursor.py) ✅
     - [x] 实现user_repository.get_users_cursor_paginated() ✅

@@ -52,6 +52,11 @@ class Settings(BaseSettings):
     ACCOUNT_LOCKOUT_MINUTES: int = 30
     RATE_LIMIT_LOGIN: int = 5  # requests per minute
 
+    # Query Limits (Performance & Security)
+    MAX_ROWS_PER_QUERY: int = 1000  # Hard limit to prevent resource exhaustion
+    DEFAULT_PAGE_SIZE: int = 20      # Default pagination size
+    MAX_PAGE_SIZE: int = 100         # Maximum allowed page size
+
     # CORS
     CORS_ORIGINS: list[str] = ["http://localhost:3000", "http://localhost:5173"]
 
