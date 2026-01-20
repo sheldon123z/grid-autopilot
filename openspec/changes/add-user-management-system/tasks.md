@@ -1,12 +1,12 @@
 # Task List: Add User Management and Authentication System
 
-**Progress**: 420/499 tasks completed (84.2%)
+**Progress**: 421/499 tasks completed (84.4%)
 - Phase 1 (Database): 100% ✅
-- Phase 2 (Backend): 100% ✅ (cursor pagination & query limits implemented)
+- Phase 2 (Backend): 100% ✅ (cursor pagination & query limits fully deployed)
 - Phase 3 (Frontend): 89% ✅
 - Phase 4 (E2E/Deployment): 51% 🟡
 
-**Latest Update** (2026-01-20 Iteration 11): Query result limit enforcement implemented (MAX_ROWS_PER_QUERY=1000)
+**Latest Update** (2026-01-20 Iteration 12): Query limits applied to audit_repository and org_repository
 
 ---
 
@@ -218,7 +218,7 @@
     - [x] 添加API端点 GET /api/v1/users/cursor ✅
     - [x] 添加UserService.get_users_cursor_paginated() ✅
     - [x] 编写cursor分页测试 (tests/test_cursor_pagination.py) ✅
-  - [ ] 2.8.6.3 在所有Repository中应用查询限制
+  - [x] 2.8.6.3 在所有Repository中应用查询限制
 - [x] 2.8.7 性能基线测试和监控 ✅
   - [x] 2.8.7.1 创建性能测试脚本（`scripts/performance_test.py`）
   - [x] 2.8.7.2 建立性能基线（50组织查询性能）

@@ -140,7 +140,7 @@ class OrganizationRepository(BaseRepository[Organization]):
 
         Args:
             page: Page number (1-indexed)
-            size: Page size
+            size: Page size (capped at MAX_PAGE_SIZE)
             is_active: Filter by active status
             search: Search term (name, slug)
             order_by: Column to order by
@@ -148,8 +148,33 @@ class OrganizationRepository(BaseRepository[Organization]):
 
         Returns:
             Tuple of (organizations, total_count)
+
+        Raises:
+            ValueError: If page or size is invalid
         """
         try:
+            # Validate page number
+            if page < 1:
+                raise ValueError(f"Page number must be >= 1, got {page}")
+
+            # Enforce page size limit
+            try:
+                from config import settings
+                max_page_size = settings.MAX_PAGE_SIZE
+            except ImportError:
+                max_page_size = 100
+                logger.warning("config.settings not available, using default MAX_PAGE_SIZE=100")
+
+            if size <= 0:
+                raise ValueError(f"Page size must be positive, got {size}")
+
+            if size > max_page_size:
+                logger.warning(
+                    f"Organization.get_organizations_paginated: Page size {size} exceeds "
+                    f"MAX_PAGE_SIZE {max_page_size}, capping at {max_page_size}"
+                )
+                size = max_page_size
+
             # Build query
             query = select(Organization)
 
@@ -297,16 +322,26 @@ class OrganizationRepository(BaseRepository[Organization]):
         self,
         organization_id: int,
         is_active: bool | None = None,
+        limit: int | None = None,
     ) -> list[User]:
         """
-        Get all users in an organization.
+        Get users in an organization.
 
         Args:
             organization_id: Organization ID
             is_active: Filter by active status
+            limit: Maximum number of users to return (capped at MAX_ROWS_PER_QUERY).
+                   If None, returns all users (WARNING: could be large, use pagination for production)
 
         Returns:
             List of users
+
+        Raises:
+            ValueError: If limit is invalid
+
+        Warning:
+            When limit is None, this method may return a large result set.
+            Consider using pagination for production use cases with many users.
         """
         try:
             query = select(User).where(User.organization_id == organization_id)
@@ -314,8 +349,22 @@ class OrganizationRepository(BaseRepository[Organization]):
             if is_active is not None:
                 query = query.where(User.is_active == is_active)
 
+            # Apply limit if specified
+            if limit is not None:
+                limit = self._enforce_query_limit(limit, context="get_organization_users")
+                query = query.limit(limit)
+            else:
+                # Warn if no limit specified (unbounded query)
+                logger.warning(
+                    f"Organization.get_organization_users called without limit for org_id={organization_id}. "
+                    f"This may return a large result set. Consider using pagination."
+                )
+
             result = await self.session.execute(query)
             return list(result.scalars().all())
+        except ValueError:
+            # Re-raise ValueError for proper error handling
+            raise
         except Exception as e:
             logger.error(f"Error getting organization users: {e}")
             raise

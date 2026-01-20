@@ -108,7 +108,7 @@ class AuditRepository(BaseRepository[AuditLog]):
 
         Args:
             page: Page number (1-indexed)
-            size: Page size
+            size: Page size (capped at MAX_PAGE_SIZE)
             organization_id: Organization ID for filtering
             user_id: Filter by user ID
             action: Filter by action
@@ -123,8 +123,33 @@ class AuditRepository(BaseRepository[AuditLog]):
 
         Returns:
             Tuple of (audit_logs, total_count)
+
+        Raises:
+            ValueError: If page or size is invalid
         """
         try:
+            # Validate page number
+            if page < 1:
+                raise ValueError(f"Page number must be >= 1, got {page}")
+
+            # Enforce page size limit
+            try:
+                from config import settings
+                max_page_size = settings.MAX_PAGE_SIZE
+            except ImportError:
+                max_page_size = 100
+                logger.warning("config.settings not available, using default MAX_PAGE_SIZE=100")
+
+            if size <= 0:
+                raise ValueError(f"Page size must be positive, got {size}")
+
+            if size > max_page_size:
+                logger.warning(
+                    f"AuditLog.get_audit_logs_paginated: Page size {size} exceeds "
+                    f"MAX_PAGE_SIZE {max_page_size}, capping at {max_page_size}"
+                )
+                size = max_page_size
+
             # Build query
             query = select(AuditLog)
 
@@ -203,12 +228,18 @@ class AuditRepository(BaseRepository[AuditLog]):
         Args:
             user_id: User ID
             organization_id: Organization ID for filtering
-            limit: Maximum number of logs to return
+            limit: Maximum number of logs to return (capped at MAX_ROWS_PER_QUERY)
 
         Returns:
             List of audit logs
+
+        Raises:
+            ValueError: If limit is invalid
         """
         try:
+            # Enforce query limit
+            limit = self._enforce_query_limit(limit, context="get_audit_logs_by_user")
+
             query = select(AuditLog).where(AuditLog.user_id == user_id)
 
             if organization_id is not None:
@@ -236,12 +267,18 @@ class AuditRepository(BaseRepository[AuditLog]):
             resource_type: Resource type (e.g., 'user', 'role')
             resource_id: Resource ID
             organization_id: Organization ID for filtering
-            limit: Maximum number of logs to return
+            limit: Maximum number of logs to return (capped at MAX_ROWS_PER_QUERY)
 
         Returns:
             List of audit logs
+
+        Raises:
+            ValueError: If limit is invalid
         """
         try:
+            # Enforce query limit
+            limit = self._enforce_query_limit(limit, context="get_audit_logs_by_resource")
+
             query = select(AuditLog).where(
                 AuditLog.resource_type == resource_type,
                 AuditLog.resource_id == resource_id,
@@ -274,12 +311,18 @@ class AuditRepository(BaseRepository[AuditLog]):
             organization_id: Organization ID for filtering
             start_date: Start date for filtering
             end_date: End date for filtering
-            limit: Maximum number of logs to return
+            limit: Maximum number of logs to return (capped at MAX_ROWS_PER_QUERY)
 
         Returns:
             List of audit logs
+
+        Raises:
+            ValueError: If limit is invalid
         """
         try:
+            # Enforce query limit
+            limit = self._enforce_query_limit(limit, context="get_audit_logs_by_action")
+
             query = select(AuditLog).where(AuditLog.action == action)
 
             if organization_id is not None:
@@ -313,12 +356,18 @@ class AuditRepository(BaseRepository[AuditLog]):
             organization_id: Organization ID for filtering
             start_date: Start date for filtering
             end_date: End date for filtering
-            limit: Maximum number of logs to return
+            limit: Maximum number of logs to return (capped at MAX_ROWS_PER_QUERY)
 
         Returns:
             List of failed audit logs
+
+        Raises:
+            ValueError: If limit is invalid
         """
         try:
+            # Enforce query limit
+            limit = self._enforce_query_limit(limit, context="get_failed_operations")
+
             query = select(AuditLog).where(AuditLog.status == "failure")
 
             if organization_id is not None:
