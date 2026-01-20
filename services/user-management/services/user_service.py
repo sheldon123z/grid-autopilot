@@ -158,6 +158,73 @@ class UserService:
             is_active=is_active,
         )
 
+    async def get_users_cursor_paginated(
+        self,
+        cursor: Optional[str] = None,
+        size: int = 20,
+        organization_id: Optional[int] = None,
+        search: Optional[str] = None,
+        is_active: Optional[bool] = None,
+        order_by: str = "created_at",
+        order_desc: bool = True,
+    ) -> dict:
+        """
+        Get users with cursor-based pagination.
+
+        Args:
+            cursor: Cursor for pagination (from previous response)
+            size: Page size
+            organization_id: Filter by organization
+            search: Search by username, email, or full name
+            is_active: Filter by active status
+            order_by: Column to order by
+            order_desc: Order descending
+
+        Returns:
+            {
+                "data": [...],
+                "next_cursor": "...",
+                "has_more": true,
+                "page_size": 20
+            }
+        """
+        users, next_cursor, has_more = await self.user_repo.get_users_cursor_paginated(
+            cursor=cursor,
+            size=size,
+            organization_id=organization_id,
+            search=search,
+            is_active=is_active,
+            order_by=order_by,
+            order_desc=order_desc,
+        )
+
+        # Convert users to response format
+        user_responses = []
+        for user in users:
+            roles, permissions = await self.user_repo.get_user_roles_and_permissions(user.id)
+            user_responses.append({
+                "id": str(user.id),
+                "username": user.username,
+                "email": user.email,
+                "full_name": user.full_name,
+                "organization_id": user.organization_id,
+                "is_active": user.is_active,
+                "is_locked": user.is_locked,
+                "failed_login_attempts": user.failed_login_attempts,
+                "last_login_at": user.last_login_at.isoformat() if user.last_login_at else None,
+                "created_at": user.created_at.isoformat(),
+                "updated_at": user.updated_at.isoformat(),
+                "roles": [role.name for role in roles],
+                "permissions": [perm.name for perm in permissions],
+            })
+
+        return {
+            "data": user_responses,
+            "next_cursor": next_cursor,
+            "has_more": has_more,
+            "page_size": size,
+        }
+
     async def get_user_by_id(self, user_id: UUID) -> Optional[UserResponse]:
         """Get user by ID."""
         user = await self.user_repo.get_by_id(user_id)

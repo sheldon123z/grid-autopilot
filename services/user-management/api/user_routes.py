@@ -45,6 +45,50 @@ async def get_users(
     )
 
 
+@router.get("/cursor", response_model=dict)
+async def get_users_cursor(
+    cursor: Optional[str] = Query(None, description="Cursor for pagination"),
+    size: int = Query(20, ge=1, le=100),
+    search: Optional[str] = None,
+    is_active: Optional[bool] = None,
+    order_by: str = Query("created_at", description="Column to order by"),
+    order_desc: bool = Query(True, description="Order descending"),
+    current_user: CurrentUser = Depends(require_permission("users:read")),
+    db: AsyncSession = Depends(get_db),
+):
+    """
+    Get users with cursor-based pagination (constant-time performance).
+
+    Cursor-based pagination provides O(1) performance regardless of page depth,
+    unlike offset pagination which degrades for deep pages (e.g., page 1000).
+
+    Usage:
+        1. First page: GET /users/cursor?size=20
+        2. Next page: GET /users/cursor?cursor=<next_cursor>&size=20
+        3. Continue until has_more=false
+
+    Requires permission: users:read
+
+    Returns:
+        {
+            "data": [...],              # List of users
+            "next_cursor": "...",       # Cursor for next page (null if no more)
+            "has_more": true,           # Whether more records exist
+            "page_size": 20             # Requested page size
+        }
+    """
+    user_service = UserService(db)
+    return await user_service.get_users_cursor_paginated(
+        cursor=cursor,
+        size=size,
+        organization_id=current_user.organization_id,
+        search=search,
+        is_active=is_active,
+        order_by=order_by,
+        order_desc=order_desc,
+    )
+
+
 @router.post("", response_model=UserResponse, status_code=201)
 async def create_user(
     request: Request,

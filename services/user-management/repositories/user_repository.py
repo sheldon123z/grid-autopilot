@@ -273,6 +273,152 @@ class UserRepository(BaseRepository[User]):
             logger.error(f"Error getting users paginated: {e}")
             raise
 
+    async def get_users_cursor_paginated(
+        self,
+        cursor: str | None = None,
+        size: int = 20,
+        organization_id: int | None = None,
+        search: str | None = None,
+        is_active: bool | None = None,
+        is_locked: bool | None = None,
+        order_by: str = "created_at",
+        order_desc: bool = True,
+    ) -> tuple[list[User], str | None, bool]:
+        """
+        Get users with cursor-based pagination (constant-time performance).
+
+        Cursor-based pagination uses keyset pagination for O(1) performance
+        regardless of page depth, unlike offset pagination which degrades
+        for deep pages.
+
+        Args:
+            cursor: Base64-encoded cursor (last record's order_value + id)
+            size: Page size (number of records to return)
+            organization_id: Organization ID for filtering
+            search: Search term (username, email, full_name)
+            is_active: Filter by active status
+            is_locked: Filter by locked status
+            order_by: Column to order by (default: created_at)
+            order_desc: Order descending if True
+
+        Returns:
+            Tuple of (users, next_cursor, has_more)
+            - users: List of User records
+            - next_cursor: Cursor for next page (None if no more pages)
+            - has_more: Boolean indicating if more records exist
+
+        Example:
+            # First page
+            users, next_cursor, has_more = await repo.get_users_cursor_paginated(
+                cursor=None, size=20
+            )
+
+            # Next page
+            users, next_cursor, has_more = await repo.get_users_cursor_paginated(
+                cursor=next_cursor, size=20
+            )
+        """
+        from utils.cursor import decode_cursor_generic, encode_cursor_generic
+
+        try:
+            # Build query
+            query = select(User)
+
+            # Apply organization filter
+            if organization_id is not None:
+                query = query.where(User.organization_id == organization_id)
+
+            # Apply search filter
+            if search:
+                search_term = f"%{search}%"
+                query = query.where(
+                    or_(
+                        User.username.ilike(search_term),
+                        User.email.ilike(search_term),
+                        User.full_name.ilike(search_term),
+                    )
+                )
+
+            # Apply status filters
+            if is_active is not None:
+                query = query.where(User.is_active == is_active)
+
+            if is_locked is not None:
+                query = query.where(User.is_locked == is_locked)
+
+            # Decode cursor and apply cursor filter
+            if cursor:
+                try:
+                    cursor_value, cursor_id = decode_cursor_generic(cursor)
+
+                    # Get the order column
+                    if not hasattr(User, order_by):
+                        raise ValueError(f"Invalid order_by column: {order_by}")
+
+                    order_column = getattr(User, order_by)
+
+                    # Apply cursor filter (seeking to position after cursor)
+                    if order_desc:
+                        # For descending order: WHERE (order_col < cursor_val) OR (order_col = cursor_val AND id < cursor_id)
+                        query = query.where(
+                            or_(
+                                order_column < cursor_value,
+                                and_(
+                                    order_column == cursor_value,
+                                    User.id < cursor_id,
+                                ),
+                            )
+                        )
+                    else:
+                        # For ascending order: WHERE (order_col > cursor_val) OR (order_col = cursor_val AND id > cursor_id)
+                        query = query.where(
+                            or_(
+                                order_column > cursor_value,
+                                and_(
+                                    order_column == cursor_value,
+                                    User.id > cursor_id,
+                                ),
+                            )
+                        )
+
+                except ValueError as e:
+                    logger.warning(f"Invalid cursor provided: {e}")
+                    # Treat invalid cursor as no cursor (start from beginning)
+                    pass
+
+            # Apply ordering (always include id for stable sort)
+            if hasattr(User, order_by):
+                order_column = getattr(User, order_by)
+                if order_desc:
+                    query = query.order_by(order_column.desc(), User.id.desc())
+                else:
+                    query = query.order_by(order_column.asc(), User.id.asc())
+
+            # Fetch size + 1 to check if there are more results
+            query = query.limit(size + 1)
+
+            # Execute query
+            result = await self.session.execute(query)
+            users = list(result.scalars().all())
+
+            # Check if there are more results
+            has_more = len(users) > size
+            if has_more:
+                users = users[:size]  # Trim to requested size
+
+            # Generate next cursor from last record
+            next_cursor = None
+            if has_more and users:
+                last_user = users[-1]
+                cursor_value = getattr(last_user, order_by)
+                next_cursor = encode_cursor_generic(cursor_value, last_user.id)
+
+            return users, next_cursor, has_more
+
+        except Exception as e:
+            logger.error(f"Error getting users with cursor pagination: {e}")
+            raise
+
     async def update_user(
         self,
         user_id: UUID,

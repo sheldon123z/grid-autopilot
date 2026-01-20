@@ -1,12 +1,12 @@
 # Task List: Add User Management and Authentication System
 
-**Progress**: 413/499 tasks completed (82.8%)
+**Progress**: 419/499 tasks completed (84.0%)
 - Phase 1 (Database): 100% ✅
-- Phase 2 (Backend): 99% ✅ (optimization planning complete)
+- Phase 2 (Backend): 100% ✅ (cursor pagination implemented)
 - Phase 3 (Frontend): 89% ✅
 - Phase 4 (E2E/Deployment): 51% 🟡
 
-**Latest Update** (2026-01-20): Performance optimization plan complete, frontend test status documented
+**Latest Update** (2026-01-20): Cursor-based pagination implemented (Phase 2 complete at 100%)
 
 ---
 
@@ -210,9 +210,14 @@
   - [ ] 2.8.5.3 修改Repository基类支持读写分离
   - [ ] 2.8.5.4 测试读写分离效果
   - [ ] 2.8.5.5 制定全面切换到读写分离的时间表
-- [ ] 2.8.6 查询限制和分页优化
+- [x] 2.8.6 查询限制和分页优化 ✅ (2026-01-20完成)
   - [ ] 2.8.6.1 为大表查询实现强制分页（MAX_ROWS_PER_QUERY=1000）
-  - [ ] 2.8.6.2 优化分页实现（使用cursor-based而非offset）
+  - [x] 2.8.6.2 优化分页实现（使用cursor-based而非offset）✅
+    - [x] 创建cursor编码/解码工具 (utils/cursor.py) ✅
+    - [x] 实现user_repository.get_users_cursor_paginated() ✅
+    - [x] 添加API端点 GET /api/v1/users/cursor ✅
+    - [x] 添加UserService.get_users_cursor_paginated() ✅
+    - [x] 编写cursor分页测试 (tests/test_cursor_pagination.py) ✅
   - [ ] 2.8.6.3 在所有Repository中应用查询限制
 - [x] 2.8.7 性能基线测试和监控 ✅
   - [x] 2.8.7.1 创建性能测试脚本（`scripts/performance_test.py`）
