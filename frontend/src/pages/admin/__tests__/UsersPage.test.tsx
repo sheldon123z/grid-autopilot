@@ -52,20 +52,27 @@ vi.mock('../../../components/ui/DataTable', () => ({
         <thead>
           <tr>
             {columns.map((col: any) => (
-              <th key={col.key}>{col.header}</th>
+              <th key={col.id}>{col.header}</th>
             ))}
           </tr>
         </thead>
         <tbody>
           {data.map((row: any, idx: number) => (
             <tr key={idx} onClick={() => onRowClick?.(row)}>
-              {columns.map((col: any) => (
-                <td key={col.key} data-testid={`cell-${col.key}`}>
-                  {typeof col.cell === 'function'
-                    ? col.cell(row[col.key], row)
-                    : row[col.key]}
-                </td>
-              ))}
+              {columns.map((col: any) => {
+                // Get value using accessor (can be string or function)
+                const value = typeof col.accessor === 'function'
+                  ? col.accessor(row)
+                  : row[col.accessor];
+
+                return (
+                  <td key={col.id} data-testid={`cell-${col.id}`}>
+                    {typeof col.cell === 'function'
+                      ? col.cell(value, row)
+                      : value}
+                  </td>
+                );
+              })}
             </tr>
           ))}
         </tbody>
@@ -569,7 +576,9 @@ describe('UsersPage', () => {
     });
 
     it('should delete user on confirmation', async () => {
-      vi.mocked(userApi.deleteUser).mockResolvedValue(undefined);
+      vi.mocked(userApi.deleteUser).mockResolvedValue({
+        message: 'User deleted successfully',
+      });
 
       render(
         <BrowserRouter>
@@ -601,8 +610,7 @@ describe('UsersPage', () => {
   describe('User Activation', () => {
     it('should activate inactive user', async () => {
       vi.mocked(userApi.activateUser).mockResolvedValue({
-        ...mockUsers[1],
-        is_active: true,
+        message: 'User activated successfully',
       });
 
       render(
@@ -611,13 +619,14 @@ describe('UsersPage', () => {
         </BrowserRouter>
       );
 
-      await waitFor(() => {
-        const table = screen.getByTestId('data-table');
-        expect(within(table).getByText('user2')).toBeInTheDocument();
+      // Wait for the table to load and activate button to appear
+      const activateButton = await waitFor(() => {
+        const buttons = screen.getAllByTestId('activate-button');
+        expect(buttons.length).toBeGreaterThan(0);
+        return buttons[0];
       });
 
-      const activateButtons = screen.getAllByTestId('activate-button');
-      fireEvent.click(activateButtons[1]); // user2 is inactive
+      fireEvent.click(activateButton);
 
       await waitFor(() => {
         expect(userApi.activateUser).toHaveBeenCalledWith('user-2');
@@ -626,8 +635,7 @@ describe('UsersPage', () => {
 
     it('should deactivate active user', async () => {
       vi.mocked(userApi.deactivateUser).mockResolvedValue({
-        ...mockUsers[0],
-        is_active: false,
+        message: 'User deactivated successfully',
       });
 
       render(
@@ -636,13 +644,14 @@ describe('UsersPage', () => {
         </BrowserRouter>
       );
 
-      await waitFor(() => {
-        const table = screen.getByTestId('data-table');
-        expect(within(table).getByText('user1')).toBeInTheDocument();
+      // Wait for the table to load and deactivate button to appear
+      const deactivateButton = await waitFor(() => {
+        const buttons = screen.getAllByTestId('deactivate-button');
+        expect(buttons.length).toBeGreaterThan(0);
+        return buttons[0];
       });
 
-      const deactivateButtons = screen.getAllByTestId('deactivate-button');
-      fireEvent.click(deactivateButtons[0]); // user1 is active
+      fireEvent.click(deactivateButton);
 
       await waitFor(() => {
         expect(userApi.deactivateUser).toHaveBeenCalledWith('user-1');

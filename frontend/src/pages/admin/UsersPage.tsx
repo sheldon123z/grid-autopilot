@@ -398,6 +398,7 @@ export function UsersPage() {
       sortable: true,
       cell: (value, row) => (
         <button
+          data-testid={value ? 'deactivate-button' : 'activate-button'}
           onClick={(e) => {
             e.stopPropagation();
             handleToggleStatus(row);
@@ -433,6 +434,7 @@ export function UsersPage() {
         <div className="flex items-center gap-2 justify-end">
           {hasPermission('users:update') && (
             <button
+              data-testid="edit-button"
               onClick={(e) => {
                 e.stopPropagation();
                 openEditModal(row);
@@ -445,6 +447,7 @@ export function UsersPage() {
           )}
           {hasPermission('users:delete') && row.id !== currentUser?.id && (
             <button
+              data-testid="delete-button"
               onClick={(e) => {
                 e.stopPropagation();
                 openDeleteModal(row);
