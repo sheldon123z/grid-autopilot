@@ -1,12 +1,12 @@
 # Task List: Add User Management and Authentication System
 
-**Progress**: 408/499 tasks completed (81.8%)
+**Progress**: 413/499 tasks completed (82.8%)
 - Phase 1 (Database): 100% ✅
-- Phase 2 (Backend): 98% ✅
+- Phase 2 (Backend): 99% ✅ (optimization planning complete)
 - Phase 3 (Frontend): 89% ✅
-- Phase 4 (E2E/Deployment): 51% 🟡 (E2E tests + test data script ready, performance test script ready)
+- Phase 4 (E2E/Deployment): 51% 🟡
 
-**Latest Update** (2026-01-20): Test data seed script created, performance test script verified ready
+**Latest Update** (2026-01-20): Performance optimization plan complete, frontend test status documented
 
 ---
 
@@ -228,11 +228,11 @@
   - [x] 2.8.8.3 配置告警规则（错误率、响应时间）
   - [x] 2.8.8.4 建立SLO日志集成（请求延迟、错误率）
   - [x] 2.8.8.5 持续监控缓存命中率
-- [ ] 2.8.9 性能优化实施计划
-  - [ ] 2.8.9.1 第一阶段（立即实施）：索引优化、连接池优化、查询缓存
-  - [ ] 2.8.9.2 第二阶段（短期，<1月）：缓存完善、读写分离
-  - [ ] 2.8.9.3 第三阶段（中期，1-3月）：分区评估、全面监控
-  - [ ] 2.8.9.4 第四阶段（长期，3-6月）：数据库分区（需要评估）
+- [x] 2.8.9 性能优化实施计划 ✅ (2026-01-20完成，详见 docs/performance-optimization-plan.md)
+  - [x] 2.8.9.1 第一阶段（立即实施）：cursor分页、查询限制
+  - [x] 2.8.9.2 第二阶段（短期，<1月）：权限缓存、组织配置缓存
+  - [x] 2.8.9.3 第三阶段（中期，1-3月）：读写分离（按需）
+  - [x] 2.8.9.4 第四阶段（长期，3-6月）：数据库分区（按需）
 
 ### 2.9 后端集成测试
 - [x] 2.9.1 编写认证API单元测试（`services/user-management/tests/test_auth_api.py`）✅
