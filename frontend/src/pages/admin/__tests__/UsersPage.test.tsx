@@ -4,8 +4,9 @@
  * Tests for user management page including listing, creating, editing, and deleting users
  */
 
+import React from 'react';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { BrowserRouter } from 'react-router-dom';
 import { UsersPage } from '../UsersPage';
 import { useAuthStore } from '../../../stores/authStore';
@@ -26,6 +27,8 @@ vi.mock('../../../api/userApi', () => ({
     createUser: vi.fn(),
     updateUser: vi.fn(),
     deleteUser: vi.fn(),
+    activateUser: vi.fn(),
+    deactivateUser: vi.fn(),
   },
 }));
 
@@ -39,6 +42,36 @@ vi.mock('../../../api/orgApi', () => ({
   orgApi: {
     getOrganizations: vi.fn(),
   },
+}));
+
+// Mock the DataTable component to simplify testing
+vi.mock('../../../components/ui/DataTable', () => ({
+  DataTable: ({ data, columns, onRowClick }: any) => (
+    <div data-testid="data-table">
+      <table>
+        <thead>
+          <tr>
+            {columns.map((col: any) => (
+              <th key={col.key}>{col.header}</th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {data.map((row: any, idx: number) => (
+            <tr key={idx} onClick={() => onRowClick?.(row)}>
+              {columns.map((col: any) => (
+                <td key={col.key} data-testid={`cell-${col.key}`}>
+                  {typeof col.cell === 'function'
+                    ? col.cell(row[col.key], row)
+                    : row[col.key]}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  ),
 }));
 
 describe('UsersPage', () => {
@@ -71,18 +104,24 @@ describe('UsersPage', () => {
         updated_at: '2024-01-01T00:00:00Z',
       }],
       permissions: ['users:read', 'users:write'],
-      current_organization: {
-        id: 1,
-        name: 'Test Org',
-        slug: 'test-org',
-        description: null,
-        logo_url: null,
-        settings: {},
-        is_active: true,
-        created_at: '2024-01-01T00:00:00Z',
-        updated_at: '2024-01-01T00:00:00Z',
-      },
-      organizations: [],
+    },
+    {
+      id: 'user-2',
+      username: 'user2',
+      email: 'user2@example.com',
+      full_name: 'User Two',
+      phone: null,
+      avatar_url: null,
+      organization_id: 1,
+      is_active: false,
+      is_locked: false,
+      failed_login_attempts: 0,
+      last_login_at: null,
+      settings: {},
+      created_at: '2024-01-01T00:00:00Z',
+      updated_at: '2024-01-01T00:00:00Z',
+      roles: [],
+      permissions: [],
     },
   ];
 
@@ -95,6 +134,18 @@ describe('UsersPage', () => {
       organization_id: 1,
       is_system: true,
       is_default: false,
+      created_at: '2024-01-01T00:00:00Z',
+      updated_at: '2024-01-01T00:00:00Z',
+      permissions: [],
+    },
+    {
+      id: 2,
+      name: 'User',
+      slug: 'user',
+      description: 'Regular user role',
+      organization_id: 1,
+      is_system: false,
+      is_default: true,
       created_at: '2024-01-01T00:00:00Z',
       updated_at: '2024-01-01T00:00:00Z',
       permissions: [],
@@ -137,7 +188,7 @@ describe('UsersPage', () => {
     // Mock API responses
     vi.mocked(userApi.getUsers).mockResolvedValue({
       items: mockUsers,
-      total: 1,
+      total: 2,
       page: 1,
       size: 20,
       total_pages: 1,
@@ -145,7 +196,7 @@ describe('UsersPage', () => {
 
     vi.mocked(roleApi.getRoles).mockResolvedValue({
       items: mockRoles,
-      total: 1,
+      total: 2,
       page: 1,
       size: 100,
       total_pages: 1,
@@ -161,7 +212,18 @@ describe('UsersPage', () => {
   });
 
   describe('Rendering', () => {
-    it('should render users table with data', async () => {
+    it('should render page header', async () => {
+      render(
+        <BrowserRouter>
+          <UsersPage />
+        </BrowserRouter>
+      );
+
+      expect(screen.getByText('User Management')).toBeInTheDocument();
+      expect(screen.getByText(/manage user accounts/i)).toBeInTheDocument();
+    });
+
+    it('should render users table', async () => {
       render(
         <BrowserRouter>
           <UsersPage />
@@ -169,8 +231,7 @@ describe('UsersPage', () => {
       );
 
       await waitFor(() => {
-        expect(screen.getByText('user1')).toBeInTheDocument();
-        expect(screen.getByText('user1@example.com')).toBeInTheDocument();
+        expect(screen.getByTestId('data-table')).toBeInTheDocument();
       });
     });
 
@@ -194,7 +255,7 @@ describe('UsersPage', () => {
       );
 
       await waitFor(() => {
-        expect(screen.getByPlaceholderText(/search users/i)).toBeInTheDocument();
+        expect(screen.getByPlaceholderText(/search by username or email/i)).toBeInTheDocument();
       });
     });
   });
@@ -213,6 +274,22 @@ describe('UsersPage', () => {
           size: 20,
           search: undefined,
         });
+      });
+    });
+
+    it('should display fetched users in table', async () => {
+      render(
+        <BrowserRouter>
+          <UsersPage />
+        </BrowserRouter>
+      );
+
+      await waitFor(() => {
+        const table = screen.getByTestId('data-table');
+        expect(within(table).getByText('user1')).toBeInTheDocument();
+        expect(within(table).getByText('user1@example.com')).toBeInTheDocument();
+        expect(within(table).getByText('user2')).toBeInTheDocument();
+        expect(within(table).getByText('user2@example.com')).toBeInTheDocument();
       });
     });
 
@@ -236,7 +313,7 @@ describe('UsersPage', () => {
       // Resolve the promise
       resolveUsers({
         items: mockUsers,
-        total: 1,
+        total: 2,
         page: 1,
         size: 20,
         total_pages: 1,
@@ -255,17 +332,17 @@ describe('UsersPage', () => {
       );
 
       await waitFor(() => {
-        expect(screen.getByText('user1')).toBeInTheDocument();
+        expect(screen.getByTestId('data-table')).toBeInTheDocument();
       });
 
-      const searchInput = screen.getByPlaceholderText(/search users/i);
-      fireEvent.change(searchInput, { target: { value: 'test' } });
+      const searchInput = screen.getByPlaceholderText(/search by username or email/i);
+      fireEvent.change(searchInput, { target: { value: 'user2' } });
 
       await waitFor(() => {
         expect(userApi.getUsers).toHaveBeenCalledWith({
           page: 1,
           size: 20,
-          search: 'test',
+          search: 'user2',
         });
       });
     });
@@ -280,7 +357,7 @@ describe('UsersPage', () => {
       );
 
       await waitFor(() => {
-        expect(screen.getByText('user1')).toBeInTheDocument();
+        expect(screen.getByTestId('data-table')).toBeInTheDocument();
       });
 
       const createButton = screen.getByRole('button', { name: /create user/i });
@@ -300,7 +377,7 @@ describe('UsersPage', () => {
       );
 
       await waitFor(() => {
-        expect(screen.getByText('user1')).toBeInTheDocument();
+        expect(screen.getByTestId('data-table')).toBeInTheDocument();
       });
 
       const createButton = screen.getByRole('button', { name: /create user/i });
@@ -310,7 +387,7 @@ describe('UsersPage', () => {
         expect(screen.getByRole('dialog')).toBeInTheDocument();
       });
 
-      const submitButton = screen.getByRole('button', { name: /create/i });
+      const submitButton = screen.getByRole('button', { name: /^create$/i });
       fireEvent.click(submitButton);
 
       await waitFor(() => {
@@ -321,7 +398,7 @@ describe('UsersPage', () => {
     it('should create user with valid data', async () => {
       const newUser: User = {
         ...mockUsers[0],
-        id: 'user-2',
+        id: 'user-3',
         username: 'newuser',
         email: 'newuser@example.com',
         full_name: 'New User',
@@ -336,7 +413,7 @@ describe('UsersPage', () => {
       );
 
       await waitFor(() => {
-        expect(screen.getByText('user1')).toBeInTheDocument();
+        expect(screen.getByTestId('data-table')).toBeInTheDocument();
       });
 
       const createButton = screen.getByRole('button', { name: /create user/i });
@@ -347,19 +424,228 @@ describe('UsersPage', () => {
       });
 
       // Fill in the form
-      const usernameInput = screen.getByLabelText(/username/i);
-      const emailInput = screen.getByLabelText(/email/i);
+      const usernameInput = screen.getByLabelText(/^username$/i);
+      const emailInput = screen.getByLabelText(/^email$/i);
       const passwordInput = screen.getByLabelText(/^password$/i);
 
       fireEvent.change(usernameInput, { target: { value: 'newuser' } });
       fireEvent.change(emailInput, { target: { value: 'newuser@example.com' } });
       fireEvent.change(passwordInput, { target: { value: 'Password123!' } });
 
-      const submitButton = screen.getByRole('button', { name: /create/i });
+      const submitButton = screen.getByRole('button', { name: /^create$/i });
       fireEvent.click(submitButton);
 
       await waitFor(() => {
         expect(userApi.createUser).toHaveBeenCalled();
+      });
+    });
+
+    it('should close modal after successful creation', async () => {
+      const newUser: User = {
+        ...mockUsers[0],
+        id: 'user-3',
+        username: 'newuser',
+        email: 'newuser@example.com',
+        full_name: 'New User',
+      };
+
+      vi.mocked(userApi.createUser).mockResolvedValue(newUser);
+
+      render(
+        <BrowserRouter>
+          <UsersPage />
+        </BrowserRouter>
+      );
+
+      await waitFor(() => {
+        expect(screen.getByTestId('data-table')).toBeInTheDocument();
+      });
+
+      const createButton = screen.getByRole('button', { name: /create user/i });
+      fireEvent.click(createButton);
+
+      await waitFor(() => {
+        expect(screen.getByRole('dialog')).toBeInTheDocument();
+      });
+
+      const usernameInput = screen.getByLabelText(/^username$/i);
+      const emailInput = screen.getByLabelText(/^email$/i);
+      const passwordInput = screen.getByLabelText(/^password$/i);
+
+      fireEvent.change(usernameInput, { target: { value: 'newuser' } });
+      fireEvent.change(emailInput, { target: { value: 'newuser@example.com' } });
+      fireEvent.change(passwordInput, { target: { value: 'Password123!' } });
+
+      const submitButton = screen.getByRole('button', { name: /^create$/i });
+      fireEvent.click(submitButton);
+
+      await waitFor(() => {
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      });
+    });
+  });
+
+  describe('Edit User', () => {
+    it('should open edit modal when clicking edit button', async () => {
+      render(
+        <BrowserRouter>
+          <UsersPage />
+        </BrowserRouter>
+      );
+
+      await waitFor(() => {
+        const table = screen.getByTestId('data-table');
+        expect(within(table).getByText('user1')).toBeInTheDocument();
+      });
+
+      // Find the edit button in the table row
+      const editButtons = screen.getAllByTestId('edit-button');
+      fireEvent.click(editButtons[0]);
+
+      await waitFor(() => {
+        expect(screen.getByRole('dialog')).toBeInTheDocument();
+        expect(screen.getByText(/edit user/i)).toBeInTheDocument();
+      });
+    });
+
+    it('should update user with valid data', async () => {
+      const updatedUser: User = {
+        ...mockUsers[0],
+        full_name: 'Updated User',
+      };
+
+      vi.mocked(userApi.updateUser).mockResolvedValue(updatedUser);
+
+      render(
+        <BrowserRouter>
+          <UsersPage />
+        </BrowserRouter>
+      );
+
+      await waitFor(() => {
+        const table = screen.getByTestId('data-table');
+        expect(within(table).getByText('user1')).toBeInTheDocument();
+      });
+
+      const editButtons = screen.getAllByTestId('edit-button');
+      fireEvent.click(editButtons[0]);
+
+      await waitFor(() => {
+        expect(screen.getByRole('dialog')).toBeInTheDocument();
+      });
+
+      const fullNameInput = screen.getByLabelText(/full name/i);
+      fireEvent.change(fullNameInput, { target: { value: 'Updated User' } });
+
+      const submitButton = screen.getByRole('button', { name: /save/i });
+      fireEvent.click(submitButton);
+
+      await waitFor(() => {
+        expect(userApi.updateUser).toHaveBeenCalled();
+      });
+    });
+  });
+
+  describe('Delete User', () => {
+    it('should open delete confirmation modal', async () => {
+      render(
+        <BrowserRouter>
+          <UsersPage />
+        </BrowserRouter>
+      );
+
+      await waitFor(() => {
+        const table = screen.getByTestId('data-table');
+        expect(within(table).getByText('user1')).toBeInTheDocument();
+      });
+
+      const deleteButtons = screen.getAllByTestId('delete-button');
+      fireEvent.click(deleteButtons[0]);
+
+      await waitFor(() => {
+        expect(screen.getByRole('dialog')).toBeInTheDocument();
+        expect(screen.getByText(/delete user/i)).toBeInTheDocument();
+      });
+    });
+
+    it('should delete user on confirmation', async () => {
+      vi.mocked(userApi.deleteUser).mockResolvedValue(undefined);
+
+      render(
+        <BrowserRouter>
+          <UsersPage />
+        </BrowserRouter>
+      );
+
+      await waitFor(() => {
+        const table = screen.getByTestId('data-table');
+        expect(within(table).getByText('user1')).toBeInTheDocument();
+      });
+
+      const deleteButtons = screen.getAllByTestId('delete-button');
+      fireEvent.click(deleteButtons[0]);
+
+      await waitFor(() => {
+        expect(screen.getByRole('dialog')).toBeInTheDocument();
+      });
+
+      const confirmButton = screen.getByRole('button', { name: /delete/i });
+      fireEvent.click(confirmButton);
+
+      await waitFor(() => {
+        expect(userApi.deleteUser).toHaveBeenCalledWith('user-1');
+      });
+    });
+  });
+
+  describe('User Activation', () => {
+    it('should activate inactive user', async () => {
+      vi.mocked(userApi.activateUser).mockResolvedValue({
+        ...mockUsers[1],
+        is_active: true,
+      });
+
+      render(
+        <BrowserRouter>
+          <UsersPage />
+        </BrowserRouter>
+      );
+
+      await waitFor(() => {
+        const table = screen.getByTestId('data-table');
+        expect(within(table).getByText('user2')).toBeInTheDocument();
+      });
+
+      const activateButtons = screen.getAllByTestId('activate-button');
+      fireEvent.click(activateButtons[1]); // user2 is inactive
+
+      await waitFor(() => {
+        expect(userApi.activateUser).toHaveBeenCalledWith('user-2');
+      });
+    });
+
+    it('should deactivate active user', async () => {
+      vi.mocked(userApi.deactivateUser).mockResolvedValue({
+        ...mockUsers[0],
+        is_active: false,
+      });
+
+      render(
+        <BrowserRouter>
+          <UsersPage />
+        </BrowserRouter>
+      );
+
+      await waitFor(() => {
+        const table = screen.getByTestId('data-table');
+        expect(within(table).getByText('user1')).toBeInTheDocument();
+      });
+
+      const deactivateButtons = screen.getAllByTestId('deactivate-button');
+      fireEvent.click(deactivateButtons[0]); // user1 is active
+
+      await waitFor(() => {
+        expect(userApi.deactivateUser).toHaveBeenCalledWith('user-1');
       });
     });
   });
@@ -387,10 +673,39 @@ describe('UsersPage', () => {
       );
 
       await waitFor(() => {
-        expect(screen.getByText('user1')).toBeInTheDocument();
+        expect(screen.getByTestId('data-table')).toBeInTheDocument();
       });
 
       expect(screen.queryByRole('button', { name: /create user/i })).not.toBeInTheDocument();
+    });
+
+    it('should hide edit/delete buttons for users without write permission', async () => {
+      vi.mocked(useAuthStore).mockImplementation((selector: any) => {
+        if (typeof selector === 'function') {
+          const state = {
+            hasPermission: (perm: string) => perm === 'users:read',
+            user: mockUsers[0],
+          };
+          return selector(state);
+        }
+        return {
+          hasPermission: (perm: string) => perm === 'users:read',
+          user: mockUsers[0],
+        };
+      });
+
+      render(
+        <BrowserRouter>
+          <UsersPage />
+        </BrowserRouter>
+      );
+
+      await waitFor(() => {
+        expect(screen.getByTestId('data-table')).toBeInTheDocument();
+      });
+
+      expect(screen.queryAllByTestId('edit-button')).toHaveLength(0);
+      expect(screen.queryAllByTestId('delete-button')).toHaveLength(0);
     });
   });
 });
