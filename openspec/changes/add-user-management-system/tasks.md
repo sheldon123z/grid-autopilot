@@ -1,12 +1,12 @@
 # Task List: Add User Management and Authentication System
 
-**Progress**: 421/499 tasks completed (84.4%)
+**Progress**: 422/499 tasks completed (84.6%)
 - Phase 1 (Database): 100% ✅
 - Phase 2 (Backend): 100% ✅ (cursor pagination & query limits fully deployed)
-- Phase 3 (Frontend): 89% ✅
+- Phase 3 (Frontend): 90% ✅
 - Phase 4 (E2E/Deployment): 51% 🟡
 
-**Latest Update** (2026-01-20 Iteration 12): Query limits applied to audit_repository and org_repository
+**Latest Update** (2026-01-20 Iteration 16): RolesPage component tests completed (19/19 passing - 100%)
 
 ---
 
@@ -468,7 +468,7 @@
 - [x] 3.10.3 编写登录页面组件测试（`frontend/src/pages/auth/__tests__/Login.test.tsx`）(19 tests passing)
 - [x] 3.10.3.1 修复FormInput可访问性问题（添加htmlFor/id关联）
 - [ ] 3.10.4 编写用户管理页面测试（`frontend/src/pages/admin/__tests__/UsersPage.test.tsx`）(11/20 tests passing - 55%, in progress)
-- [ ] 3.10.5 编写角色管理页面测试
+- [x] 3.10.5 编写角色管理页面测试（`frontend/src/pages/admin/__tests__/RolesPage.test.tsx`）(19/19 tests passing - 100% ✅)
 - [ ] 3.10.6 编写组织管理页面测试
 - [x] 3.10.7 编写AuthGuard组件测试 (16 tests passing, 已验证现有测试)
 - [x] 3.10.8 编写集成测试（完整登录流程）(14 tests passing, LoginFlow.integration.test.tsx)
