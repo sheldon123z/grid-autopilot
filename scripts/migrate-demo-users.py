@@ -10,6 +10,21 @@
 - 导入到用户管理系统数据库
 - 验证数据完整性
 - 创建初始管理员账户（如果demo users不可用）
+
+使用方法:
+1. 确保数据库已启动并配置在 .env 文件中
+2. 确保已安装依赖: pip install sqlalchemy asyncpg passlib pydantic-settings
+3. 运行脚本: python scripts/migrate-demo-users.py
+
+注意事项:
+- 此脚本会在目标数据库中创建组织、角色、权限和用户
+- 如果数据库中已存在同名用户，可能会报错
+- 建议在空数据库上运行此脚本
+- 默认密码在脚本完成后会显示，请及时更改
+
+数据库要求:
+- PostgreSQL 12+ with asyncpg driver
+- 已运行数据库迁移（alembic upgrade head）
 """
 
 import asyncio
@@ -20,16 +35,17 @@ from typing import Dict, List, Optional
 
 # 添加项目路径
 sys.path.insert(0, str(Path(__file__).parent.parent))
+sys.path.insert(0, str(Path(__file__).parent.parent / "services" / "user-management"))
 
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.orm import sessionmaker
 from passlib.context import CryptContext
 
 # 导入用户管理系统的模型
-from services.user_management.models.database import (
-    User, Role, Permission, Organization, UserRole
+from models.database import (
+    User, Role, Permission, Organization, UserRole, RolePermission
 )
-from services.user_management.config import settings
+from config import settings
 
 # 密码加密
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
@@ -87,7 +103,6 @@ class DemoUserMigrator:
                 "password": "Admin123!@#",
                 "roles": ["admin"],
                 "is_active": True,
-                "is_superuser": True,
             },
             {
                 "username": "operator",
@@ -96,7 +111,6 @@ class DemoUserMigrator:
                 "password": "Operator123!@#",
                 "roles": ["operator"],
                 "is_active": True,
-                "is_superuser": False,
             },
             {
                 "username": "viewer",
@@ -105,7 +119,6 @@ class DemoUserMigrator:
                 "password": "Viewer123!@#",
                 "roles": ["viewer"],
                 "is_active": True,
-                "is_superuser": False,
             },
         ]
 
@@ -138,36 +151,42 @@ class DemoUserMigrator:
         system_roles = [
             {
                 "name": "admin",
+                "slug": "admin",
                 "description": "System administrator with full access",
-                "is_system_role": True,
-                "permissions": [
-                    "users:read", "users:write", "users:delete",
-                    "roles:read", "roles:write", "roles:delete",
-                    "organizations:read", "organizations:write", "organizations:delete",
-                    "audit:read", "audit:write",
-                ],
+                "is_system": True,
+                "is_default": False,
+                "permissions": {
+                    "users": ["read", "write", "delete"],
+                    "roles": ["read", "write", "delete"],
+                    "organizations": ["read", "write", "delete"],
+                    "audit": ["read", "write"],
+                },
             },
             {
                 "name": "operator",
+                "slug": "operator",
                 "description": "System operator with read/write access",
-                "is_system_role": True,
-                "permissions": [
-                    "users:read", "users:write",
-                    "roles:read",
-                    "organizations:read",
-                    "audit:read",
-                ],
+                "is_system": True,
+                "is_default": False,
+                "permissions": {
+                    "users": ["read", "write"],
+                    "roles": ["read"],
+                    "organizations": ["read"],
+                    "audit": ["read"],
+                },
             },
             {
                 "name": "viewer",
+                "slug": "viewer",
                 "description": "System viewer with read-only access",
-                "is_system_role": True,
-                "permissions": [
-                    "users:read",
-                    "roles:read",
-                    "organizations:read",
-                    "audit:read",
-                ],
+                "is_system": True,
+                "is_default": True,
+                "permissions": {
+                    "users": ["read"],
+                    "roles": ["read"],
+                    "organizations": ["read"],
+                    "audit": ["read"],
+                },
             },
         ]
 
@@ -178,9 +197,8 @@ class DemoUserMigrator:
                 "username": user["username"],
                 "email": user["email"],
                 "full_name": user["full_name"],
-                "hashed_password": pwd_context.hash(user["password"]),
+                "password_hash": pwd_context.hash(user["password"]),
                 "is_active": user["is_active"],
-                "is_superuser": user["is_superuser"],
                 "roles": user["roles"],
             })
 
@@ -212,23 +230,26 @@ class DemoUserMigrator:
                 await session.flush()  # 获取organization_id
                 print(f"✅ 创建组织: {organization.name} (ID: {organization.id})")
 
-                # 2. 创建权限
+                # 2. 创建系统权限
                 permissions_map = {}
                 all_permissions = set()
-                for role_data in transformed_data["roles"]:
-                    all_permissions.update(role_data["permissions"])
 
-                for perm_name in sorted(all_permissions):
-                    resource, action = perm_name.split(":")
+                # 收集所有权限
+                for role_data in transformed_data["roles"]:
+                    for resource, actions in role_data["permissions"].items():
+                        for action in actions:
+                            all_permissions.add((resource, action))
+
+                # 创建权限
+                for resource, action in sorted(all_permissions):
                     permission = Permission(
-                        name=perm_name,
                         resource=resource,
                         action=action,
                         description=f"Permission to {action} {resource}",
-                        organization_id=organization.id,
+                        is_system=True,
                     )
                     session.add(permission)
-                    permissions_map[perm_name] = permission
+                    permissions_map[f"{resource}:{action}"] = permission
 
                 await session.flush()
                 print(f"✅ 创建 {len(permissions_map)} 个权限")
@@ -238,20 +259,31 @@ class DemoUserMigrator:
                 for role_data in transformed_data["roles"]:
                     role = Role(
                         name=role_data["name"],
+                        slug=role_data["slug"],
                         description=role_data["description"],
-                        is_system_role=role_data["is_system_role"],
+                        is_system=role_data["is_system"],
+                        is_default=role_data["is_default"],
+                        permissions=role_data["permissions"],  # Store as JSONB
                         organization_id=organization.id,
                     )
                     session.add(role)
                     await session.flush()
 
-                    # 分配权限
-                    for perm_name in role_data["permissions"]:
-                        if perm_name in permissions_map:
-                            role.permissions.append(permissions_map[perm_name])
+                    # 创建 Role-Permission 关联
+                    perm_count = 0
+                    for resource, actions in role_data["permissions"].items():
+                        for action in actions:
+                            perm_key = f"{resource}:{action}"
+                            if perm_key in permissions_map:
+                                role_perm = RolePermission(
+                                    role_id=role.id,
+                                    permission_id=permissions_map[perm_key].id,
+                                )
+                                session.add(role_perm)
+                                perm_count += 1
 
                     roles_map[role_data["name"]] = role
-                    print(f"✅ 创建角色: {role.name} ({len(role_data['permissions'])}个权限)")
+                    print(f"✅ 创建角色: {role.name} ({perm_count}个权限)")
 
                 await session.flush()
 
@@ -261,9 +293,8 @@ class DemoUserMigrator:
                         username=user_data["username"],
                         email=user_data["email"],
                         full_name=user_data["full_name"],
-                        hashed_password=user_data["hashed_password"],
+                        password_hash=user_data["password_hash"],
                         is_active=user_data["is_active"],
-                        is_superuser=user_data["is_superuser"],
                         organization_id=organization.id,
                     )
                     session.add(user)
@@ -275,6 +306,7 @@ class DemoUserMigrator:
                             user_role = UserRole(
                                 user_id=user.id,
                                 role_id=roles_map[role_name].id,
+                                organization_id=organization.id,
                             )
                             session.add(user_role)
 
@@ -327,7 +359,7 @@ class DemoUserMigrator:
                     print(f"✓ 管理员用户存在: {admin_user.username}")
                     print(f"  - Email: {admin_user.email}")
                     print(f"  - Active: {admin_user.is_active}")
-                    print(f"  - Superuser: {admin_user.is_superuser}")
+                    print(f"  - Organization: {admin_user.organization_id}")
                 else:
                     print("❌ 管理员用户不存在！")
                     return False

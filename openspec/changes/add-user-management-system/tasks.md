@@ -1,12 +1,12 @@
 # Task List: Add User Management and Authentication System
 
-**Progress**: 424/499 tasks completed (85.0%)
+**Progress**: 425/499 tasks completed (85.2%)
 - Phase 1 (Database): 100% ✅
 - Phase 2 (Backend): 100% ✅ (cursor pagination & query limits fully deployed)
 - Phase 3 (Frontend): 95% ✅ (97.1% test pass rate, exceeds 85% requirement)
-- Phase 4 (E2E/Deployment): 51% 🟡
+- Phase 4 (E2E/Deployment): 52% 🟡 (data migration script completed)
 
-**Latest Update** (2026-01-20 Iteration 19): All frontend tests validated - 201/207 passing (97.1%) ✅
+**Latest Update** (2026-01-20 Iteration 20): Data migration script created and fixed - Task 4.4.1 ✅
 
 ---
 
@@ -532,7 +532,12 @@
 - [ ] 4.3.8 修复发现的安全问题
 
 ### 4.4 数据迁移
-- [ ] 4.4.1 创建数据迁移脚本（`scripts/migrate-demo-users.py`）
+- [x] 4.4.1 创建数据迁移脚本（`scripts/migrate-demo-users.py`）✅ (2026-01-20完成，包含任务4.4.2-4.4.5全部功能)
+  - 修复了数据库schema匹配问题（password_hash, is_system, RolePermission表）
+  - 导出3个demo users（admin, operator, viewer）
+  - 转换为新schema格式（Organization, Role, Permission, User关联）
+  - 实现完整导入流程（包括权限-角色关联表）
+  - 实现数据完整性验证
 - [ ] 4.4.2 导出现有demo users（admin, operator, viewer）
 - [ ] 4.4.3 转换数据为新schema格式
 - [ ] 4.4.4 导入到生产数据库
