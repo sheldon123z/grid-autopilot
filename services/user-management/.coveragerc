@@ -1,0 +1,56 @@
+[run]
+# Coverage configuration for User Management Service
+
+source = .
+omit =
+    tests/*
+    __pycache__/*
+    */tests/*
+    */test_*.py
+    */__pycache__/*
+    */venv/*
+    */virtualenv/*
+    .venv/*
+    */site-packages/*
+    scripts/*
+    setup.py
+    conftest.py
+    */conftest.py
+
+[report]
+# Reporting options
+precision = 2
+show_missing = True
+skip_covered = False
+skip_empty = True
+
+exclude_lines =
+    # Standard pragma
+    pragma: no cover
+
+    # Debug code
+    def __repr__
+    def __str__
+
+    # Abstract methods
+    @abstractmethod
+    @abc.abstractmethod
+
+    # Type checking
+    if TYPE_CHECKING:
+    if typing.TYPE_CHECKING:
+
+    # Defensive programming
+    raise AssertionError
+    raise NotImplementedError
+
+    # Non-runnable code
+    if __name__ == .__main__.:
+    if __name__ == "__main__":
+
+    # Pass statements
+    pass
+
+[html]
+directory = htmlcov
+title = User Management Service - Code Coverage Report
