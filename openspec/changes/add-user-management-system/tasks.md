@@ -519,21 +519,21 @@
 - [ ] 4.4.6 创建初始管理员账户（如果demo users不可用）
 
 ### 4.5 文档编写
-- [ ] 4.5.1 编写API文档（Swagger UI自动生成）
-  - [ ] 4.5.1.1 添加端点描述
-  - [ ] 4.5.1.2 添加请求/响应示例
-  - [ ] 4.5.1.3 添加认证说明
-- [ ] 4.5.2 编写部署文档（`docs/deploy-user-management.md`）
-  - [ ] 4.5.2.1 数据库配置说明
-  - [ ] 4.5.2.2 user-management服务部署说明
-  - [ ] 4.5.2.3 前端部署说明
-  - [ ] 4.5.2.4 环境变量配置说明
-- [ ] 4.5.3 编写用户管理使用文档（`docs/user-management-guide.md`）
-  - [ ] 4.5.3.1 用户创建和管理指南
-  - [ ] 4.5.3.2 角色和权限配置指南
-  - [ ] 4.5.3.3 组织管理和切换指南
-  - [ ] 4.5.3.4 审计日志查看和导出指南
-- [ ] 4.5.4 编写故障排除文档（`docs/troubleshooting-auth.md`）
+- [x] 4.5.1 编写API文档（Swagger UI自动生成）✅
+  - [x] 4.5.1.1 添加端点描述 (API_DOCUMENTATION.md, 27 endpoints)
+  - [x] 4.5.1.2 添加请求/响应示例
+  - [x] 4.5.1.3 添加认证说明
+- [x] 4.5.2 编写部署文档（`docs/deploy-user-management.md`）✅ (完整部署指南，700+行)
+  - [x] 4.5.2.1 数据库配置说明 (PostgreSQL setup, migrations, backup/recovery)
+  - [x] 4.5.2.2 user-management服务部署说明 (Docker, manual, K8s)
+  - [x] 4.5.2.3 前端部署说明 (build, serve, Nginx)
+  - [x] 4.5.2.4 环境变量配置说明 (dev, staging, prod configs)
+- [x] 4.5.3 编写用户管理使用文档（`docs/user-management-guide.md`）✅ (完整使用指南，800+行)
+  - [x] 4.5.3.1 用户创建和管理指南 (CRUD operations, activation, deletion)
+  - [x] 4.5.3.2 角色和权限配置指南 (role assignment, permission management)
+  - [x] 4.5.3.3 组织管理和切换指南 (multi-tenant operations)
+  - [x] 4.5.3.4 审计日志查看和导出指南 (filtering, export CSV/JSON)
+- [x] 4.5.4 编写故障排除文档（`docs/troubleshooting-auth.md`）✅ (完整故障排除指南，700+行)
 
 ### 4.6 生产部署
 - [x] 4.6.1 配置生产数据库
