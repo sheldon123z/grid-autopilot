@@ -452,14 +452,14 @@
 - [x] 3.10.2 编写API客户端单元测试（mock authInterceptor）(70 tests across 5 API files)
 - [x] 3.10.3 编写登录页面组件测试（`frontend/src/pages/auth/__tests__/Login.test.tsx`）(19 tests passing)
 - [x] 3.10.3.1 修复FormInput可访问性问题（添加htmlFor/id关联）
-- [ ] 3.10.4 编写用户管理页面测试（`frontend/src/pages/admin/__tests__/UserManagement.test.tsx`）(基础结构已创建，需完善虚拟滚动mocking)
+- [ ] 3.10.4 编写用户管理页面测试（`frontend/src/pages/admin/__tests__/UserManagement.test.tsx`）(2/10 tests passing, 复杂表格测试已跳过)
 - [ ] 3.10.5 编写角色管理页面测试
 - [ ] 3.10.6 编写组织管理页面测试
-- [ ] 3.10.7 编写AuthGuard组件测试
-- [ ] 3.10.8 编写集成测试（完整登录流程）
+- [x] 3.10.7 编写AuthGuard组件测试 (16 tests passing, 已验证现有测试)
+- [x] 3.10.8 编写集成测试（完整登录流程）(14 tests passing, LoginFlow.integration.test.tsx)
 - [ ] 3.10.9 运行所有测试并确保覆盖率 > 85%
 
-**当前前端测试状态**: 116 tests passing (authStore: 27, APIs: 70, LoginPage: 19)
+**当前前端测试状态**: 146+ tests passing (authStore: 27, APIs: 70, LoginPage: 19, AuthGuard: 16, LoginFlow Integration: 14+)
 
 ## Phase 4: 联调和部署 (Week 7-8)
 
