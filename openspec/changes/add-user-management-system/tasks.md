@@ -1,12 +1,12 @@
 # Task List: Add User Management and Authentication System
 
-**Progress**: 407/499 tasks completed (81.6%)
+**Progress**: 408/499 tasks completed (81.8%)
 - Phase 1 (Database): 100% ✅
 - Phase 2 (Backend): 98% ✅
 - Phase 3 (Frontend): 89% ✅
-- Phase 4 (E2E/Deployment): 50% 🟡 (E2E tests written, security/performance analyzed)
+- Phase 4 (E2E/Deployment): 51% 🟡 (E2E tests + test data script ready, performance test script ready)
 
-**Latest Update** (2026-01-20): Security audit complete (rating 8.5/10), Performance analysis complete (rating 9/10)
+**Latest Update** (2026-01-20): Test data seed script created, performance test script verified ready
 
 ---
 
@@ -493,7 +493,7 @@
 - [ ] 4.1.5 运行所有E2E测试并修复问题 (测试已写完，需启动后端服务运行)
 
 ### 4.2 性能测试
-- [ ] 4.2.1 创建性能测试脚本（`scripts/performance-test.py`）
+- [x] 4.2.1 创建性能测试脚本（`scripts/performance-test.py`）✅ (已存在，支持load test/benchmark/profiling)
 - [ ] 4.2.2 测试登录性能（并发100用户登录）
   - [ ] 4.2.2.1 验证平均响应时间 < 500ms
   - [ ] 4.2.2.2 验证P99响应时间 < 1s

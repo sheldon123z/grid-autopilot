@@ -309,7 +309,28 @@ cd frontend
 npm run test:e2e
 ```
 
-### Option 3: Using Test Script
+### Option 3: Using Test Data Seed Script ✅
+
+The test data seed script is now available:
+
+```bash
+# Create test data (users, roles, permissions, organizations)
+cd services/user-management
+python scripts/create_test_data.py
+```
+
+The script creates:
+- 3 organizations (system, test-org, another-org)
+- 10 permissions (user:read, user:write, role:read, etc.)
+- 3 roles (admin, user, org_admin) with permissions
+- 5 test users:
+  - admin / Admin@123456 (org_id=1, role=admin)
+  - test_user / Test@123456 (org_id=2, role=user)
+  - org_admin / OrgAdmin@123456 (org_id=2, role=org_admin)
+  - lock_test / LockTest@123456 (org_id=2, role=user)
+  - inactive_user / Inactive@123456 (org_id=2, role=user, is_active=false)
+
+Or use the full setup script:
 
 ```bash
 # Create test setup script
@@ -329,7 +350,7 @@ sleep 5
 docker-compose exec -T user-management alembic upgrade head
 
 # Create test data
-docker-compose exec -T user-management python scripts/create_test_users.py
+docker-compose exec -T user-management python scripts/create_test_data.py
 
 echo "E2E environment ready!"
 echo "Run tests with: cd frontend && npm run test:e2e"
