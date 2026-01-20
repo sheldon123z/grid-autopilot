@@ -46,39 +46,44 @@ vi.mock('../../../api/orgApi', () => ({
 
 // Mock the DataTable component to simplify testing
 vi.mock('../../../components/ui/DataTable', () => ({
-  DataTable: ({ data, columns, onRowClick }: any) => (
-    <div data-testid="data-table">
-      <table>
-        <thead>
-          <tr>
-            {columns.map((col: any) => (
-              <th key={col.id}>{col.header}</th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {data.map((row: any, idx: number) => (
-            <tr key={idx} onClick={() => onRowClick?.(row)}>
-              {columns.map((col: any) => {
-                // Get value using accessor (can be string or function)
-                const value = typeof col.accessor === 'function'
-                  ? col.accessor(row)
-                  : row[col.accessor];
-
-                return (
-                  <td key={col.id} data-testid={`cell-${col.id}`}>
-                    {typeof col.cell === 'function'
-                      ? col.cell(value, row)
-                      : value}
-                  </td>
-                );
-              })}
+  DataTable: ({ data, columns, onRowClick, loading }: any) => {
+    if (loading) {
+      return <div role="status">Loading...</div>;
+    }
+    return (
+      <div data-testid="data-table">
+        <table>
+          <thead>
+            <tr>
+              {columns.map((col: any) => (
+                <th key={col.id}>{col.header}</th>
+              ))}
             </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  ),
+          </thead>
+          <tbody>
+            {data.map((row: any, idx: number) => (
+              <tr key={idx} onClick={() => onRowClick?.(row)}>
+                {columns.map((col: any) => {
+                  // Get value using accessor (can be string or function)
+                  const value = typeof col.accessor === 'function'
+                    ? col.accessor(row)
+                    : row[col.accessor];
+
+                  return (
+                    <td key={col.id} data-testid={`cell-${col.id}`}>
+                      {typeof col.cell === 'function'
+                        ? col.cell(value, row)
+                        : value}
+                    </td>
+                  );
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    );
+  },
 }));
 
 describe('UsersPage', () => {
@@ -371,8 +376,10 @@ describe('UsersPage', () => {
       fireEvent.click(createButton);
 
       await waitFor(() => {
-        expect(screen.getByRole('dialog')).toBeInTheDocument();
-        expect(screen.getByText(/create new user/i)).toBeInTheDocument();
+        const dialog = screen.getByRole('dialog');
+        expect(dialog).toBeInTheDocument();
+        // Verify modal title within dialog to avoid matching button text
+        expect(within(dialog).getByText(/create user/i)).toBeInTheDocument();
       });
     });
 
@@ -430,9 +437,9 @@ describe('UsersPage', () => {
         expect(screen.getByRole('dialog')).toBeInTheDocument();
       });
 
-      // Fill in the form
-      const usernameInput = screen.getByLabelText(/^username$/i);
-      const emailInput = screen.getByLabelText(/^email$/i);
+      // Wait for form fields to render and fill them in
+      const usernameInput = await waitFor(() => screen.getByLabelText(/username/i));
+      const emailInput = screen.getByLabelText(/email/i);
       const passwordInput = screen.getByLabelText(/^password$/i);
 
       fireEvent.change(usernameInput, { target: { value: 'newuser' } });
@@ -570,8 +577,10 @@ describe('UsersPage', () => {
       fireEvent.click(deleteButtons[0]);
 
       await waitFor(() => {
-        expect(screen.getByRole('dialog')).toBeInTheDocument();
-        expect(screen.getByText(/delete user/i)).toBeInTheDocument();
+        const dialog = screen.getByRole('dialog');
+        expect(dialog).toBeInTheDocument();
+        // Multiple "Delete User" texts exist (title + content), just verify dialog opened
+        expect(within(dialog).getAllByText(/delete user/i).length).toBeGreaterThan(0);
       });
     });
 

@@ -6,7 +6,7 @@
 - Phase 3 (Frontend): 90% ✅
 - Phase 4 (E2E/Deployment): 51% 🟡
 
-**Latest Update** (2026-01-20 Iteration 16): RolesPage component tests completed (19/19 passing - 100%)
+**Latest Update** (2026-01-20 Iteration 17): UsersPage tests improved to 14/20 passing (70%, +15% from Iteration 15)
 
 ---
 
@@ -467,7 +467,7 @@
 - [x] 3.10.2 编写API客户端单元测试（mock authInterceptor）(70 tests across 5 API files)
 - [x] 3.10.3 编写登录页面组件测试（`frontend/src/pages/auth/__tests__/Login.test.tsx`）(19 tests passing)
 - [x] 3.10.3.1 修复FormInput可访问性问题（添加htmlFor/id关联）
-- [ ] 3.10.4 编写用户管理页面测试（`frontend/src/pages/admin/__tests__/UsersPage.test.tsx`）(11/20 tests passing - 55%, in progress)
+- [ ] 3.10.4 编写用户管理页面测试（`frontend/src/pages/admin/__tests__/UsersPage.test.tsx`）(14/20 tests passing - 70%, in progress)
 - [x] 3.10.5 编写角色管理页面测试（`frontend/src/pages/admin/__tests__/RolesPage.test.tsx`）(19/19 tests passing - 100% ✅)
 - [ ] 3.10.6 编写组织管理页面测试
 - [x] 3.10.7 编写AuthGuard组件测试 (16 tests passing, 已验证现有测试)
