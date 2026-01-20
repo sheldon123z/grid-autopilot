@@ -46,9 +46,11 @@ export function TextInput({
   icon,
   ...inputProps
 }: TextInputProps) {
+  const inputId = inputProps.id || inputProps.name || `input-${label.toLowerCase().replace(/\s+/g, '-')}`;
+
   return (
     <div className={`space-y-1 ${containerClassName}`}>
-      <label className="block text-sm font-medium text-gray-200">
+      <label htmlFor={inputId} className="block text-sm font-medium text-gray-200">
         {label}
         {required && <span className="text-red-500 ml-1">*</span>}
       </label>
@@ -59,6 +61,7 @@ export function TextInput({
           </div>
         )}
         <input
+          id={inputId}
           className={`
             w-full px-3 py-2 bg-gray-800 border rounded-lg text-white
             placeholder:text-gray-500
@@ -102,15 +105,17 @@ export function PasswordInput({
   ...inputProps
 }: PasswordInputProps) {
   const [showPassword, setShowPassword] = useState(false);
+  const inputId = inputProps.id || inputProps.name || `input-${label.toLowerCase().replace(/\s+/g, '-')}`;
 
   return (
     <div className={`space-y-1 ${containerClassName}`}>
-      <label className="block text-sm font-medium text-gray-200">
+      <label htmlFor={inputId} className="block text-sm font-medium text-gray-200">
         {label}
         {required && <span className="text-red-500 ml-1">*</span>}
       </label>
       <div className="relative">
         <input
+          id={inputId}
           type={showPassword ? 'text' : 'password'}
           className={`
             w-full px-3 py-2 pr-10 bg-gray-800 border rounded-lg text-white
@@ -161,13 +166,16 @@ export function Textarea({
   rows = 4,
   ...textareaProps
 }: TextareaProps) {
+  const inputId = textareaProps.id || textareaProps.name || `textarea-${label.toLowerCase().replace(/\s+/g, '-')}`;
+
   return (
     <div className={`space-y-1 ${containerClassName}`}>
-      <label className="block text-sm font-medium text-gray-200">
+      <label htmlFor={inputId} className="block text-sm font-medium text-gray-200">
         {label}
         {required && <span className="text-red-500 ml-1">*</span>}
       </label>
       <textarea
+        id={inputId}
         rows={rows}
         className={`
           w-full px-3 py-2 bg-gray-800 border rounded-lg text-white
@@ -219,13 +227,16 @@ export function Select({
   placeholder,
   ...selectProps
 }: SelectProps) {
+  const inputId = selectProps.id || selectProps.name || `select-${label.toLowerCase().replace(/\s+/g, '-')}`;
+
   return (
     <div className={`space-y-1 ${containerClassName}`}>
-      <label className="block text-sm font-medium text-gray-200">
+      <label htmlFor={inputId} className="block text-sm font-medium text-gray-200">
         {label}
         {required && <span className="text-red-500 ml-1">*</span>}
       </label>
       <select
+        id={inputId}
         className={`
           w-full px-3 py-2 bg-gray-800 border rounded-lg text-white
           focus:outline-none focus:ring-2 focus:ring-blue-500
