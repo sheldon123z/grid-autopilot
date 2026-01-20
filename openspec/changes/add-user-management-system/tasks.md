@@ -225,14 +225,27 @@
   - [ ] 2.8.9.4 第四阶段（长期，3-6月）：数据库分区（需要评估）
 
 ### 2.9 后端集成测试
-- [ ] 2.8.1 编写认证API单元测试（`services/user-management/tests/test_auth_api.py`）
-- [ ] 2.8.2 编写用户管理API单元测试（`services/user-management/tests/test_user_api.py`）
-- [ ] 2.8.3 编写角色权限API单元测试（`services/user-management/tests/test_role_api.py`）
-- [ ] 2.8.4 编写组织管理API单元测试（`services/user-management/tests/test_org_api.py`）
-- [ ] 2.8.5 编写审计日志API单元测试（`services/user-management/tests/test_audit_api.py`）
-- [ ] 2.8.6 编写集成测试（`services/user-management/tests/test_integration.py`）
-- [ ] 2.8.7 运行所有测试并确保覆盖率 > 90%
-- [ ] 2.8.8 生成API文档（Swagger UI）
+- [x] 2.9.1 编写认证API单元测试（`services/user-management/tests/test_auth_api.py`）✅
+  - [x] 登录测试 (10个测试用例)
+  - [x] 登出测试 (2个测试用例)
+  - [x] Token刷新测试 (3个测试用例)
+  - [x] 密码修改测试 (4个测试用例)
+  - [x] 认证中间件测试 (3个测试用例)
+  - [x] 指标跟踪测试 (3个测试用例)
+- [x] 2.9.2 编写用户管理API单元测试（`services/user-management/tests/test_user_api.py`）✅
+  - [x] 用户列表测试 (6个测试用例)
+  - [x] 获取用户测试 (3个测试用例)
+  - [x] 创建用户测试 (5个测试用例)
+  - [x] 更新用户测试 (3个测试用例)
+  - [x] 删除用户测试 (2个测试用例)
+  - [x] 激活/停用测试 (2个测试用例)
+  - [x] 角色分配测试 (2个测试用例)
+- [ ] 2.9.3 编写角色权限API单元测试（`services/user-management/tests/test_role_api.py`）
+- [ ] 2.9.4 编写组织管理API单元测试（`services/user-management/tests/test_org_api.py`）
+- [ ] 2.9.5 编写审计日志API单元测试（`services/user-management/tests/test_audit_api.py`）
+- [ ] 2.9.6 编写集成测试（`services/user-management/tests/test_integration.py`）
+- [ ] 2.9.7 运行所有测试并确保覆盖率 > 90%
+- [ ] 2.9.8 生成API文档（Swagger UI）
 
 ### 2.9 其他服务集成
 - [x] 2.9.1 为GMCP服务添加认证中间件（`services/gmcp/main.py`）✅ (2026-01-18完成)
