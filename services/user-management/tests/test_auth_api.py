@@ -15,8 +15,8 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from unittest.mock import Mock, patch
 
-from services.user_management.main import app
-from services.user_management.models import User, Organization
+from main import app
+from models.database import User, Organization
 from shared.auth.jwt_auth import create_access_token, create_refresh_token
 from shared.db.base import Base
 

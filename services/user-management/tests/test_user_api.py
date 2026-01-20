@@ -16,8 +16,8 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from unittest.mock import patch
 
-from services.user_management.main import app
-from services.user_management.models import User, Organization, Role
+from main import app
+from models.database import User, Organization, Role
 from shared.db.base import Base
 
 

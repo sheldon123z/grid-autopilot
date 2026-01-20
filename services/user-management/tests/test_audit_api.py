@@ -13,8 +13,8 @@ from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
-from services.user_management.main import app
-from services.user_management.models import User, Organization, AuditLog
+from main import app
+from models.database import User, Organization, AuditLog
 from shared.db.base import Base
 
 
