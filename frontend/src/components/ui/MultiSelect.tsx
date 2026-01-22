@@ -81,21 +81,34 @@ export function MultiSelect({
 
   return (
     <div ref={containerRef} className={`space-y-1 relative ${containerClassName}`}>
-      <label className="block text-sm font-medium text-gray-200">
+      <label
+        id={`multiselect-label-${label.replace(/\s+/g, '-').toLowerCase()}`}
+        className="block text-sm font-medium text-gray-200"
+      >
         {label}
         {required && <span className="text-red-500 ml-1">*</span>}
       </label>
 
       {/* Selected Values Display */}
-      <button
-        type="button"
+      <div
+        role="combobox"
+        aria-expanded={isOpen}
+        aria-controls="multiselect-dropdown"
+        aria-labelledby={`multiselect-label-${label.replace(/\s+/g, '-').toLowerCase()}`}
+        tabIndex={disabled ? -1 : 0}
         onClick={() => !disabled && setIsOpen(!isOpen)}
-        disabled={disabled}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            !disabled && setIsOpen(!isOpen);
+          }
+        }}
         className={`
-          w-full px-3 py-2 bg-gray-800 border rounded-lg text-left
+          w-full px-3 py-2 bg-gray-800 border rounded-lg text-left cursor-pointer
           focus:outline-none focus:ring-2 focus:ring-blue-500
           disabled:opacity-50 disabled:cursor-not-allowed
           ${error ? 'border-red-500' : 'border-gray-700'}
+          ${disabled ? 'opacity-50 cursor-not-allowed' : ''}
         `}
       >
         <div className="flex items-center justify-between gap-2">
@@ -107,16 +120,25 @@ export function MultiSelect({
                   className="inline-flex items-center gap-1 px-2 py-0.5 bg-blue-600 text-white text-sm rounded"
                 >
                   {label}
-                  <button
-                    type="button"
+                  <span
+                    role="button"
+                    tabIndex={0}
                     onClick={(e) => {
                       e.stopPropagation();
                       removeValue(value[index]);
                     }}
-                    className="hover:bg-blue-700 rounded p-0.5"
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        removeValue(value[index]);
+                      }
+                    }}
+                    className="hover:bg-blue-700 rounded p-0.5 cursor-pointer"
+                    aria-label={`Remove ${label}`}
                   >
                     <X className="w-3 h-3" />
-                  </button>
+                  </span>
                 </span>
               ))
             ) : (
@@ -129,27 +151,39 @@ export function MultiSelect({
             }`}
           />
         </div>
-      </button>
+      </div>
 
       {/* Dropdown Options */}
       {isOpen && (
-        <div className="absolute z-10 w-full mt-1 bg-gray-800 border border-gray-700 rounded-lg shadow-lg max-h-60 overflow-y-auto">
+        <div
+          id="multiselect-dropdown"
+          role="listbox"
+          className="absolute z-10 w-full mt-1 bg-gray-800 border border-gray-700 rounded-lg shadow-lg max-h-60 overflow-y-auto"
+        >
           {options.length === 0 ? (
             <div className="px-3 py-2 text-sm text-gray-400">No options available</div>
           ) : (
             options.map((option) => {
               const isSelected = value.includes(option.value);
               return (
-                <button
+                <div
                   key={option.value}
-                  type="button"
+                  role="option"
+                  aria-selected={isSelected}
                   onClick={() => !option.disabled && toggleOption(option.value)}
-                  disabled={option.disabled}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      !option.disabled && toggleOption(option.value);
+                    }
+                  }}
+                  tabIndex={option.disabled ? -1 : 0}
                   className={`
                     w-full px-3 py-2 text-left text-sm flex items-center gap-2
-                    hover:bg-gray-700 transition-colors
+                    hover:bg-gray-700 transition-colors cursor-pointer
                     disabled:opacity-50 disabled:cursor-not-allowed
                     ${isSelected ? 'bg-gray-700/50' : ''}
+                    ${option.disabled ? 'opacity-50 cursor-not-allowed' : ''}
                   `}
                 >
                   <div
@@ -161,7 +195,7 @@ export function MultiSelect({
                     {isSelected && <Check className="w-3 h-3 text-white" />}
                   </div>
                   <span className="text-white">{option.label}</span>
-                </button>
+                </div>
               );
             })
           )}

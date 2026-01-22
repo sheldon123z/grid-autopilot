@@ -450,9 +450,18 @@ describe('UsersPage', () => {
       const orgSelect = screen.getByLabelText(/organization/i);
       fireEvent.change(orgSelect, { target: { value: '1' } });
 
-      // Fill required roles field (MultiSelect component)
-      const rolesSelect = screen.getByLabelText(/roles/i);
-      fireEvent.change(rolesSelect, { target: { value: ['1'] } });
+      // Fill required roles field (MultiSelect component) - use combobox role
+      const rolesCombobox = screen.getByRole('combobox', { name: /roles/i });
+      fireEvent.click(rolesCombobox);
+
+      // Wait for dropdown to open and select an option
+      await waitFor(() => {
+        const options = screen.getAllByRole('option');
+        expect(options.length).toBeGreaterThan(0);
+      });
+
+      const firstOption = screen.getAllByRole('option')[0];
+      fireEvent.click(firstOption);
 
       const submitButton = screen.getByRole('button', { name: /^create$/i });
       fireEvent.click(submitButton);
@@ -503,9 +512,18 @@ describe('UsersPage', () => {
       const orgSelect = screen.getByLabelText(/organization/i);
       fireEvent.change(orgSelect, { target: { value: '1' } });
 
-      // Fill required roles field
-      const rolesSelect = screen.getByLabelText(/roles/i);
-      fireEvent.change(rolesSelect, { target: { value: ['1'] } });
+      // Fill required roles field (MultiSelect component) - use combobox role
+      const rolesCombobox = screen.getByRole('combobox', { name: /roles/i });
+      fireEvent.click(rolesCombobox);
+
+      // Wait for dropdown to open and select an option
+      await waitFor(() => {
+        const options = screen.getAllByRole('option');
+        expect(options.length).toBeGreaterThan(0);
+      });
+
+      const firstOption = screen.getAllByRole('option')[0];
+      fireEvent.click(firstOption);
 
       const submitButton = screen.getByRole('button', { name: /^create$/i });
       fireEvent.click(submitButton);
@@ -614,13 +632,20 @@ describe('UsersPage', () => {
         </BrowserRouter>
       );
 
+      // Wait for table and buttons to load
       await waitFor(() => {
         const table = screen.getByTestId('data-table');
         expect(within(table).getByText('user1')).toBeInTheDocument();
+        expect(within(table).getByText('user2')).toBeInTheDocument();
       });
 
-      // Click delete button for user-2 (not user-1, since user-1 is current user and can't be deleted)
-      const deleteButtons = screen.getAllByTestId('delete-button');
+      // Wait for delete buttons to be available and click the second one (user-2)
+      const deleteButtons = await waitFor(() => {
+        const buttons = screen.getAllByTestId('delete-button');
+        expect(buttons.length).toBe(2);
+        return buttons;
+      });
+
       fireEvent.click(deleteButtons[1]); // Delete user-2 instead
 
       await waitFor(() => {
@@ -638,8 +663,24 @@ describe('UsersPage', () => {
 
   describe('User Activation', () => {
     it('should activate inactive user', async () => {
+      // Mock the activateUser API call
       vi.mocked(userApi.activateUser).mockResolvedValue({
         message: 'User activated successfully',
+      });
+
+      // Mock getUsers to return updated list after activation
+      vi.mocked(userApi.getUsers).mockResolvedValueOnce({
+        items: mockUsers,
+        total: 2,
+        page: 1,
+        size: 20,
+        total_pages: 1,
+      }).mockResolvedValueOnce({
+        items: mockUsers.map(u => u.id === 'user-2' ? { ...u, is_active: true } : u),
+        total: 2,
+        page: 1,
+        size: 20,
+        total_pages: 1,
       });
 
       render(
@@ -649,22 +690,43 @@ describe('UsersPage', () => {
       );
 
       // Wait for the table to load and activate button to appear
+      await waitFor(() => {
+        expect(screen.getByTestId('data-table')).toBeInTheDocument();
+      });
+
       const activateButton = await waitFor(() => {
-        const buttons = screen.getAllByTestId('activate-button');
+        const buttons = screen.queryAllByTestId('activate-button');
         expect(buttons.length).toBeGreaterThan(0);
         return buttons[0];
       });
 
       fireEvent.click(activateButton);
 
+      // Wait for the API call to complete
       await waitFor(() => {
         expect(userApi.activateUser).toHaveBeenCalledWith('user-2');
-      });
+      }, { timeout: 3000 });
     });
 
     it('should deactivate active user', async () => {
+      // Mock the deactivateUser API call
       vi.mocked(userApi.deactivateUser).mockResolvedValue({
         message: 'User deactivated successfully',
+      });
+
+      // Mock getUsers to return updated list after deactivation
+      vi.mocked(userApi.getUsers).mockResolvedValueOnce({
+        items: mockUsers,
+        total: 2,
+        page: 1,
+        size: 20,
+        total_pages: 1,
+      }).mockResolvedValueOnce({
+        items: mockUsers.map(u => u.id === 'user-1' ? { ...u, is_active: false } : u),
+        total: 2,
+        page: 1,
+        size: 20,
+        total_pages: 1,
       });
 
       render(
@@ -674,17 +736,22 @@ describe('UsersPage', () => {
       );
 
       // Wait for the table to load and deactivate button to appear
+      await waitFor(() => {
+        expect(screen.getByTestId('data-table')).toBeInTheDocument();
+      });
+
       const deactivateButton = await waitFor(() => {
-        const buttons = screen.getAllByTestId('deactivate-button');
+        const buttons = screen.queryAllByTestId('deactivate-button');
         expect(buttons.length).toBeGreaterThan(0);
         return buttons[0];
       });
 
       fireEvent.click(deactivateButton);
 
+      // Wait for the API call to complete
       await waitFor(() => {
         expect(userApi.deactivateUser).toHaveBeenCalledWith('user-1');
-      });
+      }, { timeout: 3000 });
     });
   });
 
