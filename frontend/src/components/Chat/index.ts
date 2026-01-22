@@ -10,3 +10,7 @@ export { PlatformChatProvider, usePlatformChat } from "./PlatformChatProvider";
 // Virtual scrolling components
 export { VirtualChatMessageList } from "./VirtualChatMessageList";
 export type { VirtualChatMessageListProps, VirtualChatMessageListRef } from "./VirtualChatMessageList";
+
+// Chat workspace with artifact support
+export { ChatWorkspace, useChatWorkspace } from "./ChatWorkspace";
+export { ChatCard, ChatCards, useChatCardRenderer } from "./ChatCardIntegration";
