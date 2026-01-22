@@ -92,7 +92,7 @@ export function TopologyRenderer({ artifact }: TopologyRendererProps) {
 
     // If no categories but nodes have category, create default categories
     if (chartCategories.length === 0 && nodes.some((n) => n.category !== undefined)) {
-      const uniqueCategories = new Set(nodes.map((n) => String(n.category)));
+      const uniqueCategories = Array.from(new Set(nodes.map((n) => String(n.category))));
       uniqueCategories.forEach((cat, idx) => {
         chartCategories.push({
           name: String(cat),
