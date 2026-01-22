@@ -437,14 +437,22 @@ describe('UsersPage', () => {
         expect(screen.getByRole('dialog')).toBeInTheDocument();
       });
 
-      // Wait for form fields to render and fill them in
-      const usernameInput = await waitFor(() => screen.getByLabelText(/username/i));
-      const emailInput = screen.getByLabelText(/email/i);
-      const passwordInput = screen.getByLabelText(/^password$/i);
+      // Use placeholders to target form fields
+      const usernameInput = await waitFor(() => screen.getByPlaceholderText('johndoe'));
+      const emailInput = screen.getByPlaceholderText('john@example.com');
+      const passwordInput = screen.getByPlaceholderText('Min 8 characters');
 
       fireEvent.change(usernameInput, { target: { value: 'newuser' } });
       fireEvent.change(emailInput, { target: { value: 'newuser@example.com' } });
       fireEvent.change(passwordInput, { target: { value: 'Password123!' } });
+
+      // Fill required organization field
+      const orgSelect = screen.getByLabelText(/organization/i);
+      fireEvent.change(orgSelect, { target: { value: '1' } });
+
+      // Fill required roles field (MultiSelect component)
+      const rolesSelect = screen.getByLabelText(/roles/i);
+      fireEvent.change(rolesSelect, { target: { value: ['1'] } });
 
       const submitButton = screen.getByRole('button', { name: /^create$/i });
       fireEvent.click(submitButton);
@@ -482,13 +490,22 @@ describe('UsersPage', () => {
         expect(screen.getByRole('dialog')).toBeInTheDocument();
       });
 
-      const usernameInput = screen.getByLabelText(/^username$/i);
-      const emailInput = screen.getByLabelText(/^email$/i);
-      const passwordInput = screen.getByLabelText(/^password$/i);
+      // Use placeholders to target form fields
+      const usernameInput = screen.getByPlaceholderText('johndoe');
+      const emailInput = screen.getByPlaceholderText('john@example.com');
+      const passwordInput = screen.getByPlaceholderText('Min 8 characters');
 
       fireEvent.change(usernameInput, { target: { value: 'newuser' } });
       fireEvent.change(emailInput, { target: { value: 'newuser@example.com' } });
       fireEvent.change(passwordInput, { target: { value: 'Password123!' } });
+
+      // Fill required organization field
+      const orgSelect = screen.getByLabelText(/organization/i);
+      fireEvent.change(orgSelect, { target: { value: '1' } });
+
+      // Fill required roles field
+      const rolesSelect = screen.getByLabelText(/roles/i);
+      fireEvent.change(rolesSelect, { target: { value: ['1'] } });
 
       const submitButton = screen.getByRole('button', { name: /^create$/i });
       fireEvent.click(submitButton);
@@ -548,10 +565,12 @@ describe('UsersPage', () => {
         expect(screen.getByRole('dialog')).toBeInTheDocument();
       });
 
-      const fullNameInput = screen.getByLabelText(/full name/i);
+      // Use placeholder to target full name field
+      const fullNameInput = screen.getByPlaceholderText('John Doe');
       fireEvent.change(fullNameInput, { target: { value: 'Updated User' } });
 
-      const submitButton = screen.getByRole('button', { name: /save/i });
+      // Button text is "Update" not "Save" in edit modal
+      const submitButton = screen.getByRole('button', { name: /^update$/i });
       fireEvent.click(submitButton);
 
       await waitFor(() => {
@@ -600,8 +619,9 @@ describe('UsersPage', () => {
         expect(within(table).getByText('user1')).toBeInTheDocument();
       });
 
+      // Click delete button for user-2 (not user-1, since user-1 is current user and can't be deleted)
       const deleteButtons = screen.getAllByTestId('delete-button');
-      fireEvent.click(deleteButtons[0]);
+      fireEvent.click(deleteButtons[1]); // Delete user-2 instead
 
       await waitFor(() => {
         expect(screen.getByRole('dialog')).toBeInTheDocument();
@@ -611,7 +631,7 @@ describe('UsersPage', () => {
       fireEvent.click(confirmButton);
 
       await waitFor(() => {
-        expect(userApi.deleteUser).toHaveBeenCalledWith('user-1');
+        expect(userApi.deleteUser).toHaveBeenCalledWith('user-2');
       });
     });
   });
