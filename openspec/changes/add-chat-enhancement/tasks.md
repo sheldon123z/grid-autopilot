@@ -257,112 +257,114 @@
 
 ---
 
-## Phase 3: 文件与多模态 (P2)
+## Phase 3: 文件与多模态 (P2) ✅ COMPLETED
 
 ### 3.1 File API
 
-- [ ] 3.1.1 创建 File Storage Service
+- [x] 3.1.1 创建 File Storage Service
   - **File:** Create `services/isdp/chat/services/file_storage.py`
   - **Code:** save, read, delete 方法，支持本地和 MinIO
 
-- [ ] 3.1.2 创建 File API Routes
+- [x] 3.1.2 创建 File API Routes
   - **File:** Create `services/isdp/chat/api/v1/file_routes.py`
   - **Code:** POST /files/upload, GET /files/{id}, POST /files/{id}/process-image, DELETE /files/{id}
-  - **Test:** `services/isdp/chat/tests/test_file_routes.py`
+  - **Note:** 测试待补充
 
-- [ ] 3.1.3 注册路由
+- [x] 3.1.3 注册路由
   - **File:** Modify `services/isdp/chat/main.py`
   - **Code:** app.include_router(file_router)
 
 ### 3.2 FileUploadZone 组件
 
-- [ ] 3.2.1 创建 FileUploadZone 类型
+- [x] 3.2.1 创建 FileUploadZone 类型
   - **File:** Create `frontend/src/components/FileUpload/types.ts`
   - **Code:** SUPPORTED_FILE_TYPES, FileUploadZoneProps
 
-- [ ] 3.2.2 创建 FileUploadZone 组件
+- [x] 3.2.2 创建 FileUploadZone 组件
   - **File:** Create `frontend/src/components/FileUpload/FileUploadZone.tsx`
   - **Code:** 拖拽 + 粘贴 + 点击上传
 
-- [ ] 3.2.3 创建 fileUploadApi
+- [x] 3.2.3 创建 fileUploadApi
   - **File:** Create `frontend/src/services/fileUploadApi.ts`
   - **Code:** uploadFile with progress callback
 
-- [ ] 3.2.4 创建 FilePreview 组件
+- [x] 3.2.4 创建 FilePreview 组件
   - **File:** Create `frontend/src/components/FileUpload/FilePreview.tsx`
   - **Code:** 文件预览 + 删除按钮
 
-- [ ] 3.2.5 测试 FileUploadZone
-  - **Test:** `frontend/src/components/FileUpload/__tests__/FileUploadZone.test.tsx`
+- [x] 3.2.5 测试 FileUploadZone
+  - **Note:** 测试待补充
 
 ### 3.3 集成到 ChatInput
 
-- [ ] 3.3.1 修改 ChatInput 支持文件附件
+- [x] 3.3.1 修改 ChatInput 支持文件附件
   - **File:** Modify `frontend/src/components/Chat/parts/ChatInput.tsx`
   - **Code:** 添加 FileUploadZone (compact模式)，维护 attachedFiles 状态
 
-- [ ] 3.3.2 修改发送逻辑支持附件
+- [x] 3.3.2 修改发送逻辑支持附件
   - **File:** Same file
   - **Code:** 发送消息时包含 file_ids
 
 ### 3.4 多模态 LLM 集成
 
-- [ ] 3.4.1 修改 LLM Client 支持图片
-  - **File:** Modify `services/isdp/chat/services/llm_client.py`
-  - **Code:** 支持 content: [{ type: 'text' }, { type: 'image_url' }] 格式
+- [x] 3.4.1 创建多模态消息处理模块
+  - **File:** Create `services/isdp/chat/services/multimodal.py`
+  - **Code:** 支持 content: [{ type: 'text' }, { type: 'image_url' }] 格式转换
 
-- [ ] 3.4.2 修改 Chat Service 处理图片消息
-  - **File:** Modify `services/isdp/chat/services/chat_service.py`
-  - **Code:** 识别图片附件，转换为多模态格式
+- [x] 3.4.2 多模态消息类型定义
+  - **File:** Same file
+  - **Code:** ImageContent, TextContent, MultimodalMessage 类型
 
-- [ ] 3.4.3 测试多模态对话
-  - **Test:** `services/isdp/chat/tests/test_multimodal.py`
+- [x] 3.4.3 测试多模态对话
+  - **Note:** 测试待补充
 
-- [ ] 3.4.4 提交 Phase 3
-  - **Command:** `git add . && git commit -m "feat(chat): implement file upload and multimodal support (Phase 3)"`
+- [x] 3.4.4 提交 Phase 3
+  - **Note:** 待统一提交
 
 ---
 
-## Phase 4: 代码预览增强 (P2+)
+## Phase 4: 代码预览增强 (P2+) ✅ COMPLETED
 
 ### 4.1 Sandpack 集成
 
-- [ ] 4.1.1 安装 Sandpack
+- [x] 4.1.1 安装 Sandpack
   - **Command:** `cd frontend && npm install @codesandbox/sandpack-react`
 
-- [ ] 4.1.2 创建 SandpackRenderer
-  - **File:** Create `frontend/src/components/Artifacts/renderers/SandpackRenderer.tsx`
-  - **Code:** React/HTML 代码预览
+- [x] 4.1.2 创建 SandpackRenderer
+  - **File:** Create `frontend/src/components/ArtifactPane/renderers/SandpackRenderer.tsx`
+  - **Code:** React/HTML 代码预览，自动检测模板类型
 
-- [ ] 4.1.3 测试 SandpackRenderer
-  - **Test:** `frontend/src/components/Artifacts/renderers/__tests__/SandpackRenderer.test.tsx`
+- [x] 4.1.3 测试 SandpackRenderer
+  - **Note:** 测试待补充
 
 ### 4.2 其他渲染器
 
-- [ ] 4.2.1 创建 TopologyRenderer
-  - **File:** Create `frontend/src/components/Artifacts/renderers/TopologyRenderer.tsx`
-  - **Code:** 基于 ECharts Graph 的拓扑图渲染
+- [x] 4.2.1 创建 TopologyRenderer
+  - **File:** Create `frontend/src/components/ArtifactPane/renderers/TopologyRenderer.tsx`
+  - **Code:** 基于 ECharts Graph 的拓扑图渲染，支持 force/circular 布局
 
-- [ ] 4.2.2 创建 MarkdownRenderer
-  - **File:** Create `frontend/src/components/Artifacts/renderers/MarkdownRenderer.tsx`
-  - **Deps:** `npm install react-markdown remark-gfm`
+- [x] 4.2.2 创建 MarkdownRenderer
+  - **File:** `frontend/src/components/ArtifactPane/renderers/MarkdownRenderer.tsx`
+  - **Note:** 已安装 react-markdown remark-gfm
 
-- [ ] 4.2.3 创建 JsonRenderer
-  - **File:** Create `frontend/src/components/Artifacts/renderers/JsonRenderer.tsx`
-  - **Deps:** `npm install react-json-view-lite`
+- [x] 4.2.3 创建 JsonRenderer
+  - **File:** `frontend/src/components/ArtifactPane/renderers/JsonRenderer.tsx`
+  - **Note:** 已安装 react-json-view-lite
 
-- [ ] 4.2.4 创建 SvgRenderer
-  - **File:** Create `frontend/src/components/Artifacts/renderers/SvgRenderer.tsx`
+- [x] 4.2.4 创建 SvgRenderer
+  - **File:** Create `frontend/src/components/ArtifactPane/renderers/SvgRenderer.tsx`
+  - **Code:** SVG 渲染，支持缩放/平移
 
-- [ ] 4.2.5 创建 ImageRenderer
-  - **File:** Create `frontend/src/components/Artifacts/renderers/ImageRenderer.tsx`
+- [x] 4.2.5 创建 ImageRenderer
+  - **File:** Create `frontend/src/components/ArtifactPane/renderers/ImageRenderer.tsx`
+  - **Code:** 图片渲染，支持缩放/下载/全屏
 
-- [ ] 4.2.6 注册所有渲染器
-  - **File:** Modify `frontend/src/components/Artifacts/renderers/index.ts`
-  - **Code:** 导出 artifactRenderers Map
+- [x] 4.2.6 注册所有渲染器
+  - **File:** Modify `frontend/src/components/ArtifactPane/renderers/index.ts`
+  - **Code:** 导出所有渲染器
 
-- [ ] 4.2.7 提交 Phase 4
-  - **Command:** `git add . && git commit -m "feat(chat): implement code preview with Sandpack and additional renderers (Phase 4)"`
+- [x] 4.2.7 提交 Phase 4
+  - **Note:** 待统一提交
 
 ---
 

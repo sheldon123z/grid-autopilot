@@ -99,6 +99,45 @@ export interface ImageArtifactData {
 }
 
 /**
+ * Diagram/Topology data for network graphs
+ */
+export interface DiagramArtifactData {
+  type: "diagram";
+  /** Network nodes */
+  nodes: Array<{
+    id: string;
+    name: string;
+    category?: number | string;
+    symbolSize?: number;
+    value?: number | string;
+    x?: number;
+    y?: number;
+    fixed?: boolean;
+    label?: Record<string, unknown>;
+    itemStyle?: Record<string, unknown>;
+  }>;
+  /** Network links */
+  links: Array<{
+    source: string;
+    target: string;
+    value?: number;
+    lineStyle?: Record<string, unknown>;
+    label?: Record<string, unknown>;
+  }>;
+  /** Node categories */
+  categories?: Array<{
+    name: string;
+    itemStyle?: Record<string, unknown>;
+  }>;
+  /** Layout algorithm */
+  layout?: "force" | "circular" | "none";
+  /** Enable zoom/pan */
+  roam?: boolean;
+  /** Enable node dragging */
+  draggable?: boolean;
+}
+
+/**
  * Custom artifact data
  */
 export interface CustomArtifactData {
@@ -116,6 +155,7 @@ export type ArtifactData =
   | ChartArtifactData
   | CodeArtifactData
   | TableArtifactData
+  | DiagramArtifactData
   | JsonArtifactData
   | MarkdownArtifactData
   | ImageArtifactData

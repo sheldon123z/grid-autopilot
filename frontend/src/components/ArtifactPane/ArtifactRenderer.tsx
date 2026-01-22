@@ -12,6 +12,7 @@ import {
   FileText,
   Image,
   BarChart3,
+  Network,
 } from "lucide-react";
 import type { Artifact } from "../../stores/artifactStore";
 
@@ -21,6 +22,9 @@ const CodeRenderer = lazy(() => import("./renderers/CodeRenderer"));
 const TableRenderer = lazy(() => import("./renderers/TableRenderer"));
 const JsonRenderer = lazy(() => import("./renderers/JsonRenderer"));
 const MarkdownRenderer = lazy(() => import("./renderers/MarkdownRenderer"));
+const SandpackRenderer = lazy(() => import("./renderers/SandpackRenderer"));
+const TopologyRenderer = lazy(() => import("./renderers/TopologyRenderer"));
+const LazyImageRenderer = lazy(() => import("./renderers/ImageRenderer"));
 
 interface ArtifactRendererProps {
   artifact: Artifact;
@@ -33,10 +37,12 @@ function LoadingFallback({ type }: { type: string }) {
   const icons: Record<string, typeof BarChart3> = {
     chart: BarChart3,
     code: Code2,
+    sandbox: Code2,
     table: Table2,
     json: FileJson,
     markdown: FileText,
     image: Image,
+    diagram: Network,
   };
 
   const Icon = icons[type] || FileText;
@@ -64,9 +70,9 @@ function ErrorFallback({ type, error }: { type: string; error?: string }) {
 }
 
 /**
- * Image renderer (inline, not lazy)
+ * Simple inline image renderer (for basic images)
  */
-function ImageRenderer({ artifact }: { artifact: Artifact }) {
+function SimpleImageRenderer({ artifact }: { artifact: Artifact }) {
   const data = artifact.data;
   if (data.type !== "image") return null;
 
@@ -106,20 +112,6 @@ function CustomRenderer({ artifact }: { artifact: Artifact }) {
 }
 
 /**
- * Diagram renderer placeholder
- */
-function DiagramRenderer({ artifact }: { artifact: Artifact }) {
-  return (
-    <div className="p-4 border border-cyan-500/50 rounded-lg bg-cyan-500/10">
-      <p className="text-sm text-cyan-400 font-mono mb-2">Diagram: {artifact.title}</p>
-      <p className="text-xs text-grid-muted">
-        Diagram rendering will be implemented in a future update.
-      </p>
-    </div>
-  );
-}
-
-/**
  * Main ArtifactRenderer
  */
 export function ArtifactRenderer({ artifact }: ArtifactRendererProps) {
@@ -134,6 +126,14 @@ export function ArtifactRenderer({ artifact }: ArtifactRendererProps) {
       );
 
     case "code":
+      // Check if code has preview enabled (for React/HTML)
+      if (data.type === "code" && data.showPreview) {
+        return (
+          <Suspense fallback={<LoadingFallback type="sandbox" />}>
+            <SandpackRenderer artifact={artifact} />
+          </Suspense>
+        );
+      }
       return (
         <Suspense fallback={<LoadingFallback type="code" />}>
           <CodeRenderer artifact={artifact} />
@@ -162,10 +162,19 @@ export function ArtifactRenderer({ artifact }: ArtifactRendererProps) {
       );
 
     case "image":
-      return <ImageRenderer artifact={artifact} />;
+      // Use enhanced image renderer for zoom/pan support
+      return (
+        <Suspense fallback={<LoadingFallback type="image" />}>
+          <LazyImageRenderer artifact={artifact} />
+        </Suspense>
+      );
 
     case "diagram":
-      return <DiagramRenderer artifact={artifact} />;
+      return (
+        <Suspense fallback={<LoadingFallback type="diagram" />}>
+          <TopologyRenderer artifact={artifact} />
+        </Suspense>
+      );
 
     case "custom":
       return <CustomRenderer artifact={artifact} />;

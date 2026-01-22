@@ -32,6 +32,7 @@ from .api.v1.llm_routes import router as llm_router
 from .api.v1.agent_routes import router as agent_router
 from .api.v1.feedback_routes import router as feedback_router
 from .api.v1.project_routes import router as project_router
+from .api.v1.file_routes import file_router
 from .config import get_settings, LLMProviderType
 from .database.connection import apply_schema, close_pool, init_pool
 from .repositories.message_repository import MessageRepository
@@ -118,6 +119,7 @@ app.include_router(llm_router)
 app.include_router(agent_router, prefix="/api/v1/agent")
 app.include_router(feedback_router)
 app.include_router(project_router, prefix="/api/v1")
+app.include_router(file_router, prefix="/api/v1")
 
 
 @app.get("/health")
