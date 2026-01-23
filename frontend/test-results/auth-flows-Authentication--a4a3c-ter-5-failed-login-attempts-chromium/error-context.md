@@ -1,0 +1,46 @@
+# Page snapshot
+
+```yaml
+- generic [ref=e2]:
+  - generic [ref=e4]:
+    - generic [ref=e5]:
+      - img [ref=e7]
+      - heading "电网自主巡航系统" [level=1] [ref=e10]
+      - paragraph [ref=e11]: 登录您的账户
+    - generic [ref=e12]:
+      - generic [ref=e13]:
+        - generic [ref=e14]:
+          - img [ref=e15]
+          - generic [ref=e17]:
+            - paragraph [ref=e18]: 登录失败
+            - paragraph [ref=e19]: "API Error: 401 Unauthorized"
+        - generic [ref=e20]:
+          - generic [ref=e21]: 用户名*
+          - textbox "用户名*" [ref=e23]:
+            - /placeholder: 请输入用户名
+            - text: lock_test
+        - generic [ref=e24]:
+          - generic [ref=e25]: 密码*
+          - generic [ref=e26]:
+            - textbox "密码*" [ref=e27]:
+              - /placeholder: 请输入密码
+              - text: WrongPassword@123
+            - button [ref=e28] [cursor=pointer]:
+              - img [ref=e29]
+        - generic [ref=e33] [cursor=pointer]:
+          - checkbox "记住我" [ref=e34]
+          - generic [ref=e35]: 记住我
+        - button "登录" [ref=e36] [cursor=pointer]:
+          - img [ref=e37]
+          - text: 登录
+      - generic [ref=e40]:
+        - link "忘记密码？" [ref=e41] [cursor=pointer]:
+          - /url: /forgot-password
+        - paragraph [ref=e42]:
+          - text: 还没有账户？
+          - link "立即注册" [ref=e43] [cursor=pointer]:
+            - /url: /register
+    - paragraph [ref=e44]: © 2026 电网自主巡航系统 版权所有
+  - button "打开AI对话" [ref=e45] [cursor=pointer]:
+    - img [ref=e46]
+```
