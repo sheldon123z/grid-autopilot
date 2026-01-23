@@ -13,7 +13,7 @@ from langgraph.graph.message import AnyMessage, add_messages
 from pydantic import BaseModel, Field
 from typing_extensions import TypedDict
 
-from shared.agent.core.reducers import add_errors, add_to_list
+from shared.agent.core.reducers import add_errors
 
 
 class AgentStatus(str, Enum):

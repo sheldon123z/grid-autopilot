@@ -5,8 +5,6 @@ Provides cross-encoder style reranking for improving retrieval precision
 using BGE-reranker or compatible models.
 """
 
-import hashlib
-from abc import ABC, abstractmethod
 from typing import Any, Optional, Protocol, Sequence
 
 import numpy as np

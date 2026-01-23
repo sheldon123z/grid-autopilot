@@ -2,9 +2,9 @@
 
 from .clients import (
     AlarmStreamClient,
-    DiagnosisClient,
-    DecisionClient,
     ChatServiceClient,
+    DecisionClient,
+    DiagnosisClient,
     alarm_event_to_raw,
 )
 

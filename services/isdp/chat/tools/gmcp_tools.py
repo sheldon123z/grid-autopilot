@@ -7,21 +7,19 @@ consistency checking, knowledge graph, and digital twin tools.
 """
 
 import os
-from typing import Any, Optional
+from typing import Optional
 
 from .base import (
     BaseTool,
     HttpToolAdapter,
-    MockTool,
-    ToolCategory,
     RiskLevel,
+    ToolCategory,
 )
 from .registry import (
     GridToolRegistry,
     ToolDefinition,
     get_tool_registry,
 )
-
 
 # Default service endpoints (configurable via environment)
 GMCP_BASE_URL = os.getenv("GMCP_BASE_URL", "http://localhost:8001")

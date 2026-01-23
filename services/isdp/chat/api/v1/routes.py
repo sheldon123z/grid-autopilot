@@ -8,17 +8,20 @@ from typing import Any
 # Add shared module paths
 sys.path.insert(0, str((Path(__file__).parents[5] / "shared").resolve()))
 
+from auth import TokenData, get_current_user_with_org
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sse_starlette.sse import EventSourceResponse
-
-from auth import get_current_user_with_org, TokenData
 from telemetry import add_span_attribute
 
 from ...models.requests import CreateSessionRequest, SendMessageRequest, UpdateSessionRequest
-from ...models.responses import MessageListResponse, MessageResponse, SessionListResponse, SessionResponse
+from ...models.responses import (
+    MessageListResponse,
+    MessageResponse,
+    SessionListResponse,
+    SessionResponse,
+)
 from ...services.chat_service import ChatService
 from ...services.dependencies import get_chat_service
-
 
 router = APIRouter(prefix="/api/v1/chat", tags=["chat"])
 

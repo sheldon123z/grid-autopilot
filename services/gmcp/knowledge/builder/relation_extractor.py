@@ -8,7 +8,7 @@ the power grid knowledge graph.
 import logging
 from dataclasses import dataclass, field
 from datetime import datetime
-from typing import Any, Dict, List, Optional, Set, Tuple
+from typing import Any, Dict, List, Optional
 
 from ..ontology import RelationshipType
 

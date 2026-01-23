@@ -117,8 +117,8 @@ class ModelRegistry:
             return cls._factories["mock"](**config)
 
         # Import and register mock on demand
-        from ..stgnn import MockSTGNN
         from ..config import STGNNConfig
+        from ..stgnn import MockSTGNN
 
         stgnn_config = STGNNConfig(
             hidden_dim=config.get("hidden_dim", 128),
@@ -185,7 +185,7 @@ class MockSTGNNAdapter(SituationAwarenessModel):
         return_attention=False,
     ):
         from ..stgnn import GraphData
-        from .base import NodeEmbeddings, AttentionWeights
+        from .base import AttentionWeights, NodeEmbeddings
 
         graph_data = GraphData(
             node_features=node_features,
@@ -274,8 +274,8 @@ def _register_default_backends():
 
     # Register mock adapter factory
     def mock_factory(**config):
-        from ..stgnn import MockSTGNN
         from ..config import STGNNConfig
+        from ..stgnn import MockSTGNN
 
         stgnn_config = STGNNConfig(
             hidden_dim=config.get("hidden_dim", 128),

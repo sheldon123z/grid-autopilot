@@ -4,9 +4,9 @@ Card Action Handlers
 Handles actions triggered from UI cards.
 """
 
-from dataclasses import dataclass, field
-from typing import Any, Callable, Optional, Awaitable
+from dataclasses import dataclass
 from enum import Enum
+from typing import Any, Awaitable, Callable, Optional
 
 
 class CardActionType(str, Enum):
@@ -525,7 +525,7 @@ class CardActionRegistry:
         self, card_data: dict, params: dict
     ) -> CardActionResult:
         """Handle recommendation acceptance"""
-        recommendation_id = card_data.get("recommendation_id")
+        card_data.get("recommendation_id")
         action = card_data.get("action")
         return CardActionResult(
             success=True,

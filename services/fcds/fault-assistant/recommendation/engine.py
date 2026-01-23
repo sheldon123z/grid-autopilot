@@ -6,7 +6,6 @@ Generates step-by-step recommendations based on regulations, procedures, and his
 
 import json
 import logging
-from datetime import datetime
 from typing import Any, Optional
 from uuid import uuid4
 
@@ -16,11 +15,11 @@ from ..models.alarm import AggregatedAlarm
 from ..models.evidence import EvidenceChain
 from ..models.recommendation import (
     DisposalRecommendation,
-    RecommendationStep,
     RecommendationPriority,
-    StepType,
-    SafetyPrecaution,
+    RecommendationStep,
     SafetyLevel,
+    SafetyPrecaution,
+    StepType,
 )
 
 logger = logging.getLogger(__name__)

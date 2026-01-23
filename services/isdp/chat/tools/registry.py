@@ -9,8 +9,8 @@ from typing import Any, Callable, Optional
 
 from .base import (
     BaseTool,
-    ToolCategory,
     RiskLevel,
+    ToolCategory,
     ToolResult,
 )
 

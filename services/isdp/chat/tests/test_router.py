@@ -4,22 +4,21 @@ Tests for the Router Agent
 Tests cover intent classification and module routing.
 """
 
+from unittest.mock import MagicMock
+
 import pytest
-from unittest.mock import AsyncMock, MagicMock
 
 from .agent.router import (
-    RouterAgent,
-    RoutingResult,
-    route_node,
+    RISK_INDICATORS,
     ROUTING_RULES,
     TASK_TYPE_RULES,
-    RISK_INDICATORS,
+    RouterAgent,
+    route_node,
 )
 from .agent.state import (
-    ChatAgentState,
     ModuleType,
-    TaskType,
     RiskLevel,
+    TaskType,
     create_initial_chat_state,
 )
 

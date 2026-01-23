@@ -19,18 +19,16 @@ Usage:
 """
 
 import logging
-from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 from enum import Enum, auto
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional
 
 import numpy as np
 
 from ..framework.base import (
-    DecisionPolicy,
-    PolicyType,
-    PolicyConfig,
     ActionResult,
+    PolicyConfig,
+    PolicyType,
     TrainingMetrics,
     Trajectory,
 )
@@ -322,7 +320,7 @@ class RuleFactory:
         """Get breaker that can restore service when closed."""
         breaker_states = state.get("breaker_states", [])
         fault_loc = state.get("fault_location", "")
-        isolated = state.get("isolated_elements", [])
+        state.get("isolated_elements", [])
 
         # Find first open breaker not near fault
         fault_idx = -1

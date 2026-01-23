@@ -4,11 +4,10 @@ This module provides a central registry for managing tools
 available to agents.
 """
 
-from typing import Any, Optional, Iterator
 import logging
+from typing import Any, Iterator, Optional
 
-from shared.agent.tools.base import Tool, ToolResult, ToolInput
-
+from shared.agent.tools.base import Tool, ToolInput, ToolResult
 
 logger = logging.getLogger(__name__)
 

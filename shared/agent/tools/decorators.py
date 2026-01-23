@@ -21,7 +21,6 @@ from typing import Any, Callable, Optional, TypeVar, Union, overload
 from shared.agent.tools.base import FunctionTool, Tool
 from shared.agent.tools.registry import get_default_registry
 
-
 F = TypeVar("F", bound=Callable[..., Any])
 
 
@@ -123,7 +122,6 @@ def with_retry(
         async def call_api(endpoint: str) -> dict:
             return await http_client.get(endpoint)
     """
-    import asyncio
 
     retry_exceptions = retry_on or (Exception,)
 

@@ -11,9 +11,9 @@ from datetime import datetime
 from enum import Enum
 from typing import Any, Optional
 
-from pydantic import Field, field_validator, model_validator
+from pydantic import Field, model_validator
 
-from .base import AlarmSeverity, EventType, GridBaseModel, generate_uuid
+from .base import AlarmSeverity, GridBaseModel, generate_uuid
 
 
 class AlarmType(str, Enum):

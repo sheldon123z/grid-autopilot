@@ -8,11 +8,11 @@ This framework provides:
 """
 
 from .base import (
-    SituationAwarenessModel,
+    AttentionWeights,
     NodeEmbeddings,
     RiskScores,
+    SituationAwarenessModel,
     Trajectories,
-    AttentionWeights,
 )
 from .registry import ModelRegistry, get_model
 

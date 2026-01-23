@@ -4,11 +4,11 @@ Agent Event Stream Models
 Defines event types for Server-Sent Events (SSE) streaming.
 """
 
+import json
 from dataclasses import dataclass, field
 from datetime import datetime
 from enum import Enum
 from typing import Any, Optional, Union
-import json
 
 
 class EventType(str, Enum):

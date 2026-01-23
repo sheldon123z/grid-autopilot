@@ -1,6 +1,6 @@
 """Consensus mechanism for multi-agent orchestration."""
 
-from .mechanism import ConsensusMechanism, ConsensusResult, Vote, ConsensusConfig
+from .mechanism import ConsensusConfig, ConsensusMechanism, ConsensusResult, Vote
 
 __all__ = [
     "ConsensusMechanism",

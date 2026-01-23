@@ -4,15 +4,16 @@ Situation Evaluation Module
 Evaluates grid situation and assigns risk levels based on multi-factor analysis.
 """
 
-import numpy as np
-from typing import Dict, List, Optional, Any
-from pydantic import BaseModel, Field
 from datetime import datetime
 from enum import Enum
+from typing import Any, Dict, List
 
-from .situation_encoder import GridSituation
-from .stgnn import MockSTGNN, GraphData
+import numpy as np
+from pydantic import BaseModel, Field
+
 from .config import SituationConfig
+from .situation_encoder import GridSituation
+from .stgnn import GraphData, MockSTGNN
 
 
 class SituationLevel(str, Enum):

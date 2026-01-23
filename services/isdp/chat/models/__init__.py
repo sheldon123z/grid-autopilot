@@ -1,14 +1,14 @@
 """Chat service models."""
 
 from .memory import (
-    MemoryType,
+    ContextWindow,
     MemoryCategory,
     MemoryEntry,
-    SessionMemory,
-    ProjectMemory,
-    MemorySearchResult,
-    ContextWindow,
     MemoryOperationLog,
+    MemorySearchResult,
+    MemoryType,
+    ProjectMemory,
+    SessionMemory,
 )
 
 __all__ = [

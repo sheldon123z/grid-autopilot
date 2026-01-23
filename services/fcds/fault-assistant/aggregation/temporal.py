@@ -5,12 +5,12 @@ Groups alarms based on temporal proximity and sequence patterns.
 """
 
 import logging
-from datetime import datetime, timedelta
+from datetime import datetime
 from typing import Optional
 
 from pydantic import BaseModel, Field
 
-from ..models.alarm import RawAlarm, AlarmGroup, AlarmCorrelation
+from ..models.alarm import AlarmCorrelation, AlarmGroup, RawAlarm
 
 logger = logging.getLogger(__name__)
 
@@ -113,7 +113,7 @@ class TemporalGrouper:
 
         Priority: protection actions > breaker trips > other alarms
         """
-        from ..models.alarm import AlarmType, AlarmSeverity
+        from ..models.alarm import AlarmSeverity, AlarmType
 
         # Priority scoring
         priority_order = {

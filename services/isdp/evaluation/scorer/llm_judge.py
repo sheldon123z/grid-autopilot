@@ -11,8 +11,8 @@ from typing import Any, Optional
 
 from pydantic import BaseModel, Field
 
-from .base import BaseScorer, DimensionScore, ScoringResult
 from ..models.scenario import Scenario
+from .base import BaseScorer, DimensionScore, ScoringResult
 
 logger = logging.getLogger(__name__)
 

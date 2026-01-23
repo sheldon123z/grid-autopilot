@@ -3,20 +3,20 @@
 import logging
 from typing import Optional
 
-from fastapi import APIRouter, HTTPException, UploadFile, File, Query, Depends
+from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
 from pydantic import BaseModel
 
 from ...models.project import (
+    ContentStrategy,
+    MemoryCreate,
+    MemoryType,
+    ProcessingStatus,
     Project,
     ProjectCreate,
-    ProjectUpdate,
     ProjectDocument,
     ProjectMemory,
-    MemoryCreate,
     ProjectSummary,
-    ProcessingStatus,
-    ContentStrategy,
-    MemoryType,
+    ProjectUpdate,
 )
 from ...services.project_service import project_service
 

@@ -16,7 +16,9 @@ from typing import Any, AsyncIterator, Dict, Iterator, List, Optional
 
 import httpx
 
+from shared.llm.config import KimiConfig
 from shared.llm.provider import (
+    AuthenticationError,
     GenerationConfig,
     LLMProvider,
     LLMProviderError,
@@ -25,11 +27,9 @@ from shared.llm.provider import (
     MessageRole,
     ProviderCapabilities,
     RateLimitError,
-    AuthenticationError,
     StreamChunk,
     UsageStats,
 )
-from shared.llm.config import KimiConfig
 
 
 class KimiProvider(LLMProvider):

@@ -1,12 +1,12 @@
 """Evaluation models."""
 
 from .scenario import (
+    DifficultyLevel,
+    ExpectedOutput,
     Scenario,
     ScenarioCategory,
-    DifficultyLevel,
-    ScoringRubric,
-    ExpectedOutput,
     ScenarioInput,
+    ScoringRubric,
 )
 
 __all__ = [

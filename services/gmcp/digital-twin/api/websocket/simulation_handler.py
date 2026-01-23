@@ -2,7 +2,6 @@
 WebSocket handler for simulation frame streaming.
 """
 
-import asyncio
 import logging
 from datetime import datetime
 from typing import Any
@@ -163,7 +162,7 @@ class SimulationWebSocketHandler:
         """Handle event injection request (what-if analysis)."""
         event_type = payload.get("event_type")
         target_equipment = payload.get("target_equipment")
-        parameters = payload.get("parameters", {})
+        payload.get("parameters", {})
 
         # In production, this would inject the event into the simulation
         # For now, acknowledge the injection

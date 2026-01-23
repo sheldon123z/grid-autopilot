@@ -283,7 +283,6 @@ class ProviderManager:
         Raises:
             LLMProviderError: If all providers fail
         """
-        from shared.llm.provider import GenerationConfig
 
         self._initialize()
         providers = self.get_all_providers()

@@ -8,13 +8,12 @@ including daily scheduling, maintenance planning, and emergency response.
 from typing import Optional
 
 from .base import (
-    PromptTemplate,
+    SCHEDULING_SYSTEM_PROMPT,
     PromptCategory,
+    PromptTemplate,
     PromptVariable,
     VariableType,
-    SCHEDULING_SYSTEM_PROMPT,
 )
-
 
 # Daily scheduling template
 DAILY_SCHEDULE_TEMPLATE = PromptTemplate(

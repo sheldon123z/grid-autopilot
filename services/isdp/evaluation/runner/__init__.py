@@ -1,5 +1,5 @@
 """Benchmark runner for agent evaluation."""
 
-from .benchmark import BenchmarkRunner, BenchmarkResult, BenchmarkConfig
+from .benchmark import BenchmarkConfig, BenchmarkResult, BenchmarkRunner
 
 __all__ = ["BenchmarkRunner", "BenchmarkResult", "BenchmarkConfig"]

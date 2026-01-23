@@ -32,7 +32,7 @@ Usage:
 """
 
 import logging
-from typing import Any, Dict, List, Optional
+from typing import Any, List
 
 import numpy as np
 
@@ -46,8 +46,8 @@ logger = logging.getLogger(__name__)
 
 # Try importing transformers
 try:
-    from transformers import AutoModel, AutoTokenizer
     import torch
+    from transformers import AutoModel, AutoTokenizer
     TRANSFORMERS_AVAILABLE = True
 except ImportError:
     TRANSFORMERS_AVAILABLE = False

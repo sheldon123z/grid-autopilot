@@ -3,10 +3,10 @@
 Contains tools that the scheduling agent can invoke during plan generation.
 """
 
-from .base import BaseTool, ToolResult, ToolRegistry, ToolInput, ToolStatus
-from .query_topology import QueryTopologyTool, TopologyQueryInput
+from .base import BaseTool, ToolInput, ToolRegistry, ToolResult, ToolStatus
 from .check_constraints import CheckConstraintsTool, ConstraintCheckInput
 from .estimate_risk import EstimateRiskTool, RiskEstimateInput
+from .query_topology import QueryTopologyTool, TopologyQueryInput
 
 __all__ = [
     "BaseTool",

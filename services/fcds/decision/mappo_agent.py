@@ -38,7 +38,7 @@ class ActorNetwork(BaseModel):
         """
         # Mock forward pass - in reality would use PyTorch
         # Simple linear transformation with tanh activation
-        hidden = np.tanh(observation[:self.hidden_dim])
+        np.tanh(observation[:self.hidden_dim])
         logits = np.random.randn(self.output_dim)  # Mock output
         return logits
 
@@ -91,7 +91,7 @@ class CriticNetwork(BaseModel):
             State value estimate
         """
         # Mock forward pass
-        hidden = np.tanh(observation[:self.hidden_dim])
+        np.tanh(observation[:self.hidden_dim])
         value = np.random.randn()  # Mock value
         return float(value)
 

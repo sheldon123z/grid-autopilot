@@ -5,11 +5,12 @@
 """
 
 import logging
+import random
+from datetime import datetime
 from enum import Enum
 from typing import Dict, List, Optional, Tuple
+
 from pydantic import BaseModel, Field
-from datetime import datetime
-import random
 
 logger = logging.getLogger(__name__)
 

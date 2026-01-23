@@ -14,7 +14,7 @@ from typing import Any, Callable, Optional
 from pydantic import BaseModel, Field
 
 from ..dataset.loader import DatasetLoader
-from ..models.scenario import Scenario, ScenarioCategory
+from ..models.scenario import Scenario
 from ..scorer.base import ScoringResult
 from ..scorer.composite import CompositeScorer
 

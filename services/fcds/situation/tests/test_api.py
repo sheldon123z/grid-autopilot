@@ -1,18 +1,18 @@
 """Tests for FastAPI endpoints"""
 
+from datetime import datetime
+
 import pytest
 from httpx import AsyncClient
-from datetime import datetime
 
 from ..main import app
 from ..situation_encoder import (
-    GridSituation,
-    TopologyState,
-    MeasurementState,
     AlarmState,
-    DeviceType
+    DeviceType,
+    GridSituation,
+    MeasurementState,
+    TopologyState,
 )
-from ..risk_predictor import TimeHorizon
 
 
 @pytest.fixture

@@ -194,8 +194,6 @@ class TopologyClassifier(nn.Module):
             metrics = {"accuracy": accuracy}
 
             for c in range(self.num_classes):
-                class_mask = labels == c
-                pred_mask = preds == c
 
                 tp = ((preds == c) & (labels == c)).sum().float()
                 fp = ((preds == c) & (labels != c)).sum().float()

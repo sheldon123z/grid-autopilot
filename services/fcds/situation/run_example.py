@@ -1,7 +1,7 @@
 """Wrapper script to run example_usage as a module"""
 
-import sys
 import subprocess
+import sys
 from pathlib import Path
 
 # Get the parent directory

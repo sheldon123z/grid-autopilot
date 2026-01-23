@@ -8,7 +8,7 @@ graph from extracted entities and relationships.
 import logging
 from dataclasses import dataclass, field
 from datetime import datetime
-from typing import Any, Dict, List, Optional, Set
+from typing import Any, Dict, List, Optional
 
 from ..neo4j_client import AsyncNeo4jClient, Neo4jClient
 from .entity_extractor import EntityExtractor, ExtractedEntity
@@ -145,7 +145,7 @@ class GraphBuilder:
         result = GraphBuildResult()
 
         try:
-            props_str = relation.to_cypher_properties()
+            relation.to_cypher_properties()
 
             if merge:
                 query = f"""

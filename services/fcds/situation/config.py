@@ -2,8 +2,9 @@
 Configuration for FCDS Situation Awareness Service
 """
 
-from pydantic import BaseModel, Field
 from typing import Dict
+
+from pydantic import BaseModel, Field
 
 
 class STGNNConfig(BaseModel):

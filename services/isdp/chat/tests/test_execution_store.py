@@ -1,5 +1,6 @@
-import pytest
 from datetime import datetime, timedelta
+
+import pytest
 
 from .executions.config import ExecutionConfig
 from .executions.models import ExecutionSource, ExecutionSummary

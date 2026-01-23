@@ -10,10 +10,10 @@ from typing import Any, Optional
 
 from pydantic import BaseModel, Field
 
+from ..models.scenario import Scenario
 from .base import BaseScorer, DimensionScore, ScoringResult
 from .llm_judge import LLMJudgeScorer
 from .rule_scorer import RuleBasedScorer
-from ..models.scenario import Scenario
 
 logger = logging.getLogger(__name__)
 
@@ -62,7 +62,7 @@ class CompositeScorer(BaseScorer):
 
         # Add LLM scores with weight
         for score in llm_scores:
-            weighted_score = score.score * self.config.llm_weight
+            score.score * self.config.llm_weight
             merged[f"llm_{score.dimension}"] = DimensionScore(
                 dimension=f"llm_{score.dimension}",
                 score=score.score,

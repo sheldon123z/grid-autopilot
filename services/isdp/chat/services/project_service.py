@@ -5,16 +5,16 @@ from pathlib import Path
 from typing import Optional
 
 from ..models.project import (
+    ContentStrategy,
+    MemoryCreate,
+    MemoryType,
+    ProcessingStatus,
     Project,
     ProjectCreate,
-    ProjectUpdate,
     ProjectDocument,
     ProjectMemory,
-    MemoryCreate,
     ProjectSummary,
-    ProcessingStatus,
-    ContentStrategy,
-    MemoryType,
+    ProjectUpdate,
 )
 from ..repositories.project_repository import project_repository
 
@@ -205,7 +205,7 @@ class ProjectService:
     async def delete_memory(self, memory_id: str, user_id: str) -> bool:
         """Delete a memory."""
         # Get memory to find project
-        pool = await self.repo.get_pool() if hasattr(self.repo, 'get_pool') else None
+        await self.repo.get_pool() if hasattr(self.repo, 'get_pool') else None
         # For now, directly delete (in production, add ownership check)
         logger.info(f"Deleting memory {memory_id}")
         return await self.repo.delete_memory(memory_id)

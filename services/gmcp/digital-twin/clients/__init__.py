@@ -2,9 +2,9 @@
 Service clients for external service communication.
 """
 
-from .topology_client import TopologyClient, TopologyNode, TopologyEdge, TopologyGraph
-from .knowledge_client import KnowledgeClient, Entity, Relation
-from .risk_check_client import RiskCheckClient, PowerFlowInput, PowerFlowResult
+from .knowledge_client import Entity, KnowledgeClient, Relation
+from .risk_check_client import PowerFlowInput, PowerFlowResult, RiskCheckClient
+from .topology_client import TopologyClient, TopologyEdge, TopologyGraph, TopologyNode
 
 __all__ = [
     # Topology client

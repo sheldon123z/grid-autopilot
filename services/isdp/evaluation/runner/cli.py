@@ -11,7 +11,7 @@ import json
 import sys
 from pathlib import Path
 
-from .benchmark import BenchmarkRunner, BenchmarkConfig
+from .benchmark import BenchmarkConfig, BenchmarkRunner
 
 
 def _build_config(args: argparse.Namespace) -> BenchmarkConfig:

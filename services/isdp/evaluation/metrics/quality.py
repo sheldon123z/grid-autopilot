@@ -15,10 +15,11 @@ from typing import Any, Optional
 
 from pydantic import BaseModel, Field
 
-from ..runner.benchmark import BenchmarkResult
 from shared.feedback.collection.models import Feedback
-from shared.feedback.optimization.aggregator import FeedbackAggregator, AggregationConfig
+from shared.feedback.optimization.aggregator import AggregationConfig, FeedbackAggregator
 from shared.observability.metrics import update_benchmark_score
+
+from ..runner.benchmark import BenchmarkResult
 
 logger = logging.getLogger(__name__)
 

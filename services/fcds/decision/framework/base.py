@@ -18,7 +18,6 @@ from typing import Any, Dict, List, Optional, Protocol, runtime_checkable
 
 import numpy as np
 
-
 # =============================================================================
 # Enums and Types (Compatible with existing decision module)
 # =============================================================================

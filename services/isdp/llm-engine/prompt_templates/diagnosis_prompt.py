@@ -8,13 +8,12 @@ including alarm correlation, root cause analysis, and impact assessment.
 from typing import Optional
 
 from .base import (
-    PromptTemplate,
+    DIAGNOSIS_SYSTEM_PROMPT,
     PromptCategory,
+    PromptTemplate,
     PromptVariable,
     VariableType,
-    DIAGNOSIS_SYSTEM_PROMPT,
 )
-
 
 # Fault analysis template
 FAULT_ANALYSIS_TEMPLATE = PromptTemplate(

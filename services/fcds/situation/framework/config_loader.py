@@ -16,8 +16,8 @@ except ImportError:
     YAML_AVAILABLE = False
     logging.warning("PyYAML not installed, YAML config loading disabled")
 
-from .registry import ModelRegistry, get_model
 from .base import SituationAwarenessModel
+from .registry import ModelRegistry, get_model
 
 logger = logging.getLogger(__name__)
 

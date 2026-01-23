@@ -9,7 +9,7 @@ for temporal processing. Falls back to mock when PyTorch Geometric is unavailabl
 import logging
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, Optional, Tuple
 
 import numpy as np
 
@@ -28,8 +28,8 @@ try:
     _TORCH_AVAILABLE = True
 
     try:
-        from torch_geometric.nn import GATv2Conv, TransformerConv, LayerNorm
         from torch_geometric.data import Data as PyGData
+        from torch_geometric.nn import GATv2Conv, LayerNorm, TransformerConv
         _PYG_AVAILABLE = True
         logger.info("PyTorch Geometric loaded successfully")
     except ImportError:
@@ -466,7 +466,7 @@ class MockSTGNN(BaseSTGNN):
                 - temporal_attention: Temporal attention weights (if return_attention=True)
         """
         node_features = graph_data.node_features
-        num_nodes = node_features.shape[0]
+        node_features.shape[0]
 
         # Initialize embeddings
         embeddings = self._project_to_hidden(node_features)

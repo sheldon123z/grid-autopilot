@@ -22,20 +22,18 @@ from typing import Annotated, Any, Optional
 from uuid import uuid4
 
 from langchain_core.tools import tool
-from langgraph.graph import END
 from langgraph.graph.message import AnyMessage, add_messages
 from pydantic import BaseModel, Field
 from typing_extensions import TypedDict
 
 from shared.agent.core import AgentStatus, add_errors
-from shared.agent.graphs import PhaseMachineBuilder, create_error_condition
+from shared.agent.graphs import PhaseMachineBuilder
 from shared.llm import (
     GenerationConfig,
     LLMProvider,
     Message,
     MessageRole,
 )
-
 
 logger = logging.getLogger(__name__)
 

@@ -12,8 +12,8 @@ import json
 import sys
 from pathlib import Path
 
+from ..models.scenario import DifficultyLevel, ScenarioCategory
 from .loader import DatasetLoader
-from ..models.scenario import ScenarioCategory, DifficultyLevel
 
 
 def validate_command(args: argparse.Namespace) -> int:

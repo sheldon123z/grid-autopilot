@@ -6,8 +6,8 @@ Quick actions provide shortcuts for common operations.
 """
 
 from dataclasses import dataclass, field
-from typing import Any, Callable, Optional
 from enum import Enum
+from typing import Optional
 
 
 class QuickActionCategory(str, Enum):

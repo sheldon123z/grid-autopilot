@@ -13,12 +13,10 @@ from sse_starlette.sse import EventSourceResponse
 # Add shared module paths
 sys.path.insert(0, str((Path(__file__).parents[5] / "shared").resolve()))
 
-from auth import get_current_user_with_org, TokenData
+from auth import TokenData, get_current_user_with_org
 from telemetry import add_span_attribute
 
-from ...config import get_settings, LLMProviderType
-from ...services.llm_client import UnifiedLLMClient
-
+from ...config import LLMProviderType, get_settings
 
 router = APIRouter(prefix="/api/v1/llm", tags=["llm"])
 

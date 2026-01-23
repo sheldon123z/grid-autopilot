@@ -5,8 +5,6 @@ Provides end-to-end Retrieval-Augmented Generation with
 context building and LLM-based answer generation.
 """
 
-import asyncio
-from datetime import datetime
 from typing import Any, Optional, Union
 
 from pydantic import BaseModel, Field
@@ -14,7 +12,7 @@ from pydantic import BaseModel, Field
 from .config import LLMConfig, RetrievalConfig
 from .retriever.dense_retriever import DenseRetriever, RetrievalResponse, RetrievalResult
 from .retriever.hybrid_retriever import HybridRetriever
-from .retriever.reranker import Reranker, RerankResponse
+from .retriever.reranker import Reranker
 
 
 class RAGContext(BaseModel):

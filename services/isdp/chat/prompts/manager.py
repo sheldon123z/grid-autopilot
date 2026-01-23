@@ -4,11 +4,10 @@ Prompt Manager
 Manages loading, caching, and formatting of agent prompts.
 """
 
-import os
-from pathlib import Path
-from typing import Any, Optional
 from dataclasses import dataclass, field
 from datetime import datetime
+from pathlib import Path
+from typing import Optional
 
 
 @dataclass
@@ -73,11 +72,11 @@ class PromptManager:
     def _load_default_templates(self) -> None:
         """Load default prompt templates from code"""
         from services.isdp.chat.prompts.templates import (
-            ROUTER_PROMPT,
-            PLANNER_PROMPT,
             EXECUTOR_PROMPT,
-            OBSERVER_PROMPT,
             FORMATTER_PROMPT,
+            OBSERVER_PROMPT,
+            PLANNER_PROMPT,
+            ROUTER_PROMPT,
         )
 
         self.register("router", PromptTemplate(

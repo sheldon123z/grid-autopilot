@@ -8,6 +8,7 @@ from abc import ABC, abstractmethod
 from datetime import datetime, time, timedelta
 from enum import Enum
 from typing import Any, Optional
+
 from pydantic import BaseModel, Field
 
 
@@ -441,7 +442,7 @@ class SequenceConstraint(BaseConstraint):
         violations = []
 
         # Build task map
-        task_map = {t.get("id"): t for t in tasks}
+        {t.get("id"): t for t in tasks}
         completed_types = set()
 
         for task in tasks:

@@ -14,18 +14,18 @@ This package contains implementations for various LLM providers:
 - MiniMaxProvider: MiniMax API
 """
 
-from shared.llm.providers.vllm_provider import VLLMProvider
 from shared.llm.providers.api_provider import (
-    OpenAIProvider,
     AnthropicProvider,
     AzureOpenAIProvider,
     OpenAICompatibleProvider,
+    OpenAIProvider,
 )
-from shared.llm.providers.openrouter_provider import OpenRouterProvider
-from shared.llm.providers.ollama_provider import OllamaProvider
 from shared.llm.providers.deepseek_provider import DeepSeekProvider
 from shared.llm.providers.kimi_provider import KimiProvider
 from shared.llm.providers.minimax_provider import MiniMaxProvider
+from shared.llm.providers.ollama_provider import OllamaProvider
+from shared.llm.providers.openrouter_provider import OpenRouterProvider
+from shared.llm.providers.vllm_provider import VLLMProvider
 
 __all__ = [
     "VLLMProvider",

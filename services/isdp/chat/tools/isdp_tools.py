@@ -7,21 +7,20 @@ autopilot, and task graph tools.
 """
 
 import os
-from typing import Any, Optional
+from typing import Optional
 
 from .base import (
     BaseTool,
     HttpToolAdapter,
-    ToolCategory,
     RiskLevel,
+    ToolCategory,
 )
+from .multi_agent_tool import MultiAgentOrchestrateTool
 from .registry import (
     GridToolRegistry,
     ToolDefinition,
     get_tool_registry,
 )
-from .multi_agent_tool import MultiAgentOrchestrateTool
-
 
 # Default service endpoints (configurable via environment)
 ISDP_BASE_URL = os.getenv("ISDP_BASE_URL", "http://localhost:8002")

@@ -6,13 +6,12 @@ event injection, and real-time streaming capabilities.
 """
 
 import asyncio
-import copy
 import logging
 from collections import deque
 from dataclasses import dataclass, field
 from datetime import datetime
 from enum import Enum
-from typing import Any, Callable, Awaitable
+from typing import Any, Awaitable, Callable
 from uuid import uuid4
 
 try:

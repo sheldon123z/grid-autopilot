@@ -4,11 +4,6 @@ Frontend Agent Interaction
 Handles quick actions, card actions, and event streaming for the chat UI.
 """
 
-from .quick_actions import (
-    QuickAction,
-    QuickActionRegistry,
-    get_quick_action_registry,
-)
 from .card_actions import (
     CardActionHandler,
     CardActionRegistry,
@@ -16,15 +11,20 @@ from .card_actions import (
 )
 from .events import (
     AgentEvent,
+    CardEvent,
+    DoneEvent,
+    ErrorEvent,
     EventType,
-    StatusEvent,
+    MessageEvent,
     ProgressEvent,
+    StatusEvent,
     ToolCallEvent,
     ToolResultEvent,
-    CardEvent,
-    MessageEvent,
-    ErrorEvent,
-    DoneEvent,
+)
+from .quick_actions import (
+    QuickAction,
+    QuickActionRegistry,
+    get_quick_action_registry,
 )
 
 __all__ = [

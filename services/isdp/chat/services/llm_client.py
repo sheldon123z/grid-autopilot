@@ -22,27 +22,26 @@ import httpx
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "../../../../"))
 
 from shared.llm import (
+    GenerationConfig,
     LLMConfig,
     Message,
     MessageRole,
-    GenerationConfig,
     ProviderType,
     create_provider,
     get_llm_config,
 )
 from shared.llm.config import (
-    OllamaConfig,
-    OpenAIConfig,
     AnthropicConfig,
     AzureOpenAIConfig,
+    OllamaConfig,
     OpenAICompatibleConfig,
+    OpenAIConfig,
     OpenRouterConfig,
-    VLLMConfig,
 )
-from shared.llm.provider import LLMProvider
 from shared.llm.factory import ProviderManager
+from shared.llm.provider import LLMProvider
 
-from ..config import LLMEngineConfig, UnifiedLLMConfig, LLMProviderType
+from ..config import LLMEngineConfig, LLMProviderType, UnifiedLLMConfig
 
 
 def build_llm_config_from_unified(config: UnifiedLLMConfig) -> LLMConfig:

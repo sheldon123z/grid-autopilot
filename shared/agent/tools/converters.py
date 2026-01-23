@@ -19,17 +19,16 @@ Example:
 import asyncio
 import inspect
 import logging
-from functools import wraps
 from typing import Any, Callable, Optional, Type, TypeVar, Union
 
 from pydantic import BaseModel, Field, create_model
 
 try:
-    from langchain_core.tools import BaseTool, StructuredTool
     from langchain_core.callbacks import (
         AsyncCallbackManagerForToolRun,
         CallbackManagerForToolRun,
     )
+    from langchain_core.tools import BaseTool, StructuredTool
 
     LANGCHAIN_AVAILABLE = True
 except ImportError:
@@ -51,13 +50,11 @@ except ImportError:
 
 
 from shared.agent.tools.base import (
+    FunctionTool,
     Tool,
     ToolInput,
     ToolResult,
-    ToolStatus,
-    FunctionTool,
 )
-
 
 logger = logging.getLogger(__name__)
 

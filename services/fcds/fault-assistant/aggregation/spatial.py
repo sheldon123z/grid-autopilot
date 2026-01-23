@@ -9,7 +9,7 @@ from typing import Any, Optional
 
 from pydantic import BaseModel, Field
 
-from ..models.alarm import RawAlarm, AlarmCorrelation
+from ..models.alarm import AlarmCorrelation, RawAlarm
 
 logger = logging.getLogger(__name__)
 

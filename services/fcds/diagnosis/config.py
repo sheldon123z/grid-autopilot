@@ -4,8 +4,9 @@ FCDS Fault Diagnosis Service Configuration
 配置故障诊断服务的模型参数、推理策略和服务参数。
 """
 
-from pydantic import BaseModel, Field
 from typing import Optional
+
+from pydantic import BaseModel, Field
 
 
 class DiagnosisConfig(BaseModel):

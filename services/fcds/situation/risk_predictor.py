@@ -4,16 +4,17 @@ Risk Prediction Module
 Predicts future grid risk using temporal patterns and ST-GNN forecasting.
 """
 
-import numpy as np
-from typing import Dict, List, Optional
-from pydantic import BaseModel, Field
 from datetime import datetime, timedelta
 from enum import Enum
+from typing import Dict, List, Optional
 
-from .situation_encoder import GridSituation
-from .stgnn import STGNN, MockSTGNN, GraphData
-from .situation_evaluator import SituationLevel
+import numpy as np
+from pydantic import BaseModel, Field
+
 from .config import SituationConfig
+from .situation_encoder import GridSituation
+from .situation_evaluator import SituationLevel
+from .stgnn import STGNN, GraphData, MockSTGNN
 
 
 class TimeHorizon(str, Enum):

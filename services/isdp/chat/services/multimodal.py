@@ -8,7 +8,6 @@ Supports OpenAI-style vision messages and base64 image encoding.
 import base64
 import logging
 from enum import Enum
-from pathlib import Path
 from typing import Any, Optional, Union
 
 from pydantic import BaseModel, Field

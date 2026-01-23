@@ -10,7 +10,7 @@ import copy
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 from enum import Enum
-from typing import Any, Dict, List, Optional, Set
+from typing import List, Optional
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -19,8 +19,6 @@ try:
 except ImportError:  # pragma: no cover - fallback for direct module imports
     from config import ContingencyConfig, PowerFlowConfig  # type: ignore
 from power_flow import (
-    ConvergenceStatus,
-    LineFlowResult,
     MockPowerFlowSolver,
     PowerFlowInput,
     PowerFlowResult,

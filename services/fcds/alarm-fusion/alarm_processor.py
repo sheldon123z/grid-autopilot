@@ -10,7 +10,6 @@ Handles alarm event processing including:
 
 import asyncio
 import hashlib
-from collections import defaultdict
 from datetime import datetime, timedelta
 from enum import Enum
 from typing import Any, Callable, Optional

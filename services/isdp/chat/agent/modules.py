@@ -5,7 +5,6 @@ Integration with existing GMCP, ISDP, and FCDS module agents.
 Provides module-specific execution logic and tool selection.
 """
 
-import os
 import sys
 from abc import ABC, abstractmethod
 from pathlib import Path
@@ -17,11 +16,10 @@ sys.path.insert(0, str(Path(__file__).parent.parent.parent.parent.parent))
 from .state import (
     ChatAgentState,
     ExecutionPlan,
-    PlanStep,
-    ToolCall,
-    TaskDefinition,
     ModuleType,
-    TaskType,
+    PlanStep,
+    TaskDefinition,
+    ToolCall,
 )
 
 

@@ -9,16 +9,14 @@ Handles alarm aggregation including:
 """
 
 import asyncio
-from collections import defaultdict
 from datetime import datetime, timedelta
 from enum import Enum
 from typing import Any, Optional
 
+from alarm_processor import AlarmEvent
 from pydantic import BaseModel, Field
 
 from shared.models import AlarmSeverity, generate_uuid
-
-from alarm_processor import AlarmEvent
 
 
 class AggregationStrategy(str, Enum):

@@ -16,8 +16,8 @@ from ..models.alarm import AggregatedAlarm, RawAlarm
 from ..models.evidence import (
     EvidenceChain,
     EvidenceItem,
-    EvidenceType,
     EvidenceStrength,
+    EvidenceType,
 )
 
 logger = logging.getLogger(__name__)

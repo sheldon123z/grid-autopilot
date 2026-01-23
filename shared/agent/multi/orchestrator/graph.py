@@ -13,13 +13,13 @@ from typing import Any, Callable, Optional, TypedDict
 
 from pydantic import BaseModel, Field
 
+from ..consensus.mechanism import ConsensusMechanism
+from ..decomposition.strategy import TaskDecomposer
 from ..roles.base import BaseRole, RoleContext, RoleOutput, RoleType
-from ..roles.planner import PlannerRole
-from ..roles.executor import ExecutorRole
 from ..roles.critic import CriticRole
+from ..roles.executor import ExecutorRole
+from ..roles.planner import PlannerRole
 from ..roles.reviewer import ReviewerRole
-from ..consensus.mechanism import ConsensusMechanism, ConsensusConfig
-from ..decomposition.strategy import TaskDecomposer, DecompositionConfig
 
 logger = logging.getLogger(__name__)
 

@@ -12,7 +12,7 @@ Future implementations:
 - LLMPolicy: LLM-based reasoning
 """
 
-from .rule_based import RuleBasedPolicy, OperationRule, RulePriority
+from .rule_based import OperationRule, RuleBasedPolicy, RulePriority
 
 __all__ = [
     "RuleBasedPolicy",

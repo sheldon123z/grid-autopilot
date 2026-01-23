@@ -7,7 +7,8 @@ and common result structures.
 from abc import ABC, abstractmethod
 from datetime import datetime
 from enum import Enum
-from typing import Any, Generic, TypeVar, Optional
+from typing import Any, Generic, Optional, TypeVar
+
 from pydantic import BaseModel, Field
 
 

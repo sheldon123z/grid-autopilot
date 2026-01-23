@@ -1,8 +1,8 @@
 """Verification models."""
 
-from .rule import Rule, RuleType, RuleSeverity, RuleCondition
+from .rule import Rule, RuleCondition, RuleSeverity, RuleType
+from .ticket import FieldSuggestion, TicketField, TicketValidation
 from .violation import Violation, ViolationReport
-from .ticket import TicketField, TicketValidation, FieldSuggestion
 
 __all__ = [
     "Rule",

@@ -1,11 +1,11 @@
 """Autopilot skill plugins module."""
 
-from .base import SkillPlugin, SkillContext, SkillResult
-from .registry import SkillPluginRegistry
+from .base import SkillContext, SkillPlugin, SkillResult
 from .cruise import CruiseOrchestrationSkill
 from .diagnosis import DiagnosisSkill
 from .disposal import DisposalSkill
 from .knowledge import KnowledgeSkill
+from .registry import SkillPluginRegistry
 from .review import ReviewSkill
 
 __all__ = [

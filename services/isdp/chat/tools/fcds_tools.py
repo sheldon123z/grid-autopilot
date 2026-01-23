@@ -7,20 +7,19 @@ evaluation, explanation, and execution monitoring tools.
 """
 
 import os
-from typing import Any, Optional
+from typing import Optional
 
 from .base import (
     BaseTool,
     HttpToolAdapter,
-    ToolCategory,
     RiskLevel,
+    ToolCategory,
 )
 from .registry import (
     GridToolRegistry,
     ToolDefinition,
     get_tool_registry,
 )
-
 
 # Default service endpoints (configurable via environment)
 FCDS_BASE_URL = os.getenv("FCDS_BASE_URL", "http://localhost:8003")

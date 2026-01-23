@@ -9,12 +9,10 @@ import logging
 from typing import Optional
 
 from ..models.project import (
-    Project,
-    ProjectContext,
-    ProjectMemory,
     ContentStrategy,
     MemoryType,
-    ChunkSearchResult,
+    ProjectContext,
+    ProjectMemory,
 )
 from ..repositories.project_repository import project_repository
 

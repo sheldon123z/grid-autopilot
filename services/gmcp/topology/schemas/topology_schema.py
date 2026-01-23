@@ -13,8 +13,8 @@ from typing import Any, Optional
 import numpy as np
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from .edge_types import EdgeBase, EdgeTypeEnum
-from .node_types import NodeBase, NodeTypeEnum
+from .edge_types import EdgeTypeEnum
+from .node_types import NodeTypeEnum
 
 
 class GraphMetadata(BaseModel):

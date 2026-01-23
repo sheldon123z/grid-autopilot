@@ -13,8 +13,6 @@ import logging
 from dataclasses import dataclass
 from typing import Any, Protocol
 
-import numpy as np
-
 from config import YOLOConfig
 
 logger = logging.getLogger(__name__)

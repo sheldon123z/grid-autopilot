@@ -14,6 +14,7 @@ from typing import Any, AsyncIterator, Dict, Iterator, List, Optional
 
 import httpx
 
+from shared.llm.config import OllamaConfig
 from shared.llm.provider import (
     GenerationConfig,
     LLMProvider,
@@ -25,7 +26,6 @@ from shared.llm.provider import (
     StreamChunk,
     UsageStats,
 )
-from shared.llm.config import OllamaConfig
 
 
 class OllamaProvider(LLMProvider):

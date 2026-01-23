@@ -22,20 +22,18 @@ from typing import Annotated, Any, Optional
 from uuid import uuid4
 
 from langchain_core.tools import tool
-from langgraph.graph import END
 from langgraph.graph.message import AnyMessage, add_messages
 from pydantic import BaseModel, Field
 from typing_extensions import TypedDict
 
 from shared.agent.core import AgentStatus, add_errors
-from shared.agent.graphs import PhaseMachineBuilder, create_error_condition
+from shared.agent.graphs import PhaseMachineBuilder
 from shared.llm import (
     GenerationConfig,
     LLMProvider,
     Message,
     MessageRole,
 )
-
 
 logger = logging.getLogger(__name__)
 
@@ -769,7 +767,7 @@ async def impact_assessment_node(state: DiagnosisState) -> dict[str, Any]:
     """
     alarms = state.get("alarms", [])
     topology_analysis = state.get("topology_analysis", {})
-    root_cause_candidates = state.get("root_cause_candidates", [])
+    state.get("root_cause_candidates", [])
 
     # Gather affected equipment
     affected = list(set(a.get("equipment_id", "") for a in alarms if a.get("equipment_id")))

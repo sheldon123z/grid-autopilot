@@ -36,6 +36,7 @@ import logging
 from typing import Optional
 
 from fastapi import FastAPI
+
 from .jwt_auth import JWTConfig, get_jwt_auth
 
 logger = logging.getLogger(__name__)

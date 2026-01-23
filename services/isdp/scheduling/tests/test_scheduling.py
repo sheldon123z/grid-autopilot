@@ -4,24 +4,21 @@ This module contains unit and integration tests for the
 scheduling service components.
 """
 
-import pytest
 from datetime import datetime, timedelta
 
-from ..config import ServiceConfig, AgentConfig, SchedulerConfig, get_config, reset_config
-from ..agent.tools.base import ToolResult, ToolStatus, ToolRegistry, BaseTool, ToolInput
-from ..agent.tools.query_topology import QueryTopologyTool, TopologyQueryInput
+import pytest
+
+from ..agent.state_graph import ActionType, PlanningPhase, PlanState, StateGraph
+from ..agent.tools.base import ToolRegistry, ToolStatus
 from ..agent.tools.check_constraints import CheckConstraintsTool, ConstraintCheckInput
 from ..agent.tools.estimate_risk import EstimateRiskTool, RiskEstimateInput
-from ..agent.state_graph import PlanState, PlanningPhase, ActionType, StateGraph
+from ..agent.tools.query_topology import QueryTopologyTool, TopologyQueryInput
+from ..config import AgentConfig, SchedulerConfig, get_config, reset_config
 from ..constraint_checker import (
     ConstraintChecker,
-    TimeConstraint,
-    ResourceConstraint,
-    SafetyConstraint,
-    ConstraintPriority,
 )
-from ..optimizer import MockOptimizer, TaskInput, OptimizationConfig, OptimizationStatus
-from ..plan_generator import PlanGenerator, PlanGenerationRequest
+from ..optimizer import MockOptimizer, OptimizationStatus, TaskInput
+from ..plan_generator import PlanGenerationRequest, PlanGenerator
 
 
 class TestConfig:
@@ -400,7 +397,7 @@ class TestPlanGenerator:
         generator = PlanGenerator()
 
         # Create a simple plan
-        from ..plan_generator import SchedulingPlan, SchedulingTask, TaskType
+        from ..plan_generator import SchedulingPlan
         plan = SchedulingPlan(
             name="Test Plan",
             start_time=datetime.now().replace(hour=10),

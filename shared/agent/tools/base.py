@@ -4,11 +4,11 @@ This module defines the abstract base class for all agent tools
 and common result structures.
 """
 
+import inspect
 from abc import ABC, abstractmethod
 from datetime import datetime
 from enum import Enum
 from typing import Any, Generic, Optional, TypeVar, get_type_hints
-import inspect
 
 from pydantic import BaseModel, Field
 

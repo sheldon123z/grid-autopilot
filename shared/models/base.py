@@ -6,7 +6,7 @@ This module provides the foundation for all domain models using Pydantic v2.
 
 from datetime import datetime
 from enum import Enum
-from typing import Any, Optional
+from typing import Any
 from uuid import uuid4
 
 from pydantic import BaseModel, ConfigDict, Field

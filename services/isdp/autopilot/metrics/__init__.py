@@ -8,15 +8,15 @@ from .collector import (
     MetricsCollector,
     collect_metrics,
 )
-from .store import (
-    MetricsStore,
-    MetricPoint,
-    AggregationType,
-)
 from .reporter import (
-    MetricsReporter,
     CruiseSummary,
     ImprovementReport,
+    MetricsReporter,
+)
+from .store import (
+    AggregationType,
+    MetricPoint,
+    MetricsStore,
 )
 
 __all__ = [

@@ -6,7 +6,6 @@ Classifies user messages into GMCP, ISDP, or FCDS modules.
 """
 
 import json
-import os
 import re
 from pathlib import Path
 from typing import Any, Optional
@@ -15,11 +14,11 @@ from pydantic import BaseModel, Field
 
 from .state import (
     ChatAgentState,
+    ExecutionStatus,
     ModuleType,
-    TaskType,
     RiskLevel,
     TaskDefinition,
-    ExecutionStatus,
+    TaskType,
 )
 
 
@@ -202,7 +201,7 @@ Analyze the user message and classify it.
                 result = await self._llm_route(user_message, state)
                 if result.confidence > 0.7:
                     return result
-            except Exception as e:
+            except Exception:
                 # Fall back to rule-based routing
                 pass
 

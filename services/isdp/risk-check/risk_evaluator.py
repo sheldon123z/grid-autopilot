@@ -7,7 +7,7 @@ for comprehensive power system security evaluation.
 
 from datetime import datetime
 from enum import Enum
-from typing import Any, Dict, List, Optional
+from typing import Dict, List, Optional
 
 from pydantic import BaseModel, ConfigDict, Field, computed_field
 
@@ -17,8 +17,6 @@ except ImportError:  # pragma: no cover - fallback for direct module imports
     from config import RiskConfig  # type: ignore
 from contingency_analysis import (
     ContingencyAnalysisResult,
-    ContingencySeverity,
-    ViolationType,
 )
 from power_flow import PowerFlowResult
 

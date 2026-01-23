@@ -1,27 +1,25 @@
 """Project repository for database operations."""
 
-from datetime import datetime
 from typing import Optional
-import json
 
 import asyncpg
 
 from ..database.connection import get_pool
 from ..models.project import (
+    ChunkSearchResult,
+    ContentStrategy,
+    DocumentChunk,
+    DocumentMetadata,
+    MemoryCreate,
+    MemoryType,
+    ProcessingStatus,
     Project,
     ProjectCreate,
-    ProjectUpdate,
     ProjectDocument,
-    DocumentChunk,
     ProjectMemory,
-    MemoryCreate,
-    ProjectSummary,
-    ProcessingStatus,
-    ContentStrategy,
-    MemoryType,
     ProjectSettings,
-    DocumentMetadata,
-    ChunkSearchResult,
+    ProjectSummary,
+    ProjectUpdate,
 )
 
 
@@ -307,7 +305,7 @@ class ProjectRepository:
         pool = get_pool()
         async with pool.acquire() as conn:
             # Use copy for bulk insert
-            result = await conn.executemany(
+            await conn.executemany(
                 """
                 INSERT INTO document_chunks
                     (id, document_id, chunk_index, content, embedding, token_count, metadata)

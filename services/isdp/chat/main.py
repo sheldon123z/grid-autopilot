@@ -17,31 +17,24 @@ from datetime import datetime
 from typing import AsyncGenerator, Optional, Union
 
 import uvicorn
+from auth.integration_template import setup_service_auth
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
-from auth import (
-    get_current_user_with_org,
-    require_permission,
-    TokenData,
-)
-from auth.integration_template import setup_service_auth
-
-from .api.v1.routes import router as chat_router
-from .api.v1.llm_routes import router as llm_router
 from .api.v1.agent_routes import router as agent_router
 from .api.v1.feedback_routes import router as feedback_router
-from .api.v1.project_routes import router as project_router
 from .api.v1.file_routes import file_router
-from .config import get_settings, LLMProviderType
+from .api.v1.llm_routes import router as llm_router
+from .api.v1.project_routes import router as project_router
+from .api.v1.routes import router as chat_router
+from .config import get_settings
 from .database.connection import apply_schema, close_pool, init_pool
 from .repositories.message_repository import MessageRepository
 from .repositories.session_repository import SessionRepository
 from .services.chat_service import ChatService
-from .services.dependencies import set_chat_service, set_llm_client, set_feedback_service
+from .services.dependencies import set_chat_service, set_feedback_service, set_llm_client
 from .services.feedback_service import FeedbackService, FeedbackServiceConfig
 from .services.llm_client import LLMEngineClient, UnifiedLLMClient, create_llm_client
-
 
 _start_time: Optional[datetime] = None
 _llm_client: Optional[Union[LLMEngineClient, UnifiedLLMClient]] = None

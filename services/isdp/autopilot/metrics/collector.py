@@ -10,7 +10,7 @@ import functools
 import logging
 import time
 from datetime import datetime
-from typing import Any, Callable, Dict, List, Optional, TypeVar
+from typing import Callable, Dict, Optional, TypeVar
 
 from pydantic import BaseModel, Field
 

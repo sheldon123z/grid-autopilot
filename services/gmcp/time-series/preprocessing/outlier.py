@@ -7,7 +7,7 @@ time-series data, including Z-score, IQR, MAD, and Isolation Forest methods.
 
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
-from typing import Optional, Tuple, Union
+from typing import Optional, Union
 
 import numpy as np
 from numpy.typing import NDArray

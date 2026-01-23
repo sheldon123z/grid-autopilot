@@ -40,7 +40,7 @@ Usage:
 """
 
 import logging
-from typing import Any, Dict, Optional
+from typing import Any, Dict
 
 import numpy as np
 
@@ -212,8 +212,8 @@ class TopologyEmbeddingEncoder(BaseModalityEncoder):
             Embedding (output_dim,)
         """
         adjacency = graph_data["adjacency"]
-        num_nodes = graph_data["num_nodes"]
-        num_edges = graph_data["num_edges"]
+        graph_data["num_nodes"]
+        graph_data["num_edges"]
 
         # Compute node-level features
         node_features = self._compute_node_features(adjacency)

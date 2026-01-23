@@ -7,7 +7,7 @@ Core engine for evaluating verification rules against operation data.
 import logging
 from typing import Any, Optional
 
-from ..models.rule import Rule, RuleType, RuleSeverity, RuleCondition
+from ..models.rule import Rule, RuleCondition, RuleSeverity, RuleType
 from ..models.violation import Violation, ViolationReport
 from .parser import RuleParser
 

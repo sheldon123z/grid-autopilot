@@ -6,15 +6,14 @@ vector database with support for HNSW indexing.
 """
 
 import uuid
-from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 from datetime import datetime
-from typing import Any, Optional, Protocol, Sequence
+from typing import Any, Optional
 
 import numpy as np
 from pydantic import BaseModel, Field
 
-from ..config import IndexType, MilvusConfig, SearchMetric
+from ..config import MilvusConfig, SearchMetric
 
 
 class SearchResult(BaseModel):
@@ -497,7 +496,7 @@ class MilvusIndexer:
                 }
                 data.append(row)
 
-            result = self._client.insert(collection_name, data)
+            self._client.insert(collection_name, data)
             return InsertResponse(ids=ids, count=len(ids))
 
     async def search(

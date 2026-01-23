@@ -4,34 +4,30 @@ Tests for Frontend Interaction Components
 Tests cover quick actions, card actions, and event models.
 """
 
-import pytest
-from unittest.mock import AsyncMock
 
-from ..agent.frontend.quick_actions import (
-    QuickAction,
-    QuickActionRegistry,
-    QuickActionCategory,
-    get_quick_action_registry,
-)
+import pytest
+
 from ..agent.frontend.card_actions import (
-    CardActionHandler,
-    CardActionRegistry,
-    CardActionType,
     CardActionResult,
+    CardActionType,
     get_card_action_registry,
 )
 from ..agent.frontend.events import (
-    AgentEvent,
+    CardEvent,
+    DoneEvent,
+    ErrorEvent,
     EventType,
-    StatusEvent,
+    MessageEvent,
     ProgressEvent,
+    StatusEvent,
     ToolCallEvent,
     ToolResultEvent,
-    CardEvent,
-    MessageEvent,
-    ErrorEvent,
-    DoneEvent,
     create_event,
+)
+from ..agent.frontend.quick_actions import (
+    QuickAction,
+    QuickActionCategory,
+    get_quick_action_registry,
 )
 
 

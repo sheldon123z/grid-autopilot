@@ -17,9 +17,9 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 from datetime import datetime
 from enum import Enum
-from typing import Any, AsyncGenerator, Optional
+from typing import AsyncGenerator, Optional
 
-from config import ServiceConfig, ModelBackend, get_config
+from config import ModelBackend, ServiceConfig, get_config
 
 logger = logging.getLogger(__name__)
 

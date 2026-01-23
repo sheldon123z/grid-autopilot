@@ -1,6 +1,6 @@
 """Fault assistant models."""
 
-from .alarm import AggregatedAlarm, AlarmGroup, AlarmCorrelation, RawAlarm
+from .alarm import AggregatedAlarm, AlarmCorrelation, AlarmGroup, RawAlarm
 from .evidence import EvidenceChain, EvidenceItem, EvidenceType
 from .recommendation import DisposalRecommendation, RecommendationStep, SafetyPrecaution
 

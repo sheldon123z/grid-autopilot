@@ -5,10 +5,9 @@ Provides ready-to-use authentication endpoints and middleware for FastAPI applic
 """
 
 import logging
-from typing import Optional, Dict, Any, List, Callable
-from datetime import datetime
+from typing import Callable, Dict, List, Optional
 
-from fastapi import FastAPI, APIRouter, HTTPException, Depends, status
+from fastapi import APIRouter, Depends, FastAPI, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from pydantic import BaseModel, EmailStr
 

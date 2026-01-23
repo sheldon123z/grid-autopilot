@@ -4,7 +4,7 @@ Configuration management for the task graph service.
 """
 
 import os
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from functools import lru_cache
 
 

@@ -4,7 +4,6 @@ This module implements a LangGraph-style agent for intelligent
 scheduling and plan generation.
 """
 
-import asyncio
 import logging
 import uuid
 from datetime import datetime
@@ -12,22 +11,21 @@ from typing import Any, Optional
 
 from ..config import AgentConfig, get_config
 from .state_graph import (
-    PlanState,
-    PlanningPhase,
     ActionType,
+    PlanningPhase,
+    PlanState,
     StateGraph,
     TaskInfo,
 )
 from .tools import (
-    ToolRegistry,
-    QueryTopologyTool,
     CheckConstraintsTool,
-    EstimateRiskTool,
-    TopologyQueryInput,
     ConstraintCheckInput,
+    EstimateRiskTool,
+    QueryTopologyTool,
     RiskEstimateInput,
+    ToolRegistry,
+    TopologyQueryInput,
 )
-
 
 logger = logging.getLogger(__name__)
 
@@ -427,7 +425,7 @@ class SchedulingAgent:
         # In production, this would use the LLM for intelligent task breakdown
         equipment_ids = request.get("equipment_ids", [])
         start_time = request.get("start_time", datetime.now())
-        duration_hours = request.get("duration_hours", 2.0)
+        request.get("duration_hours", 2.0)
 
         # Create preparation task
         prep_task = TaskInfo(

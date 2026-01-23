@@ -2,13 +2,19 @@ from __future__ import annotations
 
 """Execution store implementations."""
 
+import threading
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from typing import Optional
-import threading
 
 from .config import ExecutionConfig
-from .models import ExecutionDetail, ExecutionEventRecord, ExecutionProgress, ExecutionSource, ExecutionSummary
+from .models import (
+    ExecutionDetail,
+    ExecutionEventRecord,
+    ExecutionProgress,
+    ExecutionSource,
+    ExecutionSummary,
+)
 
 
 class ExecutionLimitError(RuntimeError):

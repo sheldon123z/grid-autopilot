@@ -6,12 +6,12 @@ and parameter suggestions with risk alerts.
 
 import logging
 from datetime import datetime
-from typing import Any, Optional
+from typing import Any
 from uuid import uuid4
 
 from .base import (
-    SkillPlugin,
     SkillContext,
+    SkillPlugin,
     SkillResult,
     SkillStatus,
 )
@@ -168,7 +168,7 @@ class DisposalSkill(SkillPlugin):
     async def _suggest_parameters(self, context: SkillContext) -> SkillResult:
         """Suggest parameters for disposal actions."""
         disposal_type = context.input_data.get("disposal_type", "maintenance")
-        equipment_type = context.input_data.get("equipment_type", "")
+        context.input_data.get("equipment_type", "")
         diagnosis = context.input_data.get("diagnosis", {})
 
         # Default parameter suggestions based on disposal type

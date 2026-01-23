@@ -1,7 +1,7 @@
 """Data publishers for ingestion service."""
 
-from .kafka_publisher import KafkaPublisher, PublishResult
 from .file_storage import FileStoragePublisher, MinIOConfig
+from .kafka_publisher import KafkaPublisher, PublishResult
 
 __all__ = [
     "KafkaPublisher",

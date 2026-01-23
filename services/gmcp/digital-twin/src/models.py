@@ -5,19 +5,17 @@ These models map to the database schema defined in database/schema.sql
 and provide ORM functionality for database interactions.
 """
 
-from datetime import datetime
-from typing import Any, Dict, List, Optional
 from uuid import uuid4
 
 from geoalchemy2 import Geography
 from sqlalchemy import (
     ARRAY,
+    BigInteger,
     Boolean,
     CheckConstraint,
     Column,
     DateTime,
     Double,
-    Enum,
     Float,
     ForeignKey,
     Index,
@@ -25,7 +23,6 @@ from sqlalchemy import (
     String,
     Text,
     UniqueConstraint,
-    BigInteger,
 )
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.ext.declarative import declarative_base

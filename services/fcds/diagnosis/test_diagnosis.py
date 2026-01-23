@@ -5,8 +5,9 @@
 """
 
 from datetime import datetime
+
 from .diagnosis_engine import DiagnosisEngine, DiagnosisRequest
-from .fault_classifier import ElectricalFeatures, AlarmInfo
+from .fault_classifier import AlarmInfo, ElectricalFeatures
 from .fault_locator import MeasurementData, TopologyInfo
 
 

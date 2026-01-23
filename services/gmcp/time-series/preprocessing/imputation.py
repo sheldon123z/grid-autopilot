@@ -7,7 +7,7 @@ KNN-based imputation, and seasonal decomposition-based imputation.
 """
 
 from abc import ABC, abstractmethod
-from typing import Optional, Union
+from typing import Optional
 
 import numpy as np
 from numpy.typing import NDArray

@@ -8,13 +8,12 @@ including switching orders, work permits, and equipment operation tickets.
 from typing import Optional
 
 from .base import (
-    PromptTemplate,
+    TICKET_SYSTEM_PROMPT,
     PromptCategory,
+    PromptTemplate,
     PromptVariable,
     VariableType,
-    TICKET_SYSTEM_PROMPT,
 )
-
 
 # Switching order ticket template
 SWITCHING_ORDER_TEMPLATE = PromptTemplate(

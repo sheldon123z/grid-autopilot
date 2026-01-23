@@ -7,17 +7,17 @@ Provides high-level validation for operation sequences and work tickets.
 import logging
 from typing import Any, Optional
 
-from ..models.rule import RuleType, RuleSeverity
-from ..models.violation import Violation, ViolationReport
+from ..models.rule import RuleSeverity, RuleType
 from ..models.ticket import (
+    FieldSuggestion,
+    FieldType,
+    FieldValidationResult,
     OperationSequence,
     OperationStep,
-    TicketValidation,
-    FieldSuggestion,
-    FieldValidationResult,
     TicketField,
-    FieldType,
+    TicketValidation,
 )
+from ..models.violation import Violation, ViolationReport
 from .engine import RuleEngine
 
 logger = logging.getLogger(__name__)

@@ -13,7 +13,6 @@ Performance targets:
 - Throughput: >100 graphs/second
 """
 
-import asyncio
 import sys
 from contextlib import asynccontextmanager
 from datetime import datetime
@@ -21,36 +20,29 @@ from pathlib import Path
 from typing import Any, AsyncGenerator
 
 import uvicorn
-from fastapi import Depends, FastAPI, HTTPException
+from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 # Add shared module paths
 sys.path.insert(0, str((Path(__file__).parents[3] / "shared").resolve()))
 
+from auth import (
+    TokenData,
+    get_current_user_with_org,
+)
+from auth.integration_template import setup_service_auth
+from config import ServiceConfig, get_config
 from errors import (
-    GridAutopilotError,
     ServiceUnavailableError,
-    NotFoundError,
-    ValidationError,
     setup_fastapi_error_handlers,
 )
 from health import HealthChecker
 from telemetry import (
-    setup_tracing,
-    setup_fastapi_tracing,
-    trace_async_function,
     add_span_attribute,
-    add_span_event,
+    setup_fastapi_tracing,
+    setup_tracing,
 )
-from auth import (
-    get_current_user_with_org,
-    require_permission,
-    TokenData,
-)
-from auth.integration_template import setup_service_auth
-
-from config import ServiceConfig, get_config
 
 # Global state
 _start_time: datetime | None = None

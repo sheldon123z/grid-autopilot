@@ -5,27 +5,25 @@ This script demonstrates how to use the situation awareness service API.
 """
 
 import asyncio
-from datetime import datetime
-from pprint import pprint
-
 import sys
+from datetime import datetime
 from pathlib import Path
 
 # Add parent directory to path for imports
 sys.path.insert(0, str(Path(__file__).parent))
 
+from config import config
+from risk_predictor import RiskPredictor, TimeHorizon
 from situation_encoder import (
-    GridSituation,
-    TopologyState,
-    MeasurementState,
     AlarmState,
     DeviceType,
-    SituationEncoder
+    GridSituation,
+    MeasurementState,
+    SituationEncoder,
+    TopologyState,
 )
-from situation_evaluator import SituationEvaluator, SituationLevel
-from risk_predictor import RiskPredictor, TimeHorizon
+from situation_evaluator import SituationEvaluator
 from stgnn import MockSTGNN
-from config import config
 
 
 def create_normal_situation() -> GridSituation:

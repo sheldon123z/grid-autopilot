@@ -31,6 +31,17 @@ from .equipment import (
     Transformer,
 )
 
+# Event models
+from .event import (
+    AlarmEvent,
+    AlarmType,
+    ChangeEvent,
+    ChangeType,
+    EventBatch,
+    OperationEvent,
+    OperationType,
+)
+
 # Measurement models
 from .measurement import (
     Measurement,
@@ -47,17 +58,6 @@ from .topology import (
     TopologyGraph,
     TopologyIsland,
     TopologyNode,
-)
-
-# Event models
-from .event import (
-    AlarmEvent,
-    AlarmType,
-    ChangeEvent,
-    ChangeType,
-    EventBatch,
-    OperationEvent,
-    OperationType,
 )
 
 __all__ = [

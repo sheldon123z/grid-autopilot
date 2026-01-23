@@ -10,8 +10,6 @@ from datetime import datetime
 from typing import Any, Optional
 from uuid import uuid4
 
-from pydantic import ValidationError
-
 from shared.llm import (
     GenerationConfig,
     LLMProvider,
@@ -20,15 +18,15 @@ from shared.llm import (
 )
 
 from .models import (
-    TaskDefinition,
-    TaskType,
+    CardAction,
+    CardData,
+    CardType,
+    ExecutionPlan,
     PlanStep,
     PlanStepPhase,
     PlanStepStatus,
-    ExecutionPlan,
-    CardData,
-    CardType,
-    CardAction,
+    TaskDefinition,
+    TaskType,
 )
 
 logger = logging.getLogger(__name__)
@@ -343,7 +341,6 @@ class PlanGenerator:
             List of PlanStep objects.
         """
         steps = []
-        step_id = 1
 
         # Task type to plan mapping
         if task.task_type == TaskType.FULL_CRUISE:

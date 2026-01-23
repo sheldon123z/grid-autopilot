@@ -22,11 +22,11 @@ Example:
     ```
 """
 
-import os
 import json
 import logging
-from typing import Dict, Any, Optional
+import os
 from pathlib import Path
+from typing import Dict, Optional
 
 logger = logging.getLogger(__name__)
 

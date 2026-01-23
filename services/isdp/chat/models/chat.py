@@ -1,8 +1,8 @@
 """Core chat data models."""
 
+import uuid
 from datetime import datetime
 from typing import Any, Optional
-import uuid
 
 from pydantic import BaseModel, Field
 

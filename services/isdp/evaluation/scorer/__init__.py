@@ -1,9 +1,9 @@
 """Scoring framework for agent evaluation."""
 
-from .base import BaseScorer, ScoringResult, DimensionScore
+from .base import BaseScorer, DimensionScore, ScoringResult
+from .composite import CompositeScorer
 from .llm_judge import LLMJudgeScorer
 from .rule_scorer import RuleBasedScorer
-from .composite import CompositeScorer
 
 __all__ = [
     "BaseScorer",

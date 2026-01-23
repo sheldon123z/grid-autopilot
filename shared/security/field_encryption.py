@@ -32,13 +32,10 @@ Example:
 """
 
 import logging
-from typing import Any, Optional, get_origin
 from functools import wraps
+from typing import Any, Optional, get_origin
 
-from pydantic import BaseModel, field_validator, field_serializer
-from pydantic.fields import FieldInfo
-
-from .encryption import get_encryption_manager, EncryptionError, DecryptionError
+from .encryption import DecryptionError, EncryptionError, get_encryption_manager
 
 logger = logging.getLogger(__name__)
 

@@ -8,7 +8,6 @@ import asyncpg
 
 from ..config import ServiceSettings
 
-
 _pool: Optional[asyncpg.Pool] = None
 
 

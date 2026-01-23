@@ -13,10 +13,10 @@ from typing import Any, AsyncIterator, Dict, Iterator, List, Optional
 
 import httpx
 
+from shared.llm.config import OpenRouterConfig
 from shared.llm.provider import (
     AuthenticationError,
     GenerationConfig,
-    InvalidRequestError,
     LLMProvider,
     LLMProviderError,
     LLMResponse,
@@ -27,7 +27,6 @@ from shared.llm.provider import (
     StreamChunk,
     UsageStats,
 )
-from shared.llm.config import OpenRouterConfig
 
 
 class OpenRouterProvider(LLMProvider):

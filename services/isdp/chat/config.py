@@ -1,7 +1,7 @@
 """Configuration for ISDP Chat Service."""
 
 from enum import Enum
-from typing import Any, Dict, Optional
+from typing import Optional
 
 from pydantic import BaseModel, Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict

@@ -14,14 +14,14 @@ from pathlib import Path
 from typing import Any, Optional
 
 from prompt_templates import (
+    DIAGNOSIS_TEMPLATES,
     SCHEDULING_TEMPLATES,
     TICKET_TEMPLATES,
-    DIAGNOSIS_TEMPLATES,
 )
 from prompt_templates.base import (
-    PromptTemplate,
-    PromptCategory,
     POWER_GRID_SYSTEM_PROMPT,
+    PromptCategory,
+    PromptTemplate,
 )
 
 logger = logging.getLogger(__name__)

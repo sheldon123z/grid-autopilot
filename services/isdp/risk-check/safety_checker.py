@@ -8,7 +8,7 @@ and stability rules with violation reporting.
 from abc import ABC, abstractmethod
 from datetime import datetime
 from enum import Enum
-from typing import Any, Dict, List, Optional, Type
+from typing import Any, Dict, List, Optional
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -16,7 +16,7 @@ try:
     from .config import RiskConfig
 except ImportError:  # pragma: no cover - fallback for direct module imports
     from config import RiskConfig  # type: ignore
-from power_flow import BusResult, GeneratorResult, LineFlowResult, PowerFlowResult
+from power_flow import PowerFlowResult
 
 
 class SafetyRuleType(str, Enum):

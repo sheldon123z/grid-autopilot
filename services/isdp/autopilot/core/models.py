@@ -12,6 +12,7 @@ This module defines all data models used by the autopilot service including:
 from datetime import datetime
 from enum import Enum
 from typing import Any, Optional
+
 from pydantic import BaseModel, Field
 
 

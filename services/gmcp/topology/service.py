@@ -11,12 +11,11 @@ from datetime import datetime
 from typing import Any
 
 import torch
-from torch_geometric.data import Data
-
 from config import ServiceConfig, get_config
+from models.change_detector import TopologyChangeDetector
 from models.gnn import GridTopologyGNN
 from models.link_predictor import LinkPredictor
-from models.change_detector import TopologyChangeDetector
+from torch_geometric.data import Data
 
 logger = logging.getLogger(__name__)
 

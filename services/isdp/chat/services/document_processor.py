@@ -5,7 +5,6 @@ Handles document text extraction, chunking, embedding, and storage.
 Supports multiple file formats: PDF, DOCX, XLSX, CSV, JSON, CAD (DXF), SVG.
 """
 
-import asyncio
 import logging
 import re
 from io import BytesIO
@@ -13,10 +12,10 @@ from pathlib import Path
 from typing import Optional
 
 from ..models.project import (
-    DocumentChunk,
-    ProcessingStatus,
     ContentStrategy,
+    DocumentChunk,
     DocumentMetadata,
+    ProcessingStatus,
 )
 from ..repositories.project_repository import project_repository
 
@@ -408,7 +407,6 @@ class DocumentProcessor:
             import xml.etree.ElementTree as ET
 
             root = ET.fromstring(content)
-            namespace = {"svg": "http://www.w3.org/2000/svg"}
 
             # Extract text elements
             texts = []

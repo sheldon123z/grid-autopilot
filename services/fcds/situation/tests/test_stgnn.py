@@ -1,10 +1,10 @@
 """Tests for ST-GNN model"""
 
-import pytest
 import numpy as np
+import pytest
 
 from ..config import STGNNConfig
-from ..stgnn import MockSTGNN, GraphData
+from ..stgnn import GraphData, MockSTGNN
 
 
 @pytest.fixture
@@ -29,7 +29,6 @@ def stgnn_model(stgnn_config):
 def sample_graph_data():
     """Create sample graph data"""
     num_nodes = 5
-    num_edges = 8
     feature_dim = 10
 
     node_features = np.random.randn(num_nodes, feature_dim)
@@ -191,7 +190,7 @@ class TestMockSTGNN:
         temporal_attention = result["temporal_attention"]
 
         num_nodes = temporal_graph_data.node_features.shape[0]
-        temporal_window = temporal_graph_data.temporal_features.shape[1]
+        temporal_graph_data.temporal_features.shape[1]
 
         # Check attention weights sum to 1 (softmax normalized)
         for i in range(num_nodes):

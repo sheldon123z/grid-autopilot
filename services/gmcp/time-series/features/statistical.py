@@ -5,8 +5,8 @@ This module provides time-domain statistical features including mean, std,
 skewness, kurtosis, percentiles, and other statistical measures.
 """
 
-from dataclasses import dataclass, field
-from typing import Callable, Dict, List, Optional, Tuple, Union
+from dataclasses import dataclass
+from typing import Dict, List, Optional
 
 import numpy as np
 from numpy.typing import NDArray
@@ -308,7 +308,7 @@ class StatisticalFeatureExtractor:
         features_array = np.array(all_window_features, dtype=np.float64)
 
         # Adjust feature names to match actual extraction
-        n_features_per_window = n_cols * len(self.features)
+        n_cols * len(self.features)
         actual_names = []
         for col_idx in range(n_cols):
             for feat_name in self.features:

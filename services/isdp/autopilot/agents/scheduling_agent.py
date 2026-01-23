@@ -11,14 +11,14 @@ This module implements an intelligent scheduling agent that can:
 import logging
 from datetime import datetime
 from enum import Enum
-from typing import Any, Optional, Callable, Awaitable
+from typing import Any, Awaitable, Callable, Optional
+
 from pydantic import BaseModel, Field
 
-from shared.agent.base import Agent, AgentState, AgentStatus, StepResult
-from shared.agent.tools import Tool, ToolRegistry, tool
+from shared.agent.base import Agent, AgentState, StepResult
+from shared.agent.executor import ExecutorConfig, ReActExecutor
 from shared.agent.memory import ConversationMemory, WorkingMemory
-from shared.agent.executor import ReActExecutor, ExecutorConfig, ToolCall
-
+from shared.agent.tools import Tool, ToolRegistry, tool
 
 logger = logging.getLogger(__name__)
 

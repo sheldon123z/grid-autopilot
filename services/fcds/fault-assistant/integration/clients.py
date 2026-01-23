@@ -12,7 +12,7 @@ from typing import Any, AsyncGenerator, Optional
 
 import httpx
 
-from ..models.alarm import RawAlarm, AlarmSeverity, AlarmType
+from ..models.alarm import AlarmSeverity, AlarmType, RawAlarm
 
 try:
     import websockets

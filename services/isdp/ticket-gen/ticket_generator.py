@@ -11,14 +11,13 @@ from typing import Any, Optional
 from uuid import uuid4
 
 from pydantic import BaseModel, Field, field_validator
-
+from template_engine import TemplateEngine
 from templates import (
     BaseTemplate,
     OperationTicketTemplate,
     SwitchingOrderTemplate,
     WorkTicketTemplate,
 )
-from template_engine import TemplateEngine
 
 
 class TicketType(str, Enum):

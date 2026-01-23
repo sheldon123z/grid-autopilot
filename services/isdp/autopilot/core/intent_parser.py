@@ -20,13 +20,13 @@ from shared.llm import (
 )
 
 from .models import (
-    TaskDefinition,
-    TaskType,
-    TaskScope,
-    TaskPriority,
-    RiskLevel,
-    FocusArea,
     ExpectedOutput,
+    FocusArea,
+    RiskLevel,
+    TaskDefinition,
+    TaskPriority,
+    TaskScope,
+    TaskType,
 )
 
 logger = logging.getLogger(__name__)

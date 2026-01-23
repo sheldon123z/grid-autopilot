@@ -1,6 +1,6 @@
 """Task decomposition for multi-agent orchestration."""
 
-from .strategy import TaskDecomposer, SubTask, DecompositionConfig, DecompositionStrategy
+from .strategy import DecompositionConfig, DecompositionStrategy, SubTask, TaskDecomposer
 
 __all__ = [
     "TaskDecomposer",

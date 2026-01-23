@@ -5,13 +5,13 @@ Generates reports and summaries from collected metrics.
 """
 
 import logging
-from datetime import datetime, timedelta
+from datetime import datetime
 from typing import Any, Dict, List, Optional
 
 from pydantic import BaseModel, Field
 
-from .collector import CruiseMetrics, MetricsCollector, SessionMetrics
-from .store import AggregationType, MetricsStore
+from .collector import CruiseMetrics, MetricsCollector
+from .store import MetricsStore
 
 logger = logging.getLogger(__name__)
 

@@ -29,24 +29,24 @@ LangChain Integration Example:
 """
 
 from shared.agent.tools.base import (
+    FunctionTool,
     Tool,
+    ToolInput,
     ToolResult,
     ToolStatus,
-    ToolInput,
-    FunctionTool,
 )
-from shared.agent.tools.registry import ToolRegistry
-from shared.agent.tools.decorators import tool
 from shared.agent.tools.converters import (
+    LANGCHAIN_AVAILABLE,
+    DualTool,
     LegacyToolWrapper,
     convert_legacy_tool,
     convert_legacy_tools,
-    langchain_tool,
-    DualTool,
-    dual_tool,
     create_langchain_tool_from_schema,
-    LANGCHAIN_AVAILABLE,
+    dual_tool,
+    langchain_tool,
 )
+from shared.agent.tools.decorators import tool
+from shared.agent.tools.registry import ToolRegistry
 
 __all__ = [
     # Base classes

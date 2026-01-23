@@ -15,12 +15,11 @@ from datetime import datetime, timedelta
 from enum import Enum
 from typing import Any, Callable, Optional
 
+from alarm_processor import AlarmEvent
+from config import PatternCondition, PatternOperator, PatternRule
 from pydantic import BaseModel, Field
 
 from shared.models import generate_uuid
-
-from alarm_processor import AlarmEvent
-from config import PatternCondition, PatternOperator, PatternRule
 
 
 class PatternMatchStatus(str, Enum):
@@ -333,7 +332,7 @@ class MockCEPEngine:
         Returns CEPOutput if pattern completed, None otherwise.
         """
         rule_id = rule.rule_id
-        event_dict = event.to_dict()
+        event.to_dict()
         now = datetime.now()
 
         # Clean expired partial matches

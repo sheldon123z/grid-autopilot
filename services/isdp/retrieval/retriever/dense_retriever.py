@@ -5,16 +5,14 @@ Provides semantic search using dense vector embeddings with
 Milvus vector database backend.
 """
 
-from dataclasses import dataclass
-from datetime import datetime
 from typing import Any, Optional, Sequence
 
 import numpy as np
 from pydantic import BaseModel, Field
 
-from ..config import MilvusConfig, RetrievalConfig
+from ..config import RetrievalConfig
 from ..indexer.embedding_generator import EmbeddingGenerator
-from ..indexer.milvus_indexer import MilvusIndexer, SearchResult
+from ..indexer.milvus_indexer import MilvusIndexer
 
 
 class RetrievalResult(BaseModel):

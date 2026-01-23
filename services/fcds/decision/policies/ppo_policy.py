@@ -11,8 +11,8 @@ import numpy as np
 
 try:
     from stable_baselines3 import PPO
-    from stable_baselines3.common.vec_env import DummyVecEnv
     from stable_baselines3.common.callbacks import BaseCallback
+    from stable_baselines3.common.vec_env import DummyVecEnv
     SB3_AVAILABLE = True
 except ImportError:
     SB3_AVAILABLE = False
@@ -20,13 +20,11 @@ except ImportError:
 
 from ..framework.base import (
     ActionResult,
-    DecisionPolicy,
     PolicyConfig,
     PolicyType,
-    Trajectory,
     TrainingMetrics,
+    Trajectory,
 )
-
 
 # =============================================================================
 # PPO Policy Implementation

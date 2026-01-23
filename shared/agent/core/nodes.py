@@ -10,7 +10,7 @@ from datetime import datetime
 from typing import Any, Callable, Generic, Optional, TypeVar
 
 from langchain_core.language_models import BaseChatModel
-from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
+from langchain_core.messages import AIMessage, SystemMessage
 from langchain_core.tools import BaseTool
 
 from shared.agent.core.state import AgentStatus

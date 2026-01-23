@@ -10,7 +10,7 @@ import logging
 import struct
 from datetime import datetime
 from enum import IntEnum
-from typing import Any, Callable, Dict, List, Optional
+from typing import Any, Dict, List, Optional
 
 from pydantic import Field
 
@@ -390,7 +390,7 @@ class IEC104Adapter(BaseAdapter):
         type_id = asdu[0]
         sq = (asdu[1] & 0x80) != 0  # Sequence bit
         num_objects = asdu[1] & 0x7F
-        cause_tx = asdu[2] & 0x3F
+        asdu[2] & 0x3F
         common_addr = struct.unpack("<H", asdu[4:6])[0]
 
         # Skip if not our common address

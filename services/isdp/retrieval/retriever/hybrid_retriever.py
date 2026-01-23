@@ -9,9 +9,8 @@ import math
 import re
 from collections import Counter
 from dataclasses import dataclass, field
-from typing import Any, Optional, Sequence
+from typing import Any, Optional
 
-import numpy as np
 from pydantic import BaseModel, Field
 
 from ..config import RetrievalConfig

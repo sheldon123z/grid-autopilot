@@ -26,29 +26,28 @@ Usage:
     })
 """
 
+# Import encoders to trigger registration
+from .encoders.vision_embedding import (
+    SymbolFeatures,
+    VisionEmbeddingEncoder,
+    VisionInput,
+)
 from .framework.base import (
-    ModalityEncoder,
-    FusionStrategy,
-    ModalityEmbedding,
+    BaseFusionStrategy,
+    BaseModalityEncoder,
     FusedEmbedding,
     FusionConfig,
-    ModalityType,
+    FusionStrategy,
     FusionType,
-    BaseModalityEncoder,
-    BaseFusionStrategy,
+    ModalityEmbedding,
+    ModalityEncoder,
+    ModalityType,
 )
 from .framework.registry import (
     EncoderRegistry,
     FusionRegistry,
     get_encoder,
     get_fusion_strategy,
-)
-
-# Import encoders to trigger registration
-from .encoders.vision_embedding import (
-    VisionEmbeddingEncoder,
-    VisionInput,
-    SymbolFeatures,
 )
 
 # Register vision embedding encoder

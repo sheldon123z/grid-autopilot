@@ -26,11 +26,10 @@ Example:
 
 from __future__ import annotations
 
-import os
 import logging
+import os
 from contextlib import asynccontextmanager, contextmanager
 from typing import Any, Optional, TypeVar
-from functools import lru_cache
 
 from pydantic import BaseModel, Field, SecretStr, model_validator
 

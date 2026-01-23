@@ -9,15 +9,14 @@ import json
 import logging
 from datetime import datetime
 from enum import Enum
-from typing import Any, Optional, Callable, Awaitable
+from typing import Any, Awaitable, Callable, Optional
 
 from pydantic import BaseModel, Field
 
 from shared.agent.base import Agent, AgentState, AgentStatus, StepResult
-from shared.agent.tools.base import Tool, ToolResult, ToolInput
+from shared.agent.memory.conversation import ConversationMemory
+from shared.agent.tools.base import Tool, ToolInput
 from shared.agent.tools.registry import ToolRegistry
-from shared.agent.memory.conversation import ConversationMemory, MessageRole
-
 
 logger = logging.getLogger(__name__)
 

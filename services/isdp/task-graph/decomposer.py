@@ -11,16 +11,14 @@ from datetime import datetime, timedelta
 from typing import Any, Optional
 
 from .models import (
-    TaskGraph,
-    TaskNode,
-    TaskStatus,
-    TaskPriority,
     Dependency,
     DependencyType,
     Resource,
     ResourceType,
+    TaskGraph,
+    TaskNode,
+    TaskPriority,
 )
-
 
 logger = logging.getLogger(__name__)
 

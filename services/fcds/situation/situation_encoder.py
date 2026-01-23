@@ -5,11 +5,12 @@ Encodes grid situation from multi-source data into feature representations
 for ST-GNN processing.
 """
 
-import numpy as np
-from typing import Dict, List, Optional
-from pydantic import BaseModel, Field
 from datetime import datetime
 from enum import Enum
+from typing import Dict, List, Optional
+
+import numpy as np
+from pydantic import BaseModel, Field
 
 from .stgnn import GraphData
 
@@ -138,7 +139,7 @@ class SituationEncoder:
         """
         # Extract node list
         nodes = self._extract_nodes(situation)
-        num_nodes = len(nodes)
+        len(nodes)
 
         # Create node ID mapping
         node_to_idx = {node: idx for idx, node in enumerate(nodes)}

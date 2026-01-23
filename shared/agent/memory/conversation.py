@@ -6,7 +6,8 @@ for multi-turn agent interactions.
 
 from datetime import datetime
 from enum import Enum
-from typing import Any, Optional, Iterator
+from typing import Any, Iterator, Optional
+
 from pydantic import BaseModel, Field
 
 from shared.agent.memory.base import Memory

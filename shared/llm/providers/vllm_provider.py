@@ -11,6 +11,7 @@ from typing import Any, AsyncIterator, Dict, Iterator, List, Optional
 
 import httpx
 
+from shared.llm.config import VLLMConfig
 from shared.llm.provider import (
     GenerationConfig,
     LLMProvider,
@@ -23,7 +24,6 @@ from shared.llm.provider import (
     StreamChunk,
     UsageStats,
 )
-from shared.llm.config import VLLMConfig
 
 
 class VLLMProvider(LLMProvider):

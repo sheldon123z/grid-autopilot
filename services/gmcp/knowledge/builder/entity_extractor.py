@@ -9,10 +9,10 @@ import logging
 import re
 from dataclasses import dataclass, field
 from datetime import datetime
-from typing import Any, Dict, List, Optional, Set
+from typing import Any, Dict, List, Optional
 from uuid import uuid4
 
-from ..ontology import EquipmentLabel, NodeLabel
+from ..ontology import NodeLabel
 
 logger = logging.getLogger(__name__)
 

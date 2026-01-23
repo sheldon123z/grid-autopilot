@@ -10,8 +10,8 @@ from typing import Any
 from uuid import uuid4
 
 from .base import (
-    SkillPlugin,
     SkillContext,
+    SkillPlugin,
     SkillResult,
     SkillStatus,
 )
@@ -297,7 +297,7 @@ class ReviewSkill(SkillPlugin):
         """Generate executive summary."""
         diagnosis = context.input_data.get("diagnosis", {})
         metrics = context.input_data.get("metrics", {})
-        task = context.input_data.get("task", {})
+        context.input_data.get("task", {})
 
         summary = self._generate_executive_summary(diagnosis, metrics)
 

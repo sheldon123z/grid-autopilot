@@ -4,7 +4,6 @@ Test script for FCDS Decision Service
 Run this to test the decision generation functionality.
 """
 
-import json
 import sys
 from pathlib import Path
 from typing import Any

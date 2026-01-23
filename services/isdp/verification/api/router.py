@@ -10,12 +10,11 @@ from typing import Any, Optional
 from fastapi import APIRouter, HTTPException, WebSocket, WebSocketDisconnect
 from pydantic import BaseModel, Field
 
-from ..models.ticket import OperationSequence, TicketValidation
-from ..models.violation import ViolationReport
+from ..models.ticket import OperationSequence
 from ..regulations.updates import RegulationUpdate, RegulationUpdateNotifier
 from ..rules.engine import RuleEngine
+from ..rules.interpreter import InterpretationResult, LLMInterpreter
 from ..rules.validator import SequenceValidator, TicketValidator
-from ..rules.interpreter import LLMInterpreter, InterpretationResult
 
 router = APIRouter(prefix="/api/v1/verification", tags=["verification"])
 

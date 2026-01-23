@@ -15,11 +15,10 @@ from datetime import datetime, timedelta
 from enum import Enum
 from typing import Any, Optional
 
+from alarm_processor import AlarmEvent
 from pydantic import BaseModel, Field
 
 from shared.models import generate_uuid
-
-from alarm_processor import AlarmEvent
 
 
 class CorrelationType(str, Enum):

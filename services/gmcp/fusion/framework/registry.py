@@ -11,15 +11,15 @@ import logging
 from typing import Any, Callable, Dict, List, Optional, Type
 
 from .base import (
-    ModalityEncoder,
-    FusionStrategy,
-    ModalityType,
-    FusionType,
-    ModalityEmbedding,
-    FusedEmbedding,
-    FusionConfig,
     BaseFusionStrategy,
     BaseModalityEncoder,
+    FusedEmbedding,
+    FusionConfig,
+    FusionStrategy,
+    FusionType,
+    ModalityEmbedding,
+    ModalityEncoder,
+    ModalityType,
 )
 
 logger = logging.getLogger(__name__)

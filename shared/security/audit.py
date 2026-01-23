@@ -325,23 +325,23 @@ class AuditLogger:
 
         # Apply filters
         if params.user_id:
-            logs = [l for l in logs if l.user_id == params.user_id]
+            logs = [log for log in logs if log.user_id == params.user_id]
         if params.session_id:
-            logs = [l for l in logs if l.session_id == params.session_id]
+            logs = [log for log in logs if log.session_id == params.session_id]
         if params.action:
-            logs = [l for l in logs if l.action == params.action]
+            logs = [log for log in logs if log.action == params.action]
         if params.actions:
-            logs = [l for l in logs if l.action in params.actions]
+            logs = [log for log in logs if log.action in params.actions]
         if params.resource_type:
-            logs = [l for l in logs if l.resource_type == params.resource_type]
+            logs = [log for log in logs if log.resource_type == params.resource_type]
         if params.resource_id:
-            logs = [l for l in logs if l.resource_id == params.resource_id]
+            logs = [log for log in logs if log.resource_id == params.resource_id]
         if params.start_time:
-            logs = [l for l in logs if l.timestamp >= params.start_time]
+            logs = [log for log in logs if log.timestamp >= params.start_time]
         if params.end_time:
-            logs = [l for l in logs if l.timestamp <= params.end_time]
+            logs = [log for log in logs if log.timestamp <= params.end_time]
         if params.success is not None:
-            logs = [l for l in logs if l.success == params.success]
+            logs = [log for log in logs if log.success == params.success]
 
         # Sort by timestamp descending
         logs = sorted(logs, key=lambda x: x.timestamp, reverse=True)
@@ -388,7 +388,7 @@ class AuditLogger:
         current_id = audit_id
 
         while current_id:
-            entry = next((l for l in self._logs if l.id == current_id), None)
+            entry = next((log for log in self._logs if log.id == current_id), None)
             if entry:
                 chain.append(entry)
                 current_id = entry.parent_audit_id

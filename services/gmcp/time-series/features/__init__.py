@@ -1,8 +1,8 @@
 """Feature extraction module for time-series data."""
 
-from .statistical import StatisticalFeatureExtractor
-from .spectral import SpectralFeatureExtractor
 from .deep import DeepFeatureExtractor
+from .spectral import SpectralFeatureExtractor
+from .statistical import StatisticalFeatureExtractor
 
 __all__ = [
     "StatisticalFeatureExtractor",

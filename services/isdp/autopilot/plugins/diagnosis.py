@@ -10,8 +10,8 @@ from typing import Any
 from uuid import uuid4
 
 from .base import (
-    SkillPlugin,
     SkillContext,
+    SkillPlugin,
     SkillResult,
     SkillStatus,
 )
@@ -149,7 +149,7 @@ class DiagnosisSkill(SkillPlugin):
 
         # Find connected components
         nodes = topology.get("nodes", []) if isinstance(topology, dict) else []
-        edges = topology.get("edges", []) if isinstance(topology, dict) else []
+        topology.get("edges", []) if isinstance(topology, dict) else []
 
         correlation = {
             "affected_nodes": list(affected_nodes),
@@ -177,7 +177,7 @@ class DiagnosisSkill(SkillPlugin):
 
     async def _localize_fault(self, context: SkillContext) -> SkillResult:
         """Localize fault in the network."""
-        topology = context.input_data.get("topology", {})
+        context.input_data.get("topology", {})
         alarms = context.input_data.get("alarms", [])
 
         # Simple fault localization logic

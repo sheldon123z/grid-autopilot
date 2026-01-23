@@ -9,15 +9,6 @@ Unified interface for interacting with various LLM providers including:
 - Generic OpenAI-compatible APIs (DeepSeek, Moonshot, etc.)
 """
 
-from shared.llm.provider import (
-    LLMProvider,
-    Message,
-    MessageRole,
-    LLMResponse,
-    StreamChunk,
-    GenerationConfig,
-    ProviderCapabilities,
-)
 from shared.llm.config import (
     LLMConfig,
     OllamaConfig,
@@ -28,6 +19,15 @@ from shared.llm.config import (
 from shared.llm.factory import (
     create_provider,
     get_default_provider,
+)
+from shared.llm.provider import (
+    GenerationConfig,
+    LLMProvider,
+    LLMResponse,
+    Message,
+    MessageRole,
+    ProviderCapabilities,
+    StreamChunk,
 )
 
 __all__ = [

@@ -14,6 +14,12 @@ from typing import Any, AsyncIterator, Dict, Iterator, List, Optional
 
 import httpx
 
+from shared.llm.config import (
+    AnthropicConfig,
+    AzureOpenAIConfig,
+    OpenAICompatibleConfig,
+    OpenAIConfig,
+)
 from shared.llm.provider import (
     AuthenticationError,
     GenerationConfig,
@@ -28,12 +34,6 @@ from shared.llm.provider import (
     RateLimitError,
     StreamChunk,
     UsageStats,
-)
-from shared.llm.config import (
-    AnthropicConfig,
-    AzureOpenAIConfig,
-    OpenAICompatibleConfig,
-    OpenAIConfig,
 )
 
 

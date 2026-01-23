@@ -36,7 +36,7 @@ Usage:
 
 import logging
 from enum import Enum
-from typing import Any, Dict, List, Optional, Union
+from typing import Any, Dict, List, Optional
 
 import numpy as np
 
@@ -45,8 +45,8 @@ from ..framework.base import (
     DecisionPolicy,
     PolicyConfig,
     PolicyType,
-    Trajectory,
     TrainingMetrics,
+    Trajectory,
 )
 
 logger = logging.getLogger(__name__)

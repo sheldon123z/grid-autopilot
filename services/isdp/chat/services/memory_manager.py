@@ -5,7 +5,6 @@ Manages session-level and project-level memory for the autopilot system.
 Supports CRUD operations, vector search, and compliance auditing.
 """
 
-import hashlib
 import logging
 import re
 import uuid
@@ -13,7 +12,6 @@ from datetime import datetime, timedelta
 from typing import Any, Dict, List, Optional
 
 from ..models.memory import (
-    ContextWindow,
     MemoryCategory,
     MemoryEntry,
     MemoryOperationLog,

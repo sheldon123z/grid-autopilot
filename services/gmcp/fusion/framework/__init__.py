@@ -3,11 +3,11 @@ Fusion Framework - Core protocols and registries.
 """
 
 from .base import (
-    ModalityEncoder,
-    FusionStrategy,
-    ModalityEmbedding,
     FusedEmbedding,
     FusionConfig,
+    FusionStrategy,
+    ModalityEmbedding,
+    ModalityEncoder,
 )
 from .registry import (
     EncoderRegistry,

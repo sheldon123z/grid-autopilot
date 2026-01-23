@@ -5,6 +5,7 @@ including agent settings, scheduler parameters, and service configuration.
 """
 
 from typing import Optional
+
 from pydantic import BaseModel, Field, field_validator
 from pydantic_settings import BaseSettings
 

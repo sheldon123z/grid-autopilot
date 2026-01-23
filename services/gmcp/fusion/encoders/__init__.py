@@ -8,25 +8,22 @@ Provides encoders that convert modality-specific inputs to embeddings:
 - TopologyEmbeddingEncoder: Graph structures → embeddings
 """
 
-from .vision_embedding import (
-    VisionEmbeddingEncoder,
-    VisionInput,
-    SymbolFeatures,
-)
-
 from .nlp_embedding import (
     NLPEmbeddingEncoder,
     create_nlp_encoder,
 )
-
 from .timeseries_embedding import (
     TimeSeriesEmbeddingEncoder,
     create_timeseries_encoder,
 )
-
 from .topology_embedding import (
     TopologyEmbeddingEncoder,
     create_topology_encoder,
+)
+from .vision_embedding import (
+    SymbolFeatures,
+    VisionEmbeddingEncoder,
+    VisionInput,
 )
 
 __all__ = [

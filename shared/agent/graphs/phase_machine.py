@@ -62,7 +62,6 @@ from typing import (
     Awaitable,
     Callable,
     Generic,
-    Literal,
     Optional,
     Type,
     TypeVar,

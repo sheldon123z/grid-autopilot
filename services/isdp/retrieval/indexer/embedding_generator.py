@@ -6,8 +6,6 @@ with support for batch processing and caching.
 """
 
 import hashlib
-from abc import ABC, abstractmethod
-from functools import lru_cache
 from typing import Optional, Protocol, Sequence
 
 import numpy as np

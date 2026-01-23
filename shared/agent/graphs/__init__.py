@@ -25,19 +25,19 @@ Example:
 """
 
 from shared.agent.graphs.phase_machine import (
-    # Main builder class
-    PhaseMachineBuilder,
+    LoopConfig,
     # Configuration classes
     PhaseConfig,
-    LoopConfig,
-    # Condition creators
-    create_phase_condition,
-    create_error_condition,
-    create_retry_condition,
-    create_validation_condition,
-    create_approval_condition,
+    # Main builder class
+    PhaseMachineBuilder,
     # Convenience function
     build_linear_graph,
+    create_approval_condition,
+    create_error_condition,
+    # Condition creators
+    create_phase_condition,
+    create_retry_condition,
+    create_validation_condition,
 )
 
 __all__ = [

@@ -166,8 +166,9 @@ class MockPolicy(DecisionPolicy):
         return True
 
     def select_actions(self, observations, deterministic=False, **kwargs):
-        from .base import ActionResult
         import numpy as np
+
+        from .base import ActionResult
 
         actions = []
         for i, obs in enumerate(observations):

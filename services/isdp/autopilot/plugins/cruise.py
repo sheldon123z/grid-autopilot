@@ -6,17 +6,16 @@ and parameterized template execution.
 
 import logging
 from datetime import datetime
-from typing import Any, Optional
 from uuid import uuid4
 
 from pydantic import Field
 
 from .base import (
-    SkillPlugin,
+    SkillConfigSchema,
     SkillContext,
+    SkillPlugin,
     SkillResult,
     SkillStatus,
-    SkillConfigSchema,
 )
 
 logger = logging.getLogger(__name__)

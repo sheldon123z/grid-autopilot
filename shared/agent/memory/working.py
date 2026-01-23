@@ -5,8 +5,9 @@ to store task-specific data during execution.
 """
 
 from datetime import datetime, timedelta
-from typing import Any, Optional, Iterator
-from pydantic import BaseModel, Field
+from typing import Any, Iterator, Optional
+
+from pydantic import Field
 
 from shared.agent.memory.base import Memory, MemoryItem
 

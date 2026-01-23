@@ -6,7 +6,6 @@ from .chat_service import ChatService
 from .feedback_service import FeedbackService
 from .llm_client import LLMEngineClient, UnifiedLLMClient
 
-
 _chat_service: Optional[ChatService] = None
 _llm_client: Optional[Union[LLMEngineClient, UnifiedLLMClient]] = None
 _feedback_service: Optional[FeedbackService] = None

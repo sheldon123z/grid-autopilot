@@ -7,13 +7,12 @@ Supports multimodal chat with image processing.
 
 import logging
 from typing import Optional
-from uuid import uuid4
 
 from fastapi import APIRouter, File, HTTPException, Query, UploadFile, status
-from fastapi.responses import Response, StreamingResponse
+from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
-from ...services.file_storage import file_storage, FileMetadata
+from ...services.file_storage import FileMetadata, file_storage
 
 logger = logging.getLogger(__name__)
 
@@ -347,9 +346,9 @@ async def _ocr_image(content: bytes, content_type: str) -> str:
     # Try to use PaddleOCR or other OCR library
     try:
         # Attempt PaddleOCR
-        from paddleocr import PaddleOCR
-
         import tempfile
+
+        from paddleocr import PaddleOCR
 
         # Save to temp file for OCR
         with tempfile.NamedTemporaryFile(suffix=".png", delete=False) as f:

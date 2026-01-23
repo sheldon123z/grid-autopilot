@@ -8,7 +8,6 @@ Provides REST API endpoints for agent execution control:
 - Confirm pending operations
 """
 
-import asyncio
 import json
 import sys
 from datetime import datetime
@@ -23,7 +22,7 @@ from pydantic import BaseModel, Field
 # Add shared module paths
 sys.path.insert(0, str((Path(__file__).parents[5] / "shared").resolve()))
 
-from auth import get_current_user_with_org, TokenData
+from auth import TokenData, get_current_user_with_org
 from telemetry import add_span_attribute
 
 from ...agent import (
@@ -35,7 +34,6 @@ from ...executions import (
     InMemoryExecutionStore,
     get_execution_config,
 )
-
 
 router = APIRouter(prefix="/executions", tags=["Agent Executions"])
 

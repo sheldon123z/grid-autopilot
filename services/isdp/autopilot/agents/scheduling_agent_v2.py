@@ -29,14 +29,12 @@ from pydantic import BaseModel, Field
 from typing_extensions import TypedDict
 
 from shared.agent.core import AgentStatus, add_errors
-from shared.agent.graphs import PhaseMachineBuilder
 from shared.llm import (
     GenerationConfig,
     LLMProvider,
     Message,
     MessageRole,
 )
-
 
 logger = logging.getLogger(__name__)
 

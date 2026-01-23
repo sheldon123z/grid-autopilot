@@ -1,10 +1,10 @@
 """Protocol adapters for data ingestion."""
 
-from .base import BaseAdapter, AdapterState, AdapterConfig
+from .base import AdapterConfig, AdapterState, BaseAdapter
+from .cdc import CDCAdapter, CDCConfig
 from .iec104 import IEC104Adapter, IEC104Config
 from .iec61850 import IEC61850Adapter, IEC61850Config
 from .mqtt import MQTTAdapter, MQTTConfig
-from .cdc import CDCAdapter, CDCConfig
 
 __all__ = [
     "BaseAdapter",
