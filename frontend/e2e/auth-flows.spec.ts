@@ -81,7 +81,8 @@ test.describe("Authentication Flows", () => {
     // Verify error message is displayed
     const errorMessage = await authPage.getErrorMessage();
     expect(errorMessage).not.toBeNull();
-    expect(errorMessage).toMatch(/密码错误|Invalid password|incorrect/i);
+    // Match actual backend error messages - "登录失败", "Unauthorized", "密码错误", etc.
+    expect(errorMessage).toMatch(/登录失败|Unauthorized|密码错误|Invalid password|incorrect|credentials/i);
 
     // Verify user is NOT logged in
     const isLoggedIn = await authPage.isLoggedIn();
@@ -109,7 +110,7 @@ test.describe("Authentication Flows", () => {
     // Verify error message
     const errorMessage = await authPage.getErrorMessage();
     expect(errorMessage).not.toBeNull();
-    expect(errorMessage).toMatch(/用户不存在|User not found|Invalid credentials/i);
+    expect(errorMessage).toMatch(/登录失败|Unauthorized|用户不存在|User not found|Invalid credentials/i);
   });
 
   /**

@@ -156,9 +156,11 @@ export class AuthPage {
   // Get error message
   async getErrorMessage(): Promise<string | null> {
     try {
-      const error = this.page.locator('[data-testid="error-message"], .error-message, [role="alert"]');
-      await error.waitFor({ state: "visible", timeout: 3000 });
-      return await error.textContent();
+      // Match the actual error display in LoginPage.tsx - the error container has bg-red-500/10 class
+      const errorContainer = this.page.locator('div:has(> .text-red-500), [class*="bg-red"]');
+      await errorContainer.first().waitFor({ state: "visible", timeout: 5000 });
+      const text = await errorContainer.first().textContent();
+      return text?.trim() || null;
     } catch {
       return null;
     }
