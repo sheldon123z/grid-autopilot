@@ -38,6 +38,240 @@ import { useTranslation } from "../../hooks/useTranslation";
 import { PageHeader } from "../../components/ui/PageHeader";
 
 // ============================================
+// PDF Export Utility
+// ============================================
+
+const generateTicketPDF = (ticket: GeneratedTicket, template: TicketTemplate | undefined) => {
+  // Generate HTML content for the ticket
+  const typeLabels: Record<TicketType, string> = {
+    work_ticket: "工作票",
+    switching_order: "倒闸操作票",
+    operation_ticket: "操作票",
+  };
+
+  const statusLabels: Record<TicketStatus, string> = {
+    draft: "草稿",
+    pending: "待审批",
+    approved: "已批准",
+    rejected: "已驳回",
+    completed: "已完成",
+    cancelled: "已取消",
+  };
+
+  const fieldLabels: Record<string, string> = template
+    ? Object.fromEntries(template.fields.map((f) => [f.name, f.label]))
+    : {};
+
+  const htmlContent = `
+    <!DOCTYPE html>
+    <html>
+    <head>
+      <meta charset="UTF-8">
+      <title>${ticket.ticketNumber} - ${ticket.title}</title>
+      <style>
+        * {
+          margin: 0;
+          padding: 0;
+          box-sizing: border-box;
+        }
+        body {
+          font-family: "SimSun", "宋体", serif;
+          font-size: 12pt;
+          line-height: 1.6;
+          padding: 20mm;
+          color: #000;
+        }
+        .header {
+          text-align: center;
+          margin-bottom: 20px;
+          padding-bottom: 10px;
+          border-bottom: 2px solid #000;
+        }
+        .title {
+          font-size: 18pt;
+          font-weight: bold;
+          margin-bottom: 10px;
+        }
+        .ticket-number {
+          font-size: 14pt;
+          color: #333;
+        }
+        .section {
+          margin-bottom: 15px;
+        }
+        .section-title {
+          font-weight: bold;
+          font-size: 11pt;
+          background-color: #f0f0f0;
+          padding: 5px 10px;
+          margin-bottom: 8px;
+          border-left: 3px solid #333;
+        }
+        .info-row {
+          display: flex;
+          margin-bottom: 8px;
+          padding: 5px 10px;
+        }
+        .info-label {
+          width: 120px;
+          font-weight: bold;
+          flex-shrink: 0;
+        }
+        .info-value {
+          flex: 1;
+          border-bottom: 1px solid #ccc;
+          padding-left: 10px;
+        }
+        .content-box {
+          border: 1px solid #ccc;
+          padding: 10px;
+          margin: 5px 10px;
+          min-height: 60px;
+          white-space: pre-wrap;
+        }
+        .footer {
+          margin-top: 30px;
+          padding-top: 15px;
+          border-top: 1px solid #ccc;
+        }
+        .signature-row {
+          display: flex;
+          justify-content: space-between;
+          margin-top: 20px;
+        }
+        .signature-box {
+          width: 30%;
+          text-align: center;
+        }
+        .signature-line {
+          border-bottom: 1px solid #000;
+          height: 40px;
+          margin-bottom: 5px;
+        }
+        .status-badge {
+          display: inline-block;
+          padding: 2px 8px;
+          background-color: #e0e0e0;
+          border-radius: 3px;
+          font-size: 10pt;
+        }
+        .validation-box {
+          background-color: #fff3cd;
+          border: 1px solid #ffc107;
+          padding: 10px;
+          margin: 10px;
+          border-radius: 4px;
+        }
+        .validation-error {
+          background-color: #f8d7da;
+          border-color: #f5c6cb;
+        }
+        @media print {
+          body { padding: 10mm; }
+          .no-print { display: none; }
+        }
+      </style>
+    </head>
+    <body>
+      <div class="header">
+        <div class="title">${typeLabels[ticket.type]}</div>
+        <div class="ticket-number">票据编号: ${ticket.ticketNumber}</div>
+      </div>
+
+      <div class="section">
+        <div class="section-title">基本信息</div>
+        <div class="info-row">
+          <span class="info-label">票据标题:</span>
+          <span class="info-value">${ticket.title}</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">当前状态:</span>
+          <span class="info-value"><span class="status-badge">${statusLabels[ticket.status]}</span></span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">创建人:</span>
+          <span class="info-value">${ticket.createdBy}</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">创建时间:</span>
+          <span class="info-value">${new Date(ticket.createdAt).toLocaleString("zh-CN")}</span>
+        </div>
+        ${ticket.approvedBy ? `
+        <div class="info-row">
+          <span class="info-label">审批人:</span>
+          <span class="info-value">${ticket.approvedBy}</span>
+        </div>
+        ` : ""}
+      </div>
+
+      <div class="section">
+        <div class="section-title">票据内容</div>
+        ${Object.entries(ticket.data).map(([key, value]) => `
+          <div class="info-row">
+            <span class="info-label">${fieldLabels[key] || key}:</span>
+            <span class="info-value">${String(value)}</span>
+          </div>
+        `).join("")}
+        ${Object.keys(ticket.data).length === 0 ? `
+          <div class="content-box" style="color: #999;">暂无内容</div>
+        ` : ""}
+      </div>
+
+      ${ticket.validationErrors.length > 0 ? `
+      <div class="section">
+        <div class="section-title">校验错误</div>
+        <div class="validation-box validation-error">
+          ${ticket.validationErrors.map((e) => `<div>• ${e}</div>`).join("")}
+        </div>
+      </div>
+      ` : ""}
+
+      ${ticket.validationWarnings.length > 0 ? `
+      <div class="section">
+        <div class="section-title">校验警告</div>
+        <div class="validation-box">
+          ${ticket.validationWarnings.map((w) => `<div>• ${w}</div>`).join("")}
+        </div>
+      </div>
+      ` : ""}
+
+      <div class="footer">
+        <div class="signature-row">
+          <div class="signature-box">
+            <div class="signature-line"></div>
+            <div>工作负责人签字</div>
+          </div>
+          <div class="signature-box">
+            <div class="signature-line"></div>
+            <div>值班负责人签字</div>
+          </div>
+          <div class="signature-box">
+            <div class="signature-line"></div>
+            <div>审批人签字</div>
+          </div>
+        </div>
+        <div style="text-align: right; margin-top: 20px; font-size: 10pt; color: #666;">
+          打印时间: ${new Date().toLocaleString("zh-CN")}
+        </div>
+      </div>
+    </body>
+    </html>
+  `;
+
+  // Open in new window and trigger print
+  const printWindow = window.open("", "_blank");
+  if (printWindow) {
+    printWindow.document.write(htmlContent);
+    printWindow.document.close();
+    printWindow.focus();
+    // Wait for content to load before printing
+    setTimeout(() => {
+      printWindow.print();
+    }, 250);
+  }
+};
+
+// ============================================
 // Types
 // ============================================
 
@@ -377,6 +611,428 @@ const TemplateCard = ({
   );
 };
 
+// Field Edit Form Component
+const FieldEditForm = ({
+  ticket,
+  template,
+  onSave,
+  onCancel,
+}: {
+  ticket: GeneratedTicket;
+  template: TicketTemplate;
+  onSave: (data: Record<string, unknown>) => void;
+  onCancel: () => void;
+}) => {
+  const [formData, setFormData] = useState<Record<string, unknown>>(ticket.data);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+
+  const handleFieldChange = (fieldName: string, value: unknown) => {
+    setFormData((prev) => ({ ...prev, [fieldName]: value }));
+    // Clear error when field is modified
+    if (errors[fieldName]) {
+      setErrors((prev) => {
+        const next = { ...prev };
+        delete next[fieldName];
+        return next;
+      });
+    }
+  };
+
+  const validateForm = () => {
+    const newErrors: Record<string, string> = {};
+    template.fields.forEach((field) => {
+      if (field.required && !formData[field.name]) {
+        newErrors[field.name] = `${field.label}为必填项`;
+      }
+    });
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
+  };
+
+  const handleSubmit = () => {
+    if (validateForm()) {
+      onSave(formData);
+    }
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="text-sm font-semibold text-grid-text mb-4 flex items-center gap-2">
+        <Edit3 className="w-4 h-4 text-grid-accent" />
+        编辑票据字段
+      </div>
+
+      <div className="max-h-96 overflow-y-auto pr-2 space-y-4">
+        {template.fields.map((field) => (
+          <div key={field.name} className="space-y-1">
+            <label className="text-xs font-medium text-grid-muted flex items-center gap-1">
+              {field.label}
+              {field.required && <span className="text-red-400">*</span>}
+            </label>
+
+            {field.type === "text" && (
+              <input
+                type="text"
+                value={(formData[field.name] as string) || ""}
+                onChange={(e) => handleFieldChange(field.name, e.target.value)}
+                placeholder={field.placeholder || `请输入${field.label}`}
+                className={`input text-sm ${errors[field.name] ? "border-red-500/50" : ""}`}
+              />
+            )}
+
+            {field.type === "textarea" && (
+              <textarea
+                value={(formData[field.name] as string) || ""}
+                onChange={(e) => handleFieldChange(field.name, e.target.value)}
+                placeholder={field.placeholder || `请输入${field.label}`}
+                rows={3}
+                className={`input text-sm resize-none ${errors[field.name] ? "border-red-500/50" : ""}`}
+              />
+            )}
+
+            {field.type === "date" && (
+              <input
+                type="datetime-local"
+                value={(formData[field.name] as string) || ""}
+                onChange={(e) => handleFieldChange(field.name, e.target.value)}
+                className={`input text-sm ${errors[field.name] ? "border-red-500/50" : ""}`}
+              />
+            )}
+
+            {field.type === "select" && (
+              <select
+                value={(formData[field.name] as string) || ""}
+                onChange={(e) => handleFieldChange(field.name, e.target.value)}
+                className={`input text-sm ${errors[field.name] ? "border-red-500/50" : ""}`}
+              >
+                <option value="">请选择{field.label}</option>
+                {field.options?.map((opt) => (
+                  <option key={opt} value={opt}>{opt}</option>
+                ))}
+              </select>
+            )}
+
+            {field.type === "number" && (
+              <input
+                type="number"
+                value={(formData[field.name] as number) || ""}
+                onChange={(e) => handleFieldChange(field.name, Number(e.target.value))}
+                placeholder={field.placeholder || `请输入${field.label}`}
+                className={`input text-sm ${errors[field.name] ? "border-red-500/50" : ""}`}
+              />
+            )}
+
+            {field.type === "checkbox" && (
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={(formData[field.name] as boolean) || false}
+                  onChange={(e) => handleFieldChange(field.name, e.target.checked)}
+                  className="w-4 h-4 rounded border-grid-border bg-grid-surface text-grid-accent focus:ring-grid-accent/50"
+                />
+                <span className="text-sm text-grid-text">{field.placeholder || field.label}</span>
+              </label>
+            )}
+
+            {errors[field.name] && (
+              <p className="text-xs text-red-400">{errors[field.name]}</p>
+            )}
+          </div>
+        ))}
+      </div>
+
+      <div className="flex justify-end gap-2 pt-4 border-t border-grid-border/30">
+        <button onClick={onCancel} className="btn-sm btn-secondary">
+          取消
+        </button>
+        <button onClick={handleSubmit} className="btn-sm btn-primary flex items-center gap-1">
+          <CheckCircle className="w-3 h-3" />
+          保存
+        </button>
+      </div>
+    </div>
+  );
+};
+
+// Template Editor Component
+const TemplateEditor = ({
+  template,
+  onSave,
+  onCancel,
+}: {
+  template: TicketTemplate | null;
+  onSave: (template: TicketTemplate) => void;
+  onCancel: () => void;
+}) => {
+  const [editingTemplate, setEditingTemplate] = useState<TicketTemplate>(
+    template || {
+      type: "work_ticket",
+      name: "",
+      description: "",
+      fields: [],
+    }
+  );
+  const [editingFieldIndex, setEditingFieldIndex] = useState<number | null>(null);
+
+  const addField = () => {
+    const newField: TicketField = {
+      name: `field_${editingTemplate.fields.length + 1}`,
+      label: "新字段",
+      type: "text",
+      required: false,
+    };
+    setEditingTemplate((prev) => ({
+      ...prev,
+      fields: [...prev.fields, newField],
+    }));
+    setEditingFieldIndex(editingTemplate.fields.length);
+  };
+
+  const updateField = (index: number, updates: Partial<TicketField>) => {
+    setEditingTemplate((prev) => ({
+      ...prev,
+      fields: prev.fields.map((f, i) =>
+        i === index ? { ...f, ...updates } : f
+      ),
+    }));
+  };
+
+  const removeField = (index: number) => {
+    setEditingTemplate((prev) => ({
+      ...prev,
+      fields: prev.fields.filter((_, i) => i !== index),
+    }));
+    setEditingFieldIndex(null);
+  };
+
+  const moveField = (index: number, direction: "up" | "down") => {
+    const newIndex = direction === "up" ? index - 1 : index + 1;
+    if (newIndex < 0 || newIndex >= editingTemplate.fields.length) return;
+
+    const newFields = [...editingTemplate.fields];
+    [newFields[index], newFields[newIndex]] = [newFields[newIndex], newFields[index]];
+    setEditingTemplate((prev) => ({ ...prev, fields: newFields }));
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="text-sm font-semibold text-grid-text mb-4 flex items-center gap-2">
+        <FilePlus className="w-4 h-4 text-grid-accent" />
+        {template ? "编辑模板" : "创建模板"}
+      </div>
+
+      {/* Basic Info */}
+      <div className="space-y-3">
+        <div>
+          <label className="text-xs font-medium text-grid-muted">模板名称 *</label>
+          <input
+            type="text"
+            value={editingTemplate.name}
+            onChange={(e) => setEditingTemplate((prev) => ({ ...prev, name: e.target.value }))}
+            placeholder="请输入模板名称"
+            className="input text-sm mt-1"
+          />
+        </div>
+
+        <div>
+          <label className="text-xs font-medium text-grid-muted">模板类型 *</label>
+          <select
+            value={editingTemplate.type}
+            onChange={(e) => setEditingTemplate((prev) => ({ ...prev, type: e.target.value as TicketType }))}
+            className="input text-sm mt-1"
+          >
+            <option value="work_ticket">工作票</option>
+            <option value="switching_order">倒闸票</option>
+            <option value="operation_ticket">操作票</option>
+          </select>
+        </div>
+
+        <div>
+          <label className="text-xs font-medium text-grid-muted">模板描述</label>
+          <textarea
+            value={editingTemplate.description}
+            onChange={(e) => setEditingTemplate((prev) => ({ ...prev, description: e.target.value }))}
+            placeholder="请输入模板描述"
+            rows={2}
+            className="input text-sm mt-1 resize-none"
+          />
+        </div>
+      </div>
+
+      {/* Fields List */}
+      <div className="border-t border-grid-border/30 pt-4">
+        <div className="flex items-center justify-between mb-3">
+          <span className="text-xs font-medium text-grid-muted">
+            模板字段 ({editingTemplate.fields.length})
+          </span>
+          <button
+            onClick={addField}
+            className="btn-sm btn-secondary flex items-center gap-1 text-xs"
+          >
+            <Plus className="w-3 h-3" />
+            添加字段
+          </button>
+        </div>
+
+        <div className="max-h-64 overflow-y-auto pr-2 space-y-2">
+          {editingTemplate.fields.map((field, index) => (
+            <div
+              key={index}
+              className={`p-3 rounded-lg border transition-all cursor-pointer ${
+                editingFieldIndex === index
+                  ? "bg-grid-accent/10 border-grid-accent/40"
+                  : "bg-grid-surface/40 border-grid-border/40 hover:border-grid-border"
+              }`}
+              onClick={() => setEditingFieldIndex(editingFieldIndex === index ? null : index)}
+            >
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <span className="text-sm text-grid-text font-medium">{field.label}</span>
+                  <span className="text-xs px-1.5 py-0.5 rounded bg-grid-surface text-grid-dim font-mono">
+                    {field.type}
+                  </span>
+                  {field.required && (
+                    <span className="text-xs px-1.5 py-0.5 rounded bg-red-500/20 text-red-400">必填</span>
+                  )}
+                </div>
+                <div className="flex items-center gap-1">
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      moveField(index, "up");
+                    }}
+                    disabled={index === 0}
+                    className="p-1 text-grid-muted hover:text-grid-text disabled:opacity-30"
+                  >
+                    ↑
+                  </button>
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      moveField(index, "down");
+                    }}
+                    disabled={index === editingTemplate.fields.length - 1}
+                    className="p-1 text-grid-muted hover:text-grid-text disabled:opacity-30"
+                  >
+                    ↓
+                  </button>
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      removeField(index);
+                    }}
+                    className="p-1 text-red-400 hover:text-red-300"
+                  >
+                    <Trash2 className="w-3 h-3" />
+                  </button>
+                </div>
+              </div>
+
+              {editingFieldIndex === index && (
+                <div className="mt-3 pt-3 border-t border-grid-border/30 space-y-3" onClick={(e) => e.stopPropagation()}>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="text-xs text-grid-dim">字段名称 (英文)</label>
+                      <input
+                        type="text"
+                        value={field.name}
+                        onChange={(e) => updateField(index, { name: e.target.value })}
+                        className="input-sm text-xs mt-1 w-full"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-xs text-grid-dim">显示标签</label>
+                      <input
+                        type="text"
+                        value={field.label}
+                        onChange={(e) => updateField(index, { label: e.target.value })}
+                        className="input-sm text-xs mt-1 w-full"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="text-xs text-grid-dim">字段类型</label>
+                      <select
+                        value={field.type}
+                        onChange={(e) => updateField(index, { type: e.target.value as TicketField["type"] })}
+                        className="input-sm text-xs mt-1 w-full"
+                      >
+                        <option value="text">单行文本</option>
+                        <option value="textarea">多行文本</option>
+                        <option value="date">日期时间</option>
+                        <option value="select">下拉选择</option>
+                        <option value="number">数字</option>
+                        <option value="checkbox">复选框</option>
+                      </select>
+                    </div>
+                    <div className="flex items-end">
+                      <label className="flex items-center gap-2 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={field.required}
+                          onChange={(e) => updateField(index, { required: e.target.checked })}
+                          className="w-4 h-4 rounded border-grid-border bg-grid-surface text-grid-accent"
+                        />
+                        <span className="text-xs text-grid-muted">必填字段</span>
+                      </label>
+                    </div>
+                  </div>
+
+                  {field.type === "select" && (
+                    <div>
+                      <label className="text-xs text-grid-dim">选项 (每行一个)</label>
+                      <textarea
+                        value={field.options?.join("\n") || ""}
+                        onChange={(e) => updateField(index, { options: e.target.value.split("\n").filter(Boolean) })}
+                        placeholder="选项1&#10;选项2&#10;选项3"
+                        rows={3}
+                        className="input-sm text-xs mt-1 w-full resize-none font-mono"
+                      />
+                    </div>
+                  )}
+
+                  <div>
+                    <label className="text-xs text-grid-dim">占位提示</label>
+                    <input
+                      type="text"
+                      value={field.placeholder || ""}
+                      onChange={(e) => updateField(index, { placeholder: e.target.value })}
+                      placeholder="请输入..."
+                      className="input-sm text-xs mt-1 w-full"
+                    />
+                  </div>
+                </div>
+              )}
+            </div>
+          ))}
+
+          {editingTemplate.fields.length === 0 && (
+            <div className="text-center py-8 text-grid-dim text-xs">
+              暂无字段，点击"添加字段"开始配置
+            </div>
+          )}
+        </div>
+      </div>
+
+      <div className="flex justify-end gap-2 pt-4 border-t border-grid-border/30">
+        <button onClick={onCancel} className="btn-sm btn-secondary">
+          取消
+        </button>
+        <button
+          onClick={() => onSave(editingTemplate)}
+          disabled={!editingTemplate.name}
+          className="btn-sm btn-primary flex items-center gap-1"
+        >
+          <CheckCircle className="w-3 h-3" />
+          保存模板
+        </button>
+      </div>
+    </div>
+  );
+};
+
 const TicketCard = ({
   ticket,
   onView,
@@ -471,7 +1127,7 @@ export const TicketManager = () => {
 
   // State
   const [tickets, setTickets] = useState<GeneratedTicket[]>([]);
-  const [templates] = useState<TicketTemplate[]>(mockTemplates);
+  const [templates, setTemplates] = useState<TicketTemplate[]>(mockTemplates);
   const [validationRules, setValidationRules] = useState<ValidationRule[]>([]);
   const [selectedTicket, setSelectedTicket] = useState<GeneratedTicket | null>(null);
   const [activeTab, setActiveTab] = useState<"tickets" | "templates" | "rules">("tickets");
@@ -481,6 +1137,9 @@ export const TicketManager = () => {
   const [isCreating, setIsCreating] = useState(false);
   const [selectedTemplate, setSelectedTemplate] = useState<TicketTemplate | null>(null);
   const [isGenerating, setIsGenerating] = useState(false);
+  const [isEditingTicket, setIsEditingTicket] = useState(false);
+  const [isEditingTemplate, setIsEditingTemplate] = useState(false);
+  const [editingTemplateData, setEditingTemplateData] = useState<TicketTemplate | null>(null);
 
   // Initialize data
   useEffect(() => {
@@ -536,6 +1195,39 @@ export const TicketManager = () => {
       setIsGenerating(false);
     }, 2000);
   }, [selectedTemplate, tickets.length]);
+
+  // Save ticket field edits
+  const handleSaveTicketData = useCallback((ticketId: string, data: Record<string, unknown>) => {
+    setTickets((prev) =>
+      prev.map((t) =>
+        t.id === ticketId
+          ? { ...t, data, updatedAt: new Date().toISOString(), validationStatus: "unchecked" as ValidationStatus }
+          : t
+      )
+    );
+    if (selectedTicket?.id === ticketId) {
+      setSelectedTicket((prev) =>
+        prev ? { ...prev, data, updatedAt: new Date().toISOString(), validationStatus: "unchecked" as ValidationStatus } : null
+      );
+    }
+    setIsEditingTicket(false);
+  }, [selectedTicket?.id]);
+
+  // Save template
+  const handleSaveTemplate = useCallback((template: TicketTemplate) => {
+    setTemplates((prev) => {
+      const existingIndex = prev.findIndex((t) => t.type === template.type);
+      if (existingIndex >= 0) {
+        const next = [...prev];
+        next[existingIndex] = template;
+        return next;
+      } else {
+        return [...prev, template];
+      }
+    });
+    setIsEditingTemplate(false);
+    setEditingTemplateData(null);
+  }, []);
 
   // Validate ticket
   const handleValidate = useCallback((ticket: GeneratedTicket) => {
@@ -699,17 +1391,41 @@ export const TicketManager = () => {
 
           {activeTab === "templates" && (
             <div className="space-y-4">
-              <h3 className="text-sm font-semibold text-grid-text">可用模板</h3>
+              <div className="flex items-center justify-between">
+                <h3 className="text-sm font-semibold text-grid-text">可用模板</h3>
+                <button
+                  onClick={() => {
+                    setEditingTemplateData(null);
+                    setIsEditingTemplate(true);
+                  }}
+                  className="btn-sm btn-primary flex items-center gap-1"
+                >
+                  <Plus className="w-3 h-3" />
+                  新建模板
+                </button>
+              </div>
               <div className="grid gap-4">
                 {templates.map((template) => (
-                  <TemplateCard
-                    key={template.type}
-                    template={template}
-                    onSelect={() => {
-                      setSelectedTemplate(template);
-                      setIsCreating(true);
-                    }}
-                  />
+                  <div key={template.type} className="relative group">
+                    <TemplateCard
+                      template={template}
+                      onSelect={() => {
+                        setSelectedTemplate(template);
+                        setIsCreating(true);
+                      }}
+                    />
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setEditingTemplateData(template);
+                        setIsEditingTemplate(true);
+                      }}
+                      className="absolute top-3 right-10 p-1.5 rounded-lg bg-grid-surface/80 border border-grid-border/40 text-grid-muted hover:text-grid-accent hover:border-grid-accent/40 opacity-0 group-hover:opacity-100 transition-all"
+                      title="编辑模板"
+                    >
+                      <Edit3 className="w-3 h-3" />
+                    </button>
+                  </div>
                 ))}
               </div>
             </div>
@@ -780,15 +1496,32 @@ export const TicketManager = () => {
           {selectedTicket && (
             <div className="panel p-5 border-l-2 border-l-grid-accent">
               <div className="flex items-center justify-between mb-4">
-                <h3 className="text-sm font-semibold text-grid-text">票据详情</h3>
+                <h3 className="text-sm font-semibold text-grid-text">
+                  {isEditingTicket ? "编辑票据" : "票据详情"}
+                </h3>
                 <button
-                  onClick={() => setSelectedTicket(null)}
+                  onClick={() => {
+                    setSelectedTicket(null);
+                    setIsEditingTicket(false);
+                  }}
                   className="text-xs text-grid-muted hover:text-grid-text"
                 >
                   关闭
                 </button>
               </div>
 
+              {/* Field Edit Form */}
+              {isEditingTicket && (
+                <FieldEditForm
+                  ticket={selectedTicket}
+                  template={templates.find((t) => t.type === selectedTicket.type) || templates[0]}
+                  onSave={(data) => handleSaveTicketData(selectedTicket.id, data)}
+                  onCancel={() => setIsEditingTicket(false)}
+                />
+              )}
+
+              {/* Normal Detail View */}
+              {!isEditingTicket && (
               <div className="space-y-4">
                 {/* Header Info */}
                 <div className="flex items-center gap-2 flex-wrap">
@@ -898,7 +1631,10 @@ export const TicketManager = () => {
                     <FileCheck className="w-3 h-3" />
                     校验
                   </button>
-                  <button className="btn-sm btn-secondary flex items-center gap-1">
+                  <button
+                    onClick={() => setIsEditingTicket(true)}
+                    className="btn-sm btn-secondary flex items-center gap-1"
+                  >
                     <Edit3 className="w-3 h-3" />
                     编辑
                   </button>
@@ -906,13 +1642,19 @@ export const TicketManager = () => {
                     <Copy className="w-3 h-3" />
                     复制
                   </button>
-                  <button className="btn-sm btn-secondary flex items-center gap-1">
+                  <button
+                    onClick={() => {
+                      const template = templates.find((t) => t.type === selectedTicket.type);
+                      generateTicketPDF(selectedTicket, template);
+                    }}
+                    className="btn-sm btn-secondary flex items-center gap-1"
+                  >
                     <Printer className="w-3 h-3" />
-                    打印
+                    打印/PDF
                   </button>
                   <button
                     onClick={() => {
-                      // Generate and download ticket as JSON (PDF would require additional library)
+                      // Generate and download ticket as JSON
                       const ticketData = {
                         ...selectedTicket,
                         exportedAt: new Date().toISOString(),
@@ -933,7 +1675,7 @@ export const TicketManager = () => {
                     className="btn-sm btn-secondary flex items-center gap-1"
                   >
                     <Download className="w-3 h-3" />
-                    导出
+                    导出JSON
                   </button>
                   {selectedTicket.status === "draft" && (
                     <button className="btn-sm btn-primary flex items-center gap-1">
@@ -943,6 +1685,7 @@ export const TicketManager = () => {
                   )}
                 </div>
               </div>
+              )}
             </div>
           )}
 
@@ -1088,6 +1831,29 @@ export const TicketManager = () => {
               >
                 取消
               </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Template Editor Modal */}
+      {isEditingTemplate && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-6 bg-black/60 backdrop-blur-sm animate-[fadeIn_0.2s_ease-out]">
+          <div className="w-full max-w-2xl max-h-[90vh] overflow-y-auto bg-grid-panel rounded-2xl border border-grid-border/50 shadow-2xl animate-[scaleIn_0.2s_ease-out]">
+            <div className="p-6 border-b border-grid-border/30">
+              <h2 className="text-lg font-display font-bold text-grid-text">
+                {editingTemplateData ? `编辑模板: ${editingTemplateData.name}` : "创建新模板"}
+              </h2>
+            </div>
+            <div className="p-6">
+              <TemplateEditor
+                template={editingTemplateData}
+                onSave={handleSaveTemplate}
+                onCancel={() => {
+                  setIsEditingTemplate(false);
+                  setEditingTemplateData(null);
+                }}
+              />
             </div>
           </div>
         </div>

@@ -461,3 +461,175 @@ export function useAlarmStream(options: Omit<UseWebSocketOptions, "topics"> = {}
     clearAlarms,
   };
 }
+
+// ============================================
+// Time Series WebSocket Hook
+// ============================================
+
+export interface TimeSeriesDataPoint {
+  timestamp: string;
+  value: number;
+  deviceId: string;
+  measurementType: string;
+  unit?: string;
+}
+
+export interface TimeSeriesStreamConfig {
+  deviceId?: string;
+  measurementType?: string;
+  maxPoints?: number;
+}
+
+export interface UseTimeSeriesStreamReturn extends Omit<UseWebSocketReturn, "subscribe" | "unsubscribe"> {
+  dataPoints: TimeSeriesDataPoint[];
+  latestValue: TimeSeriesDataPoint | null;
+  clearData: () => void;
+  subscribeDevice: (deviceId: string, measurementType?: string) => void;
+  unsubscribeDevice: (deviceId: string) => void;
+}
+
+let timeSeriesWSManager: WebSocketManager | null = null;
+
+export function getTimeSeriesWebSocket(): WebSocketManager {
+  if (!timeSeriesWSManager) {
+    timeSeriesWSManager = new WebSocketManager({
+      url: `${window.location.protocol === "https:" ? "wss:" : "ws:"}//${window.location.host}/ws/timeseries`,
+      reconnectInterval: 2000,
+      maxReconnectAttempts: 15,
+      heartbeatInterval: 20000,
+    });
+  }
+  return timeSeriesWSManager;
+}
+
+export function useTimeSeriesStream(
+  config: TimeSeriesStreamConfig = {},
+  options: Omit<UseWebSocketOptions, "topics"> = {}
+): UseTimeSeriesStreamReturn {
+  const { deviceId, measurementType, maxPoints = 500 } = config;
+  const [dataPoints, setDataPoints] = useState<TimeSeriesDataPoint[]>([]);
+  const [latestValue, setLatestValue] = useState<TimeSeriesDataPoint | null>(null);
+  const [isConnected, setIsConnected] = useState(false);
+  const wsRef = useRef<WebSocketManager | null>(null);
+  const onMessageRef = useRef(options.onMessage);
+  const onConnectRef = useRef(options.onConnect);
+  const onDisconnectRef = useRef(options.onDisconnect);
+
+  // Keep refs updated
+  useEffect(() => {
+    onMessageRef.current = options.onMessage;
+    onConnectRef.current = options.onConnect;
+    onDisconnectRef.current = options.onDisconnect;
+  });
+
+  const handleMessage = useCallback((message: WSMessage) => {
+    if (message.type === "timeseries_data" || message.type === "timeseries") {
+      const point = message.data as TimeSeriesDataPoint;
+      setLatestValue(point);
+      setDataPoints((prev) => {
+        const newPoints = [...prev, point];
+        // Keep only the last maxPoints
+        if (newPoints.length > maxPoints) {
+          return newPoints.slice(-maxPoints);
+        }
+        return newPoints;
+      });
+    }
+    onMessageRef.current?.(message);
+  }, [maxPoints]);
+
+  useEffect(() => {
+    const ws = getTimeSeriesWebSocket();
+    wsRef.current = ws;
+
+    // Set up message handler
+    const unsubscribeMessage = ws.on("*", handleMessage);
+
+    // Connection status polling
+    const checkConnection = setInterval(() => {
+      const connected = ws.isConnected;
+      setIsConnected((prev) => {
+        if (prev !== connected) {
+          if (connected) {
+            onConnectRef.current?.();
+          } else {
+            onDisconnectRef.current?.();
+          }
+        }
+        return connected;
+      });
+    }, 1000);
+
+    // Auto connect and subscribe if deviceId provided
+    if (options.autoConnect !== false) {
+      ws.connect()
+        .then(() => {
+          ws.subscribe("timeseries");
+          if (deviceId) {
+            ws.send({
+              type: "subscribe_device",
+              deviceId,
+              measurementType: measurementType || "all",
+            });
+          }
+        })
+        .catch(console.error);
+    }
+
+    return () => {
+      unsubscribeMessage();
+      clearInterval(checkConnection);
+    };
+  }, [deviceId, measurementType, handleMessage, options.autoConnect]);
+
+  const connect = useCallback(async () => {
+    if (wsRef.current) {
+      await wsRef.current.connect();
+      wsRef.current.subscribe("timeseries");
+    }
+  }, []);
+
+  const disconnect = useCallback(() => {
+    wsRef.current?.disconnect();
+  }, []);
+
+  const subscribeDevice = useCallback((newDeviceId: string, newMeasurementType?: string) => {
+    if (wsRef.current?.isConnected) {
+      wsRef.current.send({
+        type: "subscribe_device",
+        deviceId: newDeviceId,
+        measurementType: newMeasurementType || "all",
+      });
+    }
+  }, []);
+
+  const unsubscribeDevice = useCallback((deviceIdToRemove: string) => {
+    if (wsRef.current?.isConnected) {
+      wsRef.current.send({
+        type: "unsubscribe_device",
+        deviceId: deviceIdToRemove,
+      });
+    }
+  }, []);
+
+  const send = useCallback((data: Record<string, unknown>) => {
+    wsRef.current?.send(data);
+  }, []);
+
+  const clearData = useCallback(() => {
+    setDataPoints([]);
+    setLatestValue(null);
+  }, []);
+
+  return {
+    isConnected,
+    connect,
+    disconnect,
+    send,
+    dataPoints,
+    latestValue,
+    clearData,
+    subscribeDevice,
+    unsubscribeDevice,
+  };
+}

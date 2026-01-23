@@ -171,7 +171,13 @@ export function TopologyViewer() {
   const [pathStartNode, setPathStartNode] = useState<string | null>(null);
   const [pathEndNode, setPathEndNode] = useState<string | null>(null);
   const [highlightedPath, setHighlightedPath] = useState<string[]>([]);
+  const [embeddingDimension, setEmbeddingDimension] = useState<"2d" | "3d">("2d");
+  const [embeddingAlgorithm, setEmbeddingAlgorithm] = useState<"tsne" | "umap" | "pca">("tsne");
+  const [viewportOffset, setViewportOffset] = useState({ x: 0, y: 0 });
+  const [zoom, setZoom] = useState(1);
+  const [showMinimap, setShowMinimap] = useState(true);
   const svgRef = useRef<SVGSVGElement>(null);
+  const minimapRef = useRef<SVGSVGElement>(null);
 
   // Load topology data
   useEffect(() => {
@@ -327,13 +333,13 @@ export function TopologyViewer() {
   ) || [];
 
   // ═══════════════════════════════════════════════════════════════════════════
-  // GNN Embedding t-SNE Chart
+  // GNN Embedding Chart (supports 2D/3D and multiple algorithms)
   // ═══════════════════════════════════════════════════════════════════════════
 
   const getEmbeddingChartOption = useCallback((): EChartsOption => {
     if (!topology) return {};
 
-    // Generate mock t-SNE coordinates for each node
+    // Generate mock embedding coordinates for each node
     // In production, these would come from backend GNN model
     const typeColors: Record<string, string> = {
       generator: '#00ff88',
@@ -345,26 +351,52 @@ export function TopologyViewer() {
       switch: '#66ff66',
     };
 
-    // Create clusters by type (simulated t-SNE)
-    const clusterCenters: Record<string, { x: number; y: number }> = {
-      generator: { x: -2, y: 2 },
-      substation: { x: 0, y: 2 },
-      transformer: { x: 2, y: 1 },
-      busbar: { x: -1, y: -1 },
-      line: { x: 1, y: -1 },
-      load: { x: 2, y: -2 },
-      switch: { x: 0, y: 0 },
+    // Different cluster patterns based on algorithm
+    const algorithmPatterns: Record<string, Record<string, { x: number; y: number; z?: number }>> = {
+      tsne: {
+        generator: { x: -2, y: 2, z: 1 },
+        substation: { x: 0, y: 2, z: -1 },
+        transformer: { x: 2, y: 1, z: 0 },
+        busbar: { x: -1, y: -1, z: 1 },
+        line: { x: 1, y: -1, z: -1 },
+        load: { x: 2, y: -2, z: 0 },
+        switch: { x: 0, y: 0, z: 0 },
+      },
+      umap: {
+        generator: { x: -2.5, y: 1.5, z: 0.5 },
+        substation: { x: -1, y: 2.5, z: -0.5 },
+        transformer: { x: 1.5, y: 1.5, z: 1 },
+        busbar: { x: -1.5, y: -0.5, z: -1 },
+        line: { x: 0.5, y: -1.5, z: 0.5 },
+        load: { x: 2.5, y: -1, z: -0.5 },
+        switch: { x: 0, y: 0.5, z: 0 },
+      },
+      pca: {
+        generator: { x: -2, y: 1, z: 2 },
+        substation: { x: -1, y: 2, z: 0 },
+        transformer: { x: 1, y: 2, z: -1 },
+        busbar: { x: 0, y: -1, z: 1 },
+        line: { x: 2, y: 0, z: -1 },
+        load: { x: 1.5, y: -2, z: 0 },
+        switch: { x: 0, y: 0, z: 0 },
+      },
     };
 
+    const clusterCenters = algorithmPatterns[embeddingAlgorithm];
+
+    // Generate scatter data based on dimension
     const scatterData = topology.nodes.map((node) => {
-      const center = clusterCenters[node.type] || { x: 0, y: 0 };
+      const center = clusterCenters[node.type] || { x: 0, y: 0, z: 0 };
       // Add small random offset to spread cluster
       const x = center.x + (Math.random() - 0.5) * 1.5;
       const y = center.y + (Math.random() - 0.5) * 1.5;
+      const z = (center.z || 0) + (Math.random() - 0.5) * 1.5;
+
       return {
-        value: [x, y],
+        value: embeddingDimension === "3d" ? [x, y, z] : [x, y],
         name: node.name,
         nodeId: node.id,
+        nodeType: node.type,
         itemStyle: {
           color: typeColors[node.type] || '#888',
           shadowBlur: selectedNode?.id === node.id ? 15 : 5,
@@ -374,6 +406,50 @@ export function TopologyViewer() {
       };
     });
 
+    // 3D configuration (using type assertion for ECharts GL extension)
+    if (embeddingDimension === "3d") {
+      return {
+        tooltip: {
+          trigger: 'item',
+          backgroundColor: "rgba(14, 20, 32, 0.95)",
+          borderColor: "rgba(0, 240, 255, 0.3)",
+          textStyle: { color: "#ebf5ff", fontSize: 11 },
+          formatter: '{b}',
+        },
+        grid3D: {
+          viewControl: {
+            autoRotate: true,
+            autoRotateSpeed: 5,
+            distance: 200,
+          },
+          axisLine: {
+            lineStyle: { color: 'rgba(0, 240, 255, 0.3)' }
+          },
+          axisPointer: {
+            lineStyle: { color: 'rgba(0, 240, 255, 0.5)' }
+          },
+          splitLine: {
+            lineStyle: { color: 'rgba(32, 45, 68, 0.3)' }
+          },
+          environment: 'transparent',
+        },
+        xAxis3D: { type: 'value', min: -4, max: 4, show: false },
+        yAxis3D: { type: 'value', min: -4, max: 4, show: false },
+        zAxis3D: { type: 'value', min: -4, max: 4, show: false },
+        series: [{
+          type: 'scatter3D' as unknown as 'scatter', // ECharts GL extension type
+          data: scatterData,
+          emphasis: {
+            itemStyle: {
+              borderColor: '#fff',
+              borderWidth: 2,
+            }
+          },
+        }],
+      } as EChartsOption;
+    }
+
+    // 2D configuration
     return {
       grid: {
         left: '5%',
@@ -409,7 +485,7 @@ export function TopologyViewer() {
         },
       }],
     };
-  }, [topology, selectedNode]);
+  }, [topology, selectedNode, embeddingDimension, embeddingAlgorithm]);
 
   // ═══════════════════════════════════════════════════════════════════════════
   // Render
@@ -613,6 +689,112 @@ export function TopologyViewer() {
                   })}
                 </svg>
               )}
+
+              {/* Zoom Controls */}
+              <div className="absolute top-4 right-4 z-20 flex flex-col gap-2">
+                <button
+                  onClick={() => setZoom(Math.min(zoom * 1.2, 3))}
+                  className="w-8 h-8 rounded-lg bg-grid-bg/95 border border-grid-border/50 flex items-center justify-center text-grid-muted hover:text-grid-accent transition-colors"
+                  title={t("zoomIn")}
+                >
+                  <span className="text-lg">+</span>
+                </button>
+                <button
+                  onClick={() => setZoom(Math.max(zoom / 1.2, 0.3))}
+                  className="w-8 h-8 rounded-lg bg-grid-bg/95 border border-grid-border/50 flex items-center justify-center text-grid-muted hover:text-grid-accent transition-colors"
+                  title={t("zoomOut")}
+                >
+                  <span className="text-lg">−</span>
+                </button>
+                <button
+                  onClick={() => {
+                    setZoom(1);
+                    setViewportOffset({ x: 0, y: 0 });
+                  }}
+                  className="w-8 h-8 rounded-lg bg-grid-bg/95 border border-grid-border/50 flex items-center justify-center text-grid-muted hover:text-grid-accent transition-colors"
+                  title={t("resetView")}
+                >
+                  <span className="text-sm">⟲</span>
+                </button>
+                <button
+                  onClick={() => setShowMinimap(!showMinimap)}
+                  className={`w-8 h-8 rounded-lg border flex items-center justify-center transition-colors ${
+                    showMinimap
+                      ? "bg-grid-accent/20 border-grid-accent/50 text-grid-accent"
+                      : "bg-grid-bg/95 border-grid-border/50 text-grid-muted hover:text-grid-accent"
+                  }`}
+                  title={t("minimap")}
+                >
+                  <span className="text-sm">🗺️</span>
+                </button>
+              </div>
+
+              {/* Minimap */}
+              {showMinimap && (
+                <div className="absolute bottom-4 right-4 z-20 bg-grid-bg/95 border border-grid-border/50 rounded-lg p-2 shadow-lg">
+                  <div className="text-2xs font-mono text-grid-dim mb-1 text-center">{t("minimap")}</div>
+                  <svg
+                    ref={minimapRef}
+                    width="150"
+                    height="100"
+                    className="cursor-pointer"
+                    onClick={(e) => {
+                      const rect = (e.target as SVGSVGElement).getBoundingClientRect();
+                      const x = ((e.clientX - rect.left) / 150) * 800 - 400;
+                      const y = ((e.clientY - rect.top) / 100) * 580 - 290;
+                      setViewportOffset({ x: -x, y: -y });
+                    }}
+                    style={{ background: "rgba(14, 20, 32, 0.8)" }}
+                  >
+                    {/* Minimap edges */}
+                    {graphEdges.map((edge) => {
+                      const source = getNodePosition(edge.source);
+                      const target = getNodePosition(edge.target);
+                      const scale = 150 / 800;
+                      return (
+                        <line
+                          key={`mini-${edge.source}-${edge.target}`}
+                          x1={source.x * scale}
+                          y1={source.y * scale * (100 / 150)}
+                          x2={target.x * scale}
+                          y2={target.y * scale * (100 / 150)}
+                          stroke="rgba(0, 240, 255, 0.3)"
+                          strokeWidth={1}
+                        />
+                      );
+                    })}
+                    {/* Minimap nodes */}
+                    {graphNodes.map((node) => {
+                      const style = getNodeStyle(node.data.type, node.data.status);
+                      const scale = 150 / 800;
+                      return (
+                        <circle
+                          key={`mini-${node.id}`}
+                          cx={node.x * scale}
+                          cy={node.y * scale * (100 / 150)}
+                          r={3}
+                          fill={style.color}
+                          opacity={selectedNode?.id === node.id ? 1 : 0.6}
+                        />
+                      );
+                    })}
+                    {/* Viewport indicator */}
+                    <rect
+                      x={Math.max(0, ((-viewportOffset.x + 400) / zoom - 400) * (150 / 800))}
+                      y={Math.max(0, ((-viewportOffset.y + 290) / zoom - 290) * (100 / 580))}
+                      width={Math.min(150, (800 / zoom) * (150 / 800))}
+                      height={Math.min(100, (580 / zoom) * (100 / 580))}
+                      fill="none"
+                      stroke="rgba(0, 240, 255, 0.8)"
+                      strokeWidth={1}
+                      strokeDasharray="3,2"
+                    />
+                  </svg>
+                  <div className="text-2xs font-mono text-grid-dim text-center mt-1">
+                    {Math.round(zoom * 100)}%
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         </div>
@@ -789,8 +971,49 @@ export function TopologyViewer() {
                   {t("gnnEmbeddings")}
                 </h3>
               </div>
-              <span className="badge-accent text-2xs">{t("projection2D")}</span>
+              <span className="badge-accent text-2xs">
+                {embeddingDimension === "3d" ? t("projection3D") : t("projection2D")}
+              </span>
             </div>
+
+            {/* Embedding Controls */}
+            <div className="flex flex-wrap gap-2 mb-4">
+              {/* Dimension Selector */}
+              <div className="flex items-center gap-1 p-1 bg-grid-bg/40 rounded-lg border border-grid-border/30">
+                <button
+                  onClick={() => setEmbeddingDimension("2d")}
+                  className={`px-2 py-1 text-2xs font-mono rounded transition-all ${
+                    embeddingDimension === "2d"
+                      ? "bg-grid-accent/20 text-grid-accent border border-grid-accent/40"
+                      : "text-grid-muted hover:text-grid-text"
+                  }`}
+                >
+                  2D
+                </button>
+                <button
+                  onClick={() => setEmbeddingDimension("3d")}
+                  className={`px-2 py-1 text-2xs font-mono rounded transition-all ${
+                    embeddingDimension === "3d"
+                      ? "bg-grid-accent/20 text-grid-accent border border-grid-accent/40"
+                      : "text-grid-muted hover:text-grid-text"
+                  }`}
+                >
+                  3D
+                </button>
+              </div>
+
+              {/* Algorithm Selector */}
+              <select
+                value={embeddingAlgorithm}
+                onChange={(e) => setEmbeddingAlgorithm(e.target.value as "tsne" | "umap" | "pca")}
+                className="px-2 py-1 text-2xs font-mono rounded bg-grid-bg/40 border border-grid-border/30 text-grid-text focus:border-grid-accent/50 focus:outline-none"
+              >
+                <option value="tsne">t-SNE</option>
+                <option value="umap">UMAP</option>
+                <option value="pca">PCA</option>
+              </select>
+            </div>
+
             <div className="h-[200px]">
               <ReactECharts
                 option={getEmbeddingChartOption()}

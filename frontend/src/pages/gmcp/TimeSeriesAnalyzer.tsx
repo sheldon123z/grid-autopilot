@@ -8,7 +8,7 @@
 // - Full-width chart with collapsible statistics drawer
 // ══════════════════════════════════════════════════════════════════════════════
 
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import ReactECharts from "echarts-for-react";
 import type { EChartsOption } from "echarts";
 import {
@@ -25,6 +25,8 @@ import {
   TrendingUp,
   TrendingDown,
   Minus,
+  Wifi,
+  WifiOff,
 } from "lucide-react";
 import type { TimeSeriesData, TimeSeriesAnalysis, AnomalyResult } from "../../types";
 import { useTranslation } from "../../hooks/useTranslation";
@@ -32,6 +34,7 @@ import { PageHeader } from "../../components/ui/PageHeader";
 import { StatCard, StatGrid } from "../../components/ui/StatCard";
 import { FilterChip, FilterChipGroup } from "../../components/ui/FilterBar";
 import { Spinner } from "../../components/ui/LoadingState";
+import { useTimeSeriesStream } from "../../api/websocket";
 
 // ══════════════════════════════════════════════════════════════════════════════
 // Mock Data Generator (for demonstration when backend unavailable)
@@ -117,19 +120,71 @@ export function TimeSeriesAnalyzer() {
   const [analysis, setAnalysis] = useState<TimeSeriesAnalysis | null>(null);
   const [loading, setLoading] = useState(true);
   const [isLive, setIsLive] = useState(false);
+  const [useWebSocket, setUseWebSocket] = useState(true);
   const [selectedRange, setSelectedRange] = useState("1h");
   const [showStats, setShowStats] = useState(true);
   const [activeTab, setActiveTab] = useState<"waveform" | "spectrum" | "correlation">("waveform");
+  const [selectedDevice, setSelectedDevice] = useState("TRANSFORMER_001");
   const intervalRef = useRef<NodeJS.Timeout | null>(null);
+
+  // WebSocket integration for real-time data
+  const {
+    isConnected: wsConnected,
+    dataPoints: wsDataPoints,
+    latestValue,
+    connect: wsConnect,
+    disconnect: wsDisconnect,
+    subscribeDevice,
+    clearData: clearWsData,
+  } = useTimeSeriesStream(
+    {
+      deviceId: selectedDevice,
+      measurementType: "voltage_kv",
+      maxPoints: 500,
+    },
+    {
+      autoConnect: useWebSocket && isLive,
+      onConnect: () => console.log("[TimeSeries] WebSocket connected"),
+      onDisconnect: () => console.log("[TimeSeries] WebSocket disconnected"),
+    }
+  );
+
+  // Convert WebSocket data points to TimeSeriesData format
+  const wsTimeSeriesData = useMemo((): TimeSeriesData | null => {
+    if (wsDataPoints.length === 0) return null;
+    return {
+      deviceId: selectedDevice,
+      measurementType: "voltage_kv",
+      timestamps: wsDataPoints.map((p) => p.timestamp),
+      values: wsDataPoints.map((p) => p.value),
+      unit: wsDataPoints[0]?.unit || "kV",
+    };
+  }, [wsDataPoints, selectedDevice]);
+
+  // Use WebSocket data when live and connected, otherwise use loaded data
+  const displayData = useMemo(() => {
+    if (isLive && useWebSocket && wsConnected && wsTimeSeriesData) {
+      return wsTimeSeriesData;
+    }
+    return timeSeriesData;
+  }, [isLive, useWebSocket, wsConnected, wsTimeSeriesData, timeSeriesData]);
+
+  // Update analysis when display data changes
+  useEffect(() => {
+    if (displayData) {
+      const newAnalysis = generateMockAnalysis(displayData);
+      setAnalysis(newAnalysis);
+    }
+  }, [displayData]);
 
   // Load initial data
   useEffect(() => {
     loadData();
   }, [selectedRange]);
 
-  // Live data streaming
+  // Live data streaming (fallback when WebSocket not available)
   useEffect(() => {
-    if (isLive) {
+    if (isLive && (!useWebSocket || !wsConnected)) {
       intervalRef.current = setInterval(() => {
         loadData();
       }, 2000);
@@ -141,7 +196,20 @@ export function TimeSeriesAnalyzer() {
     return () => {
       if (intervalRef.current) clearInterval(intervalRef.current);
     };
-  }, [isLive]);
+  }, [isLive, useWebSocket, wsConnected]);
+
+  // Handle live mode toggle
+  useEffect(() => {
+    if (isLive && useWebSocket) {
+      wsConnect().then(() => {
+        subscribeDevice(selectedDevice, "voltage_kv");
+      }).catch(() => {
+        console.log("[TimeSeries] WebSocket connection failed, using polling");
+      });
+    } else if (!isLive) {
+      wsDisconnect();
+    }
+  }, [isLive, useWebSocket, selectedDevice, wsConnect, wsDisconnect, subscribeDevice]);
 
   const loadData = async () => {
     setLoading(true);
@@ -164,12 +232,21 @@ export function TimeSeriesAnalyzer() {
     }
   };
 
+  // Handle device change
+  const handleDeviceChange = useCallback((newDeviceId: string) => {
+    setSelectedDevice(newDeviceId);
+    clearWsData();
+    if (isLive && wsConnected) {
+      subscribeDevice(newDeviceId, "voltage_kv");
+    }
+  }, [isLive, wsConnected, subscribeDevice, clearWsData]);
+
   // ═══════════════════════════════════════════════════════════════════════════
   // Chart Configuration - Oscilloscope Style
   // ═══════════════════════════════════════════════════════════════════════════
 
   const getChartOption = (): EChartsOption => {
-    if (!timeSeriesData || !analysis) return {};
+    if (!displayData || !analysis) return {};
 
     const anomalyPoints = analysis.anomalies.map((a) => ({
       coord: [a.timestamp, a.value],
@@ -209,7 +286,7 @@ export function TimeSeriesAnalyzer() {
       },
       xAxis: {
         type: "category",
-        data: timeSeriesData.timestamps.map((t) => new Date(t).toLocaleTimeString()),
+        data: displayData.timestamps.map((t) => new Date(t).toLocaleTimeString()),
         axisLine: {
           lineStyle: {
             color: "rgba(48, 68, 100, 0.6)",
@@ -230,7 +307,7 @@ export function TimeSeriesAnalyzer() {
       },
       yAxis: {
         type: "value",
-        name: timeSeriesData.unit,
+        name: displayData.unit,
         nameTextStyle: {
           color: "rgba(0, 240, 255, 0.8)",
           fontFamily: "Exo 2",
@@ -256,9 +333,9 @@ export function TimeSeriesAnalyzer() {
       },
       series: [
         {
-          name: timeSeriesData.measurementType,
+          name: displayData.measurementType,
           type: "line",
-          data: timeSeriesData.values,
+          data: displayData.values,
           smooth: true,
           symbol: "none",
           lineStyle: {
@@ -568,15 +645,16 @@ export function TimeSeriesAnalyzer() {
   // ═══════════════════════════════════════════════════════════════════════════
 
   const handleExportFeatures = useCallback(() => {
-    if (!analysis || !timeSeriesData) return;
+    if (!analysis || !displayData) return;
 
     const exportData = {
       exportedAt: new Date().toISOString(),
-      deviceId: timeSeriesData.deviceId,
-      measurementType: timeSeriesData.measurementType,
-      unit: timeSeriesData.unit,
+      deviceId: displayData.deviceId,
+      measurementType: displayData.measurementType,
+      unit: displayData.unit,
       timeRange: selectedRange,
-      dataPoints: timeSeriesData.values.length,
+      dataPoints: displayData.values.length,
+      connectionType: isLive && useWebSocket && wsConnected ? "websocket" : "polling",
       statistics: {
         mean: analysis.features.mean,
         standardDeviation: analysis.features.std,
@@ -596,8 +674,8 @@ export function TimeSeriesAnalyzer() {
         score: a.score,
       })),
       rawData: {
-        timestamps: timeSeriesData.timestamps,
-        values: timeSeriesData.values,
+        timestamps: displayData.timestamps,
+        values: displayData.values,
       },
     };
 
@@ -605,12 +683,12 @@ export function TimeSeriesAnalyzer() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `timeseries-features-${timeSeriesData.deviceId}-${new Date().toISOString().split("T")[0]}.json`;
+    a.download = `timeseries-features-${displayData.deviceId}-${new Date().toISOString().split("T")[0]}.json`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
-  }, [analysis, timeSeriesData, selectedRange]);
+  }, [analysis, displayData, selectedRange, isLive, useWebSocket, wsConnected]);
 
   // Get trend icon
   const getTrendIcon = (direction: string) => {
@@ -641,7 +719,10 @@ export function TimeSeriesAnalyzer() {
         platform="gmcp"
         badge={
           isLive
-            ? { text: t("live"), variant: "success" as const }
+            ? {
+                text: wsConnected && useWebSocket ? `${t("live")} (WS)` : t("live"),
+                variant: "success" as const
+              }
             : { text: t("paused"), variant: "info" as const }
         }
         actions={
@@ -659,6 +740,21 @@ export function TimeSeriesAnalyzer() {
               ))}
             </FilterChipGroup>
 
+            {/* WebSocket indicator */}
+            {isLive && useWebSocket && (
+              <div
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-mono ${
+                  wsConnected
+                    ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/30"
+                    : "bg-amber-500/20 text-amber-400 border border-amber-500/30"
+                }`}
+                title={wsConnected ? "WebSocket Connected" : "WebSocket Disconnected (using polling)"}
+              >
+                {wsConnected ? <Wifi className="w-3.5 h-3.5" /> : <WifiOff className="w-3.5 h-3.5" />}
+                <span>{wsConnected ? "WS" : "Poll"}</span>
+              </div>
+            )}
+
             {/* Live toggle */}
             <button
               onClick={() => setIsLive(!isLive)}
@@ -670,6 +766,19 @@ export function TimeSeriesAnalyzer() {
             >
               {isLive ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
               <span className="font-mono">{isLive ? t("live") : t("paused")}</span>
+            </button>
+
+            {/* WebSocket/Polling toggle */}
+            <button
+              onClick={() => setUseWebSocket(!useWebSocket)}
+              className={`flex items-center gap-2 px-3 py-2 rounded-lg text-xs transition-all ${
+                useWebSocket
+                  ? "bg-cyan-500/20 text-cyan-400 border border-cyan-500/40"
+                  : "bg-grid-panel border border-grid-border text-grid-muted hover:text-grid-text"
+              }`}
+              title={useWebSocket ? "Using WebSocket (click for polling)" : "Using Polling (click for WebSocket)"}
+            >
+              {useWebSocket ? <Wifi className="w-3.5 h-3.5" /> : <WifiOff className="w-3.5 h-3.5" />}
             </button>
 
             {/* Refresh button */}
@@ -726,16 +835,22 @@ export function TimeSeriesAnalyzer() {
 
           <div className="flex items-center gap-4 text-xs font-mono text-grid-muted">
             <span>
-              {timeSeriesData?.values.length || 0} {t("points")}
+              {displayData?.values.length || 0} {t("points")}
             </span>
             <span className="text-grid-border">•</span>
             <span>
               {selectedRange} {t("window")}
             </span>
-            {timeSeriesData && (
+            {displayData && (
               <>
                 <span className="text-grid-border">•</span>
-                <span className="badge-accent">{timeSeriesData.measurementType}</span>
+                <span className="badge-accent">{displayData.measurementType}</span>
+              </>
+            )}
+            {latestValue && isLive && (
+              <>
+                <span className="text-grid-border">•</span>
+                <span className="text-cyan-400">{latestValue.value.toFixed(2)} {latestValue.unit}</span>
               </>
             )}
           </div>
@@ -798,8 +913,8 @@ export function TimeSeriesAnalyzer() {
                   <StatCard
                     icon={<Zap className="w-4 h-4" />}
                     label={t("current")}
-                    value={timeSeriesData?.values[timeSeriesData.values.length - 1].toFixed(2) || "--"}
-                    unit={timeSeriesData?.unit}
+                    value={displayData?.values[displayData.values.length - 1].toFixed(2) || "--"}
+                    unit={displayData?.unit}
                     trend={{
                       value: 0,
                       direction: analysis.trend.direction as "up" | "down" | "neutral",
@@ -810,20 +925,20 @@ export function TimeSeriesAnalyzer() {
                   <StatCard
                     label={t("mean")}
                     value={analysis.features.mean.toFixed(2)}
-                    unit={timeSeriesData?.unit}
+                    unit={displayData?.unit}
                     size="sm"
                   />
                   <StatCard
                     label={t("peak")}
                     value={analysis.features.max.toFixed(2)}
-                    unit={timeSeriesData?.unit}
+                    unit={displayData?.unit}
                     trend={{ value: 0, direction: "up" }}
                     size="sm"
                   />
                   <StatCard
                     label={t("stdDev")}
                     value={analysis.features.std.toFixed(3)}
-                    unit={timeSeriesData?.unit}
+                    unit={displayData?.unit}
                     size="sm"
                   />
                 </StatGrid>
@@ -907,7 +1022,7 @@ export function TimeSeriesAnalyzer() {
                           {new Date(anomaly.timestamp).toLocaleTimeString()}
                         </div>
                         <div className="text-sm font-bold text-grid-text mt-1">
-                          {anomaly.value.toFixed(2)} {timeSeriesData?.unit}
+                          {anomaly.value.toFixed(2)} {displayData?.unit}
                         </div>
                       </div>
                     ))

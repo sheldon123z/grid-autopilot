@@ -26,6 +26,7 @@ import {
   Clock,
   FileWarning,
   Download,
+  MapPin,
 } from "lucide-react";
 import { useTranslation } from "../../hooks/useTranslation";
 import { PageHeader } from "../../components/ui/PageHeader";
@@ -92,6 +93,19 @@ interface RiskFactor {
   level: RiskLevel;
   score: number;
   description: string;
+}
+
+interface GeoLocation {
+  id: string;
+  name: string;
+  lat: number;
+  lng: number;
+  riskScore: number;
+  riskLevel: RiskLevel;
+  substationType: "transmission" | "distribution" | "generation";
+  capacity: number;
+  currentLoad: number;
+  alerts: number;
 }
 
 // ============================================
@@ -312,6 +326,106 @@ const generateMockRiskFactors = (): RiskFactor[] => [
   },
 ];
 
+// Generate mock geographic locations for substations
+const generateMockGeoLocations = (): GeoLocation[] => [
+  {
+    id: "SUB-001",
+    name: "东风220kV变电站",
+    lat: 31.23,
+    lng: 121.47,
+    riskScore: 0.82,
+    riskLevel: "high",
+    substationType: "transmission",
+    capacity: 360,
+    currentLoad: 312,
+    alerts: 3,
+  },
+  {
+    id: "SUB-002",
+    name: "西郊110kV变电站",
+    lat: 31.18,
+    lng: 121.35,
+    riskScore: 0.45,
+    riskLevel: "medium",
+    substationType: "distribution",
+    capacity: 180,
+    currentLoad: 98,
+    alerts: 1,
+  },
+  {
+    id: "SUB-003",
+    name: "南港35kV开闭站",
+    lat: 31.12,
+    lng: 121.52,
+    riskScore: 0.25,
+    riskLevel: "low",
+    substationType: "distribution",
+    capacity: 80,
+    currentLoad: 45,
+    alerts: 0,
+  },
+  {
+    id: "SUB-004",
+    name: "北城220kV变电站",
+    lat: 31.32,
+    lng: 121.42,
+    riskScore: 0.68,
+    riskLevel: "high",
+    substationType: "transmission",
+    capacity: 480,
+    currentLoad: 402,
+    alerts: 2,
+  },
+  {
+    id: "SUB-005",
+    name: "新能源汇集站",
+    lat: 31.28,
+    lng: 121.58,
+    riskScore: 0.55,
+    riskLevel: "medium",
+    substationType: "generation",
+    capacity: 200,
+    currentLoad: 156,
+    alerts: 1,
+  },
+  {
+    id: "SUB-006",
+    name: "工业园区变电站",
+    lat: 31.15,
+    lng: 121.40,
+    riskScore: 0.92,
+    riskLevel: "critical",
+    substationType: "distribution",
+    capacity: 240,
+    currentLoad: 235,
+    alerts: 5,
+  },
+  {
+    id: "SUB-007",
+    name: "滨海储能电站",
+    lat: 31.08,
+    lng: 121.62,
+    riskScore: 0.18,
+    riskLevel: "low",
+    substationType: "generation",
+    capacity: 150,
+    currentLoad: 72,
+    alerts: 0,
+  },
+  {
+    id: "SUB-008",
+    name: "中心城区变电站",
+    lat: 31.22,
+    lng: 121.50,
+    riskScore: 0.75,
+    riskLevel: "high",
+    substationType: "distribution",
+    capacity: 320,
+    currentLoad: 289,
+    alerts: 2,
+  },
+];
+
 // ============================================
 // Sub-Components
 // ============================================
@@ -415,6 +529,384 @@ const MetricCard = ({
   );
 };
 
+// Geographic Heatmap Component
+const GeographicHeatmap = ({
+  locations,
+  onLocationSelect,
+}: {
+  locations: GeoLocation[];
+  onLocationSelect?: (location: GeoLocation) => void;
+}) => {
+  const [selectedLocation, setSelectedLocation] = useState<string | null>(null);
+  const [mapView, setMapView] = useState<"scatter" | "heatmap">("scatter");
+
+  // Calculate map bounds from locations
+  const bounds = useMemo(() => {
+    if (locations.length === 0) return { minLat: 0, maxLat: 1, minLng: 0, maxLng: 1 };
+    const lats = locations.map((l) => l.lat);
+    const lngs = locations.map((l) => l.lng);
+    const padding = 0.05;
+    return {
+      minLat: Math.min(...lats) - padding,
+      maxLat: Math.max(...lats) + padding,
+      minLng: Math.min(...lngs) - padding,
+      maxLng: Math.max(...lngs) + padding,
+    };
+  }, [locations]);
+
+  // Convert lat/lng to SVG coordinates
+  const toSvgCoords = (lat: number, lng: number) => {
+    const x = ((lng - bounds.minLng) / (bounds.maxLng - bounds.minLng)) * 100;
+    const y = 100 - ((lat - bounds.minLat) / (bounds.maxLat - bounds.minLat)) * 100;
+    return { x, y };
+  };
+
+  // Get risk color
+  const getRiskColor = (level: RiskLevel, opacity: number = 1) => {
+    const colors = {
+      critical: `rgba(255, 55, 86, ${opacity})`,
+      high: `rgba(255, 140, 0, ${opacity})`,
+      medium: `rgba(255, 200, 0, ${opacity})`,
+      low: `rgba(0, 255, 145, ${opacity})`,
+    };
+    return colors[level];
+  };
+
+  // Get substation icon color
+  const getSubstationColor = (type: GeoLocation["substationType"]) => {
+    switch (type) {
+      case "transmission":
+        return "rgb(100, 140, 255)";
+      case "distribution":
+        return "rgb(0, 240, 255)";
+      case "generation":
+        return "rgb(180, 140, 255)";
+    }
+  };
+
+  // Generate connection lines between nearby substations
+  const connections = useMemo(() => {
+    const lines: Array<{ from: GeoLocation; to: GeoLocation; voltage: string }> = [];
+    for (let i = 0; i < locations.length; i++) {
+      for (let j = i + 1; j < locations.length; j++) {
+        const dist = Math.sqrt(
+          Math.pow(locations[i].lat - locations[j].lat, 2) +
+          Math.pow(locations[i].lng - locations[j].lng, 2)
+        );
+        if (dist < 0.15) {
+          lines.push({
+            from: locations[i],
+            to: locations[j],
+            voltage: locations[i].substationType === "transmission" ? "220kV" : "110kV",
+          });
+        }
+      }
+    }
+    return lines;
+  }, [locations]);
+
+  const handleLocationClick = (location: GeoLocation) => {
+    setSelectedLocation(selectedLocation === location.id ? null : location.id);
+    onLocationSelect?.(location);
+  };
+
+  return (
+    <div className="space-y-4">
+      {/* Map view toggle */}
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-2 text-xs text-grid-muted">
+          <MapPin className="w-4 h-4" />
+          <span>{locations.length} 站点</span>
+        </div>
+        <div className="flex items-center gap-1 p-1 bg-grid-surface/50 rounded-lg border border-grid-border/40">
+          <button
+            onClick={() => setMapView("scatter")}
+            className={`px-2 py-1 text-xs rounded transition-all ${
+              mapView === "scatter"
+                ? "bg-grid-accent/20 text-grid-accent"
+                : "text-grid-muted hover:text-grid-text"
+            }`}
+          >
+            站点图
+          </button>
+          <button
+            onClick={() => setMapView("heatmap")}
+            className={`px-2 py-1 text-xs rounded transition-all ${
+              mapView === "heatmap"
+                ? "bg-grid-accent/20 text-grid-accent"
+                : "text-grid-muted hover:text-grid-text"
+            }`}
+          >
+            热力图
+          </button>
+        </div>
+      </div>
+
+      {/* Geographic visualization */}
+      <div className="relative w-full h-80 bg-grid-bg rounded-xl border border-grid-border/40 overflow-hidden">
+        {/* Grid background pattern */}
+        <svg className="absolute inset-0 w-full h-full" preserveAspectRatio="none">
+          <defs>
+            <pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse">
+              <path d="M 20 0 L 0 0 0 20" fill="none" stroke="rgba(32, 45, 68, 0.4)" strokeWidth="0.5" />
+            </pattern>
+            {/* Heatmap gradient */}
+            <radialGradient id="heatGradient" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stopColor="rgba(255, 55, 86, 0.8)" />
+              <stop offset="50%" stopColor="rgba(255, 140, 0, 0.4)" />
+              <stop offset="100%" stopColor="rgba(255, 200, 0, 0)" />
+            </radialGradient>
+          </defs>
+          <rect width="100%" height="100%" fill="url(#grid)" />
+
+          {/* Connection lines */}
+          {connections.map((conn, idx) => {
+            const from = toSvgCoords(conn.from.lat, conn.from.lng);
+            const to = toSvgCoords(conn.to.lat, conn.to.lng);
+            return (
+              <line
+                key={idx}
+                x1={`${from.x}%`}
+                y1={`${from.y}%`}
+                x2={`${to.x}%`}
+                y2={`${to.y}%`}
+                stroke={conn.voltage === "220kV" ? "rgba(100, 140, 255, 0.3)" : "rgba(0, 240, 255, 0.2)"}
+                strokeWidth={conn.voltage === "220kV" ? 2 : 1}
+                strokeDasharray={conn.voltage === "220kV" ? "none" : "4 2"}
+              />
+            );
+          })}
+
+          {/* Heatmap circles (when in heatmap mode) */}
+          {mapView === "heatmap" &&
+            locations.map((loc) => {
+              const { x, y } = toSvgCoords(loc.lat, loc.lng);
+              const radius = 15 + loc.riskScore * 25;
+              return (
+                <circle
+                  key={`heat-${loc.id}`}
+                  cx={`${x}%`}
+                  cy={`${y}%`}
+                  r={radius}
+                  fill={getRiskColor(loc.riskLevel, 0.4)}
+                  className="animate-pulse"
+                  style={{ animationDuration: `${2 + Math.random()}s` }}
+                />
+              );
+            })}
+
+          {/* Location markers */}
+          {locations.map((loc) => {
+            const { x, y } = toSvgCoords(loc.lat, loc.lng);
+            const isSelected = selectedLocation === loc.id;
+            const markerSize = isSelected ? 12 : 8;
+
+            return (
+              <g
+                key={loc.id}
+                onClick={() => handleLocationClick(loc)}
+                style={{ cursor: "pointer" }}
+              >
+                {/* Risk aura */}
+                <circle
+                  cx={`${x}%`}
+                  cy={`${y}%`}
+                  r={markerSize + 6}
+                  fill={getRiskColor(loc.riskLevel, 0.2)}
+                  className={isSelected ? "animate-ping" : ""}
+                />
+
+                {/* Main marker */}
+                <circle
+                  cx={`${x}%`}
+                  cy={`${y}%`}
+                  r={markerSize}
+                  fill={getSubstationColor(loc.substationType)}
+                  stroke={isSelected ? "#fff" : "rgba(255,255,255,0.3)"}
+                  strokeWidth={isSelected ? 2 : 1}
+                />
+
+                {/* Risk indicator dot */}
+                <circle
+                  cx={`${x + 1.5}%`}
+                  cy={`${y - 1.5}%`}
+                  r={4}
+                  fill={getRiskColor(loc.riskLevel)}
+                  stroke="#0e1420"
+                  strokeWidth={1}
+                />
+
+                {/* Alert count badge */}
+                {loc.alerts > 0 && (
+                  <>
+                    <circle cx={`${x + 2}%`} cy={`${y + 2}%`} r={6} fill="#ff3756" />
+                    <text
+                      x={`${x + 2}%`}
+                      y={`${y + 2}%`}
+                      textAnchor="middle"
+                      dominantBaseline="central"
+                      fill="#fff"
+                      fontSize="8"
+                      fontWeight="bold"
+                    >
+                      {loc.alerts}
+                    </text>
+                  </>
+                )}
+              </g>
+            );
+          })}
+        </svg>
+
+        {/* Hover tooltip */}
+        {selectedLocation && (
+          <div className="absolute top-4 right-4 w-56 bg-grid-panel/95 backdrop-blur border border-grid-border/50 rounded-xl p-4 shadow-xl z-10">
+            {(() => {
+              const loc = locations.find((l) => l.id === selectedLocation);
+              if (!loc) return null;
+              return (
+                <>
+                  <div className="flex items-center justify-between mb-3">
+                    <span className="text-xs font-mono text-grid-muted">{loc.id}</span>
+                    <RiskLevelBadge level={loc.riskLevel} />
+                  </div>
+                  <div className="text-sm font-semibold text-grid-text mb-3">{loc.name}</div>
+                  <div className="space-y-2 text-xs">
+                    <div className="flex justify-between">
+                      <span className="text-grid-muted">类型</span>
+                      <span className="text-grid-text capitalize">
+                        {loc.substationType === "transmission"
+                          ? "输电站"
+                          : loc.substationType === "distribution"
+                          ? "配电站"
+                          : "发电站"}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-grid-muted">容量</span>
+                      <span className="text-grid-text">{loc.capacity} MVA</span>
+                    </div>
+                    <div className="flex justify-between items-center">
+                      <span className="text-grid-muted">负载率</span>
+                      <span
+                        className={`font-mono ${
+                          loc.currentLoad / loc.capacity > 0.9
+                            ? "text-red-400"
+                            : loc.currentLoad / loc.capacity > 0.7
+                            ? "text-orange-400"
+                            : "text-green-400"
+                        }`}
+                      >
+                        {((loc.currentLoad / loc.capacity) * 100).toFixed(1)}%
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-grid-muted">风险评分</span>
+                      <span
+                        className={`font-mono font-bold ${
+                          loc.riskScore > 0.7
+                            ? "text-red-400"
+                            : loc.riskScore > 0.5
+                            ? "text-orange-400"
+                            : loc.riskScore > 0.3
+                            ? "text-yellow-400"
+                            : "text-green-400"
+                        }`}
+                      >
+                        {(loc.riskScore * 100).toFixed(0)}%
+                      </span>
+                    </div>
+                    {loc.alerts > 0 && (
+                      <div className="flex justify-between items-center pt-2 border-t border-grid-border/30">
+                        <span className="text-red-400 flex items-center gap-1">
+                          <AlertTriangle className="w-3 h-3" />
+                          活跃告警
+                        </span>
+                        <span className="text-red-400 font-bold">{loc.alerts}</span>
+                      </div>
+                    )}
+                  </div>
+                </>
+              );
+            })()}
+          </div>
+        )}
+      </div>
+
+      {/* Legend */}
+      <div className="flex flex-wrap items-center justify-between gap-4 text-xs">
+        <div className="flex items-center gap-4">
+          <span className="text-grid-muted font-medium">站点类型:</span>
+          <div className="flex items-center gap-1.5">
+            <div className="w-3 h-3 rounded-full" style={{ background: "rgb(100, 140, 255)" }} />
+            <span className="text-grid-muted">输电站</span>
+          </div>
+          <div className="flex items-center gap-1.5">
+            <div className="w-3 h-3 rounded-full" style={{ background: "rgb(0, 240, 255)" }} />
+            <span className="text-grid-muted">配电站</span>
+          </div>
+          <div className="flex items-center gap-1.5">
+            <div className="w-3 h-3 rounded-full" style={{ background: "rgb(180, 140, 255)" }} />
+            <span className="text-grid-muted">发电站</span>
+          </div>
+        </div>
+        <div className="flex items-center gap-4">
+          <span className="text-grid-muted font-medium">风险等级:</span>
+          <div className="flex items-center gap-1.5">
+            <div className="w-3 h-3 rounded-full" style={{ background: getRiskColor("critical") }} />
+            <span className="text-grid-muted">严重</span>
+          </div>
+          <div className="flex items-center gap-1.5">
+            <div className="w-3 h-3 rounded-full" style={{ background: getRiskColor("high") }} />
+            <span className="text-grid-muted">高</span>
+          </div>
+          <div className="flex items-center gap-1.5">
+            <div className="w-3 h-3 rounded-full" style={{ background: getRiskColor("medium") }} />
+            <span className="text-grid-muted">中</span>
+          </div>
+          <div className="flex items-center gap-1.5">
+            <div className="w-3 h-3 rounded-full" style={{ background: getRiskColor("low") }} />
+            <span className="text-grid-muted">低</span>
+          </div>
+        </div>
+      </div>
+
+      {/* Risk summary by region */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+        {["critical", "high", "medium", "low"].map((level) => {
+          const count = locations.filter((l) => l.riskLevel === level).length;
+          const levelLabels: Record<string, string> = {
+            critical: "严重",
+            high: "高",
+            medium: "中",
+            low: "低",
+          };
+          return (
+            <div
+              key={level}
+              className="p-3 rounded-lg bg-grid-surface/40 border border-grid-border/40"
+            >
+              <div className="flex items-center justify-between">
+                <span className="text-xs text-grid-muted">{levelLabels[level]}风险站点</span>
+                <div
+                  className="w-2 h-2 rounded-full"
+                  style={{ background: getRiskColor(level as RiskLevel) }}
+                />
+              </div>
+              <div
+                className="text-2xl font-display font-bold mt-1"
+                style={{ color: getRiskColor(level as RiskLevel) }}
+              >
+                {count}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+};
+
 const LoadingBar = ({
   loading,
   showLabel = true,
@@ -478,12 +970,13 @@ export const RiskAssessment = () => {
   const [contingencies, setContingencies] = useState<ContingencyResult[]>([]);
   const [safetyRules, setSafetyRules] = useState<SafetyRule[]>([]);
   const [riskFactors, setRiskFactors] = useState<RiskFactor[]>([]);
+  const [geoLocations, setGeoLocations] = useState<GeoLocation[]>([]);
   const [isCalculating, setIsCalculating] = useState(false);
   const [lastCalculation, setLastCalculation] = useState<Date | null>(null);
   const [selectedContingency, setSelectedContingency] =
     useState<ContingencyResult | null>(null);
   const [activeTab, setActiveTab] = useState<
-    "powerflow" | "contingency" | "heatmap" | "rules"
+    "powerflow" | "contingency" | "heatmap" | "geomap" | "rules"
   >("powerflow");
   const [severityFilter, setSeverityFilter] = useState<RiskLevel | "all">(
     "all"
@@ -496,6 +989,7 @@ export const RiskAssessment = () => {
     setContingencies(generateMockContingencies());
     setSafetyRules(generateMockSafetyRules());
     setRiskFactors(generateMockRiskFactors());
+    setGeoLocations(generateMockGeoLocations());
     setLastCalculation(new Date());
   }, []);
 
@@ -939,6 +1433,7 @@ export const RiskAssessment = () => {
           { id: "powerflow", label: "潮流结果", icon: Zap },
           { id: "contingency", label: "N-1分析", icon: Network },
           { id: "heatmap", label: "风险热力图", icon: Target },
+          { id: "geomap", label: "地理分布图", icon: MapPin },
           { id: "rules", label: "安全规则", icon: CheckCircle },
         ].map((tab) => (
           <button
@@ -1102,6 +1597,21 @@ export const RiskAssessment = () => {
                 option={riskHeatmapOption}
                 style={{ height: "400px" }}
                 opts={{ renderer: "canvas" }}
+              />
+            </div>
+          )}
+
+          {activeTab === "geomap" && (
+            <div className="panel p-5">
+              <h3 className="text-sm font-semibold text-grid-text mb-4 flex items-center gap-2">
+                <MapPin className="w-4 h-4 text-grid-accent" />
+                变电站地理分布与风险态势
+              </h3>
+              <GeographicHeatmap
+                locations={geoLocations}
+                onLocationSelect={(loc) => {
+                  console.log("Selected location:", loc);
+                }}
               />
             </div>
           )}
