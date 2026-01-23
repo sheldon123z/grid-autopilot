@@ -13,7 +13,7 @@ import sqlalchemy as sa
 
 # revision identifiers, used by Alembic.
 revision = '002_add_organization_indexes'
-down_revision = '001_add_user_management_tables'
+down_revision = '001'
 branch_labels = None
 depends_on = None
 

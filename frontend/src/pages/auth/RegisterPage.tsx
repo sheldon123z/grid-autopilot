@@ -11,6 +11,15 @@ import { useAuthStore } from '../../stores/authStore';
 import { TextInput, PasswordInput } from '../../components/ui/FormInput';
 import type { PasswordStrength } from '../../types/auth';
 
+// Password strength labels in Chinese
+const strengthLabels: Record<PasswordStrength['label'], string> = {
+  'weak': '弱',
+  'fair': '一般',
+  'good': '良好',
+  'strong': '强',
+  'very-strong': '非常强',
+};
+
 // Password strength checker
 function checkPasswordStrength(password: string): PasswordStrength {
   const hasUppercase = /[A-Z]/.test(password);
@@ -70,29 +79,29 @@ export function RegisterPage() {
     const errors: Record<string, string> = {};
 
     if (!formData.username.trim()) {
-      errors.username = 'Username is required';
+      errors.username = '请输入用户名';
     } else if (!/^[a-zA-Z0-9_-]+$/.test(formData.username)) {
-      errors.username = 'Username can only contain letters, numbers, underscores, and hyphens';
+      errors.username = '用户名只能包含字母、数字、下划线和连字符';
     } else if (formData.username.length < 3) {
-      errors.username = 'Username must be at least 3 characters';
+      errors.username = '用户名至少需要3个字符';
     }
 
     if (!formData.email.trim()) {
-      errors.email = 'Email is required';
+      errors.email = '请输入邮箱地址';
     } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
-      errors.email = 'Please enter a valid email address';
+      errors.email = '请输入有效的邮箱地址';
     }
 
     if (!formData.password) {
-      errors.password = 'Password is required';
+      errors.password = '请输入密码';
     } else if (passwordStrength && passwordStrength.score < 4) {
-      errors.password = 'Password is not strong enough';
+      errors.password = '密码强度不够';
     }
 
     if (!formData.confirmPassword) {
-      errors.confirmPassword = 'Please confirm your password';
+      errors.confirmPassword = '请确认密码';
     } else if (formData.password !== formData.confirmPassword) {
-      errors.confirmPassword = 'Passwords do not match';
+      errors.confirmPassword = '两次输入的密码不一致';
     }
 
     setFormErrors(errors);
@@ -140,10 +149,10 @@ export function RegisterPage() {
             <UserPlus className="w-8 h-8 text-white" />
           </div>
           <h1 className="text-3xl font-bold text-white mb-2">
-            Create Account
+            创建账户
           </h1>
           <p className="text-gray-400">
-            Join Grid AutoPilot
+            加入电网自主巡航系统
           </p>
         </div>
 
@@ -155,7 +164,7 @@ export function RegisterPage() {
               <div className="flex items-start gap-2 p-4 bg-red-500/10 border border-red-500/50 rounded-lg">
                 <AlertCircle className="w-5 h-5 text-red-500 flex-shrink-0 mt-0.5" />
                 <div className="flex-1">
-                  <p className="text-sm text-red-500 font-medium">Registration Failed</p>
+                  <p className="text-sm text-red-500 font-medium">注册失败</p>
                   <p className="text-sm text-red-400 mt-1">{error}</p>
                 </div>
               </div>
@@ -163,21 +172,21 @@ export function RegisterPage() {
 
             {/* Username */}
             <TextInput
-              label="Username"
+              label="用户名"
               name="username"
               value={formData.username}
               onChange={(e) => setFormData({ ...formData, username: e.target.value })}
               error={formErrors.username}
               required
               disabled={isLoading}
-              placeholder="Choose a username"
+              placeholder="请输入用户名"
               autoComplete="username"
               autoFocus
             />
 
             {/* Email */}
             <TextInput
-              label="Email"
+              label="邮箱"
               name="email"
               type="email"
               value={formData.email}
@@ -185,32 +194,32 @@ export function RegisterPage() {
               error={formErrors.email}
               required
               disabled={isLoading}
-              placeholder="Enter your email"
+              placeholder="请输入邮箱地址"
               autoComplete="email"
             />
 
             {/* Full Name (Optional) */}
             <TextInput
-              label="Full Name"
+              label="姓名"
               name="fullName"
               value={formData.fullName}
               onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
               disabled={isLoading}
-              placeholder="Enter your full name (optional)"
+              placeholder="请输入姓名（可选）"
               autoComplete="name"
             />
 
             {/* Password */}
             <div className="space-y-2">
               <PasswordInput
-                label="Password"
+                label="密码"
                 name="password"
                 value={formData.password}
                 onChange={handlePasswordChange}
                 error={formErrors.password}
                 required
                 disabled={isLoading}
-                placeholder="Create a password"
+                placeholder="请输入密码"
                 autoComplete="new-password"
               />
 
@@ -236,28 +245,28 @@ export function RegisterPage() {
                       passwordStrength.label === 'fair' ? 'text-orange-400' :
                       'text-red-400'
                     }`}>
-                      {passwordStrength.label.replace('-', ' ')}
+                      {strengthLabels[passwordStrength.label]}
                     </span>
                   </div>
-                  <PasswordRequirement met={passwordStrength.minLength} text="At least 8 characters" />
-                  <PasswordRequirement met={passwordStrength.hasUppercase} text="One uppercase letter" />
-                  <PasswordRequirement met={passwordStrength.hasLowercase} text="One lowercase letter" />
-                  <PasswordRequirement met={passwordStrength.hasNumber} text="One number" />
-                  <PasswordRequirement met={passwordStrength.hasSpecialChar} text="One special character" />
+                  <PasswordRequirement met={passwordStrength.minLength} text="至少8个字符" />
+                  <PasswordRequirement met={passwordStrength.hasUppercase} text="包含大写字母" />
+                  <PasswordRequirement met={passwordStrength.hasLowercase} text="包含小写字母" />
+                  <PasswordRequirement met={passwordStrength.hasNumber} text="包含数字" />
+                  <PasswordRequirement met={passwordStrength.hasSpecialChar} text="包含特殊字符" />
                 </div>
               )}
             </div>
 
             {/* Confirm Password */}
             <PasswordInput
-              label="Confirm Password"
+              label="确认密码"
               name="confirmPassword"
               value={formData.confirmPassword}
               onChange={(e) => setFormData({ ...formData, confirmPassword: e.target.value })}
               error={formErrors.confirmPassword}
               required
               disabled={isLoading}
-              placeholder="Confirm your password"
+              placeholder="请再次输入密码"
               autoComplete="new-password"
             />
 
@@ -270,12 +279,12 @@ export function RegisterPage() {
               {isLoading ? (
                 <>
                   <span className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                  Creating account...
+                  注册中...
                 </>
               ) : (
                 <>
                   <UserPlus className="w-5 h-5" />
-                  Create Account
+                  注册
                 </>
               )}
             </button>
@@ -284,12 +293,12 @@ export function RegisterPage() {
           {/* Footer Links */}
           <div className="mt-6 text-center">
             <p className="text-sm text-gray-400">
-              Already have an account?{' '}
+              已有账户？{' '}
               <Link
                 to="/login"
                 className="text-blue-400 hover:text-blue-300 transition-colors font-medium"
               >
-                Sign in
+                立即登录
               </Link>
             </p>
           </div>
@@ -297,7 +306,7 @@ export function RegisterPage() {
 
         {/* Copyright */}
         <p className="text-center text-sm text-gray-500 mt-8">
-          &copy; {new Date().getFullYear()} Grid AutoPilot. All rights reserved.
+          © {new Date().getFullYear()} 电网自主巡航系统 版权所有
         </p>
       </div>
     </div>

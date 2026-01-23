@@ -737,12 +737,18 @@ class UserRepository(BaseRepository[User]):
 
                 # Also add permissions from role.permissions JSON field
                 if role.permissions:
-                    for resource, actions in role.permissions.items():
-                        if isinstance(actions, list):
-                            for action in actions:
-                                permission_set.add(f"{resource}:{action}")
-                        elif isinstance(actions, str):
-                            permission_set.add(f"{resource}:{actions}")
+                    # Handle both list format ["resource:action"] and dict format {"resource": ["action"]}
+                    if isinstance(role.permissions, list):
+                        for perm_str in role.permissions:
+                            if isinstance(perm_str, str):
+                                permission_set.add(perm_str)
+                    elif isinstance(role.permissions, dict):
+                        for resource, actions in role.permissions.items():
+                            if isinstance(actions, list):
+                                for action in actions:
+                                    permission_set.add(f"{resource}:{action}")
+                            elif isinstance(actions, str):
+                                permission_set.add(f"{resource}:{actions}")
 
             return role_names, list(permission_set)
         except Exception as e:

@@ -189,34 +189,34 @@ def upgrade() -> None:
     # Create default organization
     op.execute("""
         INSERT INTO organizations (name, slug, description, is_active)
-        VALUES ('Default Organization', 'default', 'Default organization for existing data', TRUE)
+        VALUES ('Default Organization', 'default', 'Default organization for existing data', True)
     """)
 
     # Create system permissions
     permissions_data = [
-        ('data', 'read', 'Read data', TRUE),
-        ('data', 'write', 'Write data', TRUE),
-        ('data', 'delete', 'Delete data', TRUE),
-        ('data', 'export', 'Export data', TRUE),
-        ('reports', 'read', 'Read reports', TRUE),
-        ('reports', 'write', 'Write reports', TRUE),
-        ('reports', 'export', 'Export reports', TRUE),
-        ('users', 'read', 'Read users', TRUE),
-        ('users', 'create', 'Create users', TRUE),
-        ('users', 'update', 'Update users', TRUE),
-        ('users', 'delete', 'Delete users', TRUE),
-        ('roles', 'read', 'Read roles', TRUE),
-        ('roles', 'create', 'Create roles', TRUE),
-        ('roles', 'update', 'Update roles', TRUE),
-        ('roles', 'delete', 'Delete roles', TRUE),
-        ('permissions', 'read', 'Read permissions', TRUE),
-        ('organizations', 'read', 'Read organizations', TRUE),
-        ('organizations', 'create', 'Create organizations', TRUE),
-        ('organizations', 'update', 'Update organizations', TRUE),
-        ('organizations', 'delete', 'Delete organizations', TRUE),
-        ('settings', 'read', 'Read settings', TRUE),
-        ('settings', 'write', 'Write settings', TRUE),
-        ('audit', 'read', 'Read audit logs', TRUE),
+        ('data', 'read', 'Read data', True),
+        ('data', 'write', 'Write data', True),
+        ('data', 'delete', 'Delete data', True),
+        ('data', 'export', 'Export data', True),
+        ('reports', 'read', 'Read reports', True),
+        ('reports', 'write', 'Write reports', True),
+        ('reports', 'export', 'Export reports', True),
+        ('users', 'read', 'Read users', True),
+        ('users', 'create', 'Create users', True),
+        ('users', 'update', 'Update users', True),
+        ('users', 'delete', 'Delete users', True),
+        ('roles', 'read', 'Read roles', True),
+        ('roles', 'create', 'Create roles', True),
+        ('roles', 'update', 'Update roles', True),
+        ('roles', 'delete', 'Delete roles', True),
+        ('permissions', 'read', 'Read permissions', True),
+        ('organizations', 'read', 'Read organizations', True),
+        ('organizations', 'create', 'Create organizations', True),
+        ('organizations', 'update', 'Update organizations', True),
+        ('organizations', 'delete', 'Delete organizations', True),
+        ('settings', 'read', 'Read settings', True),
+        ('settings', 'write', 'Write settings', True),
+        ('audit', 'read', 'Read audit logs', True),
     ]
 
     for resource, action, description, is_system in permissions_data:
@@ -230,13 +230,13 @@ def upgrade() -> None:
         INSERT INTO roles (name, slug, description, organization_id, is_system, is_default, permissions)
         VALUES
             ('Administrator', 'admin', 'Full system access',
-             (SELECT id FROM organizations WHERE slug = 'default'), TRUE, FALSE,
+             (SELECT id FROM organizations WHERE slug = 'default'), True, FALSE,
              '["read:*", "write:*", "delete:*", "export:*", "create:*", "update:*"]'::jsonb),
             ('Operator', 'operator', 'Operational access to data and reports',
-             (SELECT id FROM organizations WHERE slug = 'default'), TRUE, FALSE,
+             (SELECT id FROM organizations WHERE slug = 'default'), True, FALSE,
              '["data:read", "data:write", "reports:read", "reports:write", "reports:export"]'::jsonb),
             ('Viewer', 'viewer', 'Read-only access to data and reports',
-             (SELECT id FROM organizations WHERE slug = 'default'), TRUE, TRUE,
+             (SELECT id FROM organizations WHERE slug = 'default'), True, True,
              '["data:read", "reports:read"]'::jsonb)
     """)
 

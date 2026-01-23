@@ -1,5 +1,18 @@
 {
   "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": {
+          "toolName": "Edit|Write"
+        },
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash -c 'FILE=\"$CLAUDE_FILE_PATH\"; [[ \"$FILE\" =~ \\.py$ ]] && ruff check \"$FILE\" --fix --select=E,W,F,I,B,C4,UP --ignore=E501,B008,C901 2>/dev/null && ruff format \"$FILE\" --line-length=100 2>/dev/null; exit 0'"
+          }
+        ]
+      }
+    ],
     "Stop": [
       {
         "hooks": [

@@ -34,11 +34,11 @@ export function LoginPage() {
     const errors: Record<string, string> = {};
 
     if (!formData.username.trim()) {
-      errors.username = 'Username is required';
+      errors.username = '请输入用户名';
     }
 
     if (!formData.password) {
-      errors.password = 'Password is required';
+      errors.password = '请输入密码';
     }
 
     setFormErrors(errors);
@@ -74,10 +74,10 @@ export function LoginPage() {
             <LogIn className="w-8 h-8 text-white" />
           </div>
           <h1 className="text-3xl font-bold text-white mb-2">
-            Grid AutoPilot
+            电网自主巡航系统
           </h1>
           <p className="text-gray-400">
-            Sign in to your account
+            登录您的账户
           </p>
         </div>
 
@@ -89,7 +89,7 @@ export function LoginPage() {
               <div className="flex items-start gap-2 p-4 bg-red-500/10 border border-red-500/50 rounded-lg">
                 <AlertCircle className="w-5 h-5 text-red-500 flex-shrink-0 mt-0.5" />
                 <div className="flex-1">
-                  <p className="text-sm text-red-500 font-medium">Login Failed</p>
+                  <p className="text-sm text-red-500 font-medium">登录失败</p>
                   <p className="text-sm text-red-400 mt-1">{error}</p>
                 </div>
               </div>
@@ -97,34 +97,34 @@ export function LoginPage() {
 
             {/* Username */}
             <TextInput
-              label="Username"
+              label="用户名"
               name="username"
               value={formData.username}
               onChange={(e) => setFormData({ ...formData, username: e.target.value })}
               error={formErrors.username}
               required
               disabled={isLoading}
-              placeholder="Enter your username"
+              placeholder="请输入用户名"
               autoComplete="username"
               autoFocus
             />
 
             {/* Password */}
             <PasswordInput
-              label="Password"
+              label="密码"
               name="password"
               value={formData.password}
               onChange={(e) => setFormData({ ...formData, password: e.target.value })}
               error={formErrors.password}
               required
               disabled={isLoading}
-              placeholder="Enter your password"
+              placeholder="请输入密码"
               autoComplete="current-password"
             />
 
             {/* Remember Me */}
             <Checkbox
-              label="Remember me"
+              label="记住我"
               checked={formData.rememberMe}
               onChange={(e) => setFormData({ ...formData, rememberMe: e.target.checked })}
               disabled={isLoading}
@@ -139,12 +139,12 @@ export function LoginPage() {
               {isLoading ? (
                 <>
                   <span className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                  Signing in...
+                  登录中...
                 </>
               ) : (
                 <>
                   <LogIn className="w-5 h-5" />
-                  Sign In
+                  登录
                 </>
               )}
             </button>
@@ -156,15 +156,15 @@ export function LoginPage() {
               href="/forgot-password"
               className="block text-sm text-blue-400 hover:text-blue-300 transition-colors"
             >
-              Forgot your password?
+              忘记密码？
             </a>
             <p className="text-sm text-gray-400">
-              Don't have an account?{' '}
+              还没有账户？{' '}
               <Link
                 to="/register"
                 className="text-blue-400 hover:text-blue-300 transition-colors font-medium"
               >
-                Create one
+                立即注册
               </Link>
             </p>
           </div>
@@ -172,7 +172,7 @@ export function LoginPage() {
 
         {/* Copyright */}
         <p className="text-center text-sm text-gray-500 mt-8">
-          © {new Date().getFullYear()} Grid AutoPilot. All rights reserved.
+          © {new Date().getFullYear()} 电网自主巡航系统 版权所有
         </p>
       </div>
     </div>
