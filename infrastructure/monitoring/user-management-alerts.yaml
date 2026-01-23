@@ -1,0 +1,487 @@
+# Prometheus Alerting Rules for User Management Service
+# Production-ready alerts with SLA-based thresholds
+# Task: Phase 4.6.5 - Configure monitoring and alerting
+
+groups:
+  # ============================================================================
+  # API Performance Alerts
+  # ============================================================================
+  - name: user_management_api_performance
+    interval: 30s
+    rules:
+      # Critical: High error rate (SLA violation)
+      - alert: UserManagementHighErrorRate
+        expr: |
+          (
+            sum(rate(http_requests_total{job="user-management", status=~"5.."}[5m]))
+            /
+            sum(rate(http_requests_total{job="user-management"}[5m]))
+          ) > 0.01
+        for: 5m
+        labels:
+          severity: critical
+          component: user-management
+          sla: "yes"
+        annotations:
+          summary: "User Management API error rate exceeds SLA"
+          description: "Error rate is {{ $value | humanizePercentage }} (SLA: 1%)"
+          runbook_url: "https://wiki.example.com/runbooks/user-management-high-error-rate"
+          dashboard_url: "https://grafana.example.com/d/user-management"
+
+      # Warning: Elevated error rate
+      - alert: UserManagementElevatedErrorRate
+        expr: |
+          (
+            sum(rate(http_requests_total{job="user-management", status=~"5.."}[5m]))
+            /
+            sum(rate(http_requests_total{job="user-management"}[5m]))
+          ) > 0.005
+        for: 10m
+        labels:
+          severity: warning
+          component: user-management
+        annotations:
+          summary: "User Management API error rate elevated"
+          description: "Error rate is {{ $value | humanizePercentage }} (threshold: 0.5%)"
+
+      # Critical: API latency P95 > 1s
+      - alert: UserManagementSlowAPI
+        expr: |
+          histogram_quantile(0.95,
+            sum(rate(http_request_duration_seconds_bucket{job="user-management"}[5m])) by (le, endpoint)
+          ) > 1.0
+        for: 10m
+        labels:
+          severity: critical
+          component: user-management
+          sla: "yes"
+        annotations:
+          summary: "User Management API is slow"
+          description: "P95 latency for {{ $labels.endpoint }} is {{ $value }}s (SLA: 1s)"
+          runbook_url: "https://wiki.example.com/runbooks/user-management-slow-api"
+
+      # Warning: API latency P95 > 500ms
+      - alert: UserManagementDegradedLatency
+        expr: |
+          histogram_quantile(0.95,
+            sum(rate(http_request_duration_seconds_bucket{job="user-management"}[5m])) by (le, endpoint)
+          ) > 0.5
+        for: 15m
+        labels:
+          severity: warning
+          component: user-management
+        annotations:
+          summary: "User Management API latency degraded"
+          description: "P95 latency for {{ $labels.endpoint }} is {{ $value }}s (threshold: 500ms)"
+
+      # Critical: P99 latency exceeds 2s
+      - alert: UserManagementP99LatencyHigh
+        expr: |
+          histogram_quantile(0.99,
+            sum(rate(http_request_duration_seconds_bucket{job="user-management"}[5m])) by (le)
+          ) > 2.0
+        for: 5m
+        labels:
+          severity: critical
+          component: user-management
+        annotations:
+          summary: "User Management P99 latency too high"
+          description: "P99 latency is {{ $value }}s (threshold: 2s)"
+
+  # ============================================================================
+  # Authentication & Security Alerts
+  # ============================================================================
+  - name: user_management_security
+    interval: 30s
+    rules:
+      # Critical: Authentication service down
+      - alert: UserManagementAuthDown
+        expr: |
+          sum(rate(http_requests_total{job="user-management", endpoint="/api/v1/auth/login"}[5m])) == 0
+        for: 5m
+        labels:
+          severity: critical
+          component: user-management
+          category: security
+        annotations:
+          summary: "User Management authentication is down"
+          description: "No login requests processed in 5 minutes"
+          runbook_url: "https://wiki.example.com/runbooks/auth-service-down"
+
+      # Critical: High failed login rate (potential attack)
+      - alert: UserManagementHighFailedLogins
+        expr: |
+          sum(rate(auth_login_attempts_total{job="user-management", status="failed"}[5m])) > 10
+        for: 5m
+        labels:
+          severity: critical
+          component: user-management
+          category: security
+        annotations:
+          summary: "High rate of failed login attempts"
+          description: "Failed login rate is {{ $value }}/s (threshold: 10/s) - potential brute force attack"
+          runbook_url: "https://wiki.example.com/runbooks/failed-login-attack"
+
+      # Warning: Elevated failed login rate
+      - alert: UserManagementElevatedFailedLogins
+        expr: |
+          sum(rate(auth_login_attempts_total{job="user-management", status="failed"}[10m])) > 5
+        for: 10m
+        labels:
+          severity: warning
+          component: user-management
+          category: security
+        annotations:
+          summary: "Elevated failed login attempts"
+          description: "Failed login rate is {{ $value }}/s (threshold: 5/s)"
+
+      # Warning: High account lockout rate
+      - alert: UserManagementHighLockoutRate
+        expr: |
+          sum(rate(auth_account_lockouts_total{job="user-management"}[10m])) > 5
+        for: 10m
+        labels:
+          severity: warning
+          component: user-management
+          category: security
+        annotations:
+          summary: "High rate of account lockouts"
+          description: "Account lockout rate is {{ $value }}/s (threshold: 5/s)"
+
+      # Critical: Login performance degraded (SLA)
+      - alert: UserManagementSlowLogin
+        expr: |
+          histogram_quantile(0.95,
+            sum(rate(http_request_duration_seconds_bucket{job="user-management", endpoint="/api/v1/auth/login"}[5m])) by (le)
+          ) > 1.0
+        for: 5m
+        labels:
+          severity: critical
+          component: user-management
+          category: security
+          sla: "yes"
+        annotations:
+          summary: "Login performance degraded"
+          description: "P95 login time is {{ $value }}s (SLA: 1s)"
+
+      # Warning: Token refresh issues
+      - alert: UserManagementHighTokenRefreshErrors
+        expr: |
+          (
+            sum(rate(http_requests_total{job="user-management", endpoint="/api/v1/auth/refresh", status=~"5.."}[5m]))
+            /
+            sum(rate(http_requests_total{job="user-management", endpoint="/api/v1/auth/refresh"}[5m]))
+          ) > 0.05
+        for: 10m
+        labels:
+          severity: warning
+          component: user-management
+          category: security
+        annotations:
+          summary: "High token refresh error rate"
+          description: "Token refresh error rate is {{ $value | humanizePercentage }} (threshold: 5%)"
+
+  # ============================================================================
+  # Database Performance Alerts
+  # ============================================================================
+  - name: user_management_database
+    interval: 60s
+    rules:
+      # Critical: Connection pool exhausted
+      - alert: UserManagementDBPoolExhausted
+        expr: |
+          (
+            db_connection_pool_checked_out{job="user-management"}
+            /
+            db_connection_pool_size{job="user-management"}
+          ) > 0.95
+        for: 5m
+        labels:
+          severity: critical
+          component: user-management
+          category: database
+        annotations:
+          summary: "Database connection pool near exhaustion"
+          description: "Pool utilization is {{ $value | humanizePercentage }} (threshold: 95%)"
+          runbook_url: "https://wiki.example.com/runbooks/db-pool-exhaustion"
+
+      # Warning: High connection pool usage
+      - alert: UserManagementDBPoolHighUsage
+        expr: |
+          (
+            db_connection_pool_checked_out{job="user-management"}
+            /
+            db_connection_pool_size{job="user-management"}
+          ) > 0.8
+        for: 10m
+        labels:
+          severity: warning
+          component: user-management
+          category: database
+        annotations:
+          summary: "Database connection pool high usage"
+          description: "Pool utilization is {{ $value | humanizePercentage }} (threshold: 80%)"
+
+      # Critical: Slow database queries
+      - alert: UserManagementSlowDBQueries
+        expr: |
+          histogram_quantile(0.95,
+            sum(rate(db_query_duration_seconds_bucket{job="user-management"}[5m])) by (le, query_type)
+          ) > 0.5
+        for: 10m
+        labels:
+          severity: critical
+          component: user-management
+          category: database
+        annotations:
+          summary: "Database queries are slow"
+          description: "P95 query time for {{ $labels.query_type }} is {{ $value }}s (threshold: 500ms)"
+          runbook_url: "https://wiki.example.com/runbooks/slow-db-queries"
+
+      # Warning: Database connection errors
+      - alert: UserManagementDBConnectionErrors
+        expr: |
+          sum(rate(db_connection_errors_total{job="user-management"}[5m])) > 0.5
+        for: 5m
+        labels:
+          severity: critical
+          component: user-management
+          category: database
+        annotations:
+          summary: "Database connection errors detected"
+          description: "Connection error rate is {{ $value }}/s"
+          runbook_url: "https://wiki.example.com/runbooks/db-connection-errors"
+
+      # Warning: High transaction rollback rate
+      - alert: UserManagementHighRollbackRate
+        expr: |
+          (
+            sum(rate(db_transactions_total{job="user-management", status="rollback"}[5m]))
+            /
+            sum(rate(db_transactions_total{job="user-management"}[5m]))
+          ) > 0.1
+        for: 10m
+        labels:
+          severity: warning
+          component: user-management
+          category: database
+        annotations:
+          summary: "High database transaction rollback rate"
+          description: "Rollback rate is {{ $value | humanizePercentage }} (threshold: 10%)"
+
+  # ============================================================================
+  # Redis Cache Alerts
+  # ============================================================================
+  - name: user_management_redis
+    interval: 30s
+    rules:
+      # Critical: Redis connection errors
+      - alert: UserManagementRedisConnectionErrors
+        expr: |
+          sum(rate(redis_connection_errors_total{job="user-management"}[5m])) > 0.5
+        for: 5m
+        labels:
+          severity: critical
+          component: user-management
+          category: cache
+        annotations:
+          summary: "Redis connection errors detected"
+          description: "Redis error rate is {{ $value }}/s"
+          runbook_url: "https://wiki.example.com/runbooks/redis-connection-errors"
+
+      # Warning: Low cache hit rate
+      - alert: UserManagementLowCacheHitRate
+        expr: |
+          (
+            sum(rate(redis_cache_hits_total{job="user-management"}[10m]))
+            /
+            (sum(rate(redis_cache_hits_total{job="user-management"}[10m])) + sum(rate(redis_cache_misses_total{job="user-management"}[10m])))
+          ) < 0.7
+        for: 15m
+        labels:
+          severity: warning
+          component: user-management
+          category: cache
+        annotations:
+          summary: "Redis cache hit rate is low"
+          description: "Cache hit rate is {{ $value | humanizePercentage }} (threshold: 70%)"
+
+      # Info: Cache hit rate degraded
+      - alert: UserManagementCacheHitRateDegraded
+        expr: |
+          (
+            sum(rate(redis_cache_hits_total{job="user-management"}[10m]))
+            /
+            (sum(rate(redis_cache_hits_total{job="user-management"}[10m])) + sum(rate(redis_cache_misses_total{job="user-management"}[10m])))
+          ) < 0.85
+        for: 30m
+        labels:
+          severity: info
+          component: user-management
+          category: cache
+        annotations:
+          summary: "Redis cache hit rate degraded"
+          description: "Cache hit rate is {{ $value | humanizePercentage }} (threshold: 85%)"
+
+  # ============================================================================
+  # Resource Utilization Alerts
+  # ============================================================================
+  - name: user_management_resources
+    interval: 60s
+    rules:
+      # Critical: High CPU usage
+      - alert: UserManagementHighCPU
+        expr: |
+          sum(rate(container_cpu_usage_seconds_total{namespace="grid-autopilot", pod=~"user-management-.*"}[5m])) by (pod)
+          /
+          sum(container_spec_cpu_quota{namespace="grid-autopilot", pod=~"user-management-.*"}) by (pod)
+          * 100000 > 90
+        for: 10m
+        labels:
+          severity: critical
+          component: user-management
+          category: resources
+        annotations:
+          summary: "User Management pod CPU usage is high"
+          description: "Pod {{ $labels.pod }} CPU usage is {{ $value }}% (threshold: 90%)"
+
+      # Warning: Elevated CPU usage
+      - alert: UserManagementElevatedCPU
+        expr: |
+          sum(rate(container_cpu_usage_seconds_total{namespace="grid-autopilot", pod=~"user-management-.*"}[5m])) by (pod)
+          /
+          sum(container_spec_cpu_quota{namespace="grid-autopilot", pod=~"user-management-.*"}) by (pod)
+          * 100000 > 70
+        for: 15m
+        labels:
+          severity: warning
+          component: user-management
+          category: resources
+        annotations:
+          summary: "User Management pod CPU usage elevated"
+          description: "Pod {{ $labels.pod }} CPU usage is {{ $value }}% (threshold: 70%)"
+
+      # Critical: High memory usage
+      - alert: UserManagementHighMemory
+        expr: |
+          sum(container_memory_working_set_bytes{namespace="grid-autopilot", pod=~"user-management-.*"}) by (pod)
+          /
+          sum(container_spec_memory_limit_bytes{namespace="grid-autopilot", pod=~"user-management-.*"}) by (pod)
+          * 100 > 90
+        for: 10m
+        labels:
+          severity: critical
+          component: user-management
+          category: resources
+        annotations:
+          summary: "User Management pod memory usage is high"
+          description: "Pod {{ $labels.pod }} memory usage is {{ $value }}% (threshold: 90%)"
+
+      # Critical: Pod restart loop
+      - alert: UserManagementPodRestartLoop
+        expr: |
+          rate(kube_pod_container_status_restarts_total{namespace="grid-autopilot", pod=~"user-management-.*"}[15m]) > 0.1
+        for: 5m
+        labels:
+          severity: critical
+          component: user-management
+          category: availability
+        annotations:
+          summary: "User Management pod is restarting frequently"
+          description: "Pod {{ $labels.pod }} has restarted {{ $value }} times in 15 minutes"
+          runbook_url: "https://wiki.example.com/runbooks/pod-restart-loop"
+
+      # Critical: Pod not ready
+      - alert: UserManagementPodNotReady
+        expr: |
+          sum(kube_pod_status_ready{namespace="grid-autopilot", pod=~"user-management-.*", condition="false"}) > 0
+        for: 5m
+        labels:
+          severity: critical
+          component: user-management
+          category: availability
+        annotations:
+          summary: "User Management pod not ready"
+          description: "Pod {{ $labels.pod }} has been not ready for 5 minutes"
+          runbook_url: "https://wiki.example.com/runbooks/pod-not-ready"
+
+  # ============================================================================
+  # Availability Alerts
+  # ============================================================================
+  - name: user_management_availability
+    interval: 30s
+    rules:
+      # Critical: Service down (no healthy pods)
+      - alert: UserManagementServiceDown
+        expr: |
+          sum(kube_pod_status_ready{namespace="grid-autopilot", pod=~"user-management-.*", condition="true"}) == 0
+        for: 2m
+        labels:
+          severity: critical
+          component: user-management
+          category: availability
+          page: "yes"
+        annotations:
+          summary: "User Management service is down"
+          description: "No healthy pods available for user-management service"
+          runbook_url: "https://wiki.example.com/runbooks/service-down"
+
+      # Critical: Low replica count
+      - alert: UserManagementLowReplicas
+        expr: |
+          sum(kube_pod_status_ready{namespace="grid-autopilot", pod=~"user-management-.*", condition="true"}) < 2
+        for: 5m
+        labels:
+          severity: critical
+          component: user-management
+          category: availability
+        annotations:
+          summary: "User Management has insufficient replicas"
+          description: "Only {{ $value }} replica(s) running (minimum: 2)"
+
+      # Warning: Deployment not at desired replicas
+      - alert: UserManagementReplicaMismatch
+        expr: |
+          kube_deployment_spec_replicas{namespace="grid-autopilot", deployment="user-management"}
+          !=
+          kube_deployment_status_replicas_available{namespace="grid-autopilot", deployment="user-management"}
+        for: 10m
+        labels:
+          severity: warning
+          component: user-management
+          category: availability
+        annotations:
+          summary: "User Management deployment replica count mismatch"
+          description: "Desired: {{ $labels.spec_replicas }}, Available: {{ $value }}"
+
+  # ============================================================================
+  # Business Metrics Alerts
+  # ============================================================================
+  - name: user_management_business
+    interval: 300s  # Check every 5 minutes
+    rules:
+      # Info: No user activity
+      - alert: UserManagementNoUserActivity
+        expr: |
+          sum(rate(auth_login_attempts_total{job="user-management"}[1h])) == 0
+        for: 1h
+        labels:
+          severity: info
+          component: user-management
+          category: business
+        annotations:
+          summary: "No user login activity in the past hour"
+          description: "This might indicate an issue or simply low usage period"
+
+      # Warning: High rate of user creation (potential abuse)
+      - alert: UserManagementHighUserCreationRate
+        expr: |
+          sum(rate(user_created_total{job="user-management"}[10m])) > 10
+        for: 10m
+        labels:
+          severity: warning
+          component: user-management
+          category: business
+        annotations:
+          summary: "High rate of user creation"
+          description: "User creation rate is {{ $value }}/s (threshold: 10/s) - potential abuse"

@@ -15,7 +15,7 @@ from sqlalchemy.orm import sessionmaker
 
 from main import app
 from models.database import User, Organization, AuditLog
-from shared.db.base import Base
+from database import Base
 
 
 # Test database setup

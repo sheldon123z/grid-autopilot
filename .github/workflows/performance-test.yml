@@ -1,0 +1,286 @@
+name: Performance Tests
+
+on:
+  # Run on manual trigger
+  workflow_dispatch:
+    inputs:
+      test_type:
+        description: 'Test type to run'
+        required: true
+        default: 'all'
+        type: choice
+        options:
+          - all
+          - login
+          - user_list
+          - role_permission
+          - multi_tenant
+          - demo
+      concurrent_users:
+        description: 'Number of concurrent users for login test'
+        required: false
+        default: '100'
+      duration:
+        description: 'Duration in seconds for load test'
+        required: false
+        default: '60'
+
+  # Run weekly on Sunday at 2 AM UTC
+  schedule:
+    - cron: '0 2 * * 0'
+
+  # Run on PRs that modify performance-related files
+  pull_request:
+    paths:
+      - 'services/user-management/**'
+      - 'scripts/performance*.py'
+      - '.github/workflows/performance-test.yml'
+
+env:
+  PYTHON_VERSION: '3.11'
+
+jobs:
+  # Demo mode tests - always run, no dependencies
+  demo-performance-test:
+    name: Demo Performance Test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Install dependencies
+        run: |
+          pip install httpx aiohttp
+
+      - name: Run load test in demo mode
+        run: |
+          cd services/user-management
+          python scripts/load_test.py --demo --all --report demo-results.json
+
+      - name: Run SQL profiler in demo mode
+        run: |
+          cd services/user-management
+          python scripts/profile_queries.py --demo --report demo-profile.json
+
+      - name: Upload demo results
+        uses: actions/upload-artifact@v4
+        with:
+          name: demo-performance-results
+          path: |
+            services/user-management/demo-results.json
+            services/user-management/demo-profile.json
+
+  # Full performance test with database
+  full-performance-test:
+    name: Full Performance Test
+    runs-on: ubuntu-latest
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'schedule'
+
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_USER: testuser
+          POSTGRES_PASSWORD: testpass
+          POSTGRES_DB: user_management_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+      redis:
+        image: redis:7
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Install dependencies
+        run: |
+          cd services/user-management
+          pip install -r requirements.txt
+          pip install httpx aiohttp psycopg2-binary
+
+      - name: Run database migrations
+        run: |
+          cd services/user-management
+          alembic upgrade head
+        env:
+          DATABASE_URL: postgresql://testuser:testpass@localhost:5432/user_management_test
+
+      - name: Create test data
+        run: |
+          cd services/user-management
+          python scripts/create_test_data.py --count 1000
+        env:
+          DATABASE_URL: postgresql://testuser:testpass@localhost:5432/user_management_test
+
+      - name: Start application
+        run: |
+          cd services/user-management
+          uvicorn main:app --host 0.0.0.0 --port 8001 &
+          sleep 10
+        env:
+          DATABASE_URL: postgresql://testuser:testpass@localhost:5432/user_management_test
+          REDIS_URL: redis://localhost:6379/0
+          JWT_SECRET_KEY: test-secret-key-for-ci
+
+      - name: Run load tests
+        run: |
+          cd services/user-management
+          python scripts/load_test.py \
+            --all \
+            --host http://localhost:8001 \
+            --users ${{ github.event.inputs.concurrent_users || '100' }} \
+            --duration ${{ github.event.inputs.duration || '60' }} \
+            --report load-test-results.json
+        continue-on-error: true
+
+      - name: Run SQL profiling
+        run: |
+          cd services/user-management
+          python scripts/profile_queries.py \
+            --db-url postgresql://testuser:testpass@localhost:5432/user_management_test \
+            --verify-indexes \
+            --report sql-profile-results.json
+        continue-on-error: true
+
+      - name: Check SLA compliance
+        run: |
+          cd services/user-management
+          python -c "
+          import json
+          import sys
+
+          with open('load-test-results.json') as f:
+              results = json.load(f)
+
+          failed = results.get('summary', {}).get('checks_failed', 0)
+          if failed > 0:
+              print(f'SLA CHECK FAILED: {failed} checks failed')
+              for name, checks in results.get('sla_checks', {}).items():
+                  if isinstance(checks, list):
+                      for check in checks:
+                          if not check.get('passed'):
+                              print(f'  - {check.get(\"message\")}')
+                  elif isinstance(checks, dict) and not checks.get('passed'):
+                      print(f'  - {checks.get(\"message\")}')
+              sys.exit(1)
+          else:
+              print('All SLA checks passed!')
+          "
+
+      - name: Upload performance results
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: performance-results
+          path: |
+            services/user-management/load-test-results.json
+            services/user-management/sql-profile-results.json
+
+      - name: Comment on PR with results
+        if: github.event_name == 'pull_request' && always()
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+
+            let loadResults = {};
+            let profileResults = {};
+
+            try {
+              loadResults = JSON.parse(fs.readFileSync('services/user-management/load-test-results.json', 'utf8'));
+            } catch (e) {
+              console.log('Could not read load test results');
+            }
+
+            try {
+              profileResults = JSON.parse(fs.readFileSync('services/user-management/sql-profile-results.json', 'utf8'));
+            } catch (e) {
+              console.log('Could not read profile results');
+            }
+
+            const summary = loadResults.summary || {};
+            const passed = summary.checks_failed === 0;
+            const status = passed ? ':white_check_mark: PASSED' : ':x: FAILED';
+
+            let body = `## Performance Test Results ${status}\n\n`;
+
+            if (loadResults.results) {
+              body += '### Load Test Summary\n\n';
+              body += '| Test | Avg (ms) | P99 (ms) | Error Rate |\n';
+              body += '|------|----------|----------|------------|\n';
+
+              for (const [name, result] of Object.entries(loadResults.results)) {
+                if (result.response_times_ms) {
+                  body += `| ${name} | ${result.response_times_ms.avg} | ${result.response_times_ms.p99} | ${result.error_rate_percent}% |\n`;
+                }
+              }
+            }
+
+            if (profileResults.slow_query_report && profileResults.slow_query_report.length > 0) {
+              body += '\n### Slow Queries Detected\n\n';
+              for (const sq of profileResults.slow_query_report.slice(0, 5)) {
+                body += `- **${sq.name}**: ${sq.actual_ms}ms (${sq.slowness_factor}x expected)\n`;
+              }
+            }
+
+            body += `\n\n[View full results in artifacts](${process.env.GITHUB_SERVER_URL}/${process.env.GITHUB_REPOSITORY}/actions/runs/${process.env.GITHUB_RUN_ID})`;
+
+            github.rest.issues.createComment({
+              issue_number: context.issue.number,
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              body: body
+            });
+
+  # Performance regression check
+  regression-check:
+    name: Performance Regression Check
+    runs-on: ubuntu-latest
+    needs: demo-performance-test
+    if: github.event_name == 'pull_request'
+
+    steps:
+      - name: Download current results
+        uses: actions/download-artifact@v4
+        with:
+          name: demo-performance-results
+
+      - name: Check for regression
+        run: |
+          python -c "
+          import json
+
+          with open('demo-results.json') as f:
+              results = json.load(f)
+
+          # Check if any SLA failed
+          failed = results.get('summary', {}).get('checks_failed', 0)
+          if failed > 0:
+              print(f'WARNING: {failed} SLA checks failed in demo mode')
+              # Don't fail the build for demo mode, just warn
+          else:
+              print('Demo mode SLA checks passed')
+          "

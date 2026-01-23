@@ -652,6 +652,308 @@ groups:
 
 ---
 
+## Canary Deployment (灰度发布)
+
+Canary deployment allows progressive rollout with traffic shifting to minimize risk.
+
+### Overview
+
+Canary deployment strategy:
+1. Deploy new version alongside stable version
+2. Gradually shift traffic: 10% → 25% → 50% → 75% → 100%
+3. Monitor metrics at each step
+4. Rollback immediately if issues detected
+
+### Prerequisites
+
+- Kubernetes cluster with metrics-server
+- Prometheus for monitoring
+- kubectl access to production namespace
+
+### Automated Canary Deployment
+
+Use the automated script:
+
+```bash
+# Execute canary deployment
+./scripts/canary-deploy.sh registry.example.com/user-management:v2.0.0 10
+
+# The script will:
+# 1. Create canary deployment with new image
+# 2. Wait for canary pods to be ready
+# 3. Perform health checks
+# 4. Progressively shift traffic (10% → 25% → 50% → 75% → 100%)
+# 5. Pause at each step for manual verification
+# 6. Promote canary to stable if successful
+```
+
+### Manual Canary Deployment Steps
+
+**Step 1: Create Canary Deployment**
+
+```bash
+# Apply canary deployment
+kubectl apply -f infrastructure/k8s/user-management/deployment.yaml
+
+# Edit to set version label to "canary" and update image
+kubectl set image deployment/user-management-canary \
+  user-management=registry.example.com/user-management:v2.0.0 \
+  -n grid-autopilot
+```
+
+**Step 2: Monitor Canary Health**
+
+```bash
+# Check pod status
+kubectl get pods -n grid-autopilot -l version=canary
+
+# Check logs
+kubectl logs -n grid-autopilot -l version=canary -f
+
+# Test health endpoint
+kubectl exec -it <canary-pod> -n grid-autopilot -- \
+  curl http://localhost:8000/health
+```
+
+**Step 3: Shift Traffic Gradually**
+
+Traffic is controlled by replica count:
+
+```bash
+# 10% traffic to canary (1 canary, 9 stable)
+kubectl scale deployment user-management-canary -n grid-autopilot --replicas=1
+kubectl scale deployment user-management -n grid-autopilot --replicas=9
+
+# 25% traffic (1 canary, 3 stable)
+kubectl scale deployment user-management-canary --replicas=1
+kubectl scale deployment user-management --replicas=3
+
+# 50% traffic (3 canary, 3 stable)
+kubectl scale deployment user-management-canary --replicas=3
+kubectl scale deployment user-management --replicas=3
+
+# Monitor metrics at each step
+kubectl top pods -n grid-autopilot -l app=user-management
+```
+
+**Step 4: Monitor Metrics**
+
+Check Prometheus metrics:
+
+```bash
+# Error rate
+curl -s "http://prometheus:9090/api/v1/query?query=rate(http_requests_total{version=\"canary\",status=~\"5..\"}[5m])"
+
+# Latency P95
+curl -s "http://prometheus:9090/api/v1/query?query=histogram_quantile(0.95, http_request_duration_seconds{version=\"canary\"})"
+
+# Or use Grafana dashboard
+open https://grafana.example.com/d/user-management
+```
+
+**Step 5: Promote or Rollback**
+
+If canary is healthy, promote to stable:
+
+```bash
+# Update stable deployment with canary image
+kubectl set image deployment/user-management \
+  user-management=registry.example.com/user-management:v2.0.0 \
+  -n grid-autopilot
+
+# Wait for rollout
+kubectl rollout status deployment/user-management -n grid-autopilot
+
+# Delete canary deployment
+kubectl delete deployment user-management-canary -n grid-autopilot
+```
+
+If canary has issues, rollback:
+
+```bash
+# Delete canary deployment
+kubectl delete deployment user-management-canary -n grid-autopilot
+
+# Ensure stable deployment is healthy
+kubectl rollout status deployment/user-management -n grid-autopilot
+```
+
+### Canary Deployment Checklist
+
+- [ ] New image tested in staging
+- [ ] Database migrations are backward compatible
+- [ ] Monitoring dashboards ready
+- [ ] Rollback plan prepared
+- [ ] Team notified about deployment
+- [ ] Create canary deployment
+- [ ] Verify canary pods healthy
+- [ ] 10% traffic - Monitor for 10 minutes
+- [ ] 25% traffic - Monitor for 10 minutes
+- [ ] 50% traffic - Monitor for 15 minutes
+- [ ] 75% traffic - Monitor for 15 minutes
+- [ ] 100% traffic - Monitor for 30 minutes
+- [ ] Promote canary to stable
+- [ ] Clean up canary deployment
+- [ ] Update documentation
+
+---
+
+## Rollback Procedures
+
+### Kubernetes Rollback (Automated)
+
+Use the automated rollback script:
+
+```bash
+# Interactive rollback
+./scripts/rollback-user-mgmt-k8s.sh
+
+# Non-interactive rollback to specific revision
+./scripts/rollback-user-mgmt-k8s.sh 3
+
+# The script provides options:
+# 1. Rollback deployment to previous version
+# 2. Rollback deployment to specific version
+# 3. Rollback deployment + database
+# 4. Cancel
+```
+
+### Quick Deployment Rollback
+
+Rollback to previous deployment version:
+
+```bash
+# Rollback to previous version
+kubectl rollout undo deployment/user-management -n grid-autopilot
+
+# Rollback to specific revision
+kubectl rollout history deployment/user-management -n grid-autopilot
+kubectl rollout undo deployment/user-management -n grid-autopilot --to-revision=3
+
+# Monitor rollback progress
+kubectl rollout status deployment/user-management -n grid-autopilot
+
+# Verify rollback
+kubectl get pods -n grid-autopilot -l app=user-management
+kubectl logs -n grid-autopilot -l app=user-management --tail=50
+```
+
+### Database Rollback
+
+If database schema changes need to be reverted:
+
+```bash
+# Get PostgreSQL pod
+PG_POD=$(kubectl get pods -n grid-autopilot -l app=postgres -o jsonpath='{.items[0].metadata.name}')
+
+# Create backup of current state (IMPORTANT)
+kubectl exec $PG_POD -n grid-autopilot -- \
+  pg_dump -U grid_user grid_autopilot | gzip > backup-before-rollback-$(date +%Y%m%d-%H%M%S).sql.gz
+
+# Rollback Alembic migration
+kubectl exec -it deployment/user-management -n grid-autopilot -- \
+  alembic downgrade -1
+
+# Or rollback to specific version
+kubectl exec -it deployment/user-management -n grid-autopilot -- \
+  alembic downgrade <revision_id>
+
+# Restart pods to pick up schema changes
+kubectl rollout restart deployment/user-management -n grid-autopilot
+```
+
+### Full System Rollback
+
+For critical issues requiring complete rollback:
+
+```bash
+# 1. Stop new traffic (optional - set replicas to 0)
+kubectl scale deployment user-management -n grid-autopilot --replicas=0
+
+# 2. Restore database from backup
+gunzip -c backups/<backup-version>/database.sql.gz | \
+  kubectl exec -i $PG_POD -n grid-autopilot -- \
+  psql -U grid_user -d grid_autopilot
+
+# 3. Rollback deployment
+kubectl rollout undo deployment/user-management -n grid-autopilot --to-revision=<stable-revision>
+
+# 4. Wait for rollout
+kubectl rollout status deployment/user-management -n grid-autopilot
+
+# 5. Restore traffic
+kubectl scale deployment user-management -n grid-autopilot --replicas=3
+
+# 6. Verify system health
+./scripts/verify-deployment.sh
+```
+
+### Rollback Verification
+
+After rollback, verify system health:
+
+```bash
+# Check deployment status
+kubectl get deployment user-management -n grid-autopilot
+kubectl get pods -n grid-autopilot -l app=user-management
+
+# Check application logs
+kubectl logs -n grid-autopilot -l app=user-management --tail=100
+
+# Test health endpoint
+kubectl exec -it <pod-name> -n grid-autopilot -- \
+  curl http://localhost:8000/health
+
+# Test API functionality
+curl -X POST "https://api.gridautopilot.example.com/api/v1/auth/login" \
+  -H "Content-Type: application/json" \
+  -d '{"username": "test", "password": "test"}'
+
+# Check metrics
+kubectl top pods -n grid-autopilot -l app=user-management
+```
+
+### Rollback Decision Matrix
+
+| Scenario | Action | Priority |
+|----------|--------|----------|
+| Error rate > 5% | Immediate rollback | P0 |
+| P95 latency > 2s | Rollback within 5 min | P1 |
+| Failed login spike | Investigate, rollback if attack | P1 |
+| Database errors | Immediate rollback | P0 |
+| Memory leak detected | Rollback within 15 min | P1 |
+| Minor UI bug | Fix forward, no rollback | P3 |
+
+### Rollback Communication Template
+
+```
+Subject: [ROLLBACK] User Management Service v2.0.0 → v1.9.0
+
+Status: COMPLETE / IN PROGRESS / FAILED
+Time: YYYY-MM-DD HH:MM UTC
+Duration: XX minutes
+
+Reason:
+- [Describe issue that triggered rollback]
+
+Actions Taken:
+- Deployment rolled back to revision X
+- Database [rolled back / unchanged]
+- Canary deployment [deleted / N/A]
+
+Current Status:
+- All pods healthy: X/X
+- Health checks: PASSING
+- Error rate: X%
+- Latency P95: XXXms
+
+Next Steps:
+- [Post-mortem scheduled]
+- [Fix in progress for next release]
+```
+
+---
+
 ## Security Best Practices
 
 1. **Never commit secrets** - Use environment variables or secret managers
@@ -700,5 +1002,10 @@ groups:
 
 ---
 
-**Deployment Version**: 0.1.0
-**Last Updated**: 2026-01-20
+**Deployment Version**: 1.0.0
+**Last Updated**: 2026-01-23
+**Changelog**:
+- Added Canary Deployment procedures
+- Added comprehensive Rollback procedures
+- Added Kubernetes deployment configurations
+- Added production-ready monitoring alerts

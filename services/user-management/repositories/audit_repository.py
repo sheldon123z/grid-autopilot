@@ -430,18 +430,17 @@ class AuditRepository(BaseRepository[AuditLog]):
             failed_operations = failed_result.scalar_one()
 
             # Unique users
-            users_query = select(func.count(func.distinct(AuditLog.user_id))).select_from(
-                base_query.subquery()
-            )
+            subq = base_query.subquery()
+            users_query = select(func.count(func.distinct(subq.c.user_id)))
             users_result = await self.session.execute(users_query)
             unique_users = users_result.scalar_one()
 
             # Most common actions
+            subq2 = base_query.subquery()
             actions_query = (
-                select(AuditLog.action, func.count(AuditLog.action).label("count"))
-                .select_from(base_query.subquery())
-                .group_by(AuditLog.action)
-                .order_by(func.count(AuditLog.action).desc())
+                select(subq2.c.action, func.count(subq2.c.action).label("count"))
+                .group_by(subq2.c.action)
+                .order_by(func.count(subq2.c.action).desc())
                 .limit(10)
             )
             actions_result = await self.session.execute(actions_query)

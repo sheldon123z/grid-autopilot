@@ -29,7 +29,7 @@ class OrgService:
     ) -> OrganizationResponse:
         """Create a new organization."""
         # Check if slug already exists
-        existing_org = await self.org_repo.get_by_slug(org_create.slug)
+        existing_org = await self.org_repo.get_organization_by_slug(org_create.slug)
         if existing_org:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
@@ -78,7 +78,7 @@ class OrgService:
         is_active: Optional[bool] = None,
     ):
         """Get paginated list of organizations."""
-        return await self.org_repo.get_paginated(
+        return await self.org_repo.get_organizations_paginated(
             page=page,
             size=size,
             is_active=is_active,

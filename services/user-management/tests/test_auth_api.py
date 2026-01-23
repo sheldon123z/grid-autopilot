@@ -17,8 +17,8 @@ from unittest.mock import Mock, patch
 
 from main import app
 from models.database import User, Organization
-from shared.auth.jwt_auth import create_access_token, create_refresh_token
-from shared.db.base import Base
+from utils.jwt import create_access_token_simple, create_refresh_token_simple
+from database import Base
 
 
 # Test database setup

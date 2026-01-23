@@ -88,7 +88,7 @@ class AuditService:
         Returns:
             Paginated audit logs
         """
-        return await self.audit_repo.get_paginated(
+        return await self.audit_repo.get_audit_logs_paginated(
             page=page,
             size=size,
             user_id=user_id,

@@ -65,9 +65,9 @@ async def test_get_users_paginated(db_session, test_user):
         organization_id=test_user.organization_id,
     )
 
-    assert result.total >= 1
-    assert len(result.items) >= 1
-    assert result.page == 1
+    assert result["total"] >= 1
+    assert len(result["items"]) >= 1
+    assert result["page"] == 1
 
 
 @pytest.mark.asyncio

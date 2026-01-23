@@ -18,7 +18,7 @@ from unittest.mock import patch
 
 from main import app
 from models.database import User, Organization, Role
-from shared.db.base import Base
+from database import Base
 
 
 # Test database setup

@@ -29,7 +29,7 @@ class RoleService:
     ) -> RoleResponse:
         """Create a new role."""
         # Check if role slug already exists in organization
-        existing_role = await self.role_repo.get_by_slug(
+        existing_role = await self.role_repo.get_role_by_slug(
             role_create.slug, role_create.organization_id
         )
         if existing_role:
@@ -82,11 +82,24 @@ class RoleService:
         organization_id: Optional[int] = None,
     ):
         """Get paginated list of roles."""
-        return await self.role_repo.get_paginated(
-            page=page,
-            size=size,
+        # Get all roles for the organization
+        roles = await self.role_repo.get_roles_with_permissions(
             organization_id=organization_id,
+            include_system=True,
         )
+
+        # Simple in-memory pagination
+        start_idx = (page - 1) * size
+        end_idx = start_idx + size
+        paginated_roles = roles[start_idx:end_idx]
+
+        return {
+            "items": paginated_roles,
+            "total": len(roles),
+            "page": page,
+            "size": size,
+            "pages": (len(roles) + size - 1) // size
+        }
 
     async def get_role_by_id(self, role_id: int) -> Optional[RoleResponse]:
         """Get role by ID."""

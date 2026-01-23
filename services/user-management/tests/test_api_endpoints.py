@@ -12,14 +12,15 @@ from utils.jwt import create_access_token
 @pytest.fixture
 async def client():
     """Create async test client."""
-    async with AsyncClient(app=app, base_url="http://test") as ac:
+    from httpx import ASGITransport
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
         yield ac
 
 
 @pytest.fixture
 def auth_headers(test_user, test_organization):
     """Create authentication headers with JWT token."""
-    token = create_access_token(
+    token, _ = create_access_token(
         user_id=test_user.id,
         username=test_user.username,
         email=test_user.email,

@@ -542,7 +542,7 @@
 - [x] 4.4.3 转换数据为新schema格式 ✅ (在4.4.1的transform_data()方法中实现)
 - [x] 4.4.4 导入到生产数据库 ✅ (在4.4.1的import_to_database()方法中实现)
 - [x] 4.4.5 验证数据完整性 ✅ (在4.4.1的verify_data_integrity()方法中实现)
-- [ ] 4.4.6 创建初始管理员账户（如果demo users不可用）
+- [x] 4.4.6 创建初始管理员账户（如果demo users不可用）✅ (集成在 migrate-demo-users.py 脚本中)
 
 ### 4.5 文档编写
 - [x] 4.5.1 编写API文档（Swagger UI自动生成）✅

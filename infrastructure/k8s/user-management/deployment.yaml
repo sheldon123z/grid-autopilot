@@ -1,0 +1,423 @@
+# User Management Service - Production Deployment
+# Implements zero-downtime rolling updates with health checks
+# Supports canary deployments via label selectors
+
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: user-management-config
+  namespace: grid-autopilot
+  labels:
+    app: user-management
+    component: backend
+data:
+  # JWT Configuration
+  JWT_ALGORITHM: "HS256"
+  ACCESS_TOKEN_EXPIRE_MINUTES: "30"
+  REFRESH_TOKEN_EXPIRE_DAYS: "7"
+
+  # Rate Limiting
+  RATE_LIMIT_PER_MINUTE: "100"
+  LOGIN_RATE_LIMIT_PER_MINUTE: "5"
+  MAX_FAILED_LOGIN_ATTEMPTS: "5"
+  ACCOUNT_LOCKOUT_DURATION_MINUTES: "30"
+
+  # Logging
+  LOG_LEVEL: "INFO"
+  LOG_FORMAT: "json"
+
+  # CORS - Update with your domains
+  CORS_ORIGINS: '["https://gridautopilot.example.com","https://api.gridautopilot.example.com"]'
+
+  # Application Settings
+  ENVIRONMENT: "production"
+  USE_REDIS: "true"
+  ENABLE_METRICS: "true"
+  METRICS_PORT: "9090"
+
+  # Database Connection Pool
+  DB_POOL_SIZE: "20"
+  DB_MAX_OVERFLOW: "10"
+  DB_POOL_PRE_PING: "true"
+
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: user-management-secret
+  namespace: grid-autopilot
+  labels:
+    app: user-management
+    component: backend
+type: Opaque
+data:
+  # IMPORTANT: Replace these with your actual secrets before deployment
+  # Generate JWT secret: python -c "import secrets; print(secrets.token_urlsafe(32))"
+  # Then base64 encode: echo -n 'your-secret' | base64
+
+  # JWT Secret Key (CHANGE IN PRODUCTION)
+  JWT_SECRET_KEY: eW91ci1qd3Qtc2VjcmV0LWtleS1jaGFuZ2UtaW4tcHJvZHVjdGlvbi1taW4tMzItY2hhcnM=
+
+  # Database URL: postgresql://grid_user:STRONG_PASSWORD@postgres:5432/grid_autopilot
+  DATABASE_URL: cG9zdGdyZXNxbDovL2dyaWRfdXNlcjpncmlkX3Bhc3N3b3JkX2NoYW5nZV9tZUBwb3N0Z3Jlczo1NDMyL2dyaWRfYXV0b3BpbG90
+
+  # Redis URL: redis://:REDIS_PASSWORD@redis:6379/0
+  REDIS_URL: cmVkaXM6Ly86cmVkaXNfcGFzc3dvcmRfY2hhbmdlX21lQHJlZGlzOjYzNzkvMA==
+
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: user-management
+  namespace: grid-autopilot
+  labels:
+    app: user-management
+    component: backend
+    version: stable
+  annotations:
+    # Deployment strategy documentation
+    description: "User management service with zero-downtime rolling updates"
+    kubernetes.io/change-cause: "Production deployment with enhanced health checks"
+spec:
+  # Production scaling: 3 replicas for HA
+  replicas: 3
+
+  selector:
+    matchLabels:
+      app: user-management
+      component: backend
+      # Note: Do NOT include 'version' in selector to support canary deployments
+
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      # Zero-downtime deployment
+      maxSurge: 1        # Create 1 extra pod during rollout
+      maxUnavailable: 0  # Never take down existing pods until new ones are ready
+
+  # Pod disruption budget reference (defined below)
+  # Ensures at least 2 replicas are always available during voluntary disruptions
+
+  template:
+    metadata:
+      labels:
+        app: user-management
+        component: backend
+        version: stable
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "9090"
+        prometheus.io/path: "/metrics"
+
+    spec:
+      # Security context for pods
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        fsGroup: 1000
+
+      # Init containers for startup dependencies
+      initContainers:
+      # Wait for PostgreSQL to be ready
+      - name: wait-for-postgres
+        image: busybox:1.35
+        command:
+        - sh
+        - -c
+        - |
+          echo "Waiting for PostgreSQL..."
+          until nc -z postgres 5432; do
+            echo "PostgreSQL is unavailable - sleeping"
+            sleep 2
+          done
+          echo "PostgreSQL is up - continuing"
+        securityContext:
+          allowPrivilegeEscalation: false
+          runAsNonRoot: true
+          runAsUser: 1000
+
+      # Wait for Redis to be ready
+      - name: wait-for-redis
+        image: busybox:1.35
+        command:
+        - sh
+        - -c
+        - |
+          echo "Waiting for Redis..."
+          until nc -z redis 6379; do
+            echo "Redis is unavailable - sleeping"
+            sleep 2
+          done
+          echo "Redis is up - continuing"
+        securityContext:
+          allowPrivilegeEscalation: false
+          runAsNonRoot: true
+          runAsUser: 1000
+
+      # Run database migrations
+      - name: run-migrations
+        image: your-registry/user-management:latest
+        command: ['alembic', 'upgrade', 'head']
+        envFrom:
+        - configMapRef:
+            name: user-management-config
+        - secretRef:
+            name: user-management-secret
+        securityContext:
+          allowPrivilegeEscalation: false
+          runAsNonRoot: true
+          runAsUser: 1000
+
+      containers:
+      - name: user-management
+        image: your-registry/user-management:latest
+        imagePullPolicy: IfNotPresent
+
+        ports:
+        - containerPort: 8000
+          name: http
+          protocol: TCP
+        - containerPort: 9090
+          name: metrics
+          protocol: TCP
+
+        # Environment variables
+        envFrom:
+        - configMapRef:
+            name: user-management-config
+        - secretRef:
+            name: user-management-secret
+
+        # Resource limits (production values)
+        resources:
+          requests:
+            cpu: 500m      # 0.5 CPU cores guaranteed
+            memory: 512Mi  # 512MB memory guaranteed
+          limits:
+            cpu: 2000m     # Max 2 CPU cores
+            memory: 1Gi    # Max 1GB memory
+
+        # Liveness probe - restart container if unhealthy
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 8000
+            scheme: HTTP
+          initialDelaySeconds: 60   # Wait 60s for app startup
+          periodSeconds: 10         # Check every 10s
+          timeoutSeconds: 5         # 5s timeout per check
+          failureThreshold: 3       # Restart after 3 failures
+          successThreshold: 1
+
+        # Readiness probe - remove from load balancer if not ready
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: 8000
+            scheme: HTTP
+          initialDelaySeconds: 20   # Wait 20s before first check
+          periodSeconds: 5          # Check every 5s
+          timeoutSeconds: 3         # 3s timeout per check
+          failureThreshold: 3       # Mark unready after 3 failures
+          successThreshold: 1
+
+        # Startup probe - give extra time for slow startup
+        startupProbe:
+          httpGet:
+            path: /health
+            port: 8000
+            scheme: HTTP
+          initialDelaySeconds: 10
+          periodSeconds: 5
+          timeoutSeconds: 3
+          failureThreshold: 12      # Allow up to 60s for startup (12 * 5s)
+
+        # Volume mounts
+        volumeMounts:
+        - name: logs
+          mountPath: /app/logs
+        - name: tmp
+          mountPath: /tmp
+
+        # Security context
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: false  # Set to true if app doesn't write to disk
+          runAsNonRoot: true
+          runAsUser: 1000
+          capabilities:
+            drop:
+            - ALL
+
+      # Volumes
+      volumes:
+      - name: logs
+        emptyDir: {}
+      - name: tmp
+        emptyDir: {}
+
+      # Pod affinity rules - spread across nodes for HA
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+          - weight: 100
+            podAffinityTerm:
+              labelSelector:
+                matchExpressions:
+                - key: app
+                  operator: In
+                  values:
+                  - user-management
+              topologyKey: kubernetes.io/hostname
+
+      # Tolerations for node taints (if using dedicated nodes)
+      # tolerations:
+      # - key: "workload"
+      #   operator: "Equal"
+      #   value: "backend"
+      #   effect: "NoSchedule"
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: user-management
+  namespace: grid-autopilot
+  labels:
+    app: user-management
+    component: backend
+  annotations:
+    prometheus.io/scrape: "true"
+    prometheus.io/port: "9090"
+spec:
+  type: ClusterIP
+  sessionAffinity: None  # Stateless service, no sticky sessions needed
+
+  selector:
+    app: user-management
+    component: backend
+    # Routes to both stable and canary versions (controlled by labels)
+
+  ports:
+  - name: http
+    port: 8000
+    targetPort: 8000
+    protocol: TCP
+  - name: metrics
+    port: 9090
+    targetPort: 9090
+    protocol: TCP
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: user-management-stable
+  namespace: grid-autopilot
+  labels:
+    app: user-management
+    component: backend
+spec:
+  type: ClusterIP
+  selector:
+    app: user-management
+    component: backend
+    version: stable
+  ports:
+  - name: http
+    port: 8000
+    targetPort: 8000
+    protocol: TCP
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: user-management-canary
+  namespace: grid-autopilot
+  labels:
+    app: user-management
+    component: backend
+spec:
+  type: ClusterIP
+  selector:
+    app: user-management
+    component: backend
+    version: canary
+  ports:
+  - name: http
+    port: 8000
+    targetPort: 8000
+    protocol: TCP
+
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: user-management-pdb
+  namespace: grid-autopilot
+  labels:
+    app: user-management
+spec:
+  minAvailable: 2  # Always keep at least 2 pods running during disruptions
+  selector:
+    matchLabels:
+      app: user-management
+      component: backend
+
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: user-management-hpa
+  namespace: grid-autopilot
+  labels:
+    app: user-management
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: user-management
+
+  minReplicas: 3
+  maxReplicas: 10
+
+  # Scale based on CPU and memory utilization
+  metrics:
+  - type: Resource
+    resource:
+      name: cpu
+      target:
+        type: Utilization
+        averageUtilization: 70  # Scale up when average CPU > 70%
+
+  - type: Resource
+    resource:
+      name: memory
+      target:
+        type: Utilization
+        averageUtilization: 80  # Scale up when average memory > 80%
+
+  # Scale behavior - control scale up/down rates
+  behavior:
+    scaleUp:
+      stabilizationWindowSeconds: 60  # Wait 60s before scaling up again
+      policies:
+      - type: Percent
+        value: 50  # Increase by max 50% of current replicas
+        periodSeconds: 60
+      - type: Pods
+        value: 2   # Or add max 2 pods
+        periodSeconds: 60
+      selectPolicy: Max
+
+    scaleDown:
+      stabilizationWindowSeconds: 300  # Wait 5 min before scaling down
+      policies:
+      - type: Percent
+        value: 25  # Decrease by max 25% of current replicas
+        periodSeconds: 60
+      - type: Pods
+        value: 1   # Or remove max 1 pod
+        periodSeconds: 60
+      selectPolicy: Min

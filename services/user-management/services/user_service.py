@@ -20,6 +20,8 @@ class UserService:
         self.db = db
         self.user_repo = UserRepository(db)
         self.audit_service = AuditService(db)
+        from repositories.role_repository import RoleRepository
+        self.role_repo = RoleRepository(db)
 
     async def create_user(
         self,
@@ -44,7 +46,7 @@ class UserService:
             HTTPException: If creation fails
         """
         # Check if username already exists
-        existing_user = await self.user_repo.get_by_username(user_create.username)
+        existing_user = await self.user_repo.get_user_by_username(user_create.username)
         if existing_user:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
@@ -52,7 +54,7 @@ class UserService:
             )
 
         # Check if email already exists
-        existing_email = await self.user_repo.get_by_email(user_create.email)
+        existing_email = await self.user_repo.get_user_by_email(user_create.email)
         if existing_email:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
@@ -67,29 +69,27 @@ class UserService:
                 detail={"message": "Password does not meet requirements", "errors": errors},
             )
 
-        # Hash password
-        password_hash = hash_password(user_create.password)
-
-        # Create user
-        user = await self.user_repo.create(
+        # Create user (create_user handles password hashing internally)
+        user = await self.user_repo.create_user(
             username=user_create.username,
             email=user_create.email,
-            password_hash=password_hash,
+            password=user_create.password,  # Pass plain password, repo will hash it
             full_name=user_create.full_name,
             phone=user_create.phone,
             avatar_url=user_create.avatar_url,
             organization_id=user_create.organization_id,
-            settings=user_create.settings,
+            settings=user_create.settings or {},
         )
 
-        # Assign roles
+        # Assign roles if provided
         if user_create.role_ids:
-            await self.user_repo.assign_roles(
-                user.id,
-                user_create.role_ids,
-                user_create.organization_id,
-                current_user_id,
-            )
+            for role_id in user_create.role_ids:
+                await self.role_repo.assign_role_to_user(
+                    role_id=role_id,
+                    user_id=user.id,
+                    organization_id=user_create.organization_id,
+                    assigned_by=current_user_id,
+                )
 
         # Log audit
         await self.audit_service.create_audit_log(
@@ -150,13 +150,21 @@ class UserService:
         Returns:
             Paginated user list
         """
-        return await self.user_repo.get_paginated(
+        users, total = await self.user_repo.get_users_paginated(
             page=page,
             size=size,
             organization_id=organization_id,
             search=search,
             is_active=is_active,
         )
+
+        return {
+            "items": users,
+            "total": total,
+            "page": page,
+            "size": size,
+            "pages": (total + size - 1) // size if total > 0 else 0
+        }
 
     async def get_users_cursor_paginated(
         self,
@@ -383,7 +391,7 @@ class UserService:
         user_agent: Optional[str] = None,
     ):
         """Activate user."""
-        user = await self.user_repo.activate(user_id)
+        user = await self.user_repo.activate_user(user_id)
         if not user:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
@@ -411,7 +419,7 @@ class UserService:
         user_agent: Optional[str] = None,
     ):
         """Deactivate user."""
-        user = await self.user_repo.deactivate(user_id)
+        user = await self.user_repo.deactivate_user(user_id)
         if not user:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
@@ -448,7 +456,14 @@ class UserService:
                 detail="User not found",
             )
 
-        await self.user_repo.assign_roles(user_id, role_ids, organization_id, current_user_id)
+        # Assign each role
+        for role_id in role_ids:
+            await self.role_repo.assign_role_to_user(
+                role_id=role_id,
+                user_id=user_id,
+                organization_id=organization_id,
+                assigned_by=current_user_id,
+            )
 
         await self.audit_service.create_audit_log(
             user_id=current_user_id,

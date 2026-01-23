@@ -20,6 +20,12 @@ class Settings(BaseSettings):
     DB_POOL_RECYCLE: int = 3600
     DB_ECHO: bool = False
 
+    # Read-Write Split Configuration (Phase 2.8.5)
+    # If not configured, all operations use primary database
+    READ_REPLICA_URLS: Optional[list[str]] = None
+    RW_LOAD_BALANCE_STRATEGY: str = "random"  # "random" or "round_robin"
+    RW_ENABLE: bool = False  # Enable read-write split
+
     # JWT Token
     # SECURITY: Must be set via environment variable in production
     # Generate with: python -c "import secrets; print(secrets.token_urlsafe(64))"
