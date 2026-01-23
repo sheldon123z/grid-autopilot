@@ -32,6 +32,24 @@ on:
           - full
           - quick
         default: full
+      phase:
+        description: 'Scan specific phase (1-5, or all)'
+        type: choice
+        options:
+          - all
+          - "1"
+          - "2"
+          - "3"
+          - "4"
+          - "5"
+        default: all
+
+  # PR trigger for quality gate
+  pull_request:
+    branches: [main, develop]
+    paths:
+      - 'services/**/*.py'
+      - 'shared/**/*.py'
 
 env:
   PYTHON_VERSION: "3.11"
@@ -416,3 +434,228 @@ jobs:
             } catch (error) {
               console.log('Auto-merge skipped (may require reviews):', error.message);
             }
+
+  # Job 7: Phase-based Matrix Scan (Manual/Scheduled)
+  phase-scan:
+    name: Phase ${{ matrix.phase }} Scan
+    runs-on: ubuntu-latest
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'schedule'
+    timeout-minutes: 20
+
+    strategy:
+      fail-fast: false
+      matrix:
+        phase: [1, 2, 3, 4, 5]
+        include:
+          - phase: 1
+            name: "Core Path Services"
+            services: "services/isdp/chat services/isdp/autopilot shared/agent"
+            threshold: 60
+          - phase: 2
+            name: "Infrastructure Layer"
+            services: "shared/llm shared/security shared/auth shared/models"
+            threshold: 65
+          - phase: 3
+            name: "GMCP Perception Layer"
+            services: "services/gmcp/digital-twin services/gmcp/topology services/gmcp/knowledge"
+            threshold: 70
+          - phase: 4
+            name: "ISDP Decision Layer"
+            services: "services/isdp/scheduling services/isdp/retrieval services/isdp/risk-check"
+            threshold: 75
+          - phase: 5
+            name: "FCDS Fault System"
+            services: "services/fcds/diagnosis services/fcds/alarm-fusion services/fcds/situation"
+            threshold: 80
+
+    steps:
+      - name: Check if phase should run
+        id: check
+        run: |
+          SELECTED_PHASE="${{ inputs.phase || 'all' }}"
+          CURRENT_PHASE="${{ matrix.phase }}"
+          if [[ "$SELECTED_PHASE" == "all" || "$SELECTED_PHASE" == "$CURRENT_PHASE" ]]; then
+            echo "should_run=true" >> $GITHUB_OUTPUT
+          else
+            echo "should_run=false" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Checkout repository
+        if: steps.check.outputs.should_run == 'true'
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        if: steps.check.outputs.should_run == 'true'
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: 'pip'
+
+      - name: Install dependencies
+        if: steps.check.outputs.should_run == 'true'
+        run: |
+          pip install -e ".[dev,debt]" 2>/dev/null || pip install pydantic pyyaml radon ruff vulture
+
+      - name: Run phase scan
+        if: steps.check.outputs.should_run == 'true'
+        id: scan
+        run: |
+          mkdir -p .debt/phases/phase${{ matrix.phase }}
+
+          SCAN_ARGS=""
+          if [[ "${{ inputs.scan_mode }}" == "quick" ]]; then
+            SCAN_ARGS="--quick"
+          fi
+
+          python scripts/debt_scan.py \
+            --paths ${{ matrix.services }} \
+            --save \
+            --report \
+            --output-dir .debt/phases/phase${{ matrix.phase }} \
+            $SCAN_ARGS \
+            --json > .debt/phases/phase${{ matrix.phase }}/result.json 2>&1 || true
+
+          # Extract health score
+          HEALTH_SCORE=$(python3 -c "import json; print(json.load(open('.debt/phases/phase${{ matrix.phase }}/result.json')).get('health_score', 0))" 2>/dev/null || echo "0")
+          echo "health_score=$HEALTH_SCORE" >> $GITHUB_OUTPUT
+
+          # Check threshold
+          if (( $(echo "$HEALTH_SCORE < ${{ matrix.threshold }}" | bc -l) )); then
+            echo "passed=false" >> $GITHUB_OUTPUT
+          else
+            echo "passed=true" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Upload phase results
+        if: steps.check.outputs.should_run == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: phase-${{ matrix.phase }}-results
+          path: .debt/phases/phase${{ matrix.phase }}/
+          retention-days: 30
+
+      - name: Add to summary
+        if: steps.check.outputs.should_run == 'true'
+        run: |
+          echo "### Phase ${{ matrix.phase }}: ${{ matrix.name }}" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "- Health Score: ${{ steps.scan.outputs.health_score }}" >> $GITHUB_STEP_SUMMARY
+          echo "- Threshold: ${{ matrix.threshold }}" >> $GITHUB_STEP_SUMMARY
+          echo "- Status: ${{ steps.scan.outputs.passed == 'true' && '✅ PASSED' || '❌ FAILED' }}" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+
+  # Job 8: PR Quality Gate (PR only)
+  pr-quality-gate:
+    name: PR Quality Gate
+    runs-on: ubuntu-latest
+    if: github.event_name == 'pull_request'
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: 'pip'
+
+      - name: Install dependencies
+        run: |
+          pip install -e ".[dev,debt]" 2>/dev/null || pip install pydantic pyyaml radon ruff
+
+      - name: Get changed files
+        id: changes
+        run: |
+          # Get changed Python files in services/ or shared/
+          CHANGED_FILES=$(git diff --name-only origin/${{ github.base_ref }}...HEAD | grep -E '^(services|shared)/.*\.py$' || true)
+          if [ -z "$CHANGED_FILES" ]; then
+            echo "No Python files changed in services/ or shared/"
+            echo "has_changes=false" >> $GITHUB_OUTPUT
+          else
+            echo "Changed files:"
+            echo "$CHANGED_FILES"
+            echo "has_changes=true" >> $GITHUB_OUTPUT
+
+            # Get unique service directories
+            SERVICES=$(echo "$CHANGED_FILES" | xargs -n1 dirname | sort -u | head -5)
+            echo "services=$SERVICES" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Scan changed services
+        if: steps.changes.outputs.has_changes == 'true'
+        id: scan
+        run: |
+          mkdir -p .debt/pr-scan
+          CRITICAL_COUNT=0
+          HIGH_COUNT=0
+
+          for SERVICE in ${{ steps.changes.outputs.services }}; do
+            if [ -d "$SERVICE" ]; then
+              echo "Scanning: $SERVICE"
+              python scripts/debt_scan.py \
+                --paths "$SERVICE" \
+                --quick \
+                --json > .debt/pr-scan/$(echo "$SERVICE" | tr '/' '-').json 2>&1 || true
+
+              # Count critical and high issues
+              RESULT_FILE=".debt/pr-scan/$(echo "$SERVICE" | tr '/' '-').json"
+              if [ -f "$RESULT_FILE" ]; then
+                C=$(python3 -c "import json; d=json.load(open('$RESULT_FILE')); print(d.get('items_by_severity', {}).get('critical', 0))" 2>/dev/null || echo "0")
+                H=$(python3 -c "import json; d=json.load(open('$RESULT_FILE')); print(d.get('items_by_severity', {}).get('high', 0))" 2>/dev/null || echo "0")
+                CRITICAL_COUNT=$((CRITICAL_COUNT + C))
+                HIGH_COUNT=$((HIGH_COUNT + H))
+              fi
+            fi
+          done
+
+          echo "critical_count=$CRITICAL_COUNT" >> $GITHUB_OUTPUT
+          echo "high_count=$HIGH_COUNT" >> $GITHUB_OUTPUT
+
+          # Fail if critical issues found
+          if [ "$CRITICAL_COUNT" -gt 0 ]; then
+            echo "❌ Found $CRITICAL_COUNT critical issues"
+            echo "passed=false" >> $GITHUB_OUTPUT
+          else
+            echo "✅ No critical issues found"
+            echo "passed=true" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Add PR comment
+        if: steps.changes.outputs.has_changes == 'true'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const critical = parseInt('${{ steps.scan.outputs.critical_count }}') || 0;
+            const high = parseInt('${{ steps.scan.outputs.high_count }}') || 0;
+            const passed = '${{ steps.scan.outputs.passed }}' === 'true';
+
+            const statusEmoji = passed ? '✅' : '❌';
+            const body = [
+              `## ${statusEmoji} Code Quality Scan`,
+              '',
+              '| Metric | Count |',
+              '|--------|-------|',
+              `| Critical Issues | ${critical} |`,
+              `| High Issues | ${high} |`,
+              '',
+              passed ? '✅ Quality gate passed' : '❌ Quality gate failed - please fix critical issues',
+              '',
+              '*Automated scan by [Technical Debt Workflow](.github/workflows/tech-debt.yml)*'
+            ].join('\n');
+
+            github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+              body: body
+            });
+
+      - name: Fail if critical issues
+        if: steps.changes.outputs.has_changes == 'true' && steps.scan.outputs.passed == 'false'
+        run: |
+          echo "Quality gate failed: ${{ steps.scan.outputs.critical_count }} critical issues found"
+          exit 1

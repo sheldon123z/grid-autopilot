@@ -4,7 +4,7 @@
 
 import type { Alarm, CEPMatch, WSMessage } from "../types";
 
-export type WSSubscriptionTopic = "alarms" | "patterns" | "storms" | "metrics" | "aggregated";
+export type WSSubscriptionTopic = "alarms" | "patterns" | "storms" | "metrics" | "aggregated" | "timeseries";
 
 export interface WSConnectionConfig {
   url: string;

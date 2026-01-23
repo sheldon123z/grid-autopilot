@@ -212,10 +212,16 @@ scan_service() {
         scan_args="$scan_args --quick"
     fi
 
-    # 调用 debt_scan.py
-    if python3 "$SCRIPT_DIR/debt_scan.py" $scan_args --json > "$output_dir/$service_name/scan_result.json" 2>&1; then
+    # 调用 debt_scan.py，分离 stdout 和 stderr
+    local temp_out="$output_dir/$service_name/scan_output.txt"
+    local json_out="$output_dir/$service_name/scan_result.json"
+
+    if python3 "$SCRIPT_DIR/debt_scan.py" $scan_args --json > "$temp_out" 2>&1; then
+        # 从输出中提取 JSON 部分（从第一个 { 开始）
+        sed -n '/^{/,/^}/p' "$temp_out" > "$json_out"
+
         # 提取健康分数
-        local health_score=$(python3 -c "import json; print(json.load(open('$output_dir/$service_name/scan_result.json')).get('summary', {}).get('health_score', 0))" 2>/dev/null || echo "0")
+        local health_score=$(python3 -c "import json; print(json.load(open('$json_out')).get('health_score', 0))" 2>/dev/null || echo "0")
         update_progress "$service" "completed" "$health_score"
         log_success "$service - Health Score: $health_score"
         return 0
@@ -262,12 +268,13 @@ for service_dir in output_dir.iterdir():
             with open(result_file) as f:
                 data = json.load(f)
             results[service_dir.name] = data
-            summary = data.get("summary", {})
-            health_scores.append(summary.get("health_score", 0))
+            # health_score 是顶级字段
+            health_scores.append(data.get("health_score", 0))
+            # items_by_severity 也是顶级字段
             for sev in total_issues:
-                total_issues[sev] += summary.get("items_by_severity", {}).get(sev, 0)
-        except:
-            pass
+                total_issues[sev] += data.get("items_by_severity", {}).get(sev, 0)
+        except Exception as e:
+            print(f"Error reading {result_file}: {e}")
 
 # 计算平均健康分数
 avg_health = sum(health_scores) / len(health_scores) if health_scores else 0
@@ -321,10 +328,9 @@ md = f"""# Phase {phase} Quality Report: {phase_name}
 """
 
 for name, data in sorted(results.items()):
-    summary = data.get("summary", {})
-    hs = summary.get("health_score", 0)
-    sev = summary.get("items_by_severity", {})
-    md += f"| {name} | {hs} | {sev.get('critical', 0)} | {sev.get('high', 0)} |\n"
+    hs = data.get("health_score", 0)
+    sev = data.get("items_by_severity", {})
+    md += f"| {name} | {hs:.1f} | {sev.get('critical', 0)} | {sev.get('high', 0)} |\n"
 
 with open(output_dir / "phase_report.md", "w") as f:
     f.write(md)

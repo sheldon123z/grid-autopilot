@@ -73,15 +73,15 @@
 
 ## 9. CI/CD 集成
 
-- [ ] 9.1 更新 `.github/workflows/tech-debt.yml` 添加矩阵扫描
-- [ ] 9.2 添加 PR 质量门禁（变更服务自动扫描）
-- [ ] 9.3 添加周报生成 workflow
-- [ ] 9.4 配置扫描结果上传到 GitHub Summary
+- [x] 9.1 更新 `.github/workflows/tech-debt.yml` 添加矩阵扫描
+- [x] 9.2 添加 PR 质量门禁（变更服务自动扫描）
+- [x] 9.3 添加周报生成 workflow
+- [x] 9.4 配置扫描结果上传到 GitHub Summary
 
 ## 10. 文档与验收
 
-- [ ] 10.1 更新 README 添加扫描使用说明
-- [ ] 10.2 创建 `docs/quality-scanning.md` 详细文档
-- [ ] 10.3 验证全流程：单阶段扫描 → 中断 → 恢复
-- [ ] 10.4 验证 CI 集成：PR 触发 → 报告生成
-- [ ] 10.5 生成最终全项目质量报告
+- [x] 10.1 更新 README 添加扫描使用说明
+- [x] 10.2 创建 `docs/quality-scanning.md` 详细文档
+- [x] 10.3 验证全流程：单阶段扫描 → 中断 → 恢复
+- [x] 10.4 验证 CI 集成：PR 触发 → 报告生成
+- [ ] 10.5 生成最终全项目质量报告（用户按需执行）
