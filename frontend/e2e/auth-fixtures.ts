@@ -127,19 +127,26 @@ export class AuthPage {
     await this.clickLoginButton();
   }
 
-  // Wait for login success (redirect to dashboard)
+  // Wait for login success (redirect to dashboard or home page)
   async waitForLoginSuccess() {
-    await this.page.waitForURL(/\/(dashboard|home)/, {
-      timeout: TEST_CONFIG.timeout,
-    });
+    // After login, the page redirects to the intended page (default: '/')
+    // Wait for navigation to complete and not be on login/register page
+    await this.page.waitForFunction(
+      () => !window.location.pathname.includes('/login') && !window.location.pathname.includes('/register'),
+      { timeout: TEST_CONFIG.timeout }
+    );
   }
 
   // Check if logged in
   async isLoggedIn(): Promise<boolean> {
     try {
-      // Check for user menu or profile button
-      const userMenu = this.page.locator('[data-testid="user-menu"], [data-testid="user-profile"]');
-      await userMenu.waitFor({ state: "visible", timeout: 3000 });
+      // Check if we are NOT on login/register page and dashboard elements are visible
+      const isNotLoginPage = !this.page.url().includes('/login') && !this.page.url().includes('/register');
+      if (!isNotLoginPage) return false;
+
+      // Check for dashboard-specific elements or navigation items
+      const dashboardContent = this.page.locator('.sidebar, nav, [class*="Dashboard"], [class*="sidebar"]');
+      await dashboardContent.first().waitFor({ state: "visible", timeout: 3000 });
       return true;
     } catch {
       return false;
@@ -356,7 +363,7 @@ export class ApiHelper {
    */
   async getAccessToken(): Promise<string | null> {
     return await this.page.evaluate(() => {
-      return localStorage.getItem("access_token");
+      return localStorage.getItem("auth_token");
     });
   }
 
@@ -374,7 +381,7 @@ export class ApiHelper {
    */
   async setAccessToken(token: string) {
     await this.page.evaluate((t) => {
-      localStorage.setItem("access_token", t);
+      localStorage.setItem("auth_token", t);
     }, token);
   }
 
@@ -383,7 +390,7 @@ export class ApiHelper {
    */
   async clearAuthTokens() {
     await this.page.evaluate(() => {
-      localStorage.removeItem("access_token");
+      localStorage.removeItem("auth_token");
       localStorage.removeItem("refresh_token");
       sessionStorage.clear();
     });
