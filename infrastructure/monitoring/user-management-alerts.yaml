@@ -94,6 +94,63 @@ groups:
   - name: user_management_security
     interval: 30s
     rules:
+      # Critical: JWT secret key insecure
+      - alert: JWTSecretKeyInsecure
+        expr: user_management_jwt_secret_secure == 0
+        for: 5m
+        labels:
+          severity: critical
+          component: user-management
+          category: security
+        annotations:
+          summary: "JWT secret key is insecure"
+          description: "The JWT secret key does not meet security requirements (min 32 chars)."
+          runbook_url: "https://wiki.example.com/runbooks/jwt-insecure"
+
+      # Warning: High authentication failure rate
+      - alert: HighAuthenticationFailureRate
+        expr: |
+          (
+            sum(rate(auth_login_attempts_total{job="user-management", status="failed"}[5m]))
+            /
+            sum(rate(auth_login_attempts_total{job="user-management"}[5m]))
+          ) > 0.3
+        for: 10m
+        labels:
+          severity: warning
+          component: user-management
+          category: security
+        annotations:
+          summary: "High authentication failure rate"
+          description: "Authentication failure rate is {{ $value | humanizePercentage }} (threshold: 30%) for the last 10 minutes."
+          runbook_url: "https://wiki.example.com/runbooks/high-auth-failure"
+
+      # Warning: Account lockout spike
+      - alert: AccountLockoutSpike
+        expr: increase(auth_account_lockouts_total{job="user-management"}[5m]) > 10
+        for: 5m
+        labels:
+          severity: warning
+          component: user-management
+          category: security
+        annotations:
+          summary: "Account lockout spike detected"
+          description: "More than 10 accounts locked out in the last 5 minutes."
+          runbook_url: "https://wiki.example.com/runbooks/account-lockout-spike"
+
+      # Info: Rate limit exceeded
+      - alert: RateLimitExceeded
+        expr: rate(user_management_rate_limit_exceeded_total{job="user-management"}[5m]) > 100
+        for: 5m
+        labels:
+          severity: info
+          component: user-management
+          category: security
+        annotations:
+          summary: "High rate of rate limit violations"
+          description: "Rate limit is being triggered frequently ({{ $value }}/s). May indicate abuse or misconfigured clients."
+          runbook_url: "https://wiki.example.com/runbooks/rate-limit-exceeded"
+
       # Critical: Authentication service down
       - alert: UserManagementAuthDown
         expr: |

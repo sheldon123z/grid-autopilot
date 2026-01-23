@@ -23,9 +23,14 @@ export function createRetryInterceptor(maxRetries: number = 3): ResponseIntercep
       return response;
     },
 
-    onRejected: async (error: ApiError) => {
+    onRejected: async (error: unknown) => {
+      // Type guard for ApiError with config
+      if (!(error instanceof ApiError)) {
+        throw error;
+      }
+
       // Get retry config from request
-      const config: RequestConfig = (error as any).config;
+      const config: RequestConfig | undefined = (error as ApiError & { config?: RequestConfig }).config;
 
       if (!config) {
         throw error;

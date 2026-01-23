@@ -150,15 +150,16 @@ async def user_management_exception_handler(
             "details": exc.details,
         },
     )
+    error_response = ErrorResponse(
+        error_code=exc.error_code,
+        message=exc.message,
+        details=exc.details,
+        correlation_id=correlation_id_var.get(),
+        timestamp=datetime.utcnow(),
+    )
     return JSONResponse(
         status_code=exc.status_code,
-        content=ErrorResponse(
-            error_code=exc.error_code,
-            message=exc.message,
-            details=exc.details,
-            correlation_id=correlation_id_var.get(),
-            timestamp=datetime.utcnow(),
-        ).model_dump(),
+        content=error_response.model_dump(mode="json"),
     )
 
 
@@ -169,15 +170,16 @@ async def validation_exception_handler(request: Request, exc: RequestValidationE
         f"Validation error: {exc.errors()}",
         extra={"correlation_id": correlation_id_var.get()},
     )
+    error_response = ErrorResponse(
+        error_code="VALIDATION_ERROR",
+        message="Request validation failed",
+        details={"errors": exc.errors()},
+        correlation_id=correlation_id_var.get(),
+        timestamp=datetime.utcnow(),
+    )
     return JSONResponse(
         status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-        content=ErrorResponse(
-            error_code="VALIDATION_ERROR",
-            message="Request validation failed",
-            details={"errors": exc.errors()},
-            correlation_id=correlation_id_var.get(),
-            timestamp=datetime.utcnow(),
-        ).model_dump(),
+        content=error_response.model_dump(mode="json"),
     )
 
 
@@ -189,15 +191,16 @@ async def global_exception_handler(request: Request, exc: Exception):
         exc_info=True,
         extra={"correlation_id": correlation_id_var.get()},
     )
+    error_response = ErrorResponse(
+        error_code="INTERNAL_ERROR",
+        message="Internal server error",
+        details={"detail": str(exc) if settings.DEBUG else "An error occurred"},
+        correlation_id=correlation_id_var.get(),
+        timestamp=datetime.utcnow(),
+    )
     return JSONResponse(
         status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-        content=ErrorResponse(
-            error_code="INTERNAL_ERROR",
-            message="Internal server error",
-            details={"detail": str(exc) if settings.DEBUG else "An error occurred"},
-            correlation_id=correlation_id_var.get(),
-            timestamp=datetime.utcnow(),
-        ).model_dump(),
+        content=error_response.model_dump(mode="json"),
     )
 
 

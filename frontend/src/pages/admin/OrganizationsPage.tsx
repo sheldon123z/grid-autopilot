@@ -16,6 +16,7 @@ import { DataTable, ColumnDef, SortState } from '../../components/ui/DataTable';
 import { Modal, ModalCancelButton, ModalConfirmButton } from '../../components/ui/Modal';
 import { TextInput, Textarea } from '../../components/ui/FormInput';
 import { useAuthStore } from '../../stores/authStore';
+import { formatApiError } from '../../utils/errorHandler';
 
 // ============================================
 // Types
@@ -156,8 +157,8 @@ export function OrganizationsPage() {
       setShowCreateModal(false);
       resetForm();
       fetchOrganizations();
-    } catch (error: any) {
-      showToast('error', error.response?.data?.detail || 'Failed to create organization');
+    } catch (error: unknown) {
+      showToast('error', formatApiError(error, 'Failed to create organization'));
     } finally {
       setFormLoading(false);
     }
@@ -179,8 +180,8 @@ export function OrganizationsPage() {
       setShowEditModal(false);
       resetForm();
       fetchOrganizations();
-    } catch (error: any) {
-      showToast('error', error.response?.data?.detail || 'Failed to update organization');
+    } catch (error: unknown) {
+      showToast('error', formatApiError(error, 'Failed to update organization'));
     } finally {
       setFormLoading(false);
     }
@@ -196,8 +197,8 @@ export function OrganizationsPage() {
       setShowDeleteModal(false);
       setSelectedOrg(null);
       fetchOrganizations();
-    } catch (error: any) {
-      showToast('error', error.response?.data?.detail || 'Failed to delete organization');
+    } catch (error: unknown) {
+      showToast('error', formatApiError(error, 'Failed to delete organization'));
     } finally {
       setFormLoading(false);
     }
@@ -212,8 +213,8 @@ export function OrganizationsPage() {
       }
       showToast('success', `Organization ${org.is_active ? 'deactivated' : 'activated'} successfully`);
       fetchOrganizations();
-    } catch (error: any) {
-      showToast('error', error.response?.data?.detail || 'Failed to update organization status');
+    } catch (error: unknown) {
+      showToast('error', formatApiError(error, 'Failed to update organization status'));
     }
   };
 

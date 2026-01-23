@@ -22,6 +22,7 @@ import { MultiSelect, MultiSelectOption } from '../../components/ui/MultiSelect'
 import { PasswordStrength } from '../../components/auth/PasswordStrength';
 import { validatePassword } from '../../utils/passwordStrength';
 import { useAuthStore } from '../../stores/authStore';
+import { formatApiError } from '../../utils/errorHandler';
 
 // ============================================
 // Types
@@ -217,8 +218,8 @@ export function UsersPage() {
       setShowCreateModal(false);
       resetForm();
       fetchUsers();
-    } catch (error: any) {
-      showToast('error', error.response?.data?.detail || 'Failed to create user');
+    } catch (error: unknown) {
+      showToast('error', formatApiError(error, 'Failed to create user'));
     } finally {
       setFormLoading(false);
     }
@@ -241,8 +242,8 @@ export function UsersPage() {
       setShowEditModal(false);
       resetForm();
       fetchUsers();
-    } catch (error: any) {
-      showToast('error', error.response?.data?.detail || 'Failed to update user');
+    } catch (error: unknown) {
+      showToast('error', formatApiError(error, 'Failed to update user'));
     } finally {
       setFormLoading(false);
     }
@@ -264,8 +265,8 @@ export function UsersPage() {
       setShowDeleteModal(false);
       setSelectedUser(null);
       fetchUsers();
-    } catch (error: any) {
-      showToast('error', error.response?.data?.detail || 'Failed to delete user');
+    } catch (error: unknown) {
+      showToast('error', formatApiError(error, 'Failed to delete user'));
     } finally {
       setFormLoading(false);
     }
@@ -282,8 +283,8 @@ export function UsersPage() {
       await userApi.toggleUserStatus(user.id, !user.is_active);
       showToast('success', `User ${user.is_active ? 'deactivated' : 'activated'} successfully`);
       fetchUsers();
-    } catch (error: any) {
-      showToast('error', error.response?.data?.detail || 'Failed to update user status');
+    } catch (error: unknown) {
+      showToast('error', formatApiError(error, 'Failed to update user status'));
     }
   };
 

@@ -1,0 +1,722 @@
+{
+  "services": {
+    "isdp": {
+      "endpoints": [
+        {
+          "method": "GET",
+          "path": "/providers",
+          "full_path": "/api/v1/llm/providers",
+          "function_name": "list_providers",
+          "prefix": "/api/v1/llm",
+          "response_model": null,
+          "file": "services/isdp/chat/api/v1/llm_routes.py"
+        },
+        {
+          "method": "GET",
+          "path": "/models",
+          "full_path": "/api/v1/llm/models",
+          "function_name": "list_models",
+          "prefix": "/api/v1/llm",
+          "response_model": null,
+          "file": "services/isdp/chat/api/v1/llm_routes.py"
+        },
+        {
+          "method": "POST",
+          "path": "/ollama/pull",
+          "full_path": "/api/v1/llm/ollama/pull",
+          "function_name": "pull_ollama_model",
+          "prefix": "/api/v1/llm",
+          "response_model": null,
+          "file": "services/isdp/chat/api/v1/llm_routes.py"
+        },
+        {
+          "method": "GET",
+          "path": "/ollama/status",
+          "full_path": "/api/v1/llm/ollama/status",
+          "function_name": "ollama_status",
+          "prefix": "/api/v1/llm",
+          "response_model": null,
+          "file": "services/isdp/chat/api/v1/llm_routes.py"
+        },
+        {
+          "method": "POST",
+          "path": "/providers/{provider_id}/models",
+          "full_path": "/api/v1/llm/providers/{provider_id}/models",
+          "function_name": "fetch_provider_models",
+          "prefix": "/api/v1/llm",
+          "response_model": null,
+          "file": "services/isdp/chat/api/v1/llm_routes.py"
+        },
+        {
+          "method": "GET",
+          "path": "/config",
+          "full_path": "/api/v1/llm/config",
+          "function_name": "get_config",
+          "prefix": "/api/v1/llm",
+          "response_model": null,
+          "file": "services/isdp/chat/api/v1/llm_routes.py"
+        },
+        {
+          "method": "POST",
+          "path": "/chat/completions",
+          "full_path": "/api/v1/llm/chat/completions",
+          "function_name": "chat_completions",
+          "prefix": "/api/v1/llm",
+          "response_model": null,
+          "file": "services/isdp/chat/api/v1/llm_routes.py"
+        },
+        {
+          "method": "POST",
+          "path": "/upload",
+          "full_path": "/files/upload",
+          "function_name": "upload_file",
+          "prefix": "/files",
+          "response_model": "FileUploadResponse",
+          "file": "services/isdp/chat/api/v1/file_routes.py"
+        },
+        {
+          "method": "GET",
+          "path": "/{file_id}",
+          "full_path": "/files/{file_id}",
+          "function_name": "get_file_info",
+          "prefix": "/files",
+          "response_model": "FileInfoResponse",
+          "file": "services/isdp/chat/api/v1/file_routes.py"
+        },
+        {
+          "method": "GET",
+          "path": "/{file_id}/download",
+          "full_path": "/files/{file_id}/download",
+          "function_name": "download_file",
+          "prefix": "/files",
+          "response_model": null,
+          "file": "services/isdp/chat/api/v1/file_routes.py"
+        },
+        {
+          "method": "GET",
+          "path": "/{file_id}/url",
+          "full_path": "/files/{file_id}/url",
+          "function_name": "get_file_url",
+          "prefix": "/files",
+          "response_model": null,
+          "file": "services/isdp/chat/api/v1/file_routes.py"
+        },
+        {
+          "method": "POST",
+          "path": "/{file_id}/process-image",
+          "full_path": "/files/{file_id}/process-image",
+          "function_name": "process_image",
+          "prefix": "/files",
+          "response_model": "ImageProcessResponse",
+          "file": "services/isdp/chat/api/v1/file_routes.py"
+        },
+        {
+          "method": "DELETE",
+          "path": "/{file_id}",
+          "full_path": "/files/{file_id}",
+          "function_name": "delete_file",
+          "prefix": "/files",
+          "response_model": "DeleteResponse",
+          "file": "services/isdp/chat/api/v1/file_routes.py"
+        },
+        {
+          "method": "POST",
+          "path": "/rating",
+          "full_path": "/api/v1/feedback/rating",
+          "function_name": "submit_rating",
+          "prefix": "/api/v1/feedback",
+          "response_model": null,
+          "file": "services/isdp/chat/api/v1/feedback_routes.py"
+        },
+        {
+          "method": "POST",
+          "path": "/correction",
+          "full_path": "/api/v1/feedback/correction",
+          "function_name": "submit_correction",
+          "prefix": "/api/v1/feedback",
+          "response_model": null,
+          "file": "services/isdp/chat/api/v1/feedback_routes.py"
+        },
+        {
+          "method": "POST",
+          "path": "/rejection",
+          "full_path": "/api/v1/feedback/rejection",
+          "function_name": "submit_rejection",
+          "prefix": "/api/v1/feedback",
+          "response_model": null,
+          "file": "services/isdp/chat/api/v1/feedback_routes.py"
+        },
+        {
+          "method": "GET",
+          "path": "/summary",
+          "full_path": "/api/v1/feedback/summary",
+          "function_name": "get_summary",
+          "prefix": "/api/v1/feedback",
+          "response_model": "FeedbackSummaryResponse",
+          "file": "services/isdp/chat/api/v1/feedback_routes.py"
+        },
+        {
+          "method": "GET",
+          "path": "/recent",
+          "full_path": "/api/v1/feedback/recent",
+          "function_name": "get_recent_feedback",
+          "prefix": "/api/v1/feedback",
+          "response_model": null,
+          "file": "services/isdp/chat/api/v1/feedback_routes.py"
+        },
+        {
+          "method": "GET",
+          "path": "/{project_id}",
+          "full_path": "/projects/{project_id}",
+          "function_name": "get_project",
+          "prefix": "/projects",
+          "response_model": "ProjectResponse",
+          "file": "services/isdp/chat/api/v1/project_routes.py"
+        },
+        {
+          "method": "PATCH",
+          "path": "/{project_id}",
+          "full_path": "/projects/{project_id}",
+          "function_name": "update_project",
+          "prefix": "/projects",
+          "response_model": "ProjectResponse",
+          "file": "services/isdp/chat/api/v1/project_routes.py"
+        },
+        {
+          "method": "POST",
+          "path": "/{project_id}/archive",
+          "full_path": "/projects/{project_id}/archive",
+          "function_name": "archive_project",
+          "prefix": "/projects",
+          "response_model": "SuccessResponse",
+          "file": "services/isdp/chat/api/v1/project_routes.py"
+        },
+        {
+          "method": "DELETE",
+          "path": "/{project_id}",
+          "full_path": "/projects/{project_id}",
+          "function_name": "delete_project",
+          "prefix": "/projects",
+          "response_model": "SuccessResponse",
+          "file": "services/isdp/chat/api/v1/project_routes.py"
+        },
+        {
+          "method": "POST",
+          "path": "/{project_id}/documents",
+          "full_path": "/projects/{project_id}/documents",
+          "function_name": "upload_document",
+          "prefix": "/projects",
+          "response_model": "DocumentResponse",
+          "file": "services/isdp/chat/api/v1/project_routes.py"
+        },
+        {
+          "method": "GET",
+          "path": "/{project_id}/documents",
+          "full_path": "/projects/{project_id}/documents",
+          "function_name": "list_documents",
+          "prefix": "/projects",
+          "response_model": "DocumentListResponse",
+          "file": "services/isdp/chat/api/v1/project_routes.py"
+        },
+        {
+          "method": "GET",
+          "path": "/{project_id}/documents/{document_id}",
+          "full_path": "/projects/{project_id}/documents/{document_id}",
+          "function_name": "get_document",
+          "prefix": "/projects",
+          "response_model": "DocumentResponse",
+          "file": "services/isdp/chat/api/v1/project_routes.py"
+        },
+        {
+          "method": "DELETE",
+          "path": "/{project_id}/documents/{document_id}",
+          "full_path": "/projects/{project_id}/documents/{document_id}",
+          "function_name": "delete_document",
+          "prefix": "/projects",
+          "response_model": "SuccessResponse",
+          "file": "services/isdp/chat/api/v1/project_routes.py"
+        },
+        {
+          "method": "POST",
+          "path": "/{project_id}/memories",
+          "full_path": "/projects/{project_id}/memories",
+          "function_name": "add_memory",
+          "prefix": "/projects",
+          "response_model": "MemoryResponse",
+          "file": "services/isdp/chat/api/v1/project_routes.py"
+        },
+        {
+          "method": "GET",
+          "path": "/{project_id}/memories",
+          "full_path": "/projects/{project_id}/memories",
+          "function_name": "list_memories",
+          "prefix": "/projects",
+          "response_model": "MemoryListResponse",
+          "file": "services/isdp/chat/api/v1/project_routes.py"
+        },
+        {
+          "method": "DELETE",
+          "path": "/{project_id}/memories/{memory_id}",
+          "full_path": "/projects/{project_id}/memories/{memory_id}",
+          "function_name": "delete_memory",
+          "prefix": "/projects",
+          "response_model": "SuccessResponse",
+          "file": "services/isdp/chat/api/v1/project_routes.py"
+        },
+        {
+          "method": "POST",
+          "path": "/{project_id}/memories/cleanup",
+          "full_path": "/projects/{project_id}/memories/cleanup",
+          "function_name": "cleanup_expired_memories",
+          "prefix": "/projects",
+          "response_model": "SuccessResponse",
+          "file": "services/isdp/chat/api/v1/project_routes.py"
+        },
+        {
+          "method": "GET",
+          "path": "/{project_id}/sessions",
+          "full_path": "/projects/{project_id}/sessions",
+          "function_name": "list_project_sessions",
+          "prefix": "/projects",
+          "response_model": "SessionListResponse",
+          "file": "services/isdp/chat/api/v1/project_routes.py"
+        },
+        {
+          "method": "POST",
+          "path": "/{project_id}/sessions/{session_id}",
+          "full_path": "/projects/{project_id}/sessions/{session_id}",
+          "function_name": "associate_session",
+          "prefix": "/projects",
+          "response_model": "SuccessResponse",
+          "file": "services/isdp/chat/api/v1/project_routes.py"
+        },
+        {
+          "method": "POST",
+          "path": "/execute",
+          "full_path": "/executions/execute",
+          "function_name": "execute_agent",
+          "prefix": "/executions",
+          "response_model": null,
+          "file": "services/isdp/chat/api/v1/agent_routes.py"
+        },
+        {
+          "method": "GET",
+          "path": "/{execution_id}",
+          "full_path": "/executions/{execution_id}",
+          "function_name": "get_execution_status",
+          "prefix": "/executions",
+          "response_model": "ExecutionStatusResponse",
+          "file": "services/isdp/chat/api/v1/agent_routes.py"
+        },
+        {
+          "method": "POST",
+          "path": "/async",
+          "full_path": "/executions/async",
+          "function_name": "start_background_execution",
+          "prefix": "/executions",
+          "response_model": "ExecutionSummaryResponse",
+          "file": "services/isdp/chat/api/v1/agent_routes.py"
+        },
+        {
+          "method": "POST",
+          "path": "/{execution_id}/pause",
+          "full_path": "/executions/{execution_id}/pause",
+          "function_name": "pause_execution",
+          "prefix": "/executions",
+          "response_model": "ActionResponse",
+          "file": "services/isdp/chat/api/v1/agent_routes.py"
+        },
+        {
+          "method": "POST",
+          "path": "/{execution_id}/resume",
+          "full_path": "/executions/{execution_id}/resume",
+          "function_name": "resume_execution",
+          "prefix": "/executions",
+          "response_model": "ActionResponse",
+          "file": "services/isdp/chat/api/v1/agent_routes.py"
+        },
+        {
+          "method": "POST",
+          "path": "/{execution_id}/cancel",
+          "full_path": "/executions/{execution_id}/cancel",
+          "function_name": "cancel_execution",
+          "prefix": "/executions",
+          "response_model": "ActionResponse",
+          "file": "services/isdp/chat/api/v1/agent_routes.py"
+        },
+        {
+          "method": "POST",
+          "path": "/{execution_id}/confirm",
+          "full_path": "/executions/{execution_id}/confirm",
+          "function_name": "confirm_execution",
+          "prefix": "/executions",
+          "response_model": "ActionResponse",
+          "file": "services/isdp/chat/api/v1/agent_routes.py"
+        },
+        {
+          "method": "GET",
+          "path": "/",
+          "full_path": "/executions/",
+          "function_name": "list_executions",
+          "prefix": "/executions",
+          "response_model": "list",
+          "file": "services/isdp/chat/api/v1/agent_routes.py"
+        },
+        {
+          "method": "GET",
+          "path": "/{execution_id}/detail",
+          "full_path": "/executions/{execution_id}/detail",
+          "function_name": "get_execution_detail",
+          "prefix": "/executions",
+          "response_model": "ExecutionDetailResponse",
+          "file": "services/isdp/chat/api/v1/agent_routes.py"
+        },
+        {
+          "method": "GET",
+          "path": "/{execution_id}/events",
+          "full_path": "/executions/{execution_id}/events",
+          "function_name": "get_execution_events",
+          "prefix": "/executions",
+          "response_model": "ExecutionEventBatchResponse",
+          "file": "services/isdp/chat/api/v1/agent_routes.py"
+        },
+        {
+          "method": "POST",
+          "path": "/sessions",
+          "full_path": "/api/v1/chat/sessions",
+          "function_name": "create_session",
+          "prefix": "/api/v1/chat",
+          "response_model": "SessionResponse",
+          "file": "services/isdp/chat/api/v1/routes.py"
+        },
+        {
+          "method": "GET",
+          "path": "/sessions",
+          "full_path": "/api/v1/chat/sessions",
+          "function_name": "list_sessions",
+          "prefix": "/api/v1/chat",
+          "response_model": "SessionListResponse",
+          "file": "services/isdp/chat/api/v1/routes.py"
+        },
+        {
+          "method": "GET",
+          "path": "/sessions/{session_id}",
+          "full_path": "/api/v1/chat/sessions/{session_id}",
+          "function_name": "get_session",
+          "prefix": "/api/v1/chat",
+          "response_model": "SessionResponse",
+          "file": "services/isdp/chat/api/v1/routes.py"
+        },
+        {
+          "method": "PATCH",
+          "path": "/sessions/{session_id}",
+          "full_path": "/api/v1/chat/sessions/{session_id}",
+          "function_name": "update_session",
+          "prefix": "/api/v1/chat",
+          "response_model": "SessionResponse",
+          "file": "services/isdp/chat/api/v1/routes.py"
+        },
+        {
+          "method": "DELETE",
+          "path": "/sessions/{session_id}",
+          "full_path": "/api/v1/chat/sessions/{session_id}",
+          "function_name": "delete_session",
+          "prefix": "/api/v1/chat",
+          "response_model": null,
+          "file": "services/isdp/chat/api/v1/routes.py"
+        },
+        {
+          "method": "GET",
+          "path": "/sessions/{session_id}/messages",
+          "full_path": "/api/v1/chat/sessions/{session_id}/messages",
+          "function_name": "get_messages",
+          "prefix": "/api/v1/chat",
+          "response_model": "MessageListResponse",
+          "file": "services/isdp/chat/api/v1/routes.py"
+        },
+        {
+          "method": "POST",
+          "path": "/sessions/{session_id}/messages",
+          "full_path": "/api/v1/chat/sessions/{session_id}/messages",
+          "function_name": "send_message",
+          "prefix": "/api/v1/chat",
+          "response_model": null,
+          "file": "services/isdp/chat/api/v1/routes.py"
+        }
+      ],
+      "count": 49
+    },
+    "user-management": {
+      "endpoints": [
+        {
+          "method": "GET",
+          "path": "/{org_id}",
+          "full_path": "/api/v1/organizations/{org_id}",
+          "function_name": "get_organization",
+          "prefix": "/api/v1/organizations",
+          "response_model": "OrganizationResponse",
+          "file": "services/user-management/api/org_routes.py"
+        },
+        {
+          "method": "PUT",
+          "path": "/{org_id}",
+          "full_path": "/api/v1/organizations/{org_id}",
+          "function_name": "update_organization",
+          "prefix": "/api/v1/organizations",
+          "response_model": "OrganizationResponse",
+          "file": "services/user-management/api/org_routes.py"
+        },
+        {
+          "method": "DELETE",
+          "path": "/{org_id}",
+          "full_path": "/api/v1/organizations/{org_id}",
+          "function_name": "delete_organization",
+          "prefix": "/api/v1/organizations",
+          "response_model": null,
+          "file": "services/user-management/api/org_routes.py"
+        },
+        {
+          "method": "GET",
+          "path": "/logs",
+          "full_path": "/api/v1/audit/logs",
+          "function_name": "get_audit_logs",
+          "prefix": "/api/v1/audit",
+          "response_model": "AuditLogListResponse",
+          "file": "services/user-management/api/audit_routes.py"
+        },
+        {
+          "method": "GET",
+          "path": "/roles",
+          "full_path": "/api/v1/roles",
+          "function_name": "get_roles",
+          "prefix": "/api/v1",
+          "response_model": "RoleListResponse",
+          "file": "services/user-management/api/role_routes.py"
+        },
+        {
+          "method": "POST",
+          "path": "/roles",
+          "full_path": "/api/v1/roles",
+          "function_name": "create_role",
+          "prefix": "/api/v1",
+          "response_model": "RoleResponse",
+          "file": "services/user-management/api/role_routes.py"
+        },
+        {
+          "method": "GET",
+          "path": "/roles/{role_id}",
+          "full_path": "/api/v1/roles/{role_id}",
+          "function_name": "get_role",
+          "prefix": "/api/v1",
+          "response_model": "RoleResponse",
+          "file": "services/user-management/api/role_routes.py"
+        },
+        {
+          "method": "PUT",
+          "path": "/roles/{role_id}",
+          "full_path": "/api/v1/roles/{role_id}",
+          "function_name": "update_role",
+          "prefix": "/api/v1",
+          "response_model": "RoleResponse",
+          "file": "services/user-management/api/role_routes.py"
+        },
+        {
+          "method": "DELETE",
+          "path": "/roles/{role_id}",
+          "full_path": "/api/v1/roles/{role_id}",
+          "function_name": "delete_role",
+          "prefix": "/api/v1",
+          "response_model": null,
+          "file": "services/user-management/api/role_routes.py"
+        },
+        {
+          "method": "GET",
+          "path": "/permissions",
+          "full_path": "/api/v1/permissions",
+          "function_name": "get_permissions",
+          "prefix": "/api/v1",
+          "response_model": "PermissionListResponse",
+          "file": "services/user-management/api/role_routes.py"
+        },
+        {
+          "method": "POST",
+          "path": "/roles/{role_id}/permissions",
+          "full_path": "/api/v1/roles/{role_id}/permissions",
+          "function_name": "assign_permissions",
+          "prefix": "/api/v1",
+          "response_model": null,
+          "file": "services/user-management/api/role_routes.py"
+        },
+        {
+          "method": "GET",
+          "path": "/cursor",
+          "full_path": "/api/v1/users/cursor",
+          "function_name": "get_users_cursor",
+          "prefix": "/api/v1/users",
+          "response_model": "dict",
+          "file": "services/user-management/api/user_routes.py"
+        },
+        {
+          "method": "GET",
+          "path": "/{user_id}",
+          "full_path": "/api/v1/users/{user_id}",
+          "function_name": "get_user",
+          "prefix": "/api/v1/users",
+          "response_model": "UserResponse",
+          "file": "services/user-management/api/user_routes.py"
+        },
+        {
+          "method": "PUT",
+          "path": "/{user_id}",
+          "full_path": "/api/v1/users/{user_id}",
+          "function_name": "update_user",
+          "prefix": "/api/v1/users",
+          "response_model": "UserResponse",
+          "file": "services/user-management/api/user_routes.py"
+        },
+        {
+          "method": "DELETE",
+          "path": "/{user_id}",
+          "full_path": "/api/v1/users/{user_id}",
+          "function_name": "delete_user",
+          "prefix": "/api/v1/users",
+          "response_model": null,
+          "file": "services/user-management/api/user_routes.py"
+        },
+        {
+          "method": "PATCH",
+          "path": "/{user_id}/activate",
+          "full_path": "/api/v1/users/{user_id}/activate",
+          "function_name": "activate_user",
+          "prefix": "/api/v1/users",
+          "response_model": null,
+          "file": "services/user-management/api/user_routes.py"
+        },
+        {
+          "method": "PATCH",
+          "path": "/{user_id}/deactivate",
+          "full_path": "/api/v1/users/{user_id}/deactivate",
+          "function_name": "deactivate_user",
+          "prefix": "/api/v1/users",
+          "response_model": null,
+          "file": "services/user-management/api/user_routes.py"
+        },
+        {
+          "method": "POST",
+          "path": "/{user_id}/roles",
+          "full_path": "/api/v1/users/{user_id}/roles",
+          "function_name": "assign_roles",
+          "prefix": "/api/v1/users",
+          "response_model": null,
+          "file": "services/user-management/api/user_routes.py"
+        },
+        {
+          "method": "POST",
+          "path": "/login",
+          "full_path": "/api/v1/auth/login",
+          "function_name": "login",
+          "prefix": "/api/v1/auth",
+          "response_model": "LoginResponse",
+          "file": "services/user-management/api/auth_routes.py"
+        },
+        {
+          "method": "POST",
+          "path": "/logout",
+          "full_path": "/api/v1/auth/logout",
+          "function_name": "logout",
+          "prefix": "/api/v1/auth",
+          "response_model": null,
+          "file": "services/user-management/api/auth_routes.py"
+        },
+        {
+          "method": "POST",
+          "path": "/refresh",
+          "full_path": "/api/v1/auth/refresh",
+          "function_name": "refresh_tokens",
+          "prefix": "/api/v1/auth",
+          "response_model": "TokenResponse",
+          "file": "services/user-management/api/auth_routes.py"
+        },
+        {
+          "method": "POST",
+          "path": "/change-password",
+          "full_path": "/api/v1/auth/change-password",
+          "function_name": "change_password",
+          "prefix": "/api/v1/auth",
+          "response_model": null,
+          "file": "services/user-management/api/auth_routes.py"
+        }
+      ],
+      "count": 22
+    },
+    "model-forge": {
+      "endpoints": [
+        {
+          "method": "POST",
+          "path": "/generate",
+          "full_path": "/api/v1/generate",
+          "function_name": "generate",
+          "prefix": "/api/v1",
+          "response_model": "GenerateResponse",
+          "file": "services/model-forge/api/routes.py"
+        },
+        {
+          "method": "GET",
+          "path": "/jobs/{job_id}",
+          "full_path": "/api/v1/jobs/{job_id}",
+          "function_name": "get_job_status",
+          "prefix": "/api/v1",
+          "response_model": "JobStatusResponse",
+          "file": "services/model-forge/api/routes.py"
+        },
+        {
+          "method": "GET",
+          "path": "/jobs",
+          "full_path": "/api/v1/jobs",
+          "function_name": "list_jobs",
+          "prefix": "/api/v1",
+          "response_model": null,
+          "file": "services/model-forge/api/routes.py"
+        },
+        {
+          "method": "POST",
+          "path": "/prompt/generate",
+          "full_path": "/api/v1/prompt/generate",
+          "function_name": "generate_prompt",
+          "prefix": "/api/v1",
+          "response_model": "PromptGenerateResponse",
+          "file": "services/model-forge/api/routes.py"
+        },
+        {
+          "method": "GET",
+          "path": "/jobs/{job_id}/image",
+          "full_path": "/api/v1/jobs/{job_id}/image",
+          "function_name": "get_job_image",
+          "prefix": "/api/v1",
+          "response_model": null,
+          "file": "services/model-forge/api/routes.py"
+        },
+        {
+          "method": "GET",
+          "path": "/jobs/{job_id}/model/{filename}",
+          "full_path": "/api/v1/jobs/{job_id}/model/{filename}",
+          "function_name": "get_job_model",
+          "prefix": "/api/v1",
+          "response_model": null,
+          "file": "services/model-forge/api/routes.py"
+        },
+        {
+          "method": "GET",
+          "path": "/health",
+          "full_path": "/api/v1/health",
+          "function_name": "health_check",
+          "prefix": "/api/v1",
+          "response_model": null,
+          "file": "services/model-forge/api/routes.py"
+        }
+      ],
+      "count": 7
+    }
+  },
+  "total_endpoints": 78
+}

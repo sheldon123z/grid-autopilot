@@ -17,6 +17,7 @@ import { Modal, ModalCancelButton, ModalConfirmButton } from '../../components/u
 import { TextInput, Textarea, Checkbox } from '../../components/ui/FormInput';
 import { PermissionCheckbox } from '../../components/auth/PermissionCheckbox';
 import { useAuthStore } from '../../stores/authStore';
+import { formatApiError } from '../../utils/errorHandler';
 
 // ============================================
 // Types
@@ -164,8 +165,8 @@ export function RolesPage() {
       setShowCreateModal(false);
       resetForm();
       fetchRoles();
-    } catch (error: any) {
-      showToast('error', error.response?.data?.detail || 'Failed to create role');
+    } catch (error: unknown) {
+      showToast('error', formatApiError(error, 'Failed to create role'));
     } finally {
       setFormLoading(false);
     }
@@ -186,8 +187,8 @@ export function RolesPage() {
       setShowEditModal(false);
       resetForm();
       fetchRoles();
-    } catch (error: any) {
-      showToast('error', error.response?.data?.detail || 'Failed to update role');
+    } catch (error: unknown) {
+      showToast('error', formatApiError(error, 'Failed to update role'));
     } finally {
       setFormLoading(false);
     }
@@ -203,8 +204,8 @@ export function RolesPage() {
       setShowPermissionsModal(false);
       resetForm();
       fetchRoles();
-    } catch (error: any) {
-      showToast('error', error.response?.data?.detail || 'Failed to update permissions');
+    } catch (error: unknown) {
+      showToast('error', formatApiError(error, 'Failed to update permissions'));
     } finally {
       setFormLoading(false);
     }
@@ -226,8 +227,8 @@ export function RolesPage() {
       setShowDeleteModal(false);
       setSelectedRole(null);
       fetchRoles();
-    } catch (error: any) {
-      showToast('error', error.response?.data?.detail || 'Failed to delete role');
+    } catch (error: unknown) {
+      showToast('error', formatApiError(error, 'Failed to delete role'));
     } finally {
       setFormLoading(false);
     }

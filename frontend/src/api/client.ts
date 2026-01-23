@@ -36,6 +36,7 @@ import type {
 
 // Import new HttpClient infrastructure
 import { httpClient, ApiError } from "../core/http";
+import { serviceAwareClient, isServiceAvailable, SERVICE_STATUS, serviceAwareRequest, type ServiceAwareRequestConfig } from "../core/http/serviceAwareClient";
 import type { RequestConfig as HttpRequestConfig } from "../core/http";
 
 // ============================================
@@ -45,7 +46,7 @@ import type { RequestConfig as HttpRequestConfig } from "../core/http";
 const API_BASE = "/api";
 
 // ============================================
-// HTTP Client (now using core/http/HttpClient)
+// HTTP Client
 // ============================================
 
 // Legacy RequestConfig interface for backwards compatibility
@@ -58,49 +59,39 @@ interface RequestConfig extends RequestInit {
 export { ApiError };
 
 /**
- * Legacy request function - now wraps HttpClient
- * Maintains backwards compatibility with existing code
+ * Internal request function with service awareness
+ * For most API calls, use service-aware client to handle unimplemented services gracefully
  */
 async function request<T>(
   endpoint: string,
-  config: RequestConfig = {}
+  config: RequestConfig = {},
+  serviceKey?: string
 ): Promise<T> {
   const { timeout, params, method = "GET", body, headers, ...rest } = config;
 
-  // Convert params to filter undefined values
-  const cleanParams = params
-    ? Object.fromEntries(
-        Object.entries(params).filter(([_, value]) => value !== undefined)
-      )
-    : undefined;
-
-  // Build HttpClient config
-  const httpConfig: HttpRequestConfig = {
+  // Build service-aware config
+  const httpConfig: ServiceAwareRequestConfig = {
     timeout,
-    params: cleanParams as Record<string, string | number | boolean>,
+    params: params as Record<string, string | number | boolean | undefined>,
     headers: headers as Record<string, string>,
+    method: method as 'GET' | 'POST' | 'PUT' | 'DELETE' | 'PATCH',
+    serviceKey,
+    enableFallback: serviceKey ? !isServiceAvailable(serviceKey as keyof typeof SERVICE_STATUS) : false,
     ...rest,
   };
 
-  // Use HttpClient based on method
-  switch (method.toUpperCase()) {
-    case "GET":
-      return httpClient.get<T>(endpoint, httpConfig);
-    case "POST":
-      // Parse body if it's a string
-      const postData = typeof body === "string" ? JSON.parse(body) : body;
-      return httpClient.post<T>(endpoint, postData, httpConfig);
-    case "PUT":
-      const putData = typeof body === "string" ? JSON.parse(body) : body;
-      return httpClient.put<T>(endpoint, putData, httpConfig);
-    case "DELETE":
-      return httpClient.delete<T>(endpoint, httpConfig);
-    case "PATCH":
-      const patchData = typeof body === "string" ? JSON.parse(body) : body;
-      return httpClient.patch<T>(endpoint, patchData, httpConfig);
-    default:
-      throw new Error(`Unsupported HTTP method: ${method}`);
+  // Parse body if needed
+  if (body && method !== "GET" && method !== "DELETE") {
+    httpConfig.body = typeof body === "string" ? JSON.parse(body) : body;
   }
+
+  // Parse body if needed
+  if (body && method !== "GET" && method !== "DELETE") {
+    httpConfig.body = typeof body === "string" ? JSON.parse(body) : body;
+  }
+
+  // Use service-aware client
+  return serviceAwareRequest<T>(endpoint, httpConfig);
 }
 
 // ============================================
@@ -116,30 +107,30 @@ export const healthApi = {
 };
 
 // ============================================
-// GMCP API - Data Ingestion
+// GMCP API - Data Ingestion (NOT IMPLEMENTED)
 // ============================================
 
 export const dataIngestionApi = {
   getSources: () =>
-    request<DataSource[]>("/gmcp/data-ingestion/api/v1/sources"),
+    request<DataSource[]>("/gmcp/data-ingestion/api/v1/sources", {}, 'gmcpDataIngestion'),
   getSource: (sourceId: string) =>
-    request<DataSource>(`/gmcp/data-ingestion/api/v1/sources/${sourceId}`),
+    request<DataSource>(`/gmcp/data-ingestion/api/v1/sources/${sourceId}`, {}, 'gmcpDataIngestion'),
   startSource: (sourceId: string) =>
     request<void>(`/gmcp/data-ingestion/api/v1/sources/${sourceId}/start`, {
       method: "POST",
-    }),
+    }, 'gmcpDataIngestion'),
   stopSource: (sourceId: string) =>
     request<void>(`/gmcp/data-ingestion/api/v1/sources/${sourceId}/stop`, {
       method: "POST",
-    }),
+    }, 'gmcpDataIngestion'),
   getHealth: () =>
-    request<{ status: string; uptime: number }>("/gmcp/data-ingestion/health"),
+    request<{ status: string; uptime: number }>("/gmcp/data-ingestion/health", {}, 'gmcpDataIngestion'),
   getMetrics: () =>
-    request<Record<string, number>>("/gmcp/data-ingestion/metrics"),
+    request<Record<string, number>>("/gmcp/data-ingestion/metrics", {}, 'gmcpDataIngestion'),
 };
 
 // ============================================
-// GMCP API - Time Series
+// GMCP API - Time Series (NOT IMPLEMENTED)
 // ============================================
 
 export const timeSeriesApi = {
@@ -147,7 +138,7 @@ export const timeSeriesApi = {
     request<TimeSeriesAnalysis>("/gmcp/time-series/api/v1/analyze", {
       method: "POST",
       body: JSON.stringify(data),
-    }),
+    }, 'gmcpTimeSeries'),
   extractFeatures: (data: TimeSeriesData) =>
     request<{ features: Record<string, number> }>(
       "/gmcp/time-series/api/v1/features",
@@ -155,7 +146,7 @@ export const timeSeriesApi = {
         method: "POST",
         body: JSON.stringify(data),
       }
-    ),
+    , 'gmcpTimeSeries'),
   detectAnomalies: (data: TimeSeriesData) =>
     request<{ anomalies: TimeSeriesAnalysis["anomalies"] }>(
       "/gmcp/time-series/api/v1/anomalies",
@@ -163,13 +154,13 @@ export const timeSeriesApi = {
         method: "POST",
         body: JSON.stringify(data),
       }
-    ),
+    , 'gmcpTimeSeries'),
   getConfig: () =>
-    request<Record<string, unknown>>("/gmcp/time-series/api/v1/config"),
+    request<Record<string, unknown>>("/gmcp/time-series/api/v1/config", {}, 'gmcpTimeSeries'),
 };
 
 // ============================================
-// GMCP API - Topology
+// GMCP API - Topology (NOT IMPLEMENTED)
 // ============================================
 
 export const topologyApi = {
@@ -180,12 +171,12 @@ export const topologyApi = {
         method: "POST",
         body: JSON.stringify(graph),
       }
-    ),
+    , 'gmcpTopology'),
   getEmbeddings: (graph: TopologyGraph) =>
     request<{ embeddings: number[][] }>("/gmcp/topology/api/v1/embeddings", {
       method: "POST",
       body: JSON.stringify(graph),
-    }),
+    }, 'gmcpTopology'),
   predictLinks: (graph: TopologyGraph) =>
     request<{ predictions: Array<{ source: string; target: string; probability: number }> }>(
       "/gmcp/topology/api/v1/predict-links",
@@ -193,13 +184,13 @@ export const topologyApi = {
         method: "POST",
         body: JSON.stringify(graph),
       }
-    ),
+    , 'gmcpTopology'),
   getNodeTypes: () =>
-    request<string[]>("/gmcp/topology/api/v1/node-types"),
+    request<string[]>("/gmcp/topology/api/v1/node-types", {}, 'gmcpTopology'),
 };
 
 // ============================================
-// GMCP API - Knowledge Graph
+// GMCP API - Knowledge Graph (NOT IMPLEMENTED)
 // ============================================
 
 export const knowledgeApi = {
@@ -207,23 +198,23 @@ export const knowledgeApi = {
     request<KnowledgeEntity>("/gmcp/knowledge/api/v1/entities", {
       method: "POST",
       body: JSON.stringify(entity),
-    }),
+    }, 'gmcpKnowledge'),
   getEntity: (entityId: string) =>
-    request<KnowledgeEntity>(`/gmcp/knowledge/api/v1/entities/${entityId}`),
+    request<KnowledgeEntity>(`/gmcp/knowledge/api/v1/entities/${entityId}`, {}, 'gmcpKnowledge'),
   deleteEntity: (entityId: string) =>
     request<void>(`/gmcp/knowledge/api/v1/entities/${entityId}`, {
       method: "DELETE",
-    }),
+    }, 'gmcpKnowledge'),
   createRelation: (relation: Omit<KnowledgeRelation, "id">) =>
     request<KnowledgeRelation>("/gmcp/knowledge/api/v1/relations", {
       method: "POST",
       body: JSON.stringify(relation),
-    }),
+    }, 'gmcpKnowledge'),
   query: (cypherQuery: string) =>
     request<KnowledgeQueryResult>("/gmcp/knowledge/api/v1/query", {
       method: "POST",
       body: JSON.stringify({ query: cypherQuery }),
-    }),
+    }, 'gmcpKnowledge'),
   reason: (params: { startEntity: string; goalEntity?: string; maxDepth?: number }) =>
     request<{ paths: Array<{ entities: string[]; relations: string[] }> }>(
       "/gmcp/knowledge/api/v1/reason",
@@ -231,19 +222,19 @@ export const knowledgeApi = {
         method: "POST",
         body: JSON.stringify(params),
       }
-    ),
+    , 'gmcpKnowledge'),
   getOntology: () =>
     request<{ nodeTypes: string[]; relationTypes: string[] }>(
       "/gmcp/knowledge/api/v1/ontology"
-    ),
+    , {}, 'gmcpKnowledge'),
   getStats: () =>
     request<{ entityCount: number; relationCount: number }>(
       "/gmcp/knowledge/api/v1/stats"
-    ),
+    , {}, 'gmcpKnowledge'),
 };
 
 // ============================================
-// GMCP API - Consistency
+// GMCP API - Consistency (NOT IMPLEMENTED)
 // ============================================
 
 export const consistencyApi = {
@@ -251,7 +242,7 @@ export const consistencyApi = {
     request<ConsistencyCheckResult>("/gmcp/consistency/api/v1/validate", {
       method: "POST",
       body: JSON.stringify(params),
-    }),
+    }, 'gmcpConsistency'),
   correct: (params: { discrepancyId: string; action: string }) =>
     request<{ success: boolean; message: string }>(
       "/gmcp/consistency/api/v1/correct",
@@ -259,9 +250,9 @@ export const consistencyApi = {
         method: "POST",
         body: JSON.stringify(params),
       }
-    ),
+    , 'gmcpConsistency'),
   getDiscrepancyTypes: () =>
-    request<string[]>("/gmcp/consistency/api/v1/discrepancy-types"),
+    request<string[]>("/gmcp/consistency/api/v1/discrepancy-types", {}, 'gmcpConsistency'),
 };
 
 // ============================================
@@ -656,7 +647,7 @@ export const llmApi = {
 };
 
 // ============================================
-// ISDP API - Scheduling
+// ISDP API - Scheduling (NOT IMPLEMENTED)
 // ============================================
 
 export const schedulingApi = {
@@ -669,34 +660,34 @@ export const schedulingApi = {
     request<SchedulingPlan>("/isdp/scheduling/v1/schedule", {
       method: "POST",
       body: JSON.stringify(params),
-    }),
+    }, 'isdpScheduling'),
   validatePlan: (planId: string) =>
     request<{ valid: boolean; violations: string[] }>("/isdp/scheduling/v1/validate", {
       method: "POST",
       body: JSON.stringify({ planId }),
-    }),
+    }, 'isdpScheduling'),
   listPlans: (params?: { page?: number; pageSize?: number; status?: string }) =>
     request<{ plans: SchedulingPlan[]; total: number }>("/isdp/scheduling/v1/plans", {
       params,
-    }),
+    }, 'isdpScheduling'),
   getPlan: (planId: string) =>
-    request<SchedulingPlan>(`/isdp/scheduling/v1/plans/${planId}`),
+    request<SchedulingPlan>(`/isdp/scheduling/v1/plans/${planId}`, {}, 'isdpScheduling'),
   deletePlan: (planId: string) =>
-    request<void>(`/isdp/scheduling/v1/plans/${planId}`, { method: "DELETE" }),
+    request<void>(`/isdp/scheduling/v1/plans/${planId}`, { method: "DELETE" }, 'isdpScheduling'),
   getOperations: () =>
-    request<string[]>("/isdp/scheduling/v1/operations"),
+    request<string[]>("/isdp/scheduling/v1/operations", {}, 'isdpScheduling'),
   getConstraints: () =>
     request<Array<{ id: string; name: string; description: string }>>(
       "/isdp/scheduling/v1/constraints"
-    ),
+    , {}, 'isdpScheduling'),
   getAgentSession: (sessionId: string) =>
     request<{ session: Record<string, unknown> }>(
       `/isdp/scheduling/v1/agent/sessions/${sessionId}`
-    ),
+    , {}, 'isdpScheduling'),
 };
 
 // ============================================
-// ISDP API - Retrieval
+// ISDP API - Retrieval (NOT IMPLEMENTED)
 // ============================================
 
 export const retrievalApi = {
@@ -704,7 +695,7 @@ export const retrievalApi = {
     request<{ id: string }>("/isdp/retrieval/v1/index", {
       method: "POST",
       body: JSON.stringify(params),
-    }),
+    }, 'isdpRetrieval'),
   indexFile: (file: File, metadata?: Record<string, unknown>) => {
     const formData = new FormData();
     formData.append("file", file);
@@ -715,26 +706,26 @@ export const retrievalApi = {
       method: "POST",
       body: formData,
       headers: {}, // Let browser set Content-Type for FormData
-    });
+    }, 'isdpRetrieval');
   },
   search: (params: { query: string; topK?: number; collection?: string }) =>
     request<{ results: SearchResult[] }>("/isdp/retrieval/v1/search", {
       method: "POST",
       body: JSON.stringify(params),
-    }),
+    }, 'isdpRetrieval'),
   rag: (params: { query: string; collection?: string; topK?: number }) =>
     request<RAGResponse>("/isdp/retrieval/v1/rag", {
       method: "POST",
       body: JSON.stringify(params),
-    }),
+    }, 'isdpRetrieval'),
   getCollectionStats: (collectionName: string) =>
     request<{ count: number; size: number }>(
       `/isdp/retrieval/v1/collections/${collectionName}/stats`
-    ),
+    , {}, 'isdpRetrieval'),
 };
 
 // ============================================
-// ISDP API - Risk Check
+// ISDP API - Risk Check (NOT IMPLEMENTED)
 // ============================================
 
 export const riskApi = {
@@ -742,17 +733,17 @@ export const riskApi = {
     request<PowerFlowResult>("/isdp/risk/v1/power-flow", {
       method: "POST",
       body: JSON.stringify(params),
-    }),
+    }, 'isdpRisk'),
   contingency: (params: { networkData: Record<string, unknown>; contingencies: string[] }) =>
     request<{ results: ContingencyResult[] }>("/isdp/risk/v1/contingency", {
       method: "POST",
       body: JSON.stringify(params),
-    }),
+    }, 'isdpRisk'),
   assess: (params: { planId?: string; operations?: Array<Record<string, unknown>> }) =>
     request<RiskAssessment>("/isdp/risk/v1/risk-assessment", {
       method: "POST",
       body: JSON.stringify(params),
-    }),
+    }, 'isdpRisk'),
   safetyCheck: (params: { planId: string }) =>
     request<{ passed: boolean; violations: string[]; report: string }>(
       "/isdp/risk/v1/safety-check",
@@ -760,22 +751,22 @@ export const riskApi = {
         method: "POST",
         body: JSON.stringify(params),
       }
-    ),
+    , 'isdpRisk'),
   getSafetyRules: () =>
     request<Array<{ id: string; name: string; description: string }>>(
       "/isdp/risk/v1/safety-rules"
-    ),
+    , {}, 'isdpRisk'),
 };
 
 // ============================================
-// ISDP API - Ticket Generation
+// ISDP API - Ticket Generation (NOT IMPLEMENTED)
 // ============================================
 
 export const ticketApi = {
   listTemplates: () =>
-    request<TicketTemplate[]>("/isdp/ticket/v1/templates"),
+    request<TicketTemplate[]>("/isdp/ticket/v1/templates", {}, 'isdpTicket'),
   getTemplate: (type: string) =>
-    request<TicketTemplate>(`/isdp/ticket/v1/templates/${type}`),
+    request<TicketTemplate>(`/isdp/ticket/v1/templates/${type}`, {}, 'isdpTicket'),
   generate: (params: {
     type: string;
     title: string;
@@ -784,25 +775,25 @@ export const ticketApi = {
     request<GeneratedTicket>("/isdp/ticket/v1/generate", {
       method: "POST",
       body: JSON.stringify(params),
-    }),
+    }, 'isdpTicket'),
   render: (params: { ticketId: string; format?: "pdf" | "html" | "text" }) =>
     request<{ content: string; format: string }>("/isdp/ticket/v1/render", {
       method: "POST",
       body: JSON.stringify(params),
-    }),
+    }, 'isdpTicket'),
   validate: (params: { ticketId: string }) =>
     request<{ valid: boolean; errors: string[] }>("/isdp/ticket/v1/validate", {
       method: "POST",
       body: JSON.stringify(params),
-    }),
+    }, 'isdpTicket'),
   getValidationRules: () =>
     request<Array<{ id: string; name: string; description: string }>>(
       "/isdp/ticket/v1/validation/rules"
-    ),
+    , {}, 'isdpTicket'),
 };
 
 // ============================================
-// FCDS API - Alarm Fusion
+// FCDS API - Alarm Fusion (NOT IMPLEMENTED)
 // ============================================
 
 export const alarmApi = {
@@ -810,12 +801,12 @@ export const alarmApi = {
     request<Alarm>("/fcds/alarm/v1/alarms", {
       method: "POST",
       body: JSON.stringify(alarm),
-    }),
+    }, 'fcdsAlarmFusion'),
   submitBatch: (alarms: Array<Omit<Alarm, "id" | "timestamp">>) =>
     request<Alarm[]>("/fcds/alarm/v1/alarms/batch", {
       method: "POST",
       body: JSON.stringify({ alarms }),
-    }),
+    }, 'fcdsAlarmFusion'),
   correlate: (params: { alarmIds: string[] }) =>
     request<{ correlationId: string; relatedAlarms: string[] }>(
       "/fcds/alarm/v1/correlate",
@@ -823,19 +814,19 @@ export const alarmApi = {
         method: "POST",
         body: JSON.stringify(params),
       }
-    ),
+    , 'fcdsAlarmFusion'),
   getAggregated: (params?: { status?: string; severity?: string }) =>
-    request<AlarmGroup[]>("/fcds/alarm/v1/aggregated", { params }),
+    request<AlarmGroup[]>("/fcds/alarm/v1/aggregated", { params }, 'fcdsAlarmFusion'),
   getAggregatedGroup: (groupId: string) =>
-    request<AlarmGroup>(`/fcds/alarm/v1/aggregated/${groupId}`),
+    request<AlarmGroup>(`/fcds/alarm/v1/aggregated/${groupId}`, {}, 'fcdsAlarmFusion'),
   getCepPatterns: () =>
-    request<CEPPattern[]>("/fcds/alarm/v1/cep/patterns"),
+    request<CEPPattern[]>("/fcds/alarm/v1/cep/patterns", {}, 'fcdsAlarmFusion'),
   getCepMatches: (params?: { patternId?: string; limit?: number }) =>
-    request<CEPMatch[]>("/fcds/alarm/v1/cep/matches", { params }),
+    request<CEPMatch[]>("/fcds/alarm/v1/cep/matches", { params }, 'fcdsAlarmFusion'),
 };
 
 // ============================================
-// FCDS API - Diagnosis
+// FCDS API - Diagnosis (NOT IMPLEMENTED)
 // ============================================
 
 export const diagnosisApi = {
@@ -843,33 +834,33 @@ export const diagnosisApi = {
     request<FaultDiagnosis>("/fcds/diagnosis/v1/diagnose", {
       method: "POST",
       body: JSON.stringify(params),
-    }),
+    }, 'fcdsDiagnosis'),
   locate: (params: { faultType: string; affectedDevices: string[] }) =>
     request<{ locations: FaultLocation[] }>("/fcds/diagnosis/v1/locate", {
       method: "POST",
       body: JSON.stringify(params),
-    }),
+    }, 'fcdsDiagnosis'),
   getHistory: (params?: { page?: number; pageSize?: number; status?: string }) =>
     request<{ diagnoses: FaultDiagnosis[]; total: number }>(
       "/fcds/diagnosis/v1/history",
       { params }
-    ),
+    , 'fcdsDiagnosis'),
   getStatistics: () =>
     request<{
       totalDiagnoses: number;
       avgConfidence: number;
       byType: Record<string, number>;
       byStatus: Record<string, number>;
-    }>("/fcds/diagnosis/v1/statistics"),
+    }>("/fcds/diagnosis/v1/statistics", {}, 'fcdsDiagnosis'),
   updateOutcome: (diagnosisId: string, outcome: { correct: boolean; notes?: string }) =>
     request<void>(`/fcds/diagnosis/v1/history/${diagnosisId}/outcome`, {
       method: "POST",
       body: JSON.stringify(outcome),
-    }),
+    }, 'fcdsDiagnosis'),
 };
 
 // ============================================
-// FCDS API - Situation Awareness
+// FCDS API - Situation Awareness (NOT IMPLEMENTED)
 // ============================================
 
 export const situationApi = {
@@ -877,9 +868,9 @@ export const situationApi = {
     request<SituationStatus>("/fcds/situation/v1/evaluate", {
       method: "POST",
       body: JSON.stringify(params),
-    }),
+    }, 'fcdsSituation'),
   getStatus: () =>
-    request<SituationStatus>("/fcds/situation/v1/status"),
+    request<SituationStatus>("/fcds/situation/v1/status", {}, 'fcdsSituation'),
   predict: (params: { timeHorizon: string; scenario?: string }) =>
     request<{ predictions: SituationStatus["predictions"] }>(
       "/fcds/situation/v1/predict",
@@ -887,11 +878,11 @@ export const situationApi = {
         method: "POST",
         body: JSON.stringify(params),
       }
-    ),
+    , 'fcdsSituation'),
 };
 
 // ============================================
-// FCDS API - Decision
+// FCDS API - Decision (NOT IMPLEMENTED)
 // ============================================
 
 export const decisionApi = {
@@ -903,17 +894,17 @@ export const decisionApi = {
     request<Decision>("/fcds/decision/v1/decide", {
       method: "POST",
       body: JSON.stringify(params),
-    }),
+    }, 'fcdsDecision'),
   validate: (params: { decisionId: string }) =>
     request<{ valid: boolean; issues: string[] }>("/fcds/decision/v1/validate", {
       method: "POST",
       body: JSON.stringify(params),
-    }),
+    }, 'fcdsDecision'),
   explain: (params: { decisionId: string; detail?: "brief" | "full" }) =>
     request<DecisionExplanation>("/fcds/decision/v1/explain", {
       method: "POST",
       body: JSON.stringify(params),
-    }),
+    }, 'fcdsDecision'),
 };
 
 // ============================================

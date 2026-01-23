@@ -1,0 +1,87 @@
+# Tasks: Code Quality Scanning System
+
+## 0. 基础设施准备
+
+- [ ] 0.1 创建配置目录结构 `configs/quality/`
+- [ ] 0.2 创建阶段配置文件 `configs/quality/phases.yaml`
+- [ ] 0.3 创建扫描报告目录 `.debt/reports/`, `.debt/phases/`
+- [ ] 0.4 更新 `.gitignore` 排除扫描报告目录
+
+## 1. 阶段扫描脚本
+
+- [ ] 1.1 创建 `scripts/run_phase_scan.sh` 主脚本
+- [ ] 1.2 实现阶段服务映射（Phase 1-5）
+- [ ] 1.3 添加进度追踪文件 `.debt/progress.json`
+- [ ] 1.4 实现断点恢复功能（读取 progress.json）
+- [ ] 1.5 添加命令行参数解析（--phase, --resume, --quick）
+
+## 2. 债务扫描器增强
+
+- [ ] 2.1 `scripts/debt_scan.py` 添加 `--phase` 参数
+- [ ] 2.2 添加 `--service` 参数支持单服务扫描
+- [ ] 2.3 实现阶段配置文件读取
+- [ ] 2.4 添加扫描进度写入 progress.json
+
+## 3. 报告生成器增强
+
+- [ ] 3.1 `shared/debt/reporter.py` 添加阶段报告模板
+- [ ] 3.2 实现服务级别报告聚合
+- [ ] 3.3 添加 Markdown 阶段总结生成
+- [ ] 3.4 添加健康分数趋势对比
+- [ ] 3.5 实现 JSON Schema 标准化输出
+
+## 4. Phase 1 扫描执行：核心路径服务
+
+- [ ] 4.1 扫描 `services/isdp/chat/` (17K 行)
+- [ ] 4.2 扫描 `services/isdp/autopilot/` (12K 行)
+- [ ] 4.3 扫描 `shared/agent/` (11K 行)
+- [ ] 4.4 生成 Phase 1 阶段报告
+- [ ] 4.5 分类整理 Critical/High 问题
+
+## 5. Phase 2 扫描执行：基础设施层
+
+- [ ] 5.1 扫描 `shared/llm/` (6K 行)
+- [ ] 5.2 扫描 `shared/security/` (3K 行)
+- [ ] 5.3 扫描 `shared/auth/` (1K 行)
+- [ ] 5.4 扫描 `shared/models/` (1K 行)
+- [ ] 5.5 生成 Phase 2 阶段报告
+
+## 6. Phase 3 扫描执行：GMCP 感知层
+
+- [ ] 6.1 扫描 `services/gmcp/digital-twin/` (8K 行)
+- [ ] 6.2 扫描 `services/gmcp/topology/` (3K 行)
+- [ ] 6.3 扫描 `services/gmcp/knowledge/` (4K 行)
+- [ ] 6.4 扫描 `services/gmcp/consistency/` (1K 行)
+- [ ] 6.5 生成 Phase 3 阶段报告
+
+## 7. Phase 4 扫描执行：ISDP 决策层
+
+- [ ] 7.1 扫描 `services/isdp/scheduling/` (7K 行)
+- [ ] 7.2 扫描 `services/isdp/retrieval/` (4K 行)
+- [ ] 7.3 扫描 `services/isdp/risk-check/` (5K 行)
+- [ ] 7.4 扫描 `services/isdp/ticket-gen/` (5K 行)
+- [ ] 7.5 扫描 `services/isdp/llm-engine/` (5K 行)
+- [ ] 7.6 生成 Phase 4 阶段报告
+
+## 8. Phase 5 扫描执行：FCDS 故障系统
+
+- [ ] 8.1 扫描 `services/fcds/diagnosis/` (3K 行)
+- [ ] 8.2 扫描 `services/fcds/alarm-fusion/` (4K 行)
+- [ ] 8.3 扫描 `services/fcds/situation/` (6K 行)
+- [ ] 8.4 扫描 `services/fcds/decision/` (6K 行)
+- [ ] 8.5 生成 Phase 5 阶段报告
+
+## 9. CI/CD 集成
+
+- [ ] 9.1 更新 `.github/workflows/tech-debt.yml` 添加矩阵扫描
+- [ ] 9.2 添加 PR 质量门禁（变更服务自动扫描）
+- [ ] 9.3 添加周报生成 workflow
+- [ ] 9.4 配置扫描结果上传到 GitHub Summary
+
+## 10. 文档与验收
+
+- [ ] 10.1 更新 README 添加扫描使用说明
+- [ ] 10.2 创建 `docs/quality-scanning.md` 详细文档
+- [ ] 10.3 验证全流程：单阶段扫描 → 中断 → 恢复
+- [ ] 10.4 验证 CI 集成：PR 触发 → 报告生成
+- [ ] 10.5 生成最终全项目质量报告

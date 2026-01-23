@@ -1,0 +1,661 @@
+{
+  "dashboard": {
+    "title": "User Management Service - Monitoring Dashboard",
+    "uid": "user-management-v1",
+    "tags": ["user-management", "security", "multi-tenant", "authentication"],
+    "timezone": "browser",
+    "schemaVersion": 38,
+    "version": 2,
+    "refresh": "30s",
+    "time": {
+      "from": "now-1h",
+      "to": "now"
+    },
+    "timepicker": {
+      "refresh_intervals": ["10s", "30s", "1m", "5m", "15m", "30m", "1h"],
+      "time_options": ["5m", "15m", "1h", "6h", "12h", "24h", "2d", "7d", "30d"]
+    },
+    "annotations": {
+      "list": [
+        {
+          "datasource": "Prometheus",
+          "enable": true,
+          "expr": "ALERTS{component=\"user-management\"}",
+          "iconColor": "red",
+          "name": "Alerts",
+          "tagKeys": "severity",
+          "titleFormat": "Alert: {{summary}}"
+        }
+      ]
+    },
+    "panels": [
+      {
+        "id": 1,
+        "title": "API Request Rate",
+        "type": "graph",
+        "gridPos": {"x": 0, "y": 0, "w": 12, "h": 8},
+        "targets": [
+          {
+            "expr": "sum(rate(http_requests_total{job=\"user-management\"}[5m])) by (endpoint)",
+            "legendFormat": "{{endpoint}}",
+            "refId": "A"
+          }
+        ],
+        "yaxes": [
+          {
+            "format": "reqps",
+            "label": "Requests/sec",
+            "logBase": 1,
+            "show": true
+          },
+          {
+            "format": "short",
+            "show": false
+          }
+        ],
+        "tooltip": {
+          "shared": true,
+          "sort": 2,
+          "value_type": "individual"
+        },
+        "legend": {
+          "show": true,
+          "alignAsTable": true,
+          "avg": true,
+          "current": true,
+          "max": true,
+          "min": false,
+          "rightSide": false,
+          "values": true
+        }
+      },
+      {
+        "id": 2,
+        "title": "API Error Rate",
+        "type": "graph",
+        "gridPos": {"x": 12, "y": 0, "w": 12, "h": 8},
+        "targets": [
+          {
+            "expr": "sum(rate(http_requests_total{job=\"user-management\", status=~\"5..\"}[5m]))",
+            "legendFormat": "5xx errors",
+            "refId": "A"
+          },
+          {
+            "expr": "sum(rate(http_requests_total{job=\"user-management\", status=~\"4..\"}[5m]))",
+            "legendFormat": "4xx errors",
+            "refId": "B"
+          }
+        ],
+        "yaxes": [
+          {
+            "format": "reqps",
+            "label": "Errors/sec",
+            "logBase": 1,
+            "show": true
+          },
+          {
+            "format": "short",
+            "show": false
+          }
+        ],
+        "alert": {
+          "conditions": [
+            {
+              "evaluator": {"params": [0.05], "type": "gt"},
+              "operator": {"type": "and"},
+              "query": {"params": ["A", "5m", "now"]},
+              "reducer": {"params": [], "type": "avg"},
+              "type": "query"
+            }
+          ],
+          "executionErrorState": "alerting",
+          "for": "5m",
+          "frequency": "1m",
+          "name": "High 5xx Error Rate Alert",
+          "noDataState": "no_data",
+          "notifications": []
+        },
+        "thresholds": [
+          {
+            "colorMode": "critical",
+            "fill": true,
+            "line": true,
+            "op": "gt",
+            "value": 0.05,
+            "yaxis": "left"
+          }
+        ]
+      },
+      {
+        "id": 3,
+        "title": "API Latency (P95 & P99)",
+        "type": "graph",
+        "gridPos": {"x": 0, "y": 8, "w": 12, "h": 8},
+        "targets": [
+          {
+            "expr": "histogram_quantile(0.95, sum(rate(http_request_duration_seconds_bucket{job=\"user-management\"}[5m])) by (le, endpoint))",
+            "legendFormat": "{{endpoint}} P95",
+            "refId": "A"
+          },
+          {
+            "expr": "histogram_quantile(0.99, sum(rate(http_request_duration_seconds_bucket{job=\"user-management\"}[5m])) by (le, endpoint))",
+            "legendFormat": "{{endpoint}} P99",
+            "refId": "B"
+          }
+        ],
+        "yaxes": [
+          {
+            "format": "s",
+            "label": "Response Time",
+            "logBase": 1,
+            "show": true
+          },
+          {
+            "format": "short",
+            "show": false
+          }
+        ],
+        "thresholds": [
+          {
+            "colorMode": "custom",
+            "fill": false,
+            "line": true,
+            "lineColor": "green",
+            "op": "gt",
+            "value": 0.5,
+            "yaxis": "left"
+          },
+          {
+            "colorMode": "custom",
+            "fill": false,
+            "line": true,
+            "lineColor": "yellow",
+            "op": "gt",
+            "value": 1.0,
+            "yaxis": "left"
+          },
+          {
+            "colorMode": "custom",
+            "fill": false,
+            "line": true,
+            "lineColor": "red",
+            "op": "gt",
+            "value": 2.0,
+            "yaxis": "left"
+          }
+        ]
+      },
+      {
+        "id": 4,
+        "title": "Authentication Failures & Lockouts",
+        "type": "graph",
+        "gridPos": {"x": 12, "y": 8, "w": 12, "h": 8},
+        "targets": [
+          {
+            "expr": "sum(rate(auth_login_attempts_total{job=\"user-management\", status=\"failed\"}[5m]))",
+            "legendFormat": "Failed Logins",
+            "refId": "A"
+          },
+          {
+            "expr": "sum(rate(auth_account_lockouts_total{job=\"user-management\"}[5m]))",
+            "legendFormat": "Account Lockouts",
+            "refId": "B"
+          },
+          {
+            "expr": "sum(rate(user_management_rate_limit_exceeded_total{job=\"user-management\"}[5m]))",
+            "legendFormat": "Rate Limit Violations",
+            "refId": "C"
+          }
+        ],
+        "yaxes": [
+          {
+            "format": "ops",
+            "label": "Events/sec",
+            "logBase": 1,
+            "show": true
+          },
+          {
+            "format": "short",
+            "show": false
+          }
+        ],
+        "thresholds": [
+          {
+            "colorMode": "critical",
+            "fill": true,
+            "line": true,
+            "op": "gt",
+            "value": 10,
+            "yaxis": "left"
+          }
+        ]
+      },
+      {
+        "id": 5,
+        "title": "Database Connection Pool Status",
+        "type": "graph",
+        "gridPos": {"x": 0, "y": 16, "w": 12, "h": 8},
+        "targets": [
+          {
+            "expr": "db_connection_pool_size{job=\"user-management\"}",
+            "legendFormat": "Pool Size",
+            "refId": "A"
+          },
+          {
+            "expr": "db_connection_pool_checked_out{job=\"user-management\"}",
+            "legendFormat": "Checked Out",
+            "refId": "B"
+          },
+          {
+            "expr": "db_connection_pool_overflow{job=\"user-management\"}",
+            "legendFormat": "Overflow",
+            "refId": "C"
+          }
+        ],
+        "yaxes": [
+          {
+            "format": "short",
+            "label": "Connections",
+            "logBase": 1,
+            "show": true
+          },
+          {
+            "format": "short",
+            "show": false
+          }
+        ]
+      },
+      {
+        "id": 6,
+        "title": "Connection Pool Utilization",
+        "type": "gauge",
+        "gridPos": {"x": 12, "y": 16, "w": 6, "h": 8},
+        "targets": [
+          {
+            "expr": "(db_connection_pool_checked_out{job=\"user-management\"} / db_connection_pool_size{job=\"user-management\"}) * 100",
+            "refId": "A"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "mappings": [],
+            "thresholds": {
+              "mode": "absolute",
+              "steps": [
+                {"color": "green", "value": 0},
+                {"color": "yellow", "value": 70},
+                {"color": "red", "value": 90}
+              ]
+            },
+            "unit": "percent"
+          }
+        }
+      },
+      {
+        "id": 7,
+        "title": "Redis Cache Hit Rate",
+        "type": "gauge",
+        "gridPos": {"x": 18, "y": 16, "w": 6, "h": 8},
+        "targets": [
+          {
+            "expr": "(sum(rate(redis_cache_hits_total{job=\"user-management\"}[5m])) / (sum(rate(redis_cache_hits_total{job=\"user-management\"}[5m])) + sum(rate(redis_cache_misses_total{job=\"user-management\"}[5m])))) * 100",
+            "refId": "A"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "mappings": [],
+            "thresholds": {
+              "mode": "absolute",
+              "steps": [
+                {"color": "red", "value": 0},
+                {"color": "yellow", "value": 70},
+                {"color": "green", "value": 85}
+              ]
+            },
+            "unit": "percent"
+          }
+        }
+      },
+      {
+        "id": 8,
+        "title": "Database Query Performance (P95)",
+        "type": "graph",
+        "gridPos": {"x": 0, "y": 24, "w": 12, "h": 8},
+        "targets": [
+          {
+            "expr": "histogram_quantile(0.95, sum(rate(db_query_duration_seconds_bucket{job=\"user-management\"}[5m])) by (le, query_type))",
+            "legendFormat": "{{query_type}} P95",
+            "refId": "A"
+          }
+        ],
+        "yaxes": [
+          {
+            "format": "s",
+            "label": "Query Time",
+            "logBase": 1,
+            "show": true
+          },
+          {
+            "format": "short",
+            "show": false
+          }
+        ],
+        "thresholds": [
+          {
+            "colorMode": "custom",
+            "fill": false,
+            "line": true,
+            "lineColor": "green",
+            "op": "gt",
+            "value": 0.2,
+            "yaxis": "left"
+          },
+          {
+            "colorMode": "custom",
+            "fill": false,
+            "line": true,
+            "lineColor": "yellow",
+            "op": "gt",
+            "value": 0.5,
+            "yaxis": "left"
+          },
+          {
+            "colorMode": "custom",
+            "fill": false,
+            "line": true,
+            "lineColor": "red",
+            "op": "gt",
+            "value": 1.0,
+            "yaxis": "left"
+          }
+        ]
+      },
+      {
+        "id": 9,
+        "title": "Redis Memory Usage",
+        "type": "graph",
+        "gridPos": {"x": 12, "y": 24, "w": 12, "h": 8},
+        "targets": [
+          {
+            "expr": "redis_memory_used_bytes{job=\"redis\"}",
+            "legendFormat": "Used Memory",
+            "refId": "A"
+          },
+          {
+            "expr": "redis_memory_max_bytes{job=\"redis\"}",
+            "legendFormat": "Max Memory",
+            "refId": "B"
+          }
+        ],
+        "yaxes": [
+          {
+            "format": "bytes",
+            "label": "Memory",
+            "logBase": 1,
+            "show": true
+          },
+          {
+            "format": "short",
+            "show": false
+          }
+        ]
+      },
+      {
+        "id": 10,
+        "title": "Authentication Success Rate",
+        "type": "stat",
+        "gridPos": {"x": 0, "y": 32, "w": 6, "h": 4},
+        "targets": [
+          {
+            "expr": "(sum(rate(auth_login_attempts_total{job=\"user-management\", status=\"success\"}[5m])) / sum(rate(auth_login_attempts_total{job=\"user-management\"}[5m]))) * 100",
+            "refId": "A"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "mappings": [],
+            "thresholds": {
+              "mode": "absolute",
+              "steps": [
+                {"color": "red", "value": 0},
+                {"color": "yellow", "value": 70},
+                {"color": "green", "value": 90}
+              ]
+            },
+            "unit": "percent"
+          }
+        }
+      },
+      {
+        "id": 11,
+        "title": "Total Failed Logins (1h)",
+        "type": "stat",
+        "gridPos": {"x": 6, "y": 32, "w": 6, "h": 4},
+        "targets": [
+          {
+            "expr": "increase(auth_login_attempts_total{job=\"user-management\", status=\"failed\"}[1h])",
+            "refId": "A"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "mappings": [],
+            "thresholds": {
+              "mode": "absolute",
+              "steps": [
+                {"color": "green", "value": 0},
+                {"color": "yellow", "value": 100},
+                {"color": "red", "value": 500}
+              ]
+            },
+            "unit": "short"
+          }
+        }
+      },
+      {
+        "id": 12,
+        "title": "Account Lockouts (1h)",
+        "type": "stat",
+        "gridPos": {"x": 12, "y": 32, "w": 6, "h": 4},
+        "targets": [
+          {
+            "expr": "increase(auth_account_lockouts_total{job=\"user-management\"}[1h])",
+            "refId": "A"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "mappings": [],
+            "thresholds": {
+              "mode": "absolute",
+              "steps": [
+                {"color": "green", "value": 0},
+                {"color": "yellow", "value": 10},
+                {"color": "red", "value": 50}
+              ]
+            },
+            "unit": "short"
+          }
+        }
+      },
+      {
+        "id": 13,
+        "title": "Rate Limit Violations (1h)",
+        "type": "stat",
+        "gridPos": {"x": 18, "y": 32, "w": 6, "h": 4},
+        "targets": [
+          {
+            "expr": "increase(user_management_rate_limit_exceeded_total{job=\"user-management\"}[1h])",
+            "refId": "A"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "mappings": [],
+            "thresholds": {
+              "mode": "absolute",
+              "steps": [
+                {"color": "green", "value": 0},
+                {"color": "yellow", "value": 100},
+                {"color": "red", "value": 1000}
+              ]
+            },
+            "unit": "short"
+          }
+        }
+      },
+      {
+        "id": 14,
+        "title": "Cache Operations Rate",
+        "type": "graph",
+        "gridPos": {"x": 0, "y": 36, "w": 12, "h": 8},
+        "targets": [
+          {
+            "expr": "sum(rate(redis_cache_hits_total{job=\"user-management\"}[5m]))",
+            "legendFormat": "Cache Hits",
+            "refId": "A"
+          },
+          {
+            "expr": "sum(rate(redis_cache_misses_total{job=\"user-management\"}[5m]))",
+            "legendFormat": "Cache Misses",
+            "refId": "B"
+          }
+        ],
+        "yaxes": [
+          {
+            "format": "ops",
+            "label": "Operations/sec",
+            "logBase": 1,
+            "show": true
+          },
+          {
+            "format": "short",
+            "show": false
+          }
+        ]
+      },
+      {
+        "id": 15,
+        "title": "Active Users by Organization",
+        "type": "table",
+        "gridPos": {"x": 12, "y": 36, "w": 12, "h": 8},
+        "targets": [
+          {
+            "expr": "count(http_requests_total{job=\"user-management\"}) by (organization_id)",
+            "format": "table",
+            "instant": true,
+            "refId": "A"
+          }
+        ],
+        "transformations": [
+          {
+            "id": "organize",
+            "options": {
+              "excludeByName": {},
+              "indexByName": {},
+              "renameByName": {
+                "organization_id": "Organization ID",
+                "Value": "Request Count"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": 16,
+        "title": "Pod Resource Utilization - CPU",
+        "type": "graph",
+        "gridPos": {"x": 0, "y": 44, "w": 12, "h": 8},
+        "targets": [
+          {
+            "expr": "sum(rate(container_cpu_usage_seconds_total{namespace=\"grid-autopilot\", pod=~\"user-management-.*\"}[5m])) by (pod) / sum(container_spec_cpu_quota{namespace=\"grid-autopilot\", pod=~\"user-management-.*\"}) by (pod) * 100000",
+            "legendFormat": "{{pod}}",
+            "refId": "A"
+          }
+        ],
+        "yaxes": [
+          {
+            "format": "percent",
+            "label": "CPU Usage",
+            "logBase": 1,
+            "max": 100,
+            "min": 0,
+            "show": true
+          },
+          {
+            "format": "short",
+            "show": false
+          }
+        ],
+        "thresholds": [
+          {
+            "colorMode": "custom",
+            "fill": false,
+            "line": true,
+            "lineColor": "yellow",
+            "op": "gt",
+            "value": 70,
+            "yaxis": "left"
+          },
+          {
+            "colorMode": "custom",
+            "fill": true,
+            "line": true,
+            "lineColor": "red",
+            "op": "gt",
+            "value": 90,
+            "yaxis": "left"
+          }
+        ]
+      },
+      {
+        "id": 17,
+        "title": "Pod Resource Utilization - Memory",
+        "type": "graph",
+        "gridPos": {"x": 12, "y": 44, "w": 12, "h": 8},
+        "targets": [
+          {
+            "expr": "sum(container_memory_working_set_bytes{namespace=\"grid-autopilot\", pod=~\"user-management-.*\"}) by (pod) / sum(container_spec_memory_limit_bytes{namespace=\"grid-autopilot\", pod=~\"user-management-.*\"}) by (pod) * 100",
+            "legendFormat": "{{pod}}",
+            "refId": "A"
+          }
+        ],
+        "yaxes": [
+          {
+            "format": "percent",
+            "label": "Memory Usage",
+            "logBase": 1,
+            "max": 100,
+            "min": 0,
+            "show": true
+          },
+          {
+            "format": "short",
+            "show": false
+          }
+        ],
+        "thresholds": [
+          {
+            "colorMode": "custom",
+            "fill": false,
+            "line": true,
+            "lineColor": "yellow",
+            "op": "gt",
+            "value": 80,
+            "yaxis": "left"
+          },
+          {
+            "colorMode": "custom",
+            "fill": true,
+            "line": true,
+            "lineColor": "red",
+            "op": "gt",
+            "value": 90,
+            "yaxis": "left"
+          }
+        ]
+      }
+    ]
+  }
+}

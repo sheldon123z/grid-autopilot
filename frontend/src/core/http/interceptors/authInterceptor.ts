@@ -49,11 +49,17 @@ export const authResponseInterceptor: ResponseInterceptor = {
     return response;
   },
 
-  onRejected: async (error) => {
-    const originalRequest = error.config;
+  onRejected: async (error: unknown) => {
+    // Type guard - only handle objects with expected properties
+    if (typeof error !== 'object' || error === null) {
+      throw error;
+    }
+
+    const errorObj = error as { config?: { _retry?: boolean; headers?: Record<string, string> }; response?: { status?: number } };
+    const originalRequest = errorObj.config;
 
     // If error is 401 and we haven't retried yet
-    if (error.response?.status === 401 && !originalRequest._retry) {
+    if (errorObj.response?.status === 401 && originalRequest && !originalRequest._retry) {
       originalRequest._retry = true;
 
       try {
@@ -62,7 +68,7 @@ export const authResponseInterceptor: ResponseInterceptor = {
 
         // Retry original request with new token
         const token = useAuthStore.getState().accessToken;
-        if (token) {
+        if (token && originalRequest.headers) {
           originalRequest.headers['Authorization'] = `Bearer ${token}`;
         }
 

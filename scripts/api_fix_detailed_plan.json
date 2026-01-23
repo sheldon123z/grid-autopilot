@@ -1,0 +1,3231 @@
+{
+  "P0_CRITICAL": [
+    {
+      "type": "MISSING_BACKEND",
+      "details": {
+        "method": "GET",
+        "path": "/api/v1/auth",
+        "files": [
+          "frontend/src/api/authApi.ts"
+        ],
+        "call_count": 1,
+        "issue": "NOT_IMPLEMENTED",
+        "suggestion": "Backend endpoint not implemented"
+      }
+    },
+    {
+      "type": "MISSING_BACKEND",
+      "details": {
+        "method": "GET",
+        "path": "/api/v1/agent",
+        "files": [
+          "frontend/src/services/agentApi.ts"
+        ],
+        "call_count": 1,
+        "issue": "NOT_IMPLEMENTED",
+        "suggestion": "Backend endpoint not implemented"
+      }
+    },
+    {
+      "type": "MISSING_BACKEND",
+      "details": {
+        "method": "GET",
+        "path": "/api/v1/alarm-fusion",
+        "files": [
+          "frontend/src/services/alarmApi.ts"
+        ],
+        "call_count": 1,
+        "issue": "NOT_IMPLEMENTED",
+        "suggestion": "Backend endpoint not implemented"
+      }
+    },
+    {
+      "type": "MISSING_BACKEND",
+      "details": {
+        "method": "GET",
+        "path": "/api/v1/chat",
+        "files": [
+          "frontend/src/services/chatApi.ts"
+        ],
+        "call_count": 1,
+        "issue": "NOT_IMPLEMENTED",
+        "suggestion": "Backend endpoint not implemented"
+      }
+    },
+    {
+      "type": "MISSING_BACKEND",
+      "details": {
+        "method": "GET",
+        "path": "/api/v1/diagnosis",
+        "files": [
+          "frontend/src/services/diagnosisApi.ts"
+        ],
+        "call_count": 1,
+        "issue": "NOT_IMPLEMENTED",
+        "suggestion": "Backend endpoint not implemented"
+      }
+    },
+    {
+      "type": "MISSING_BACKEND",
+      "details": {
+        "method": "GET",
+        "path": "/api/v1/digital-twin",
+        "files": [
+          "frontend/src/services/digitalTwinApi.ts"
+        ],
+        "call_count": 1,
+        "issue": "NOT_IMPLEMENTED",
+        "suggestion": "Backend endpoint not implemented"
+      }
+    },
+    {
+      "type": "MISSING_BACKEND",
+      "details": {
+        "method": "GET",
+        "path": "/api/v1/autopilot",
+        "files": [
+          "frontend/src/services/executionAdapters.ts"
+        ],
+        "call_count": 1,
+        "issue": "NOT_IMPLEMENTED",
+        "suggestion": "Backend endpoint not implemented"
+      }
+    },
+    {
+      "type": "MISSING_BACKEND",
+      "details": {
+        "method": "GET",
+        "path": "/api/v1/agent/executions",
+        "files": [
+          "frontend/src/services/executionApi.ts"
+        ],
+        "call_count": 1,
+        "issue": "NOT_IMPLEMENTED",
+        "suggestion": "Backend endpoint not implemented"
+      }
+    },
+    {
+      "type": "MISSING_BACKEND",
+      "details": {
+        "method": "GET",
+        "path": "/api/v1/feedback",
+        "files": [
+          "frontend/src/services/feedbackApi.ts"
+        ],
+        "call_count": 1,
+        "issue": "NOT_IMPLEMENTED",
+        "suggestion": "Backend endpoint not implemented"
+      }
+    },
+    {
+      "type": "MISSING_BACKEND",
+      "details": {
+        "method": "GET",
+        "path": "/api/model-forge",
+        "files": [
+          "frontend/src/services/modelForgeApi.ts"
+        ],
+        "call_count": 1,
+        "issue": "NOT_IMPLEMENTED",
+        "suggestion": "Backend endpoint not implemented"
+      }
+    },
+    {
+      "type": "MISSING_BACKEND",
+      "details": {
+        "method": "GET",
+        "path": "/api/v1/projects",
+        "files": [
+          "frontend/src/services/projectApi.ts"
+        ],
+        "call_count": 2,
+        "issue": "NOT_IMPLEMENTED",
+        "suggestion": "Backend endpoint not implemented"
+      }
+    },
+    {
+      "type": "MISSING_BACKEND",
+      "details": {
+        "method": "GET",
+        "path": "/api/v1/projects/${projectId}",
+        "files": [
+          "frontend/src/services/projectApi.ts"
+        ],
+        "call_count": 3,
+        "issue": "NOT_IMPLEMENTED",
+        "suggestion": "Backend endpoint not implemented"
+      }
+    },
+    {
+      "type": "MISSING_BACKEND",
+      "details": {
+        "method": "GET",
+        "path": "/api/v1/projects/${projectId}/archive",
+        "files": [
+          "frontend/src/services/projectApi.ts"
+        ],
+        "call_count": 1,
+        "issue": "NOT_IMPLEMENTED",
+        "suggestion": "Backend endpoint not implemented"
+      }
+    },
+    {
+      "type": "MISSING_BACKEND",
+      "details": {
+        "method": "GET",
+        "path": "/api/v1/projects/${projectId}/documents",
+        "files": [
+          "frontend/src/services/projectApi.ts"
+        ],
+        "call_count": 2,
+        "issue": "NOT_IMPLEMENTED",
+        "suggestion": "Backend endpoint not implemented"
+      }
+    },
+    {
+      "type": "MISSING_BACKEND",
+      "details": {
+        "method": "GET",
+        "path": "/api/v1/projects/${projectId}/documents/${documentId}",
+        "files": [
+          "frontend/src/services/projectApi.ts"
+        ],
+        "call_count": 2,
+        "issue": "NOT_IMPLEMENTED",
+        "suggestion": "Backend endpoint not implemented"
+      }
+    },
+    {
+      "type": "MISSING_BACKEND",
+      "details": {
+        "method": "GET",
+        "path": "/api/v1/projects/${projectId}/memories",
+        "files": [
+          "frontend/src/services/projectApi.ts"
+        ],
+        "call_count": 2,
+        "issue": "NOT_IMPLEMENTED",
+        "suggestion": "Backend endpoint not implemented"
+      }
+    },
+    {
+      "type": "MISSING_BACKEND",
+      "details": {
+        "method": "GET",
+        "path": "/api/v1/projects/${projectId}/memories/${memoryId}",
+        "files": [
+          "frontend/src/services/projectApi.ts"
+        ],
+        "call_count": 1,
+        "issue": "NOT_IMPLEMENTED",
+        "suggestion": "Backend endpoint not implemented"
+      }
+    },
+    {
+      "type": "MISSING_BACKEND",
+      "details": {
+        "method": "GET",
+        "path": "/api/v1/projects/${projectId}/memories/cleanup",
+        "files": [
+          "frontend/src/services/projectApi.ts"
+        ],
+        "call_count": 1,
+        "issue": "NOT_IMPLEMENTED",
+        "suggestion": "Backend endpoint not implemented"
+      }
+    },
+    {
+      "type": "MISSING_BACKEND",
+      "details": {
+        "method": "GET",
+        "path": "/api/v1/projects/${projectId}/sessions",
+        "files": [
+          "frontend/src/services/projectApi.ts"
+        ],
+        "call_count": 1,
+        "issue": "NOT_IMPLEMENTED",
+        "suggestion": "Backend endpoint not implemented"
+      }
+    },
+    {
+      "type": "MISSING_BACKEND",
+      "details": {
+        "method": "GET",
+        "path": "/api/v1/projects/${projectId}/sessions/${sessionId}",
+        "files": [
+          "frontend/src/services/projectApi.ts"
+        ],
+        "call_count": 1,
+        "issue": "NOT_IMPLEMENTED",
+        "suggestion": "Backend endpoint not implemented"
+      }
+    },
+    {
+      "type": "MISSING_BACKEND",
+      "details": {
+        "method": "GET",
+        "path": "/api/v1/scheduling",
+        "files": [
+          "frontend/src/services/schedulingApi.ts"
+        ],
+        "call_count": 1,
+        "issue": "NOT_IMPLEMENTED",
+        "suggestion": "Backend endpoint not implemented"
+      }
+    },
+    {
+      "type": "MISSING_BACKEND",
+      "details": {
+        "method": "GET",
+        "path": "/api/v1/situation",
+        "files": [
+          "frontend/src/services/situationApi.ts"
+        ],
+        "call_count": 1,
+        "issue": "NOT_IMPLEMENTED",
+        "suggestion": "Backend endpoint not implemented"
+      }
+    },
+    {
+      "type": "MISSING_BACKEND",
+      "details": {
+        "method": "GET",
+        "path": "/isdp/llm",
+        "files": [
+          "frontend/src/config/api.ts"
+        ],
+        "call_count": 1,
+        "issue": "NOT_IMPLEMENTED",
+        "suggestion": "Backend endpoint not implemented"
+      }
+    },
+    {
+      "type": "MISSING_BACKEND",
+      "details": {
+        "method": "GET",
+        "path": "/isdp/llm/v1/providers/${provider}/models",
+        "files": [
+          "frontend/src/config/api.ts"
+        ],
+        "call_count": 1,
+        "issue": "NOT_IMPLEMENTED",
+        "suggestion": "Backend endpoint not implemented"
+      }
+    },
+    {
+      "type": "MISSING_BACKEND",
+      "details": {
+        "method": "GET",
+        "path": "/isdp/llm/v1/ollama/pull",
+        "files": [
+          "frontend/src/config/api.ts"
+        ],
+        "call_count": 1,
+        "issue": "NOT_IMPLEMENTED",
+        "suggestion": "Backend endpoint not implemented"
+      }
+    },
+    {
+      "type": "MISSING_BACKEND",
+      "details": {
+        "method": "GET",
+        "path": "/gmcp/topology/api/v1",
+        "files": [
+          "frontend/src/config/api.ts"
+        ],
+        "call_count": 1,
+        "issue": "NOT_IMPLEMENTED",
+        "suggestion": "Backend endpoint not implemented"
+      }
+    },
+    {
+      "type": "MISSING_BACKEND",
+      "details": {
+        "method": "GET",
+        "path": "/gmcp/knowledge/api/v1",
+        "files": [
+          "frontend/src/config/api.ts"
+        ],
+        "call_count": 1,
+        "issue": "NOT_IMPLEMENTED",
+        "suggestion": "Backend endpoint not implemented"
+      }
+    },
+    {
+      "type": "MISSING_BACKEND",
+      "details": {
+        "method": "GET",
+        "path": "/gmcp/knowledge/api/v1/entities/${id}",
+        "files": [
+          "frontend/src/config/api.ts"
+        ],
+        "call_count": 1,
+        "issue": "NOT_IMPLEMENTED",
+        "suggestion": "Backend endpoint not implemented"
+      }
+    },
+    {
+      "type": "MISSING_BACKEND",
+      "details": {
+        "method": "GET",
+        "path": "/fcds/decision/v1",
+        "files": [
+          "frontend/src/config/api.ts"
+        ],
+        "call_count": 1,
+        "issue": "NOT_IMPLEMENTED",
+        "suggestion": "Backend endpoint not implemented"
+      }
+    },
+    {
+      "type": "MISSING_BACKEND",
+      "details": {
+        "method": "GET",
+        "path": "/gmcp/data-ingestion",
+        "files": [
+          "frontend/src/config/api.ts"
+        ],
+        "call_count": 1,
+        "issue": "NOT_IMPLEMENTED",
+        "suggestion": "Backend endpoint not implemented"
+      }
+    },
+    {
+      "type": "MISSING_BACKEND",
+      "details": {
+        "method": "GET",
+        "path": "/gmcp/time-series/api/v1",
+        "files": [
+          "frontend/src/config/api.ts"
+        ],
+        "call_count": 1,
+        "issue": "NOT_IMPLEMENTED",
+        "suggestion": "Backend endpoint not implemented"
+      }
+    },
+    {
+      "type": "MISSING_BACKEND",
+      "details": {
+        "method": "GET",
+        "path": "/gmcp/consistency/api/v1",
+        "files": [
+          "frontend/src/config/api.ts"
+        ],
+        "call_count": 1,
+        "issue": "NOT_IMPLEMENTED",
+        "suggestion": "Backend endpoint not implemented"
+      }
+    },
+    {
+      "type": "MISSING_BACKEND",
+      "details": {
+        "method": "GET",
+        "path": "/isdp/retrieval/v1",
+        "files": [
+          "frontend/src/config/api.ts"
+        ],
+        "call_count": 1,
+        "issue": "NOT_IMPLEMENTED",
+        "suggestion": "Backend endpoint not implemented"
+      }
+    },
+    {
+      "type": "MISSING_BACKEND",
+      "details": {
+        "method": "GET",
+        "path": "/isdp/retrieval/v1/collections/${name}/stats",
+        "files": [
+          "frontend/src/config/api.ts"
+        ],
+        "call_count": 1,
+        "issue": "NOT_IMPLEMENTED",
+        "suggestion": "Backend endpoint not implemented"
+      }
+    },
+    {
+      "type": "MISSING_BACKEND",
+      "details": {
+        "method": "GET",
+        "path": "/isdp/risk/v1",
+        "files": [
+          "frontend/src/config/api.ts"
+        ],
+        "call_count": 1,
+        "issue": "NOT_IMPLEMENTED",
+        "suggestion": "Backend endpoint not implemented"
+      }
+    },
+    {
+      "type": "MISSING_BACKEND",
+      "details": {
+        "method": "GET",
+        "path": "/isdp/ticket/v1",
+        "files": [
+          "frontend/src/config/api.ts"
+        ],
+        "call_count": 1,
+        "issue": "NOT_IMPLEMENTED",
+        "suggestion": "Backend endpoint not implemented"
+      }
+    }
+  ],
+  "P1_HIGH": [
+    {
+      "type": "MISSING_BACKEND_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/gmcp/data-ingestion/api/v1/sources",
+        "files": [
+          "frontend/src/api/client.ts",
+          "frontend/src/config/api.ts"
+        ],
+        "call_count": 2,
+        "issue": "NOT_IMPLEMENTED",
+        "suggestion": "Backend endpoint not implemented"
+      }
+    },
+    {
+      "type": "MISSING_BACKEND_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/gmcp/data-ingestion/api/v1/sources/${sourceId}",
+        "files": [
+          "frontend/src/api/client.ts",
+          "frontend/src/config/api.ts"
+        ],
+        "call_count": 2,
+        "issue": "NOT_IMPLEMENTED",
+        "suggestion": "Backend endpoint not implemented"
+      }
+    },
+    {
+      "type": "MISSING_BACKEND_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/gmcp/data-ingestion/api/v1/sources/${sourceId}/start",
+        "files": [
+          "frontend/src/api/client.ts",
+          "frontend/src/config/api.ts"
+        ],
+        "call_count": 2,
+        "issue": "NOT_IMPLEMENTED",
+        "suggestion": "Backend endpoint not implemented"
+      }
+    },
+    {
+      "type": "MISSING_BACKEND_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/gmcp/data-ingestion/api/v1/sources/${sourceId}/stop",
+        "files": [
+          "frontend/src/api/client.ts",
+          "frontend/src/config/api.ts"
+        ],
+        "call_count": 2,
+        "issue": "NOT_IMPLEMENTED",
+        "suggestion": "Backend endpoint not implemented"
+      }
+    },
+    {
+      "type": "MISSING_BACKEND_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/gmcp/data-ingestion/health",
+        "files": [
+          "frontend/src/api/client.ts",
+          "frontend/src/config/api.ts"
+        ],
+        "call_count": 2,
+        "issue": "NOT_IMPLEMENTED",
+        "suggestion": "Backend endpoint not implemented"
+      }
+    },
+    {
+      "type": "MISSING_BACKEND_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/gmcp/data-ingestion/metrics",
+        "files": [
+          "frontend/src/api/client.ts",
+          "frontend/src/config/api.ts"
+        ],
+        "call_count": 2,
+        "issue": "NOT_IMPLEMENTED",
+        "suggestion": "Backend endpoint not implemented"
+      }
+    },
+    {
+      "type": "MISSING_BACKEND_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/gmcp/time-series/api/v1/analyze",
+        "files": [
+          "frontend/src/api/client.ts",
+          "frontend/src/config/api.ts"
+        ],
+        "call_count": 2,
+        "issue": "NOT_IMPLEMENTED",
+        "suggestion": "Backend endpoint not implemented"
+      }
+    },
+    {
+      "type": "MISSING_BACKEND_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/gmcp/time-series/api/v1/features",
+        "files": [
+          "frontend/src/api/client.ts",
+          "frontend/src/config/api.ts"
+        ],
+        "call_count": 2,
+        "issue": "NOT_IMPLEMENTED",
+        "suggestion": "Backend endpoint not implemented"
+      }
+    },
+    {
+      "type": "MISSING_BACKEND_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/gmcp/time-series/api/v1/anomalies",
+        "files": [
+          "frontend/src/api/client.ts",
+          "frontend/src/config/api.ts"
+        ],
+        "call_count": 2,
+        "issue": "NOT_IMPLEMENTED",
+        "suggestion": "Backend endpoint not implemented"
+      }
+    },
+    {
+      "type": "MISSING_BACKEND_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/gmcp/time-series/api/v1/config",
+        "files": [
+          "frontend/src/api/client.ts",
+          "frontend/src/config/api.ts"
+        ],
+        "call_count": 2,
+        "issue": "NOT_IMPLEMENTED",
+        "suggestion": "Backend endpoint not implemented"
+      }
+    },
+    {
+      "type": "MISSING_BACKEND_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/gmcp/topology/api/v1/analyze",
+        "files": [
+          "frontend/src/api/client.ts",
+          "frontend/src/config/api.ts"
+        ],
+        "call_count": 2,
+        "issue": "NOT_IMPLEMENTED",
+        "suggestion": "Backend endpoint not implemented"
+      }
+    },
+    {
+      "type": "MISSING_BACKEND_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/gmcp/topology/api/v1/embeddings",
+        "files": [
+          "frontend/src/api/client.ts",
+          "frontend/src/config/api.ts"
+        ],
+        "call_count": 2,
+        "issue": "NOT_IMPLEMENTED",
+        "suggestion": "Backend endpoint not implemented"
+      }
+    },
+    {
+      "type": "MISSING_BACKEND_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/gmcp/topology/api/v1/predict-links",
+        "files": [
+          "frontend/src/api/client.ts",
+          "frontend/src/config/api.ts"
+        ],
+        "call_count": 2,
+        "issue": "NOT_IMPLEMENTED",
+        "suggestion": "Backend endpoint not implemented"
+      }
+    },
+    {
+      "type": "MISSING_BACKEND_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/gmcp/topology/api/v1/node-types",
+        "files": [
+          "frontend/src/api/client.ts",
+          "frontend/src/config/api.ts"
+        ],
+        "call_count": 2,
+        "issue": "NOT_IMPLEMENTED",
+        "suggestion": "Backend endpoint not implemented"
+      }
+    },
+    {
+      "type": "MISSING_BACKEND_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/gmcp/knowledge/api/v1/entities",
+        "files": [
+          "frontend/src/api/client.ts",
+          "frontend/src/config/api.ts"
+        ],
+        "call_count": 2,
+        "issue": "NOT_IMPLEMENTED",
+        "suggestion": "Backend endpoint not implemented"
+      }
+    },
+    {
+      "type": "MISSING_BACKEND_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/gmcp/knowledge/api/v1/entities/${entityId}",
+        "files": [
+          "frontend/src/api/client.ts"
+        ],
+        "call_count": 2,
+        "issue": "NOT_IMPLEMENTED",
+        "suggestion": "Backend endpoint not implemented"
+      }
+    },
+    {
+      "type": "MISSING_BACKEND_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/gmcp/knowledge/api/v1/relations",
+        "files": [
+          "frontend/src/api/client.ts",
+          "frontend/src/config/api.ts"
+        ],
+        "call_count": 2,
+        "issue": "NOT_IMPLEMENTED",
+        "suggestion": "Backend endpoint not implemented"
+      }
+    },
+    {
+      "type": "MISSING_BACKEND_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/gmcp/knowledge/api/v1/query",
+        "files": [
+          "frontend/src/api/client.ts",
+          "frontend/src/config/api.ts"
+        ],
+        "call_count": 2,
+        "issue": "NOT_IMPLEMENTED",
+        "suggestion": "Backend endpoint not implemented"
+      }
+    },
+    {
+      "type": "MISSING_BACKEND_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/gmcp/knowledge/api/v1/reason",
+        "files": [
+          "frontend/src/api/client.ts",
+          "frontend/src/config/api.ts"
+        ],
+        "call_count": 2,
+        "issue": "NOT_IMPLEMENTED",
+        "suggestion": "Backend endpoint not implemented"
+      }
+    },
+    {
+      "type": "MISSING_BACKEND_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/gmcp/knowledge/api/v1/ontology",
+        "files": [
+          "frontend/src/api/client.ts",
+          "frontend/src/config/api.ts"
+        ],
+        "call_count": 2,
+        "issue": "NOT_IMPLEMENTED",
+        "suggestion": "Backend endpoint not implemented"
+      }
+    },
+    {
+      "type": "MISSING_BACKEND_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/gmcp/knowledge/api/v1/stats",
+        "files": [
+          "frontend/src/api/client.ts",
+          "frontend/src/config/api.ts"
+        ],
+        "call_count": 2,
+        "issue": "NOT_IMPLEMENTED",
+        "suggestion": "Backend endpoint not implemented"
+      }
+    },
+    {
+      "type": "MISSING_BACKEND_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/gmcp/consistency/api/v1/validate",
+        "files": [
+          "frontend/src/api/client.ts",
+          "frontend/src/config/api.ts"
+        ],
+        "call_count": 2,
+        "issue": "NOT_IMPLEMENTED",
+        "suggestion": "Backend endpoint not implemented"
+      }
+    },
+    {
+      "type": "MISSING_BACKEND_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/gmcp/consistency/api/v1/correct",
+        "files": [
+          "frontend/src/api/client.ts",
+          "frontend/src/config/api.ts"
+        ],
+        "call_count": 2,
+        "issue": "NOT_IMPLEMENTED",
+        "suggestion": "Backend endpoint not implemented"
+      }
+    },
+    {
+      "type": "MISSING_BACKEND_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/gmcp/consistency/api/v1/discrepancy-types",
+        "files": [
+          "frontend/src/api/client.ts",
+          "frontend/src/config/api.ts"
+        ],
+        "call_count": 2,
+        "issue": "NOT_IMPLEMENTED",
+        "suggestion": "Backend endpoint not implemented"
+      }
+    },
+    {
+      "type": "MISSING_BACKEND_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/isdp/llm/v1/chat/completions",
+        "files": [
+          "frontend/src/api/client.ts",
+          "frontend/src/config/api.ts"
+        ],
+        "call_count": 2,
+        "issue": "NOT_IMPLEMENTED",
+        "suggestion": "Backend endpoint not implemented"
+      }
+    },
+    {
+      "type": "MISSING_BACKEND_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/isdp/llm/v1/completions",
+        "files": [
+          "frontend/src/api/client.ts"
+        ],
+        "call_count": 1,
+        "issue": "NOT_IMPLEMENTED",
+        "suggestion": "Backend endpoint not implemented"
+      }
+    },
+    {
+      "type": "MISSING_BACKEND_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/isdp/llm/v1/providers",
+        "files": [
+          "frontend/src/api/client.ts",
+          "frontend/src/config/api.ts"
+        ],
+        "call_count": 2,
+        "issue": "NOT_IMPLEMENTED",
+        "suggestion": "Backend endpoint not implemented"
+      }
+    },
+    {
+      "type": "MISSING_BACKEND_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/isdp/llm/v1/models",
+        "files": [
+          "frontend/src/api/client.ts",
+          "frontend/src/config/api.ts"
+        ],
+        "call_count": 2,
+        "issue": "NOT_IMPLEMENTED",
+        "suggestion": "Backend endpoint not implemented"
+      }
+    },
+    {
+      "type": "MISSING_BACKEND_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/isdp/llm/v1/config",
+        "files": [
+          "frontend/src/api/client.ts",
+          "frontend/src/config/api.ts"
+        ],
+        "call_count": 3,
+        "issue": "NOT_IMPLEMENTED",
+        "suggestion": "Backend endpoint not implemented"
+      }
+    },
+    {
+      "type": "MISSING_BACKEND_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/isdp/llm/api/v1/templates",
+        "files": [
+          "frontend/src/api/client.ts",
+          "frontend/src/config/api.ts"
+        ],
+        "call_count": 2,
+        "issue": "NOT_IMPLEMENTED",
+        "suggestion": "Backend endpoint not implemented"
+      }
+    },
+    {
+      "type": "MISSING_BACKEND_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/isdp/llm/api/v1/templates/${name}",
+        "files": [
+          "frontend/src/api/client.ts",
+          "frontend/src/config/api.ts"
+        ],
+        "call_count": 2,
+        "issue": "NOT_IMPLEMENTED",
+        "suggestion": "Backend endpoint not implemented"
+      }
+    },
+    {
+      "type": "MISSING_BACKEND_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/isdp/llm/api/v1/templates/render",
+        "files": [
+          "frontend/src/api/client.ts",
+          "frontend/src/config/api.ts"
+        ],
+        "call_count": 2,
+        "issue": "NOT_IMPLEMENTED",
+        "suggestion": "Backend endpoint not implemented"
+      }
+    },
+    {
+      "type": "MISSING_BACKEND_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/isdp/llm/api/v1/parse/json",
+        "files": [
+          "frontend/src/api/client.ts",
+          "frontend/src/config/api.ts"
+        ],
+        "call_count": 2,
+        "issue": "NOT_IMPLEMENTED",
+        "suggestion": "Backend endpoint not implemented"
+      }
+    },
+    {
+      "type": "MISSING_BACKEND_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/isdp/llm/v1/ollama/status",
+        "files": [
+          "frontend/src/api/client.ts",
+          "frontend/src/config/api.ts"
+        ],
+        "call_count": 2,
+        "issue": "NOT_IMPLEMENTED",
+        "suggestion": "Backend endpoint not implemented"
+      }
+    },
+    {
+      "type": "MISSING_BACKEND_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/isdp/llm/v1/providers/${providerId}/models",
+        "files": [
+          "frontend/src/api/client.ts"
+        ],
+        "call_count": 1,
+        "issue": "NOT_IMPLEMENTED",
+        "suggestion": "Backend endpoint not implemented"
+      }
+    },
+    {
+      "type": "MISSING_BACKEND_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/isdp/scheduling/v1/schedule",
+        "files": [
+          "frontend/src/api/client.ts"
+        ],
+        "call_count": 1,
+        "issue": "NOT_IMPLEMENTED",
+        "suggestion": "Backend endpoint not implemented"
+      }
+    },
+    {
+      "type": "MISSING_BACKEND_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/isdp/scheduling/v1/validate",
+        "files": [
+          "frontend/src/api/client.ts"
+        ],
+        "call_count": 1,
+        "issue": "NOT_IMPLEMENTED",
+        "suggestion": "Backend endpoint not implemented"
+      }
+    },
+    {
+      "type": "MISSING_BACKEND_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/isdp/scheduling/v1/plans",
+        "files": [
+          "frontend/src/api/client.ts"
+        ],
+        "call_count": 1,
+        "issue": "NOT_IMPLEMENTED",
+        "suggestion": "Backend endpoint not implemented"
+      }
+    },
+    {
+      "type": "MISSING_BACKEND_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/isdp/scheduling/v1/plans/${planId}",
+        "files": [
+          "frontend/src/api/client.ts"
+        ],
+        "call_count": 2,
+        "issue": "NOT_IMPLEMENTED",
+        "suggestion": "Backend endpoint not implemented"
+      }
+    },
+    {
+      "type": "MISSING_BACKEND_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/isdp/scheduling/v1/operations",
+        "files": [
+          "frontend/src/api/client.ts"
+        ],
+        "call_count": 1,
+        "issue": "NOT_IMPLEMENTED",
+        "suggestion": "Backend endpoint not implemented"
+      }
+    },
+    {
+      "type": "MISSING_BACKEND_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/isdp/scheduling/v1/constraints",
+        "files": [
+          "frontend/src/api/client.ts"
+        ],
+        "call_count": 1,
+        "issue": "NOT_IMPLEMENTED",
+        "suggestion": "Backend endpoint not implemented"
+      }
+    },
+    {
+      "type": "MISSING_BACKEND_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/isdp/scheduling/v1/agent/sessions/${sessionId}",
+        "files": [
+          "frontend/src/api/client.ts"
+        ],
+        "call_count": 1,
+        "issue": "NOT_IMPLEMENTED",
+        "suggestion": "Backend endpoint not implemented"
+      }
+    },
+    {
+      "type": "MISSING_BACKEND_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/isdp/retrieval/v1/index",
+        "files": [
+          "frontend/src/api/client.ts",
+          "frontend/src/config/api.ts"
+        ],
+        "call_count": 2,
+        "issue": "NOT_IMPLEMENTED",
+        "suggestion": "Backend endpoint not implemented"
+      }
+    },
+    {
+      "type": "MISSING_BACKEND_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/isdp/retrieval/v1/index/file",
+        "files": [
+          "frontend/src/api/client.ts",
+          "frontend/src/config/api.ts"
+        ],
+        "call_count": 2,
+        "issue": "NOT_IMPLEMENTED",
+        "suggestion": "Backend endpoint not implemented"
+      }
+    },
+    {
+      "type": "MISSING_BACKEND_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/isdp/retrieval/v1/search",
+        "files": [
+          "frontend/src/api/client.ts",
+          "frontend/src/config/api.ts"
+        ],
+        "call_count": 2,
+        "issue": "NOT_IMPLEMENTED",
+        "suggestion": "Backend endpoint not implemented"
+      }
+    },
+    {
+      "type": "MISSING_BACKEND_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/isdp/retrieval/v1/rag",
+        "files": [
+          "frontend/src/api/client.ts",
+          "frontend/src/config/api.ts"
+        ],
+        "call_count": 2,
+        "issue": "NOT_IMPLEMENTED",
+        "suggestion": "Backend endpoint not implemented"
+      }
+    },
+    {
+      "type": "MISSING_BACKEND_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/isdp/retrieval/v1/collections/${collectionName}/stats",
+        "files": [
+          "frontend/src/api/client.ts"
+        ],
+        "call_count": 1,
+        "issue": "NOT_IMPLEMENTED",
+        "suggestion": "Backend endpoint not implemented"
+      }
+    },
+    {
+      "type": "MISSING_BACKEND_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/isdp/risk/v1/power-flow",
+        "files": [
+          "frontend/src/api/client.ts",
+          "frontend/src/config/api.ts"
+        ],
+        "call_count": 2,
+        "issue": "NOT_IMPLEMENTED",
+        "suggestion": "Backend endpoint not implemented"
+      }
+    },
+    {
+      "type": "MISSING_BACKEND_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/isdp/risk/v1/contingency",
+        "files": [
+          "frontend/src/api/client.ts",
+          "frontend/src/config/api.ts"
+        ],
+        "call_count": 2,
+        "issue": "NOT_IMPLEMENTED",
+        "suggestion": "Backend endpoint not implemented"
+      }
+    },
+    {
+      "type": "MISSING_BACKEND_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/isdp/risk/v1/risk-assessment",
+        "files": [
+          "frontend/src/api/client.ts",
+          "frontend/src/config/api.ts"
+        ],
+        "call_count": 2,
+        "issue": "NOT_IMPLEMENTED",
+        "suggestion": "Backend endpoint not implemented"
+      }
+    },
+    {
+      "type": "MISSING_BACKEND_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/isdp/risk/v1/safety-check",
+        "files": [
+          "frontend/src/api/client.ts",
+          "frontend/src/config/api.ts"
+        ],
+        "call_count": 2,
+        "issue": "NOT_IMPLEMENTED",
+        "suggestion": "Backend endpoint not implemented"
+      }
+    },
+    {
+      "type": "MISSING_BACKEND_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/isdp/risk/v1/safety-rules",
+        "files": [
+          "frontend/src/api/client.ts",
+          "frontend/src/config/api.ts"
+        ],
+        "call_count": 2,
+        "issue": "NOT_IMPLEMENTED",
+        "suggestion": "Backend endpoint not implemented"
+      }
+    },
+    {
+      "type": "MISSING_BACKEND_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/isdp/ticket/v1/templates",
+        "files": [
+          "frontend/src/api/client.ts",
+          "frontend/src/config/api.ts"
+        ],
+        "call_count": 2,
+        "issue": "NOT_IMPLEMENTED",
+        "suggestion": "Backend endpoint not implemented"
+      }
+    },
+    {
+      "type": "MISSING_BACKEND_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/isdp/ticket/v1/templates/${type}",
+        "files": [
+          "frontend/src/api/client.ts",
+          "frontend/src/config/api.ts"
+        ],
+        "call_count": 2,
+        "issue": "NOT_IMPLEMENTED",
+        "suggestion": "Backend endpoint not implemented"
+      }
+    },
+    {
+      "type": "MISSING_BACKEND_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/isdp/ticket/v1/generate",
+        "files": [
+          "frontend/src/api/client.ts",
+          "frontend/src/config/api.ts"
+        ],
+        "call_count": 2,
+        "issue": "NOT_IMPLEMENTED",
+        "suggestion": "Backend endpoint not implemented"
+      }
+    },
+    {
+      "type": "MISSING_BACKEND_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/isdp/ticket/v1/render",
+        "files": [
+          "frontend/src/api/client.ts",
+          "frontend/src/config/api.ts"
+        ],
+        "call_count": 2,
+        "issue": "NOT_IMPLEMENTED",
+        "suggestion": "Backend endpoint not implemented"
+      }
+    },
+    {
+      "type": "MISSING_BACKEND_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/isdp/ticket/v1/validate",
+        "files": [
+          "frontend/src/api/client.ts",
+          "frontend/src/config/api.ts"
+        ],
+        "call_count": 2,
+        "issue": "NOT_IMPLEMENTED",
+        "suggestion": "Backend endpoint not implemented"
+      }
+    },
+    {
+      "type": "MISSING_BACKEND_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/isdp/ticket/v1/validation/rules",
+        "files": [
+          "frontend/src/api/client.ts",
+          "frontend/src/config/api.ts"
+        ],
+        "call_count": 2,
+        "issue": "NOT_IMPLEMENTED",
+        "suggestion": "Backend endpoint not implemented"
+      }
+    },
+    {
+      "type": "MISSING_BACKEND_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/fcds/alarm/v1/alarms",
+        "files": [
+          "frontend/src/api/client.ts"
+        ],
+        "call_count": 1,
+        "issue": "NOT_IMPLEMENTED",
+        "suggestion": "Backend endpoint not implemented"
+      }
+    },
+    {
+      "type": "MISSING_BACKEND_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/fcds/alarm/v1/alarms/batch",
+        "files": [
+          "frontend/src/api/client.ts"
+        ],
+        "call_count": 1,
+        "issue": "NOT_IMPLEMENTED",
+        "suggestion": "Backend endpoint not implemented"
+      }
+    },
+    {
+      "type": "MISSING_BACKEND_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/fcds/alarm/v1/correlate",
+        "files": [
+          "frontend/src/api/client.ts"
+        ],
+        "call_count": 1,
+        "issue": "NOT_IMPLEMENTED",
+        "suggestion": "Backend endpoint not implemented"
+      }
+    },
+    {
+      "type": "MISSING_BACKEND_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/fcds/alarm/v1/aggregated",
+        "files": [
+          "frontend/src/api/client.ts"
+        ],
+        "call_count": 1,
+        "issue": "NOT_IMPLEMENTED",
+        "suggestion": "Backend endpoint not implemented"
+      }
+    },
+    {
+      "type": "MISSING_BACKEND_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/fcds/alarm/v1/aggregated/${groupId}",
+        "files": [
+          "frontend/src/api/client.ts"
+        ],
+        "call_count": 1,
+        "issue": "NOT_IMPLEMENTED",
+        "suggestion": "Backend endpoint not implemented"
+      }
+    },
+    {
+      "type": "MISSING_BACKEND_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/fcds/alarm/v1/cep/patterns",
+        "files": [
+          "frontend/src/api/client.ts"
+        ],
+        "call_count": 1,
+        "issue": "NOT_IMPLEMENTED",
+        "suggestion": "Backend endpoint not implemented"
+      }
+    },
+    {
+      "type": "MISSING_BACKEND_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/fcds/alarm/v1/cep/matches",
+        "files": [
+          "frontend/src/api/client.ts"
+        ],
+        "call_count": 1,
+        "issue": "NOT_IMPLEMENTED",
+        "suggestion": "Backend endpoint not implemented"
+      }
+    },
+    {
+      "type": "MISSING_BACKEND_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/fcds/diagnosis/v1/diagnose",
+        "files": [
+          "frontend/src/api/client.ts"
+        ],
+        "call_count": 1,
+        "issue": "NOT_IMPLEMENTED",
+        "suggestion": "Backend endpoint not implemented"
+      }
+    },
+    {
+      "type": "MISSING_BACKEND_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/fcds/diagnosis/v1/locate",
+        "files": [
+          "frontend/src/api/client.ts"
+        ],
+        "call_count": 1,
+        "issue": "NOT_IMPLEMENTED",
+        "suggestion": "Backend endpoint not implemented"
+      }
+    },
+    {
+      "type": "MISSING_BACKEND_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/fcds/diagnosis/v1/history",
+        "files": [
+          "frontend/src/api/client.ts"
+        ],
+        "call_count": 1,
+        "issue": "NOT_IMPLEMENTED",
+        "suggestion": "Backend endpoint not implemented"
+      }
+    },
+    {
+      "type": "MISSING_BACKEND_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/fcds/diagnosis/v1/statistics",
+        "files": [
+          "frontend/src/api/client.ts"
+        ],
+        "call_count": 1,
+        "issue": "NOT_IMPLEMENTED",
+        "suggestion": "Backend endpoint not implemented"
+      }
+    },
+    {
+      "type": "MISSING_BACKEND_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/fcds/diagnosis/v1/history/${diagnosisId}/outcome",
+        "files": [
+          "frontend/src/api/client.ts"
+        ],
+        "call_count": 1,
+        "issue": "NOT_IMPLEMENTED",
+        "suggestion": "Backend endpoint not implemented"
+      }
+    },
+    {
+      "type": "MISSING_BACKEND_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/fcds/situation/v1/evaluate",
+        "files": [
+          "frontend/src/api/client.ts"
+        ],
+        "call_count": 1,
+        "issue": "NOT_IMPLEMENTED",
+        "suggestion": "Backend endpoint not implemented"
+      }
+    },
+    {
+      "type": "MISSING_BACKEND_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/fcds/situation/v1/status",
+        "files": [
+          "frontend/src/api/client.ts"
+        ],
+        "call_count": 1,
+        "issue": "NOT_IMPLEMENTED",
+        "suggestion": "Backend endpoint not implemented"
+      }
+    },
+    {
+      "type": "MISSING_BACKEND_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/fcds/situation/v1/predict",
+        "files": [
+          "frontend/src/api/client.ts"
+        ],
+        "call_count": 1,
+        "issue": "NOT_IMPLEMENTED",
+        "suggestion": "Backend endpoint not implemented"
+      }
+    },
+    {
+      "type": "MISSING_BACKEND_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/fcds/decision/v1/decide",
+        "files": [
+          "frontend/src/api/client.ts",
+          "frontend/src/config/api.ts"
+        ],
+        "call_count": 2,
+        "issue": "NOT_IMPLEMENTED",
+        "suggestion": "Backend endpoint not implemented"
+      }
+    },
+    {
+      "type": "MISSING_BACKEND_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/fcds/decision/v1/validate",
+        "files": [
+          "frontend/src/api/client.ts",
+          "frontend/src/config/api.ts"
+        ],
+        "call_count": 2,
+        "issue": "NOT_IMPLEMENTED",
+        "suggestion": "Backend endpoint not implemented"
+      }
+    },
+    {
+      "type": "MISSING_BACKEND_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/fcds/decision/v1/explain",
+        "files": [
+          "frontend/src/api/client.ts",
+          "frontend/src/config/api.ts"
+        ],
+        "call_count": 2,
+        "issue": "NOT_IMPLEMENTED",
+        "suggestion": "Backend endpoint not implemented"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/gmcp/data-ingestion/api/v1/sources",
+        "file": "frontend/src/api/client.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/gmcp/data-ingestion/api/v1/sources/${sourceId}",
+        "file": "frontend/src/api/client.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/gmcp/data-ingestion/api/v1/sources/${sourceId}/start",
+        "file": "frontend/src/api/client.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/gmcp/data-ingestion/api/v1/sources/${sourceId}/stop",
+        "file": "frontend/src/api/client.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/gmcp/data-ingestion/health",
+        "file": "frontend/src/api/client.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/gmcp/data-ingestion/metrics",
+        "file": "frontend/src/api/client.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/gmcp/time-series/api/v1/analyze",
+        "file": "frontend/src/api/client.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/gmcp/time-series/api/v1/features",
+        "file": "frontend/src/api/client.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/gmcp/time-series/api/v1/anomalies",
+        "file": "frontend/src/api/client.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/gmcp/time-series/api/v1/config",
+        "file": "frontend/src/api/client.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/gmcp/topology/api/v1/analyze",
+        "file": "frontend/src/api/client.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/gmcp/topology/api/v1/embeddings",
+        "file": "frontend/src/api/client.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/gmcp/topology/api/v1/predict-links",
+        "file": "frontend/src/api/client.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/gmcp/topology/api/v1/node-types",
+        "file": "frontend/src/api/client.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/gmcp/knowledge/api/v1/entities",
+        "file": "frontend/src/api/client.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/gmcp/knowledge/api/v1/entities/${entityId}",
+        "file": "frontend/src/api/client.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/gmcp/knowledge/api/v1/entities/${entityId}",
+        "file": "frontend/src/api/client.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/gmcp/knowledge/api/v1/relations",
+        "file": "frontend/src/api/client.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/gmcp/knowledge/api/v1/query",
+        "file": "frontend/src/api/client.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/gmcp/knowledge/api/v1/reason",
+        "file": "frontend/src/api/client.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/gmcp/knowledge/api/v1/ontology",
+        "file": "frontend/src/api/client.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/gmcp/knowledge/api/v1/stats",
+        "file": "frontend/src/api/client.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/gmcp/consistency/api/v1/validate",
+        "file": "frontend/src/api/client.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/gmcp/consistency/api/v1/correct",
+        "file": "frontend/src/api/client.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/gmcp/consistency/api/v1/discrepancy-types",
+        "file": "frontend/src/api/client.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/isdp/llm/v1/chat/completions",
+        "file": "frontend/src/api/client.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/isdp/llm/v1/completions",
+        "file": "frontend/src/api/client.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/isdp/llm/v1/providers",
+        "file": "frontend/src/api/client.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/isdp/llm/v1/models",
+        "file": "frontend/src/api/client.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/isdp/llm/v1/config",
+        "file": "frontend/src/api/client.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/isdp/llm/v1/config",
+        "file": "frontend/src/api/client.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/isdp/llm/api/v1/templates",
+        "file": "frontend/src/api/client.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/isdp/llm/api/v1/templates/${name}",
+        "file": "frontend/src/api/client.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/isdp/llm/api/v1/templates/render",
+        "file": "frontend/src/api/client.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/isdp/llm/api/v1/parse/json",
+        "file": "frontend/src/api/client.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/isdp/llm/v1/ollama/status",
+        "file": "frontend/src/api/client.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/isdp/llm/v1/providers/${providerId}/models",
+        "file": "frontend/src/api/client.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/isdp/scheduling/v1/schedule",
+        "file": "frontend/src/api/client.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/isdp/scheduling/v1/validate",
+        "file": "frontend/src/api/client.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/isdp/scheduling/v1/plans",
+        "file": "frontend/src/api/client.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/isdp/scheduling/v1/plans/${planId}",
+        "file": "frontend/src/api/client.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/isdp/scheduling/v1/plans/${planId}",
+        "file": "frontend/src/api/client.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/isdp/scheduling/v1/operations",
+        "file": "frontend/src/api/client.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/isdp/scheduling/v1/constraints",
+        "file": "frontend/src/api/client.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/isdp/scheduling/v1/agent/sessions/${sessionId}",
+        "file": "frontend/src/api/client.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/isdp/retrieval/v1/index",
+        "file": "frontend/src/api/client.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/isdp/retrieval/v1/index/file",
+        "file": "frontend/src/api/client.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/isdp/retrieval/v1/search",
+        "file": "frontend/src/api/client.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/isdp/retrieval/v1/rag",
+        "file": "frontend/src/api/client.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/isdp/retrieval/v1/collections/${collectionName}/stats",
+        "file": "frontend/src/api/client.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/isdp/risk/v1/power-flow",
+        "file": "frontend/src/api/client.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/isdp/risk/v1/contingency",
+        "file": "frontend/src/api/client.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/isdp/risk/v1/risk-assessment",
+        "file": "frontend/src/api/client.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/isdp/risk/v1/safety-check",
+        "file": "frontend/src/api/client.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/isdp/risk/v1/safety-rules",
+        "file": "frontend/src/api/client.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/isdp/ticket/v1/templates",
+        "file": "frontend/src/api/client.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/isdp/ticket/v1/templates/${type}",
+        "file": "frontend/src/api/client.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/isdp/ticket/v1/generate",
+        "file": "frontend/src/api/client.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/isdp/ticket/v1/render",
+        "file": "frontend/src/api/client.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/isdp/ticket/v1/validate",
+        "file": "frontend/src/api/client.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/isdp/ticket/v1/validation/rules",
+        "file": "frontend/src/api/client.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/fcds/alarm/v1/alarms",
+        "file": "frontend/src/api/client.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/fcds/alarm/v1/alarms/batch",
+        "file": "frontend/src/api/client.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/fcds/alarm/v1/correlate",
+        "file": "frontend/src/api/client.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/fcds/alarm/v1/aggregated",
+        "file": "frontend/src/api/client.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/fcds/alarm/v1/aggregated/${groupId}",
+        "file": "frontend/src/api/client.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/fcds/alarm/v1/cep/patterns",
+        "file": "frontend/src/api/client.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/fcds/alarm/v1/cep/matches",
+        "file": "frontend/src/api/client.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/fcds/diagnosis/v1/diagnose",
+        "file": "frontend/src/api/client.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/fcds/diagnosis/v1/locate",
+        "file": "frontend/src/api/client.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/fcds/diagnosis/v1/history",
+        "file": "frontend/src/api/client.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/fcds/diagnosis/v1/statistics",
+        "file": "frontend/src/api/client.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/fcds/diagnosis/v1/history/${diagnosisId}/outcome",
+        "file": "frontend/src/api/client.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/fcds/situation/v1/evaluate",
+        "file": "frontend/src/api/client.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/fcds/situation/v1/status",
+        "file": "frontend/src/api/client.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/fcds/situation/v1/predict",
+        "file": "frontend/src/api/client.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/fcds/decision/v1/decide",
+        "file": "frontend/src/api/client.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/fcds/decision/v1/validate",
+        "file": "frontend/src/api/client.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CLIENT",
+      "details": {
+        "method": "GET",
+        "path": "/fcds/decision/v1/explain",
+        "file": "frontend/src/api/client.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    }
+  ],
+  "P2_MEDIUM": [
+    {
+      "type": "MISSING_BACKEND_IN_TESTS",
+      "details": {
+        "method": "GET",
+        "path": "/api/v1/audit/logs/export",
+        "files": [
+          "frontend/src/api/__tests__/auditApi.test.ts"
+        ],
+        "call_count": 2,
+        "issue": "NOT_IMPLEMENTED",
+        "suggestion": "Backend endpoint not implemented"
+      }
+    },
+    {
+      "type": "MISSING_BACKEND_IN_TESTS",
+      "details": {
+        "method": "GET",
+        "path": "/api/v1/auth/login",
+        "files": [
+          "frontend/src/api/__tests__/authApi.test.ts"
+        ],
+        "call_count": 2,
+        "issue": "METHOD_MISMATCH",
+        "suggestion": "Backend has: POST /api/v1/auth/login"
+      }
+    },
+    {
+      "type": "MISSING_BACKEND_IN_TESTS",
+      "details": {
+        "method": "GET",
+        "path": "/api/v1/auth/logout",
+        "files": [
+          "frontend/src/api/__tests__/authApi.test.ts"
+        ],
+        "call_count": 1,
+        "issue": "METHOD_MISMATCH",
+        "suggestion": "Backend has: POST /api/v1/auth/logout"
+      }
+    },
+    {
+      "type": "MISSING_BACKEND_IN_TESTS",
+      "details": {
+        "method": "GET",
+        "path": "/api/v1/auth/refresh",
+        "files": [
+          "frontend/src/api/__tests__/authApi.test.ts"
+        ],
+        "call_count": 1,
+        "issue": "METHOD_MISMATCH",
+        "suggestion": "Backend has: POST /api/v1/auth/refresh"
+      }
+    },
+    {
+      "type": "MISSING_BACKEND_IN_TESTS",
+      "details": {
+        "method": "GET",
+        "path": "/api/v1/auth/change-password",
+        "files": [
+          "frontend/src/api/__tests__/authApi.test.ts"
+        ],
+        "call_count": 1,
+        "issue": "METHOD_MISMATCH",
+        "suggestion": "Backend has: POST /api/v1/auth/change-password"
+      }
+    },
+    {
+      "type": "MISSING_BACKEND_IN_TESTS",
+      "details": {
+        "method": "GET",
+        "path": "/api/v1/organizations",
+        "files": [
+          "frontend/src/api/orgApi.ts",
+          "frontend/src/api/__tests__/orgApi.test.ts"
+        ],
+        "call_count": 5,
+        "issue": "NOT_IMPLEMENTED",
+        "suggestion": "Backend endpoint not implemented"
+      }
+    },
+    {
+      "type": "MISSING_BACKEND_IN_TESTS",
+      "details": {
+        "method": "GET",
+        "path": "/api/v1/organizations/1",
+        "files": [
+          "frontend/src/api/__tests__/orgApi.test.ts"
+        ],
+        "call_count": 3,
+        "issue": "NOT_IMPLEMENTED",
+        "suggestion": "Backend endpoint not implemented"
+      }
+    },
+    {
+      "type": "MISSING_BACKEND_IN_TESTS",
+      "details": {
+        "method": "GET",
+        "path": "/api/v1/organizations/1/activate",
+        "files": [
+          "frontend/src/api/__tests__/orgApi.test.ts"
+        ],
+        "call_count": 1,
+        "issue": "NOT_IMPLEMENTED",
+        "suggestion": "Backend endpoint not implemented"
+      }
+    },
+    {
+      "type": "MISSING_BACKEND_IN_TESTS",
+      "details": {
+        "method": "GET",
+        "path": "/api/v1/organizations/1/deactivate",
+        "files": [
+          "frontend/src/api/__tests__/orgApi.test.ts"
+        ],
+        "call_count": 1,
+        "issue": "NOT_IMPLEMENTED",
+        "suggestion": "Backend endpoint not implemented"
+      }
+    },
+    {
+      "type": "MISSING_BACKEND_IN_TESTS",
+      "details": {
+        "method": "GET",
+        "path": "/api/v1/roles/1",
+        "files": [
+          "frontend/src/api/__tests__/roleApi.test.ts"
+        ],
+        "call_count": 3,
+        "issue": "NOT_IMPLEMENTED",
+        "suggestion": "Backend endpoint not implemented"
+      }
+    },
+    {
+      "type": "MISSING_BACKEND_IN_TESTS",
+      "details": {
+        "method": "GET",
+        "path": "/api/v1/roles/1/permissions",
+        "files": [
+          "frontend/src/api/__tests__/roleApi.test.ts"
+        ],
+        "call_count": 2,
+        "issue": "NOT_IMPLEMENTED",
+        "suggestion": "Backend endpoint not implemented"
+      }
+    },
+    {
+      "type": "MISSING_BACKEND_IN_TESTS",
+      "details": {
+        "method": "GET",
+        "path": "/api/v1/users",
+        "files": [
+          "frontend/src/api/userApi.ts",
+          "frontend/src/api/__tests__/userApi.test.ts"
+        ],
+        "call_count": 4,
+        "issue": "NOT_IMPLEMENTED",
+        "suggestion": "Backend endpoint not implemented"
+      }
+    },
+    {
+      "type": "MISSING_BACKEND_IN_TESTS",
+      "details": {
+        "method": "GET",
+        "path": "/api/v1/users/user-123",
+        "files": [
+          "frontend/src/api/__tests__/userApi.test.ts"
+        ],
+        "call_count": 3,
+        "issue": "NOT_IMPLEMENTED",
+        "suggestion": "Backend endpoint not implemented"
+      }
+    },
+    {
+      "type": "MISSING_BACKEND_IN_TESTS",
+      "details": {
+        "method": "GET",
+        "path": "/api/v1/users/me",
+        "files": [
+          "frontend/src/api/__tests__/userApi.test.ts"
+        ],
+        "call_count": 2,
+        "issue": "NOT_IMPLEMENTED",
+        "suggestion": "Backend endpoint not implemented"
+      }
+    },
+    {
+      "type": "MISSING_BACKEND_IN_TESTS",
+      "details": {
+        "method": "GET",
+        "path": "/api/v1/users/user-123/activate",
+        "files": [
+          "frontend/src/api/__tests__/userApi.test.ts"
+        ],
+        "call_count": 2,
+        "issue": "NOT_IMPLEMENTED",
+        "suggestion": "Backend endpoint not implemented"
+      }
+    },
+    {
+      "type": "MISSING_BACKEND_IN_TESTS",
+      "details": {
+        "method": "GET",
+        "path": "/api/v1/users/user-123/deactivate",
+        "files": [
+          "frontend/src/api/__tests__/userApi.test.ts"
+        ],
+        "call_count": 2,
+        "issue": "NOT_IMPLEMENTED",
+        "suggestion": "Backend endpoint not implemented"
+      }
+    },
+    {
+      "type": "MISSING_BACKEND_IN_TESTS",
+      "details": {
+        "method": "GET",
+        "path": "/api/v1/users/user-123/roles",
+        "files": [
+          "frontend/src/api/__tests__/userApi.test.ts"
+        ],
+        "call_count": 1,
+        "issue": "NOT_IMPLEMENTED",
+        "suggestion": "Backend endpoint not implemented"
+      }
+    },
+    {
+      "type": "METHOD_MISMATCH",
+      "details": {
+        "method": "GET",
+        "path": "/api/v1/auth/login",
+        "files": [
+          "frontend/src/api/__tests__/authApi.test.ts"
+        ],
+        "call_count": 2,
+        "issue": "METHOD_MISMATCH",
+        "suggestion": "Backend has: POST /api/v1/auth/login"
+      }
+    },
+    {
+      "type": "METHOD_MISMATCH",
+      "details": {
+        "method": "GET",
+        "path": "/api/v1/auth/logout",
+        "files": [
+          "frontend/src/api/__tests__/authApi.test.ts"
+        ],
+        "call_count": 1,
+        "issue": "METHOD_MISMATCH",
+        "suggestion": "Backend has: POST /api/v1/auth/logout"
+      }
+    },
+    {
+      "type": "METHOD_MISMATCH",
+      "details": {
+        "method": "GET",
+        "path": "/api/v1/auth/refresh",
+        "files": [
+          "frontend/src/api/__tests__/authApi.test.ts"
+        ],
+        "call_count": 1,
+        "issue": "METHOD_MISMATCH",
+        "suggestion": "Backend has: POST /api/v1/auth/refresh"
+      }
+    },
+    {
+      "type": "METHOD_MISMATCH",
+      "details": {
+        "method": "GET",
+        "path": "/api/v1/auth/change-password",
+        "files": [
+          "frontend/src/api/__tests__/authApi.test.ts"
+        ],
+        "call_count": 1,
+        "issue": "METHOD_MISMATCH",
+        "suggestion": "Backend has: POST /api/v1/auth/change-password"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CONFIG",
+      "details": {
+        "method": "GET",
+        "path": "/isdp/llm",
+        "file": "frontend/src/config/api.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CONFIG",
+      "details": {
+        "method": "GET",
+        "path": "/isdp/llm/v1/chat/completions",
+        "file": "frontend/src/config/api.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CONFIG",
+      "details": {
+        "method": "GET",
+        "path": "/isdp/llm/v1/providers",
+        "file": "frontend/src/config/api.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CONFIG",
+      "details": {
+        "method": "GET",
+        "path": "/isdp/llm/v1/providers/${provider}/models",
+        "file": "frontend/src/config/api.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CONFIG",
+      "details": {
+        "method": "GET",
+        "path": "/isdp/llm/v1/models",
+        "file": "frontend/src/config/api.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CONFIG",
+      "details": {
+        "method": "GET",
+        "path": "/isdp/llm/v1/config",
+        "file": "frontend/src/config/api.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CONFIG",
+      "details": {
+        "method": "GET",
+        "path": "/isdp/llm/v1/ollama/status",
+        "file": "frontend/src/config/api.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CONFIG",
+      "details": {
+        "method": "GET",
+        "path": "/isdp/llm/v1/ollama/pull",
+        "file": "frontend/src/config/api.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CONFIG",
+      "details": {
+        "method": "GET",
+        "path": "/isdp/llm/api/v1/templates",
+        "file": "frontend/src/config/api.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CONFIG",
+      "details": {
+        "method": "GET",
+        "path": "/isdp/llm/api/v1/templates/${name}",
+        "file": "frontend/src/config/api.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CONFIG",
+      "details": {
+        "method": "GET",
+        "path": "/isdp/llm/api/v1/templates/render",
+        "file": "frontend/src/config/api.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CONFIG",
+      "details": {
+        "method": "GET",
+        "path": "/isdp/llm/api/v1/parse/json",
+        "file": "frontend/src/config/api.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CONFIG",
+      "details": {
+        "method": "GET",
+        "path": "/gmcp/topology/api/v1",
+        "file": "frontend/src/config/api.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CONFIG",
+      "details": {
+        "method": "GET",
+        "path": "/gmcp/topology/api/v1/analyze",
+        "file": "frontend/src/config/api.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CONFIG",
+      "details": {
+        "method": "GET",
+        "path": "/gmcp/topology/api/v1/embeddings",
+        "file": "frontend/src/config/api.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CONFIG",
+      "details": {
+        "method": "GET",
+        "path": "/gmcp/topology/api/v1/predict-links",
+        "file": "frontend/src/config/api.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CONFIG",
+      "details": {
+        "method": "GET",
+        "path": "/gmcp/topology/api/v1/node-types",
+        "file": "frontend/src/config/api.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CONFIG",
+      "details": {
+        "method": "GET",
+        "path": "/gmcp/knowledge/api/v1",
+        "file": "frontend/src/config/api.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CONFIG",
+      "details": {
+        "method": "GET",
+        "path": "/gmcp/knowledge/api/v1/entities",
+        "file": "frontend/src/config/api.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CONFIG",
+      "details": {
+        "method": "GET",
+        "path": "/gmcp/knowledge/api/v1/entities/${id}",
+        "file": "frontend/src/config/api.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CONFIG",
+      "details": {
+        "method": "GET",
+        "path": "/gmcp/knowledge/api/v1/relations",
+        "file": "frontend/src/config/api.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CONFIG",
+      "details": {
+        "method": "GET",
+        "path": "/gmcp/knowledge/api/v1/query",
+        "file": "frontend/src/config/api.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CONFIG",
+      "details": {
+        "method": "GET",
+        "path": "/gmcp/knowledge/api/v1/reason",
+        "file": "frontend/src/config/api.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CONFIG",
+      "details": {
+        "method": "GET",
+        "path": "/gmcp/knowledge/api/v1/ontology",
+        "file": "frontend/src/config/api.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CONFIG",
+      "details": {
+        "method": "GET",
+        "path": "/gmcp/knowledge/api/v1/stats",
+        "file": "frontend/src/config/api.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CONFIG",
+      "details": {
+        "method": "GET",
+        "path": "/fcds/decision/v1",
+        "file": "frontend/src/config/api.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CONFIG",
+      "details": {
+        "method": "GET",
+        "path": "/fcds/decision/v1/decide",
+        "file": "frontend/src/config/api.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CONFIG",
+      "details": {
+        "method": "GET",
+        "path": "/fcds/decision/v1/validate",
+        "file": "frontend/src/config/api.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CONFIG",
+      "details": {
+        "method": "GET",
+        "path": "/fcds/decision/v1/explain",
+        "file": "frontend/src/config/api.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CONFIG",
+      "details": {
+        "method": "GET",
+        "path": "/gmcp/data-ingestion",
+        "file": "frontend/src/config/api.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CONFIG",
+      "details": {
+        "method": "GET",
+        "path": "/gmcp/data-ingestion/api/v1/sources",
+        "file": "frontend/src/config/api.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CONFIG",
+      "details": {
+        "method": "GET",
+        "path": "/gmcp/data-ingestion/api/v1/sources/${sourceId}",
+        "file": "frontend/src/config/api.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CONFIG",
+      "details": {
+        "method": "GET",
+        "path": "/gmcp/data-ingestion/api/v1/sources/${sourceId}/start",
+        "file": "frontend/src/config/api.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CONFIG",
+      "details": {
+        "method": "GET",
+        "path": "/gmcp/data-ingestion/api/v1/sources/${sourceId}/stop",
+        "file": "frontend/src/config/api.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CONFIG",
+      "details": {
+        "method": "GET",
+        "path": "/gmcp/data-ingestion/health",
+        "file": "frontend/src/config/api.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CONFIG",
+      "details": {
+        "method": "GET",
+        "path": "/gmcp/data-ingestion/metrics",
+        "file": "frontend/src/config/api.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CONFIG",
+      "details": {
+        "method": "GET",
+        "path": "/gmcp/time-series/api/v1",
+        "file": "frontend/src/config/api.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CONFIG",
+      "details": {
+        "method": "GET",
+        "path": "/gmcp/time-series/api/v1/analyze",
+        "file": "frontend/src/config/api.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CONFIG",
+      "details": {
+        "method": "GET",
+        "path": "/gmcp/time-series/api/v1/features",
+        "file": "frontend/src/config/api.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CONFIG",
+      "details": {
+        "method": "GET",
+        "path": "/gmcp/time-series/api/v1/anomalies",
+        "file": "frontend/src/config/api.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CONFIG",
+      "details": {
+        "method": "GET",
+        "path": "/gmcp/time-series/api/v1/config",
+        "file": "frontend/src/config/api.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CONFIG",
+      "details": {
+        "method": "GET",
+        "path": "/gmcp/consistency/api/v1",
+        "file": "frontend/src/config/api.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CONFIG",
+      "details": {
+        "method": "GET",
+        "path": "/gmcp/consistency/api/v1/validate",
+        "file": "frontend/src/config/api.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CONFIG",
+      "details": {
+        "method": "GET",
+        "path": "/gmcp/consistency/api/v1/correct",
+        "file": "frontend/src/config/api.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CONFIG",
+      "details": {
+        "method": "GET",
+        "path": "/gmcp/consistency/api/v1/discrepancy-types",
+        "file": "frontend/src/config/api.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CONFIG",
+      "details": {
+        "method": "GET",
+        "path": "/isdp/retrieval/v1",
+        "file": "frontend/src/config/api.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CONFIG",
+      "details": {
+        "method": "GET",
+        "path": "/isdp/retrieval/v1/index",
+        "file": "frontend/src/config/api.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CONFIG",
+      "details": {
+        "method": "GET",
+        "path": "/isdp/retrieval/v1/index/file",
+        "file": "frontend/src/config/api.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CONFIG",
+      "details": {
+        "method": "GET",
+        "path": "/isdp/retrieval/v1/search",
+        "file": "frontend/src/config/api.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CONFIG",
+      "details": {
+        "method": "GET",
+        "path": "/isdp/retrieval/v1/rag",
+        "file": "frontend/src/config/api.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CONFIG",
+      "details": {
+        "method": "GET",
+        "path": "/isdp/retrieval/v1/collections/${name}/stats",
+        "file": "frontend/src/config/api.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CONFIG",
+      "details": {
+        "method": "GET",
+        "path": "/isdp/risk/v1",
+        "file": "frontend/src/config/api.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CONFIG",
+      "details": {
+        "method": "GET",
+        "path": "/isdp/risk/v1/power-flow",
+        "file": "frontend/src/config/api.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CONFIG",
+      "details": {
+        "method": "GET",
+        "path": "/isdp/risk/v1/contingency",
+        "file": "frontend/src/config/api.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CONFIG",
+      "details": {
+        "method": "GET",
+        "path": "/isdp/risk/v1/risk-assessment",
+        "file": "frontend/src/config/api.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CONFIG",
+      "details": {
+        "method": "GET",
+        "path": "/isdp/risk/v1/safety-check",
+        "file": "frontend/src/config/api.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CONFIG",
+      "details": {
+        "method": "GET",
+        "path": "/isdp/risk/v1/safety-rules",
+        "file": "frontend/src/config/api.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CONFIG",
+      "details": {
+        "method": "GET",
+        "path": "/isdp/ticket/v1",
+        "file": "frontend/src/config/api.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CONFIG",
+      "details": {
+        "method": "GET",
+        "path": "/isdp/ticket/v1/templates",
+        "file": "frontend/src/config/api.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CONFIG",
+      "details": {
+        "method": "GET",
+        "path": "/isdp/ticket/v1/templates/${type}",
+        "file": "frontend/src/config/api.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CONFIG",
+      "details": {
+        "method": "GET",
+        "path": "/isdp/ticket/v1/generate",
+        "file": "frontend/src/config/api.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CONFIG",
+      "details": {
+        "method": "GET",
+        "path": "/isdp/ticket/v1/render",
+        "file": "frontend/src/config/api.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CONFIG",
+      "details": {
+        "method": "GET",
+        "path": "/isdp/ticket/v1/validate",
+        "file": "frontend/src/config/api.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    },
+    {
+      "type": "HALLUCINATION_IN_CONFIG",
+      "details": {
+        "method": "GET",
+        "path": "/isdp/ticket/v1/validation/rules",
+        "file": "frontend/src/config/api.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    }
+  ],
+  "P3_LOW": [
+    {
+      "type": "POTENTIAL_HALLUCINATION",
+      "details": {
+        "method": "GET",
+        "path": "/api/model-forge",
+        "file": "frontend/src/services/modelForgeApi.ts",
+        "issue": "POTENTIAL_HALLUCINATION",
+        "suggestion": "No matching backend endpoint found"
+      }
+    }
+  ]
+}

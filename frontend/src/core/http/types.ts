@@ -5,7 +5,7 @@
 export interface RequestConfig extends RequestInit {
   url?: string;
   timeout?: number;
-  params?: Record<string, string | number | boolean>;
+  params?: Record<string, string | number | boolean | undefined>;
   retries?: number;
   currentRetry?: number;
   baseURL?: string;
@@ -24,12 +24,12 @@ export interface HttpClientConfig {
 
 export interface RequestInterceptor {
   onFulfilled: (config: RequestConfig) => RequestConfig | Promise<RequestConfig>;
-  onRejected?: (error: any) => any;
+  onRejected?: (error: unknown) => unknown;
 }
 
 export interface ResponseInterceptor {
   onFulfilled: (response: Response) => Response | Promise<Response>;
-  onRejected?: (error: any) => any;
+  onRejected?: (error: unknown) => unknown;
 }
 
 export class ApiError extends Error {

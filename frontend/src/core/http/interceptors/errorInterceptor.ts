@@ -14,7 +14,12 @@ export const errorInterceptor: ResponseInterceptor = {
     return response;
   },
 
-  onRejected: (error: ApiError) => {
+  onRejected: (error: unknown) => {
+    // Type guard for ApiError
+    if (!(error instanceof ApiError)) {
+      throw error;
+    }
+
     // Handle different error types
     switch (error.status) {
       case 401:
@@ -97,7 +102,12 @@ export function createErrorInterceptor(handlers: {
   return {
     onFulfilled: (response) => response,
 
-    onRejected: (error: ApiError) => {
+    onRejected: (error: unknown) => {
+      // Type guard for ApiError
+      if (!(error instanceof ApiError)) {
+        throw error;
+      }
+
       switch (error.status) {
         case 401:
           handlers.onUnauthorized?.();

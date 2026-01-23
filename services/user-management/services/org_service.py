@@ -36,7 +36,7 @@ class OrgService:
                 detail="Organization slug already exists",
             )
 
-        org = await self.org_repo.create(
+        org = await self.org_repo.create_organization(
             name=org_create.name,
             slug=org_create.slug,
             description=org_create.description,
@@ -78,11 +78,32 @@ class OrgService:
         is_active: Optional[bool] = None,
     ):
         """Get paginated list of organizations."""
-        return await self.org_repo.get_organizations_paginated(
+        orgs, total = await self.org_repo.get_organizations_paginated(
             page=page,
             size=size,
             is_active=is_active,
         )
+
+        return {
+            "items": [
+                OrganizationResponse(
+                    id=org.id,
+                    name=org.name,
+                    slug=org.slug,
+                    description=org.description,
+                    logo_url=org.logo_url,
+                    settings=org.settings,
+                    is_active=org.is_active,
+                    created_at=org.created_at,
+                    updated_at=org.updated_at,
+                )
+                for org in orgs
+            ],
+            "total": total,
+            "page": page,
+            "size": size,
+            "pages": (total + size - 1) // size if total > 0 else 0,
+        }
 
     async def get_organization_by_id(self, org_id: int) -> Optional[OrganizationResponse]:
         """Get organization by ID."""
@@ -90,7 +111,7 @@ class OrgService:
         if not org:
             return None
 
-        user_count = await self.org_repo.get_user_count(org_id)
+        user_count = await self.org_repo.get_organization_user_count(org_id)
 
         return OrganizationResponse(
             id=org.id,
@@ -127,7 +148,15 @@ class OrgService:
             "is_active": org.is_active,
         }
 
-        updated_org = await self.org_repo.update(org_id, org_update.model_dump(exclude_unset=True))
+        update_dict = org_update.model_dump(exclude_unset=True)
+        updated_org = await self.org_repo.update_organization(
+            org_id,
+            name=update_dict.get('name'),
+            description=update_dict.get('description'),
+            logo_url=update_dict.get('logo_url'),
+            settings=update_dict.get('settings'),
+            is_active=update_dict.get('is_active'),
+        )
 
         await self.audit_service.create_audit_log(
             user_id=current_user_id,
@@ -169,7 +198,7 @@ class OrgService:
                 detail="Organization not found",
             )
 
-        await self.org_repo.delete(org_id)
+        await self.org_repo.delete_organization(org_id, soft_delete=False)
 
         await self.audit_service.create_audit_log(
             user_id=current_user_id,
