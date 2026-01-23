@@ -170,10 +170,44 @@ async def validation_exception_handler(request: Request, exc: RequestValidationE
         f"Validation error: {exc.errors()}",
         extra={"correlation_id": correlation_id_var.get()},
     )
+
+    # Serialize validation errors safely (convert non-serializable objects to strings)
+    serialized_errors = []
+    for error in exc.errors():
+        safe_error = {
+            "type": error.get("type", "unknown"),
+            "loc": error.get("loc", []),
+            "msg": error.get("msg", "Validation error"),
+        }
+        # Safely serialize input (may contain non-JSON objects)
+        if "input" in error:
+            try:
+                import json
+                json.dumps(error["input"])
+                safe_error["input"] = error["input"]
+            except (TypeError, ValueError):
+                safe_error["input"] = str(error["input"])
+        # Safely serialize ctx (may contain exceptions)
+        if "ctx" in error:
+            ctx = error["ctx"]
+            safe_ctx = {}
+            for k, v in ctx.items():
+                if isinstance(v, Exception):
+                    safe_ctx[k] = str(v)
+                else:
+                    try:
+                        import json
+                        json.dumps(v)
+                        safe_ctx[k] = v
+                    except (TypeError, ValueError):
+                        safe_ctx[k] = str(v)
+            safe_error["ctx"] = safe_ctx
+        serialized_errors.append(safe_error)
+
     error_response = ErrorResponse(
         error_code="VALIDATION_ERROR",
         message="Request validation failed",
-        details={"errors": exc.errors()},
+        details={"errors": serialized_errors},
         correlation_id=correlation_id_var.get(),
         timestamp=datetime.utcnow(),
     )

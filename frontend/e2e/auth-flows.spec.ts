@@ -21,6 +21,8 @@ import {
 
 test.describe("Authentication Flows", () => {
   test.beforeEach(async ({ page, apiHelper }) => {
+    // Navigate to a page first to access localStorage
+    await page.goto("/login");
     // Clear any existing auth state
     await apiHelper.clearAuthTokens();
   });

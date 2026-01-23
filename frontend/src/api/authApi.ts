@@ -13,7 +13,7 @@ import type {
   ChangePasswordRequest,
 } from '../types/auth';
 
-const AUTH_BASE_URL = '/api/v1/auth';
+const AUTH_BASE_URL = '/v1/auth';
 
 export const authApi = {
   /**

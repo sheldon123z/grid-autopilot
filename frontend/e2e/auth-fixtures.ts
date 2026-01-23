@@ -11,7 +11,7 @@ export const TEST_CONFIG = {
   // Backend API base URL
   apiBaseURL: process.env.API_BASE_URL || "http://localhost:8001",
   // Frontend base URL
-  baseURL: process.env.BASE_URL || "http://localhost:5173",
+  baseURL: process.env.BASE_URL || "http://localhost:3000",
   // Test timeout
   timeout: 30000,
   // Default wait time
