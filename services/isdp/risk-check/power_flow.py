@@ -470,15 +470,15 @@ class MockPowerFlowSolver:
         total_gen_mvar = sum(g.q_mvar for g in generator_results if g.in_service)
         total_load_mw = sum(b.p_load_mw for b in bus_results)
         total_load_mvar = sum(b.q_load_mvar for b in bus_results)
-        total_losses_mw = sum(l.p_loss_mw for l in line_results)
-        total_losses_mvar = sum(l.q_loss_mvar for l in line_results)
+        total_losses_mw = sum(lr.p_loss_mw for lr in line_results)
+        total_losses_mvar = sum(lr.q_loss_mvar for lr in line_results)
 
         # Voltage statistics
         min_voltage_bus = min(bus_results, key=lambda b: b.voltage_pu, default=None)
         max_voltage_bus = max(bus_results, key=lambda b: b.voltage_pu, default=None)
 
         # Loading statistics
-        max_loading_line = max(line_results, key=lambda l: l.loading_pct, default=None)
+        max_loading_line = max(line_results, key=lambda lr: lr.loading_pct, default=None)
 
         computation_time_ms = (time.time() - start_time) * 1000
 

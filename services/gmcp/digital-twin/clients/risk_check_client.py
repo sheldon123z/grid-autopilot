@@ -192,7 +192,7 @@ class RiskCheckClient:
                 iterations=data.get("iterations", 0),
                 computation_time_ms=data.get("computation_time_ms", 0.0),
                 bus_results=[BusResult(**b) for b in data.get("bus_results", [])],
-                line_flows=[LineFlow(**l) for l in data.get("line_flows", [])],
+                line_flows=[LineFlow(**lf) for lf in data.get("line_flows", [])],
                 total_generation_mw=data.get("total_generation_mw", 0.0),
                 total_load_mw=data.get("total_load_mw", 0.0),
                 total_loss_mw=data.get("total_loss_mw", 0.0),

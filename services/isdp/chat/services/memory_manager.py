@@ -577,11 +577,11 @@ class MemoryManager:
         logs = self._operation_logs
 
         if user_id:
-            logs = [l for l in logs if l.user_id == user_id]
+            logs = [log for log in logs if log.user_id == user_id]
         if session_id:
-            logs = [l for l in logs if l.session_id == session_id]
+            logs = [log for log in logs if log.session_id == session_id]
         if project_id:
-            logs = [l for l in logs if l.project_id == project_id]
+            logs = [log for log in logs if log.project_id == project_id]
 
         return sorted(logs, key=lambda x: x.timestamp, reverse=True)[:limit]
 

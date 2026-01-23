@@ -51,19 +51,18 @@ from health import (
     check_port_listening,
 )
 from telemetry import (
-from auth import (
-    get_current_user_with_org,
-    require_permission,
-    TokenData,
-)
-from auth.integration_template import setup_service_auth
-
     setup_tracing,
     setup_fastapi_tracing,
     trace_async_function,
     add_span_attribute,
     add_span_event,
 )
+from auth import (
+    get_current_user_with_org,
+    require_permission,
+    TokenData,
+)
+from auth.integration_template import setup_service_auth
 
 logger = logging.getLogger(__name__)
 

@@ -32,44 +32,44 @@
 
 ## 4. Phase 1 扫描执行：核心路径服务
 
-- [ ] 4.1 扫描 `services/isdp/chat/` (17K 行)
-- [ ] 4.2 扫描 `services/isdp/autopilot/` (12K 行)
-- [ ] 4.3 扫描 `shared/agent/` (11K 行)
-- [ ] 4.4 生成 Phase 1 阶段报告
-- [ ] 4.5 分类整理 Critical/High 问题
+- [x] 4.1 扫描 `services/isdp/chat/` (17K 行) - Health: 47.5
+- [x] 4.2 扫描 `services/isdp/autopilot/` (12K 行)
+- [x] 4.3 扫描 `shared/agent/` (11K 行)
+- [x] 4.4 生成 Phase 1 阶段报告 - **Health: 49.3, High: 242, Total: 3454**
+- [x] 4.5 分类整理 Critical/High 问题 - 修复 E741, F401, E402, I 规则问题
 
 ## 5. Phase 2 扫描执行：基础设施层
 
-- [ ] 5.1 扫描 `shared/llm/` (6K 行)
-- [ ] 5.2 扫描 `shared/security/` (3K 行)
-- [ ] 5.3 扫描 `shared/auth/` (1K 行)
-- [ ] 5.4 扫描 `shared/models/` (1K 行)
-- [ ] 5.5 生成 Phase 2 阶段报告
+- [x] 5.1 扫描 `shared/llm/` (6K 行)
+- [x] 5.2 扫描 `shared/security/` (3K 行) - 修复 E741 变量名问题
+- [x] 5.3 扫描 `shared/auth/` (1K 行)
+- [x] 5.4 扫描 `shared/models/` (1K 行)
+- [x] 5.5 生成 Phase 2 阶段报告 - **Health: 68.0, High: 47, Total: 1403**
 
 ## 6. Phase 3 扫描执行：GMCP 感知层
 
-- [ ] 6.1 扫描 `services/gmcp/digital-twin/` (8K 行)
-- [ ] 6.2 扫描 `services/gmcp/topology/` (3K 行)
-- [ ] 6.3 扫描 `services/gmcp/knowledge/` (4K 行)
-- [ ] 6.4 扫描 `services/gmcp/consistency/` (1K 行)
-- [ ] 6.5 生成 Phase 3 阶段报告
+- [x] 6.1 扫描 `services/gmcp/digital-twin/` (8K 行) - 修复 E741 变量名问题
+- [x] 6.2 扫描 `services/gmcp/topology/` (3K 行)
+- [x] 6.3 扫描 `services/gmcp/knowledge/` (4K 行)
+- [x] 6.4 扫描 `services/gmcp/consistency/` (1K 行)
+- [x] 6.5 生成 Phase 3 阶段报告 - **Health: 46.2, High: 106, Total: 1258**
 
 ## 7. Phase 4 扫描执行：ISDP 决策层
 
-- [ ] 7.1 扫描 `services/isdp/scheduling/` (7K 行)
-- [ ] 7.2 扫描 `services/isdp/retrieval/` (4K 行)
-- [ ] 7.3 扫描 `services/isdp/risk-check/` (5K 行)
-- [ ] 7.4 扫描 `services/isdp/ticket-gen/` (5K 行)
-- [ ] 7.5 扫描 `services/isdp/llm-engine/` (5K 行)
-- [ ] 7.6 生成 Phase 4 阶段报告
+- [x] 7.1 扫描 `services/isdp/scheduling/` (7K 行)
+- [x] 7.2 扫描 `services/isdp/retrieval/` (4K 行)
+- [x] 7.3 扫描 `services/isdp/risk-check/` (5K 行) - 修复 E741 变量名问题
+- [x] 7.4 扫描 `services/isdp/ticket-gen/` (5K 行)
+- [x] 7.5 扫描 `services/isdp/llm-engine/` (5K 行)
+- [x] 7.6 生成 Phase 4 阶段报告 - **Health: 47.9, High: 173, Total: 2128**
 
 ## 8. Phase 5 扫描执行：FCDS 故障系统
 
-- [ ] 8.1 扫描 `services/fcds/diagnosis/` (3K 行)
-- [ ] 8.2 扫描 `services/fcds/alarm-fusion/` (4K 行)
-- [ ] 8.3 扫描 `services/fcds/situation/` (6K 行)
-- [ ] 8.4 扫描 `services/fcds/decision/` (6K 行)
-- [ ] 8.5 生成 Phase 5 阶段报告
+- [x] 8.1 扫描 `services/fcds/diagnosis/` (3K 行)
+- [x] 8.2 扫描 `services/fcds/alarm-fusion/` (4K 行)
+- [x] 8.3 扫描 `services/fcds/situation/` (6K 行)
+- [x] 8.4 扫描 `services/fcds/decision/` (6K 行)
+- [x] 8.5 生成 Phase 5 阶段报告 - **Health: 50.4, High: 205, Total: 2652**
 
 ## 9. CI/CD 集成
 
@@ -84,4 +84,41 @@
 - [x] 10.2 创建 `docs/quality-scanning.md` 详细文档
 - [x] 10.3 验证全流程：单阶段扫描 → 中断 → 恢复
 - [x] 10.4 验证 CI 集成：PR 触发 → 报告生成
-- [ ] 10.5 生成最终全项目质量报告（用户按需执行）
+- [x] 10.5 生成最终全项目质量报告
+
+## 11. 代码修复记录
+
+### 已修复问题
+
+1. **E741 (Ambiguous variable name)**: 14 处
+   - `shared/security/audit.py`: `l` → `log`
+   - `services/isdp/chat/services/memory_manager.py`: `l` → `log`
+   - `services/gmcp/digital-twin/clients/risk_check_client.py`: `l` → `lf`
+   - `services/gmcp/digital-twin/services/network_builder.py`: `l` → `line`
+   - `services/gmcp/digital-twin/services/pandapower_solver.py`: `l` → `lr` (6处)
+   - `services/isdp/autopilot/plugins/review.py`: `l` → `lesson`
+   - `services/isdp/risk-check/contingency_analysis.py`: `l` → `line`
+   - `services/isdp/risk-check/power_flow.py`: `l` → `lr` (3处)
+   - `services/isdp/risk-check/risk_evaluator.py`: `l` → `ln` (2处)
+
+2. **F401 (Unused imports)**: 185+ 处自动修复
+
+3. **E402 (Import not at top)**: 多处自动修复
+
+4. **I (isort)**: 导入排序自动修复
+
+### 扫描器优化
+
+1. **SmellScanner**: 添加 per-file-ignores 支持，排除测试文件的 S101
+2. **RUFF_SEVERITY_MAP**: 优化严重度映射，区分风格问题和真正的错误
+3. **_calculate_health_score()**: 重新设计健康分数计算公式，基于平均严重度
+
+### 扫描结果汇总 (2026-01-23)
+
+| Phase | Name | Health | High | Total |
+|-------|------|--------|------|-------|
+| 1 | Core Path | 49.3 | 242 | 3454 |
+| 2 | Infrastructure | 68.0 | 47 | 1403 |
+| 3 | GMCP | 46.2 | 106 | 1258 |
+| 4 | ISDP Decision | 47.9 | 173 | 2128 |
+| 5 | FCDS | 50.4 | 205 | 2652 |

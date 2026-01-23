@@ -262,7 +262,7 @@ class ReviewSkill(SkillPlugin):
         if lessons_learned:
             content_parts.append(
                 "## Lessons Learned\n" +
-                "\n".join([f"- {l}" for l in lessons_learned])
+                "\n".join([f"- {lesson}" for lesson in lessons_learned])
             )
 
         content = "\n\n".join(content_parts) or "Experience documented without details."

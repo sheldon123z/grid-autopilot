@@ -524,8 +524,8 @@ class PandaPowerSolver:
         total_load_mvar = network.load["q_mvar"].sum() if not network.load.empty else 0.0
 
         # Calculate losses
-        total_line_losses_mw = sum(l.p_loss_mw for l in line_results)
-        total_line_losses_mvar = sum(l.q_loss_mvar for l in line_results)
+        total_line_losses_mw = sum(lr.p_loss_mw for lr in line_results)
+        total_line_losses_mvar = sum(lr.q_loss_mvar for lr in line_results)
         total_trafo_losses_mw = sum(t.p_loss_mw for t in trafo_results)
         total_trafo_losses_mvar = sum(t.q_loss_mvar for t in trafo_results)
 
@@ -545,7 +545,7 @@ class PandaPowerSolver:
                 warnings.append(f"High voltage at bus {bus.bus_name}: {bus.voltage_pu:.4f} pu")
 
         # Loading statistics and violations
-        line_loadings = [(l.loading_pct, l.line_id, l.line_name) for l in line_results]
+        line_loadings = [(lr.loading_pct, lr.line_id, lr.line_name) for lr in line_results]
         max_line = max(line_loadings, key=lambda x: x[0], default=(0.0, None, None))
 
         overloaded_lines = []
@@ -637,8 +637,8 @@ class PandaPowerSolver:
             total_generation_mvar=sum(g.q_mvar for g in generator_results),
             total_load_mw=200.0,
             total_load_mvar=80.0,
-            total_losses_mw=sum(l.p_loss_mw for l in line_results),
-            total_losses_mvar=sum(l.q_loss_mvar for l in line_results),
+            total_losses_mw=sum(lr.p_loss_mw for lr in line_results),
+            total_losses_mvar=sum(lr.q_loss_mvar for lr in line_results),
             min_voltage_pu=0.97,
             max_voltage_pu=1.03,
             min_voltage_bus_id="bus_3",

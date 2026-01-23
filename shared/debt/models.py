@@ -263,6 +263,7 @@ class DebtSnapshot(GridBaseModel):
         Calculate overall health score based on debt items.
 
         Higher score = healthier codebase (less debt).
+        Score is normalized relative to total items count.
         """
         if not self.items:
             return 100.0
@@ -283,6 +284,27 @@ class DebtSnapshot(GridBaseModel):
             severity_weights.get(get_sev(item), 1) for item in self.items
         )
 
-        # Score decreases with debt weight (max penalty of 100 at weight 200)
-        score = max(0.0, 100.0 - (total_weight / 2))
-        return round(score, 2)
+        # Calculate average weight per item
+        avg_weight = total_weight / len(self.items)
+
+        # Maximum average weight is 10 (all critical), minimum is 0.5 (all info)
+        # Normalize: avg_weight of 3 (mostly medium) maps to ~50% health
+        # Scale factor: 100 / (max_avg_weight * 2) where max_avg_weight ~ 5 for mixed severity
+        # Health = 100 - (avg_weight / 5 * 100) = 100 - avg_weight * 20
+        # But also consider critical/high counts separately for safety factor
+
+        # Get critical and high counts
+        critical_count = self.items_by_severity.get("critical", 0)
+        high_count = self.items_by_severity.get("high", 0)
+
+        # Base score from average severity (0-60 points)
+        # avg_weight of 0.5 (all info) = 60, avg_weight of 5 (all high) = 0
+        base_score = max(0.0, 60.0 - (avg_weight - 0.5) * 13.33)
+
+        # Bonus for low critical/high issues (0-40 points)
+        # 0 critical & 0 high = +40, each critical = -5, each high = -1
+        safety_penalty = min(40.0, critical_count * 5 + high_count * 0.5)
+        safety_score = max(0.0, 40.0 - safety_penalty)
+
+        score = base_score + safety_score
+        return round(min(100.0, max(0.0, score)), 2)

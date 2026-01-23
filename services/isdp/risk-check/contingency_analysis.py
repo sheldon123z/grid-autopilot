@@ -588,8 +588,8 @@ class ContingencyAnalyzer:
             network_id=f"{base_case.network_id}_ctg_{contingency.case_id}",
             buses=copy.deepcopy(base_case.buses),
             lines=[
-                l for l in base_case.lines
-                if l.get("id") not in contingency.outaged_elements
+                line for line in base_case.lines
+                if line.get("id") not in contingency.outaged_elements
             ],
             transformers=[
                 t for t in base_case.transformers

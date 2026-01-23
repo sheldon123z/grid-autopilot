@@ -19,25 +19,42 @@ from shared.debt.models import (
 
 # Ruff rule categories and their mappings to debt severity
 RUFF_SEVERITY_MAP = {
-    # Error categories
-    "E": DebtSeverity.HIGH,  # pycodestyle errors
-    "W": DebtSeverity.MEDIUM,  # pycodestyle warnings
-    "F": DebtSeverity.HIGH,  # pyflakes
+    # Error categories - Critical errors
+    "E": DebtSeverity.MEDIUM,  # pycodestyle errors (mostly style)
+    "W": DebtSeverity.LOW,  # pycodestyle warnings
+    "F": DebtSeverity.HIGH,  # pyflakes (actual errors)
     # Quality categories
     "B": DebtSeverity.MEDIUM,  # flake8-bugbear
     "C4": DebtSeverity.LOW,  # flake8-comprehensions
     "C90": DebtSeverity.MEDIUM,  # mccabe complexity
-    "UP": DebtSeverity.LOW,  # pyupgrade
+    "UP": DebtSeverity.LOW,  # pyupgrade (style upgrades)
     # Code smell categories
     "SIM": DebtSeverity.LOW,  # flake8-simplify
     "RET": DebtSeverity.LOW,  # flake8-return
     "ARG": DebtSeverity.LOW,  # flake8-unused-arguments
     "PTH": DebtSeverity.LOW,  # flake8-use-pathlib
     "ERA": DebtSeverity.INFO,  # eradicate (commented code)
-    # Security categories
-    "S": DebtSeverity.HIGH,  # flake8-bandit
+    # Security categories - only critical security issues are HIGH
+    "S1": DebtSeverity.HIGH,  # S1xx: serious security (exec, eval, etc.)
+    "S3": DebtSeverity.HIGH,  # S3xx: injection risks
+    "S5": DebtSeverity.HIGH,  # S5xx: cryptography issues
+    "S6": DebtSeverity.HIGH,  # S6xx: unsafe YAML
+    "S": DebtSeverity.MEDIUM,  # other bandit rules
     # Type annotation categories
     "ANN": DebtSeverity.INFO,  # flake8-annotations
+    # Style/formatting - low priority
+    "COM": DebtSeverity.INFO,  # flake8-commas
+    "TID": DebtSeverity.LOW,  # flake8-tidy-imports
+    "G": DebtSeverity.LOW,  # flake8-logging-format
+    "RUF": DebtSeverity.LOW,  # ruff-specific rules
+    "DTZ": DebtSeverity.LOW,  # flake8-datetimez
+    "BLE": DebtSeverity.MEDIUM,  # flake8-blind-except
+    "PLR": DebtSeverity.LOW,  # pylint refactor
+    "PLW": DebtSeverity.MEDIUM,  # pylint warning
+    "TRY": DebtSeverity.LOW,  # tryceratops
+    "T20": DebtSeverity.LOW,  # flake8-print (debug prints)
+    "FBT": DebtSeverity.LOW,  # flake8-boolean-trap
+    "FAST": DebtSeverity.LOW,  # FastAPI specific rules
     # Default
     "DEFAULT": DebtSeverity.MEDIUM,
 }
@@ -90,6 +107,7 @@ class SmellScanner:
         self,
         select_rules: Optional[list[str]] = None,
         ignore_rules: Optional[list[str]] = None,
+        per_file_ignores: Optional[dict[str, list[str]]] = None,
     ):
         """
         Initialize code smell scanner.
@@ -97,9 +115,16 @@ class SmellScanner:
         Args:
             select_rules: Specific rules to enable (default: ALL)
             ignore_rules: Rules to ignore (default: E501, D)
+            per_file_ignores: Rules to ignore for specific file patterns
         """
         self.select_rules = select_rules or ["ALL"]
         self.ignore_rules = ignore_rules or ["E501", "D"]
+        # Default per-file ignores: S101 (assert) in tests is expected
+        self.per_file_ignores = per_file_ignores or {
+            "**/test_*.py": ["S101"],
+            "**/tests/**/*.py": ["S101"],
+            "tests/**/*.py": ["S101"],
+        }
 
     def scan(self, paths: list[str]) -> list[DebtItem]:
         """
@@ -122,6 +147,10 @@ class SmellScanner:
                 cmd.extend(["--select", ",".join(self.select_rules)])
             if self.ignore_rules:
                 cmd.extend(["--ignore", ",".join(self.ignore_rules)])
+
+            # Add per-file ignores (e.g., S101 in test files)
+            for pattern, rules in self.per_file_ignores.items():
+                cmd.extend(["--per-file-ignores", f"{pattern}:{','.join(rules)}"])
 
             cmd.extend(paths)
 

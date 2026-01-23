@@ -436,7 +436,7 @@ class NetworkBuilder:
             "gen_count": len(state.generators),
             "load_count": len(state.loads),
             "buses": [b.bus_id for b in state.buses],
-            "lines": [l.line_id for l in state.lines],
+            "lines": [line.line_id for line in state.lines],
             "converged": False,  # Mock attribute
             "_bus_id_map": {b.bus_id: i for i, b in enumerate(state.buses)},
         }

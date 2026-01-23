@@ -494,7 +494,7 @@ class RiskEvaluator:
         ]
 
         if overloaded_lines:
-            worst_line = max(overloaded_lines, key=lambda l: l.loading_pct)
+            worst_line = max(overloaded_lines, key=lambda ln: ln.loading_pct)
             severity = self._loading_severity(worst_line.loading_pct)
             score = self._loading_score(worst_line.loading_pct)
 
@@ -526,7 +526,7 @@ class RiskEvaluator:
         ]
 
         if high_loading_lines:
-            worst_line = max(high_loading_lines, key=lambda l: l.loading_pct)
+            worst_line = max(high_loading_lines, key=lambda ln: ln.loading_pct)
             score = (worst_line.loading_pct - thresholds.normal_loading_pct) / 10 * 20
 
             factors.append(RiskFactor(
