@@ -14,10 +14,14 @@ from exceptions import (
     InvalidTokenException,
     UserNotFoundException,
     PasswordValidationException,
+    OrganizationNotFoundException,
+    UserAlreadyExistsException,
 )
-from models.database import User
-from models.schemas import LoginRequest, LoginResponse, TokenResponse, UserResponse
+from models.database import User, UserRole
+from models.schemas import LoginRequest, LoginResponse, RegisterRequest, TokenResponse, UserResponse
 from repositories.user_repository import UserRepository
+from repositories.org_repository import OrganizationRepository
+from repositories.role_repository import RoleRepository
 from utils.jwt import (
     create_access_token_simple as create_access_token,
     create_refresh_token_simple as create_refresh_token,
@@ -35,9 +39,13 @@ from .audit_service import AuditService
 class AuthService:
     """Authentication service."""
 
+    DEFAULT_ORGANIZATION_SLUG = "default"
+
     def __init__(self, db: AsyncSession):
         self.db = db
         self.user_repo = UserRepository(db)
+        self.org_repo = OrganizationRepository(db)
+        self.role_repo = RoleRepository(db)
         self.audit_service = AuditService(db)
 
     async def login(
@@ -377,3 +385,156 @@ class AuthService:
         )
 
         return {"message": "Password changed successfully"}
+
+    async def register(
+        self,
+        request: RegisterRequest,
+        ip_address: Optional[str] = None,
+        user_agent: Optional[str] = None,
+    ) -> LoginResponse:
+        """
+        Register a new user and automatically log them in.
+
+        Args:
+            request: Registration request with username, email, password
+            ip_address: Client IP address
+            user_agent: User agent string
+
+        Returns:
+            LoginResponse with tokens and user info
+
+        Raises:
+            UserAlreadyExistsException: If username or email already exists
+            OrganizationNotFoundException: If specified organization not found
+            PasswordValidationException: If password doesn't meet requirements
+        """
+        # Check if username already exists
+        existing_user = await self.user_repo.get_user_by_username(request.username)
+        if existing_user:
+            await self.audit_service.create_audit_log(
+                user_id=None,
+                organization_id=None,
+                action="register_failed",
+                resource_type="user",
+                resource_id=request.username,
+                ip_address=ip_address,
+                user_agent=user_agent,
+                status="failure",
+                error_message="Username already exists",
+            )
+            raise UserAlreadyExistsException(f"Username '{request.username}' already exists")
+
+        # Check if email already exists
+        existing_user = await self.user_repo.get_user_by_email(request.email)
+        if existing_user:
+            await self.audit_service.create_audit_log(
+                user_id=None,
+                organization_id=None,
+                action="register_failed",
+                resource_type="user",
+                resource_id=request.email,
+                ip_address=ip_address,
+                user_agent=user_agent,
+                status="failure",
+                error_message="Email already exists",
+            )
+            raise UserAlreadyExistsException(f"Email '{request.email}' already exists")
+
+        # Get organization
+        org_slug = request.organization_slug or self.DEFAULT_ORGANIZATION_SLUG
+        organization = await self.org_repo.get_organization_by_slug(org_slug)
+        if not organization:
+            raise OrganizationNotFoundException(f"Organization '{org_slug}' not found")
+
+        if not organization.is_active:
+            raise OrganizationNotFoundException(f"Organization '{org_slug}' is not active")
+
+        # Validate password strength
+        is_valid, errors = validate_password_strength(request.password)
+        if not is_valid:
+            raise PasswordValidationException(
+                "Password does not meet requirements",
+                details={"errors": errors}
+            )
+
+        # Create user
+        user = await self.user_repo.create_user(
+            username=request.username,
+            email=request.email,
+            password=request.password,
+            organization_id=organization.id,
+            full_name=request.full_name,
+        )
+
+        # Assign default role
+        default_role = await self.role_repo.get_default_role(organization.id)
+        if default_role:
+            user_role = UserRole(
+                user_id=user.id,
+                role_id=default_role.id,
+                organization_id=organization.id,
+            )
+            self.db.add(user_role)
+
+        await self.db.commit()
+        await self.db.refresh(user)
+
+        # Get user roles and permissions
+        roles, permissions = await self.user_repo.get_user_roles_and_permissions(user.id)
+
+        # Generate tokens
+        access_token = create_access_token(
+            user_id=user.id,
+            username=user.username,
+            email=user.email,
+            roles=roles,
+            permissions=permissions,
+            organization_id=user.organization_id,
+        )
+
+        refresh_token = create_refresh_token(
+            user_id=user.id,
+            organization_id=user.organization_id,
+        )
+
+        # Log successful registration
+        await self.audit_service.create_audit_log(
+            user_id=user.id,
+            organization_id=user.organization_id,
+            action="register",
+            resource_type="user",
+            resource_id=str(user.id),
+            ip_address=ip_address,
+            user_agent=user_agent,
+            status="success",
+            new_values={"username": user.username, "email": user.email},
+        )
+
+        # Build user response
+        user_response = UserResponse(
+            id=user.id,
+            username=user.username,
+            email=user.email,
+            full_name=user.full_name,
+            phone=user.phone,
+            avatar_url=user.avatar_url,
+            organization_id=user.organization_id,
+            is_active=user.is_active,
+            is_locked=user.is_locked,
+            last_login_at=user.last_login_at,
+            created_at=user.created_at,
+            updated_at=user.updated_at,
+            settings=user.settings,
+            roles=roles,
+            permissions=permissions,
+            current_organization=None,
+            organizations=[],
+        )
+
+        return LoginResponse(
+            access_token=access_token,
+            refresh_token=refresh_token,
+            token_type="bearer",
+            expires_in=settings.JWT_ACCESS_TOKEN_EXPIRE_MINUTES * 60,
+            user=user_response,
+        )

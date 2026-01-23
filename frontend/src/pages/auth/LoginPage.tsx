@@ -6,7 +6,7 @@
  */
 
 import { useState, FormEvent } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { LogIn, AlertCircle } from 'lucide-react';
 import { useAuthStore } from '../../stores/authStore';
 import { TextInput, PasswordInput, Checkbox } from '../../components/ui/FormInput';
@@ -151,13 +151,22 @@ export function LoginPage() {
           </form>
 
           {/* Footer Links */}
-          <div className="mt-6 text-center">
+          <div className="mt-6 space-y-3 text-center">
             <a
               href="/forgot-password"
-              className="text-sm text-blue-400 hover:text-blue-300 transition-colors"
+              className="block text-sm text-blue-400 hover:text-blue-300 transition-colors"
             >
               Forgot your password?
             </a>
+            <p className="text-sm text-gray-400">
+              Don't have an account?{' '}
+              <Link
+                to="/register"
+                className="text-blue-400 hover:text-blue-300 transition-colors font-medium"
+              >
+                Create one
+              </Link>
+            </p>
           </div>
         </div>
 

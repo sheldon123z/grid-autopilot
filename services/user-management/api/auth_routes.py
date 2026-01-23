@@ -11,6 +11,7 @@ from models.schemas import (
     LoginRequest,
     LoginResponse,
     RefreshTokenRequest,
+    RegisterRequest,
     TokenResponse,
     ChangePasswordRequest,
 )
@@ -42,6 +43,31 @@ async def login(
 
     return await auth_service.login(
         request=login_req,
+        ip_address=ip_address,
+        user_agent=user_agent,
+    )
+
+
+@router.post("/register", response_model=LoginResponse)
+async def register(
+    request: Request,
+    register_req: RegisterRequest,
+    db: AsyncSession = Depends(get_db),
+):
+    """
+    User registration endpoint.
+
+    Creates a new user account and returns JWT tokens for automatic login.
+    New users are assigned to the default organization unless specified.
+    """
+    auth_service = AuthService(db)
+
+    # Get client info
+    ip_address = request.client.host if request.client else None
+    user_agent = request.headers.get("user-agent")
+
+    return await auth_service.register(
+        request=register_req,
         ip_address=ip_address,
         user_agent=user_agent,
     )

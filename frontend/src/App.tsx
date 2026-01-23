@@ -53,6 +53,7 @@ const HelpPage = lazy(() => import("./pages/HelpPage").then(m => ({ default: m.H
 
 // Auth Pages - Lazy loaded
 const LoginPage = lazy(() => import("./pages/auth/LoginPage"));
+const RegisterPage = lazy(() => import("./pages/auth/RegisterPage"));
 const UsersPage = lazy(() => import("./pages/admin/UsersPage").then(m => ({ default: m.default || m.UsersPage })));
 const RolesPage = lazy(() => import("./pages/admin/RolesPage").then(m => ({ default: m.default || m.RolesPage })));
 const OrganizationsPage = lazy(() => import("./pages/admin/OrganizationsPage").then(m => ({ default: m.default || m.OrganizationsPage })));
@@ -136,6 +137,13 @@ export default function App() {
               <LazyRoute element={
                 <PublicRoute>
                   <LoginPage />
+                </PublicRoute>
+              } />
+            } />
+            <Route path="/register" element={
+              <LazyRoute element={
+                <PublicRoute>
+                  <RegisterPage />
                 </PublicRoute>
               } />
             } />

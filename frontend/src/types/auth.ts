@@ -166,6 +166,14 @@ export interface LoginRequest {
   organization_slug?: string;
 }
 
+export interface RegisterRequest {
+  username: string;
+  email: string;
+  password: string;
+  full_name?: string;
+  organization_slug?: string;
+}
+
 export interface TokenResponse {
   access_token: string;
   refresh_token: string;
@@ -244,6 +252,7 @@ export interface AuthState {
 
   // Actions
   login: (credentials: LoginRequest) => Promise<void>;
+  register: (data: RegisterRequest) => Promise<void>;
   logout: () => Promise<void>;
   refreshAccessToken: () => Promise<void>;
   switchOrganization: (orgId: number) => Promise<void>;

@@ -108,3 +108,9 @@ class PasswordValidationException(UserManagementException):
     """Password validation failed exception."""
     status_code = 400
     error_code = "PASSWORD_VALIDATION_FAILED"
+
+
+class UserAlreadyExistsException(UserManagementException):
+    """User already exists exception."""
+    status_code = 409
+    error_code = "USER_ALREADY_EXISTS"

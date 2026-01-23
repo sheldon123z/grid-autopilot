@@ -7,7 +7,7 @@
 
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import type { AuthState, LoginRequest, UserResponse, Organization } from '../types/auth';
+import type { AuthState, LoginRequest, RegisterRequest, UserResponse, Organization } from '../types/auth';
 import { authApi } from '../api/authApi';
 
 // Token refresh timer
@@ -80,6 +80,40 @@ export const useAuthStore = create<AuthState>()(
           scheduleTokenRefresh(response.access_token, get().refreshAccessToken);
         } catch (error: any) {
           const errorMessage = error.response?.data?.detail || error.message || 'Login failed';
+          set({
+            isLoading: false,
+            error: errorMessage,
+            isAuthenticated: false,
+          });
+          throw error;
+        }
+      },
+
+      // Register action
+      register: async (data: RegisterRequest) => {
+        set({ isLoading: true, error: null });
+        try {
+          const response = await authApi.register(data);
+
+          set({
+            user: response.user,
+            accessToken: response.access_token,
+            refreshToken: response.refresh_token,
+            isAuthenticated: true,
+            isLoading: false,
+            currentOrganization: response.user.current_organization,
+            organizations: response.user.organizations,
+            error: null,
+          });
+
+          // Store tokens in localStorage
+          localStorage.setItem('auth_token', response.access_token);
+          localStorage.setItem('refresh_token', response.refresh_token);
+
+          // Schedule token refresh
+          scheduleTokenRefresh(response.access_token, get().refreshAccessToken);
+        } catch (error: any) {
+          const errorMessage = error.response?.data?.message || error.response?.data?.detail || error.message || 'Registration failed';
           set({
             isLoading: false,
             error: errorMessage,

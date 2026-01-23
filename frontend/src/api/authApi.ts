@@ -7,6 +7,7 @@
 import apiClient from '../core/http';
 import type {
   LoginRequest,
+  RegisterRequest,
   TokenResponse,
   RefreshTokenRequest,
   ChangePasswordRequest,
@@ -22,6 +23,16 @@ export const authApi = {
     return apiClient.post<TokenResponse>(
       `${AUTH_BASE_URL}/login`,
       credentials
+    );
+  },
+
+  /**
+   * Register a new user
+   */
+  async register(data: RegisterRequest): Promise<TokenResponse> {
+    return apiClient.post<TokenResponse>(
+      `${AUTH_BASE_URL}/register`,
+      data
     );
   },
 
