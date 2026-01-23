@@ -8,12 +8,85 @@ Usage:
     python scripts/debt_scan.py --quick            # Quick scan (TODO + smells only)
     python scripts/debt_scan.py --report           # Generate reports
     python scripts/debt_scan.py --json             # Output JSON to stdout
+    python scripts/debt_scan.py --phase 1          # Scan Phase 1 services
+    python scripts/debt_scan.py --service isdp-chat  # Scan specific service
 """
 
 import argparse
 import json
 import sys
 from pathlib import Path
+from typing import Optional
+
+import yaml
+
+
+def load_phase_config(project_root: Path) -> dict:
+    """Load phase configuration from YAML file."""
+    config_file = project_root / "configs" / "quality" / "phases.yaml"
+    if config_file.exists():
+        with open(config_file) as f:
+            return yaml.safe_load(f)
+    return {}
+
+
+def get_phase_services(config: dict, phase: int) -> list[str]:
+    """Get service paths for a specific phase."""
+    phases = config.get("phases", {})
+    phase_config = phases.get(phase, {})
+    services = phase_config.get("services", [])
+    return [s["path"] for s in services]
+
+
+def get_phase_threshold(config: dict, phase: int) -> int:
+    """Get health score threshold for a phase."""
+    phases = config.get("phases", {})
+    phase_config = phases.get(phase, {})
+    return phase_config.get("thresholds", {}).get("health_score", 60)
+
+
+def find_service_path(config: dict, service_name: str) -> Optional[str]:
+    """Find service path by name across all phases."""
+    for phase_num, phase_config in config.get("phases", {}).items():
+        for service in phase_config.get("services", []):
+            if service.get("name") == service_name:
+                return service.get("path")
+    return None
+
+
+def update_progress_file(
+    project_root: Path,
+    service: str,
+    status: str,
+    health_score: float = 0,
+) -> None:
+    """Update the progress.json file with scan results."""
+    import datetime
+
+    progress_file = project_root / ".debt" / "progress.json"
+    if not progress_file.exists():
+        return
+
+    try:
+        with open(progress_file) as f:
+            progress = json.load(f)
+
+        if status == "completed":
+            if service not in progress.get("completed_services", []):
+                progress.setdefault("completed_services", []).append(service)
+            if service in progress.get("pending_services", []):
+                progress["pending_services"].remove(service)
+            progress.setdefault("results", {})[service] = {
+                "health_score": health_score,
+                "scanned_at": datetime.datetime.utcnow().isoformat() + "Z",
+            }
+
+        progress["last_updated"] = datetime.datetime.utcnow().isoformat() + "Z"
+
+        with open(progress_file, "w") as f:
+            json.dump(progress, f, indent=2)
+    except Exception:
+        pass  # Ignore progress update errors
 
 
 def main():
@@ -98,6 +171,22 @@ Examples:
         action="store_true",
         help="Output GitHub Actions step summary",
     )
+    parser.add_argument(
+        "--phase",
+        type=int,
+        choices=[1, 2, 3, 4, 5],
+        help="Scan services for a specific phase (1-5)",
+    )
+    parser.add_argument(
+        "--service",
+        type=str,
+        help="Scan a specific service by name (e.g., isdp-chat)",
+    )
+    parser.add_argument(
+        "--update-progress",
+        action="store_true",
+        help="Update progress.json after scan (for phase scanning)",
+    )
 
     args = parser.parse_args()
 
@@ -111,9 +200,35 @@ Examples:
     from shared.debt.reporter import DebtReporter
     from shared.debt.metrics import DebtMetrics
 
+    # Load phase configuration
+    phase_config = load_phase_config(project_root)
+
+    # Determine paths to scan
+    scan_paths = args.paths
+
+    # Handle --phase argument
+    if args.phase:
+        phase_services = get_phase_services(phase_config, args.phase)
+        if phase_services:
+            scan_paths = phase_services
+            print(f"Scanning Phase {args.phase} services...")
+        else:
+            print(f"Warning: No services found for Phase {args.phase}", file=sys.stderr)
+
+    # Handle --service argument
+    if args.service:
+        service_path = find_service_path(phase_config, args.service)
+        if service_path:
+            scan_paths = [service_path]
+            print(f"Scanning service: {args.service} ({service_path})")
+        else:
+            print(f"Warning: Service not found: {args.service}", file=sys.stderr)
+            # Try using it as a direct path
+            scan_paths = [args.service]
+
     # Validate paths
     valid_paths = []
-    for path_str in args.paths:
+    for path_str in scan_paths:
         path = project_root / path_str
         if path.exists():
             valid_paths.append(str(path))
@@ -210,6 +325,25 @@ Examples:
     print(f"  Critical issues:    {summary['critical_count']}")
     print(f"  High issues:        {summary['high_count']}")
     print("=" * 60)
+
+    # Update progress file if requested
+    if args.update_progress and (args.service or args.phase):
+        service_path = scan_paths[0] if len(scan_paths) == 1 else None
+        if service_path:
+            update_progress_file(
+                project_root,
+                service_path,
+                "completed",
+                snapshot.health_score,
+            )
+
+    # Check against phase threshold
+    if args.phase:
+        threshold = get_phase_threshold(phase_config, args.phase)
+        if snapshot.health_score < threshold:
+            print(f"\nWARNING: Health score {snapshot.health_score:.1f} "
+                  f"is below Phase {args.phase} threshold of {threshold}")
+            return 1
 
     # Return non-zero if critical issues found
     if summary["critical_count"] > 0:

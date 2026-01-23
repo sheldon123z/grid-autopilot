@@ -2,8 +2,7 @@
 // Error Interceptor
 // ============================================
 
-import type { ResponseInterceptor } from "../types";
-import { ApiError } from "../types";
+import { ApiError, type ResponseInterceptor } from "../types";
 
 /**
  * Error interceptor that handles common HTTP errors

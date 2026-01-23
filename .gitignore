@@ -154,3 +154,6 @@ status.json
 
 # Documentation automation reports
 DOCUMENTATION_UPDATE_REPORT.md
+
+# Code quality scanning reports
+.debt/

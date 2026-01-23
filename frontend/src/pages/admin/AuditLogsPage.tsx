@@ -100,7 +100,7 @@ export function AuditLogsPage() {
         size: pageSize,
         action: filters.action || undefined,
         resource_type: filters.resource_type || undefined,
-        status: filters.status as any || undefined,
+        status: filters.status || undefined,
         start_date: filters.start_date || undefined,
         end_date: filters.end_date || undefined,
       });
@@ -137,7 +137,7 @@ export function AuditLogsPage() {
       const blob = await auditApi.exportAuditLogs({
         action: filters.action || undefined,
         resource_type: filters.resource_type || undefined,
-        status: filters.status as any || undefined,
+        status: filters.status || undefined,
         start_date: filters.start_date || undefined,
         end_date: filters.end_date || undefined,
       });

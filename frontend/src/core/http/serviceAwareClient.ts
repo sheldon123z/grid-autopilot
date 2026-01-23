@@ -119,30 +119,38 @@ export async function serviceAwareRequest<T = any>(
   // Proceed with normal HTTP request
   try {
     const requestMethod = httpClientConfig.method || 'GET';
-    const requestConfig: HttpRequestConfig = {
+    
+    // Build HttpClient config
+    const configForClient: any = {
       ...httpClientConfig,
       method: requestMethod,
     };
+    
     // Filter undefined from params before passing to httpClient
-    if (requestConfig.params) {
-      requestConfig.params = Object.fromEntries(
-        Object.entries(requestConfig.params).filter(([_, value]) => value !== undefined)
-      ) as Record<string, string | number | boolean>;
+    if (httpClientConfig.params) {
+      const filteredParams = Object.fromEntries(
+        Object.entries(httpClientConfig.params).filter(([_, value]) => value !== undefined)
+      );
+      // Only include params if not empty
+      if (Object.keys(filteredParams).length > 0) {
+        configForClient.params = filteredParams as Record<string, string | number | boolean>;
+      }
     }
+    
     // Use appropriate HttpClient method based on request method
     switch (requestMethod) {
       case 'GET':
-        return await httpClient.get<T>(endpoint, requestConfig);
+        return await httpClient.get<T>(endpoint, configForClient);
       case 'POST':
-        return await httpClient.post<T>(endpoint, requestConfig.body || {}, requestConfig);
+        return await httpClient.post<T>(endpoint, configForClient.body || {}, configForClient);
       case 'PUT':
-        return await httpClient.put<T>(endpoint, requestConfig.body || {}, requestConfig);
+        return await httpClient.put<T>(endpoint, configForClient.body || {}, configForClient);
       case 'DELETE':
-        return await httpClient.delete<T>(endpoint, requestConfig);
+        return await httpClient.delete<T>(endpoint, configForClient);
       case 'PATCH':
-        return await httpClient.patch<T>(endpoint, requestConfig.body || {}, requestConfig);
+        return await httpClient.patch<T>(endpoint, configForClient.body || {}, configForClient);
       default:
-        return await httpClient.get<T>(endpoint, requestConfig);
+        return await httpClient.get<T>(endpoint, configForClient);
     }
   } catch (error) {
     // Handle API errors

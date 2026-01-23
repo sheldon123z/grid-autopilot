@@ -2,8 +2,7 @@
 // Retry Interceptor
 // ============================================
 
-import type { ResponseInterceptor, RequestConfig } from "../types";
-import { ApiError, isRetryableError } from "../types";
+import { ApiError, isRetryableError, type ResponseInterceptor, type RequestConfig } from "../types";
 
 /**
  * Exponential backoff delay

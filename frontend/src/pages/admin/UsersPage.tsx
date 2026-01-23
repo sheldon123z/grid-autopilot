@@ -11,7 +11,7 @@
 
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { Plus, Edit, Trash2, Search, Filter } from 'lucide-react';
-import { userApi, UserFilters } from '../../api/userApi';
+import { userApi } from '../../api/userApi';
 import { roleApi } from '../../api/roleApi';
 import { orgApi } from '../../api/orgApi';
 import type { User, UserCreate, UserUpdate, Role, Organization } from '../../types/auth';

@@ -2,33 +2,33 @@
 
 ## 0. 基础设施准备
 
-- [ ] 0.1 创建配置目录结构 `configs/quality/`
-- [ ] 0.2 创建阶段配置文件 `configs/quality/phases.yaml`
-- [ ] 0.3 创建扫描报告目录 `.debt/reports/`, `.debt/phases/`
-- [ ] 0.4 更新 `.gitignore` 排除扫描报告目录
+- [x] 0.1 创建配置目录结构 `configs/quality/`
+- [x] 0.2 创建阶段配置文件 `configs/quality/phases.yaml`
+- [x] 0.3 创建扫描报告目录 `.debt/reports/`, `.debt/phases/`
+- [x] 0.4 更新 `.gitignore` 排除扫描报告目录
 
 ## 1. 阶段扫描脚本
 
-- [ ] 1.1 创建 `scripts/run_phase_scan.sh` 主脚本
-- [ ] 1.2 实现阶段服务映射（Phase 1-5）
-- [ ] 1.3 添加进度追踪文件 `.debt/progress.json`
-- [ ] 1.4 实现断点恢复功能（读取 progress.json）
-- [ ] 1.5 添加命令行参数解析（--phase, --resume, --quick）
+- [x] 1.1 创建 `scripts/run_phase_scan.sh` 主脚本
+- [x] 1.2 实现阶段服务映射（Phase 1-5）
+- [x] 1.3 添加进度追踪文件 `.debt/progress.json`
+- [x] 1.4 实现断点恢复功能（读取 progress.json）
+- [x] 1.5 添加命令行参数解析（--phase, --resume, --quick）
 
 ## 2. 债务扫描器增强
 
-- [ ] 2.1 `scripts/debt_scan.py` 添加 `--phase` 参数
-- [ ] 2.2 添加 `--service` 参数支持单服务扫描
-- [ ] 2.3 实现阶段配置文件读取
-- [ ] 2.4 添加扫描进度写入 progress.json
+- [x] 2.1 `scripts/debt_scan.py` 添加 `--phase` 参数
+- [x] 2.2 添加 `--service` 参数支持单服务扫描
+- [x] 2.3 实现阶段配置文件读取
+- [x] 2.4 添加扫描进度写入 progress.json
 
 ## 3. 报告生成器增强
 
-- [ ] 3.1 `shared/debt/reporter.py` 添加阶段报告模板
-- [ ] 3.2 实现服务级别报告聚合
-- [ ] 3.3 添加 Markdown 阶段总结生成
-- [ ] 3.4 添加健康分数趋势对比
-- [ ] 3.5 实现 JSON Schema 标准化输出
+- [x] 3.1 `shared/debt/reporter.py` 添加阶段报告模板
+- [x] 3.2 实现服务级别报告聚合
+- [x] 3.3 添加 Markdown 阶段总结生成
+- [x] 3.4 添加健康分数趋势对比
+- [x] 3.5 实现 JSON Schema 标准化输出
 
 ## 4. Phase 1 扫描执行：核心路径服务
 

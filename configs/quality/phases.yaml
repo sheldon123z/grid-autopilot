@@ -1,0 +1,152 @@
+# Code Quality Scanning Phases Configuration
+# 分阶段代码质量扫描配置
+
+# 全局配置
+global:
+  cc_threshold: 10        # 圈复杂度阈值
+  mi_threshold: 20.0      # 可维护性指数阈值
+  vulture_confidence: 80  # 死代码检测置信度
+
+# 阶段定义
+phases:
+  1:
+    name: "Core Path Services"
+    description: "核心路径服务 - 对话引擎和自主巡航"
+    services:
+      - path: "services/isdp/chat"
+        name: "isdp-chat"
+        priority: "P0"
+        estimated_lines: 17348
+      - path: "services/isdp/autopilot"
+        name: "isdp-autopilot"
+        priority: "P0"
+        estimated_lines: 12502
+      - path: "shared/agent"
+        name: "shared-agent"
+        priority: "P0"
+        estimated_lines: 10967
+    thresholds:
+      health_score: 60
+      max_critical: 0
+      max_high: 20
+
+  2:
+    name: "Infrastructure Layer"
+    description: "基础设施层 - LLM接口和安全模块"
+    services:
+      - path: "shared/llm"
+        name: "shared-llm"
+        priority: "P1"
+        estimated_lines: 6222
+      - path: "shared/security"
+        name: "shared-security"
+        priority: "P1"
+        estimated_lines: 3083
+      - path: "shared/auth"
+        name: "shared-auth"
+        priority: "P1"
+        estimated_lines: 1355
+      - path: "shared/models"
+        name: "shared-models"
+        priority: "P1"
+        estimated_lines: 1450
+    thresholds:
+      health_score: 65
+      max_critical: 0
+      max_high: 15
+
+  3:
+    name: "GMCP Perception Layer"
+    description: "GMCP感知层 - 数字孪生和拓扑建模"
+    services:
+      - path: "services/gmcp/digital-twin"
+        name: "gmcp-digital-twin"
+        priority: "P1"
+        estimated_lines: 7576
+      - path: "services/gmcp/topology"
+        name: "gmcp-topology"
+        priority: "P1"
+        estimated_lines: 2966
+      - path: "services/gmcp/knowledge"
+        name: "gmcp-knowledge"
+        priority: "P1"
+        estimated_lines: 3561
+      - path: "services/gmcp/consistency"
+        name: "gmcp-consistency"
+        priority: "P2"
+        estimated_lines: 584
+    thresholds:
+      health_score: 70
+      max_critical: 0
+      max_high: 10
+
+  4:
+    name: "ISDP Decision Layer"
+    description: "ISDP决策层 - 调度和风险校核"
+    services:
+      - path: "services/isdp/scheduling"
+        name: "isdp-scheduling"
+        priority: "P1"
+        estimated_lines: 6533
+      - path: "services/isdp/retrieval"
+        name: "isdp-retrieval"
+        priority: "P1"
+        estimated_lines: 4276
+      - path: "services/isdp/risk-check"
+        name: "isdp-risk-check"
+        priority: "P1"
+        estimated_lines: 4542
+      - path: "services/isdp/ticket-gen"
+        name: "isdp-ticket-gen"
+        priority: "P1"
+        estimated_lines: 5053
+      - path: "services/isdp/llm-engine"
+        name: "isdp-llm-engine"
+        priority: "P1"
+        estimated_lines: 5458
+    thresholds:
+      health_score: 75
+      max_critical: 0
+      max_high: 10
+
+  5:
+    name: "FCDS Fault System"
+    description: "FCDS故障系统 - 诊断和决策"
+    services:
+      - path: "services/fcds/diagnosis"
+        name: "fcds-diagnosis"
+        priority: "P1"
+        estimated_lines: 2669
+      - path: "services/fcds/alarm-fusion"
+        name: "fcds-alarm-fusion"
+        priority: "P1"
+        estimated_lines: 3639
+      - path: "services/fcds/situation"
+        name: "fcds-situation"
+        priority: "P1"
+        estimated_lines: 5903
+      - path: "services/fcds/decision"
+        name: "fcds-decision"
+        priority: "P1"
+        estimated_lines: 5768
+    thresholds:
+      health_score: 80
+      max_critical: 0
+      max_high: 5
+
+# 健康分数权重
+severity_weights:
+  critical: 10
+  high: 5
+  medium: 2
+  low: 1
+  info: 0.5
+
+# 复杂度等级定义
+complexity_grades:
+  A: { min: 1, max: 5, action: "acceptable" }
+  B: { min: 6, max: 10, action: "monitor" }
+  C: { min: 11, max: 20, action: "refactor_recommended" }
+  D: { min: 21, max: 30, action: "refactor_required" }
+  E: { min: 31, max: 40, action: "high_priority_refactor" }
+  F: { min: 41, max: 999, action: "immediate_refactor" }
