@@ -2,7 +2,10 @@
 User Management Service - Main Application Entry Point
 """
 import logging
+import uuid
 from contextlib import asynccontextmanager
+from contextvars import ContextVar
+from datetime import datetime
 
 from fastapi import FastAPI, Request, status
 from fastapi.exceptions import RequestValidationError
@@ -11,6 +14,8 @@ from fastapi.responses import JSONResponse
 
 from api import auth_routes, user_routes, role_routes, org_routes, audit_routes
 from config import settings
+from exceptions import UserManagementException
+from models.schemas import ErrorResponse
 
 # Configure logging
 logging.basicConfig(
@@ -19,6 +24,9 @@ logging.basicConfig(
 )
 logger = logging.getLogger(__name__)
 
+# Context variable for correlation ID tracking
+correlation_id_var: ContextVar[str] = ContextVar("correlation_id", default="")
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -26,17 +34,28 @@ async def lifespan(app: FastAPI):
     # Startup
     logger.info(f"Starting {settings.SERVICE_NAME} v{settings.VERSION}")
 
-    # SECURITY: Warn if JWT secret is not properly configured
+    # SECURITY: Validate JWT secret configuration
+    # OWASP Reference: A07:2021 - Identification and Authentication Failures
     if not settings.is_jwt_secret_secure:
-        logger.warning(
-            "SECURITY WARNING: JWT_SECRET_KEY is using an insecure default value! "
-            "Please set a secure key via environment variable JWT_SECRET_KEY. "
-            "Generate with: python -c \"import secrets; print(secrets.token_urlsafe(64))\""
-        )
         if not settings.DEBUG:
-            logger.error(
-                "CRITICAL: Insecure JWT secret in non-DEBUG mode. "
-                "This is a security vulnerability!"
+            # P0 SECURITY FIX: Block startup in production with insecure JWT secret
+            # This prevents deployment with default/weak secrets that could lead to
+            # authentication bypass via JWT forgery attacks
+            logger.critical(
+                "SECURITY CRITICAL: JWT_SECRET_KEY is insecure! "
+                "Production mode requires a secure secret key. "
+                "Generate with: python -c \"import secrets; print(secrets.token_urlsafe(64))\""
+            )
+            raise RuntimeError(
+                "SECURITY CRITICAL: Production requires secure JWT_SECRET_KEY. "
+                "Set a strong secret (min 32 chars) via environment variable."
+            )
+        else:
+            # Allow insecure secrets only in DEBUG mode with warning
+            logger.warning(
+                "SECURITY WARNING: JWT_SECRET_KEY is using an insecure default value! "
+                "This is acceptable for development but MUST be changed for production. "
+                "Generate with: python -c \"import secrets; print(secrets.token_urlsafe(64))\""
             )
 
     yield
@@ -67,6 +86,18 @@ app.add_middleware(
         "X-Requested-With",
     ],
 )
+
+
+# Correlation ID middleware
+@app.middleware("http")
+async def correlation_id_middleware(request: Request, call_next):
+    """Add correlation ID to all requests for tracking."""
+    correlation_id = request.headers.get("X-Correlation-ID") or str(uuid.uuid4())
+    correlation_id_var.set(correlation_id)
+
+    response = await call_next(request)
+    response.headers["X-Correlation-ID"] = correlation_id
+    return response
 
 
 # Security headers middleware (OWASP recommended)
@@ -106,29 +137,67 @@ async def add_security_headers(request: Request, call_next):
 
 
 # Global exception handlers
+@app.exception_handler(UserManagementException)
+async def user_management_exception_handler(
+    request: Request, exc: UserManagementException
+):
+    """Handle custom user management exceptions."""
+    logger.warning(
+        f"User management exception: {exc.error_code} - {exc.message}",
+        extra={
+            "correlation_id": correlation_id_var.get(),
+            "error_code": exc.error_code,
+            "details": exc.details,
+        },
+    )
+    return JSONResponse(
+        status_code=exc.status_code,
+        content=ErrorResponse(
+            error_code=exc.error_code,
+            message=exc.message,
+            details=exc.details,
+            correlation_id=correlation_id_var.get(),
+            timestamp=datetime.utcnow(),
+        ).model_dump(),
+    )
+
+
 @app.exception_handler(RequestValidationError)
 async def validation_exception_handler(request: Request, exc: RequestValidationError):
     """Handle validation errors."""
-    logger.error(f"Validation error: {exc.errors()}")
+    logger.error(
+        f"Validation error: {exc.errors()}",
+        extra={"correlation_id": correlation_id_var.get()},
+    )
     return JSONResponse(
         status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-        content={
-            "message": "Validation error",
-            "errors": exc.errors(),
-        },
+        content=ErrorResponse(
+            error_code="VALIDATION_ERROR",
+            message="Request validation failed",
+            details={"errors": exc.errors()},
+            correlation_id=correlation_id_var.get(),
+            timestamp=datetime.utcnow(),
+        ).model_dump(),
     )
 
 
 @app.exception_handler(Exception)
 async def global_exception_handler(request: Request, exc: Exception):
     """Handle all unhandled exceptions."""
-    logger.error(f"Unhandled exception: {str(exc)}", exc_info=True)
+    logger.error(
+        f"Unhandled exception: {str(exc)}",
+        exc_info=True,
+        extra={"correlation_id": correlation_id_var.get()},
+    )
     return JSONResponse(
         status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-        content={
-            "message": "Internal server error",
-            "detail": str(exc) if settings.DEBUG else "An error occurred",
-        },
+        content=ErrorResponse(
+            error_code="INTERNAL_ERROR",
+            message="Internal server error",
+            details={"detail": str(exc) if settings.DEBUG else "An error occurred"},
+            correlation_id=correlation_id_var.get(),
+            timestamp=datetime.utcnow(),
+        ).model_dump(),
     )
 
 

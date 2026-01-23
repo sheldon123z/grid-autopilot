@@ -5,9 +5,16 @@ from datetime import datetime, timedelta
 from typing import Optional, Tuple
 from uuid import UUID
 
-from fastapi import HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from exceptions import (
+    InvalidCredentialsException,
+    AccountLockedException,
+    AccountInactiveException,
+    InvalidTokenException,
+    UserNotFoundException,
+    PasswordValidationException,
+)
 from models.database import User
 from models.schemas import LoginRequest, LoginResponse, TokenResponse, UserResponse
 from repositories.user_repository import UserRepository
@@ -69,10 +76,7 @@ class AuthService:
                 status="failure",
                 error_message="Invalid username",
             )
-            raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="Invalid username or password",
-            )
+            raise InvalidCredentialsException("Invalid username or password")
 
         # Check if account is locked
         if user.is_locked:
@@ -87,9 +91,8 @@ class AuthService:
                 status="failure",
                 error_message="Account locked",
             )
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail=f"Account is locked. Try again after {settings.ACCOUNT_LOCKOUT_MINUTES} minutes.",
+            raise AccountLockedException(
+                f"Account is locked. Try again after {settings.ACCOUNT_LOCKOUT_MINUTES} minutes."
             )
 
         # Check if account is active
@@ -105,10 +108,7 @@ class AuthService:
                 status="failure",
                 error_message="Account inactive",
             )
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="Account is inactive",
-            )
+            raise AccountInactiveException("Account is inactive")
 
         # Verify password
         if not verify_password(request.password, user.password_hash):
@@ -132,9 +132,8 @@ class AuthService:
                     new_values={"reason": "Max login attempts exceeded"},
                 )
 
-                raise HTTPException(
-                    status_code=status.HTTP_403_FORBIDDEN,
-                    detail=f"Account locked due to too many failed login attempts. Try again after {settings.ACCOUNT_LOCKOUT_MINUTES} minutes.",
+                raise AccountLockedException(
+                    f"Account locked due to too many failed login attempts. Try again after {settings.ACCOUNT_LOCKOUT_MINUTES} minutes."
                 )
 
             await self.db.commit()
@@ -151,10 +150,7 @@ class AuthService:
                 error_message="Invalid password",
             )
 
-            raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="Invalid username or password",
-            )
+            raise InvalidCredentialsException("Invalid username or password")
 
         # Reset failed login attempts on successful login
         user.failed_login_attempts = 0
@@ -272,10 +268,7 @@ class AuthService:
 
             # Verify token type
             if not verify_token_type(payload, "refresh"):
-                raise HTTPException(
-                    status_code=status.HTTP_401_UNAUTHORIZED,
-                    detail="Invalid token type",
-                )
+                raise InvalidTokenException("Invalid token type")
 
             user_id = UUID(payload.get("sub"))
             organization_id = payload.get("organization_id")
@@ -283,10 +276,7 @@ class AuthService:
             # Get user
             user = await self.user_repo.get_by_id(user_id)
             if not user or not user.is_active:
-                raise HTTPException(
-                    status_code=status.HTTP_401_UNAUTHORIZED,
-                    detail="User not found or inactive",
-                )
+                raise InvalidTokenException("User not found or inactive")
 
             # Get user roles and permissions
             roles, permissions = await self.user_repo.get_user_roles_and_permissions(user.id)
@@ -313,11 +303,10 @@ class AuthService:
                 expires_in=settings.JWT_ACCESS_TOKEN_EXPIRE_MINUTES * 60,
             )
 
+        except InvalidTokenException:
+            raise
         except Exception as e:
-            raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="Invalid or expired refresh token",
-            )
+            raise InvalidTokenException("Invalid or expired refresh token")
 
     async def change_password(
         self,
@@ -346,10 +335,7 @@ class AuthService:
         # Get user
         user = await self.user_repo.get_by_id(user_id)
         if not user:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail="User not found",
-            )
+            raise UserNotFoundException("User not found")
 
         # Verify old password
         if not verify_password(old_password, user.password_hash):
@@ -364,17 +350,14 @@ class AuthService:
                 status="failure",
                 error_message="Invalid old password",
             )
-            raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="Invalid old password",
-            )
+            raise InvalidCredentialsException("Invalid old password")
 
         # Validate new password strength
         is_valid, errors = validate_password_strength(new_password)
         if not is_valid:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail={"message": "Password does not meet requirements", "errors": errors},
+            raise PasswordValidationException(
+                "Password does not meet requirements",
+                details={"errors": errors}
             )
 
         # Update password

@@ -53,10 +53,21 @@ class Settings(BaseSettings):
     PASSWORD_MIN_LENGTH: int = 8
     PASSWORD_BCRYPT_ROUNDS: int = 12
 
-    # Security
+    # Security - Account Protection
     MAX_LOGIN_ATTEMPTS: int = 5
     ACCOUNT_LOCKOUT_MINUTES: int = 30
-    RATE_LIMIT_LOGIN: int = 5  # requests per minute
+
+    # P0 SECURITY FIX: Configurable Rate Limiting
+    # OWASP Reference: A05:2021 - Security Misconfiguration
+    # These values should be tuned based on traffic patterns and adjusted via environment variables
+    RATE_LIMIT_LOGIN_MAX: int = 5          # Max login attempts per window
+    RATE_LIMIT_LOGIN_WINDOW: int = 60      # Window in seconds (1 minute)
+    RATE_LIMIT_API_MAX: int = 100          # Max API requests per window
+    RATE_LIMIT_API_WINDOW: int = 60        # Window in seconds (1 minute)
+    RATE_LIMIT_TRUSTED_IPS: list[str] = [] # IPs exempt from rate limiting (e.g., internal services)
+
+    # Deprecated: Use RATE_LIMIT_LOGIN_MAX instead
+    RATE_LIMIT_LOGIN: int = 5  # requests per minute (kept for backward compatibility)
 
     # Query Limits (Performance & Security)
     MAX_ROWS_PER_QUERY: int = 1000  # Hard limit to prevent resource exhaustion

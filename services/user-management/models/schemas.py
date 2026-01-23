@@ -12,6 +12,21 @@ from pydantic import BaseModel, EmailStr, Field, field_validator
 T = TypeVar("T")
 
 
+# ==========================================
+# Error Response Schema
+# ==========================================
+
+
+class ErrorResponse(BaseModel):
+    """Standard error response schema."""
+
+    error_code: str
+    message: str
+    details: dict[str, Any] = Field(default_factory=dict)
+    correlation_id: str
+    timestamp: datetime
+
+
 class PaginatedResponse(BaseModel, Generic[T]):
     """Generic paginated response."""
 

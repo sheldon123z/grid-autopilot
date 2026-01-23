@@ -1,6 +1,7 @@
 """
 User management API routes.
 """
+from enum import Enum
 from typing import Optional
 from uuid import UUID
 
@@ -16,6 +17,17 @@ from models.schemas import (
     UserListResponse,
 )
 from services.user_service import UserService
+
+
+# P0 SECURITY FIX: Whitelist for order_by parameter to prevent SQL injection
+# OWASP Reference: A03:2021 - Injection
+class UserSortField(str, Enum):
+    """Allowed fields for sorting users. Using Enum prevents SQL injection attacks."""
+    CREATED_AT = "created_at"
+    UPDATED_AT = "updated_at"
+    USERNAME = "username"
+    EMAIL = "email"
+    LAST_LOGIN_AT = "last_login_at"
 
 
 router = APIRouter(prefix="/api/v1/users", tags=["Users"])
@@ -51,7 +63,10 @@ async def get_users_cursor(
     size: int = Query(20, ge=1, le=100),
     search: Optional[str] = None,
     is_active: Optional[bool] = None,
-    order_by: str = Query("created_at", description="Column to order by"),
+    order_by: UserSortField = Query(
+        UserSortField.CREATED_AT,
+        description="Column to order by (whitelist: created_at, updated_at, username, email, last_login_at)"
+    ),
     order_desc: bool = Query(True, description="Order descending"),
     current_user: CurrentUser = Depends(require_permission("users:read")),
     db: AsyncSession = Depends(get_db),
@@ -84,7 +99,7 @@ async def get_users_cursor(
         organization_id=current_user.organization_id,
         search=search,
         is_active=is_active,
-        order_by=order_by,
+        order_by=order_by.value,  # Extract string value from Enum
         order_desc=order_desc,
     )
 
