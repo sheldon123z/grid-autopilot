@@ -3,9 +3,9 @@ End-to-end tests for user management system.
 
 Tests complete user journeys from registration to usage.
 """
+
 import pytest
 from httpx import AsyncClient, ASGITransport
-from typing import Dict
 
 from main import app
 
@@ -24,7 +24,7 @@ class TestCompleteUserJourney:
                     "name": "E2E Test Org",
                     "slug": "e2e-test-org",
                     "description": "End-to-end test organization",
-                }
+                },
             )
             assert org_response.status_code == 201
             org_id = org_response.json()["id"]
@@ -38,7 +38,7 @@ class TestCompleteUserJourney:
                     "password": "AdminPass123!",
                     "full_name": "E2E Admin",
                     "organization_id": org_id,
-                }
+                },
             )
             assert admin_user_response.status_code == 201
 
@@ -48,7 +48,7 @@ class TestCompleteUserJourney:
                 json={
                     "username": "e2e_admin",
                     "password": "AdminPass123!",
-                }
+                },
             )
             assert admin_login_response.status_code == 200
             admin_token = admin_login_response.json()["access_token"]
@@ -63,7 +63,7 @@ class TestCompleteUserJourney:
                     "password": "UserPass123!",
                     "full_name": "E2E User",
                     "organization_id": org_id,
-                }
+                },
             )
             assert user_response.status_code == 201
             user_id = user_response.json()["id"]
@@ -74,15 +74,14 @@ class TestCompleteUserJourney:
                 json={
                     "username": "e2e_user",
                     "password": "UserPass123!",
-                }
+                },
             )
             assert user_login_response.status_code == 200
             user_token = user_login_response.json()["access_token"]
 
             # Step 6: User accesses their profile
             profile_response = await client.get(
-                f"/api/v1/users/{user_id}",
-                headers={"Authorization": f"Bearer {user_token}"}
+                f"/api/v1/users/{user_id}", headers={"Authorization": f"Bearer {user_token}"}
             )
             assert profile_response.status_code == 200
             assert profile_response.json()["username"] == "e2e_user"
@@ -107,8 +106,7 @@ class TestCompleteUserJourney:
 
             # Admin login
             admin_login = await client.post(
-                "/api/v1/auth/login",
-                json={"username": "rbac_admin", "password": "AdminPass123!"}
+                "/api/v1/auth/login", json={"username": "rbac_admin", "password": "AdminPass123!"}
             )
             admin_token = admin_login.json()["access_token"]
 
@@ -121,7 +119,7 @@ class TestCompleteUserJourney:
                     "slug": "editor",
                     "description": "Can edit content",
                     "organization_id": str(test_organization.id),
-                }
+                },
             )
             assert role_response.status_code == 201
             role_id = role_response.json()["id"]
@@ -136,7 +134,7 @@ class TestCompleteUserJourney:
                         "resource": "content",
                         "action": action,
                         "description": f"Can {action} content",
-                    }
+                    },
                 )
                 assert perm_response.status_code == 201
                 permissions.append(perm_response.json()["id"])
@@ -159,7 +157,7 @@ class TestCompleteUserJourney:
                     "password": "UserPass123!",
                     "full_name": "RBAC User",
                     "organization_id": str(test_organization.id),
-                }
+                },
             )
             user_id = user_response.json()["id"]
 
@@ -172,14 +170,13 @@ class TestCompleteUserJourney:
 
             # Step 6: User login and check permissions
             user_login = await client.post(
-                "/api/v1/auth/login",
-                json={"username": "rbac_user", "password": "UserPass123!"}
+                "/api/v1/auth/login", json={"username": "rbac_user", "password": "UserPass123!"}
             )
             user_token = user_login.json()["access_token"]
 
             permissions_response = await client.get(
                 f"/api/v1/users/{user_id}/permissions",
-                headers={"Authorization": f"Bearer {user_token}"}
+                headers={"Authorization": f"Bearer {user_token}"},
             )
             assert permissions_response.status_code == 200
             user_permissions = permissions_response.json()
@@ -220,36 +217,31 @@ class TestCompleteUserJourney:
 
             # User A login
             login_a = await client.post(
-                "/api/v1/auth/login",
-                json={"username": "user_a", "password": "PassA123!"}
+                "/api/v1/auth/login", json={"username": "user_a", "password": "PassA123!"}
             )
             token_a = login_a.json()["access_token"]
 
             # User B login
             login_b = await client.post(
-                "/api/v1/auth/login",
-                json={"username": "user_b", "password": "PassB123!"}
+                "/api/v1/auth/login", json={"username": "user_b", "password": "PassB123!"}
             )
-            token_b = login_b.json()["access_token"]
+            login_b.json()["access_token"]
 
             # User A tries to access User B's data
             response = await client.get(
-                f"/api/v1/users/{user_b.id}",
-                headers={"Authorization": f"Bearer {token_a}"}
+                f"/api/v1/users/{user_b.id}", headers={"Authorization": f"Bearer {token_a}"}
             )
             assert response.status_code in [403, 404]  # Should be forbidden
 
             # User A can access their own data
             response = await client.get(
-                f"/api/v1/users/{user_a.id}",
-                headers={"Authorization": f"Bearer {token_a}"}
+                f"/api/v1/users/{user_a.id}", headers={"Authorization": f"Bearer {token_a}"}
             )
             assert response.status_code == 200
 
             # User A sees only their organization's users
             users_response = await client.get(
-                "/api/v1/users",
-                headers={"Authorization": f"Bearer {token_a}"}
+                "/api/v1/users", headers={"Authorization": f"Bearer {token_a}"}
             )
             users = users_response.json()["items"]
             assert all(u["organization_id"] == str(org1.id) for u in users)
@@ -260,8 +252,7 @@ class TestCompleteUserJourney:
         async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
             # Step 1: Request password reset
             reset_request = await client.post(
-                "/api/v1/auth/request-password-reset",
-                json={"email": test_user.email}
+                "/api/v1/auth/request-password-reset", json={"email": test_user.email}
             )
             assert reset_request.status_code == 200
 
@@ -271,8 +262,7 @@ class TestCompleteUserJourney:
 
             # Step 2: Verify old password still works
             old_login = await client.post(
-                "/api/v1/auth/login",
-                json={"username": "testuser", "password": "TestPassword123!"}
+                "/api/v1/auth/login", json={"username": "testuser", "password": "TestPassword123!"}
             )
             assert old_login.status_code == 200
 
@@ -284,21 +274,19 @@ class TestCompleteUserJourney:
                 json={
                     "old_password": "TestPassword123!",
                     "new_password": "NewSecurePass456!",
-                }
+                },
             )
             assert change_response.status_code == 200
 
             # Step 4: Old password should not work
             old_pass_login = await client.post(
-                "/api/v1/auth/login",
-                json={"username": "testuser", "password": "TestPassword123!"}
+                "/api/v1/auth/login", json={"username": "testuser", "password": "TestPassword123!"}
             )
             assert old_pass_login.status_code == 401
 
             # Step 5: New password should work
             new_pass_login = await client.post(
-                "/api/v1/auth/login",
-                json={"username": "testuser", "password": "NewSecurePass456!"}
+                "/api/v1/auth/login", json={"username": "testuser", "password": "NewSecurePass456!"}
             )
             assert new_pass_login.status_code == 200
 
@@ -308,8 +296,7 @@ class TestCompleteUserJourney:
         async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
             # Step 1: Login
             login_response = await client.post(
-                "/api/v1/auth/login",
-                json={"username": "testuser", "password": "TestPassword123!"}
+                "/api/v1/auth/login", json={"username": "testuser", "password": "TestPassword123!"}
             )
             assert login_response.status_code == 200
             tokens = login_response.json()
@@ -318,15 +305,13 @@ class TestCompleteUserJourney:
 
             # Step 2: Use access token for API calls
             profile_response = await client.get(
-                f"/api/v1/users/{test_user.id}",
-                headers={"Authorization": f"Bearer {access_token}"}
+                f"/api/v1/users/{test_user.id}", headers={"Authorization": f"Bearer {access_token}"}
             )
             assert profile_response.status_code == 200
 
             # Step 3: Refresh token
             refresh_response = await client.post(
-                "/api/v1/auth/refresh",
-                json={"refresh_token": refresh_token}
+                "/api/v1/auth/refresh", json={"refresh_token": refresh_token}
             )
             assert refresh_response.status_code == 200
             new_tokens = refresh_response.json()
@@ -335,14 +320,13 @@ class TestCompleteUserJourney:
             # Step 4: Use new access token
             profile_response2 = await client.get(
                 f"/api/v1/users/{test_user.id}",
-                headers={"Authorization": f"Bearer {new_access_token}"}
+                headers={"Authorization": f"Bearer {new_access_token}"},
             )
             assert profile_response2.status_code == 200
 
             # Step 5: Logout
             logout_response = await client.post(
-                "/api/v1/auth/logout",
-                headers={"Authorization": f"Bearer {new_access_token}"}
+                "/api/v1/auth/logout", headers={"Authorization": f"Bearer {new_access_token}"}
             )
             assert logout_response.status_code == 200
 
@@ -352,8 +336,7 @@ class TestCompleteUserJourney:
         async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
             # Login
             login_response = await client.post(
-                "/api/v1/auth/login",
-                json={"username": "testuser", "password": "TestPassword123!"}
+                "/api/v1/auth/login", json={"username": "testuser", "password": "TestPassword123!"}
             )
             token = login_response.json()["access_token"]
             headers = {"Authorization": f"Bearer {token}"}
@@ -363,16 +346,19 @@ class TestCompleteUserJourney:
                 # View profile
                 ("get", f"/api/v1/users/{test_user.id}", None),
                 # Update profile
-                ("put", f"/api/v1/users/{test_user.id}",
-                 {"full_name": "Updated Name"}),
+                ("put", f"/api/v1/users/{test_user.id}", {"full_name": "Updated Name"}),
                 # Create user
-                ("post", "/api/v1/users", {
-                    "username": "audit_test_user",
-                    "email": "audit@test.com",
-                    "password": "AuditPass123!",
-                    "full_name": "Audit Test",
-                    "organization_id": str(test_organization.id),
-                }),
+                (
+                    "post",
+                    "/api/v1/users",
+                    {
+                        "username": "audit_test_user",
+                        "email": "audit@test.com",
+                        "password": "AuditPass123!",
+                        "full_name": "Audit Test",
+                        "organization_id": str(test_organization.id),
+                    },
+                ),
             ]
 
             for method, url, json_data in actions:
@@ -384,10 +370,7 @@ class TestCompleteUserJourney:
                     await client.put(url, headers=headers, json=json_data)
 
             # Check audit logs
-            audit_response = await client.get(
-                "/api/v1/audit-logs",
-                headers=headers
-            )
+            audit_response = await client.get("/api/v1/audit-logs", headers=headers)
             assert audit_response.status_code == 200
             logs = audit_response.json()
 
@@ -407,7 +390,9 @@ class TestCompleteUserJourney:
 
         async def user_workflow(username: str, email: str):
             """Simulate a user's workflow."""
-            async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+            async with AsyncClient(
+                transport=ASGITransport(app=app), base_url="http://test"
+            ) as client:
                 from models.database import User
                 from utils.password import hash_password
 
@@ -424,8 +409,7 @@ class TestCompleteUserJourney:
 
                 # Login
                 login_response = await client.post(
-                    "/api/v1/auth/login",
-                    json={"username": username, "password": "Password123!"}
+                    "/api/v1/auth/login", json={"username": username, "password": "Password123!"}
                 )
                 assert login_response.status_code == 200
                 token = login_response.json()["access_token"]
@@ -433,18 +417,14 @@ class TestCompleteUserJourney:
                 # Perform operations
                 for i in range(5):
                     response = await client.get(
-                        "/api/v1/users",
-                        headers={"Authorization": f"Bearer {token}"}
+                        "/api/v1/users", headers={"Authorization": f"Bearer {token}"}
                     )
                     assert response.status_code == 200
 
                 return True
 
         # Run multiple user workflows concurrently
-        tasks = [
-            user_workflow(f"concurrent_user_{i}", f"concurrent{i}@test.com")
-            for i in range(5)
-        ]
+        tasks = [user_workflow(f"concurrent_user_{i}", f"concurrent{i}@test.com") for i in range(5)]
         results = await asyncio.gather(*tasks)
         assert all(results)
 
@@ -453,23 +433,22 @@ class TestCompleteUserJourney:
         """Test security headers are properly set."""
         async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
             response = await client.post(
-                "/api/v1/auth/login",
-                json={"username": "testuser", "password": "TestPassword123!"}
+                "/api/v1/auth/login", json={"username": "testuser", "password": "TestPassword123!"}
             )
 
             # Check security headers
-            headers = response.headers
             # FastAPI should set some security headers
             assert response.status_code == 200
 
     @pytest.mark.asyncio
-    async def test_input_validation_and_sanitization(self, db_session, test_user, test_organization):
+    async def test_input_validation_and_sanitization(
+        self, db_session, test_user, test_organization
+    ):
         """Test input validation and XSS prevention."""
         async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
             # Login
             login_response = await client.post(
-                "/api/v1/auth/login",
-                json={"username": "testuser", "password": "TestPassword123!"}
+                "/api/v1/auth/login", json={"username": "testuser", "password": "TestPassword123!"}
             )
             token = login_response.json()["access_token"]
 
@@ -490,7 +469,7 @@ class TestCompleteUserJourney:
                         "password": "XssPass123!",
                         "full_name": payload,
                         "organization_id": str(test_organization.id),
-                    }
+                    },
                 )
                 # Should either reject or sanitize
                 if response.status_code == 201:

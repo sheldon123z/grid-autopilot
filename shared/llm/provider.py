@@ -380,39 +380,39 @@ class LLMProvider(ABC):
         """Set default generation configuration."""
         self._default_config = config
 
-    def _merge_config(
-        self, config: Optional[GenerationConfig]
-    ) -> GenerationConfig:
+    def _merge_config(self, config: Optional[GenerationConfig]) -> GenerationConfig:
         """Merge provided config with defaults."""
         if config is None:
             return self._default_config
         # Create a new config with defaults where not specified
         merged = GenerationConfig(
-            temperature=config.temperature
-            if config.temperature is not None
-            else self._default_config.temperature,
-            max_tokens=config.max_tokens
-            if config.max_tokens is not None
-            else self._default_config.max_tokens,
-            top_p=config.top_p
-            if config.top_p is not None
-            else self._default_config.top_p,
-            top_k=config.top_k
-            if config.top_k is not None
-            else self._default_config.top_k,
+            temperature=(
+                config.temperature
+                if config.temperature is not None
+                else self._default_config.temperature
+            ),
+            max_tokens=(
+                config.max_tokens
+                if config.max_tokens is not None
+                else self._default_config.max_tokens
+            ),
+            top_p=config.top_p if config.top_p is not None else self._default_config.top_p,
+            top_k=config.top_k if config.top_k is not None else self._default_config.top_k,
             frequency_penalty=config.frequency_penalty,
             presence_penalty=config.presence_penalty,
             stop=config.stop if config.stop else self._default_config.stop,
             seed=config.seed if config.seed is not None else self._default_config.seed,
             logprobs=config.logprobs,
             n=config.n,
-            response_format=config.response_format
-            if config.response_format
-            else self._default_config.response_format,
+            response_format=(
+                config.response_format
+                if config.response_format
+                else self._default_config.response_format
+            ),
             tools=config.tools if config.tools else self._default_config.tools,
-            tool_choice=config.tool_choice
-            if config.tool_choice
-            else self._default_config.tool_choice,
+            tool_choice=(
+                config.tool_choice if config.tool_choice else self._default_config.tool_choice
+            ),
         )
         return merged
 
@@ -595,9 +595,7 @@ class LLMProvider(ABC):
         Returns:
             Token count
         """
-        raise NotImplementedError(
-            f"{self.provider_name} does not support token counting"
-        )
+        raise NotImplementedError(f"{self.provider_name} does not support token counting")
 
     def validate_messages(self, messages: List[Message]) -> bool:
         """

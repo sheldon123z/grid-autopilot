@@ -1,7 +1,7 @@
 """
 Pytest configuration and fixtures.
 """
-import asyncio
+
 import sys
 import os
 from pathlib import Path
@@ -15,10 +15,8 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 # Set test database URL before importing config
 os.environ["DATABASE_URL"] = "sqlite+aiosqlite:///./test.db"
 
-from config import settings
 from database import Base, get_db
 from models.database import Organization, User, Role, Permission
-from repositories import UserRepository
 
 
 # Test database URL (use SQLite for testing)

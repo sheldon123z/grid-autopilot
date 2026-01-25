@@ -18,9 +18,9 @@ class OutlierResult:
     """Result of outlier detection."""
 
     is_outlier: NDArray[np.bool_]  # Boolean mask of outliers
-    scores: NDArray[np.float64]    # Anomaly scores
-    thresholds: dict               # Threshold values used
-    n_outliers: int                # Number of outliers detected
+    scores: NDArray[np.float64]  # Anomaly scores
+    thresholds: dict  # Threshold values used
+    n_outliers: int  # Number of outliers detected
 
 
 class BaseOutlierDetector(ABC):
@@ -74,9 +74,7 @@ class BaseOutlierDetector(ABC):
         return self.fit(X).predict(X)
 
     def remove_outliers(
-        self,
-        X: NDArray[np.float64],
-        replace_with: str = "nan"
+        self, X: NDArray[np.float64], replace_with: str = "nan"
     ) -> NDArray[np.float64]:
         """
         Remove outliers from the data.
@@ -102,7 +100,9 @@ class BaseOutlierDetector(ABC):
                 X[result.is_outlier] = median_val
             else:
                 for i in range(X.shape[1]):
-                    col_outliers = result.is_outlier[:, i] if result.is_outlier.ndim > 1 else result.is_outlier
+                    col_outliers = (
+                        result.is_outlier[:, i] if result.is_outlier.ndim > 1 else result.is_outlier
+                    )
                     median_val = np.nanmedian(X[~col_outliers, i])
                     X[col_outliers, i] = median_val
         elif replace_with == "mean":
@@ -111,7 +111,9 @@ class BaseOutlierDetector(ABC):
                 X[result.is_outlier] = mean_val
             else:
                 for i in range(X.shape[1]):
-                    col_outliers = result.is_outlier[:, i] if result.is_outlier.ndim > 1 else result.is_outlier
+                    col_outliers = (
+                        result.is_outlier[:, i] if result.is_outlier.ndim > 1 else result.is_outlier
+                    )
                     mean_val = np.nanmean(X[~col_outliers, i])
                     X[col_outliers, i] = mean_val
         elif replace_with == "clip":
@@ -494,9 +496,9 @@ class SlidingWindowOutlierDetector(BaseOutlierDetector):
         X = np.asarray(X, dtype=np.float64)
 
         if X.ndim == 1:
-            self._buffer = list(X[-self.window_size:])
+            self._buffer = list(X[-self.window_size :])
         else:
-            self._buffer = [x for x in X[-self.window_size:]]
+            self._buffer = [x for x in X[-self.window_size :]]
 
         return self
 
@@ -539,7 +541,7 @@ class SlidingWindowOutlierDetector(BaseOutlierDetector):
 
         for i, val in enumerate(x):
             if len(self._buffer) >= self.window_size // 2:
-                window_data = np.array(self._buffer[-self.window_size:])
+                window_data = np.array(self._buffer[-self.window_size :])
                 valid_data = window_data[~np.isnan(window_data)]
 
                 if len(valid_data) > 0:
@@ -569,7 +571,7 @@ class SlidingWindowOutlierDetector(BaseOutlierDetector):
             # Update buffer
             self._buffer.append(val)
             if len(self._buffer) > self.window_size * 2:
-                self._buffer = self._buffer[-self.window_size:]
+                self._buffer = self._buffer[-self.window_size :]
 
         return OutlierResult(
             is_outlier=is_outlier,
@@ -580,10 +582,7 @@ class SlidingWindowOutlierDetector(BaseOutlierDetector):
 
 
 def create_outlier_detector(
-    method: str = "zscore",
-    threshold: float = 3.0,
-    contamination: float = 0.05,
-    **kwargs
+    method: str = "zscore", threshold: float = 3.0, contamination: float = 0.05, **kwargs
 ) -> BaseOutlierDetector:
     """
     Factory function to create an outlier detector.
@@ -598,7 +597,9 @@ def create_outlier_detector(
         OutlierDetector instance
     """
     detectors = {
-        "zscore": lambda: ZScoreDetector(threshold=threshold, contamination=contamination, **kwargs),
+        "zscore": lambda: ZScoreDetector(
+            threshold=threshold, contamination=contamination, **kwargs
+        ),
         "iqr": lambda: IQRDetector(multiplier=threshold / 2, contamination=contamination),
         "mad": lambda: MADDetector(threshold=threshold, contamination=contamination),
         "isolation_forest": lambda: IsolationForestDetector(contamination=contamination, **kwargs),
@@ -608,7 +609,9 @@ def create_outlier_detector(
     }
 
     if method not in detectors:
-        raise ValueError(f"Unknown outlier detection method: {method}. "
-                        f"Available methods: {list(detectors.keys())}")
+        raise ValueError(
+            f"Unknown outlier detection method: {method}. "
+            f"Available methods: {list(detectors.keys())}"
+        )
 
     return detectors[method]()

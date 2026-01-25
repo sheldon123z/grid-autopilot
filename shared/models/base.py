@@ -14,6 +14,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 class VoltageLevel(str, Enum):
     """Voltage level enumeration."""
+
     V500KV = "500kV"
     V220KV = "220kV"
     V110KV = "110kV"
@@ -24,6 +25,7 @@ class VoltageLevel(str, Enum):
 
 class DeviceStatus(str, Enum):
     """Device status enumeration."""
+
     NORMAL = "normal"
     FAULT = "fault"
     MAINTENANCE = "maintenance"
@@ -32,6 +34,7 @@ class DeviceStatus(str, Enum):
 
 class SwitchPosition(str, Enum):
     """Switch position enumeration."""
+
     OPEN = "open"
     CLOSED = "closed"
     UNKNOWN = "unknown"
@@ -39,6 +42,7 @@ class SwitchPosition(str, Enum):
 
 class QualityCode(int, Enum):
     """Data quality code enumeration."""
+
     GOOD = 0
     SUSPECT = 1
     BAD = 2
@@ -49,6 +53,7 @@ class QualityCode(int, Enum):
 
 class MeasurementType(str, Enum):
     """Measurement type enumeration."""
+
     VOLTAGE = "voltage"
     CURRENT = "current"
     ACTIVE_POWER = "active_power"
@@ -60,6 +65,7 @@ class MeasurementType(str, Enum):
 
 class AlarmSeverity(str, Enum):
     """Alarm severity level enumeration."""
+
     CRITICAL = "critical"
     MAJOR = "major"
     MINOR = "minor"
@@ -69,6 +75,7 @@ class AlarmSeverity(str, Enum):
 
 class EventType(str, Enum):
     """Event type enumeration."""
+
     ALARM = "alarm"
     OPERATION = "operation"
     CHANGE = "change"

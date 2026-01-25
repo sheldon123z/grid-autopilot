@@ -1,13 +1,13 @@
 """
 Test unified exception handling.
 """
+
 import pytest
 from datetime import datetime
 from fastapi.testclient import TestClient
 
-from main import app, correlation_id_var
+from main import app
 from exceptions import (
-    UserManagementException,
     UserNotFoundException,
     OrganizationNotFoundException,
     RoleNotFoundException,
@@ -179,10 +179,7 @@ class TestCorrelationID:
         """Test that correlation ID is preserved from request."""
         test_correlation_id = "test-correlation-123"
 
-        response = client.get(
-            "/health",
-            headers={"X-Correlation-ID": test_correlation_id}
-        )
+        response = client.get("/health", headers={"X-Correlation-ID": test_correlation_id})
 
         # Should return the same correlation ID
         assert response.headers["X-Correlation-ID"] == test_correlation_id

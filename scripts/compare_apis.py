@@ -6,7 +6,6 @@ Identify mismatches, missing endpoints, and hallucinated calls
 
 import json
 from pathlib import Path
-from collections import defaultdict
 
 
 def load_data():
@@ -195,7 +194,7 @@ def detect_hallucinations(frontend_data, backend_endpoints):
                         "path": call["path"],
                         "file": call["file"],
                         "issue": "POTENTIAL_HALLUCINATION",
-                        "suggestion": f"No matching backend endpoint found",
+                        "suggestion": "No matching backend endpoint found",
                     }
                 )
 
@@ -206,7 +205,7 @@ def analyze_old_code_issues(frontend_endpoints, frontend_data):
     """Check for issues in old code (not today's code)"""
     import datetime
 
-    today = datetime.date.today()
+    datetime.date.today()
     old_issues = []
 
     # This is a simplified check - in reality you'd use git history

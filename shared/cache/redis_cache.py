@@ -9,6 +9,7 @@ Features:
 - Automatic cache invalidation on data changes
 - Cache key prefixing for multi-tenancy
 """
+
 import json
 import logging
 from typing import Optional, Any, Callable
@@ -122,11 +123,7 @@ class RedisCache:
         """
         try:
             serialized = json.dumps(value)
-            return self.redis.setex(
-                self._make_key(key),
-                ttl,
-                serialized
-            )
+            return self.redis.setex(self._make_key(key), ttl, serialized)
         except Exception as e:
             logger.error(f"Cache set error for key '{key}': {e}")
             return False
@@ -230,8 +227,7 @@ class RedisCache:
                 "keyspace_hits": info.get("keyspace_hits", 0),
                 "keyspace_misses": info.get("keyspace_misses", 0),
                 "hit_rate": self._calculate_hit_rate(
-                    info.get("keyspace_hits", 0),
-                    info.get("keyspace_misses", 0)
+                    info.get("keyspace_hits", 0), info.get("keyspace_misses", 0)
                 ),
                 "used_memory_mb": memory.get("used_memory", 0) / 1024 / 1024,
                 "connected_clients": info.get("connected_clients", 0),
@@ -272,13 +268,7 @@ class UserPermissionsCache:
         key = f"user:{user_id}:org:{org_id}:permissions"
         return self.cache.get(key)
 
-    def set_permissions(
-        self,
-        user_id: str,
-        org_id: int,
-        roles: list,
-        permissions: list
-    ) -> bool:
+    def set_permissions(self, user_id: str, org_id: int, roles: list, permissions: list) -> bool:
         """
         Cache user permissions.
 
@@ -380,6 +370,7 @@ def cache_result(
         def get_user_profile(user_id: str):
             return db.query(User).filter(User.id == user_id).first()
     """
+
     def decorator(func):
         @wraps(func)
         def wrapper(*args, **kwargs):
@@ -403,6 +394,7 @@ def cache_result(
             return result
 
         return wrapper
+
     return decorator
 
 
@@ -470,12 +462,7 @@ if __name__ == "__main__":
 
     # Test permissions cache
     perm_cache = UserPermissionsCache(cache)
-    perm_cache.set_permissions(
-        "user-123",
-        1,
-        ["admin", "operator"],
-        ["users:read", "users:write"]
-    )
+    perm_cache.set_permissions("user-123", 1, ["admin", "operator"], ["users:read", "users:write"])
     perms = perm_cache.get_permissions("user-123", 1)
     print(f"Permissions: {perms}")
 

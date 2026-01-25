@@ -18,6 +18,7 @@ from .base import (
 @dataclass
 class ToolDefinition:
     """Tool definition metadata"""
+
     name: str
     description: str
     module: str  # "gmcp", "isdp", "fcds"
@@ -25,11 +26,13 @@ class ToolDefinition:
     category: ToolCategory
     risk_level: RiskLevel = RiskLevel.LOW
     requires_confirmation: bool = False
-    parameters_schema: dict[str, Any] = field(default_factory=lambda: {
-        "type": "object",
-        "properties": {},
-        "required": [],
-    })
+    parameters_schema: dict[str, Any] = field(
+        default_factory=lambda: {
+            "type": "object",
+            "properties": {},
+            "required": [],
+        }
+    )
     examples: list[dict] = field(default_factory=list)
     tags: list[str] = field(default_factory=list)
 
@@ -161,7 +164,8 @@ class GridToolRegistry:
         tools = []
         for name, definition in self._definitions.items():
             if definition.requires_confirmation or definition.risk_level in [
-                RiskLevel.HIGH, RiskLevel.CRITICAL
+                RiskLevel.HIGH,
+                RiskLevel.CRITICAL,
             ]:
                 tool = self._tools.get(name)
                 if tool:
@@ -245,13 +249,9 @@ class GridToolRegistry:
         """Get registry statistics"""
         return {
             "total_tools": len(self._tools),
-            "by_module": {
-                module: len(tools)
-                for module, tools in self._module_tools.items()
-            },
+            "by_module": {module: len(tools) for module, tools in self._module_tools.items()},
             "by_category": {
-                cat.value: len(self.get_tools_by_category(cat))
-                for cat in ToolCategory
+                cat.value: len(self.get_tools_by_category(cat)) for cat in ToolCategory
             },
             "high_risk_count": len(self.get_high_risk_tools()),
         }

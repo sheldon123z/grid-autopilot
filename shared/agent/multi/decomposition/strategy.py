@@ -235,6 +235,7 @@ class TaskDecomposer:
         if self._llm_client is None:
             try:
                 from shared.llm import get_llm_client
+
                 self._llm_client = await get_llm_client(self.config.model_name)
             except ImportError:
                 self._llm_client = MockDecompositionLLMClient()
@@ -258,7 +259,7 @@ class TaskDecomposer:
             data = json.loads(json_str.strip())
 
             subtasks = []
-            for st_data in data.get("subtasks", [])[:self.config.max_subtasks]:
+            for st_data in data.get("subtasks", [])[: self.config.max_subtasks]:
                 role_str = st_data.get("assigned_role", "executor")
                 try:
                     role = RoleType(role_str)
@@ -271,16 +272,18 @@ class TaskDecomposer:
                 except ValueError:
                     priority = SubTaskPriority.MEDIUM
 
-                subtasks.append(SubTask(
-                    task_id=st_data.get("task_id", f"subtask_{len(subtasks) + 1}"),
-                    description=st_data.get("description", ""),
-                    assigned_role=role,
-                    priority=priority,
-                    dependencies=st_data.get("dependencies", []),
-                    estimated_complexity=st_data.get("estimated_complexity", "medium"),
-                    required_tools=st_data.get("required_tools", []),
-                    can_parallelize=st_data.get("can_parallelize", True),
-                ))
+                subtasks.append(
+                    SubTask(
+                        task_id=st_data.get("task_id", f"subtask_{len(subtasks) + 1}"),
+                        description=st_data.get("description", ""),
+                        assigned_role=role,
+                        priority=priority,
+                        dependencies=st_data.get("dependencies", []),
+                        estimated_complexity=st_data.get("estimated_complexity", "medium"),
+                        required_tools=st_data.get("required_tools", []),
+                        can_parallelize=st_data.get("can_parallelize", True),
+                    )
+                )
 
             return DecompositionResult(
                 original_task=task,
@@ -420,49 +423,51 @@ class MockDecompositionLLMClient:
     """Mock LLM client for testing."""
 
     async def generate(self, prompt: str, temperature: float = 0.2, max_tokens: int = 2048) -> str:
-        return json.dumps({
-            "subtasks": [
-                {
-                    "task_id": "subtask_1",
-                    "description": "Analyze the request and create execution plan",
-                    "assigned_role": "planner",
-                    "priority": "high",
-                    "dependencies": [],
-                    "estimated_complexity": "low",
-                    "required_tools": [],
-                    "can_parallelize": False,
-                },
-                {
-                    "task_id": "subtask_2",
-                    "description": "Execute planned actions using tools",
-                    "assigned_role": "executor",
-                    "priority": "high",
-                    "dependencies": ["subtask_1"],
-                    "estimated_complexity": "medium",
-                    "required_tools": ["fetch_alarms", "diagnose_fault"],
-                    "can_parallelize": True,
-                },
-                {
-                    "task_id": "subtask_3",
-                    "description": "Validate execution results",
-                    "assigned_role": "critic",
-                    "priority": "medium",
-                    "dependencies": ["subtask_2"],
-                    "estimated_complexity": "low",
-                    "required_tools": [],
-                    "can_parallelize": False,
-                },
-                {
-                    "task_id": "subtask_4",
-                    "description": "Generate final report",
-                    "assigned_role": "reviewer",
-                    "priority": "medium",
-                    "dependencies": ["subtask_3"],
-                    "estimated_complexity": "low",
-                    "required_tools": ["generate_report"],
-                    "can_parallelize": False,
-                },
-            ],
-            "execution_order": [["subtask_1"], ["subtask_2"], ["subtask_3"], ["subtask_4"]],
-            "estimated_total_complexity": "medium",
-        })
+        return json.dumps(
+            {
+                "subtasks": [
+                    {
+                        "task_id": "subtask_1",
+                        "description": "Analyze the request and create execution plan",
+                        "assigned_role": "planner",
+                        "priority": "high",
+                        "dependencies": [],
+                        "estimated_complexity": "low",
+                        "required_tools": [],
+                        "can_parallelize": False,
+                    },
+                    {
+                        "task_id": "subtask_2",
+                        "description": "Execute planned actions using tools",
+                        "assigned_role": "executor",
+                        "priority": "high",
+                        "dependencies": ["subtask_1"],
+                        "estimated_complexity": "medium",
+                        "required_tools": ["fetch_alarms", "diagnose_fault"],
+                        "can_parallelize": True,
+                    },
+                    {
+                        "task_id": "subtask_3",
+                        "description": "Validate execution results",
+                        "assigned_role": "critic",
+                        "priority": "medium",
+                        "dependencies": ["subtask_2"],
+                        "estimated_complexity": "low",
+                        "required_tools": [],
+                        "can_parallelize": False,
+                    },
+                    {
+                        "task_id": "subtask_4",
+                        "description": "Generate final report",
+                        "assigned_role": "reviewer",
+                        "priority": "medium",
+                        "dependencies": ["subtask_3"],
+                        "estimated_complexity": "low",
+                        "required_tools": ["generate_report"],
+                        "can_parallelize": False,
+                    },
+                ],
+                "execution_order": [["subtask_1"], ["subtask_2"], ["subtask_3"], ["subtask_4"]],
+                "estimated_total_complexity": "medium",
+            }
+        )

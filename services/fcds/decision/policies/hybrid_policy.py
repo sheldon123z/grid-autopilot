@@ -56,17 +56,20 @@ logger = logging.getLogger(__name__)
 # Hybrid Policy Modes
 # =============================================================================
 
+
 class HybridMode(str, Enum):
     """Operating modes for hybrid policy."""
-    PURE_RL = "pure_rl"          # Only use RL policy
-    PURE_RULES = "pure_rules"    # Only use rule-based policy
-    HYBRID = "hybrid"            # Blend RL and rules with weighting
-    ADAPTIVE = "adaptive"        # Dynamically adjust based on confidence
+
+    PURE_RL = "pure_rl"  # Only use RL policy
+    PURE_RULES = "pure_rules"  # Only use rule-based policy
+    HYBRID = "hybrid"  # Blend RL and rules with weighting
+    ADAPTIVE = "adaptive"  # Dynamically adjust based on confidence
 
 
 # =============================================================================
 # Safety Validator
 # =============================================================================
+
 
 class SafetyValidator:
     """
@@ -115,13 +118,18 @@ class SafetyValidator:
         if operation == "transfer_load":
             target_bus = action.get("parameters", {}).get("target_bus")
             if target_bus is not None:
-                bus_idx = self._extract_index(target_bus) if isinstance(target_bus, str) else target_bus
+                bus_idx = (
+                    self._extract_index(target_bus) if isinstance(target_bus, str) else target_bus
+                )
                 bus_loads = state_dict.get("bus_loads", [])
 
                 if 0 <= bus_idx < len(bus_loads):
                     if bus_loads[bus_idx] > 150.0:  # Threshold
                         self.violation_count += 1
-                        return False, f"Target bus {target_bus} already overloaded ({bus_loads[bus_idx]:.1f} MW)"
+                        return (
+                            False,
+                            f"Target bus {target_bus} already overloaded ({bus_loads[bus_idx]:.1f} MW)",
+                        )
 
         # Safety Rule 3: Don't open breakers that would cause cascading failure
         if operation == "open_breaker":
@@ -133,7 +141,10 @@ class SafetyValidator:
                 num_open = sum(1 for s in breaker_states if s == 0)
                 if num_open >= len(breaker_states) * 0.5:  # More than 50% open
                     self.violation_count += 1
-                    return False, f"Too many breakers already open ({num_open}/{len(breaker_states)})"
+                    return (
+                        False,
+                        f"Too many breakers already open ({num_open}/{len(breaker_states)})",
+                    )
 
         # Safety Rule 4: Don't violate voltage limits
         bus_voltages = state_dict.get("bus_voltages", [])
@@ -141,7 +152,7 @@ class SafetyValidator:
             # In critical voltage state, only allow corrective actions
             if operation not in ["transfer_load", "no_op"]:
                 self.violation_count += 1
-                return False, f"Voltage violation detected, only corrective actions allowed"
+                return False, "Voltage violation detected, only corrective actions allowed"
 
         return True, None
 
@@ -164,6 +175,7 @@ class SafetyValidator:
 # =============================================================================
 # Hybrid Policy Implementation
 # =============================================================================
+
 
 class HybridPolicy:
     """
@@ -291,11 +303,13 @@ class HybridPolicy:
         if self.safety_override:
             result = self._apply_safety_filter(result, kwargs)
 
-        result.metadata.update({
-            "hybrid_mode": self.mode.value,
-            "decision_source": "rl",
-            "rl_weight": 1.0,
-        })
+        result.metadata.update(
+            {
+                "hybrid_mode": self.mode.value,
+                "decision_source": "rl",
+                "rl_weight": 1.0,
+            }
+        )
         return result
 
     def _pure_rules_mode(
@@ -307,11 +321,13 @@ class HybridPolicy:
         """Use only rule-based policy."""
         self.rule_decisions += 1
         result = self.rule_policy.select_actions(observations, deterministic, **kwargs)
-        result.metadata.update({
-            "hybrid_mode": self.mode.value,
-            "decision_source": "rules",
-            "rl_weight": 0.0,
-        })
+        result.metadata.update(
+            {
+                "hybrid_mode": self.mode.value,
+                "decision_source": "rules",
+                "rl_weight": 0.0,
+            }
+        )
         return result
 
     def _hybrid_mode(
@@ -434,8 +450,7 @@ class HybridPolicy:
             result.actions = rule_result.actions
             result.metadata["safety_intervention"] = True
             result.metadata["unsafe_actions"] = [
-                {"action": action, "reason": reason}
-                for action, reason in unsafe_actions
+                {"action": action, "reason": reason} for action, reason in unsafe_actions
             ]
         else:
             result.actions = safe_actions
@@ -535,12 +550,14 @@ class HybridPolicy:
             rl_metrics = self.rl_policy.update(trajectories)
 
             # Add hybrid-specific metrics
-            rl_metrics.extra.update({
-                "hybrid_mode": self.mode.value,
-                "rl_weight": self.rl_weight,
-                "safety_interventions": self.safety_interventions,
-                "safety_stats": self.safety_validator.get_stats(),
-            })
+            rl_metrics.extra.update(
+                {
+                    "hybrid_mode": self.mode.value,
+                    "rl_weight": self.rl_weight,
+                    "safety_interventions": self.safety_interventions,
+                    "safety_stats": self.safety_validator.get_stats(),
+                }
+            )
 
             return rl_metrics
 
@@ -561,6 +578,7 @@ class HybridPolicy:
 
         # Save hybrid config
         import json
+
         config = {
             "mode": self.mode.value,
             "rl_weight": self.rl_weight,
@@ -580,6 +598,7 @@ class HybridPolicy:
 
         # Load hybrid config
         import json
+
         with open(f"{path}.hybrid.json", "r") as f:
             config = json.load(f)
 
@@ -635,6 +654,7 @@ class HybridPolicy:
 # =============================================================================
 # Factory Functions
 # =============================================================================
+
 
 def create_hybrid_policy(
     rl_policy: DecisionPolicy,

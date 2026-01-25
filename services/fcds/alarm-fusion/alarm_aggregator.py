@@ -21,6 +21,7 @@ from shared.models import AlarmSeverity, generate_uuid
 
 class AggregationStrategy(str, Enum):
     """Alarm aggregation strategies."""
+
     COUNT = "count"
     MAX_SEVERITY = "max_severity"
     ROOT_CAUSE = "root_cause"
@@ -30,6 +31,7 @@ class AggregationStrategy(str, Enum):
 
 class StormStatus(str, Enum):
     """Alarm storm status."""
+
     NORMAL = "normal"
     WARNING = "warning"
     STORM = "storm"
@@ -41,99 +43,61 @@ class AlarmGroup(BaseModel):
     Represents a group of aggregated alarms.
     """
 
-    group_id: str = Field(
-        default_factory=generate_uuid,
-        description="Unique group identifier"
-    )
-    group_key: str = Field(
-        ...,
-        description="Key used for grouping"
-    )
+    group_id: str = Field(default_factory=generate_uuid, description="Unique group identifier")
+    group_key: str = Field(..., description="Key used for grouping")
 
     # Timing
     created_at: datetime = Field(
-        default_factory=datetime.now,
-        description="When the group was created"
+        default_factory=datetime.now, description="When the group was created"
     )
     updated_at: datetime = Field(
-        default_factory=datetime.now,
-        description="When the group was last updated"
+        default_factory=datetime.now, description="When the group was last updated"
     )
     first_alarm_at: Optional[datetime] = Field(
-        default=None,
-        description="Timestamp of first alarm in group"
+        default=None, description="Timestamp of first alarm in group"
     )
     last_alarm_at: Optional[datetime] = Field(
-        default=None,
-        description="Timestamp of last alarm in group"
+        default=None, description="Timestamp of last alarm in group"
     )
 
     # Aggregation
     strategy: AggregationStrategy = Field(
-        default=AggregationStrategy.COUNT,
-        description="Aggregation strategy used"
+        default=AggregationStrategy.COUNT, description="Aggregation strategy used"
     )
-    alarm_count: int = Field(
-        default=0,
-        description="Total number of alarms in group"
-    )
+    alarm_count: int = Field(default=0, description="Total number of alarms in group")
     alarm_ids: list[str] = Field(
-        default_factory=list,
-        description="IDs of alarms in group (may be sampled)"
+        default_factory=list, description="IDs of alarms in group (may be sampled)"
     )
 
     # Representative alarm
     representative_alarm_id: Optional[str] = Field(
-        default=None,
-        description="ID of the representative alarm"
+        default=None, description="ID of the representative alarm"
     )
     max_severity: Optional[AlarmSeverity] = Field(
-        default=None,
-        description="Maximum severity in the group"
+        default=None, description="Maximum severity in the group"
     )
     root_cause_alarm_id: Optional[str] = Field(
-        default=None,
-        description="ID of identified root cause alarm"
+        default=None, description="ID of identified root cause alarm"
     )
 
     # Grouping criteria
-    device_id: Optional[str] = Field(
-        default=None,
-        description="Device ID if grouped by device"
-    )
-    alarm_type: Optional[str] = Field(
-        default=None,
-        description="Alarm type if grouped by type"
-    )
+    device_id: Optional[str] = Field(default=None, description="Device ID if grouped by device")
+    alarm_type: Optional[str] = Field(default=None, description="Alarm type if grouped by type")
     substation_id: Optional[str] = Field(
-        default=None,
-        description="Substation ID if grouped by substation"
+        default=None, description="Substation ID if grouped by substation"
     )
 
     # Storm info
-    is_storm: bool = Field(
-        default=False,
-        description="Whether this group is part of a storm"
-    )
-    storm_id: Optional[str] = Field(
-        default=None,
-        description="Associated storm ID"
-    )
+    is_storm: bool = Field(default=False, description="Whether this group is part of a storm")
+    storm_id: Optional[str] = Field(default=None, description="Associated storm ID")
 
     # Status
-    active: bool = Field(
-        default=True,
-        description="Whether the group is still active"
-    )
-    suppressed: bool = Field(
-        default=False,
-        description="Whether alarms are suppressed"
-    )
+    active: bool = Field(default=True, description="Whether the group is still active")
+    suppressed: bool = Field(default=False, description="Whether alarms are suppressed")
 
     # Additional properties
     properties: dict[str, Any] = Field(
-        default_factory=dict,
-        description="Additional group properties"
+        default_factory=dict, description="Additional group properties"
     )
 
     def add_alarm(self, alarm: AlarmEvent) -> None:
@@ -152,9 +116,8 @@ class AlarmGroup(BaseModel):
             self.last_alarm_at = alarm.timestamp
 
         # Update max severity
-        if (
-            self.max_severity is None
-            or alarm.severity_value() < self._severity_value(self.max_severity)
+        if self.max_severity is None or alarm.severity_value() < self._severity_value(
+            self.max_severity
         ):
             self.max_severity = alarm.severity
             self.representative_alarm_id = alarm.alarm_id
@@ -180,58 +143,27 @@ class AlarmGroup(BaseModel):
 class StormInfo(BaseModel):
     """Information about an alarm storm."""
 
-    storm_id: str = Field(
-        default_factory=generate_uuid,
-        description="Unique storm identifier"
-    )
-    status: StormStatus = Field(
-        default=StormStatus.NORMAL,
-        description="Current storm status"
-    )
+    storm_id: str = Field(default_factory=generate_uuid, description="Unique storm identifier")
+    status: StormStatus = Field(default=StormStatus.NORMAL, description="Current storm status")
 
     # Timing
-    started_at: Optional[datetime] = Field(
-        default=None,
-        description="When the storm started"
-    )
-    peaked_at: Optional[datetime] = Field(
-        default=None,
-        description="When the storm reached peak"
-    )
-    ended_at: Optional[datetime] = Field(
-        default=None,
-        description="When the storm ended"
-    )
+    started_at: Optional[datetime] = Field(default=None, description="When the storm started")
+    peaked_at: Optional[datetime] = Field(default=None, description="When the storm reached peak")
+    ended_at: Optional[datetime] = Field(default=None, description="When the storm ended")
 
     # Metrics
-    total_alarms: int = Field(
-        default=0,
-        description="Total alarms during storm"
-    )
-    peak_rate_per_minute: float = Field(
-        default=0.0,
-        description="Peak alarm rate per minute"
-    )
-    current_rate_per_minute: float = Field(
-        default=0.0,
-        description="Current alarm rate per minute"
-    )
+    total_alarms: int = Field(default=0, description="Total alarms during storm")
+    peak_rate_per_minute: float = Field(default=0.0, description="Peak alarm rate per minute")
+    current_rate_per_minute: float = Field(default=0.0, description="Current alarm rate per minute")
 
     # Affected scope
-    affected_devices: list[str] = Field(
-        default_factory=list,
-        description="IDs of affected devices"
-    )
+    affected_devices: list[str] = Field(default_factory=list, description="IDs of affected devices")
     affected_substations: list[str] = Field(
-        default_factory=list,
-        description="IDs of affected substations"
+        default_factory=list, description="IDs of affected substations"
     )
 
     # Aggregation
-    group_ids: list[str] = Field(
-        default_factory=list,
-        description="IDs of alarm groups in storm"
-    )
+    group_ids: list[str] = Field(default_factory=list, description="IDs of alarm groups in storm")
 
 
 class AggregationResult(BaseModel):
@@ -351,9 +283,7 @@ class AlarmAggregator:
                 storm_info=storm_info,
             )
 
-    async def aggregate_batch(
-        self, alarms: list[AlarmEvent]
-    ) -> list[AggregationResult]:
+    async def aggregate_batch(self, alarms: list[AlarmEvent]) -> list[AggregationResult]:
         """
         Aggregate a batch of alarms.
 
@@ -383,9 +313,7 @@ class AlarmAggregator:
                 key_parts.append(f"{field}=null")
         return "|".join(key_parts)
 
-    async def _get_or_create_group(
-        self, group_key: str, alarm: AlarmEvent
-    ) -> AlarmGroup:
+    async def _get_or_create_group(self, group_key: str, alarm: AlarmEvent) -> AlarmGroup:
         """Get existing group or create new one."""
         # Check if group exists and is still active
         if group_key in self._groups:
@@ -413,10 +341,7 @@ class AlarmAggregator:
     async def _clean_recent_alarms(self) -> None:
         """Remove old alarms from recent list."""
         cutoff = datetime.now() - timedelta(seconds=self.storm_window_seconds)
-        self._recent_alarms = [
-            (ts, alarm) for ts, alarm in self._recent_alarms
-            if ts >= cutoff
-        ]
+        self._recent_alarms = [(ts, alarm) for ts, alarm in self._recent_alarms if ts >= cutoff]
 
     async def _check_storm(self) -> Optional[StormInfo]:
         """Check if alarm storm condition exists."""
@@ -487,10 +412,7 @@ class AlarmAggregator:
 
     def get_groups_by_device(self, device_id: str) -> list[AlarmGroup]:
         """Get all groups for a specific device."""
-        return [
-            g for g in self._groups.values()
-            if g.device_id == device_id and g.active
-        ]
+        return [g for g in self._groups.values() if g.device_id == device_id and g.active]
 
     def get_aggregated_alarms(
         self,

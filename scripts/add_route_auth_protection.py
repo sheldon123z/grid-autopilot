@@ -7,17 +7,11 @@ This script automates adding:
 2. Audit logging (add_span_attribute)
 """
 
-import re
 import sys
 from pathlib import Path
-from typing import List, Tuple
 
 
-def add_auth_to_route(
-    content: str,
-    route_line: int,
-    is_get_with_query: bool = False
-) -> str:
+def add_auth_to_route(content: str, route_line: int, is_get_with_query: bool = False) -> str:
     """
     Add authentication to a specific route.
 
@@ -29,14 +23,14 @@ def add_auth_to_route(
     Returns:
         Modified content
     """
-    lines = content.split('\n')
+    lines = content.split("\n")
 
     # Find the function definition line
     func_line_idx = route_line - 1  # Convert to 0-indexed
 
     # Find the opening parenthesis and closing parenthesis
     func_def_start = func_line_idx
-    while func_def_start < len(lines) and 'async def' not in lines[func_def_start]:
+    while func_def_start < len(lines) and "async def" not in lines[func_def_start]:
         func_def_start += 1
 
     if func_def_start >= len(lines):
@@ -52,10 +46,10 @@ def add_auth_to_route(
     while current_line < len(lines):
         line = lines[current_line]
         for char in line:
-            if char == '(':
+            if char == "(":
                 paren_count += 1
                 start_counting = True
-            elif char == ')' and start_counting:
+            elif char == ")" and start_counting:
                 paren_count -= 1
                 if paren_count == 0:
                     signature_end = current_line
@@ -65,11 +59,11 @@ def add_auth_to_route(
         current_line += 1
 
     # Extract the function signature
-    signature_lines = lines[func_def_start:signature_end + 1]
+    signature_lines = lines[func_def_start : signature_end + 1]
 
     # Check if current_user already exists
-    full_signature = '\n'.join(signature_lines)
-    if 'current_user' in full_signature:
+    full_signature = "\n".join(signature_lines)
+    if "current_user" in full_signature:
         print(f"  Already has current_user at line {route_line}")
         return content
 
@@ -85,7 +79,7 @@ def add_auth_to_route(
         # Insert before closing ) - find last parameter
         insert_line = signature_end
         # Go back to find last parameter line
-        while insert_line > func_def_start and lines[insert_line].strip() in [')', ') ->']:
+        while insert_line > func_def_start and lines[insert_line].strip() in [")", ") ->"]:
             insert_line -= 1
         insert_line += 1
         lines.insert(insert_line, auth_param)
@@ -97,7 +91,7 @@ def add_auth_to_route(
         line = lines[body_start].strip()
         if line and not line.startswith('"""') and not line.startswith("'''"):
             # Check if we're past the docstring
-            prev_lines = '\n'.join(lines[func_def_start:body_start])
+            prev_lines = "\n".join(lines[func_def_start:body_start])
             if '"""' in prev_lines:
                 # Count quotes
                 quote_count = prev_lines.count('"""')
@@ -110,15 +104,17 @@ def add_auth_to_route(
     audit_lines = [
         '    add_span_attribute("user_id", current_user.user_id)',
         '    add_span_attribute("organization_id", str(current_user.organization_id))',
-        ''
+        "",
     ]
 
     # Check if audit logging already exists
-    if body_start < len(lines) and 'add_span_attribute("user_id"' not in '\n'.join(lines[body_start:body_start+5]):
+    if body_start < len(lines) and 'add_span_attribute("user_id"' not in "\n".join(
+        lines[body_start : body_start + 5]
+    ):
         for audit_line in reversed(audit_lines):
             lines.insert(body_start, audit_line)
 
-    return '\n'.join(lines)
+    return "\n".join(lines)
 
 
 # Service routes to protect (from migration guide)
@@ -126,13 +122,13 @@ SERVICES_TO_PROTECT = {
     "services/fcds/diagnosis/main.py": [
         (230, False),  # POST /v1/diagnose
         (297, False),  # POST /v1/locate
-        (354, True),   # GET /v1/history (has query params)
-        (427, True),   # GET /v1/statistics (has query params)
+        (354, True),  # GET /v1/history (has query params)
+        (427, True),  # GET /v1/statistics (has query params)
         (460, False),  # POST /v1/history/{event_id}/outcome
     ],
     "services/fcds/situation/main.py": [
         (246, False),  # POST /v1/evaluate
-        (309, True),   # GET /v1/status
+        (309, True),  # GET /v1/status
         (333, False),  # POST /v1/predict
     ],
 }

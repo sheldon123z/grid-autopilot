@@ -3,9 +3,15 @@ Database connection configuration with read-write split support.
 
 Implements Phase 2.8.5 read-write splitting for horizontal scaling.
 """
+
 import logging
 from typing import AsyncGenerator, Optional, List
-from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine, async_sessionmaker, AsyncEngine
+from sqlalchemy.ext.asyncio import (
+    AsyncSession,
+    create_async_engine,
+    async_sessionmaker,
+    AsyncEngine,
+)
 from sqlalchemy.orm import declarative_base
 import random
 
@@ -108,8 +114,10 @@ class AsyncReadWriteSplit:
             "replica_reads": 0,
         }
 
-        logger.info(f"Async read-write split initialized: "
-                   f"1 primary, {len(self.replica_engines)} replicas")
+        logger.info(
+            f"Async read-write split initialized: "
+            f"1 primary, {len(self.replica_engines)} replicas"
+        )
         if not self.replica_engines:
             logger.warning("No read replicas configured, all operations will use primary")
 
@@ -187,9 +195,13 @@ class AsyncReadWriteSplit:
         return {
             "query_stats": self.stats.copy(),
             "read_distribution": {
-                "primary": round(self.stats["primary_reads"] / max(self.stats["read_queries"], 1) * 100, 2),
-                "replicas": round(self.stats["replica_reads"] / max(self.stats["read_queries"], 1) * 100, 2),
-            }
+                "primary": round(
+                    self.stats["primary_reads"] / max(self.stats["read_queries"], 1) * 100, 2
+                ),
+                "replicas": round(
+                    self.stats["replica_reads"] / max(self.stats["read_queries"], 1) * 100, 2
+                ),
+            },
         }
 
     async def dispose(self):

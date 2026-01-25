@@ -33,9 +33,7 @@ class ContextInjector:
         if isinstance(selection, dict) and selection.get("text"):
             source = selection.get("source", "未知")
             parts.append(
-                "\n\n用户选中的参考文字:\n"
-                f"```\n{selection.get('text')}\n```\n"
-                f"来源: {source}"
+                "\n\n用户选中的参考文字:\n" f"```\n{selection.get('text')}\n```\n" f"来源: {source}"
             )
 
         return "\n".join(parts)

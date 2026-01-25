@@ -8,10 +8,7 @@ Tests cover:
 - Memory components
 """
 
-import asyncio
 import pytest
-from datetime import datetime
-from unittest.mock import AsyncMock, MagicMock, patch
 
 from shared.agent.base import Agent, AgentState, AgentStatus, StepResult
 from shared.agent.tools.base import (
@@ -19,7 +16,6 @@ from shared.agent.tools.base import (
     ToolResult,
     ToolInput,
     ToolStatus,
-    FunctionTool,
 )
 from shared.agent.tools.registry import ToolRegistry
 from shared.agent.tools.decorators import tool
@@ -123,10 +119,7 @@ class TestToolResult:
 
     def test_result_with_metadata(self):
         """Test result with metadata."""
-        result = ToolResult.success(
-            data="result",
-            metadata={"key": "value"}
-        )
+        result = ToolResult.success(data="result", metadata={"key": "value"})
         assert result.metadata["key"] == "value"
 
 
@@ -264,6 +257,7 @@ class TestToolDecorator:
 
     def test_sync_function_tool(self):
         """Test creating tool from sync function."""
+
         @tool(name="add", description="Add two numbers")
         def add(a: int, b: int) -> int:
             return a + b
@@ -274,6 +268,7 @@ class TestToolDecorator:
     @pytest.mark.asyncio
     async def test_async_function_tool(self):
         """Test creating tool from async function."""
+
         @tool(name="async_search", description="Search async")
         async def search(query: str) -> str:
             return f"Results for: {query}"
@@ -284,6 +279,7 @@ class TestToolDecorator:
 
     def test_function_tool_schema(self):
         """Test that function tool generates correct schema."""
+
         @tool(name="greet", description="Greet someone")
         def greet(name: str, excited: bool = False) -> str:
             return f"Hello {name}{'!' if excited else ''}"
@@ -519,10 +515,7 @@ class TestReActExecutor:
         registry = ToolRegistry()
         registry.register(MockTool("test_tool", return_value="tool result"))
 
-        executor = ReActExecutor(
-            registry=registry,
-            config=ExecutorConfig(max_iterations=2)
-        )
+        executor = ReActExecutor(registry=registry, config=ExecutorConfig(max_iterations=2))
 
         call_count = 0
 
@@ -679,6 +672,7 @@ class TestIntegration:
     @pytest.mark.asyncio
     async def test_full_react_cycle(self):
         """Test a full ReAct cycle with tools."""
+
         # Create tools
         @tool(name="calculator", description="Do math")
         async def calculator(expression: str) -> str:
@@ -694,10 +688,7 @@ class TestIntegration:
         registry.register(calculator)
 
         # Create executor
-        executor = ReActExecutor(
-            registry=registry,
-            config=ExecutorConfig(max_iterations=5)
-        )
+        executor = ReActExecutor(registry=registry, config=ExecutorConfig(max_iterations=5))
 
         # Track state to ensure proper execution flow
         call_count = 0

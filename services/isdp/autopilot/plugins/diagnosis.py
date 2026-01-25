@@ -190,6 +190,7 @@ class DiagnosisSkill(SkillPlugin):
         # Find most likely fault location
         if alarm_sources:
             from collections import Counter
+
             location_counts = Counter(alarm_sources)
             most_common = location_counts.most_common(1)
             fault_location = most_common[0][0] if most_common else "unknown"
@@ -259,16 +260,18 @@ class DiagnosisSkill(SkillPlugin):
                     # Simple anomaly detection: check for values outside 2 std dev
                     mean = sum(values) / len(values)
                     variance = sum((x - mean) ** 2 for x in values) / len(values)
-                    std_dev = variance ** 0.5
+                    std_dev = variance**0.5
 
                     for i, value in enumerate(values):
                         if abs(value - mean) > 2 * std_dev:
-                            anomalies.append({
-                                "metric": ts.get("metric", "unknown"),
-                                "index": i,
-                                "value": value,
-                                "expected_range": (mean - 2 * std_dev, mean + 2 * std_dev),
-                            })
+                            anomalies.append(
+                                {
+                                    "metric": ts.get("metric", "unknown"),
+                                    "index": i,
+                                    "value": value,
+                                    "expected_range": (mean - 2 * std_dev, mean + 2 * std_dev),
+                                }
+                            )
 
         return {
             "anomalies": anomalies,
@@ -292,20 +295,24 @@ class DiagnosisSkill(SkillPlugin):
 
             # Generate hypothesis based on cluster characteristics
             if cluster.get("alarm_count", 0) > 3:
-                hypotheses.append({
-                    "hypothesis": f"Potential fault at {cluster.get('source', 'unknown')}",
-                    "evidence": f"{cluster.get('alarm_count', 0)} alarms from same source",
-                    "confidence": min(0.5 + cluster.get("alarm_count", 0) * 0.1, 0.95),
-                })
+                hypotheses.append(
+                    {
+                        "hypothesis": f"Potential fault at {cluster.get('source', 'unknown')}",
+                        "evidence": f"{cluster.get('alarm_count', 0)} alarms from same source",
+                        "confidence": min(0.5 + cluster.get("alarm_count", 0) * 0.1, 0.95),
+                    }
+                )
 
         # Add anomaly-based hypotheses
         anomalies = anomaly_analysis.get("anomalies", [])
         if anomalies:
-            hypotheses.append({
-                "hypothesis": "Time series anomalies detected",
-                "evidence": f"{len(anomalies)} anomalous values detected",
-                "confidence": 0.6,
-            })
+            hypotheses.append(
+                {
+                    "hypothesis": "Time series anomalies detected",
+                    "evidence": f"{len(anomalies)} anomalous values detected",
+                    "confidence": 0.6,
+                }
+            )
 
         # Determine root cause
         root_cause = None
@@ -338,8 +345,7 @@ class DiagnosisSkill(SkillPlugin):
             return 0.0
 
         info_count = sum(
-            1 for a in alarms
-            if isinstance(a, dict) and a.get("level", a.get("severity")) == "info"
+            1 for a in alarms if isinstance(a, dict) and a.get("level", a.get("severity")) == "info"
         )
         return info_count / len(alarms) if alarms else 0.0
 

@@ -1,6 +1,5 @@
 """Tests for GMCP Time-Series Service - Standalone Tests."""
 
-import pytest
 import math
 from typing import List, Dict, Any, Optional
 from enum import Enum
@@ -10,6 +9,7 @@ from pydantic import BaseModel
 # Inline model definitions for testing
 class AnomalyType(Enum):
     """Types of anomalies."""
+
     POINT = "point"
     COLLECTIVE = "collective"
     CONTEXTUAL = "contextual"
@@ -18,6 +18,7 @@ class AnomalyType(Enum):
 
 class AnomalyResult(BaseModel):
     """Anomaly detection result."""
+
     is_anomaly: bool
     anomaly_type: Optional[AnomalyType] = None
     anomaly_score: float
@@ -60,12 +61,14 @@ class AnomalyDetector:
             self._update_statistics(value)
 
             if self._sample_count < 3:
-                results.append(AnomalyResult(
-                    is_anomaly=False,
-                    anomaly_score=0.0,
-                    threshold=self.threshold,
-                    confidence=0.0,
-                ))
+                results.append(
+                    AnomalyResult(
+                        is_anomaly=False,
+                        anomaly_score=0.0,
+                        threshold=self.threshold,
+                        confidence=0.0,
+                    )
+                )
                 continue
 
             # Z-score based detection
@@ -75,13 +78,15 @@ class AnomalyDetector:
 
             is_anomaly = anomaly_score > self.threshold
 
-            results.append(AnomalyResult(
-                is_anomaly=is_anomaly,
-                anomaly_type=AnomalyType.POINT if is_anomaly else None,
-                anomaly_score=anomaly_score,
-                threshold=self.threshold,
-                confidence=min(self._sample_count / 100, 1.0),
-            ))
+            results.append(
+                AnomalyResult(
+                    is_anomaly=is_anomaly,
+                    anomaly_type=AnomalyType.POINT if is_anomaly else None,
+                    anomaly_score=anomaly_score,
+                    threshold=self.threshold,
+                    confidence=min(self._sample_count / 100, 1.0),
+                )
+            )
 
         return results
 

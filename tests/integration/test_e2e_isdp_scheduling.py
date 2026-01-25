@@ -7,7 +7,7 @@ LLM Engine → Knowledge Retrieval → Scheduling → Risk Check → Ticket Gene
 
 import pytest
 import asyncio
-from typing import Dict, Any, List
+from typing import Dict, Any
 from datetime import datetime, timedelta
 import httpx
 
@@ -31,7 +31,7 @@ class TestISDPSchedulingWorkflow:
             "description": "500kV线路检修作业",
             "equipment": [
                 {"type": "line", "id": "LINE-500-001", "name": "某-某500kV线路"},
-                {"type": "breaker", "id": "BRK-500-001", "name": "某变500kV断路器"}
+                {"type": "breaker", "id": "BRK-500-001", "name": "某变500kV断路器"},
             ],
             "time_window": {
                 "start": (datetime.now() + timedelta(days=1)).isoformat(),
@@ -41,7 +41,7 @@ class TestISDPSchedulingWorkflow:
                 "weather_safe": True,
                 "load_limit": 0.8,
                 "n_1_secure": True,
-            }
+            },
         }
 
     @pytest.mark.asyncio
@@ -66,7 +66,7 @@ class TestISDPSchedulingWorkflow:
                     "prompt": f"分析以下作业请求，提取关键信息:\n{sample_operation_request['description']}",
                     "max_tokens": 500,
                     "temperature": 0.1,
-                }
+                },
             )
             assert llm_response.status_code == 200
             llm_result = llm_response.json()
@@ -79,8 +79,8 @@ class TestISDPSchedulingWorkflow:
                 json={
                     "query": sample_operation_request["description"],
                     "top_k": 5,
-                    "filters": {"category": "operation_procedures"}
-                }
+                    "filters": {"category": "operation_procedures"},
+                },
             )
             assert retrieval_response.status_code == 200
             retrieval_result = retrieval_response.json()
@@ -95,9 +95,9 @@ class TestISDPSchedulingWorkflow:
                     **sample_operation_request,
                     "context": {
                         "llm_analysis": llm_result["choices"][0]["text"],
-                        "regulations": retrieval_result["results"][:3]
-                    }
-                }
+                        "regulations": retrieval_result["results"][:3],
+                    },
+                },
             )
             assert scheduling_response.status_code == 201
             schedule = scheduling_response.json()
@@ -115,15 +115,15 @@ class TestISDPSchedulingWorkflow:
                     "schedule_id": schedule_id,
                     "network_state": {
                         "buses": sample_operation_request["equipment"],
-                        "load_forecast": {"peak": 0.75}
+                        "load_forecast": {"peak": 0.75},
                     },
-                    "contingencies": ["n_1"]
-                }
+                    "contingencies": ["n_1"],
+                },
             )
             assert risk_check_response.status_code == 200
             risk_result = risk_check_response.json()
             assert "is_safe" in risk_result
-            assert risk_result["is_safe"] == True
+            assert risk_result["is_safe"] is True
             print(f"  ✓ Risk check passed: {risk_result.get('message', 'Safe')}")
             if "violations" in risk_result and len(risk_result["violations"]) > 0:
                 print(f"    Warnings: {len(risk_result['violations'])} minor violations")
@@ -136,8 +136,8 @@ class TestISDPSchedulingWorkflow:
                     "schedule_id": schedule_id,
                     "risk_analysis": risk_result,
                     "format": "pdf",
-                    "template": "standard_operation"
-                }
+                    "template": "standard_operation",
+                },
             )
             assert ticket_response.status_code == 201
             ticket = ticket_response.json()
@@ -158,7 +158,7 @@ class TestISDPSchedulingWorkflow:
             print("  ✓ Ticket content verified")
 
             print("\n✅ Complete ISDP scheduling workflow test passed!")
-            print(f"   Total time: LLM → Retrieval → Scheduling → Risk Check → Ticket")
+            print("   Total time: LLM → Retrieval → Scheduling → Risk Check → Ticket")
 
     @pytest.mark.asyncio
     @pytest.mark.skip(reason="Requires ISDP services running")
@@ -180,13 +180,12 @@ class TestISDPSchedulingWorkflow:
                     "weather_safe": False,  # Risky weather
                     "load_limit": 0.95,  # High load
                     "n_1_secure": True,
-                }
+                },
             }
 
             # Generate schedule
             scheduling_response = await client.post(
-                f"{self.BASE_URLS['scheduling']}/api/v1/schedules",
-                json=risky_request
+                f"{self.BASE_URLS['scheduling']}/api/v1/schedules", json=risky_request
             )
             assert scheduling_response.status_code == 201
             schedule = scheduling_response.json()
@@ -198,22 +197,19 @@ class TestISDPSchedulingWorkflow:
                 json={
                     "schedule_id": schedule_id,
                     "network_state": {"load_forecast": {"peak": 0.95}},
-                    "contingencies": ["n_1"]
-                }
+                    "contingencies": ["n_1"],
+                },
             )
             assert risk_check_response.status_code == 200
             risk_result = risk_check_response.json()
-            assert risk_result["is_safe"] == False
+            assert risk_result["is_safe"] is False
             assert len(risk_result["violations"]) > 0
             print(f"✓ Risk check correctly identified {len(risk_result['violations'])} violations")
 
             # Request plan adjustment
             adjustment_response = await client.post(
                 f"{self.BASE_URLS['scheduling']}/api/v1/schedules/{schedule_id}/adjust",
-                json={
-                    "violations": risk_result["violations"],
-                    "strategy": "reduce_scope"
-                }
+                json={"violations": risk_result["violations"], "strategy": "reduce_scope"},
             )
             assert adjustment_response.status_code == 200
             adjusted_schedule = adjustment_response.json()
@@ -235,21 +231,20 @@ class TestISDPSchedulingWorkflow:
                     "description": f"作业请求 #{i+1}",
                     "equipment": [{"type": "line", "id": f"LINE-{i}", "name": f"线路{i}"}],
                     "time_window": {
-                        "start": (datetime.now() + timedelta(days=i+1)).isoformat(),
-                        "end": (datetime.now() + timedelta(days=i+1, hours=2)).isoformat(),
-                    }
+                        "start": (datetime.now() + timedelta(days=i + 1)).isoformat(),
+                        "end": (datetime.now() + timedelta(days=i + 1, hours=2)).isoformat(),
+                    },
                 }
-                task = client.post(
-                    f"{self.BASE_URLS['scheduling']}/api/v1/schedules",
-                    json=request
-                )
+                task = client.post(f"{self.BASE_URLS['scheduling']}/api/v1/schedules", json=request)
                 tasks.append(task)
 
             # Execute all requests concurrently
             responses = await asyncio.gather(*tasks, return_exceptions=True)
 
             # Verify all succeeded
-            successful = [r for r in responses if not isinstance(r, Exception) and r.status_code == 201]
+            successful = [
+                r for r in responses if not isinstance(r, Exception) and r.status_code == 201
+            ]
             assert len(successful) == 5
             print(f"✓ Successfully processed {len(successful)} concurrent requests")
 
@@ -289,7 +284,7 @@ class TestISDPSchedulingWorkflow:
             for query in test_queries:
                 response = await client.post(
                     f"{self.BASE_URLS['retrieval']}/api/v1/retrieve",
-                    json={"query": query, "top_k": 3}
+                    json={"query": query, "top_k": 3},
                 )
                 assert response.status_code == 200
                 results = response.json()["results"]

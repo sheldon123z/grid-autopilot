@@ -6,9 +6,8 @@ relative import issues with the actual module.
 """
 
 import pytest
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List
 from enum import Enum
-from datetime import datetime
 
 
 # Constants
@@ -19,6 +18,7 @@ DEFAULT_MAX_TOKENS = 4096
 # Mock implementations for testing
 class ContentType(Enum):
     """Content type enum."""
+
     TEXT = "text"
     CODE = "code"
     DATA = "data"
@@ -27,6 +27,7 @@ class ContentType(Enum):
 
 class ContextEntry:
     """Context entry model."""
+
     def __init__(
         self,
         content: str,
@@ -44,6 +45,7 @@ class ContextEntry:
 
 class ContextWindow:
     """Context window model."""
+
     def __init__(
         self,
         max_tokens: int = 4096,
@@ -151,10 +153,12 @@ class ContextBuilder:
         """Build messages for LLM API."""
         messages = []
         for entry in self._entries:
-            messages.append({
-                "role": entry.role,
-                "content": entry.content,
-            })
+            messages.append(
+                {
+                    "role": entry.role,
+                    "content": entry.content,
+                }
+            )
         return messages
 
     def format_context(self) -> str:
@@ -311,7 +315,9 @@ class TestContextBuilding:
 
     def test_chained_operations(self, builder):
         """Test chained builder operations."""
-        builder.add_system_prompt("System").add_user_message("User").add_assistant_message("Assistant")
+        builder.add_system_prompt("System").add_user_message("User").add_assistant_message(
+            "Assistant"
+        )
 
         assert len(builder._entries) == 3
 

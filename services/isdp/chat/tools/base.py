@@ -17,6 +17,7 @@ import httpx
 
 class ToolCategory(str, Enum):
     """Tool category classification"""
+
     DATA_QUERY = "data_query"
     DATA_MUTATION = "data_mutation"
     ANALYSIS = "analysis"
@@ -27,6 +28,7 @@ class ToolCategory(str, Enum):
 
 class RiskLevel(str, Enum):
     """Tool execution risk level"""
+
     LOW = "low"
     MEDIUM = "medium"
     HIGH = "high"
@@ -36,6 +38,7 @@ class RiskLevel(str, Enum):
 @dataclass
 class ToolResult:
     """Result of tool execution"""
+
     tool_name: str
     success: bool
     data: Optional[Any] = None
@@ -59,13 +62,14 @@ class ToolResult:
 @dataclass
 class RetryPolicy:
     """Retry policy for tool execution"""
+
     max_retries: int = 3
     initial_delay_ms: int = 100
     max_delay_ms: int = 5000
     exponential_base: float = 2.0
-    retryable_errors: list[str] = field(default_factory=lambda: [
-        "timeout", "connection_error", "rate_limit", "service_unavailable"
-    ])
+    retryable_errors: list[str] = field(
+        default_factory=lambda: ["timeout", "connection_error", "rate_limit", "service_unavailable"]
+    )
 
 
 class BaseTool(ABC):
@@ -112,8 +116,7 @@ class BaseTool(ABC):
 
                 # Check if error is retryable
                 if result.error and any(
-                    err in result.error.lower()
-                    for err in self.retry_policy.retryable_errors
+                    err in result.error.lower() for err in self.retry_policy.retryable_errors
                 ):
                     last_error = result.error
                 else:
@@ -126,8 +129,7 @@ class BaseTool(ABC):
             if attempt < self.retry_policy.max_retries:
                 await asyncio.sleep(delay_ms / 1000)
                 delay_ms = min(
-                    delay_ms * self.retry_policy.exponential_base,
-                    self.retry_policy.max_delay_ms
+                    delay_ms * self.retry_policy.exponential_base, self.retry_policy.max_delay_ms
                 )
 
         return ToolResult(

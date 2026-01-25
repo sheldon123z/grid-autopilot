@@ -160,6 +160,7 @@ class OrganizationRepository(BaseRepository[Organization]):
             # Enforce page size limit
             try:
                 from config import settings
+
                 max_page_size = settings.MAX_PAGE_SIZE
             except ImportError:
                 max_page_size = 100

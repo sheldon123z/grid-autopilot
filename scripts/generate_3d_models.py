@@ -14,7 +14,6 @@ import base64
 import requests
 from pathlib import Path
 from datetime import datetime
-from concurrent.futures import ThreadPoolExecutor, as_completed
 from dotenv import load_dotenv
 
 # 加载环境变量
@@ -95,25 +94,14 @@ def image_to_base64_url(image_path: Path) -> str:
 def create_3d_task(image_url: str, mesh_quality: str, file_format: str) -> dict:
     """创建图生3D任务"""
     url = f"{ARK_API_BASE}/contents/generations/tasks"
-    headers = {
-        "Content-Type": "application/json",
-        "Authorization": f"Bearer {ARK_API_KEY}"
-    }
+    headers = {"Content-Type": "application/json", "Authorization": f"Bearer {ARK_API_KEY}"}
 
     payload = {
         "model": MODEL_NAME,
         "content": [
-            {
-                "type": "text",
-                "text": f"--meshquality {mesh_quality} --fileformat {file_format}"
-            },
-            {
-                "type": "image_url",
-                "image_url": {
-                    "url": image_url
-                }
-            }
-        ]
+            {"type": "text", "text": f"--meshquality {mesh_quality} --fileformat {file_format}"},
+            {"type": "image_url", "image_url": {"url": image_url}},
+        ],
     }
 
     response = requests.post(url, headers=headers, json=payload, timeout=60)
@@ -124,9 +112,7 @@ def create_3d_task(image_url: str, mesh_quality: str, file_format: str) -> dict:
 def get_task_status(task_id: str) -> dict:
     """获取任务状态"""
     url = f"{ARK_API_BASE}/contents/generations/tasks/{task_id}"
-    headers = {
-        "Authorization": f"Bearer {ARK_API_KEY}"
-    }
+    headers = {"Authorization": f"Bearer {ARK_API_KEY}"}
 
     response = requests.get(url, headers=headers, timeout=30)
     response.raise_for_status()
@@ -145,15 +131,15 @@ def download_model(url: str, output_path: Path) -> bool:
         output_path.parent.mkdir(parents=True, exist_ok=True)
 
         # 检查是否是 zip 文件
-        if url.endswith('.zip') or '.zip?' in url:
+        if url.endswith(".zip") or ".zip?" in url:
             # 下载到临时文件并解压
-            with tempfile.NamedTemporaryFile(suffix='.zip', delete=False) as tmp_file:
+            with tempfile.NamedTemporaryFile(suffix=".zip", delete=False) as tmp_file:
                 for chunk in response.iter_content(chunk_size=8192):
                     tmp_file.write(chunk)
                 tmp_path = tmp_file.name
 
             # 解压 zip 文件
-            with zipfile.ZipFile(tmp_path, 'r') as zip_ref:
+            with zipfile.ZipFile(tmp_path, "r") as zip_ref:
                 # 列出 zip 内容
                 file_list = zip_ref.namelist()
                 print(f"     ZIP 内容: {file_list}")
@@ -163,7 +149,7 @@ def download_model(url: str, output_path: Path) -> bool:
 
                 # 如果有 glb 或 obj 文件，重命名为期望的文件名
                 for file_name in file_list:
-                    if file_name.endswith('.glb') or file_name.endswith('.obj'):
+                    if file_name.endswith(".glb") or file_name.endswith(".obj"):
                         extracted_path = output_path.parent / file_name
                         if extracted_path.exists() and extracted_path != output_path:
                             # 如果文件名不同，重命名
@@ -184,6 +170,7 @@ def download_model(url: str, output_path: Path) -> bool:
     except Exception as e:
         print(f"下载失败: {e}")
         import traceback
+
         traceback.print_exc()
         return False
 
@@ -214,7 +201,7 @@ def submit_task(equipment_id: str, config: dict) -> dict:
         result = create_3d_task(
             image_url=image_url,
             mesh_quality=config["mesh_quality"],
-            file_format=config["file_format"]
+            file_format=config["file_format"],
         )
 
         task_id = result.get("id")
@@ -224,7 +211,7 @@ def submit_task(equipment_id: str, config: dict) -> dict:
                 "status": "submitted",
                 "task_id": task_id,
                 "equipment_id": equipment_id,
-                "config": config
+                "config": config,
             }
         else:
             return {"status": "error", "message": str(result), "equipment_id": equipment_id}
@@ -247,10 +234,12 @@ def submit_all_tasks():
     # 保存任务列表
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
     with open(TASKS_FILE, "w", encoding="utf-8") as f:
-        json.dump({
-            "submitted_at": datetime.now().isoformat(),
-            "tasks": tasks
-        }, f, ensure_ascii=False, indent=2)
+        json.dump(
+            {"submitted_at": datetime.now().isoformat(), "tasks": tasks},
+            f,
+            ensure_ascii=False,
+            indent=2,
+        )
 
     submitted = [t for t in tasks if t.get("status") == "submitted"]
     print(f"\n✅ 已提交 {len(submitted)}/{len(tasks)} 个任务")
@@ -317,7 +306,11 @@ def check_and_download():
                         output_url = result_data.get("url") or result_data.get("model_url")
 
                 if output_url:
-                    output_path = OUTPUT_DIR / equipment_id / f"{equipment_id}.{config.get('file_format', 'glb')}"
+                    output_path = (
+                        OUTPUT_DIR
+                        / equipment_id
+                        / f"{equipment_id}.{config.get('file_format', 'glb')}"
+                    )
                     print(f"     下载: {output_url[:60]}...")
 
                     if download_model(output_url, output_path):
@@ -349,14 +342,19 @@ def check_and_download():
 
     # 更新任务文件
     with open(TASKS_FILE, "w", encoding="utf-8") as f:
-        json.dump({
-            "submitted_at": data.get("submitted_at"),
-            "checked_at": datetime.now().isoformat(),
-            "tasks": tasks
-        }, f, ensure_ascii=False, indent=2)
+        json.dump(
+            {
+                "submitted_at": data.get("submitted_at"),
+                "checked_at": datetime.now().isoformat(),
+                "tasks": tasks,
+            },
+            f,
+            ensure_ascii=False,
+            indent=2,
+        )
 
     # 输出摘要
-    print(f"\n📊 状态摘要:")
+    print("\n📊 状态摘要:")
     print(f"  ✅ 完成并下载: {len(results['success'])}")
     print(f"  ⏳ 仍在运行: {len(results['running'])}")
     print(f"  ❌ 失败: {len(results['failed'])}")
@@ -393,9 +391,13 @@ def main():
     import argparse
 
     parser = argparse.ArgumentParser(description="电网设备3D模型生成器")
-    parser.add_argument("command", nargs="?", default="all",
-                        choices=["submit", "check", "wait", "all"],
-                        help="执行的命令: submit=提交任务, check=检查状态, wait=等待完成, all=全部")
+    parser.add_argument(
+        "command",
+        nargs="?",
+        default="all",
+        choices=["submit", "check", "wait", "all"],
+        help="执行的命令: submit=提交任务, check=检查状态, wait=等待完成, all=全部",
+    )
     args = parser.parse_args()
 
     print("=" * 60)

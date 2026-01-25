@@ -27,6 +27,7 @@ router = APIRouter(prefix="/projects", tags=["projects"])
 
 # ==================== Request/Response Models ====================
 
+
 class ProjectResponse(BaseModel):
     """Project response."""
 
@@ -86,6 +87,7 @@ class SuccessResponse(BaseModel):
 
 # ==================== Helper: Get User ID ====================
 
+
 async def get_current_user_id() -> str:
     """Get current user ID from auth context.
 
@@ -97,6 +99,7 @@ async def get_current_user_id() -> str:
 
 
 # ==================== Project Endpoints ====================
+
 
 @router.post("", response_model=ProjectResponse)
 async def create_project(
@@ -116,9 +119,7 @@ async def list_projects(
     user_id: str = Depends(get_current_user_id),
 ):
     """List all projects for the current user."""
-    projects = await project_service.list_projects(
-        user_id, include_archived, limit, offset
-    )
+    projects = await project_service.list_projects(user_id, include_archived, limit, offset)
     return ProjectListResponse(data=projects, total=len(projects))
 
 
@@ -172,6 +173,7 @@ async def delete_project(
 
 
 # ==================== Document Endpoints ====================
+
 
 @router.post("/{project_id}/documents", response_model=DocumentResponse)
 async def upload_document(
@@ -240,6 +242,7 @@ async def delete_document(
 
 # ==================== Memory Endpoints ====================
 
+
 @router.post("/{project_id}/memories", response_model=MemoryResponse)
 async def add_memory(
     project_id: str,
@@ -288,6 +291,7 @@ async def cleanup_expired_memories(
 
 
 # ==================== Session Endpoints ====================
+
 
 @router.get("/{project_id}/sessions", response_model=SessionListResponse)
 async def list_project_sessions(

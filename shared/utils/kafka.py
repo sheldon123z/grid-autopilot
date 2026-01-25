@@ -9,9 +9,9 @@ import asyncio
 import json
 import logging
 from abc import ABC, abstractmethod
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from enum import Enum
-from typing import Any, Callable, Dict, Generic, List, Optional, TypeVar, Union
+from typing import Any, Callable, Dict, Generic, List, Optional, TypeVar
 
 logger = logging.getLogger(__name__)
 
@@ -139,9 +139,7 @@ class AvroSerializer(MessageSerializer[Dict[str, Any]]):
             schema_registry_client = SchemaRegistryClient(schema_registry_conf)
 
             if self.schema_str:
-                self._serializer = ConfluentAvroSerializer(
-                    schema_registry_client, self.schema_str
-                )
+                self._serializer = ConfluentAvroSerializer(schema_registry_client, self.schema_str)
             self._deserializer = AvroDeserializer(schema_registry_client)
             self._initialized = True
 
@@ -443,9 +441,7 @@ class AsyncKafkaConsumer:
         """Process a raw Kafka message."""
         try:
             value = self.deserializer.deserialize(msg.value) if msg.value else None
-            headers = (
-                {k: v.decode("utf-8") for k, v in msg.headers} if msg.headers else None
-            )
+            headers = {k: v.decode("utf-8") for k, v in msg.headers} if msg.headers else None
 
             return KafkaMessage(
                 topic=msg.topic,

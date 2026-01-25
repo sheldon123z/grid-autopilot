@@ -49,7 +49,9 @@ class SafetyPrecaution(BaseModel):
     level: SafetyLevel = Field(..., description="Safety level")
     mandatory: bool = Field(True, description="Whether precaution is mandatory")
     regulation_ref: Optional[str] = Field(None, description="Reference to regulation")
-    verification_required: bool = Field(False, description="Requires verification before proceeding")
+    verification_required: bool = Field(
+        False, description="Requires verification before proceeding"
+    )
 
 
 class RecommendationStep(BaseModel):
@@ -60,10 +62,16 @@ class RecommendationStep(BaseModel):
     action: str = Field(..., description="Action to perform")
     description: str = Field("", description="Detailed description")
     target_equipment: list[str] = Field(default_factory=list, description="Target equipment")
-    personnel_required: list[str] = Field(default_factory=list, description="Required personnel roles")
+    personnel_required: list[str] = Field(
+        default_factory=list, description="Required personnel roles"
+    )
     estimated_duration_min: Optional[int] = Field(None, description="Estimated duration in minutes")
-    safety_precautions: list[SafetyPrecaution] = Field(default_factory=list, description="Safety precautions")
-    success_criteria: list[str] = Field(default_factory=list, description="Criteria for step completion")
+    safety_precautions: list[SafetyPrecaution] = Field(
+        default_factory=list, description="Safety precautions"
+    )
+    success_criteria: list[str] = Field(
+        default_factory=list, description="Criteria for step completion"
+    )
     fallback_action: Optional[str] = Field(None, description="Action if step fails")
     requires_approval: bool = Field(False, description="Requires supervisor approval")
 
@@ -77,13 +85,23 @@ class DisposalRecommendation(BaseModel):
     priority: RecommendationPriority = Field(..., description="Priority level")
     steps: list[RecommendationStep] = Field(default_factory=list, description="Ordered steps")
     total_duration_min: int = Field(0, description="Estimated total duration")
-    personnel_requirements: list[str] = Field(default_factory=list, description="All required personnel")
-    equipment_requirements: list[str] = Field(default_factory=list, description="Required equipment/tools")
+    personnel_requirements: list[str] = Field(
+        default_factory=list, description="All required personnel"
+    )
+    equipment_requirements: list[str] = Field(
+        default_factory=list, description="Required equipment/tools"
+    )
     safety_summary: str = Field("", description="Overall safety considerations")
     constraints: list[str] = Field(default_factory=list, description="Constraints and limitations")
-    alternative_approaches: list[str] = Field(default_factory=list, description="Alternative approaches")
-    case_references: list[str] = Field(default_factory=list, description="References to similar cases")
-    regulation_references: list[str] = Field(default_factory=list, description="Applicable regulations")
+    alternative_approaches: list[str] = Field(
+        default_factory=list, description="Alternative approaches"
+    )
+    case_references: list[str] = Field(
+        default_factory=list, description="References to similar cases"
+    )
+    regulation_references: list[str] = Field(
+        default_factory=list, description="Applicable regulations"
+    )
     confidence: float = Field(0.8, ge=0.0, le=1.0, description="Confidence in recommendation")
     created_at: datetime = Field(default_factory=datetime.utcnow)
 
@@ -107,21 +125,23 @@ class DisposalRecommendation(BaseModel):
         """Convert to checklist format for execution tracking."""
         checklist = []
         for step in self.steps:
-            checklist.append({
-                "step": step.step_number,
-                "action": step.action,
-                "type": step.type.value,
-                "completed": False,
-                "requires_approval": step.requires_approval,
-                "safety_count": len(step.safety_precautions),
-            })
+            checklist.append(
+                {
+                    "step": step.step_number,
+                    "action": step.action,
+                    "type": step.type.value,
+                    "completed": False,
+                    "requires_approval": step.requires_approval,
+                    "safety_count": len(step.safety_precautions),
+                }
+            )
         return checklist
 
     def to_summary(self) -> str:
         """Generate text summary for operator."""
         lines = [
-            f"DISPOSAL RECOMMENDATION",
-            f"=" * 40,
+            "DISPOSAL RECOMMENDATION",
+            "=" * 40,
             f"Fault: {self.fault_summary}",
             f"Priority: {self.priority.value.upper()}",
             f"Confidence: {self.confidence:.0%}",

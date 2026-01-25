@@ -62,7 +62,9 @@ class ConsensusConfig(BaseModel):
     approval_threshold: float = Field(0.6, description="Approval rate for consensus")
     tie_break_role: RoleType = Field(RoleType.REVIEWER, description="Role to break ties")
     use_weighted_voting: bool = Field(True, description="Use confidence-weighted voting")
-    require_unanimous_safety: bool = Field(True, description="Require unanimous approval for safety")
+    require_unanimous_safety: bool = Field(
+        True, description="Require unanimous approval for safety"
+    )
 
 
 class ConsensusMechanism:
@@ -150,13 +152,15 @@ class ConsensusMechanism:
             elif output.issues:
                 reasoning = "; ".join(output.issues[:2])
 
-            votes.append(Vote(
-                role=output.role,
-                vote_type=vote_type,
-                confidence=output.confidence,
-                reasoning=reasoning,
-                weight=weight,
-            ))
+            votes.append(
+                Vote(
+                    role=output.role,
+                    vote_type=vote_type,
+                    confidence=output.confidence,
+                    reasoning=reasoning,
+                    weight=weight,
+                )
+            )
 
         return votes
 
@@ -306,7 +310,8 @@ class ConsensusMechanism:
             reached_consensus=True,
             decision=decision,
             votes=result.votes,
-            confidence=tie_breaker_output.confidence * 0.9,  # Slightly lower confidence for tie-break
+            confidence=tie_breaker_output.confidence
+            * 0.9,  # Slightly lower confidence for tie-break
             tie_broken=True,
             tie_break_method=f"Decided by {self.config.tie_break_role.value}",
             dissenting_views=result.dissenting_views,

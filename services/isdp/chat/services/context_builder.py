@@ -219,9 +219,7 @@ class ContextBuilder:
         parts = []
 
         # System prefix with context
-        if include_system_prefix and (
-            context.session_memories or context.project_memories
-        ):
+        if include_system_prefix and (context.session_memories or context.project_memories):
             parts.append("## Relevant Context\n")
 
             # Session memories
@@ -240,8 +238,7 @@ class ContextBuilder:
                 parts.append("")
 
                 policies = [
-                    e for e in context.project_memories
-                    if e.category == MemoryCategory.POLICY
+                    e for e in context.project_memories if e.category == MemoryCategory.POLICY
                 ]
                 if policies:
                     parts.append("### Policies")

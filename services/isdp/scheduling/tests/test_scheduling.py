@@ -87,10 +87,7 @@ class TestQueryTopologyTool:
     async def test_execute_returns_nodes(self):
         """Test that execute returns topology nodes."""
         tool = QueryTopologyTool()
-        input_data = TopologyQueryInput(
-            include_edges=True,
-            region="Substation-A"
-        )
+        input_data = TopologyQueryInput(include_edges=True, region="Substation-A")
 
         result = await tool(input_data)
 
@@ -102,9 +99,7 @@ class TestQueryTopologyTool:
     async def test_filter_by_node_type(self):
         """Test filtering by node type."""
         tool = QueryTopologyTool()
-        input_data = TopologyQueryInput(
-            node_types=["transformer"]
-        )
+        input_data = TopologyQueryInput(node_types=["transformer"])
 
         result = await tool(input_data)
 
@@ -123,10 +118,7 @@ class TestCheckConstraintsTool:
         end = start + timedelta(hours=2)
 
         input_data = ConstraintCheckInput(
-            task_ids=["task-1"],
-            equipment_ids=["T1-110kV"],
-            start_time=start,
-            end_time=end
+            task_ids=["task-1"], equipment_ids=["T1-110kV"], start_time=start, end_time=end
         )
 
         result = await tool(input_data)
@@ -142,11 +134,7 @@ class TestCheckConstraintsTool:
         start = datetime.now().replace(hour=10, minute=0)
         end = start - timedelta(hours=1)
 
-        input_data = ConstraintCheckInput(
-            task_ids=["task-1"],
-            start_time=start,
-            end_time=end
-        )
+        input_data = ConstraintCheckInput(task_ids=["task-1"], start_time=start, end_time=end)
 
         result = await tool(input_data)
 
@@ -165,7 +153,7 @@ class TestEstimateRiskTool:
             task_ids=["task-1"],
             equipment_ids=["T1-110kV"],
             operation_type="maintenance",
-            duration_hours=2.0
+            duration_hours=2.0,
         )
 
         result = await tool(input_data)
@@ -183,7 +171,7 @@ class TestEstimateRiskTool:
             equipment_ids=["T1-220kV", "T2-500kV"],
             operation_type="repair",
             duration_hours=8.0,
-            load_percentage=85.0
+            load_percentage=85.0,
         )
 
         result = await tool(input_data)
@@ -200,10 +188,7 @@ class TestStateGraph:
     def test_get_valid_actions(self):
         """Test getting valid actions for a state."""
         graph = StateGraph()
-        state = PlanState(
-            session_id="test-session",
-            phase=PlanningPhase.INITIALIZATION
-        )
+        state = PlanState(session_id="test-session", phase=PlanningPhase.INITIALIZATION)
 
         actions = graph.get_valid_actions(state)
         assert ActionType.QUERY_TOPOLOGY in actions
@@ -211,15 +196,9 @@ class TestStateGraph:
     def test_get_next_phase(self):
         """Test getting next phase after action."""
         graph = StateGraph()
-        state = PlanState(
-            session_id="test-session",
-            phase=PlanningPhase.INITIALIZATION
-        )
+        state = PlanState(session_id="test-session", phase=PlanningPhase.INITIALIZATION)
 
-        next_phase = graph.get_next_phase(
-            state,
-            ActionType.QUERY_TOPOLOGY
-        )
+        next_phase = graph.get_next_phase(state, ActionType.QUERY_TOPOLOGY)
         assert next_phase == PlanningPhase.INFORMATION_GATHERING
 
 
@@ -268,7 +247,7 @@ class TestConstraintChecker:
             "required_resources": ["tools"],
             "equipment_ids": [],
             "clearances": ["electrical_isolation", "lockout_tagout", "grounding"],
-            "tasks": []
+            "tasks": [],
         }
 
         result = checker.check_all(context)
@@ -280,7 +259,7 @@ class TestConstraintChecker:
         checker = ConstraintChecker()
         context = {
             "start_time": datetime.now().replace(hour=10),
-            "end_time": datetime.now().replace(hour=12)
+            "end_time": datetime.now().replace(hour=12),
         }
 
         result = checker.check_single("TC001", context)
@@ -302,13 +281,7 @@ class TestMockOptimizer:
     def test_optimize_single_task(self):
         """Test optimizing single task."""
         optimizer = MockOptimizer()
-        tasks = [
-            TaskInput(
-                id="task-1",
-                name="Test Task",
-                duration_minutes=60
-            )
-        ]
+        tasks = [TaskInput(id="task-1", name="Test Task", duration_minutes=60)]
 
         result = optimizer.optimize(tasks)
 
@@ -320,17 +293,10 @@ class TestMockOptimizer:
         """Test optimizing tasks with dependencies."""
         optimizer = MockOptimizer()
         tasks = [
+            TaskInput(id="task-1", name="First Task", duration_minutes=30),
             TaskInput(
-                id="task-1",
-                name="First Task",
-                duration_minutes=30
+                id="task-2", name="Second Task", duration_minutes=30, predecessors=["task-1"]
             ),
-            TaskInput(
-                id="task-2",
-                name="Second Task",
-                duration_minutes=30,
-                predecessors=["task-1"]
-            )
         ]
 
         result = optimizer.optimize(tasks)
@@ -339,12 +305,8 @@ class TestMockOptimizer:
         assert len(result.schedules) == 2
 
         # Second task should start after first
-        task1_schedule = next(
-            s for s in result.schedules if s.task_id == "task-1"
-        )
-        task2_schedule = next(
-            s for s in result.schedules if s.task_id == "task-2"
-        )
+        task1_schedule = next(s for s in result.schedules if s.task_id == "task-1")
+        task2_schedule = next(s for s in result.schedules if s.task_id == "task-2")
         assert task2_schedule.start_time >= task1_schedule.end_time
 
 
@@ -366,9 +328,7 @@ class TestPlanGenerator:
         """Test generating a maintenance plan."""
         generator = PlanGenerator()
         request = PlanGenerationRequest(
-            operation_type="maintenance",
-            equipment_ids=["T1-220kV"],
-            priority=5
+            operation_type="maintenance", equipment_ids=["T1-220kV"], priority=5
         )
 
         plan = await generator.generate(request)
@@ -382,9 +342,7 @@ class TestPlanGenerator:
         """Test generating an inspection plan."""
         generator = PlanGenerator()
         request = PlanGenerationRequest(
-            operation_type="inspection",
-            equipment_ids=["CB1-110kV"],
-            priority=3
+            operation_type="inspection", equipment_ids=["CB1-110kV"], priority=3
         )
 
         plan = await generator.generate(request)
@@ -398,10 +356,11 @@ class TestPlanGenerator:
 
         # Create a simple plan
         from ..plan_generator import SchedulingPlan
+
         plan = SchedulingPlan(
             name="Test Plan",
             start_time=datetime.now().replace(hour=10),
-            end_time=datetime.now().replace(hour=12)
+            end_time=datetime.now().replace(hour=12),
         )
 
         result = generator.validate_plan(plan)

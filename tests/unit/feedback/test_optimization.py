@@ -1,13 +1,11 @@
 """Unit tests for feedback optimization."""
 
 import pytest
-from datetime import datetime, timedelta
 
 from shared.feedback.collection.models import (
     Feedback,
     FeedbackType,
     Rating,
-    Correction,
     Rejection,
 )
 from shared.feedback.optimization.aggregator import (
@@ -17,8 +15,6 @@ from shared.feedback.optimization.aggregator import (
 )
 from shared.feedback.optimization.prompt_optimizer import (
     PromptOptimizer,
-    PromptOptimizerConfig,
-    PromptVersion,
     PromptStatus,
 )
 
@@ -37,15 +33,17 @@ class TestFeedbackAggregator:
         """Create sample feedback items."""
         items = []
         for i in range(10):
-            items.append(Feedback(
-                feedback_id=f"fb_{i}",
-                feedback_type=FeedbackType.RATING,
-                session_id=f"s{i}",
-                task_id=f"t{i}",
-                agent_id="agent-1",
-                prompt_template_id="template-A",
-                rating=Rating(stars=4 if i % 2 == 0 else 3),
-            ))
+            items.append(
+                Feedback(
+                    feedback_id=f"fb_{i}",
+                    feedback_type=FeedbackType.RATING,
+                    session_id=f"s{i}",
+                    task_id=f"t{i}",
+                    agent_id="agent-1",
+                    prompt_template_id="template-A",
+                    rating=Rating(stars=4 if i % 2 == 0 else 3),
+                )
+            )
         return items
 
     def test_aggregate_with_sufficient_samples(self, aggregator, sample_feedback):
@@ -79,25 +77,29 @@ class TestFeedbackAggregator:
         for i in range(10):
             if i < 7:
                 # Create rejection feedback with actual rejection data
-                items.append(Feedback(
-                    feedback_id=f"fb_{i}",
-                    feedback_type=FeedbackType.REJECTION,
-                    session_id=f"s{i}",
-                    task_id=f"t{i}",
-                    agent_id="agent-1",
-                    prompt_template_id="bad-template",
-                    rejection=Rejection(reason="Not useful"),
-                ))
+                items.append(
+                    Feedback(
+                        feedback_id=f"fb_{i}",
+                        feedback_type=FeedbackType.REJECTION,
+                        session_id=f"s{i}",
+                        task_id=f"t{i}",
+                        agent_id="agent-1",
+                        prompt_template_id="bad-template",
+                        rejection=Rejection(reason="Not useful"),
+                    )
+                )
             else:
-                items.append(Feedback(
-                    feedback_id=f"fb_{i}",
-                    feedback_type=FeedbackType.RATING,
-                    session_id=f"s{i}",
-                    task_id=f"t{i}",
-                    agent_id="agent-1",
-                    prompt_template_id="bad-template",
-                    rating=Rating(stars=1),
-                ))
+                items.append(
+                    Feedback(
+                        feedback_id=f"fb_{i}",
+                        feedback_type=FeedbackType.RATING,
+                        session_id=f"s{i}",
+                        task_id=f"t{i}",
+                        agent_id="agent-1",
+                        prompt_template_id="bad-template",
+                        rating=Rating(stars=1),
+                    )
+                )
 
         result = aggregator.aggregate(items)
         # With high rejection rate, template should be underperforming

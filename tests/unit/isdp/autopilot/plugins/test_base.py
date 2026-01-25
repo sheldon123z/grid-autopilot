@@ -3,11 +3,10 @@ Tests for plugin base module.
 """
 
 import pytest
-from unittest.mock import AsyncMock, MagicMock, patch
-from datetime import datetime
 
 import sys
-sys.path.insert(0, '/Users/zhengxiaodong/exps/grid-autopilot/services/isdp/autopilot')
+
+sys.path.insert(0, "/Users/zhengxiaodong/exps/grid-autopilot/services/isdp/autopilot")
 
 from plugins.base import (
     SkillPlugin,
@@ -196,11 +195,13 @@ class TestSkillPlugin:
 
     def test_configure_skill(self, skill):
         """Test configuring a skill."""
-        skill.configure({
-            "enabled": True,
-            "priority": 10,
-            "timeout_seconds": 120,
-        })
+        skill.configure(
+            {
+                "enabled": True,
+                "priority": 10,
+                "timeout_seconds": 120,
+            }
+        )
 
         config = skill.get_config()
         assert config.priority == 10

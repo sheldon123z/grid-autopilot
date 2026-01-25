@@ -23,37 +23,17 @@ class AgentConfig(BaseModel):
     """
 
     llm_endpoint: str = Field(
-        default="http://localhost:8000/v1",
-        description="LLM inference service endpoint"
+        default="http://localhost:8000/v1", description="LLM inference service endpoint"
     )
     llm_model: str = Field(
-        default="qwen2.5-72b",
-        description="Model identifier for scheduling agent"
+        default="qwen2.5-72b", description="Model identifier for scheduling agent"
     )
-    max_iterations: int = Field(
-        default=10,
-        ge=1,
-        le=100,
-        description="Maximum planning iterations"
-    )
-    temperature: float = Field(
-        default=0.7,
-        ge=0.0,
-        le=2.0,
-        description="LLM sampling temperature"
-    )
+    max_iterations: int = Field(default=10, ge=1, le=100, description="Maximum planning iterations")
+    temperature: float = Field(default=0.7, ge=0.0, le=2.0, description="LLM sampling temperature")
     timeout_seconds: int = Field(
-        default=30,
-        ge=5,
-        le=300,
-        description="Timeout for LLM calls in seconds"
+        default=30, ge=5, le=300, description="Timeout for LLM calls in seconds"
     )
-    retry_attempts: int = Field(
-        default=3,
-        ge=0,
-        le=10,
-        description="Number of retry attempts"
-    )
+    retry_attempts: int = Field(default=3, ge=0, le=10, description="Number of retry attempts")
 
 
 class OptimizationParams(BaseModel):
@@ -67,33 +47,18 @@ class OptimizationParams(BaseModel):
         max_solver_time: Maximum time for solver in seconds.
     """
 
-    objective: str = Field(
-        default="balanced",
-        description="Optimization objective"
-    )
+    objective: str = Field(default="balanced", description="Optimization objective")
     time_weight: float = Field(
-        default=0.4,
-        ge=0.0,
-        le=1.0,
-        description="Weight for time optimization"
+        default=0.4, ge=0.0, le=1.0, description="Weight for time optimization"
     )
     risk_weight: float = Field(
-        default=0.4,
-        ge=0.0,
-        le=1.0,
-        description="Weight for risk minimization"
+        default=0.4, ge=0.0, le=1.0, description="Weight for risk minimization"
     )
     resource_weight: float = Field(
-        default=0.2,
-        ge=0.0,
-        le=1.0,
-        description="Weight for resource optimization"
+        default=0.2, ge=0.0, le=1.0, description="Weight for resource optimization"
     )
     max_solver_time: int = Field(
-        default=60,
-        ge=1,
-        le=600,
-        description="Maximum solver time in seconds"
+        default=60, ge=1, le=600, description="Maximum solver time in seconds"
     )
 
     @field_validator("objective")
@@ -117,32 +82,17 @@ class SchedulerConfig(BaseModel):
     """
 
     time_window_hours: int = Field(
-        default=24,
-        ge=1,
-        le=168,
-        description="Planning time window in hours"
+        default=24, ge=1, le=168, description="Planning time window in hours"
     )
     min_task_duration_minutes: int = Field(
-        default=15,
-        ge=5,
-        le=60,
-        description="Minimum task duration"
+        default=15, ge=5, le=60, description="Minimum task duration"
     )
-    max_parallel_tasks: int = Field(
-        default=5,
-        ge=1,
-        le=20,
-        description="Maximum parallel tasks"
-    )
+    max_parallel_tasks: int = Field(default=5, ge=1, le=20, description="Maximum parallel tasks")
     buffer_time_minutes: int = Field(
-        default=10,
-        ge=0,
-        le=60,
-        description="Buffer time between tasks"
+        default=10, ge=0, le=60, description="Buffer time between tasks"
     )
     optimization_params: OptimizationParams = Field(
-        default_factory=OptimizationParams,
-        description="Optimization parameters"
+        default_factory=OptimizationParams, description="Optimization parameters"
     )
 
 
@@ -160,53 +110,32 @@ class ServiceConfig(BaseSettings):
         scheduler: Scheduler configuration.
     """
 
-    host: str = Field(
-        default="0.0.0.0",
-        description="Service host address"
-    )
-    port: int = Field(
-        default=8080,
-        ge=1,
-        le=65535,
-        description="Service port"
-    )
-    debug: bool = Field(
-        default=False,
-        description="Enable debug mode"
-    )
+    host: str = Field(default="0.0.0.0", description="Service host address")
+    port: int = Field(default=8080, ge=1, le=65535, description="Service port")
+    debug: bool = Field(default=False, description="Enable debug mode")
     # JWT Authentication
     jwt_secret_key: str = Field(
         default="dev-secret-key-change-in-production",
         env="JWT_SECRET_KEY",
-        description="JWT secret key for token verification"
+        description="JWT secret key for token verification",
     )
-    log_level: str = Field(
-        default="INFO",
-        description="Logging level"
-    )
+    log_level: str = Field(default="INFO", description="Logging level")
 
     # Nested configurations
-    agent: AgentConfig = Field(
-        default_factory=AgentConfig,
-        description="Agent configuration"
-    )
+    agent: AgentConfig = Field(default_factory=AgentConfig, description="Agent configuration")
     scheduler: SchedulerConfig = Field(
-        default_factory=SchedulerConfig,
-        description="Scheduler configuration"
+        default_factory=SchedulerConfig, description="Scheduler configuration"
     )
 
     # External service endpoints
     topology_service_url: str = Field(
-        default="http://gmcp-topology:8080",
-        description="Topology service endpoint"
+        default="http://gmcp-topology:8080", description="Topology service endpoint"
     )
     risk_check_service_url: str = Field(
-        default="http://isdp-risk-check:8080",
-        description="Risk check service endpoint"
+        default="http://isdp-risk-check:8080", description="Risk check service endpoint"
     )
     knowledge_service_url: str = Field(
-        default="http://gmcp-knowledge:8080",
-        description="Knowledge graph service endpoint"
+        default="http://gmcp-knowledge:8080", description="Knowledge graph service endpoint"
     )
 
     class Config:

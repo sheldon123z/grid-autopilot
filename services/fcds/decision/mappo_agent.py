@@ -38,7 +38,7 @@ class ActorNetwork(BaseModel):
         """
         # Mock forward pass - in reality would use PyTorch
         # Simple linear transformation with tanh activation
-        np.tanh(observation[:self.hidden_dim])
+        np.tanh(observation[: self.hidden_dim])
         logits = np.random.randn(self.output_dim)  # Mock output
         return logits
 
@@ -91,7 +91,7 @@ class CriticNetwork(BaseModel):
             State value estimate
         """
         # Mock forward pass
-        np.tanh(observation[:self.hidden_dim])
+        np.tanh(observation[: self.hidden_dim])
         value = np.random.randn()  # Mock value
         return float(value)
 
@@ -118,7 +118,7 @@ class AgentMemory(BaseModel):
         reward: float,
         value: float,
         log_prob: float,
-        done: bool
+        done: bool,
     ) -> None:
         """Add experience to memory."""
         self.observations.append(observation)
@@ -169,7 +169,7 @@ class MockMAPPOAgent:
         agent_id: int,
         observation_dim: int,
         action_dim: int,
-        config: MAPPOConfig | None = None
+        config: MAPPOConfig | None = None,
     ):
         """Initialize MAPPO agent.
 
@@ -186,14 +186,9 @@ class MockMAPPOAgent:
 
         # Networks
         self.actor = ActorNetwork(
-            input_dim=observation_dim,
-            hidden_dim=self.config.hidden_dim,
-            output_dim=action_dim
+            input_dim=observation_dim, hidden_dim=self.config.hidden_dim, output_dim=action_dim
         )
-        self.critic = CriticNetwork(
-            input_dim=observation_dim,
-            hidden_dim=self.config.hidden_dim
-        )
+        self.critic = CriticNetwork(input_dim=observation_dim, hidden_dim=self.config.hidden_dim)
 
         # Memory
         self.memory = AgentMemory()
@@ -205,9 +200,7 @@ class MockMAPPOAgent:
         self.training_mode = True
 
     def select_action(
-        self,
-        observation: np.ndarray,
-        deterministic: bool = False
+        self, observation: np.ndarray, deterministic: bool = False
     ) -> tuple[Action, dict[str, Any]]:
         """Select action based on current policy.
 
@@ -236,12 +229,7 @@ class MockMAPPOAgent:
         return action, info
 
     def update(
-        self,
-        observation: Any,
-        action: Any,
-        reward: float,
-        next_observation: Any,
-        done: bool
+        self, observation: Any, action: Any, reward: float, next_observation: Any, done: bool
     ) -> dict[str, float]:
         """Update agent with experience.
 
@@ -263,9 +251,7 @@ class MockMAPPOAgent:
 
         if done:
             self.stats.total_episodes += 1
-            self.stats.average_reward = (
-                self.stats.total_reward / self.stats.total_episodes
-            )
+            self.stats.average_reward = self.stats.total_reward / self.stats.total_episodes
 
         # Mock training metrics
         metrics = {
@@ -323,7 +309,7 @@ class MockMAPPOAgent:
             agent_id=self.agent_id,
             operation_type=operation_type,
             target_element=target_element,
-            parameters=parameters
+            parameters=parameters,
         )
 
     def get_statistics(self) -> AgentStatistics:
@@ -343,7 +329,7 @@ class MAPPOCoordinator:
         num_agents: int,
         observation_dim: int,
         action_dim: int,
-        config: MAPPOConfig | None = None
+        config: MAPPOConfig | None = None,
     ):
         """Initialize coordinator.
 
@@ -362,15 +348,13 @@ class MAPPOCoordinator:
                 agent_id=i,
                 observation_dim=observation_dim,
                 action_dim=action_dim,
-                config=self.config
+                config=self.config,
             )
             for i in range(num_agents)
         ]
 
     def select_actions(
-        self,
-        observations: list[np.ndarray],
-        deterministic: bool = False
+        self, observations: list[np.ndarray], deterministic: bool = False
     ) -> tuple[list[Action], list[dict[str, Any]]]:
         """Select actions for all agents.
 
@@ -398,7 +382,7 @@ class MAPPOCoordinator:
         actions: list[Any],
         rewards: list[float],
         next_observations: list[Any],
-        dones: list[bool]
+        dones: list[bool],
     ) -> list[dict[str, float]]:
         """Update all agents.
 
@@ -419,8 +403,10 @@ class MAPPOCoordinator:
                 observation=observations[i] if i < len(observations) else observations[0],
                 action=actions[i] if i < len(actions) else actions[0],
                 reward=rewards[i] if i < len(rewards) else rewards[0],
-                next_observation=next_observations[i] if i < len(next_observations) else next_observations[0],
-                done=dones[i] if i < len(dones) else dones[0]
+                next_observation=(
+                    next_observations[i] if i < len(next_observations) else next_observations[0]
+                ),
+                done=dones[i] if i < len(dones) else dones[0],
             )
             metrics_list.append(metrics)
 

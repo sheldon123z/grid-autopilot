@@ -54,6 +54,7 @@ def colored(text: str, color: str) -> str:
 @dataclass
 class ServiceConfig:
     """服务配置"""
+
     name: str
     subsystem: str
     path: str
@@ -65,6 +66,7 @@ class ServiceConfig:
 @dataclass
 class ServiceProcess:
     """服务进程信息"""
+
     config: ServiceConfig
     process: Optional[subprocess.Popen] = None
     status: str = "stopped"
@@ -122,6 +124,7 @@ class ServiceManager:
     def _check_port_available(self, port: int) -> bool:
         """检查端口是否可用"""
         import socket
+
         with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
             try:
                 s.bind(("127.0.0.1", port))
@@ -161,11 +164,16 @@ class ServiceManager:
         module_path = relative_path.replace("/", ".") + ".main"
 
         cmd = [
-            sys.executable, "-m", "uvicorn",
+            sys.executable,
+            "-m",
+            "uvicorn",
             f"{module_path}:app",
-            "--host", "127.0.0.1",
-            "--port", str(config.port),
-            "--log-level", "warning",
+            "--host",
+            "127.0.0.1",
+            "--port",
+            str(config.port),
+            "--log-level",
+            "warning",
         ]
 
         try:
@@ -185,7 +193,11 @@ class ServiceManager:
             )
 
             color = SUBSYSTEM_COLORS.get(config.subsystem, "reset")
-            print(colored(f"  [{config.name}] 启动中... (PID: {process.pid}, 端口: {config.port})", color))
+            print(
+                colored(
+                    f"  [{config.name}] 启动中... (PID: {process.pid}, 端口: {config.port})", color
+                )
+            )
             return True
 
         except Exception as e:
@@ -311,7 +323,9 @@ async def main():
     )
 
     parser.add_argument("--all", action="store_true", help="启动所有服务")
-    parser.add_argument("--subsystem", choices=["gmcp", "isdp", "fcds", "other"], help="启动指定子系统")
+    parser.add_argument(
+        "--subsystem", choices=["gmcp", "isdp", "fcds", "other"], help="启动指定子系统"
+    )
     parser.add_argument("--services", type=str, help="启动指定服务（逗号分隔）")
     parser.add_argument("--status", action="store_true", help="显示服务状态")
     parser.add_argument("--stop", action="store_true", help="停止所有服务")

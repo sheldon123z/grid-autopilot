@@ -59,10 +59,10 @@ class Permission(str, Enum):
 class Role(str, Enum):
     """User roles in the system."""
 
-    OPERATOR = "operator"       # Basic operations, read-only actions
-    ENGINEER = "engineer"       # Can create tickets, run diagnostics
+    OPERATOR = "operator"  # Basic operations, read-only actions
+    ENGINEER = "engineer"  # Can create tickets, run diagnostics
     SENIOR_ENGINEER = "senior_engineer"  # Can execute disposals
-    ADMIN = "admin"             # Full system access
+    ADMIN = "admin"  # Full system access
 
 
 # Role to permissions mapping
@@ -234,8 +234,7 @@ class PermissionChecker:
 
         if not has_perm:
             logger.warning(
-                f"Permission denied: user={context.user_id}, "
-                f"permission={permission.value}"
+                f"Permission denied: user={context.user_id}, " f"permission={permission.value}"
             )
             if raise_exception:
                 raise PermissionDeniedError(
@@ -307,6 +306,7 @@ def require_permission(permission: Permission) -> Callable:
     Returns:
         Decorated function
     """
+
     def decorator(func: Callable) -> Callable:
         @functools.wraps(func)
         async def async_wrapper(*args, **kwargs):
@@ -346,4 +346,5 @@ def require_permission(permission: Permission) -> Callable:
 def asyncio_iscoroutinefunction(func: Callable) -> bool:
     """Check if function is a coroutine function."""
     import asyncio
+
     return asyncio.iscoroutinefunction(func)

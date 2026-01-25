@@ -41,6 +41,7 @@ from .state import (
 
 class ExecutionEvent(BaseModel):
     """Event emitted during execution for SSE streaming"""
+
     event_type: str  # "status" | "tool_start" | "tool_end" | "card" | "message" | "error"
     data: dict[str, Any]
     timestamp: str = None
@@ -293,7 +294,7 @@ class ChatAgentOrchestrator:
                 "plan": "plan",
                 "execute": "execute",  # Quick actions
                 "deliver": "deliver",  # Clarification needed
-            }
+            },
         )
 
         # Plan → Execute
@@ -307,7 +308,7 @@ class ChatAgentOrchestrator:
                 "observe": "observe",
                 "confirm": "confirm",
                 "format": "format",  # Simple execution complete
-            }
+            },
         )
 
         # Confirm conditional edges
@@ -317,7 +318,7 @@ class ChatAgentOrchestrator:
             {
                 "execute": "execute",
                 "deliver": "deliver",  # Aborted
-            }
+            },
         )
 
         # Observe conditional edges
@@ -328,7 +329,7 @@ class ChatAgentOrchestrator:
                 "execute": "execute",  # Continue to next step
                 "plan": "plan",  # Replan needed
                 "format": "format",  # All steps complete
-            }
+            },
         )
 
         # Format → Deliver
@@ -344,10 +345,11 @@ class ChatAgentOrchestrator:
 
     async def _route_node(self, state: ChatAgentState) -> dict:
         """Route node - classify intent and determine module"""
-        self._emit_event(ExecutionEvent(
-            event_type="status",
-            data={"status": "routing", "message": "Analyzing intent..."}
-        ))
+        self._emit_event(
+            ExecutionEvent(
+                event_type="status", data={"status": "routing", "message": "Analyzing intent..."}
+            )
+        )
 
         router = RouterAgent(llm_client=self._llm_client)
         result = await router.route(state)
@@ -367,15 +369,17 @@ class ChatAgentOrchestrator:
         if result.confidence < 0.5:
             next_action = "deliver"  # Need clarification
 
-        self._emit_event(ExecutionEvent(
-            event_type="status",
-            data={
-                "status": "routed",
-                "module": result.module.value,
-                "task_type": result.task_type.value,
-                "next_action": next_action,
-            }
-        ))
+        self._emit_event(
+            ExecutionEvent(
+                event_type="status",
+                data={
+                    "status": "routed",
+                    "module": result.module.value,
+                    "task_type": result.task_type.value,
+                    "next_action": next_action,
+                },
+            )
+        )
 
         return {
             "task": task,
@@ -386,10 +390,12 @@ class ChatAgentOrchestrator:
 
     async def _plan_node(self, state: ChatAgentState) -> dict:
         """Plan node - generate execution plan"""
-        self._emit_event(ExecutionEvent(
-            event_type="status",
-            data={"status": "planning", "message": "Generating execution plan..."}
-        ))
+        self._emit_event(
+            ExecutionEvent(
+                event_type="status",
+                data={"status": "planning", "message": "Generating execution plan..."},
+            )
+        )
 
         task = state.get("task")
         if not task:
@@ -401,14 +407,16 @@ class ChatAgentOrchestrator:
         # Generate plan using LLM or template
         plan = await self._generate_plan(task, state)
 
-        self._emit_event(ExecutionEvent(
-            event_type="status",
-            data={
-                "status": "planned",
-                "plan_id": plan.plan_id,
-                "steps": len(plan.steps),
-            }
-        ))
+        self._emit_event(
+            ExecutionEvent(
+                event_type="status",
+                data={
+                    "status": "planned",
+                    "plan_id": plan.plan_id,
+                    "steps": len(plan.steps),
+                },
+            )
+        )
 
         return {
             "plan": plan,
@@ -428,10 +436,9 @@ class ChatAgentOrchestrator:
             task = state.get("task")
             if task and task.suggested_tools:
                 # Execute suggested tools directly
-                tool_results = await self._execute_tools([
-                    ToolCall(name=tool, params={})
-                    for tool in task.suggested_tools[:1]
-                ])
+                tool_results = await self._execute_tools(
+                    [ToolCall(name=tool, params={}) for tool in task.suggested_tools[:1]]
+                )
                 return {
                     "tool_results": tool_results,
                     "status": ExecutionStatus.EXECUTING,
@@ -461,15 +468,17 @@ class ChatAgentOrchestrator:
                 "updated_at": datetime.now().isoformat(),
             }
 
-        self._emit_event(ExecutionEvent(
-            event_type="status",
-            data={
-                "status": "executing",
-                "step": step_index + 1,
-                "total_steps": len(plan.steps),
-                "step_title": current_step.title,
-            }
-        ))
+        self._emit_event(
+            ExecutionEvent(
+                event_type="status",
+                data={
+                    "status": "executing",
+                    "step": step_index + 1,
+                    "total_steps": len(plan.steps),
+                    "step_title": current_step.title,
+                },
+            )
+        )
 
         # Execute tools for current step
         tool_results = await self._execute_tools(current_step.tools)
@@ -500,7 +509,7 @@ class ChatAgentOrchestrator:
 
         # Check current step results
         current_step = plan.steps[step_index]
-        step_results = tool_results[-len(current_step.tools):] if current_step.tools else []
+        step_results = tool_results[-len(current_step.tools) :] if current_step.tools else []
         all_success = all(r.success for r in step_results)
 
         if not all_success:
@@ -509,10 +518,11 @@ class ChatAgentOrchestrator:
             max_retries = state.get("max_retries", 3)
 
             if retry_count < max_retries:
-                self._emit_event(ExecutionEvent(
-                    event_type="status",
-                    data={"status": "retrying", "retry": retry_count + 1}
-                ))
+                self._emit_event(
+                    ExecutionEvent(
+                        event_type="status", data={"status": "retrying", "retry": retry_count + 1}
+                    )
+                )
                 return {
                     "retry_count": retry_count + 1,
                     "next_action": "plan",  # Replan
@@ -530,14 +540,16 @@ class ChatAgentOrchestrator:
 
         # Check if more steps remain
         if step_index < len(plan.steps) - 1:
-            self._emit_event(ExecutionEvent(
-                event_type="status",
-                data={
-                    "status": "step_complete",
-                    "step": step_index + 1,
-                    "total_steps": len(plan.steps),
-                }
-            ))
+            self._emit_event(
+                ExecutionEvent(
+                    event_type="status",
+                    data={
+                        "status": "step_complete",
+                        "step": step_index + 1,
+                        "total_steps": len(plan.steps),
+                    },
+                )
+            )
             return {
                 "current_step_index": step_index + 1,
                 "next_action": "execute",
@@ -545,10 +557,7 @@ class ChatAgentOrchestrator:
             }
 
         # All steps complete
-        self._emit_event(ExecutionEvent(
-            event_type="status",
-            data={"status": "execution_complete"}
-        ))
+        self._emit_event(ExecutionEvent(event_type="status", data={"status": "execution_complete"}))
 
         return {
             "status": ExecutionStatus.COMPLETED,
@@ -558,13 +567,15 @@ class ChatAgentOrchestrator:
 
     async def _confirm_node(self, state: ChatAgentState) -> dict:
         """Confirm node - wait for user confirmation"""
-        self._emit_event(ExecutionEvent(
-            event_type="status",
-            data={
-                "status": "awaiting_confirmation",
-                "message": "User confirmation required for this operation.",
-            }
-        ))
+        self._emit_event(
+            ExecutionEvent(
+                event_type="status",
+                data={
+                    "status": "awaiting_confirmation",
+                    "message": "User confirmation required for this operation.",
+                },
+            )
+        )
 
         # In real implementation, this would pause and wait for user input
         # For now, we'll auto-confirm (can be overridden by state)
@@ -583,10 +594,12 @@ class ChatAgentOrchestrator:
 
     async def _format_node(self, state: ChatAgentState) -> dict:
         """Format node - convert results to UI cards"""
-        self._emit_event(ExecutionEvent(
-            event_type="status",
-            data={"status": "formatting", "message": "Formatting results..."}
-        ))
+        self._emit_event(
+            ExecutionEvent(
+                event_type="status",
+                data={"status": "formatting", "message": "Formatting results..."},
+            )
+        )
 
         task = state.get("task")
         tool_results = state.get("tool_results", [])
@@ -595,10 +608,7 @@ class ChatAgentOrchestrator:
         cards = await self._generate_cards(task, tool_results, errors)
 
         for card in cards:
-            self._emit_event(ExecutionEvent(
-                event_type="card",
-                data=card.model_dump()
-            ))
+            self._emit_event(ExecutionEvent(event_type="card", data=card.model_dump()))
 
         return {
             "cards": cards,
@@ -621,10 +631,7 @@ class ChatAgentOrchestrator:
             summary = await self._generate_summary(task, cards)
             status = ExecutionStatus.COMPLETED
 
-        self._emit_event(ExecutionEvent(
-            event_type="message",
-            data={"content": summary}
-        ))
+        self._emit_event(ExecutionEvent(event_type="message", data={"content": summary}))
 
         return {
             "final_response": summary,
@@ -739,10 +746,7 @@ class ChatAgentOrchestrator:
                         phase="EXECUTION",
                         title="执行查询",
                         description=task.intent,
-                        tools=[
-                            ToolCall(name=tool, params={})
-                            for tool in task.suggested_tools
-                        ],
+                        tools=[ToolCall(name=tool, params={}) for tool in task.suggested_tools],
                     ),
                 ]
             else:
@@ -763,10 +767,11 @@ class ChatAgentOrchestrator:
         results = []
 
         for tool in tools:
-            self._emit_event(ExecutionEvent(
-                event_type="tool_start",
-                data={"tool": tool.name, "params": tool.params}
-            ))
+            self._emit_event(
+                ExecutionEvent(
+                    event_type="tool_start", data={"tool": tool.name, "params": tool.params}
+                )
+            )
 
             start_time = datetime.now()
 
@@ -811,14 +816,16 @@ class ChatAgentOrchestrator:
 
             results.append(result)
 
-            self._emit_event(ExecutionEvent(
-                event_type="tool_end",
-                data={
-                    "tool": tool.name,
-                    "success": result.success,
-                    "duration_ms": result.duration_ms,
-                }
-            ))
+            self._emit_event(
+                ExecutionEvent(
+                    event_type="tool_end",
+                    data={
+                        "tool": tool.name,
+                        "success": result.success,
+                        "duration_ms": result.duration_ms,
+                    },
+                )
+            )
 
         return results
 
@@ -833,17 +840,19 @@ class ChatAgentOrchestrator:
 
         if errors:
             # Error card
-            cards.append(CardData(
-                card_type="error",
-                title="执行错误",
-                content={
-                    "errors": errors,
-                    "suggestions": ["请检查输入参数", "稍后重试"],
-                },
-                actions=[
-                    CardAction(label="重试", action="retry"),
-                ],
-            ))
+            cards.append(
+                CardData(
+                    card_type="error",
+                    title="执行错误",
+                    content={
+                        "errors": errors,
+                        "suggestions": ["请检查输入参数", "稍后重试"],
+                    },
+                    actions=[
+                        CardAction(label="重试", action="retry"),
+                    ],
+                )
+            )
             return cards
 
         if not task:
@@ -858,23 +867,35 @@ class ChatAgentOrchestrator:
                     diagnosis_data = r.data
                     break
 
-            cards.append(CardData(
-                card_type="diagnosis",
-                title="故障诊断结果",
-                content={
-                    "fault_type": diagnosis_data.get("fault_type", "未知") if diagnosis_data else "分析中",
-                    "root_cause": diagnosis_data.get("root_cause", "") if diagnosis_data else "",
-                    "confidence": diagnosis_data.get("confidence", 0.0) if diagnosis_data else 0.0,
-                    "evidence": diagnosis_data.get("evidence", []) if diagnosis_data else [],
-                    "affected_equipment": diagnosis_data.get("affected_equipment", []) if diagnosis_data else [],
-                    "recommendations": diagnosis_data.get("recommendations", []) if diagnosis_data else [],
-                },
-                actions=[
-                    CardAction(label="生成工单", action="create_ticket"),
-                    CardAction(label="执行处置", action="execute_disposal"),
-                    CardAction(label="导出报告", action="export_report"),
-                ],
-            ))
+            cards.append(
+                CardData(
+                    card_type="diagnosis",
+                    title="故障诊断结果",
+                    content={
+                        "fault_type": (
+                            diagnosis_data.get("fault_type", "未知") if diagnosis_data else "分析中"
+                        ),
+                        "root_cause": (
+                            diagnosis_data.get("root_cause", "") if diagnosis_data else ""
+                        ),
+                        "confidence": (
+                            diagnosis_data.get("confidence", 0.0) if diagnosis_data else 0.0
+                        ),
+                        "evidence": diagnosis_data.get("evidence", []) if diagnosis_data else [],
+                        "affected_equipment": (
+                            diagnosis_data.get("affected_equipment", []) if diagnosis_data else []
+                        ),
+                        "recommendations": (
+                            diagnosis_data.get("recommendations", []) if diagnosis_data else []
+                        ),
+                    },
+                    actions=[
+                        CardAction(label="生成工单", action="create_ticket"),
+                        CardAction(label="执行处置", action="execute_disposal"),
+                        CardAction(label="导出报告", action="export_report"),
+                    ],
+                )
+            )
 
         elif task.task_type.value == "ticket":
             ticket_data = None
@@ -883,68 +904,78 @@ class ChatAgentOrchestrator:
                     ticket_data = r.data
                     break
 
-            cards.append(CardData(
-                card_type="ticket_draft",
-                title="操作票草稿",
-                content={
-                    "ticket_type": ticket_data.get("type", "operation") if ticket_data else "operation",
-                    "ticket_number": ticket_data.get("number", "") if ticket_data else "",
-                    "equipment": ticket_data.get("equipment", "") if ticket_data else "",
-                    "operations": ticket_data.get("operations", []) if ticket_data else [],
-                    "validators": ticket_data.get("validators", []) if ticket_data else [],
-                    "warnings": ticket_data.get("warnings", []) if ticket_data else [],
-                },
-                actions=[
-                    CardAction(label="提交审批", action="submit_ticket"),
-                    CardAction(label="编辑票据", action="edit_ticket"),
-                    CardAction(label="下载PDF", action="download_pdf"),
-                ],
-            ))
+            cards.append(
+                CardData(
+                    card_type="ticket_draft",
+                    title="操作票草稿",
+                    content={
+                        "ticket_type": (
+                            ticket_data.get("type", "operation") if ticket_data else "operation"
+                        ),
+                        "ticket_number": ticket_data.get("number", "") if ticket_data else "",
+                        "equipment": ticket_data.get("equipment", "") if ticket_data else "",
+                        "operations": ticket_data.get("operations", []) if ticket_data else [],
+                        "validators": ticket_data.get("validators", []) if ticket_data else [],
+                        "warnings": ticket_data.get("warnings", []) if ticket_data else [],
+                    },
+                    actions=[
+                        CardAction(label="提交审批", action="submit_ticket"),
+                        CardAction(label="编辑票据", action="edit_ticket"),
+                        CardAction(label="下载PDF", action="download_pdf"),
+                    ],
+                )
+            )
 
         elif task.task_type.value == "query":
             # Data display card
             query_results = []
             for r in tool_results:
                 if r.success and r.data:
-                    query_results.append({
-                        "source": r.tool,
-                        "data": r.data,
-                    })
+                    query_results.append(
+                        {
+                            "source": r.tool,
+                            "data": r.data,
+                        }
+                    )
 
-            cards.append(CardData(
-                card_type="data_display",
-                title="查询结果",
-                content={
-                    "data_type": "table",
-                    "results": query_results,
-                    "timestamp": datetime.now().isoformat(),
-                },
-                actions=[
-                    CardAction(label="刷新", action="refresh"),
-                    CardAction(label="导出", action="export"),
-                ],
-            ))
+            cards.append(
+                CardData(
+                    card_type="data_display",
+                    title="查询结果",
+                    content={
+                        "data_type": "table",
+                        "results": query_results,
+                        "timestamp": datetime.now().isoformat(),
+                    },
+                    actions=[
+                        CardAction(label="刷新", action="refresh"),
+                        CardAction(label="导出", action="export"),
+                    ],
+                )
+            )
 
         else:
             # Generic execution result card
-            cards.append(CardData(
-                card_type="execution_log",
-                title="执行结果",
-                content={
-                    "current_step": "已完成",
-                    "progress": 1.0,
-                    "logs": [
-                        {
-                            "timestamp": r.timestamp,
-                            "level": "info" if r.success else "error",
-                            "tool": r.tool,
-                            "message": "执行成功" if r.success else r.error,
-                        }
-                        for r in tool_results
-                    ],
-                },
-                actions=[],
-            ))
+            cards.append(
+                CardData(
+                    card_type="execution_log",
+                    title="执行结果",
+                    content={
+                        "current_step": "已完成",
+                        "progress": 1.0,
+                        "logs": [
+                            {
+                                "timestamp": r.timestamp,
+                                "level": "info" if r.success else "error",
+                                "tool": r.tool,
+                                "message": "执行成功" if r.success else r.error,
+                            }
+                            for r in tool_results
+                        ],
+                    },
+                    actions=[],
+                )
+            )
 
         return cards
 

@@ -4,7 +4,6 @@ Configuration hot reload system.
 Watches configuration files for changes and reloads them without service restart.
 """
 
-import asyncio
 import logging
 import time
 from pathlib import Path
@@ -100,10 +99,7 @@ class ConfigManager:
         self._watching = False
 
     def load_config(
-        self,
-        config_path: str,
-        config_name: Optional[str] = None,
-        watch: bool = True
+        self, config_path: str, config_name: Optional[str] = None, watch: bool = True
     ) -> Dict[str, Any]:
         """
         Load configuration from file.
@@ -205,11 +201,7 @@ class ConfigManager:
             self._subscribers.remove(callback)
             logger.debug(f"Removed config change subscriber: {callback.__name__}")
 
-    def add_validator(
-        self,
-        config_name: str,
-        validator: Callable[[Dict[str, Any]], bool]
-    ):
+    def add_validator(self, config_name: str, validator: Callable[[Dict[str, Any]], bool]):
         """
         Add validation function for configuration.
 
@@ -270,10 +262,10 @@ class ConfigManager:
 
         Supports YAML and JSON formats.
         """
-        with open(file_path, 'r', encoding='utf-8') as f:
-            if file_path.endswith('.yaml') or file_path.endswith('.yml'):
+        with open(file_path, "r", encoding="utf-8") as f:
+            if file_path.endswith(".yaml") or file_path.endswith(".yml"):
                 return yaml.safe_load(f) or {}
-            elif file_path.endswith('.json'):
+            elif file_path.endswith(".json"):
                 return json.load(f)
             else:
                 raise ValueError(f"Unsupported config format: {file_path}")
@@ -307,7 +299,9 @@ class ConfigManager:
             validator = self._validators.get(config_name)
             if validator:
                 if not validator(new_config):
-                    logger.error(f"Validation failed for configuration '{config_name}', rejecting changes")
+                    logger.error(
+                        f"Validation failed for configuration '{config_name}', rejecting changes"
+                    )
                     return False
 
             # Apply new configuration
@@ -319,7 +313,7 @@ class ConfigManager:
                 old_config=old_config,
                 new_config=new_config,
                 changed_keys=changed_keys,
-                timestamp=datetime.now()
+                timestamp=datetime.now(),
             )
 
             # Notify subscribers
@@ -335,10 +329,7 @@ class ConfigManager:
             return False
 
     def _find_changed_keys(
-        self,
-        old: Dict[str, Any],
-        new: Dict[str, Any],
-        prefix: str = ""
+        self, old: Dict[str, Any], new: Dict[str, Any], prefix: str = ""
     ) -> List[str]:
         """
         Find changed keys between two configurations.
@@ -376,7 +367,9 @@ class ConfigManager:
             try:
                 subscriber(event)
             except Exception as e:
-                logger.error(f"Error in config change subscriber {subscriber.__name__}: {e}", exc_info=True)
+                logger.error(
+                    f"Error in config change subscriber {subscriber.__name__}: {e}", exc_info=True
+                )
 
 
 # Global config manager instance
@@ -398,10 +391,9 @@ def get_config_manager() -> ConfigManager:
 
 # Convenience functions
 
+
 def load_config(
-    config_path: str,
-    config_name: Optional[str] = None,
-    watch: bool = True
+    config_path: str, config_name: Optional[str] = None, watch: bool = True
 ) -> Dict[str, Any]:
     """
     Load configuration using global config manager.

@@ -1,8 +1,5 @@
 """Tests for debt models."""
 
-import pytest
-from datetime import datetime
-
 from shared.debt.models import (
     DebtCategory,
     DebtItem,

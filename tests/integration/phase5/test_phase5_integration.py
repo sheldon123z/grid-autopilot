@@ -110,7 +110,9 @@ async def test_phase5_components_integrate(tmp_path, monkeypatch):
     assert validation_report.passed
 
     orchestrator = MultiAgentOrchestrator(
-        config=OrchestrationConfig(enable_decomposition=False, enable_consensus=False, max_iterations=4),
+        config=OrchestrationConfig(
+            enable_decomposition=False, enable_consensus=False, max_iterations=4
+        ),
         planner=PlannerRole(llm_client=PlannerMock()),
         executor=ExecutorRole(tool_registry={}),
         critic=CriticRole(llm_client=MockCriticLLMClient()),

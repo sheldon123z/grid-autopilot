@@ -1,14 +1,14 @@
 """Tests for GMCP Knowledge Graph Service - Standalone Tests."""
 
-import pytest
 from enum import Enum
-from typing import List, Dict, Any, Optional, Set
+from typing import List, Dict, Any, Optional
 from pydantic import BaseModel
 
 
 # Inline model definitions for testing
 class CIMEquipment(Enum):
     """CIM equipment classes."""
+
     TRANSFORMER = "transformer"
     BREAKER = "breaker"
     BUSBAR = "busbar"
@@ -21,6 +21,7 @@ class CIMEquipment(Enum):
 
 class Entity(BaseModel):
     """Named entity."""
+
     text: str
     entity_type: str
     start: int
@@ -30,6 +31,7 @@ class Entity(BaseModel):
 
 class Relation(BaseModel):
     """Relation between entities."""
+
     subject_id: str
     predicate: str
     object_id: str
@@ -38,6 +40,7 @@ class Relation(BaseModel):
 
 class GraphNode(BaseModel):
     """Knowledge graph node."""
+
     id: str
     label: str
     properties: Dict[str, Any] = {}
@@ -45,6 +48,7 @@ class GraphNode(BaseModel):
 
 class GraphRelation(BaseModel):
     """Knowledge graph relation."""
+
     source: str
     target: str
     type: str
@@ -53,6 +57,7 @@ class GraphRelation(BaseModel):
 
 class KnowledgeGraph(BaseModel):
     """Knowledge graph structure."""
+
     nodes: List[GraphNode]
     relations: List[GraphRelation]
     metadata: Dict[str, Any] = {}
@@ -95,12 +100,14 @@ class MockNeo4jClient:
         properties: Optional[Dict[str, Any]] = None,
     ):
         """Create a relation."""
-        self._relations.append({
-            "source": source_id,
-            "target": target_id,
-            "type": relation_type,
-            "properties": properties or {},
-        })
+        self._relations.append(
+            {
+                "source": source_id,
+                "target": target_id,
+                "type": relation_type,
+                "properties": properties or {},
+            }
+        )
 
     def query(self, cypher: str, params: Optional[Dict[str, Any]] = None) -> List[Dict[str, Any]]:
         """Execute a Cypher query."""
@@ -134,24 +141,29 @@ class MockEntityExtractor:
         for keyword in self.equipment_keywords:
             idx = text.find(keyword)
             if idx >= 0:
-                entities.append(Entity(
-                    text=keyword,
-                    entity_type="EQUIPMENT",
-                    start=idx,
-                    end=idx + len(keyword),
-                    confidence=0.9,
-                ))
+                entities.append(
+                    Entity(
+                        text=keyword,
+                        entity_type="EQUIPMENT",
+                        start=idx,
+                        end=idx + len(keyword),
+                        confidence=0.9,
+                    )
+                )
 
         # Extract voltage entities
         import re
+
         for match in re.finditer(self.voltage_pattern, text):
-            entities.append(Entity(
-                text=match.group(0),
-                entity_type="VOLTAGE_LEVEL",
-                start=match.start(),
-                end=match.end(),
-                confidence=0.95,
-            ))
+            entities.append(
+                Entity(
+                    text=match.group(0),
+                    entity_type="VOLTAGE_LEVEL",
+                    start=match.start(),
+                    end=match.end(),
+                    confidence=0.95,
+                )
+            )
 
         return entities
 
@@ -173,12 +185,14 @@ class MockRelationExtractor:
 
         for pattern, relation_type in self.relation_patterns.items():
             if pattern in text and len(entities) >= 2:
-                relations.append(Relation(
-                    subject_id=entities[0].text,
-                    predicate=relation_type,
-                    object_id=entities[1].text,
-                    confidence=0.8,
-                ))
+                relations.append(
+                    Relation(
+                        subject_id=entities[0].text,
+                        predicate=relation_type,
+                        object_id=entities[1].text,
+                        confidence=0.8,
+                    )
+                )
 
         return relations
 
@@ -607,4 +621,3 @@ class TestKnowledgeGraph:
 
         assert len(graph.nodes) == 0
         assert len(graph.relations) == 0
-

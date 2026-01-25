@@ -18,6 +18,7 @@ import torch.nn.functional as F
 
 class AnomalyType(str, Enum):
     """Types of anomalies detected."""
+
     POINT = "point"  # Single point anomaly
     COLLECTIVE = "collective"  # Group of anomalous points
     CONTEXTUAL = "contextual"  # Anomalous in context
@@ -27,6 +28,7 @@ class AnomalyType(str, Enum):
 @dataclass
 class AnomalyResult:
     """Result of anomaly detection."""
+
     is_anomaly: bool
     anomaly_type: AnomalyType
     anomaly_score: float
@@ -110,9 +112,7 @@ class TimeSeriesVAE(nn.Module):
         eps = torch.randn_like(std)
         return mu + eps * std
 
-    def forward(
-        self, x: torch.Tensor
-    ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+    def forward(self, x: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
         """
         Forward pass.
 
@@ -190,9 +190,7 @@ class TransformerAnomalyDetector(nn.Module):
             nn.Sigmoid(),
         )
 
-    def forward(
-        self, x: torch.Tensor, mask: torch.Tensor | None = None
-    ) -> dict[str, torch.Tensor]:
+    def forward(self, x: torch.Tensor, mask: torch.Tensor | None = None) -> dict[str, torch.Tensor]:
         """
         Forward pass.
 

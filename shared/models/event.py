@@ -18,6 +18,7 @@ from .base import AlarmSeverity, GridBaseModel, generate_uuid
 
 class AlarmType(str, Enum):
     """Alarm type enumeration."""
+
     OVERLOAD = "overload"
     UNDERVOLTAGE = "undervoltage"
     OVERVOLTAGE = "overvoltage"
@@ -35,6 +36,7 @@ class AlarmType(str, Enum):
 
 class OperationType(str, Enum):
     """Operation type enumeration."""
+
     SWITCH_OPEN = "switch_open"
     SWITCH_CLOSE = "switch_close"
     TAP_CHANGE = "tap_change"
@@ -49,6 +51,7 @@ class OperationType(str, Enum):
 
 class ChangeType(str, Enum):
     """Change type enumeration."""
+
     CONFIGURATION = "configuration"
     TOPOLOGY = "topology"
     PARAMETER = "parameter"

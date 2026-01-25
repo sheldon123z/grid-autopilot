@@ -13,26 +13,13 @@ from pydantic_settings import BaseSettings
 class NERConfig(BaseSettings):
     """Named Entity Recognition configuration."""
 
-    model_name: str = Field(
-        default="bert-base-chinese",
-        description="Base model for NER"
-    )
+    model_name: str = Field(default="bert-base-chinese", description="Base model for NER")
     model_path: str = Field(
-        default="/models/ner_power_grid.pt",
-        description="Path to fine-tuned NER model"
+        default="/models/ner_power_grid.pt", description="Path to fine-tuned NER model"
     )
-    max_length: int = Field(
-        default=512,
-        description="Maximum sequence length"
-    )
-    batch_size: int = Field(
-        default=32,
-        description="Inference batch size"
-    )
-    device: str = Field(
-        default="cuda",
-        description="Inference device"
-    )
+    max_length: int = Field(default=512, description="Maximum sequence length")
+    batch_size: int = Field(default=32, description="Inference batch size")
+    device: str = Field(default="cuda", description="Inference device")
 
     # Entity types
     entity_types: list[str] = Field(
@@ -46,7 +33,7 @@ class NERConfig(BaseSettings):
             "PERSON",
             "ORGANIZATION",
         ],
-        description="Recognized entity types"
+        description="Recognized entity types",
     )
 
     class Config:
@@ -57,8 +44,7 @@ class RelationConfig(BaseSettings):
     """Relation extraction configuration."""
 
     model_path: str = Field(
-        default="/models/relation_extractor.pt",
-        description="Path to relation extraction model"
+        default="/models/relation_extractor.pt", description="Path to relation extraction model"
     )
     relation_types: list[str] = Field(
         default=[
@@ -69,7 +55,7 @@ class RelationConfig(BaseSettings):
             "AFFECTS",
             "OPERATES",
         ],
-        description="Relation types to extract"
+        description="Relation types to extract",
     )
 
     class Config:
@@ -80,8 +66,7 @@ class IntentConfig(BaseSettings):
     """Intent classification configuration."""
 
     model_path: str = Field(
-        default="/models/intent_classifier.pt",
-        description="Path to intent classifier"
+        default="/models/intent_classifier.pt", description="Path to intent classifier"
     )
     intents: list[str] = Field(
         default=[
@@ -91,7 +76,7 @@ class IntentConfig(BaseSettings):
             "QUERY_HISTORY",
             "GENERAL_INQUIRY",
         ],
-        description="Recognized intents"
+        description="Recognized intents",
     )
 
     class Config:
@@ -113,18 +98,12 @@ class ServiceConfig(BaseSettings):
     jwt_secret_key: str = Field(
         default="dev-secret-key-change-in-production",
         env="JWT_SECRET_KEY",
-        description="JWT secret key for token verification"
+        description="JWT secret key for token verification",
     )
 
     # Performance targets
-    target_ner_f1: float = Field(
-        default=0.90,
-        description="Target NER F1 score"
-    )
-    target_p99_latency_ms: float = Field(
-        default=100.0,
-        description="Target P99 latency in ms"
-    )
+    target_ner_f1: float = Field(default=0.90, description="Target NER F1 score")
+    target_p99_latency_ms: float = Field(default=100.0, description="Target P99 latency in ms")
 
     # Sub-configurations
     ner: NERConfig = Field(default_factory=NERConfig)

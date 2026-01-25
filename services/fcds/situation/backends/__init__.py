@@ -13,15 +13,19 @@ __all__ = [
     "ONNXInferenceModel",
 ]
 
+
 # Lazy imports to avoid hard dependencies
 def __getattr__(name: str):
     if name == "PyGGATModel":
         from .pyg_gat import PyGGATModel
+
         return PyGGATModel
     elif name == "GraphTransformerModel":
         from .graph_transformer import GraphTransformerModel
+
         return GraphTransformerModel
     elif name == "ONNXInferenceModel":
         from .onnx_inference import ONNXInferenceModel
+
         return ONNXInferenceModel
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

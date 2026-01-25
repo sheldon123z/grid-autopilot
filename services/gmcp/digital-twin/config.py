@@ -207,7 +207,7 @@ class ServiceConfig(BaseSettings):
     jwt_secret_key: str = Field(
         default="dev-secret-key-change-in-production",
         env="JWT_SECRET_KEY",
-        description="JWT secret key for token verification"
+        description="JWT secret key for token verification",
     )
 
     # CORS configuration
@@ -220,9 +220,7 @@ class ServiceConfig(BaseSettings):
     database: DatabaseConfig = Field(default_factory=DatabaseConfig)
     redis: RedisConfig = Field(default_factory=RedisConfig)
     kafka: KafkaConfig = Field(default_factory=KafkaConfig)
-    external_services: ExternalServicesConfig = Field(
-        default_factory=ExternalServicesConfig
-    )
+    external_services: ExternalServicesConfig = Field(default_factory=ExternalServicesConfig)
     storage: StorageConfig = Field(default_factory=StorageConfig)
     simulation: SimulationConfig = Field(default_factory=SimulationConfig)
     websocket: WebSocketConfig = Field(default_factory=WebSocketConfig)

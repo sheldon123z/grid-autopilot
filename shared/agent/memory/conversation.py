@@ -39,22 +39,12 @@ class Message(BaseModel):
     role: MessageRole = Field(description="Message role")
     content: str = Field(description="Message content")
     name: Optional[str] = Field(default=None, description="Sender name")
-    tool_call_id: Optional[str] = Field(
-        default=None,
-        description="Tool call ID for tool responses"
-    )
+    tool_call_id: Optional[str] = Field(default=None, description="Tool call ID for tool responses")
     tool_calls: Optional[list[dict[str, Any]]] = Field(
-        default=None,
-        description="Tool calls made by assistant"
+        default=None, description="Tool calls made by assistant"
     )
-    metadata: dict[str, Any] = Field(
-        default_factory=dict,
-        description="Additional metadata"
-    )
-    created_at: datetime = Field(
-        default_factory=datetime.now,
-        description="Message timestamp"
-    )
+    metadata: dict[str, Any] = Field(default_factory=dict, description="Additional metadata")
+    created_at: datetime = Field(default_factory=datetime.now, description="Message timestamp")
 
     def to_openai_format(self) -> dict[str, Any]:
         """Convert to OpenAI message format.
@@ -138,12 +128,7 @@ class ConversationMemory(Memory[Message]):
         if system_message:
             self.add_message(MessageRole.SYSTEM, system_message)
 
-    def store(
-        self,
-        key: str,
-        value: Message,
-        metadata: Optional[dict[str, Any]] = None
-    ) -> None:
+    def store(self, key: str, value: Message, metadata: Optional[dict[str, Any]] = None) -> None:
         """Store a message (key is ignored, uses append).
 
         Args:
@@ -246,11 +231,7 @@ class ConversationMemory(Memory[Message]):
         self._enforce_limit()
         return message
 
-    def add_user_message(
-        self,
-        content: str,
-        metadata: Optional[dict[str, Any]] = None
-    ) -> Message:
+    def add_user_message(self, content: str, metadata: Optional[dict[str, Any]] = None) -> Message:
         """Add a user message.
 
         Args:
@@ -266,7 +247,7 @@ class ConversationMemory(Memory[Message]):
         self,
         content: str,
         tool_calls: Optional[list[dict[str, Any]]] = None,
-        metadata: Optional[dict[str, Any]] = None
+        metadata: Optional[dict[str, Any]] = None,
     ) -> Message:
         """Add an assistant message.
 
@@ -279,10 +260,7 @@ class ConversationMemory(Memory[Message]):
             The created message.
         """
         return self.add_message(
-            MessageRole.ASSISTANT,
-            content,
-            tool_calls=tool_calls,
-            metadata=metadata
+            MessageRole.ASSISTANT, content, tool_calls=tool_calls, metadata=metadata
         )
 
     def add_tool_message(
@@ -290,7 +268,7 @@ class ConversationMemory(Memory[Message]):
         name: str,
         content: str,
         tool_call_id: Optional[str] = None,
-        metadata: Optional[dict[str, Any]] = None
+        metadata: Optional[dict[str, Any]] = None,
     ) -> Message:
         """Add a tool response message.
 
@@ -304,17 +282,11 @@ class ConversationMemory(Memory[Message]):
             The created message.
         """
         return self.add_message(
-            MessageRole.TOOL,
-            content,
-            name=name,
-            tool_call_id=tool_call_id,
-            metadata=metadata
+            MessageRole.TOOL, content, name=name, tool_call_id=tool_call_id, metadata=metadata
         )
 
     def add_system_message(
-        self,
-        content: str,
-        metadata: Optional[dict[str, Any]] = None
+        self, content: str, metadata: Optional[dict[str, Any]] = None
     ) -> Message:
         """Add a system message.
 
@@ -356,15 +328,12 @@ class ConversationMemory(Memory[Message]):
             if include_system and self._system_message and messages:
                 system_msgs = [m for m in messages if m.role == MessageRole.SYSTEM]
                 other_msgs = [m for m in messages if m.role != MessageRole.SYSTEM]
-                return system_msgs + other_msgs[-(limit - len(system_msgs)):]
+                return system_msgs + other_msgs[-(limit - len(system_msgs)) :]
             return messages[-limit:]
 
         return messages
 
-    def get_last_message(
-        self,
-        role: Optional[MessageRole] = None
-    ) -> Optional[Message]:
+    def get_last_message(self, role: Optional[MessageRole] = None) -> Optional[Message]:
         """Get the last message.
 
         Args:
@@ -376,10 +345,7 @@ class ConversationMemory(Memory[Message]):
         messages = self.get_messages(role=role)
         return messages[-1] if messages else None
 
-    def to_openai_messages(
-        self,
-        limit: Optional[int] = None
-    ) -> list[dict[str, Any]]:
+    def to_openai_messages(self, limit: Optional[int] = None) -> list[dict[str, Any]]:
         """Convert to OpenAI API message format.
 
         Args:
@@ -392,8 +358,7 @@ class ConversationMemory(Memory[Message]):
         return [m.to_openai_format() for m in messages]
 
     def to_anthropic_messages(
-        self,
-        limit: Optional[int] = None
+        self, limit: Optional[int] = None
     ) -> tuple[Optional[str], list[dict[str, Any]]]:
         """Convert to Anthropic API message format.
 
@@ -417,10 +382,7 @@ class ConversationMemory(Memory[Message]):
             Matching messages.
         """
         query_lower = query.lower()
-        matches = [
-            m for m in self._messages
-            if query_lower in m.content.lower()
-        ]
+        matches = [m for m in self._messages if query_lower in m.content.lower()]
         return matches[:limit]
 
     def prune(self, keep_count: Optional[int] = None) -> int:

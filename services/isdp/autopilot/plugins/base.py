@@ -40,15 +40,9 @@ class SkillContext(BaseModel):
     session_id: str = Field(description="Session ID")
     task_id: Optional[str] = Field(default=None, description="Task ID")
     user_id: Optional[str] = Field(default=None, description="User ID")
-    input_data: dict[str, Any] = Field(
-        default_factory=dict, description="Input data"
-    )
-    config: dict[str, Any] = Field(
-        default_factory=dict, description="Skill configuration"
-    )
-    memory: dict[str, Any] = Field(
-        default_factory=dict, description="Session memory"
-    )
+    input_data: dict[str, Any] = Field(default_factory=dict, description="Input data")
+    config: dict[str, Any] = Field(default_factory=dict, description="Skill configuration")
+    memory: dict[str, Any] = Field(default_factory=dict, description="Session memory")
     metadata: dict[str, Any] = Field(default_factory=dict, description="Metadata")
 
 
@@ -73,9 +67,7 @@ class SkillResult(BaseModel):
     message: str = Field(default="", description="Result message")
     error: Optional[str] = Field(default=None, description="Error message")
     duration_ms: float = Field(default=0.0, description="Duration in milliseconds")
-    artifacts: list[dict[str, Any]] = Field(
-        default_factory=list, description="Generated artifacts"
-    )
+    artifacts: list[dict[str, Any]] = Field(default_factory=list, description="Generated artifacts")
     metadata: dict[str, Any] = Field(default_factory=dict, description="Metadata")
 
     @property
@@ -99,9 +91,7 @@ class SkillConfigSchema(BaseModel):
     enabled: bool = Field(default=True, description="Is skill enabled")
     priority: int = Field(default=0, ge=0, le=100, description="Skill priority")
     timeout_seconds: int = Field(default=300, description="Execution timeout")
-    custom: dict[str, Any] = Field(
-        default_factory=dict, description="Custom configuration"
-    )
+    custom: dict[str, Any] = Field(default_factory=dict, description="Custom configuration")
 
 
 class SkillPlugin(ABC):
@@ -187,9 +177,7 @@ class SkillPlugin(ABC):
         start_time = datetime.now()
         try:
             result = await self.execute(context)
-            result.duration_ms = (
-                datetime.now() - start_time
-            ).total_seconds() * 1000
+            result.duration_ms = (datetime.now() - start_time).total_seconds() * 1000
             return result
         except Exception as e:
             duration_ms = (datetime.now() - start_time).total_seconds() * 1000

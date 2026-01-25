@@ -4,17 +4,16 @@ Tests for metrics collector module.
 
 import pytest
 import time
-from datetime import datetime
 
 import sys
-sys.path.insert(0, '/Users/zhengxiaodong/exps/grid-autopilot/services/isdp/autopilot')
+
+sys.path.insert(0, "/Users/zhengxiaodong/exps/grid-autopilot/services/isdp/autopilot")
 
 from metrics.collector import (
     CruiseMetrics,
     SessionMetrics,
     ToolMetrics,
     MetricsCollector,
-    get_metrics_collector,
     collect_metrics,
 )
 
@@ -170,9 +169,15 @@ class TestMetricsCollectorToolTracking:
 
     def test_record_multiple_invocations(self, collector):
         """Test recording multiple tool invocations."""
-        collector.record_tool_invocation(tool_name="alarm_platform", success=True, duration_ms=100.0)
-        collector.record_tool_invocation(tool_name="alarm_platform", success=True, duration_ms=200.0)
-        collector.record_tool_invocation(tool_name="alarm_platform", success=False, duration_ms=50.0)
+        collector.record_tool_invocation(
+            tool_name="alarm_platform", success=True, duration_ms=100.0
+        )
+        collector.record_tool_invocation(
+            tool_name="alarm_platform", success=True, duration_ms=200.0
+        )
+        collector.record_tool_invocation(
+            tool_name="alarm_platform", success=False, duration_ms=50.0
+        )
 
         metrics = collector.get_tool_metrics("alarm_platform")
 
@@ -303,6 +308,7 @@ class TestCollectMetricsDecorator:
 
     def test_sync_function_decorator(self):
         """Test decorator on sync function."""
+
         @collect_metrics("test.function")
         def test_func():
             return "result"
@@ -314,6 +320,7 @@ class TestCollectMetricsDecorator:
     @pytest.mark.asyncio
     async def test_async_function_decorator(self):
         """Test decorator on async function."""
+
         @collect_metrics("test.async_function")
         async def test_func():
             return "async_result"
@@ -329,10 +336,12 @@ class TestCollectMetricsDecorator:
 
         # Import and set the global collector
         from metrics import collector as collector_module
+
         original = collector_module._global_collector
         collector_module._global_collector = collector
 
         try:
+
             @collect_metrics("test.recorded")
             async def test_func():
                 return "result"

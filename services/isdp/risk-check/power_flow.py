@@ -21,6 +21,7 @@ except ImportError:  # pragma: no cover - fallback for direct module imports
 
 class ConvergenceStatus(str, Enum):
     """Power flow convergence status enumeration."""
+
     CONVERGED = "converged"
     NOT_CONVERGED = "not_converged"
     DIVERGED = "diverged"
@@ -31,6 +32,7 @@ class ConvergenceStatus(str, Enum):
 
 class BusType(str, Enum):
     """Bus type enumeration (PQ, PV, Slack)."""
+
     PQ = "pq"  # Load bus
     PV = "pv"  # Generator bus
     SLACK = "slack"  # Reference/swing bus
@@ -353,7 +355,8 @@ class PowerFlowResult(BaseModel):
     ) -> List[BusResult]:
         """Get all buses with voltage violations."""
         return [
-            bus for bus in self.bus_results
+            bus
+            for bus in self.bus_results
             if bus.voltage_pu < min_voltage_pu or bus.voltage_pu > max_voltage_pu
         ]
 
@@ -486,9 +489,13 @@ class MockPowerFlowSolver:
         if not converged:
             warnings.append(f"Power flow did not converge after {iterations} iterations")
         if min_voltage_bus and min_voltage_bus.voltage_pu < 0.95:
-            warnings.append(f"Low voltage at bus {min_voltage_bus.bus_id}: {min_voltage_bus.voltage_pu:.4f} pu")
+            warnings.append(
+                f"Low voltage at bus {min_voltage_bus.bus_id}: {min_voltage_bus.voltage_pu:.4f} pu"
+            )
         if max_loading_line and max_loading_line.loading_pct > 90:
-            warnings.append(f"High loading on line {max_loading_line.line_id}: {max_loading_line.loading_pct:.1f}%")
+            warnings.append(
+                f"High loading on line {max_loading_line.line_id}: {max_loading_line.loading_pct:.1f}%"
+            )
 
         return PowerFlowResult(
             calculation_id=calc_id,
@@ -517,9 +524,7 @@ class MockPowerFlowSolver:
             warnings=warnings,
         )
 
-    def _generate_bus_results(
-        self, input_data: PowerFlowInput, converged: bool
-    ) -> List[BusResult]:
+    def _generate_bus_results(self, input_data: PowerFlowInput, converged: bool) -> List[BusResult]:
         """Generate mock bus results."""
         bus_results = []
 
@@ -554,19 +559,21 @@ class MockPowerFlowSolver:
                 p_load = random.uniform(10, 100)
                 q_load = p_load * random.uniform(0.2, 0.4)
 
-            bus_results.append(BusResult(
-                bus_id=bus_id,
-                bus_name=bus_name,
-                bus_type=bus_type,
-                voltage_pu=voltage_pu,
-                voltage_angle_deg=voltage_angle,
-                voltage_kv=voltage_pu * base_kv,
-                p_mw=-p_load if bus_type == BusType.PQ else random.uniform(50, 200),
-                q_mvar=-q_load if bus_type == BusType.PQ else random.uniform(-50, 50),
-                p_load_mw=p_load,
-                q_load_mvar=q_load,
-                base_kv=base_kv,
-            ))
+            bus_results.append(
+                BusResult(
+                    bus_id=bus_id,
+                    bus_name=bus_name,
+                    bus_type=bus_type,
+                    voltage_pu=voltage_pu,
+                    voltage_angle_deg=voltage_angle,
+                    voltage_kv=voltage_pu * base_kv,
+                    p_mw=-p_load if bus_type == BusType.PQ else random.uniform(50, 200),
+                    q_mvar=-q_load if bus_type == BusType.PQ else random.uniform(-50, 50),
+                    p_load_mw=p_load,
+                    q_load_mvar=q_load,
+                    base_kv=base_kv,
+                )
+            )
 
         return bus_results
 
@@ -603,25 +610,29 @@ class MockPowerFlowSolver:
             # Assuming 110kV nominal
             voltage_kv = 110.0
             current_from = s_from / (math.sqrt(3) * voltage_kv) if voltage_kv > 0 else 0
-            current_to = abs(p_to + 1j * q_to) / (math.sqrt(3) * voltage_kv) if voltage_kv > 0 else 0
+            current_to = (
+                abs(p_to + 1j * q_to) / (math.sqrt(3) * voltage_kv) if voltage_kv > 0 else 0
+            )
 
-            line_results.append(LineFlowResult(
-                line_id=line_id,
-                line_name=line_name,
-                from_bus_id=from_bus,
-                to_bus_id=to_bus,
-                p_from_mw=p_from,
-                q_from_mvar=q_from,
-                p_to_mw=p_to,
-                q_to_mvar=q_to,
-                p_loss_mw=p_loss,
-                q_loss_mvar=q_loss,
-                current_from_ka=current_from,
-                current_to_ka=current_to,
-                loading_pct=loading_pct,
-                rating_mva=rating_mva,
-                in_service=True,
-            ))
+            line_results.append(
+                LineFlowResult(
+                    line_id=line_id,
+                    line_name=line_name,
+                    from_bus_id=from_bus,
+                    to_bus_id=to_bus,
+                    p_from_mw=p_from,
+                    q_from_mvar=q_from,
+                    p_to_mw=p_to,
+                    q_to_mvar=q_to,
+                    p_loss_mw=p_loss,
+                    q_loss_mvar=q_loss,
+                    current_from_ka=current_from,
+                    current_to_ka=current_to,
+                    loading_pct=loading_pct,
+                    rating_mva=rating_mva,
+                    in_service=True,
+                )
+            )
 
         return line_results
 
@@ -650,20 +661,22 @@ class MockPowerFlowSolver:
             # Check if at Q limits
             at_q_limit = q_mvar <= q_min + 1 or q_mvar >= q_max - 1
 
-            generator_results.append(GeneratorResult(
-                gen_id=gen_id,
-                gen_name=gen_name,
-                bus_id=bus_id,
-                p_mw=p_mw,
-                q_mvar=q_mvar,
-                voltage_setpoint_pu=gen_data.get("vm_pu", 1.0),
-                p_max_mw=p_max,
-                p_min_mw=p_min,
-                q_max_mvar=q_max,
-                q_min_mvar=q_min,
-                at_q_limit=at_q_limit,
-                in_service=True,
-            ))
+            generator_results.append(
+                GeneratorResult(
+                    gen_id=gen_id,
+                    gen_name=gen_name,
+                    bus_id=bus_id,
+                    p_mw=p_mw,
+                    q_mvar=q_mvar,
+                    voltage_setpoint_pu=gen_data.get("vm_pu", 1.0),
+                    p_max_mw=p_max,
+                    p_min_mw=p_min,
+                    q_max_mvar=q_max,
+                    q_min_mvar=q_min,
+                    at_q_limit=at_q_limit,
+                    in_service=True,
+                )
+            )
 
         return generator_results
 
@@ -680,18 +693,64 @@ class MockPowerFlowSolver:
     def _default_lines(self, bus_results: List[BusResult]) -> List[Dict[str, Any]]:
         """Generate default line data for testing."""
         return [
-            {"id": "line_1", "name": "Line 1-2", "from_bus": "bus_1", "to_bus": "bus_2", "rating_mva": 150},
-            {"id": "line_2", "name": "Line 2-3", "from_bus": "bus_2", "to_bus": "bus_3", "rating_mva": 100},
-            {"id": "line_3", "name": "Line 2-4", "from_bus": "bus_2", "to_bus": "bus_4", "rating_mva": 100},
-            {"id": "line_4", "name": "Line 3-4", "from_bus": "bus_3", "to_bus": "bus_4", "rating_mva": 80},
-            {"id": "line_5", "name": "Line 4-5", "from_bus": "bus_4", "to_bus": "bus_5", "rating_mva": 80},
+            {
+                "id": "line_1",
+                "name": "Line 1-2",
+                "from_bus": "bus_1",
+                "to_bus": "bus_2",
+                "rating_mva": 150,
+            },
+            {
+                "id": "line_2",
+                "name": "Line 2-3",
+                "from_bus": "bus_2",
+                "to_bus": "bus_3",
+                "rating_mva": 100,
+            },
+            {
+                "id": "line_3",
+                "name": "Line 2-4",
+                "from_bus": "bus_2",
+                "to_bus": "bus_4",
+                "rating_mva": 100,
+            },
+            {
+                "id": "line_4",
+                "name": "Line 3-4",
+                "from_bus": "bus_3",
+                "to_bus": "bus_4",
+                "rating_mva": 80,
+            },
+            {
+                "id": "line_5",
+                "name": "Line 4-5",
+                "from_bus": "bus_4",
+                "to_bus": "bus_5",
+                "rating_mva": 80,
+            },
         ]
 
     def _default_generators(self) -> List[Dict[str, Any]]:
         """Generate default generator data for testing."""
         return [
-            {"id": "gen_1", "name": "Slack Gen", "bus_id": "bus_1", "p_max": 500, "p_min": 50, "q_max": 200, "q_min": -200},
-            {"id": "gen_2", "name": "Gen 2", "bus_id": "bus_2", "p_max": 200, "p_min": 20, "q_max": 100, "q_min": -100},
+            {
+                "id": "gen_1",
+                "name": "Slack Gen",
+                "bus_id": "bus_1",
+                "p_max": 500,
+                "p_min": 50,
+                "q_max": 200,
+                "q_min": -200,
+            },
+            {
+                "id": "gen_2",
+                "name": "Gen 2",
+                "bus_id": "bus_2",
+                "p_max": 200,
+                "p_min": 20,
+                "q_max": 100,
+                "q_min": -100,
+            },
         ]
 
     @property

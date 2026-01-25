@@ -15,9 +15,8 @@ import logging
 import statistics
 import sys
 import time
-from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
-from typing import List, Dict, Tuple
+from typing import Dict
 
 import httpx
 from sqlalchemy import create_engine, text
@@ -25,8 +24,7 @@ from sqlalchemy.orm import Session
 
 # Configure logging
 logging.basicConfig(
-    level=logging.INFO,
-    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
+    level=logging.INFO, format="%(asctime)s - %(name)s - %(levelname)s - %(message)s"
 )
 logger = logging.getLogger(__name__)
 
@@ -44,12 +42,7 @@ class PerformanceTest:
         self.engine = create_engine(db_url)
         self.results = {}
 
-    def run_query_test(
-        self,
-        query: str,
-        iterations: int = 100,
-        description: str = "Query"
-    ) -> Dict:
+    def run_query_test(self, query: str, iterations: int = 100, description: str = "Query") -> Dict:
         """
         Run a database query multiple times and measure performance.
 
@@ -96,7 +89,7 @@ class PerformanceTest:
             "p99": statistics.quantiles(durations, n=100)[98],  # 99th percentile
         }
 
-        logger.info(f"✅ Results:")
+        logger.info("✅ Results:")
         logger.info(f"  Mean:   {result['mean']:.2f}ms")
         logger.info(f"  Median: {result['median']:.2f}ms")
         logger.info(f"  P95:    {result['p95']:.2f}ms")
@@ -113,7 +106,7 @@ class PerformanceTest:
         json_data: Dict = None,
         concurrent_users: int = 100,
         requests_per_user: int = 10,
-        description: str = "API Load Test"
+        description: str = "API Load Test",
     ) -> Dict:
         """
         Run concurrent API requests to test load handling.
@@ -185,7 +178,7 @@ class PerformanceTest:
             "p99": statistics.quantiles(durations, n=100)[98],
         }
 
-        logger.info(f"✅ Results:")
+        logger.info("✅ Results:")
         logger.info(f"  Success rate: {result['success_rate']:.2f}%")
         logger.info(f"  Mean:   {result['mean']:.2f}ms")
         logger.info(f"  Median: {result['median']:.2f}ms")
@@ -201,9 +194,9 @@ class PerformanceTest:
 
     def test_organization_queries(self) -> Dict:
         """Test organization-filtered queries."""
-        logger.info("\n" + "="*60)
+        logger.info("\n" + "=" * 60)
         logger.info("ORGANIZATION QUERY PERFORMANCE")
-        logger.info("="*60)
+        logger.info("=" * 60)
 
         results = {}
 
@@ -211,7 +204,7 @@ class PerformanceTest:
         results["users_by_org"] = self.run_query_test(
             "SELECT * FROM users WHERE organization_id = 1;",
             iterations=100,
-            description="Users by organization (simple filter)"
+            description="Users by organization (simple filter)",
         )
 
         # Test 2: Organization with JOIN
@@ -224,14 +217,14 @@ class PerformanceTest:
             WHERE u.organization_id = 1;
             """,
             iterations=100,
-            description="Users with roles (JOIN query)"
+            description="Users with roles (JOIN query)",
         )
 
         # Test 3: Composite index usage
         results["user_by_org_username"] = self.run_query_test(
             "SELECT * FROM users WHERE organization_id = 1 AND username = 'admin';",
             iterations=100,
-            description="User lookup by org + username"
+            description="User lookup by org + username",
         )
 
         # Test 4: Covering index usage
@@ -244,16 +237,16 @@ class PerformanceTest:
             LIMIT 50;
             """,
             iterations=100,
-            description="User list with covering index"
+            description="User list with covering index",
         )
 
         return results
 
     def test_audit_log_queries(self) -> Dict:
         """Test audit log queries."""
-        logger.info("\n" + "="*60)
+        logger.info("\n" + "=" * 60)
         logger.info("AUDIT LOG QUERY PERFORMANCE")
-        logger.info("="*60)
+        logger.info("=" * 60)
 
         results = {}
 
@@ -268,7 +261,7 @@ class PerformanceTest:
             LIMIT 100;
             """,
             iterations=100,
-            description="Recent audit logs (7 days)"
+            description="Recent audit logs (7 days)",
         )
 
         # Test 2: Audit logs by action and user
@@ -283,16 +276,16 @@ class PerformanceTest:
             LIMIT 50;
             """,
             iterations=100,
-            description="Audit logs by action and user"
+            description="Audit logs by action and user",
         )
 
         return results
 
     def test_index_effectiveness(self) -> Dict:
         """Test index effectiveness using EXPLAIN ANALYZE."""
-        logger.info("\n" + "="*60)
+        logger.info("\n" + "=" * 60)
         logger.info("INDEX EFFECTIVENESS ANALYSIS")
-        logger.info("="*60)
+        logger.info("=" * 60)
 
         session = Session(self.engine)
         results = {}
@@ -301,9 +294,15 @@ class PerformanceTest:
             # Test query plans
             queries = [
                 ("users_by_org", "SELECT * FROM users WHERE organization_id = 1;"),
-                ("users_org_username", "SELECT * FROM users WHERE organization_id = 1 AND username = 'admin';"),
+                (
+                    "users_org_username",
+                    "SELECT * FROM users WHERE organization_id = 1 AND username = 'admin';",
+                ),
                 ("roles_by_org", "SELECT * FROM roles WHERE organization_id = 1;"),
-                ("audit_logs_recent", "SELECT * FROM audit_logs WHERE organization_id = 1 AND created_at > NOW() - INTERVAL '1 day';"),
+                (
+                    "audit_logs_recent",
+                    "SELECT * FROM audit_logs WHERE organization_id = 1 AND created_at > NOW() - INTERVAL '1 day';",
+                ),
             ]
 
             for name, query in queries:
@@ -323,7 +322,7 @@ class PerformanceTest:
                 results[name] = {
                     "uses_index": uses_index,
                     "execution_time_ms": execution_time,
-                    "plan": plan
+                    "plan": plan,
                 }
 
                 logger.info(f"  Index used: {'✅ Yes' if uses_index else '❌ No'}")
@@ -337,25 +336,21 @@ class PerformanceTest:
 
     async def test_login_load(self) -> Dict:
         """Test login API under load."""
-        logger.info("\n" + "="*60)
+        logger.info("\n" + "=" * 60)
         logger.info("LOGIN API LOAD TEST")
-        logger.info("="*60)
+        logger.info("=" * 60)
 
         result = await self.run_api_load_test(
             endpoint="/api/auth/login",
             method="POST",
-            json_data={
-                "username": "admin",
-                "password": "admin123",
-                "organization_id": 1
-            },
+            json_data={"username": "admin", "password": "admin123", "organization_id": 1},
             concurrent_users=100,
             requests_per_user=5,
-            description="Login API (100 concurrent users)"
+            description="Login API (100 concurrent users)",
         )
 
         # Check SLA: < 500ms average, < 1s P99
-        if result.get("mean", float('inf')) < 500 and result.get("p99", float('inf')) < 1000:
+        if result.get("mean", float("inf")) < 500 and result.get("p99", float("inf")) < 1000:
             logger.info("✅ Login performance meets SLA")
         else:
             logger.warning("⚠️  Login performance below SLA")
@@ -365,9 +360,9 @@ class PerformanceTest:
     def generate_report(self) -> str:
         """Generate performance test report."""
         report = []
-        report.append("\n" + "="*60)
+        report.append("\n" + "=" * 60)
         report.append("PERFORMANCE TEST REPORT")
-        report.append("="*60)
+        report.append("=" * 60)
         report.append(f"Timestamp: {datetime.now().isoformat()}")
         report.append("")
 
@@ -392,28 +387,16 @@ class PerformanceTest:
 
 def main():
     """Main execution function."""
-    parser = argparse.ArgumentParser(
-        description="Performance testing tool"
-    )
-    parser.add_argument(
-        "db_url",
-        help="Database connection URL"
-    )
-    parser.add_argument(
-        "--api-url",
-        default="http://localhost:8000",
-        help="API base URL"
-    )
+    parser = argparse.ArgumentParser(description="Performance testing tool")
+    parser.add_argument("db_url", help="Database connection URL")
+    parser.add_argument("--api-url", default="http://localhost:8000", help="API base URL")
     parser.add_argument(
         "--test",
         choices=["all", "queries", "login", "indexes"],
         default="all",
-        help="Test suite to run"
+        help="Test suite to run",
     )
-    parser.add_argument(
-        "--output",
-        help="Output file for report"
-    )
+    parser.add_argument("--output", help="Output file for report")
 
     args = parser.parse_args()
 

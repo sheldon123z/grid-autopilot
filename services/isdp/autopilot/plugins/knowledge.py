@@ -211,14 +211,16 @@ class KnowledgeSkill(SkillPlugin):
                 score += len(matching_tags) * 0.2
 
             if score > 0:
-                results.append({
-                    "id": entry["id"],
-                    "title": entry["title"],
-                    "relevance_score": min(score, 1.0),
-                    "tags": entry.get("tags", []),
-                    "version": entry.get("version"),
-                    "snippet": entry["content"][:200] + "...",
-                })
+                results.append(
+                    {
+                        "id": entry["id"],
+                        "title": entry["title"],
+                        "relevance_score": min(score, 1.0),
+                        "tags": entry.get("tags", []),
+                        "version": entry.get("version"),
+                        "snippet": entry["content"][:200] + "...",
+                    }
+                )
 
         # Sort by relevance and limit
         results.sort(key=lambda x: x["relevance_score"], reverse=True)
@@ -272,11 +274,13 @@ class KnowledgeSkill(SkillPlugin):
             full_entry = self._get_entry_by_id(entry_id)
             if full_entry:
                 answer_parts.append(f"**{full_entry['title']}**\n{full_entry['content'][:500]}")
-                sources.append({
-                    "id": entry_id,
-                    "title": full_entry["title"],
-                    "relevance": entry["relevance_score"],
-                })
+                sources.append(
+                    {
+                        "id": entry_id,
+                        "title": full_entry["title"],
+                        "relevance": entry["relevance_score"],
+                    }
+                )
 
         answer = "\n\n---\n\n".join(answer_parts)
 
@@ -331,13 +335,15 @@ class KnowledgeSkill(SkillPlugin):
             for entry in entries:
                 full_entry = self._get_entry_by_id(entry["id"])
                 if full_entry:
-                    citations.append({
-                        "citation_id": f"CITE-{uuid4().hex[:8].upper()}",
-                        "source_id": full_entry["id"],
-                        "source_title": full_entry["title"],
-                        "relevance": entry["relevance_score"],
-                        "citation_format": f'[{full_entry["id"]}] {full_entry["title"]}',
-                    })
+                    citations.append(
+                        {
+                            "citation_id": f"CITE-{uuid4().hex[:8].upper()}",
+                            "source_id": full_entry["id"],
+                            "source_title": full_entry["title"],
+                            "relevance": entry["relevance_score"],
+                            "citation_format": f'[{full_entry["id"]}] {full_entry["title"]}',
+                        }
+                    )
 
             return SkillResult(
                 status=SkillStatus.SUCCESS,

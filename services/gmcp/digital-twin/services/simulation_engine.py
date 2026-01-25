@@ -70,9 +70,7 @@ class SimulationFrame:
             "frame_index": self.frame_index,
             "timestamp_ms": self.timestamp_ms,
             "power_flow_result": (
-                self.power_flow_result.to_dict()
-                if self.power_flow_result
-                else None
+                self.power_flow_result.to_dict() if self.power_flow_result else None
             ),
             "applied_events": [
                 {
@@ -338,9 +336,7 @@ class SimulationEngine:
             # Calculate power flow
             pf_result = None
             if self.config.enable_power_flow:
-                pf_result = self.solver.calculate(
-                    self._network, self.config.power_flow_config
-                )
+                pf_result = self.solver.calculate(self._network, self.config.power_flow_config)
 
             # Determine if keyframe
             is_keyframe = (self._frame_index % self.config.keyframe_interval) == 0
@@ -363,9 +359,7 @@ class SimulationEngine:
 
             # Real-time pacing
             if self._playback_speed > 0:
-                sleep_time = (
-                    self.config.time_step_ms / 1000.0 / self._playback_speed
-                )
+                sleep_time = self.config.time_step_ms / 1000.0 / self._playback_speed
                 await asyncio.sleep(sleep_time)
 
         # Mark completed if we finished normally
@@ -468,9 +462,7 @@ class SimulationEngine:
                 return frame
         return None
 
-    def get_frames(
-        self, start_index: int = 0, limit: int = 100
-    ) -> list[SimulationFrame]:
+    def get_frames(self, start_index: int = 0, limit: int = 100) -> list[SimulationFrame]:
         """Get a range of frames."""
         frames = [f for f in self._frames if f.frame_index >= start_index]
         return frames[:limit]
@@ -479,15 +471,11 @@ class SimulationEngine:
         """Get the most recent frame."""
         return self._frames[-1] if self._frames else None
 
-    def set_frame_callback(
-        self, callback: Callable[[SimulationFrame], Awaitable[None]]
-    ) -> None:
+    def set_frame_callback(self, callback: Callable[[SimulationFrame], Awaitable[None]]) -> None:
         """Set callback for frame updates."""
         self._frame_callback = callback
 
-    def set_status_callback(
-        self, callback: Callable[[SimulationStatus], Awaitable[None]]
-    ) -> None:
+    def set_status_callback(self, callback: Callable[[SimulationStatus], Awaitable[None]]) -> None:
         """Set callback for status changes."""
         self._status_callback = callback
 
@@ -502,18 +490,21 @@ class SimulationEngine:
             simulation_id=self._simulation_id or "",
             status=self._status,
             start_time=self._start_time or datetime.now(),
-            end_time=datetime.now() if self._status in [
-                SimulationStatus.COMPLETED,
-                SimulationStatus.FAILED,
-                SimulationStatus.CANCELLED,
-            ] else None,
+            end_time=(
+                datetime.now()
+                if self._status
+                in [
+                    SimulationStatus.COMPLETED,
+                    SimulationStatus.FAILED,
+                    SimulationStatus.CANCELLED,
+                ]
+                else None
+            ),
             total_frames=self._frame_index,
             duration_ms=self._current_time_ms,
             summary={
                 "power_flow_calculations": self.solver.calculation_count,
-                "events_processed": sum(
-                    len(f.applied_events) for f in self._frames
-                ),
+                "events_processed": sum(len(f.applied_events) for f in self._frames),
             },
         )
 
@@ -568,9 +559,7 @@ class SimulationEngine:
             # Calculate power flow
             pf_result = None
             if self.config.enable_power_flow:
-                pf_result = self.solver.calculate(
-                    self._network, self.config.power_flow_config
-                )
+                pf_result = self.solver.calculate(self._network, self.config.power_flow_config)
 
             # Create frame
             frame = SimulationFrame(

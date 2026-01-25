@@ -21,6 +21,7 @@ import numpy as np
 # Type Definitions
 # =============================================================================
 
+
 @dataclass
 class NodeEmbeddings:
     """Container for node-level embeddings from a model."""
@@ -101,6 +102,7 @@ class AttentionWeights:
 # =============================================================================
 # Protocol Definition
 # =============================================================================
+
 
 @runtime_checkable
 class SituationAwarenessModel(Protocol):
@@ -234,6 +236,7 @@ class SituationAwarenessModel(Protocol):
 # =============================================================================
 # Base Implementation Helper
 # =============================================================================
+
 
 class BaseSituationAwarenessModel:
     """

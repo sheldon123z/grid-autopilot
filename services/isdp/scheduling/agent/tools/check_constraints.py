@@ -51,14 +51,8 @@ class ConstraintViolation(BaseModel):
     constraint_type: ConstraintType = Field(description="Type of constraint")
     severity: ConstraintSeverity = Field(description="Violation severity")
     message: str = Field(description="Violation message")
-    affected_tasks: list[str] = Field(
-        default_factory=list,
-        description="Affected task IDs"
-    )
-    suggested_resolution: Optional[str] = Field(
-        default=None,
-        description="Suggested resolution"
-    )
+    affected_tasks: list[str] = Field(default_factory=list, description="Affected task IDs")
+    suggested_resolution: Optional[str] = Field(default=None, description="Suggested resolution")
 
 
 class ConstraintCheckInput(ToolInput):
@@ -74,33 +68,14 @@ class ConstraintCheckInput(ToolInput):
         check_types: Types of constraints to check.
     """
 
-    task_ids: list[str] = Field(
-        default_factory=list,
-        description="Task IDs to check"
-    )
-    equipment_ids: list[str] = Field(
-        default_factory=list,
-        description="Equipment IDs involved"
-    )
-    start_time: Optional[datetime] = Field(
-        default=None,
-        description="Proposed start time"
-    )
-    end_time: Optional[datetime] = Field(
-        default=None,
-        description="Proposed end time"
-    )
-    required_resources: list[str] = Field(
-        default_factory=list,
-        description="Required resources"
-    )
-    predecessor_tasks: list[str] = Field(
-        default_factory=list,
-        description="Predecessor task IDs"
-    )
+    task_ids: list[str] = Field(default_factory=list, description="Task IDs to check")
+    equipment_ids: list[str] = Field(default_factory=list, description="Equipment IDs involved")
+    start_time: Optional[datetime] = Field(default=None, description="Proposed start time")
+    end_time: Optional[datetime] = Field(default=None, description="Proposed end time")
+    required_resources: list[str] = Field(default_factory=list, description="Required resources")
+    predecessor_tasks: list[str] = Field(default_factory=list, description="Predecessor task IDs")
     check_types: Optional[list[ConstraintType]] = Field(
-        default=None,
-        description="Types of constraints to check"
+        default=None, description="Types of constraints to check"
     )
 
 
@@ -117,29 +92,18 @@ class ConstraintCheckResult(BaseModel):
 
     is_valid: bool = Field(description="All constraints satisfied")
     violations: list[ConstraintViolation] = Field(
-        default_factory=list,
-        description="List of violations"
+        default_factory=list, description="List of violations"
     )
     warnings: list[ConstraintViolation] = Field(
-        default_factory=list,
-        description="List of warnings"
+        default_factory=list, description="List of warnings"
     )
-    checked_constraints: int = Field(
-        default=0,
-        description="Number of constraints checked"
-    )
-    passed_constraints: int = Field(
-        default=0,
-        description="Number of constraints passed"
-    )
+    checked_constraints: int = Field(default=0, description="Number of constraints checked")
+    passed_constraints: int = Field(default=0, description="Number of constraints passed")
 
     @property
     def has_critical_violations(self) -> bool:
         """Check if there are any critical violations."""
-        return any(
-            v.severity == ConstraintSeverity.CRITICAL
-            for v in self.violations
-        )
+        return any(v.severity == ConstraintSeverity.CRITICAL for v in self.violations)
 
 
 class CheckConstraintsTool(BaseTool[ConstraintCheckResult]):
@@ -158,13 +122,10 @@ class CheckConstraintsTool(BaseTool[ConstraintCheckResult]):
                 "Validates time windows, resource availability, equipment "
                 "status, task sequences, and safety requirements."
             ),
-            version="1.0.0"
+            version="1.0.0",
         )
 
-    async def execute(
-        self,
-        input_data: ConstraintCheckInput
-    ) -> ToolResult[ConstraintCheckResult]:
+    async def execute(self, input_data: ConstraintCheckInput) -> ToolResult[ConstraintCheckResult]:
         """Execute constraint checking.
 
         Args:
@@ -181,21 +142,18 @@ class CheckConstraintsTool(BaseTool[ConstraintCheckResult]):
                 metadata={
                     "task_count": len(input_data.task_ids),
                     "equipment_count": len(input_data.equipment_ids),
-                    "check_types": [
-                        t.value for t in (input_data.check_types or [])
-                    ]
-                }
+                    "check_types": [t.value for t in (input_data.check_types or [])],
+                },
             )
         except Exception as e:
             return ToolResult(
                 status=ToolStatus.FAILURE,
                 error=f"Constraint check failed: {str(e)}",
-                metadata={"exception_type": type(e).__name__}
+                metadata={"exception_type": type(e).__name__},
             )
 
     async def _check_all_constraints(
-        self,
-        input_data: ConstraintCheckInput
+        self, input_data: ConstraintCheckInput
     ) -> ConstraintCheckResult:
         """Check all applicable constraints.
 
@@ -226,10 +184,7 @@ class CheckConstraintsTool(BaseTool[ConstraintCheckResult]):
             checked += 1
             resource_result = await self._check_resource_constraints(input_data)
             if resource_result:
-                if resource_result.severity in [
-                    ConstraintSeverity.LOW,
-                    ConstraintSeverity.INFO
-                ]:
+                if resource_result.severity in [ConstraintSeverity.LOW, ConstraintSeverity.INFO]:
                     warnings.append(resource_result)
                 else:
                     violations.append(resource_result)
@@ -239,9 +194,7 @@ class CheckConstraintsTool(BaseTool[ConstraintCheckResult]):
         # Check equipment constraints
         if ConstraintType.EQUIPMENT in check_types:
             checked += 1
-            equipment_result = await self._check_equipment_constraints(
-                input_data
-            )
+            equipment_result = await self._check_equipment_constraints(input_data)
             if equipment_result:
                 violations.append(equipment_result)
             else:
@@ -270,12 +223,11 @@ class CheckConstraintsTool(BaseTool[ConstraintCheckResult]):
             violations=violations,
             warnings=warnings,
             checked_constraints=checked,
-            passed_constraints=passed
+            passed_constraints=passed,
         )
 
     async def _check_time_constraints(
-        self,
-        input_data: ConstraintCheckInput
+        self, input_data: ConstraintCheckInput
     ) -> Optional[ConstraintViolation]:
         """Check time window constraints.
 
@@ -294,7 +246,7 @@ class CheckConstraintsTool(BaseTool[ConstraintCheckResult]):
                     severity=ConstraintSeverity.CRITICAL,
                     message="End time must be after start time",
                     affected_tasks=input_data.task_ids,
-                    suggested_resolution="Adjust end time to be after start time"
+                    suggested_resolution="Adjust end time to be after start time",
                 )
 
             # Check if within maintenance window (mock: 06:00-22:00)
@@ -305,15 +257,12 @@ class CheckConstraintsTool(BaseTool[ConstraintCheckResult]):
                     severity=ConstraintSeverity.HIGH,
                     message="Schedule outside maintenance window (06:00-22:00)",
                     affected_tasks=input_data.task_ids,
-                    suggested_resolution=(
-                        "Reschedule within allowed maintenance window"
-                    )
+                    suggested_resolution=("Reschedule within allowed maintenance window"),
                 )
         return None
 
     async def _check_resource_constraints(
-        self,
-        input_data: ConstraintCheckInput
+        self, input_data: ConstraintCheckInput
     ) -> Optional[ConstraintViolation]:
         """Check resource availability constraints.
 
@@ -331,13 +280,12 @@ class CheckConstraintsTool(BaseTool[ConstraintCheckResult]):
                 severity=ConstraintSeverity.MEDIUM,
                 message="Too many resources required simultaneously",
                 affected_tasks=input_data.task_ids,
-                suggested_resolution="Split tasks or stagger resource usage"
+                suggested_resolution="Split tasks or stagger resource usage",
             )
         return None
 
     async def _check_equipment_constraints(
-        self,
-        input_data: ConstraintCheckInput
+        self, input_data: ConstraintCheckInput
     ) -> Optional[ConstraintViolation]:
         """Check equipment status constraints.
 
@@ -357,13 +305,12 @@ class CheckConstraintsTool(BaseTool[ConstraintCheckResult]):
                 severity=ConstraintSeverity.CRITICAL,
                 message=f"Equipment under maintenance: {conflicting}",
                 affected_tasks=input_data.task_ids,
-                suggested_resolution="Reschedule after maintenance completes"
+                suggested_resolution="Reschedule after maintenance completes",
             )
         return None
 
     async def _check_sequence_constraints(
-        self,
-        input_data: ConstraintCheckInput
+        self, input_data: ConstraintCheckInput
     ) -> Optional[ConstraintViolation]:
         """Check task sequence constraints.
 
@@ -376,9 +323,7 @@ class CheckConstraintsTool(BaseTool[ConstraintCheckResult]):
         # Mock: Validate predecessor tasks are complete
         # In real implementation, this would check task status
         mock_incomplete = {"TASK-PENDING-001"}
-        pending_predecessors = (
-            set(input_data.predecessor_tasks) & mock_incomplete
-        )
+        pending_predecessors = set(input_data.predecessor_tasks) & mock_incomplete
         if pending_predecessors:
             return ConstraintViolation(
                 constraint_id="SQ001",
@@ -386,13 +331,12 @@ class CheckConstraintsTool(BaseTool[ConstraintCheckResult]):
                 severity=ConstraintSeverity.HIGH,
                 message=f"Predecessor tasks not complete: {pending_predecessors}",
                 affected_tasks=input_data.task_ids,
-                suggested_resolution="Wait for predecessor tasks to complete"
+                suggested_resolution="Wait for predecessor tasks to complete",
             )
         return None
 
     async def _check_safety_constraints(
-        self,
-        input_data: ConstraintCheckInput
+        self, input_data: ConstraintCheckInput
     ) -> Optional[ConstraintViolation]:
         """Check safety constraints.
 
@@ -404,11 +348,11 @@ class CheckConstraintsTool(BaseTool[ConstraintCheckResult]):
         """
         # Mock: Check for safety-critical equipment during peak hours
         if input_data.start_time:
-            is_peak_hour = 9 <= input_data.start_time.hour <= 11 or \
-                          17 <= input_data.start_time.hour <= 19
+            is_peak_hour = (
+                9 <= input_data.start_time.hour <= 11 or 17 <= input_data.start_time.hour <= 19
+            )
             critical_equipment = {
-                e for e in input_data.equipment_ids
-                if "220kV" in e or "500kV" in e
+                e for e in input_data.equipment_ids if "220kV" in e or "500kV" in e
             }
             if is_peak_hour and critical_equipment:
                 return ConstraintViolation(
@@ -420,7 +364,7 @@ class CheckConstraintsTool(BaseTool[ConstraintCheckResult]):
                         f"peak hours: {critical_equipment}"
                     ),
                     affected_tasks=input_data.task_ids,
-                    suggested_resolution="Reschedule to off-peak hours"
+                    suggested_resolution="Reschedule to off-peak hours",
                 )
         return None
 
@@ -436,41 +380,38 @@ class CheckConstraintsTool(BaseTool[ConstraintCheckResult]):
                 "task_ids": {
                     "type": "array",
                     "items": {"type": "string"},
-                    "description": "Task IDs to check"
+                    "description": "Task IDs to check",
                 },
                 "equipment_ids": {
                     "type": "array",
                     "items": {"type": "string"},
-                    "description": "Equipment IDs involved"
+                    "description": "Equipment IDs involved",
                 },
                 "start_time": {
                     "type": "string",
                     "format": "date-time",
-                    "description": "Proposed start time"
+                    "description": "Proposed start time",
                 },
                 "end_time": {
                     "type": "string",
                     "format": "date-time",
-                    "description": "Proposed end time"
+                    "description": "Proposed end time",
                 },
                 "required_resources": {
                     "type": "array",
                     "items": {"type": "string"},
-                    "description": "Required resources"
+                    "description": "Required resources",
                 },
                 "predecessor_tasks": {
                     "type": "array",
                     "items": {"type": "string"},
-                    "description": "Predecessor task IDs"
+                    "description": "Predecessor task IDs",
                 },
                 "check_types": {
                     "type": "array",
-                    "items": {
-                        "type": "string",
-                        "enum": [t.value for t in ConstraintType]
-                    },
-                    "description": "Types of constraints to check"
-                }
+                    "items": {"type": "string", "enum": [t.value for t in ConstraintType]},
+                    "description": "Types of constraints to check",
+                },
             },
-            "required": ["task_ids"]
+            "required": ["task_ids"],
         }

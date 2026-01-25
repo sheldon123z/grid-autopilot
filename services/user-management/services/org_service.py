@@ -1,6 +1,7 @@
 """
 Organization management service.
 """
+
 from typing import Optional
 from uuid import UUID
 
@@ -151,11 +152,11 @@ class OrgService:
         update_dict = org_update.model_dump(exclude_unset=True)
         updated_org = await self.org_repo.update_organization(
             org_id,
-            name=update_dict.get('name'),
-            description=update_dict.get('description'),
-            logo_url=update_dict.get('logo_url'),
-            settings=update_dict.get('settings'),
-            is_active=update_dict.get('is_active'),
+            name=update_dict.get("name"),
+            description=update_dict.get("description"),
+            logo_url=update_dict.get("logo_url"),
+            settings=update_dict.get("settings"),
+            is_active=update_dict.get("is_active"),
         )
 
         await self.audit_service.create_audit_log(

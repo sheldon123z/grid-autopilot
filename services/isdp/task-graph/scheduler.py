@@ -20,11 +20,13 @@ logger = logging.getLogger(__name__)
 
 class CycleDetectedError(Exception):
     """Raised when a cycle is detected in the task graph."""
+
     pass
 
 
 class ConflictError(Exception):
     """Raised when a resource or schedule conflict is detected."""
+
     pass
 
 
@@ -194,11 +196,7 @@ class DAGScheduler:
 
         return critical_path, project_duration
 
-    def schedule(
-        self,
-        graph: TaskGraph,
-        start_time: Optional[datetime] = None
-    ) -> TaskGraph:
+    def schedule(self, graph: TaskGraph, start_time: Optional[datetime] = None) -> TaskGraph:
         """Schedule tasks in the graph.
 
         Args:
@@ -282,15 +280,17 @@ class DAGScheduler:
                     resource = graph.resources.get(resource_id)
                     # Allow overlap if resource has capacity > 1
                     if resource is None or resource.capacity <= 1:
-                        conflicts.append({
-                            "type": "resource_conflict",
-                            "resource_id": resource_id,
-                            "task1_id": task1_id,
-                            "task2_id": task2_id,
-                            "overlap_start": start2.isoformat(),
-                            "overlap_end": min(end1, end2).isoformat(),
-                            "message": f"Resource {resource_id} is overbooked"
-                        })
+                        conflicts.append(
+                            {
+                                "type": "resource_conflict",
+                                "resource_id": resource_id,
+                                "task1_id": task1_id,
+                                "task2_id": task2_id,
+                                "overlap_start": start2.isoformat(),
+                                "overlap_end": min(end1, end2).isoformat(),
+                                "message": f"Resource {resource_id} is overbooked",
+                            }
+                        )
 
         # Check equipment conflicts
         equipment_usage: dict[str, list[tuple[str, datetime, datetime]]] = defaultdict(list)
@@ -310,15 +310,17 @@ class DAGScheduler:
                 task2_id, start2, end2 = usages[i + 1]
 
                 if start2 < end1:
-                    conflicts.append({
-                        "type": "equipment_conflict",
-                        "equipment_id": equip_id,
-                        "task1_id": task1_id,
-                        "task2_id": task2_id,
-                        "overlap_start": start2.isoformat(),
-                        "overlap_end": min(end1, end2).isoformat(),
-                        "message": f"Equipment {equip_id} is scheduled for multiple tasks"
-                    })
+                    conflicts.append(
+                        {
+                            "type": "equipment_conflict",
+                            "equipment_id": equip_id,
+                            "task1_id": task1_id,
+                            "task2_id": task2_id,
+                            "overlap_start": start2.isoformat(),
+                            "overlap_end": min(end1, end2).isoformat(),
+                            "message": f"Equipment {equip_id} is scheduled for multiple tasks",
+                        }
+                    )
 
         return conflicts
 
@@ -334,12 +336,7 @@ class DAGScheduler:
         ready_tasks = graph.get_ready_tasks()
 
         # Sort by priority and scheduled start
-        ready_tasks.sort(
-            key=lambda t: (
-                t.priority.value,
-                t.scheduled_start or datetime.max
-            )
-        )
+        ready_tasks.sort(key=lambda t: (t.priority.value, t.scheduled_start or datetime.max))
 
         # Limit to max concurrent
         available_slots = self.max_concurrent - len(self._running_tasks)
@@ -369,10 +366,7 @@ class DAGScheduler:
         return True
 
     def complete_task(
-        self,
-        graph: TaskGraph,
-        task_id: str,
-        output: Optional[dict[str, Any]] = None
+        self, graph: TaskGraph, task_id: str, output: Optional[dict[str, Any]] = None
     ) -> bool:
         """Mark a task as completed.
 

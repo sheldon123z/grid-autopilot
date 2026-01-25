@@ -374,10 +374,12 @@ async def context_gathering_node(state: DecisionState) -> dict[str, Any]:
     logger.info(f"Gathering context for {len(equipment_ids)} equipment")
 
     try:
-        context_result = await gather_context.ainvoke({
-            "equipment_ids": equipment_ids,
-            "include_history": True,
-        })
+        context_result = await gather_context.ainvoke(
+            {
+                "equipment_ids": equipment_ids,
+                "include_history": True,
+            }
+        )
 
         # Merge with existing context
         updated_context = {**decision_context, **context_result}
@@ -551,17 +553,19 @@ Generate feasible options to address this problem."""
 
         options = []
         for i, opt in enumerate(raw_options):
-            options.append(DecisionOption(
-                id=f"{decision_id}-opt{i+1}",
-                name=opt.get("name", f"Option {i+1}"),
-                description=opt.get("description", ""),
-                actions=opt.get("actions", []),
-                estimated_duration_minutes=opt.get("estimated_duration_minutes", 30),
-                resource_requirements=opt.get("resource_requirements", []),
-                risk_level=opt.get("risk_level", "medium"),
-                benefits=opt.get("benefits", []),
-                drawbacks=opt.get("drawbacks", []),
-            ))
+            options.append(
+                DecisionOption(
+                    id=f"{decision_id}-opt{i+1}",
+                    name=opt.get("name", f"Option {i+1}"),
+                    description=opt.get("description", ""),
+                    actions=opt.get("actions", []),
+                    estimated_duration_minutes=opt.get("estimated_duration_minutes", 30),
+                    resource_requirements=opt.get("resource_requirements", []),
+                    risk_level=opt.get("risk_level", "medium"),
+                    benefits=opt.get("benefits", []),
+                    drawbacks=opt.get("drawbacks", []),
+                )
+            )
 
         return options
 
@@ -650,17 +654,21 @@ async def option_evaluation_node(state: DecisionState) -> dict[str, Any]:
 
         try:
             # Simulate the option
-            sim_result = await simulate_option.ainvoke({
-                "option_id": option_id,
-                "actions": actions,
-                "parameters": {},
-            })
+            sim_result = await simulate_option.ainvoke(
+                {
+                    "option_id": option_id,
+                    "actions": actions,
+                    "parameters": {},
+                }
+            )
 
             # Check policies
-            policy_result = await check_policies.ainvoke({
-                "option_id": option_id,
-                "actions": actions,
-            })
+            policy_result = await check_policies.ainvoke(
+                {
+                    "option_id": option_id,
+                    "actions": actions,
+                }
+            )
 
             feasible = sim_result.get("feasible", False)
             compliant = policy_result.get("compliant", False)
@@ -734,10 +742,12 @@ async def risk_analysis_node(state: DecisionState) -> dict[str, Any]:
         actions = option.get("actions", [])
 
         try:
-            result = await analyze_option_risk.ainvoke({
-                "option_id": option_id,
-                "actions": actions,
-            })
+            result = await analyze_option_risk.ainvoke(
+                {
+                    "option_id": option_id,
+                    "actions": actions,
+                }
+            )
             risk_analysis[option_id] = result
 
         except Exception as e:
@@ -771,7 +781,8 @@ async def recommendation_node(state: DecisionState) -> dict[str, Any]:
 
     # Find feasible options with positive scores
     feasible_options = [
-        o for o in options
+        o
+        for o in options
         if evaluation_results.get(o.get("id", ""), {}).get("feasible", False)
         and o.get("score", 0) > 0
     ]
@@ -789,11 +800,7 @@ async def recommendation_node(state: DecisionState) -> dict[str, Any]:
     best_option = DecisionOption(**best_option_dict)
 
     # Get alternatives
-    alternatives = [
-        DecisionOption(**o)
-        for o in feasible_options
-        if o.get("id") != best_option.id
-    ]
+    alternatives = [DecisionOption(**o) for o in feasible_options if o.get("id") != best_option.id]
     alternatives.sort(key=lambda o: o.score, reverse=True)
 
     # Get risk mitigations
@@ -937,8 +944,7 @@ Respond in JSON format:
 
     opt = recommendation.recommended_option
     alternatives_summary = [
-        {"name": alt.name, "score": alt.score}
-        for alt in recommendation.alternatives
+        {"name": alt.name, "score": alt.score} for alt in recommendation.alternatives
     ]
 
     user_message = f"""Please explain the following decision recommendation:

@@ -37,7 +37,9 @@ class DatasetLoader:
             base_path: Base directory for dataset files. Defaults to data/evaluation/.
         """
         if base_path is None:
-            base_path = Path(__file__).parent.parent.parent.parent.parent.parent / "data" / "evaluation"
+            base_path = (
+                Path(__file__).parent.parent.parent.parent.parent.parent / "data" / "evaluation"
+            )
         self.base_path = Path(base_path)
         self._scenarios: dict[str, Scenario] = {}
         self._version: Optional[DatasetVersion] = None
@@ -98,7 +100,9 @@ class DatasetLoader:
         if not self.base_path.exists():
             return self.base_path / "v1.0.0"
 
-        versions = [d.name for d in self.base_path.iterdir() if d.is_dir() and d.name.startswith("v")]
+        versions = [
+            d.name for d in self.base_path.iterdir() if d.is_dir() and d.name.startswith("v")
+        ]
         if not versions:
             return self.base_path / "v1.0.0"
 
@@ -173,11 +177,15 @@ class DatasetLoader:
             # Validate rubric weights sum to 1
             total_weight = sum(d.weight for d in scenario.rubric.dimensions)
             if abs(total_weight - 1.0) > 0.01:
-                errors.append(f"Scenario {scenario.id}: Rubric weights sum to {total_weight}, expected 1.0")
+                errors.append(
+                    f"Scenario {scenario.id}: Rubric weights sum to {total_weight}, expected 1.0"
+                )
 
         return len(errors) == 0, errors
 
-    def save_version(self, version: str, description: str = "", changes: Optional[list[str]] = None) -> None:
+    def save_version(
+        self, version: str, description: str = "", changes: Optional[list[str]] = None
+    ) -> None:
         """Save current scenarios as a new version.
 
         Args:

@@ -18,6 +18,7 @@ from .stgnn import GraphData, MockSTGNN
 
 class SituationLevel(str, Enum):
     """Situation severity levels"""
+
     NORMAL = "normal"
     ATTENTION = "attention"
     WARNING = "warning"
@@ -45,25 +46,19 @@ class SituationScore(BaseModel):
 
     # Factor-wise scores
     factor_scores: List[FactorScore] = Field(
-        default_factory=list,
-        description="Individual factor scores"
+        default_factory=list, description="Individual factor scores"
     )
 
     # Node-level details
     node_risks: Dict[str, float] = Field(
-        default_factory=dict,
-        description="Risk score for each node"
+        default_factory=dict, description="Risk score for each node"
     )
     high_risk_nodes: List[str] = Field(
-        default_factory=list,
-        description="Nodes with high risk (>0.7)"
+        default_factory=list, description="Nodes with high risk (>0.7)"
     )
 
     # Recommendations
-    recommendations: List[str] = Field(
-        default_factory=list,
-        description="Recommended actions"
-    )
+    recommendations: List[str] = Field(default_factory=list, description="Recommended actions")
 
 
 class SituationEvaluator:
@@ -71,11 +66,7 @@ class SituationEvaluator:
     Evaluates grid situation using multi-factor analysis and ST-GNN
     """
 
-    def __init__(
-        self,
-        stgnn_model: MockSTGNN,
-        config: SituationConfig
-    ):
+    def __init__(self, stgnn_model: MockSTGNN, config: SituationConfig):
         """
         Initialize situation evaluator
 
@@ -88,11 +79,7 @@ class SituationEvaluator:
         self.risk_thresholds = config.risk_thresholds
         self.feature_weights = config.feature_weights
 
-    def evaluate(
-        self,
-        situation: GridSituation,
-        graph_data: GraphData
-    ) -> SituationScore:
+    def evaluate(self, situation: GridSituation, graph_data: GraphData) -> SituationScore:
         """
         Evaluate grid situation and generate comprehensive score
 
@@ -115,11 +102,7 @@ class SituationEvaluator:
         node_risk_dict = {nodes[i]: float(node_risks[i]) for i in range(len(nodes))}
 
         # Calculate factor scores
-        factor_scores = self._calculate_factor_scores(
-            situation,
-            node_risk_dict,
-            stgnn_output
-        )
+        factor_scores = self._calculate_factor_scores(situation, node_risk_dict, stgnn_output)
 
         # Calculate overall score
         overall_score = sum(f.weighted_score for f in factor_scores)
@@ -131,17 +114,11 @@ class SituationEvaluator:
         confidence = self._calculate_confidence(situation, stgnn_output)
 
         # Identify high-risk nodes
-        high_risk_nodes = [
-            node for node, risk in node_risk_dict.items()
-            if risk > 0.7
-        ]
+        high_risk_nodes = [node for node, risk in node_risk_dict.items() if risk > 0.7]
 
         # Generate recommendations
         recommendations = self._generate_recommendations(
-            situation_level,
-            high_risk_nodes,
-            factor_scores,
-            situation
+            situation_level, high_risk_nodes, factor_scores, situation
         )
 
         return SituationScore(
@@ -152,7 +129,7 @@ class SituationEvaluator:
             factor_scores=factor_scores,
             node_risks=node_risk_dict,
             high_risk_nodes=high_risk_nodes,
-            recommendations=recommendations
+            recommendations=recommendations,
         )
 
     def _extract_nodes(self, situation: GridSituation) -> List[str]:
@@ -164,10 +141,7 @@ class SituationEvaluator:
         return sorted(list(nodes))
 
     def _calculate_factor_scores(
-        self,
-        situation: GridSituation,
-        node_risks: Dict[str, float],
-        stgnn_output: Dict
+        self, situation: GridSituation, node_risks: Dict[str, float], stgnn_output: Dict
     ) -> List[FactorScore]:
         """Calculate scores for each evaluation factor"""
         factor_scores = []
@@ -180,7 +154,7 @@ class SituationEvaluator:
                 score=topology_score["score"],
                 weight=self.feature_weights["topology"],
                 weighted_score=topology_score["score"] * self.feature_weights["topology"],
-                details=topology_score["details"]
+                details=topology_score["details"],
             )
         )
 
@@ -192,7 +166,7 @@ class SituationEvaluator:
                 score=measurement_score["score"],
                 weight=self.feature_weights["measurement"],
                 weighted_score=measurement_score["score"] * self.feature_weights["measurement"],
-                details=measurement_score["details"]
+                details=measurement_score["details"],
             )
         )
 
@@ -204,7 +178,7 @@ class SituationEvaluator:
                 score=alarm_score["score"],
                 weight=self.feature_weights["alarm"],
                 weighted_score=alarm_score["score"] * self.feature_weights["alarm"],
-                details=alarm_score["details"]
+                details=alarm_score["details"],
             )
         )
 
@@ -216,30 +190,22 @@ class SituationEvaluator:
                 score=trend_score["score"],
                 weight=self.feature_weights["trend"],
                 weighted_score=trend_score["score"] * self.feature_weights["trend"],
-                details=trend_score["details"]
+                details=trend_score["details"],
             )
         )
 
         return factor_scores
 
-    def _evaluate_topology(
-        self,
-        situation: GridSituation,
-        node_risks: Dict[str, float]
-    ) -> Dict:
+    def _evaluate_topology(self, situation: GridSituation, node_risks: Dict[str, float]) -> Dict:
         """Evaluate topology-related factors"""
         topology = situation.topology_state
 
         # Count offline nodes
-        offline_nodes = sum(
-            1 for state in topology.node_states.values() if state == 0
-        )
+        offline_nodes = sum(1 for state in topology.node_states.values() if state == 0)
         total_nodes = len(topology.node_states)
 
         # Count open edges
-        open_edges = sum(
-            1 for state in topology.edge_states.values() if state == 0
-        )
+        open_edges = sum(1 for state in topology.edge_states.values() if state == 0)
         total_edges = len(topology.edge_states)
 
         # Calculate topology risk
@@ -256,11 +222,7 @@ class SituationEvaluator:
         avg_critical_risk = np.mean(critical_risks) if critical_risks else 0.0
 
         # Combined topology score
-        topology_score = (
-            0.3 * offline_ratio +
-            0.3 * open_ratio +
-            0.4 * avg_critical_risk
-        )
+        topology_score = 0.3 * offline_ratio + 0.3 * open_ratio + 0.4 * avg_critical_risk
 
         return {
             "score": float(np.clip(topology_score, 0.0, 1.0)),
@@ -269,37 +231,28 @@ class SituationEvaluator:
                 "offline_ratio": offline_ratio,
                 "open_edges": open_edges,
                 "open_ratio": open_ratio,
-                "avg_critical_risk": avg_critical_risk
-            }
+                "avg_critical_risk": avg_critical_risk,
+            },
         }
 
     def _evaluate_measurements(
-        self,
-        situation: GridSituation,
-        node_risks: Dict[str, float]
+        self, situation: GridSituation, node_risks: Dict[str, float]
     ) -> Dict:
         """Evaluate measurement-related factors"""
         measurements = situation.measurement_state
 
         # Voltage violations
-        voltage_violations = sum(
-            1 for v in measurements.voltages.values()
-            if v < 0.95 or v > 1.05
-        )
+        voltage_violations = sum(1 for v in measurements.voltages.values() if v < 0.95 or v > 1.05)
         voltage_count = len(measurements.voltages)
 
         # Overload conditions
         overloads = sum(
-            1 for i in measurements.currents.values()
-            if i > 800  # Assuming 800A is nominal limit
+            1 for i in measurements.currents.values() if i > 800  # Assuming 800A is nominal limit
         )
         current_count = len(measurements.currents)
 
         # Frequency deviations
-        freq_deviations = sum(
-            1 for f in measurements.frequencies.values()
-            if abs(f - 50.0) > 0.2
-        )
+        freq_deviations = sum(1 for f in measurements.frequencies.values() if abs(f - 50.0) > 0.2)
         freq_count = len(measurements.frequencies)
 
         # Calculate measurement risk
@@ -308,9 +261,7 @@ class SituationEvaluator:
         freq_deviation_ratio = freq_deviations / max(freq_count, 1)
 
         measurement_score = (
-            0.4 * voltage_violation_ratio +
-            0.4 * overload_ratio +
-            0.2 * freq_deviation_ratio
+            0.4 * voltage_violation_ratio + 0.4 * overload_ratio + 0.2 * freq_deviation_ratio
         )
 
         return {
@@ -321,15 +272,11 @@ class SituationEvaluator:
                 "overloads": overloads,
                 "overload_ratio": overload_ratio,
                 "freq_deviations": freq_deviations,
-                "freq_deviation_ratio": freq_deviation_ratio
-            }
+                "freq_deviation_ratio": freq_deviation_ratio,
+            },
         }
 
-    def _evaluate_alarms(
-        self,
-        situation: GridSituation,
-        node_risks: Dict[str, float]
-    ) -> Dict:
+    def _evaluate_alarms(self, situation: GridSituation, node_risks: Dict[str, float]) -> Dict:
         """Evaluate alarm-related factors"""
         alarms = situation.alarm_state
 
@@ -338,31 +285,23 @@ class SituationEvaluator:
 
         # Average alarm severity
         avg_severity = (
-            np.mean(list(alarms.alarm_severities.values()))
-            if alarms.alarm_severities
-            else 0.0
+            np.mean(list(alarms.alarm_severities.values())) if alarms.alarm_severities else 0.0
         )
 
         # Max alarm severity
-        max_severity = (
-            max(alarms.alarm_severities.values())
-            if alarms.alarm_severities
-            else 0.0
-        )
+        max_severity = max(alarms.alarm_severities.values()) if alarms.alarm_severities else 0.0
 
         # Nodes with multiple alarms
-        multi_alarm_nodes = sum(
-            1 for count in alarms.alarm_counts.values() if count > 1
-        )
+        multi_alarm_nodes = sum(1 for count in alarms.alarm_counts.values() if count > 1)
 
         # Normalized alarm score (0-1 scale)
         alarm_count_score = min(active_count / 10.0, 1.0)  # Normalize by 10 alarms
 
         alarm_score = (
-            0.3 * alarm_count_score +
-            0.3 * avg_severity +
-            0.2 * max_severity +
-            0.2 * min(multi_alarm_nodes / 5.0, 1.0)
+            0.3 * alarm_count_score
+            + 0.3 * avg_severity
+            + 0.2 * max_severity
+            + 0.2 * min(multi_alarm_nodes / 5.0, 1.0)
         )
 
         return {
@@ -371,33 +310,27 @@ class SituationEvaluator:
                 "active_alarms": active_count,
                 "avg_severity": float(avg_severity),
                 "max_severity": float(max_severity),
-                "multi_alarm_nodes": multi_alarm_nodes
-            }
+                "multi_alarm_nodes": multi_alarm_nodes,
+            },
         }
 
-    def _evaluate_trend(
-        self,
-        situation: GridSituation,
-        stgnn_output: Dict
-    ) -> Dict:
+    def _evaluate_trend(self, situation: GridSituation, stgnn_output: Dict) -> Dict:
         """Evaluate temporal trend factors"""
         # Check if temporal attention is available
         temporal_attention = stgnn_output.get("temporal_attention")
 
         if temporal_attention is None:
             # No historical data, assume stable
-            return {
-                "score": 0.1,
-                "details": {
-                    "trend": "stable",
-                    "deterioration_rate": 0.0
-                }
-            }
+            return {"score": 0.1, "details": {"trend": "stable", "deterioration_rate": 0.0}}
 
         # Analyze temporal attention patterns
         # Higher attention on recent time steps suggests rapid change
-        recent_attention = np.mean(temporal_attention[:, -3:]) if temporal_attention.shape[1] >= 3 else 0.5
-        older_attention = np.mean(temporal_attention[:, :-3]) if temporal_attention.shape[1] >= 3 else 0.5
+        recent_attention = (
+            np.mean(temporal_attention[:, -3:]) if temporal_attention.shape[1] >= 3 else 0.5
+        )
+        older_attention = (
+            np.mean(temporal_attention[:, :-3]) if temporal_attention.shape[1] >= 3 else 0.5
+        )
 
         # Calculate trend score based on attention shift
         attention_shift = recent_attention - older_attention
@@ -405,8 +338,10 @@ class SituationEvaluator:
         # Positive shift (more attention on recent) suggests deterioration
         trend_score = max(0.0, attention_shift * 2.0)  # Scale to 0-1
 
-        trend_label = "improving" if attention_shift < -0.1 else (
-            "deteriorating" if attention_shift > 0.1 else "stable"
+        trend_label = (
+            "improving"
+            if attention_shift < -0.1
+            else ("deteriorating" if attention_shift > 0.1 else "stable")
         )
 
         return {
@@ -415,8 +350,8 @@ class SituationEvaluator:
                 "trend": trend_label,
                 "deterioration_rate": float(attention_shift),
                 "recent_attention": float(recent_attention),
-                "older_attention": float(older_attention)
-            }
+                "older_attention": float(older_attention),
+            },
         }
 
     def _determine_situation_level(self, overall_score: float) -> SituationLevel:
@@ -432,11 +367,7 @@ class SituationEvaluator:
         else:
             return SituationLevel.NORMAL
 
-    def _calculate_confidence(
-        self,
-        situation: GridSituation,
-        stgnn_output: Dict
-    ) -> float:
+    def _calculate_confidence(self, situation: GridSituation, stgnn_output: Dict) -> float:
         """Calculate confidence in the assessment"""
         confidence_factors = []
 
@@ -458,10 +389,7 @@ class SituationEvaluator:
             # Lower entropy suggests more confident predictions
             last_layer_attention = spatial_attention[-1]
             # Calculate normalized entropy
-            entropy = -np.sum(
-                last_layer_attention * np.log(last_layer_attention + 1e-10),
-                axis=1
-            )
+            entropy = -np.sum(last_layer_attention * np.log(last_layer_attention + 1e-10), axis=1)
             max_entropy = np.log(last_layer_attention.shape[1])
             normalized_entropy = np.mean(entropy) / max_entropy
             model_confidence = 1.0 - normalized_entropy
@@ -475,14 +403,16 @@ class SituationEvaluator:
         situation_level: SituationLevel,
         high_risk_nodes: List[str],
         factor_scores: List[FactorScore],
-        situation: GridSituation
+        situation: GridSituation,
     ) -> List[str]:
         """Generate actionable recommendations based on assessment"""
         recommendations = []
 
         # Level-based recommendations
         if situation_level == SituationLevel.EMERGENCY:
-            recommendations.append("IMMEDIATE ACTION REQUIRED: Initiate emergency response procedures")
+            recommendations.append(
+                "IMMEDIATE ACTION REQUIRED: Initiate emergency response procedures"
+            )
             recommendations.append("Alert all operators and dispatch field crews")
         elif situation_level == SituationLevel.CRITICAL:
             recommendations.append("Activate enhanced monitoring protocols")
@@ -512,7 +442,9 @@ class SituationEvaluator:
                 elif factor.factor_name == "trend":
                     trend = factor.details.get("trend", "unknown")
                     if trend == "deteriorating":
-                        recommendations.append("Situation is deteriorating - consider preemptive actions")
+                        recommendations.append(
+                            "Situation is deteriorating - consider preemptive actions"
+                        )
 
         # Node-specific recommendations
         if high_risk_nodes:

@@ -47,24 +47,25 @@ os.environ.setdefault("DATABASE_URL", "sqlite+aiosqlite:///./test_benchmark.db")
 
 # Performance baselines (in milliseconds)
 BASELINES = {
-    "password_hash": 300,       # ms - bcrypt is intentionally slow (12 rounds)
-    "password_verify": 300,     # ms - same as hash
-    "password_validate": 1,     # ms - string validation only
-    "jwt_create_access": 5,     # ms
-    "jwt_create_refresh": 5,    # ms
-    "jwt_decode": 2,            # ms
-    "jwt_verify_type": 0.5,     # ms
-    "schema_user_create": 1,    # ms
+    "password_hash": 300,  # ms - bcrypt is intentionally slow (12 rounds)
+    "password_verify": 300,  # ms - same as hash
+    "password_validate": 1,  # ms - string validation only
+    "jwt_create_access": 5,  # ms
+    "jwt_create_refresh": 5,  # ms
+    "jwt_decode": 2,  # ms
+    "jwt_verify_type": 0.5,  # ms
+    "schema_user_create": 1,  # ms
     "schema_user_response": 1,  # ms
     "schema_login_request": 0.5,  # ms
-    "schema_login_response": 2,   # ms
-    "uuid_generation": 0.1,     # ms
+    "schema_login_response": 2,  # ms
+    "uuid_generation": 0.1,  # ms
 }
 
 
 # =============================================================================
 # Password Benchmarks
 # =============================================================================
+
 
 class TestPasswordBenchmarks:
     """Benchmark password hashing and verification functions."""
@@ -136,8 +137,9 @@ class TestPasswordBenchmarks:
 
         if benchmark.stats:
             avg_ms = benchmark.stats["mean"] * 1000
-            assert avg_ms < BASELINES["password_validate"], \
-                f"Password validation took {avg_ms:.2f}ms, expected < {BASELINES['password_validate']}ms"
+            assert (
+                avg_ms < BASELINES["password_validate"]
+            ), f"Password validation took {avg_ms:.2f}ms, expected < {BASELINES['password_validate']}ms"
 
     def test_password_strength_validation_invalid(self, benchmark):
         """Benchmark password strength validation with invalid password."""
@@ -154,6 +156,7 @@ class TestPasswordBenchmarks:
 # =============================================================================
 # JWT Benchmarks
 # =============================================================================
+
 
 class TestJWTBenchmarks:
     """Benchmark JWT token operations."""
@@ -190,8 +193,9 @@ class TestJWTBenchmarks:
         if benchmark.stats:
             avg_ms = benchmark.stats["mean"] * 1000
             print(f"\nJWT create access token average: {avg_ms:.2f}ms")
-            assert avg_ms < BASELINES["jwt_create_access"], \
-                f"JWT creation took {avg_ms:.2f}ms, expected < {BASELINES['jwt_create_access']}ms"
+            assert (
+                avg_ms < BASELINES["jwt_create_access"]
+            ), f"JWT creation took {avg_ms:.2f}ms, expected < {BASELINES['jwt_create_access']}ms"
 
     def test_jwt_create_refresh_token(self, benchmark):
         """Benchmark refresh token creation."""
@@ -216,8 +220,9 @@ class TestJWTBenchmarks:
 
         if benchmark.stats:
             avg_ms = benchmark.stats["mean"] * 1000
-            assert avg_ms < BASELINES["jwt_create_refresh"], \
-                f"Refresh token creation took {avg_ms:.2f}ms"
+            assert (
+                avg_ms < BASELINES["jwt_create_refresh"]
+            ), f"Refresh token creation took {avg_ms:.2f}ms"
 
     def test_jwt_decode_token(self, benchmark):
         """Benchmark token decoding."""
@@ -243,8 +248,9 @@ class TestJWTBenchmarks:
         if benchmark.stats:
             avg_ms = benchmark.stats["mean"] * 1000
             print(f"\nJWT decode average: {avg_ms:.2f}ms")
-            assert avg_ms < BASELINES["jwt_decode"], \
-                f"JWT decode took {avg_ms:.2f}ms, expected < {BASELINES['jwt_decode']}ms"
+            assert (
+                avg_ms < BASELINES["jwt_decode"]
+            ), f"JWT decode took {avg_ms:.2f}ms, expected < {BASELINES['jwt_decode']}ms"
 
     def test_jwt_verify_token_type(self, benchmark):
         """Benchmark token type verification."""
@@ -271,6 +277,7 @@ class TestJWTBenchmarks:
 # Schema Validation Benchmarks
 # =============================================================================
 
+
 class TestSchemaBenchmarks:
     """Benchmark Pydantic schema validation."""
 
@@ -296,8 +303,9 @@ class TestSchemaBenchmarks:
 
         if benchmark.stats:
             avg_ms = benchmark.stats["mean"] * 1000
-            assert avg_ms < BASELINES["schema_user_create"], \
-                f"UserCreate validation took {avg_ms:.2f}ms"
+            assert (
+                avg_ms < BASELINES["schema_user_create"]
+            ), f"UserCreate validation took {avg_ms:.2f}ms"
 
     def test_user_create_schema_minimal(self, benchmark):
         """Benchmark UserCreate schema with minimal required fields."""
@@ -342,8 +350,9 @@ class TestSchemaBenchmarks:
 
         if benchmark.stats:
             avg_ms = benchmark.stats["mean"] * 1000
-            assert avg_ms < BASELINES["schema_user_response"], \
-                f"UserResponse validation took {avg_ms:.2f}ms"
+            assert (
+                avg_ms < BASELINES["schema_user_response"]
+            ), f"UserResponse validation took {avg_ms:.2f}ms"
 
     def test_login_request_schema(self, benchmark):
         """Benchmark LoginRequest schema validation."""
@@ -361,12 +370,13 @@ class TestSchemaBenchmarks:
 
         if benchmark.stats:
             avg_ms = benchmark.stats["mean"] * 1000
-            assert avg_ms < BASELINES["schema_login_request"], \
-                f"LoginRequest validation took {avg_ms:.2f}ms"
+            assert (
+                avg_ms < BASELINES["schema_login_request"]
+            ), f"LoginRequest validation took {avg_ms:.2f}ms"
 
     def test_login_response_schema(self, benchmark):
         """Benchmark LoginResponse schema validation."""
-        from models.schemas import LoginResponse, UserResponse
+        from models.schemas import LoginResponse
 
         user_data = {
             "id": uuid4(),
@@ -428,6 +438,7 @@ class TestSchemaBenchmarks:
 # Utility Benchmarks
 # =============================================================================
 
+
 class TestUtilityBenchmarks:
     """Benchmark utility functions."""
 
@@ -439,8 +450,7 @@ class TestUtilityBenchmarks:
 
         if benchmark.stats:
             avg_ms = benchmark.stats["mean"] * 1000
-            assert avg_ms < BASELINES["uuid_generation"], \
-                f"UUID generation took {avg_ms:.2f}ms"
+            assert avg_ms < BASELINES["uuid_generation"], f"UUID generation took {avg_ms:.2f}ms"
 
     def test_uuid_string_conversion(self, benchmark):
         """Benchmark UUID to string conversion."""
@@ -463,6 +473,7 @@ class TestUtilityBenchmarks:
 # =============================================================================
 # Batch Operation Benchmarks
 # =============================================================================
+
 
 class TestBatchBenchmarks:
     """Benchmark batch operations."""
@@ -497,7 +508,9 @@ class TestBatchBenchmarks:
                     roles=["user"],
                     permissions=["read"],
                     organization_id=1,
-                )[0]  # Get just the token from the tuple
+                )[
+                    0
+                ]  # Get just the token from the tuple
                 for i, uid in enumerate(user_ids)
             ]
 
@@ -543,6 +556,7 @@ class TestBatchBenchmarks:
 # Memory Benchmarks
 # =============================================================================
 
+
 class TestMemoryBenchmarks:
     """Benchmark memory usage of operations."""
 
@@ -583,6 +597,7 @@ class TestMemoryBenchmarks:
 # Fixtures
 # =============================================================================
 
+
 @pytest.fixture
 def event_loop():
     """Create event loop for async tests."""
@@ -594,6 +609,7 @@ def event_loop():
 # =============================================================================
 # Benchmark Configuration
 # =============================================================================
+
 
 def pytest_benchmark_group_stats(config, benchmarks, group_by):
     """Custom benchmark grouping."""

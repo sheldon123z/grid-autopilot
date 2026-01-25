@@ -72,9 +72,7 @@ async def create_checkpointer(config: CheckpointerConfig) -> Any:
         # Setup tables if needed
         await checkpointer.setup()
 
-        logger.info(
-            f"Using PostgresSaver checkpointer with table: {config.table_name}"
-        )
+        logger.info(f"Using PostgresSaver checkpointer with table: {config.table_name}")
         return checkpointer
 
     except Exception as e:
@@ -117,9 +115,7 @@ class CheckpointerManager:
             and config.connection_string is not None
             and hasattr(self._checkpointer, "conn")
         )
-        logger.info(
-            f"Checkpointer initialized: postgres={self._is_postgres}"
-        )
+        logger.info(f"Checkpointer initialized: postgres={self._is_postgres}")
 
     async def health_check(self) -> dict:
         """Check checkpointer health."""

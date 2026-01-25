@@ -7,7 +7,7 @@ Verifies that all services have authentication properly integrated.
 
 import re
 from pathlib import Path
-from typing import Dict, List, Tuple
+from typing import Dict, Tuple
 
 # All services that should have auth
 ALL_SERVICES = [
@@ -78,7 +78,7 @@ def check_auth_setup_in_lifespan(main_path: Path) -> Tuple[bool, str]:
 
     if has_setup:
         # Check if it's in the lifespan function
-        lifespan_pattern = r'async def lifespan.*?yield'
+        lifespan_pattern = r"async def lifespan.*?yield"
         match = re.search(lifespan_pattern, content, re.DOTALL)
         if match and ("setup_service_auth" in match.group(0) or "get_jwt_auth" in match.group(0)):
             return True, "Auth setup in lifespan"
@@ -100,7 +100,7 @@ def check_protected_routes(main_path: Path) -> Tuple[bool, str, int, int]:
     routes = re.findall(route_pattern, content)
 
     # Filter out health and metrics
-    api_routes = [r for r in routes if '/health' not in r[1] and '/metrics' not in r[1]]
+    api_routes = [r for r in routes if "/health" not in r[1] and "/metrics" not in r[1]]
 
     # Find routes with authentication
     auth_route_pattern = r'@app\.(get|post|put|delete|patch)\("(/api/v1/[^"]+)"\)([^\n]*)\nasync def [a-z_]+\([^)]*current_user[^)]*\)'
@@ -114,9 +114,19 @@ def check_protected_routes(main_path: Path) -> Tuple[bool, str, int, int]:
     elif protected_routes == total_routes:
         return True, f"All {total_routes} routes protected", total_routes, protected_routes
     elif protected_routes > 0:
-        return False, f"Some routes unprotected ({protected_routes}/{total_routes})", total_routes, protected_routes
+        return (
+            False,
+            f"Some routes unprotected ({protected_routes}/{total_routes})",
+            total_routes,
+            protected_routes,
+        )
     else:
-        return False, f"No routes protected ({protected_routes}/{total_routes})", total_routes, protected_routes
+        return (
+            False,
+            f"No routes protected ({protected_routes}/{total_routes})",
+            total_routes,
+            protected_routes,
+        )
 
 
 def verify_service(service_path: str, repo_root: Path) -> Dict[str, any]:

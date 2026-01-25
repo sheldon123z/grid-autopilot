@@ -1,9 +1,9 @@
 """
 Integration tests for API endpoints.
 """
+
 import pytest
 from httpx import AsyncClient
-from uuid import uuid4
 
 from main import app
 from utils.jwt import create_access_token
@@ -13,6 +13,7 @@ from utils.jwt import create_access_token
 async def client():
     """Create async test client."""
     from httpx import ASGITransport
+
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
         yield ac
 

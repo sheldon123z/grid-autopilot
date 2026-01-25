@@ -3,12 +3,12 @@ Security tests for user management system.
 
 Tests cover OWASP Top 10 vulnerabilities and security best practices.
 """
+
 import pytest
 from datetime import datetime, timedelta
-from unittest.mock import patch, MagicMock
+from unittest.mock import patch
 from uuid import uuid4
 
-from fastapi import HTTPException
 from jose import jwt
 
 # Import modules to test
@@ -18,9 +18,8 @@ from utils.jwt import (
     create_refresh_token,
     decode_token,
     verify_token_type,
-    get_token_jti,
 )
-from utils.rate_limit import InMemoryRateLimiter, BaseRateLimiter
+from utils.rate_limit import InMemoryRateLimiter
 from utils.token_blacklist import InMemoryTokenBlacklist
 
 
@@ -30,7 +29,7 @@ class TestJWTSecurity:
     def test_jwt_secret_key_validation(self):
         """Test that insecure default JWT keys are detected."""
         # The config should have a method to check if the key is secure
-        assert hasattr(settings, 'is_jwt_secret_secure')
+        assert hasattr(settings, "is_jwt_secret_secure")
 
         # Test with common insecure defaults
         insecure_keys = [
@@ -41,7 +40,7 @@ class TestJWTSecurity:
         ]
 
         for key in insecure_keys:
-            with patch.object(settings, 'JWT_SECRET_KEY', key):
+            with patch.object(settings, "JWT_SECRET_KEY", key):
                 # Key should be detected as insecure
                 assert not settings.is_jwt_secret_secure
 
@@ -131,9 +130,7 @@ class TestJWTSecurity:
         }
 
         expired_token = jwt.encode(
-            to_encode,
-            settings.JWT_SECRET_KEY,
-            algorithm=settings.JWT_ALGORITHM
+            to_encode, settings.JWT_SECRET_KEY, algorithm=settings.JWT_ALGORITHM
         )
 
         # Decoding should raise an exception
@@ -300,14 +297,6 @@ class TestSecurityHeaders:
         """Test that security headers are added to responses."""
         # This would require setting up FastAPI test client
         # The middleware in main.py adds these headers:
-        expected_headers = [
-            "X-Content-Type-Options",
-            "X-Frame-Options",
-            "X-XSS-Protection",
-            "Referrer-Policy",
-            "Content-Security-Policy",
-            "Permissions-Policy",
-        ]
         # Placeholder for integration test
         pass
 

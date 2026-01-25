@@ -4,20 +4,17 @@ Integration Tests for Agent Execution Flow
 Tests end-to-end agent execution scenarios across GMCP, ISDP, and FCDS modules.
 """
 
-import asyncio
 import pytest
-from unittest.mock import AsyncMock, MagicMock, patch
-from typing import AsyncGenerator
+from unittest.mock import MagicMock
 
 from services.isdp.chat.agent.orchestrator import ChatAgentOrchestrator
-from services.isdp.chat.agent.router import RouterAgent, route_node
+from services.isdp.chat.agent.router import RouterAgent
 from services.isdp.chat.agent.modules import (
     GMCPModuleAgent,
     ISDPModuleAgent,
     FCDSModuleAgent,
 )
 from services.isdp.chat.agent.state import (
-    ChatAgentState,
     ModuleType,
     TaskType,
     RiskLevel,
@@ -29,9 +26,7 @@ from services.isdp.chat.agent.frontend.events import (
     StatusEvent,
     ProgressEvent,
     ToolCallEvent,
-    ToolResultEvent,
     CardEvent,
-    MessageEvent,
     DoneEvent,
     create_event,
 )
@@ -55,9 +50,7 @@ class TestGMCPModuleFlow:
     async def test_data_query_flow(self, orchestrator, gmcp_agent):
         """Test data query through GMCP module"""
         state = create_initial_chat_state(session_id="test-gmcp-1")
-        state["messages"] = [
-            MagicMock(type="human", content="请查询主变T1的实时数据")
-        ]
+        state["messages"] = [MagicMock(type="human", content="请查询主变T1的实时数据")]
 
         # Route the request
         router = RouterAgent()
@@ -71,9 +64,7 @@ class TestGMCPModuleFlow:
     async def test_vision_analysis_flow(self, gmcp_agent):
         """Test vision analysis through GMCP module"""
         state = create_initial_chat_state(session_id="test-gmcp-2")
-        state["messages"] = [
-            MagicMock(type="human", content="识别这张设备图片中的缺陷")
-        ]
+        state["messages"] = [MagicMock(type="human", content="识别这张设备图片中的缺陷")]
 
         router = RouterAgent()
         routing_result = await router.route(state)
@@ -85,9 +76,7 @@ class TestGMCPModuleFlow:
     async def test_topology_query_flow(self, gmcp_agent):
         """Test topology query through GMCP module"""
         state = create_initial_chat_state(session_id="test-gmcp-3")
-        state["messages"] = [
-            MagicMock(type="human", content="显示A区域的电网拓扑结构")
-        ]
+        state["messages"] = [MagicMock(type="human", content="显示A区域的电网拓扑结构")]
 
         router = RouterAgent()
         routing_result = await router.route(state)
@@ -108,9 +97,7 @@ class TestISDPModuleFlow:
     async def test_scheduling_flow(self, isdp_agent):
         """Test scheduling plan generation"""
         state = create_initial_chat_state(session_id="test-isdp-1")
-        state["messages"] = [
-            MagicMock(type="human", content="请生成下周的设备检修计划")
-        ]
+        state["messages"] = [MagicMock(type="human", content="请生成下周的设备检修计划")]
 
         router = RouterAgent()
         routing_result = await router.route(state)
@@ -123,9 +110,7 @@ class TestISDPModuleFlow:
     async def test_ticket_generation_flow(self, isdp_agent):
         """Test ticket generation through ISDP module"""
         state = create_initial_chat_state(session_id="test-isdp-2")
-        state["messages"] = [
-            MagicMock(type="human", content="请为主变T1的停电操作生成操作票")
-        ]
+        state["messages"] = [MagicMock(type="human", content="请为主变T1的停电操作生成操作票")]
 
         router = RouterAgent()
         routing_result = await router.route(state)
@@ -138,9 +123,7 @@ class TestISDPModuleFlow:
     async def test_risk_check_flow(self, isdp_agent):
         """Test risk check through ISDP module"""
         state = create_initial_chat_state(session_id="test-isdp-3")
-        state["messages"] = [
-            MagicMock(type="human", content="请进行电网运行风险校核")
-        ]
+        state["messages"] = [MagicMock(type="human", content="请进行电网运行风险校核")]
 
         router = RouterAgent()
         routing_result = await router.route(state)
@@ -152,9 +135,7 @@ class TestISDPModuleFlow:
     async def test_autopilot_flow(self, isdp_agent):
         """Test autopilot patrol through ISDP module"""
         state = create_initial_chat_state(session_id="test-isdp-4")
-        state["messages"] = [
-            MagicMock(type="human", content="请启动例行自主巡航任务")
-        ]
+        state["messages"] = [MagicMock(type="human", content="请启动例行自主巡航任务")]
 
         router = RouterAgent()
         routing_result = await router.route(state)
@@ -175,9 +156,7 @@ class TestFCDSModuleFlow:
     async def test_alarm_handling_flow(self, fcds_agent):
         """Test alarm handling through FCDS module"""
         state = create_initial_chat_state(session_id="test-fcds-1")
-        state["messages"] = [
-            MagicMock(type="human", content="处理当前活跃告警")
-        ]
+        state["messages"] = [MagicMock(type="human", content="处理当前活跃告警")]
 
         router = RouterAgent()
         routing_result = await router.route(state)
@@ -189,9 +168,7 @@ class TestFCDSModuleFlow:
     async def test_fault_diagnosis_flow(self, fcds_agent):
         """Test fault diagnosis through FCDS module"""
         state = create_initial_chat_state(session_id="test-fcds-2")
-        state["messages"] = [
-            MagicMock(type="human", content="诊断这个故障的根本原因")
-        ]
+        state["messages"] = [MagicMock(type="human", content="诊断这个故障的根本原因")]
 
         router = RouterAgent()
         routing_result = await router.route(state)
@@ -204,15 +181,15 @@ class TestFCDSModuleFlow:
     async def test_disposal_plan_flow(self, fcds_agent):
         """Test disposal plan generation through FCDS module"""
         state = create_initial_chat_state(session_id="test-fcds-3")
-        state["messages"] = [
-            MagicMock(type="human", content="生成故障处置方案")
-        ]
+        state["messages"] = [MagicMock(type="human", content="生成故障处置方案")]
 
         router = RouterAgent()
         routing_result = await router.route(state)
 
         assert routing_result.module == ModuleType.FCDS
-        assert "decision" in routing_result.sub_module or routing_result.task_type == TaskType.ACTION
+        assert (
+            "decision" in routing_result.sub_module or routing_result.task_type == TaskType.ACTION
+        )
 
 
 class TestExecutionControl:
@@ -398,9 +375,7 @@ class TestRiskLevelDetection:
         router = RouterAgent()
 
         state = create_initial_chat_state(session_id="test-risk-1")
-        state["messages"] = [
-            MagicMock(type="human", content="紧急处理主变故障，需要断路器跳闸")
-        ]
+        state["messages"] = [MagicMock(type="human", content="紧急处理主变故障，需要断路器跳闸")]
 
         result = await router.route(state)
 
@@ -412,9 +387,7 @@ class TestRiskLevelDetection:
         router = RouterAgent()
 
         state = create_initial_chat_state(session_id="test-risk-2")
-        state["messages"] = [
-            MagicMock(type="human", content="查看当前告警列表")
-        ]
+        state["messages"] = [MagicMock(type="human", content="查看当前告警列表")]
 
         result = await router.route(state)
 
@@ -429,9 +402,7 @@ class TestEndToEndFlow:
         """Test simple query end-to-end flow"""
         # Create initial state
         state = create_initial_chat_state(session_id="test-e2e-1")
-        state["messages"] = [
-            MagicMock(type="human", content="显示当前所有活跃告警")
-        ]
+        state["messages"] = [MagicMock(type="human", content="显示当前所有活跃告警")]
 
         # Route
         router = RouterAgent()
@@ -448,9 +419,7 @@ class TestEndToEndFlow:
         """Test complex operation end-to-end flow"""
         # Create initial state
         state = create_initial_chat_state(session_id="test-e2e-2")
-        state["messages"] = [
-            MagicMock(type="human", content="生成完整的检修计划并进行风险校核")
-        ]
+        state["messages"] = [MagicMock(type="human", content="生成完整的检修计划并进行风险校核")]
 
         # Route
         router = RouterAgent()
@@ -465,9 +434,7 @@ class TestEndToEndFlow:
         """Test flow that may involve multiple modules"""
         # Create initial state
         state = create_initial_chat_state(session_id="test-e2e-3")
-        state["messages"] = [
-            MagicMock(type="human", content="诊断告警并生成处置方案")
-        ]
+        state["messages"] = [MagicMock(type="human", content="诊断告警并生成处置方案")]
 
         # Route
         router = RouterAgent()

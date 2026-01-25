@@ -115,7 +115,17 @@ class OperationTicketTemplate(BaseTemplate):
                     field_type=FieldType.SELECT,
                     required=True,
                     constraint=FieldConstraint(
-                        allowed_values=["晴", "多云", "阴", "小雨", "中雨", "大雨", "雷雨", "雪", "雾"]
+                        allowed_values=[
+                            "晴",
+                            "多云",
+                            "阴",
+                            "小雨",
+                            "中雨",
+                            "大雨",
+                            "雷雨",
+                            "雪",
+                            "雾",
+                        ]
                     ),
                     order=5,
                 ),
@@ -262,11 +272,15 @@ class OperationTicketTemplate(BaseTemplate):
 
         # Personnel information
         lines.append("[人员信息]")
-        lines.append(f"操作人: {data.get('operator_name', '________')} "
-                     f"工号: {data.get('operator_id', '________')}")
-        lines.append(f"监护人: {data.get('supervisor_name', '________')} "
-                     f"工号: {data.get('supervisor_id', '________')}")
-        if data.get('dispatcher_name'):
+        lines.append(
+            f"操作人: {data.get('operator_name', '________')} "
+            f"工号: {data.get('operator_id', '________')}"
+        )
+        lines.append(
+            f"监护人: {data.get('supervisor_name', '________')} "
+            f"工号: {data.get('supervisor_id', '________')}"
+        )
+        if data.get("dispatcher_name"):
             lines.append(f"调度员: {data.get('dispatcher_name')}")
         lines.append("-" * 60)
 
@@ -276,7 +290,7 @@ class OperationTicketTemplate(BaseTemplate):
         lines.append(f"设备编号: {data.get('equipment_id', '________')}")
         lines.append(f"电压等级: {data.get('voltage_level', '______')}")
         lines.append(f"变电站/线路: {data.get('substation', '________________')}")
-        if data.get('bay'):
+        if data.get("bay"):
             lines.append(f"间隔: {data.get('bay')}")
         lines.append("-" * 60)
 
@@ -284,12 +298,12 @@ class OperationTicketTemplate(BaseTemplate):
         lines.append("[操作内容]")
         lines.append(f"操作类型: {data.get('operation_type', '________')}")
         lines.append(f"操作目的: {data.get('operation_purpose', '________________')}")
-        if data.get('work_order_number'):
+        if data.get("work_order_number"):
             lines.append(f"工作票编号: {data.get('work_order_number')}")
-        if data.get('dispatcher_order_number'):
+        if data.get("dispatcher_order_number"):
             lines.append(f"调度命令编号: {data.get('dispatcher_order_number')}")
         lines.append(f"天气条件: {data.get('weather_condition', '____')}")
-        if data.get('ambient_temperature'):
+        if data.get("ambient_temperature"):
             lines.append(f"环境温度: {data.get('ambient_temperature')}C")
         lines.append("-" * 60)
 
@@ -299,16 +313,17 @@ class OperationTicketTemplate(BaseTemplate):
         lines.append(f"预计时长: {data.get('estimated_duration', '__')} 分钟")
         lines.append("")
 
-        steps = data.get('steps', '')
+        steps = data.get("steps", "")
         if isinstance(steps, str):
-            for line in steps.split('\n'):
+            for line in steps.split("\n"):
                 if line.strip():
                     lines.append(f"  {line.strip()}")
         elif isinstance(steps, list):
             for i, step in enumerate(steps, 1):
                 if isinstance(step, dict):
-                    lines.append(f"  {i}. {step.get('content', '')} "
-                                 f"({step.get('expected_result', '')})")
+                    lines.append(
+                        f"  {i}. {step.get('content', '')} " f"({step.get('expected_result', '')})"
+                    )
                 else:
                     lines.append(f"  {i}. {step}")
 
@@ -321,15 +336,15 @@ class OperationTicketTemplate(BaseTemplate):
         lines.append(f"[{'V' if data.get('communication_confirmed') else ' '}] 通信已确认")
         lines.append(f"[{'V' if data.get('equipment_state_verified') else ' '}] 设备状态已核实")
 
-        if data.get('remarks'):
+        if data.get("remarks"):
             lines.append(f"备注: {data.get('remarks')}")
         lines.append("-" * 60)
 
         # Signatures
         lines.append("[签名确认]")
-        lines.append(f"操作人签名: ______________ 时间: ______________")
-        lines.append(f"监护人签名: ______________ 时间: ______________")
-        lines.append(f"调度员签名: ______________ 时间: ______________")
+        lines.append("操作人签名: ______________ 时间: ______________")
+        lines.append("监护人签名: ______________ 时间: ______________")
+        lines.append("调度员签名: ______________ 时间: ______________")
         lines.append("=" * 60)
 
         # Regulations reference

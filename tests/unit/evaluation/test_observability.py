@@ -113,6 +113,7 @@ class TestTracingDecorators:
     @pytest.mark.asyncio
     async def test_trace_agent_execution(self):
         """Test agent execution tracing decorator."""
+
         @trace_agent_execution(phase="test", agent_id="agent-1")
         async def mock_agent_func():
             return {"result": "success"}
@@ -124,6 +125,7 @@ class TestTracingDecorators:
     @pytest.mark.asyncio
     async def test_trace_llm_call(self):
         """Test LLM call tracing decorator."""
+
         @trace_llm_call(model_name="test-model")
         async def mock_llm_call(prompt: str):
             return "response text"
@@ -135,6 +137,7 @@ class TestTracingDecorators:
     @pytest.mark.asyncio
     async def test_trace_tool_call(self):
         """Test tool call tracing decorator."""
+
         @trace_tool_call(tool_name="test-tool")
         async def mock_tool():
             return {"data": "value"}

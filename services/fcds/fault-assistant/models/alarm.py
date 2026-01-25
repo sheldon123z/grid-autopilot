@@ -59,7 +59,9 @@ class AlarmCorrelation(BaseModel):
 
     alarm_id_1: str = Field(..., description="First alarm ID")
     alarm_id_2: str = Field(..., description="Second alarm ID")
-    correlation_type: str = Field(..., description="Type of correlation (temporal, spatial, causal)")
+    correlation_type: str = Field(
+        ..., description="Type of correlation (temporal, spatial, causal)"
+    )
     confidence: float = Field(..., ge=0.0, le=1.0, description="Correlation confidence")
     time_delta_ms: Optional[float] = Field(None, description="Time difference in milliseconds")
     explanation: str = Field("", description="Explanation of correlation")
@@ -71,11 +73,17 @@ class AlarmGroup(BaseModel):
     group_id: str = Field(..., description="Unique group ID")
     primary_alarm_id: str = Field(..., description="ID of primary/root alarm")
     alarm_ids: list[str] = Field(default_factory=list, description="All alarm IDs in group")
-    correlations: list[AlarmCorrelation] = Field(default_factory=list, description="Correlations in group")
+    correlations: list[AlarmCorrelation] = Field(
+        default_factory=list, description="Correlations in group"
+    )
     time_span_start: datetime = Field(..., description="Start of alarm sequence")
     time_span_end: datetime = Field(..., description="End of alarm sequence")
-    affected_equipment: list[str] = Field(default_factory=list, description="All affected equipment")
-    affected_substations: list[str] = Field(default_factory=list, description="Affected substations")
+    affected_equipment: list[str] = Field(
+        default_factory=list, description="All affected equipment"
+    )
+    affected_substations: list[str] = Field(
+        default_factory=list, description="Affected substations"
+    )
 
 
 class AggregatedAlarm(BaseModel):
@@ -83,11 +91,15 @@ class AggregatedAlarm(BaseModel):
 
     id: str = Field(..., description="Aggregation ID")
     group: AlarmGroup = Field(..., description="Underlying alarm group")
-    raw_alarms: list[RawAlarm] = Field(default_factory=list, description="Raw alarms in aggregation")
+    raw_alarms: list[RawAlarm] = Field(
+        default_factory=list, description="Raw alarms in aggregation"
+    )
     summary: str = Field(..., description="Semantic summary of the alarm situation")
     probable_cause: str = Field("", description="Most likely root cause")
     confidence: float = Field(0.0, ge=0.0, le=1.0, description="Confidence in probable cause")
-    hypotheses: list[dict[str, Any]] = Field(default_factory=list, description="Alternative hypotheses")
+    hypotheses: list[dict[str, Any]] = Field(
+        default_factory=list, description="Alternative hypotheses"
+    )
     severity: AlarmSeverity = Field(..., description="Overall severity")
     impact_assessment: str = Field("", description="Assessment of impact")
     created_at: datetime = Field(default_factory=datetime.utcnow)

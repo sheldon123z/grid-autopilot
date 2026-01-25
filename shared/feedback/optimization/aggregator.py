@@ -11,7 +11,7 @@ from typing import Any, Optional
 
 from pydantic import BaseModel, Field
 
-from ..collection.models import Feedback, FeedbackType
+from ..collection.models import Feedback
 
 logger = logging.getLogger(__name__)
 
@@ -104,7 +104,9 @@ class FeedbackAggregator:
             return AggregationResult(
                 aggregation_id=f"agg_{uuid.uuid4().hex[:8]}",
                 total_feedback_count=len(feedback_items),
-                recommendations=[f"Need {self.config.min_samples - len(feedback_items)} more samples"],
+                recommendations=[
+                    f"Need {self.config.min_samples - len(feedback_items)} more samples"
+                ],
             )
 
         # Group by template and task type
@@ -123,8 +125,7 @@ class FeedbackAggregator:
 
         # Compute task type metrics
         task_type_metrics = [
-            self._compute_task_metrics(task_type, items)
-            for task_type, items in task_groups.items()
+            self._compute_task_metrics(task_type, items) for task_type, items in task_groups.items()
         ]
 
         # Analyze correction patterns
@@ -190,17 +191,16 @@ class FeedbackAggregator:
         implicit_success_rate = 0.0
         if implicit:
             successes = sum(
-                1 for fb in implicit
-                if fb.implicit_signal and fb.implicit_signal.task_completed
+                1 for fb in implicit if fb.implicit_signal and fb.implicit_signal.task_completed
             )
             implicit_success_rate = successes / len(implicit)
 
         # Compute overall score (weighted combination)
         overall_score = (
-            (avg_rating / 5.0) * 0.4 +
-            (1 - correction_rate) * 0.2 +
-            (1 - rejection_rate) * 0.2 +
-            implicit_success_rate * 0.2
+            (avg_rating / 5.0) * 0.4
+            + (1 - correction_rate) * 0.2
+            + (1 - rejection_rate) * 0.2
+            + implicit_success_rate * 0.2
         )
 
         is_underperforming = overall_score < self.config.performance_threshold
@@ -266,17 +266,19 @@ class FeedbackAggregator:
 
         patterns = []
         for path, items in path_groups.items():
-            patterns.append({
-                "field_path": path,
-                "count": len(items),
-                "examples": [
-                    {
-                        "original": fb.correction.original_suggestion[:100],
-                        "corrected": fb.correction.user_correction[:100],
-                    }
-                    for fb in items[:3]
-                ],
-            })
+            patterns.append(
+                {
+                    "field_path": path,
+                    "count": len(items),
+                    "examples": [
+                        {
+                            "original": fb.correction.original_suggestion[:100],
+                            "corrected": fb.correction.user_correction[:100],
+                        }
+                        for fb in items[:3]
+                    ],
+                }
+            )
 
         return sorted(patterns, key=lambda x: x["count"], reverse=True)
 

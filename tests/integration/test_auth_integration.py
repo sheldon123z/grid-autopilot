@@ -25,7 +25,7 @@ def create_test_token(
     organization_id: int = 1,
     roles: list[str] = None,
     permissions: list[str] = None,
-    expired: bool = False
+    expired: bool = False,
 ) -> str:
     """Create a test JWT token."""
     roles = roles or ["user"]
@@ -64,10 +64,7 @@ def valid_token():
 def admin_token():
     """Create an admin test token."""
     return create_test_token(
-        user_id="admin-user-123",
-        username="admin",
-        roles=["admin", "user"],
-        permissions=["*"]
+        user_id="admin-user-123", username="admin", roles=["admin", "user"], permissions=["*"]
     )
 
 
@@ -80,11 +77,7 @@ def expired_token():
 @pytest.fixture
 def org2_token():
     """Create a token for organization 2."""
-    return create_test_token(
-        user_id="org2-user-123",
-        username="org2user",
-        organization_id=2
-    )
+    return create_test_token(user_id="org2-user-123", username="org2user", organization_id=2)
 
 
 class TestAuthenticationBasics:
@@ -107,9 +100,7 @@ class TestAuthenticationBasics:
 
         assert response.status_code in [200, 404]  # 404 if endpoint doesn't exist yet
 
-    def test_expired_token_rejected(
-        self, test_service_client: TestClient, expired_token: str
-    ):
+    def test_expired_token_rejected(self, test_service_client: TestClient, expired_token: str):
         """Test that expired tokens are rejected."""
         headers = {"Authorization": f"Bearer {expired_token}"}
         response = test_service_client.get("/api/v1/protected", headers=headers)
@@ -138,9 +129,7 @@ class TestAuthenticationBasics:
 class TestMultiTenantIsolation:
     """Test multi-tenant data isolation."""
 
-    def test_organization_context_required(
-        self, test_service_client: TestClient, valid_token: str
-    ):
+    def test_organization_context_required(self, test_service_client: TestClient, valid_token: str):
         """Test that endpoints requiring organization context validate it."""
         headers = {"Authorization": f"Bearer {valid_token}"}
         response = test_service_client.get("/api/v1/data", headers=headers)
@@ -149,10 +138,7 @@ class TestMultiTenantIsolation:
         assert response.status_code in [200, 403, 404]
 
     def test_cross_organization_access_denied(
-        self,
-        test_service_client: TestClient,
-        valid_token: str,
-        org2_token: str
+        self, test_service_client: TestClient, valid_token: str, org2_token: str
     ):
         """
         Test that users cannot access data from other organizations.
@@ -163,9 +149,7 @@ class TestMultiTenantIsolation:
         # Create resource with org1 user
         headers_org1 = {"Authorization": f"Bearer {valid_token}"}
         create_response = test_service_client.post(
-            "/api/v1/data",
-            json={"name": "test-resource", "value": "test"},
-            headers=headers_org1
+            "/api/v1/data", json={"name": "test-resource", "value": "test"}, headers=headers_org1
         )
 
         if create_response.status_code == 201:
@@ -174,46 +158,33 @@ class TestMultiTenantIsolation:
             # Try to access with org2 user
             headers_org2 = {"Authorization": f"Bearer {org2_token}"}
             get_response = test_service_client.get(
-                f"/api/v1/data/{resource_id}",
-                headers=headers_org2
+                f"/api/v1/data/{resource_id}", headers=headers_org2
             )
 
             # Should be denied (404 or 403)
             assert get_response.status_code in [403, 404]
 
     def test_list_only_shows_own_organization_data(
-        self,
-        test_service_client: TestClient,
-        valid_token: str,
-        org2_token: str
+        self, test_service_client: TestClient, valid_token: str, org2_token: str
     ):
         """Test that list endpoints only return data from user's organization."""
         # Create resources with org1 user
         headers_org1 = {"Authorization": f"Bearer {valid_token}"}
         test_service_client.post(
-            "/api/v1/data",
-            json={"name": "org1-resource-1"},
-            headers=headers_org1
+            "/api/v1/data", json={"name": "org1-resource-1"}, headers=headers_org1
         )
         test_service_client.post(
-            "/api/v1/data",
-            json={"name": "org1-resource-2"},
-            headers=headers_org1
+            "/api/v1/data", json={"name": "org1-resource-2"}, headers=headers_org1
         )
 
         # Create resource with org2 user
         headers_org2 = {"Authorization": f"Bearer {org2_token}"}
         test_service_client.post(
-            "/api/v1/data",
-            json={"name": "org2-resource-1"},
-            headers=headers_org2
+            "/api/v1/data", json={"name": "org2-resource-1"}, headers=headers_org2
         )
 
         # List with org1 user
-        list_response_org1 = test_service_client.get(
-            "/api/v1/data",
-            headers=headers_org1
-        )
+        list_response_org1 = test_service_client.get("/api/v1/data", headers=headers_org1)
 
         if list_response_org1.status_code == 200:
             data_org1 = list_response_org1.json()
@@ -222,10 +193,7 @@ class TestMultiTenantIsolation:
                 assert "org2" not in item.get("name", "").lower()
 
         # List with org2 user
-        list_response_org2 = test_service_client.get(
-            "/api/v1/data",
-            headers=headers_org2
-        )
+        list_response_org2 = test_service_client.get("/api/v1/data", headers=headers_org2)
 
         if list_response_org2.status_code == 200:
             data_org2 = list_response_org2.json()
@@ -237,9 +205,7 @@ class TestMultiTenantIsolation:
 class TestPermissionBasedAccessControl:
     """Test permission-based access control."""
 
-    def test_read_permission_allows_get(
-        self, test_service_client: TestClient, valid_token: str
-    ):
+    def test_read_permission_allows_get(self, test_service_client: TestClient, valid_token: str):
         """Test that users with read permission can access GET endpoints."""
         headers = {"Authorization": f"Bearer {valid_token}"}
         response = test_service_client.get("/api/v1/data", headers=headers)
@@ -247,21 +213,13 @@ class TestPermissionBasedAccessControl:
         # Should succeed or return 404 if endpoint doesn't exist
         assert response.status_code in [200, 404]
 
-    def test_write_permission_required_for_post(
-        self, test_service_client: TestClient
-    ):
+    def test_write_permission_required_for_post(self, test_service_client: TestClient):
         """Test that write permission is required for POST endpoints."""
         # Token without write permission
-        read_only_token = create_test_token(
-            permissions=["read:data"]
-        )
+        read_only_token = create_test_token(permissions=["read:data"])
         headers = {"Authorization": f"Bearer {read_only_token}"}
 
-        response = test_service_client.post(
-            "/api/v1/data",
-            json={"name": "test"},
-            headers=headers
-        )
+        response = test_service_client.post("/api/v1/data", json={"name": "test"}, headers=headers)
 
         # Should be denied (403)
         assert response.status_code in [403, 404]
@@ -274,9 +232,7 @@ class TestPermissionBasedAccessControl:
 
         # Create a resource first
         create_response = test_service_client.post(
-            "/api/v1/data",
-            json={"name": "test-delete"},
-            headers=headers
+            "/api/v1/data", json={"name": "test-delete"}, headers=headers
         )
 
         if create_response.status_code == 201:
@@ -284,23 +240,17 @@ class TestPermissionBasedAccessControl:
 
             # Delete with admin token
             delete_response = test_service_client.delete(
-                f"/api/v1/data/{resource_id}",
-                headers=headers
+                f"/api/v1/data/{resource_id}", headers=headers
             )
 
             # Should succeed
             assert delete_response.status_code in [200, 204]
 
-    def test_non_admin_cannot_delete(
-        self, test_service_client: TestClient, valid_token: str
-    ):
+    def test_non_admin_cannot_delete(self, test_service_client: TestClient, valid_token: str):
         """Test that non-admin users cannot delete resources."""
         headers = {"Authorization": f"Bearer {valid_token}"}
 
-        response = test_service_client.delete(
-            "/api/v1/data/some-id",
-            headers=headers
-        )
+        response = test_service_client.delete("/api/v1/data/some-id", headers=headers)
 
         # Should be denied
         assert response.status_code in [403, 404]
@@ -317,9 +267,7 @@ class TestPermissionBasedAccessControl:
 
         # Should be able to POST
         post_response = test_service_client.post(
-            "/api/v1/data",
-            json={"name": "test"},
-            headers=headers
+            "/api/v1/data", json={"name": "test"}, headers=headers
         )
         assert post_response.status_code in [200, 201, 404]
 
@@ -360,41 +308,47 @@ class TestHealthAndMetricsEndpoints:
 # Fixtures for each service type
 
 
-@pytest.fixture(params=[
-    "gmcp-data-ingestion",
-    "gmcp-time-series",
-    "gmcp-vision",
-    "gmcp-nlp",
-    "gmcp-topology",
-    "gmcp-consistency",
-    "gmcp-knowledge",
-    "gmcp-digital-twin",
-])
+@pytest.fixture(
+    params=[
+        "gmcp-data-ingestion",
+        "gmcp-time-series",
+        "gmcp-vision",
+        "gmcp-nlp",
+        "gmcp-topology",
+        "gmcp-consistency",
+        "gmcp-knowledge",
+        "gmcp-digital-twin",
+    ]
+)
 def gmcp_service(request):
     """Parametrized fixture for all GMCP services."""
     return request.param
 
 
-@pytest.fixture(params=[
-    "isdp-chat",
-    "isdp-llm-engine",
-    "isdp-retrieval",
-    "isdp-scheduling",
-    "isdp-risk-check",
-    "isdp-ticket-gen",
-    "isdp-task-graph",
-])
+@pytest.fixture(
+    params=[
+        "isdp-chat",
+        "isdp-llm-engine",
+        "isdp-retrieval",
+        "isdp-scheduling",
+        "isdp-risk-check",
+        "isdp-ticket-gen",
+        "isdp-task-graph",
+    ]
+)
 def isdp_service(request):
     """Parametrized fixture for all ISDP services."""
     return request.param
 
 
-@pytest.fixture(params=[
-    "fcds-alarm-fusion",
-    "fcds-diagnosis",
-    "fcds-decision",
-    "fcds-situation",
-])
+@pytest.fixture(
+    params=[
+        "fcds-alarm-fusion",
+        "fcds-diagnosis",
+        "fcds-decision",
+        "fcds-situation",
+    ]
+)
 def fcds_service(request):
     """Parametrized fixture for all FCDS services."""
     return request.param

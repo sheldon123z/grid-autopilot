@@ -3,18 +3,18 @@ Tests for plan generator module.
 """
 
 import pytest
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import AsyncMock, MagicMock
 import json
 
 import sys
-sys.path.insert(0, '/Users/zhengxiaodong/exps/grid-autopilot/services/isdp/autopilot')
+
+sys.path.insert(0, "/Users/zhengxiaodong/exps/grid-autopilot/services/isdp/autopilot")
 
 from core.plan_generator import PlanGenerator, ReplanHandler
 from core.models import (
     TaskType,
     TaskDefinition,
     TaskScope,
-    TaskPriority,
     PlanStepPhase,
     PlanStepStatus,
     PlanStep,
@@ -24,6 +24,7 @@ from core.models import (
 
 class MockLLMResponse:
     """Mock LLM response."""
+
     def __init__(self, content: str):
         self.content = content
 
@@ -68,44 +69,46 @@ class TestPlanGenerator:
     @pytest.mark.asyncio
     async def test_generate_cruise_plan(self, generator, cruise_task, mock_llm_provider):
         """Test generating a cruise execution plan."""
-        mock_response = json.dumps({
-            "reasoning": "Creating a full cruise plan",
-            "steps": [
-                {
-                    "step_id": 1,
-                    "phase": "data_fetch",
-                    "title": "Fetch equipment data",
-                    "description": "Gather data from all systems",
-                    "tools": ["query_asset_registry", "query_timeseries_db"],
-                    "dependencies": [],
-                    "estimated_duration_seconds": 45,
-                    "can_skip": False,
-                    "requires_confirmation": False,
-                },
-                {
-                    "step_id": 2,
-                    "phase": "diagnosis",
-                    "title": "Analyze equipment status",
-                    "description": "Analyze the collected data",
-                    "tools": ["analyze_alarms"],
-                    "dependencies": [1],
-                    "estimated_duration_seconds": 90,
-                    "can_skip": False,
-                    "requires_confirmation": False,
-                },
-                {
-                    "step_id": 3,
-                    "phase": "review",
-                    "title": "Generate cruise report",
-                    "description": "Compile findings into report",
-                    "tools": ["generate_report"],
-                    "dependencies": [2],
-                    "estimated_duration_seconds": 60,
-                    "can_skip": False,
-                    "requires_confirmation": False,
-                },
-            ],
-        })
+        mock_response = json.dumps(
+            {
+                "reasoning": "Creating a full cruise plan",
+                "steps": [
+                    {
+                        "step_id": 1,
+                        "phase": "data_fetch",
+                        "title": "Fetch equipment data",
+                        "description": "Gather data from all systems",
+                        "tools": ["query_asset_registry", "query_timeseries_db"],
+                        "dependencies": [],
+                        "estimated_duration_seconds": 45,
+                        "can_skip": False,
+                        "requires_confirmation": False,
+                    },
+                    {
+                        "step_id": 2,
+                        "phase": "diagnosis",
+                        "title": "Analyze equipment status",
+                        "description": "Analyze the collected data",
+                        "tools": ["analyze_alarms"],
+                        "dependencies": [1],
+                        "estimated_duration_seconds": 90,
+                        "can_skip": False,
+                        "requires_confirmation": False,
+                    },
+                    {
+                        "step_id": 3,
+                        "phase": "review",
+                        "title": "Generate cruise report",
+                        "description": "Compile findings into report",
+                        "tools": ["generate_report"],
+                        "dependencies": [2],
+                        "estimated_duration_seconds": 60,
+                        "can_skip": False,
+                        "requires_confirmation": False,
+                    },
+                ],
+            }
+        )
         mock_llm_provider.achat.return_value = MockLLMResponse(mock_response)
 
         plan = await generator.generate(cruise_task)
@@ -118,31 +121,33 @@ class TestPlanGenerator:
     @pytest.mark.asyncio
     async def test_generate_diagnosis_plan(self, generator, diagnosis_task, mock_llm_provider):
         """Test generating a diagnosis execution plan."""
-        mock_response = json.dumps({
-            "reasoning": "Creating a fault diagnosis plan",
-            "steps": [
-                {
-                    "step_id": 1,
-                    "phase": "data_fetch",
-                    "title": "Fetch alarm data",
-                    "tools": ["query_alarm_platform"],
-                },
-                {
-                    "step_id": 2,
-                    "phase": "diagnosis",
-                    "title": "Diagnose fault",
-                    "tools": ["diagnose_fault", "query_topology"],
-                    "dependencies": [1],
-                },
-                {
-                    "step_id": 3,
-                    "phase": "hypothesis",
-                    "title": "Form hypothesis",
-                    "tools": ["search_knowledge_base"],
-                    "dependencies": [2],
-                },
-            ],
-        })
+        mock_response = json.dumps(
+            {
+                "reasoning": "Creating a fault diagnosis plan",
+                "steps": [
+                    {
+                        "step_id": 1,
+                        "phase": "data_fetch",
+                        "title": "Fetch alarm data",
+                        "tools": ["query_alarm_platform"],
+                    },
+                    {
+                        "step_id": 2,
+                        "phase": "diagnosis",
+                        "title": "Diagnose fault",
+                        "tools": ["diagnose_fault", "query_topology"],
+                        "dependencies": [1],
+                    },
+                    {
+                        "step_id": 3,
+                        "phase": "hypothesis",
+                        "title": "Form hypothesis",
+                        "tools": ["search_knowledge_base"],
+                        "dependencies": [2],
+                    },
+                ],
+            }
+        )
         mock_llm_provider.achat.return_value = MockLLMResponse(mock_response)
 
         plan = await generator.generate(diagnosis_task)
@@ -211,10 +216,7 @@ class TestPlanGenerator:
             if i > 0:
                 # Dependencies should reference earlier step IDs
                 for dep in step.dependencies:
-                    dep_step = next(
-                        (s for s in steps if s.step_id == dep),
-                        None
-                    )
+                    dep_step = next((s for s in steps if s.step_id == dep), None)
                     if dep_step:
                         dep_index = steps.index(dep_step)
                         assert dep_index < i

@@ -6,7 +6,6 @@ Simplified backend API endpoint extractor
 import re
 import json
 from pathlib import Path
-from collections import defaultdict
 
 
 def extract_endpoints_from_file(file_path):
@@ -106,7 +105,7 @@ if __name__ == "__main__":
     with open(output_file, "w", encoding="utf-8") as f:
         json.dump(results, f, indent=2, ensure_ascii=False)
 
-    print(f"\n=== Backend API Endpoints ===")
+    print("\n=== Backend API Endpoints ===")
     print(f"Services: {len(results['services'])}")
     print(f"Total endpoints: {results['total_endpoints']}")
 

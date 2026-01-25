@@ -244,5 +244,7 @@ class InMemoryExecutionStore:
             if final_response is not None:
                 record.final_response = final_response
 
-    def update_source(self, execution_id: str, source: ExecutionSource, source_ref: Optional[str]) -> None:
+    def update_source(
+        self, execution_id: str, source: ExecutionSource, source_ref: Optional[str]
+    ) -> None:
         self.update(execution_id, source=source, source_ref=source_ref)

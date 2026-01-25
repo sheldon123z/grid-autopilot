@@ -1,6 +1,7 @@
 """
 Organization management API routes.
 """
+
 from typing import Optional
 
 from fastapi import APIRouter, Depends, Query, Request
@@ -83,6 +84,7 @@ async def get_organization(
 
     if not org:
         from fastapi import HTTPException, status
+
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Organization not found",

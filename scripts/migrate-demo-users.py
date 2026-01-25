@@ -30,8 +30,7 @@
 import asyncio
 import sys
 from pathlib import Path
-from datetime import datetime
-from typing import Dict, List, Optional
+from typing import Dict, List
 
 # 添加项目路径
 sys.path.insert(0, str(Path(__file__).parent.parent))
@@ -42,9 +41,7 @@ from sqlalchemy.orm import sessionmaker
 from passlib.context import CryptContext
 
 # 导入用户管理系统的模型
-from models.database import (
-    User, Role, Permission, Organization, UserRole, RolePermission
-)
+from models.database import User, Role, Permission, Organization, UserRole, RolePermission
 from config import settings
 
 # 密码加密
@@ -67,16 +64,8 @@ class DemoUserMigrator:
 
     async def setup(self):
         """设置数据库连接"""
-        self.engine = create_async_engine(
-            self.target_db_url,
-            echo=True,
-            pool_pre_ping=True
-        )
-        self.SessionLocal = sessionmaker(
-            self.engine,
-            class_=AsyncSession,
-            expire_on_commit=False
-        )
+        self.engine = create_async_engine(self.target_db_url, echo=True, pool_pre_ping=True)
+        self.SessionLocal = sessionmaker(self.engine, class_=AsyncSession, expire_on_commit=False)
 
     async def close(self):
         """关闭数据库连接"""
@@ -193,14 +182,16 @@ class DemoUserMigrator:
         # 转换用户数据
         transformed_users = []
         for user in demo_users:
-            transformed_users.append({
-                "username": user["username"],
-                "email": user["email"],
-                "full_name": user["full_name"],
-                "password_hash": pwd_context.hash(user["password"]),
-                "is_active": user["is_active"],
-                "roles": user["roles"],
-            })
+            transformed_users.append(
+                {
+                    "username": user["username"],
+                    "email": user["email"],
+                    "full_name": user["full_name"],
+                    "password_hash": pwd_context.hash(user["password"]),
+                    "is_active": user["is_active"],
+                    "roles": user["roles"],
+                }
+            )
 
         print(f"✅ 转换完成: 1个组织, {len(system_roles)}个角色, {len(transformed_users)}个用户")
 
@@ -336,6 +327,7 @@ class DemoUserMigrator:
             try:
                 # 验证组织数量
                 from sqlalchemy import select, func
+
                 org_count = await session.scalar(select(func.count(Organization.id)))
                 print(f"✓ 组织数量: {org_count}")
 
@@ -352,9 +344,7 @@ class DemoUserMigrator:
                 print(f"✓ 权限数量: {perm_count}")
 
                 # 验证管理员用户
-                admin_user = await session.scalar(
-                    select(User).where(User.username == "admin")
-                )
+                admin_user = await session.scalar(select(User).where(User.username == "admin"))
                 if admin_user:
                     print(f"✓ 管理员用户存在: {admin_user.username}")
                     print(f"  - Email: {admin_user.email}")
@@ -415,6 +405,7 @@ class DemoUserMigrator:
         except Exception as e:
             print(f"\n❌ 迁移过程出错: {e}")
             import traceback
+
             traceback.print_exc()
             return False
 

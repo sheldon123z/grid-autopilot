@@ -12,6 +12,7 @@ DIAGNOSIS_ROOT = FCDS_ROOT / "diagnosis"
 if str(DIAGNOSIS_ROOT) not in sys.path:
     sys.path.insert(0, str(DIAGNOSIS_ROOT))
 
+
 # Since diagnosis_engine uses relative imports, we need a different approach
 # Import the modules as standalone modules from their directories
 def load_module_from_path(module_name: str, file_path: Path):
@@ -23,6 +24,7 @@ def load_module_from_path(module_name: str, file_path: Path):
         spec.loader.exec_module(module)
         return module
     return None
+
 
 # Pre-load the diagnosis modules in correct order to avoid relative import issues
 try:

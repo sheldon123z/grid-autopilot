@@ -10,6 +10,7 @@ Features:
 - Graceful fallback to primary if no replicas configured
 - Connection pooling for both primary and replicas
 """
+
 import logging
 import random
 from typing import Optional, List
@@ -26,6 +27,7 @@ logger = logging.getLogger(__name__)
 @dataclass
 class DatabaseEndpoint:
     """Database endpoint configuration."""
+
     host: str
     port: int
     database: str
@@ -132,9 +134,7 @@ class ReadWriteSplitPool:
         # Create primary engine (for writes)
         self.primary_engine = self._create_engine(config.primary_url)
         self.primary_session_maker = sessionmaker(
-            autocommit=False,
-            autoflush=False,
-            bind=self.primary_engine
+            autocommit=False, autoflush=False, bind=self.primary_engine
         )
 
         # Create replica engines (for reads)
@@ -143,11 +143,7 @@ class ReadWriteSplitPool:
 
         for replica_url in config.replica_urls:
             engine = self._create_engine(replica_url)
-            session_maker = sessionmaker(
-                autocommit=False,
-                autoflush=False,
-                bind=engine
-            )
+            session_maker = sessionmaker(autocommit=False, autoflush=False, bind=engine)
             self.replica_engines.append(engine)
             self.replica_session_makers.append(session_maker)
 
@@ -159,8 +155,10 @@ class ReadWriteSplitPool:
             "replica_reads": 0,
         }
 
-        logger.info(f"Read-write split pool initialized: "
-                   f"{len(self.replica_engines)} read replicas available")
+        logger.info(
+            f"Read-write split pool initialized: "
+            f"{len(self.replica_engines)} read replicas available"
+        )
 
     def _create_engine(self, database_url: str) -> Engine:
         """Create SQLAlchemy engine with connection pooling."""
@@ -319,12 +317,14 @@ class ReadWriteSplitPool:
         replica_stats = []
         for i, engine in enumerate(self.replica_engines):
             pool = engine.pool
-            replica_stats.append({
-                "replica_index": i,
-                "pool_size": pool.size(),
-                "checked_out": pool.checkedout(),
-                "overflow": pool.overflow(),
-            })
+            replica_stats.append(
+                {
+                    "replica_index": i,
+                    "pool_size": pool.size(),
+                    "checked_out": pool.checkedout(),
+                    "overflow": pool.overflow(),
+                }
+            )
 
         return {
             "primary": {
@@ -340,9 +340,13 @@ class ReadWriteSplitPool:
                 "replica_reads": self.stats["replica_reads"],
             },
             "read_distribution": {
-                "primary": round(self.stats["primary_reads"] / max(self.stats["read_queries"], 1) * 100, 2),
-                "replicas": round(self.stats["replica_reads"] / max(self.stats["read_queries"], 1) * 100, 2),
-            }
+                "primary": round(
+                    self.stats["primary_reads"] / max(self.stats["read_queries"], 1) * 100, 2
+                ),
+                "replicas": round(
+                    self.stats["replica_reads"] / max(self.stats["read_queries"], 1) * 100, 2
+                ),
+            },
         }
 
     def health_check(self) -> dict:
@@ -434,7 +438,9 @@ def get_rw_pool() -> ReadWriteSplitPool:
         RuntimeError: If pool not initialized
     """
     if _global_rw_pool is None:
-        raise RuntimeError("Read-write split pool not initialized. Call initialize_rw_pool() first.")
+        raise RuntimeError(
+            "Read-write split pool not initialized. Call initialize_rw_pool() first."
+        )
 
     return _global_rw_pool
 

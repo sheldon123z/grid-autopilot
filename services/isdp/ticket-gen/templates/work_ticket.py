@@ -65,17 +65,18 @@ class WorkTicketTemplate(BaseTemplate):
         """Override header section for work ticket specifics."""
         base_section = super()._create_header_section()
         # Add work ticket specific field
-        base_section.fields.insert(0, TemplateField(
-            name="work_ticket_type",
-            label="工作票类型",
-            label_en="Work Ticket Type",
-            field_type=FieldType.SELECT,
-            required=True,
-            constraint=FieldConstraint(
-                allowed_values=["第一种工作票", "第二种工作票"]
+        base_section.fields.insert(
+            0,
+            TemplateField(
+                name="work_ticket_type",
+                label="工作票类型",
+                label_en="Work Ticket Type",
+                field_type=FieldType.SELECT,
+                required=True,
+                constraint=FieldConstraint(allowed_values=["第一种工作票", "第二种工作票"]),
+                order=0,
             ),
-            order=0,
-        ))
+        )
         return base_section
 
     def _create_work_type_section(self) -> TemplateSection:
@@ -440,7 +441,7 @@ class WorkTicketTemplate(BaseTemplate):
         lines = []
 
         # Header
-        ticket_type = data.get('work_ticket_type', '第一种工作票')
+        ticket_type = data.get("work_ticket_type", "第一种工作票")
         lines.append("=" * 70)
         if language == "zh-CN":
             lines.append(f"{ticket_type:^66}")
@@ -468,22 +469,28 @@ class WorkTicketTemplate(BaseTemplate):
 
         # Personnel
         lines.append("[人员信息]")
-        lines.append(f"操作人: {data.get('operator_name', '________')} "
-                     f"工号: {data.get('operator_id', '________')}")
-        lines.append(f"监护人: {data.get('supervisor_name', '________')} "
-                     f"工号: {data.get('supervisor_id', '________')}")
+        lines.append(
+            f"操作人: {data.get('operator_name', '________')} "
+            f"工号: {data.get('operator_id', '________')}"
+        )
+        lines.append(
+            f"监护人: {data.get('supervisor_name', '________')} "
+            f"工号: {data.get('supervisor_id', '________')}"
+        )
         lines.append("-" * 70)
 
         # Work team
         lines.append("[工作班组]")
-        lines.append(f"工作负责人: {data.get('work_leader', '________')} "
-                     f"工号: {data.get('work_leader_id', '________')}")
+        lines.append(
+            f"工作负责人: {data.get('work_leader', '________')} "
+            f"工号: {data.get('work_leader_id', '________')}"
+        )
         lines.append(f"资质证号: {data.get('work_leader_cert', '________')}")
         lines.append(f"班组人数: {data.get('team_size', '__')} 人")
         lines.append("工作班成员:")
-        team_members = data.get('team_members', '')
+        team_members = data.get("team_members", "")
         if isinstance(team_members, str):
-            for member in team_members.split('\n'):
+            for member in team_members.split("\n"):
                 if member.strip():
                     lines.append(f"  - {member.strip()}")
         lines.append("-" * 70)
@@ -498,12 +505,12 @@ class WorkTicketTemplate(BaseTemplate):
 
         # Work content
         lines.append("[工作内容]")
-        lines.append(f"工作任务:")
+        lines.append("工作任务:")
         lines.append(f"  {data.get('work_task', '________________')}")
         lines.append(f"工作地点: {data.get('work_location', '________________')}")
-        lines.append(f"隔离边界:")
+        lines.append("隔离边界:")
         lines.append(f"  {data.get('isolation_boundary', '________________')}")
-        if data.get('special_requirements'):
+        if data.get("special_requirements"):
             lines.append(f"特殊要求: {data.get('special_requirements')}")
         lines.append("-" * 70)
 
@@ -519,7 +526,7 @@ class WorkTicketTemplate(BaseTemplate):
         lines.append(f"  {data.get('barrier_measures', '________________')}")
         lines.append("五、标示牌措施:")
         lines.append(f"  {data.get('warning_signs', '________________')}")
-        if data.get('other_safety_measures'):
+        if data.get("other_safety_measures"):
             lines.append("六、其他安全措施:")
             lines.append(f"  {data.get('other_safety_measures')}")
         lines.append("-" * 70)
@@ -528,18 +535,18 @@ class WorkTicketTemplate(BaseTemplate):
         lines.append("[工作时间]")
         lines.append(f"计划开始: {data.get('planned_start_time', '____年__月__日 __:__')}")
         lines.append(f"计划结束: {data.get('planned_end_time', '____年__月__日 __:__')}")
-        if data.get('actual_start_time'):
+        if data.get("actual_start_time"):
             lines.append(f"实际开始: {data.get('actual_start_time')}")
-        if data.get('actual_end_time'):
+        if data.get("actual_end_time"):
             lines.append(f"实际结束: {data.get('actual_end_time')}")
         lines.append("-" * 70)
 
         # Permit section
         lines.append("[许可与终结]")
         lines.append(f"许可人: {data.get('permit_person', '________')}")
-        if data.get('permit_time'):
+        if data.get("permit_time"):
             lines.append(f"许可时间: {data.get('permit_time')}")
-        if data.get('handover_content'):
+        if data.get("handover_content"):
             lines.append(f"工作交待: {data.get('handover_content')}")
 
         lines.append("")
@@ -548,16 +555,16 @@ class WorkTicketTemplate(BaseTemplate):
         lines.append(f"  [{'V' if data.get('ground_wire_removed') else ' '}] 接地线已拆除")
         lines.append(f"  [{'V' if data.get('tools_checked') else ' '}] 工器具已清点")
         lines.append(f"  [{'V' if data.get('team_members_evacuated') else ' '}] 人员已撤离")
-        if data.get('completion_time'):
+        if data.get("completion_time"):
             lines.append(f"终结时间: {data.get('completion_time')}")
         lines.append("-" * 70)
 
         # Signatures
         lines.append("[签名确认]")
-        lines.append(f"工作负责人签名: ______________ 时间: ______________")
-        lines.append(f"操作人签名:     ______________ 时间: ______________")
-        lines.append(f"监护人签名:     ______________ 时间: ______________")
-        lines.append(f"许可人签名:     ______________ 时间: ______________")
+        lines.append("工作负责人签名: ______________ 时间: ______________")
+        lines.append("操作人签名:     ______________ 时间: ______________")
+        lines.append("监护人签名:     ______________ 时间: ______________")
+        lines.append("许可人签名:     ______________ 时间: ______________")
         lines.append("=" * 70)
 
         # Regulations

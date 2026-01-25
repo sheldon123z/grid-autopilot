@@ -87,7 +87,11 @@ SENSITIVE_PATTERNS = [
     (r"\b\d{15,19}\b", "[CARD_NUMBER]", "Credit card number detected"),
     (r"\b\d{3}-\d{2}-\d{4}\b", "[SSN]", "SSN detected"),
     (r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Z|a-z]{2,}\b", "[EMAIL]", "Email address"),
-    (r"(?:password|pwd|secret|token|api[_-]?key)\s*[:=]\s*[^\s,;]+", "[CREDENTIAL]", "Credential detected"),
+    (
+        r"(?:password|pwd|secret|token|api[_-]?key)\s*[:=]\s*[^\s,;]+",
+        "[CREDENTIAL]",
+        "Credential detected",
+    ),
     (r"\b1[3-9]\d{9}\b", "[PHONE]", "Phone number detected"),
     (r"\b(?:\d{1,3}\.){3}\d{1,3}\b", "[IP_ADDRESS]", "IP address"),
     (r"\b[A-F0-9]{32,}\b", "[HASH_OR_TOKEN]", "Hash or token detected"),
@@ -408,17 +412,11 @@ class RiskController:
         user_id: Optional[str] = None,
     ) -> List[ConfirmationRequest]:
         """Get all pending confirmation requests."""
-        pending = [
-            r for r in self._pending_confirmations.values()
-            if r.confirmed is None
-        ]
+        pending = [r for r in self._pending_confirmations.values() if r.confirmed is None]
 
         # Filter expired
         now = datetime.utcnow()
-        pending = [
-            r for r in pending
-            if r.expires_at is None or r.expires_at > now
-        ]
+        pending = [r for r in pending if r.expires_at is None or r.expires_at > now]
 
         return pending
 
@@ -431,7 +429,8 @@ class RiskController:
         """Clean up expired confirmation requests."""
         now = datetime.utcnow()
         expired = [
-            rid for rid, req in self._pending_confirmations.items()
+            rid
+            for rid, req in self._pending_confirmations.items()
             if req.expires_at and req.expires_at <= now
         ]
 

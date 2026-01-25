@@ -18,15 +18,12 @@ class TestConfigManager:
     @pytest.fixture
     def temp_config_file(self):
         """Create temporary YAML config file."""
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.yaml', delete=False) as f:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".yaml", delete=False) as f:
             config = {
                 "service_name": "test-service",
                 "port": 8000,
-                "database": {
-                    "host": "localhost",
-                    "port": 5432
-                },
-                "log_level": "INFO"
+                "database": {"host": "localhost", "port": 5432},
+                "log_level": "INFO",
             }
             yaml.dump(config, f)
             temp_path = f.name
@@ -39,11 +36,8 @@ class TestConfigManager:
     @pytest.fixture
     def temp_json_config_file(self):
         """Create temporary JSON config file."""
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.json', delete=False) as f:
-            config = {
-                "service_name": "test-service",
-                "port": 9000
-            }
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".json", delete=False) as f:
+            config = {"service_name": "test-service", "port": 9000}
             json.dump(config, f)
             temp_path = f.name
 
@@ -110,24 +104,8 @@ class TestConfigManager:
         """Test finding changed keys in nested config."""
         manager = ConfigManager()
 
-        old = {
-            "database": {
-                "host": "localhost",
-                "port": 5432
-            },
-            "cache": {
-                "enabled": True
-            }
-        }
-        new = {
-            "database": {
-                "host": "remotehost",
-                "port": 5432
-            },
-            "cache": {
-                "enabled": True
-            }
-        }
+        old = {"database": {"host": "localhost", "port": 5432}, "cache": {"enabled": True}}
+        new = {"database": {"host": "remotehost", "port": 5432}, "cache": {"enabled": True}}
 
         changed = manager._find_changed_keys(old, new)
 
@@ -150,16 +128,16 @@ class TestConfigManager:
 
         # Trigger manual reload by modifying file
         time.sleep(0.1)  # Ensure file timestamp changes
-        with open(temp_config_file, 'w') as f:
-            yaml.dump({
-                "service_name": "test-service",
-                "port": 8001,  # Changed
-                "database": {
-                    "host": "localhost",
-                    "port": 5432
+        with open(temp_config_file, "w") as f:
+            yaml.dump(
+                {
+                    "service_name": "test-service",
+                    "port": 8001,  # Changed
+                    "database": {"host": "localhost", "port": 5432},
+                    "log_level": "DEBUG",  # Changed
                 },
-                "log_level": "DEBUG"  # Changed
-            }, f)
+                f,
+            )
 
         # Manually trigger reload (since we're not watching in this test)
         success = manager._handle_file_change(temp_config_file)
@@ -185,12 +163,10 @@ class TestConfigManager:
         manager.add_validator("test", validator)
 
         # Try to update with invalid config (port = -1)
-        with open(temp_config_file, 'w') as f:
-            yaml.dump({
-                "service_name": "test-service",
-                "port": -1,  # Invalid
-                "log_level": "INFO"
-            }, f)
+        with open(temp_config_file, "w") as f:
+            yaml.dump(
+                {"service_name": "test-service", "port": -1, "log_level": "INFO"}, f  # Invalid
+            )
 
         # Should reject changes
         success = manager._handle_file_change(temp_config_file)
@@ -212,12 +188,10 @@ class TestConfigManager:
         manager.add_validator("test", validator)
 
         # Update with valid config
-        with open(temp_config_file, 'w') as f:
-            yaml.dump({
-                "service_name": "test-service",
-                "port": 8080,  # Valid
-                "log_level": "INFO"
-            }, f)
+        with open(temp_config_file, "w") as f:
+            yaml.dump(
+                {"service_name": "test-service", "port": 8080, "log_level": "INFO"}, f  # Valid
+            )
 
         success = manager._handle_file_change(temp_config_file)
 
@@ -239,7 +213,7 @@ class TestConfigManager:
         manager.subscribe(callback)
 
         # Trigger change
-        with open(temp_config_file, 'w') as f:
+        with open(temp_config_file, "w") as f:
             yaml.dump({"service_name": "test-service", "port": 8001}, f)
 
         manager._handle_file_change(temp_config_file)
@@ -249,7 +223,7 @@ class TestConfigManager:
         manager.unsubscribe(callback)
 
         # Trigger another change
-        with open(temp_config_file, 'w') as f:
+        with open(temp_config_file, "w") as f:
             yaml.dump({"service_name": "test-service", "port": 8002}, f)
 
         manager._handle_file_change(temp_config_file)
@@ -263,11 +237,8 @@ class TestConfigManager:
         manager.load_config(temp_config_file, config_name="test", watch=True)
 
         # Modify file
-        with open(temp_config_file, 'w') as f:
-            yaml.dump({
-                "service_name": "test-service-updated",
-                "port": 9000
-            }, f)
+        with open(temp_config_file, "w") as f:
+            yaml.dump({"service_name": "test-service-updated", "port": 9000}, f)
 
         # Manual reload
         success = manager.reload_config("test")
@@ -282,7 +253,7 @@ class TestConfigManager:
         manager = ConfigManager()
 
         # Create config but don't watch it
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.yaml', delete=False) as f:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".yaml", delete=False) as f:
             yaml.dump({"test": "value"}, f)
             temp_path = f.name
 
@@ -300,11 +271,11 @@ class TestConfigManager:
         manager = ConfigManager()
 
         # Create two temp config files
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.yaml', delete=False) as f1:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".yaml", delete=False) as f1:
             yaml.dump({"name": "config1"}, f1)
             path1 = f1.name
 
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.yaml', delete=False) as f2:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".yaml", delete=False) as f2:
             yaml.dump({"name": "config2"}, f2)
             path2 = f2.name
 
@@ -338,7 +309,7 @@ class TestConfigManager:
 
         # "Modify" file with identical content
         current_config = manager.get_config("test")
-        with open(temp_config_file, 'w') as f:
+        with open(temp_config_file, "w") as f:
             yaml.dump(current_config, f)
 
         manager._handle_file_change(temp_config_file)

@@ -11,6 +11,7 @@ import numpy as np
 
 try:
     import onnxruntime as ort
+
     ONNX_RUNTIME_AVAILABLE = True
 except ImportError:
     ONNX_RUNTIME_AVAILABLE = False
@@ -27,6 +28,7 @@ from ..framework.base import (
 # =============================================================================
 # ONNX Inference Model
 # =============================================================================
+
 
 class ONNXInferenceModel(BaseSituationAwarenessModel):
     """
@@ -60,10 +62,7 @@ class ONNXInferenceModel(BaseSituationAwarenessModel):
         enable_profiling: bool = False,
     ):
         if not ONNX_RUNTIME_AVAILABLE:
-            raise ImportError(
-                "onnxruntime not installed. "
-                "Install with: pip install onnxruntime"
-            )
+            raise ImportError("onnxruntime not installed. " "Install with: pip install onnxruntime")
 
         super().__init__(
             name="onnx_inference",
@@ -128,7 +127,9 @@ class ONNXInferenceModel(BaseSituationAwarenessModel):
 
         # Check for optional outputs
         self._has_attention = "attention_weights" in self.output_names
-        self._has_forecast = any("forecast" in name or "horizon" in name for name in self.output_names)
+        self._has_forecast = any(
+            "forecast" in name or "horizon" in name for name in self.output_names
+        )
 
         if self._has_attention:
             self._supports_attention = True
@@ -167,7 +168,7 @@ class ONNXInferenceModel(BaseSituationAwarenessModel):
                 "model": self.name,
                 "model_path": str(self.model_path),
                 "execution_provider": self.session.get_providers()[0],
-            }
+            },
         )
 
         # Extract attention weights if available
@@ -176,10 +177,7 @@ class ONNXInferenceModel(BaseSituationAwarenessModel):
             attn_weights = output_dict["attention_weights"]
             # Shape: [num_layers, num_nodes, num_nodes]
             spatial_attention = [attn_weights[i] for i in range(attn_weights.shape[0])]
-            attention = AttentionWeights(
-                spatial=spatial_attention,
-                metadata={"source": "onnx"}
-            )
+            attention = AttentionWeights(spatial=spatial_attention, metadata={"source": "onnx"})
 
         return embeddings, attention
 
@@ -230,7 +228,8 @@ class ONNXInferenceModel(BaseSituationAwarenessModel):
 
         # Extract forecast outputs
         forecast_outputs = [
-            output_dict[name] for name in self.output_names
+            output_dict[name]
+            for name in self.output_names
             if "forecast" in name or "horizon" in name
         ]
 
@@ -239,26 +238,28 @@ class ONNXInferenceModel(BaseSituationAwarenessModel):
         return Trajectories(
             predictions=predictions_np,
             horizons=self.forecast_horizons,
-            metadata={"model": self.name}
+            metadata={"model": self.name},
         )
 
     def get_config(self) -> Dict[str, Any]:
         """Get model configuration."""
         config = super().get_config()
-        config.update({
-            "model_path": str(self.model_path),
-            "execution_provider": self.session.get_providers()[0],
-            "input_names": self.input_names,
-            "output_names": self.output_names,
-            "has_attention": self._has_attention,
-            "has_forecast": self._has_forecast,
-            "forecast_horizons": self.forecast_horizons,
-        })
+        config.update(
+            {
+                "model_path": str(self.model_path),
+                "execution_provider": self.session.get_providers()[0],
+                "input_names": self.input_names,
+                "output_names": self.output_names,
+                "has_attention": self._has_attention,
+                "has_forecast": self._has_forecast,
+                "forecast_horizons": self.forecast_horizons,
+            }
+        )
         return config
 
     def __del__(self):
         """Clean up session."""
-        if hasattr(self, 'session') and self.enable_profiling:
+        if hasattr(self, "session") and self.enable_profiling:
             prof_file = self.session.end_profiling()
             print(f"[ONNXInferenceModel] Profiling data saved to {prof_file}")
 
@@ -266,6 +267,7 @@ class ONNXInferenceModel(BaseSituationAwarenessModel):
 # =============================================================================
 # ONNX Model Export Helper
 # =============================================================================
+
 
 def export_pytorch_to_onnx(
     pytorch_model,

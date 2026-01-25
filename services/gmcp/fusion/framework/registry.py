@@ -29,6 +29,7 @@ logger = logging.getLogger(__name__)
 # Encoder Registry
 # =============================================================================
 
+
 class EncoderRegistry:
     """
     Registry for modality encoder implementations.
@@ -132,6 +133,7 @@ class EncoderRegistry:
 # Fusion Registry
 # =============================================================================
 
+
 class FusionRegistry:
     """
     Registry for fusion strategy implementations.
@@ -216,6 +218,7 @@ class FusionRegistry:
 # Mock Implementations
 # =============================================================================
 
+
 class MockEncoder(BaseModalityEncoder):
     """Mock encoder for testing and fallback."""
 
@@ -237,7 +240,7 @@ class MockEncoder(BaseModalityEncoder):
         import numpy as np
 
         # Generate deterministic mock embedding based on input
-        if hasattr(input_data, '__len__'):
+        if hasattr(input_data, "__len__"):
             seed = len(input_data) % 1000
         else:
             seed = hash(str(input_data)) % 1000
@@ -312,6 +315,7 @@ class ConcatFusion(BaseFusionStrategy):
 # Convenience Functions
 # =============================================================================
 
+
 def get_encoder(
     name: str,
     config: Optional[Dict[str, Any]] = None,
@@ -333,6 +337,7 @@ def get_fusion_strategy(
 # =============================================================================
 # Auto-registration
 # =============================================================================
+
 
 def _register_default_backends():
     """Register default backends on module import."""

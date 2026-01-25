@@ -1,6 +1,7 @@
 """
 User management API routes.
 """
+
 from enum import Enum
 from typing import Optional
 from uuid import UUID
@@ -9,7 +10,7 @@ from fastapi import APIRouter, Depends, Query, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from database import get_db
-from middleware.auth import get_current_user, require_permission, CurrentUser
+from middleware.auth import require_permission, CurrentUser
 from models.schemas import (
     UserCreate,
     UserUpdate,
@@ -23,6 +24,7 @@ from services.user_service import UserService
 # OWASP Reference: A03:2021 - Injection
 class UserSortField(str, Enum):
     """Allowed fields for sorting users. Using Enum prevents SQL injection attacks."""
+
     CREATED_AT = "created_at"
     UPDATED_AT = "updated_at"
     USERNAME = "username"
@@ -65,7 +67,7 @@ async def get_users_cursor(
     is_active: Optional[bool] = None,
     order_by: UserSortField = Query(
         UserSortField.CREATED_AT,
-        description="Column to order by (whitelist: created_at, updated_at, username, email, last_login_at)"
+        description="Column to order by (whitelist: created_at, updated_at, username, email, last_login_at)",
     ),
     order_desc: bool = Query(True, description="Order descending"),
     current_user: CurrentUser = Depends(require_permission("users:read")),
@@ -146,6 +148,7 @@ async def get_user(
 
     if not user:
         from fastapi import HTTPException, status
+
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="User not found",

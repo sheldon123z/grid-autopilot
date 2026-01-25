@@ -14,11 +14,12 @@ Usage:
     if token_blacklist.is_blacklisted(token_jti):
         raise HTTPException(status_code=401, detail="Token has been revoked")
 """
+
 import logging
 import os
 from abc import ABC, abstractmethod
-from datetime import datetime, timedelta
-from typing import Dict, Optional
+from datetime import datetime
+from typing import Dict
 
 logger = logging.getLogger(__name__)
 
@@ -105,10 +106,7 @@ class InMemoryTokenBlacklist(BaseTokenBlacklist):
             Number of entries cleaned up
         """
         now = datetime.utcnow()
-        expired_jtis = [
-            jti for jti, expires_at in self._blacklist.items()
-            if now > expires_at
-        ]
+        expired_jtis = [jti for jti, expires_at in self._blacklist.items() if now > expires_at]
 
         for jti in expired_jtis:
             del self._blacklist[jti]
@@ -135,13 +133,12 @@ class RedisTokenBlacklist(BaseTokenBlacklist):
         """
         try:
             import redis
+
             self._redis = redis.from_url(redis_url, decode_responses=True)
             self._redis.ping()
             logger.info("Redis token blacklist initialized successfully")
         except ImportError:
-            raise ImportError(
-                "redis package not installed. Install with: pip install redis"
-            )
+            raise ImportError("redis package not installed. Install with: pip install redis")
         except Exception as e:
             raise ConnectionError(f"Failed to connect to Redis: {e}")
 

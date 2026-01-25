@@ -34,7 +34,7 @@ from collections import defaultdict
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional
 
 # Add project paths
 PROJECT_ROOT = Path(__file__).parent.parent
@@ -88,9 +88,7 @@ class QueryProfiler:
 
     def __init__(self, slow_threshold_ms: float = 100.0):
         self.slow_threshold_ms = slow_threshold_ms
-        self.query_stats: Dict[str, QueryStats] = defaultdict(
-            lambda: QueryStats(query_pattern="")
-        )
+        self.query_stats: Dict[str, QueryStats] = defaultdict(lambda: QueryStats(query_pattern=""))
         self.slow_queries: List[QueryProfile] = []
         self.total_queries = 0
         self.start_time: Optional[datetime] = None
@@ -143,9 +141,7 @@ class QueryProfiler:
         # Track slow queries
         if duration_ms >= self.slow_threshold_ms:
             self.slow_queries.append(profile)
-            logger.warning(
-                f"Slow query detected ({duration_ms:.2f}ms): {query[:100]}..."
-            )
+            logger.warning(f"Slow query detected ({duration_ms:.2f}ms): {query[:100]}...")
 
     def get_slow_queries(self) -> List[QueryProfile]:
         """Get all queries that exceeded the threshold."""
@@ -185,30 +181,36 @@ class QueryProfiler:
 
         # Top queries by total time
         for stats in self.get_top_queries_by_time(10):
-            report["top_by_total_time"].append({
-                "pattern": stats.query_pattern[:200],
-                "executions": stats.executions,
-                "total_time_ms": round(stats.total_time_ms, 2),
-                "avg_time_ms": round(stats.avg_time_ms, 2),
-                "max_time_ms": round(stats.max_time_ms, 2),
-            })
+            report["top_by_total_time"].append(
+                {
+                    "pattern": stats.query_pattern[:200],
+                    "executions": stats.executions,
+                    "total_time_ms": round(stats.total_time_ms, 2),
+                    "avg_time_ms": round(stats.avg_time_ms, 2),
+                    "max_time_ms": round(stats.max_time_ms, 2),
+                }
+            )
 
         # Top queries by frequency
         for stats in self.get_top_queries_by_count(10):
-            report["top_by_frequency"].append({
-                "pattern": stats.query_pattern[:200],
-                "executions": stats.executions,
-                "total_time_ms": round(stats.total_time_ms, 2),
-                "avg_time_ms": round(stats.avg_time_ms, 2),
-            })
+            report["top_by_frequency"].append(
+                {
+                    "pattern": stats.query_pattern[:200],
+                    "executions": stats.executions,
+                    "total_time_ms": round(stats.total_time_ms, 2),
+                    "avg_time_ms": round(stats.avg_time_ms, 2),
+                }
+            )
 
         # Slow queries
         for profile in self.get_slow_queries()[:20]:
-            report["slow_queries"].append({
-                "query": profile.query[:500],
-                "duration_ms": round(profile.duration_ms, 2),
-                "timestamp": profile.timestamp.isoformat(),
-            })
+            report["slow_queries"].append(
+                {
+                    "query": profile.query[:500],
+                    "duration_ms": round(profile.duration_ms, 2),
+                    "timestamp": profile.timestamp.isoformat(),
+                }
+            )
 
         # Generate recommendations
         report["recommendations"] = self._generate_recommendations()
@@ -230,7 +232,8 @@ class QueryProfiler:
 
         # Check for slow SELECT queries
         slow_selects = [
-            s for s in self.query_stats.values()
+            s
+            for s in self.query_stats.values()
             if s.avg_time_ms > 100 and "SELECT" in s.query_pattern.upper()
         ]
         for stats in slow_selects[:5]:
@@ -283,7 +286,8 @@ async def analyze_database_indexes():
 
         async with engine.connect() as conn:
             # Get index usage statistics (PostgreSQL specific)
-            index_usage_query = text("""
+            index_usage_query = text(
+                """
                 SELECT
                     schemaname,
                     tablename,
@@ -294,7 +298,8 @@ async def analyze_database_indexes():
                 FROM pg_stat_user_indexes
                 WHERE schemaname = 'public'
                 ORDER BY idx_scan DESC
-            """)
+            """
+            )
 
             try:
                 result = await conn.execute(index_usage_query)
@@ -307,9 +312,7 @@ async def analyze_database_indexes():
                 print("-" * 80)
 
                 for row in rows:
-                    print(
-                        f"{row[1]:<25} {row[2]:<35} {row[3]:<10} {row[4]:<15}"
-                    )
+                    print(f"{row[1]:<25} {row[2]:<35} {row[3]:<10} {row[4]:<15}")
 
                 # Find unused indexes
                 unused_indexes = [r for r in rows if r[3] == 0]
@@ -323,7 +326,8 @@ async def analyze_database_indexes():
                 print("Note: Index analysis requires PostgreSQL with pg_stat_user_indexes")
 
             # Analyze table sizes
-            table_size_query = text("""
+            table_size_query = text(
+                """
                 SELECT
                     relname AS table_name,
                     pg_size_pretty(pg_total_relation_size(relid)) AS total_size,
@@ -331,7 +335,8 @@ async def analyze_database_indexes():
                     pg_size_pretty(pg_indexes_size(relid)) AS index_size
                 FROM pg_catalog.pg_statio_user_tables
                 ORDER BY pg_total_relation_size(relid) DESC
-            """)
+            """
+            )
 
             try:
                 result = await conn.execute(table_size_query)
@@ -429,7 +434,7 @@ async def simulate_and_profile():
         for i in range(10):
             start = time.perf_counter()
             try:
-                response = await client.post(
+                await client.post(
                     "/api/v1/auth/login",
                     json={"username": f"user_{i}", "password": "TestPassword123!"},
                 )
@@ -446,7 +451,7 @@ async def simulate_and_profile():
         for page in range(1, 11):
             start = time.perf_counter()
             try:
-                response = await client.get(
+                await client.get(
                     "/api/v1/users",
                     params={"page": page, "size": 20},
                 )
@@ -463,7 +468,7 @@ async def simulate_and_profile():
         for _ in range(10):
             start = time.perf_counter()
             try:
-                response = await client.get("/api/v1/roles")
+                await client.get("/api/v1/roles")
                 duration_ms = (time.perf_counter() - start) * 1000
                 profiler.record_query(
                     "GET /api/v1/roles",
@@ -502,8 +507,10 @@ def print_profiler_report(report: Dict[str, Any]):
         print("-" * 40)
         for i, q in enumerate(report["top_by_total_time"][:5], 1):
             print(f"{i}. {q['pattern'][:60]}...")
-            print(f"   Executions: {q['executions']}, Total: {q['total_time_ms']:.2f}ms, "
-                  f"Avg: {q['avg_time_ms']:.2f}ms")
+            print(
+                f"   Executions: {q['executions']}, Total: {q['total_time_ms']:.2f}ms, "
+                f"Avg: {q['avg_time_ms']:.2f}ms"
+            )
         print()
 
     if report["slow_queries"]:

@@ -52,9 +52,7 @@ class TestTaskDecomposer:
     @pytest.mark.asyncio
     async def test_decompose_simple_task(self, decomposer):
         """Test decomposing a simple task."""
-        result = await decomposer.decompose(
-            "Diagnose fault on transformer T1"
-        )
+        result = await decomposer.decompose("Diagnose fault on transformer T1")
 
         assert isinstance(result, DecompositionResult)
         assert len(result.subtasks) > 0
@@ -93,23 +91,17 @@ class TestTaskDecomposer:
 
     def test_determine_strategy_parallel(self, decomposer):
         """Test strategy determination for parallel tasks."""
-        strategy = decomposer._determine_strategy(
-            "Process all devices simultaneously in parallel"
-        )
+        strategy = decomposer._determine_strategy("Process all devices simultaneously in parallel")
         assert strategy == DecompositionStrategy.PARALLEL
 
     def test_determine_strategy_sequential(self, decomposer):
         """Test strategy determination for sequential tasks."""
-        strategy = decomposer._determine_strategy(
-            "First check the alarms, then analyze the fault"
-        )
+        strategy = decomposer._determine_strategy("First check the alarms, then analyze the fault")
         assert strategy == DecompositionStrategy.SEQUENTIAL
 
     def test_determine_strategy_hierarchical(self, decomposer):
         """Test strategy determination for complex tasks."""
-        strategy = decomposer._determine_strategy(
-            "This is a very complex comprehensive task " * 10
-        )
+        strategy = decomposer._determine_strategy("This is a very complex comprehensive task " * 10)
         assert strategy == DecompositionStrategy.HIERARCHICAL
 
     def test_build_execution_order(self, decomposer):

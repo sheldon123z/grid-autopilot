@@ -2,7 +2,7 @@
 
 import pytest
 from datetime import datetime
-from unittest.mock import Mock, patch
+from unittest.mock import Mock
 
 from diagnosis_engine import (
     DiagnosisEngine,
@@ -523,9 +523,7 @@ class TestDiagnosisEngine:
             ),
         ]
 
-        similar = engine.get_similar_historical_cases(
-            FaultType.SHORT_CIRCUIT, location="DEV001"
-        )
+        similar = engine.get_similar_historical_cases(FaultType.SHORT_CIRCUIT, location="DEV001")
 
         assert len(similar) == 1
         assert similar[0].location == "DEV001"
@@ -544,9 +542,7 @@ class TestDiagnosisEngine:
             for i in range(10)
         ]
 
-        similar = engine.get_similar_historical_cases(
-            FaultType.SHORT_CIRCUIT, limit=3
-        )
+        similar = engine.get_similar_historical_cases(FaultType.SHORT_CIRCUIT, limit=3)
 
         assert len(similar) == 3
 

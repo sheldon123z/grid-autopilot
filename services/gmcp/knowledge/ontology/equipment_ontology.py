@@ -186,12 +186,8 @@ def get_equipment_schema() -> EquipmentSchema:
     schema = EquipmentSchema()
 
     # Common properties
-    id_prop = PropertyDefinition(
-        name="id", data_type="string", required=True, unique=True
-    )
-    name_prop = PropertyDefinition(
-        name="name", data_type="string", required=True, indexed=True
-    )
+    id_prop = PropertyDefinition(name="id", data_type="string", required=True, unique=True)
+    name_prop = PropertyDefinition(name="name", data_type="string", required=True, indexed=True)
     status_prop = PropertyDefinition(
         name="status", data_type="string", indexed=True, default="normal"
     )
@@ -230,9 +226,7 @@ def get_equipment_schema() -> EquipmentSchema:
             id_prop,
             name_prop,
             status_prop,
-            PropertyDefinition(
-                name="rated_capacity_mva", data_type="float", indexed=True
-            ),
+            PropertyDefinition(name="rated_capacity_mva", data_type="float", indexed=True),
             PropertyDefinition(name="voltage_ratio", data_type="string"),
             PropertyDefinition(name="winding_type", data_type="string"),
             PropertyDefinition(name="cooling_type", data_type="string"),
@@ -287,9 +281,7 @@ def get_equipment_schema() -> EquipmentSchema:
             name_prop,
             status_prop,
             PropertyDefinition(name="switch_type", data_type="string", indexed=True),
-            PropertyDefinition(
-                name="position", data_type="string", indexed=True, default="closed"
-            ),
+            PropertyDefinition(name="position", data_type="string", indexed=True, default="closed"),
             PropertyDefinition(name="controllable", data_type="boolean", default=True),
             PropertyDefinition(name="rated_current_a", data_type="float"),
             PropertyDefinition(name="rated_voltage_kv", data_type="float"),
@@ -323,9 +315,7 @@ def get_equipment_schema() -> EquipmentSchema:
             id_prop,
             name_prop,
             status_prop,
-            PropertyDefinition(
-                name="protection_type", data_type="string", indexed=True
-            ),
+            PropertyDefinition(name="protection_type", data_type="string", indexed=True),
             PropertyDefinition(name="zone", data_type="integer"),
             PropertyDefinition(name="setting_value", data_type="float"),
             PropertyDefinition(name="time_delay_ms", data_type="integer"),
@@ -348,9 +338,7 @@ def get_equipment_schema() -> EquipmentSchema:
         target_labels=["Busbar", "Switch", "Line", "Transformer"],
         description="Electrical connection between equipment",
         properties=[
-            PropertyDefinition(
-                name="through", data_type="string", description="Through device ID"
-            ),
+            PropertyDefinition(name="through", data_type="string", description="Through device ID"),
             PropertyDefinition(name="impedance_r", data_type="float"),
             PropertyDefinition(name="impedance_x", data_type="float"),
         ],

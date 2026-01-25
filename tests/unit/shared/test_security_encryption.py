@@ -14,17 +14,13 @@ import os
 import json
 import tempfile
 import pytest
-from pathlib import Path
 from pydantic import BaseModel
 
 from shared.security import (
     EncryptionManager,
     EncryptionConfig,
-    EncryptionError,
     DecryptionError,
     KeyManagementError,
-    EncryptedStr,
-    EncryptedModelMixin,
     encrypt_fields,
     mask_sensitive_data,
     SecureLogger,
@@ -170,7 +166,7 @@ class TestEncryptionManager:
             "username": "admin",
             "password": "secret123",
             "api_key": "key-456",
-            "endpoint": "https://api.example.com"
+            "endpoint": "https://api.example.com",
         }
 
         # Encrypt password and api_key
@@ -211,7 +207,7 @@ class TestFieldEncryption:
             username="admin",
             password="secret123",
             api_key="key-456",
-            endpoint="https://api.example.com"
+            endpoint="https://api.example.com",
         )
 
         # Serialize (should encrypt sensitive fields)
@@ -241,11 +237,7 @@ class TestFieldEncryption:
             token: str
 
         # Create instance
-        request = LoginRequest(
-            username="user1",
-            password="pass123",
-            token="token456"
-        )
+        request = LoginRequest(username="user1", password="pass123", token="token456")
 
         # Serialize (should encrypt marked fields)
         data = request.model_dump()
@@ -264,7 +256,7 @@ class TestFieldEncryption:
             "username": "admin",
             "password": "secret123456",  # 12 chars, last 4 visible = 8 asterisks
             "api_key": "sk-1234567890abcdef",  # 19 chars, last 4 visible = 15 asterisks
-            "endpoint": "https://api.example.com"
+            "endpoint": "https://api.example.com",
         }
 
         masked = mask_sensitive_data(data, ["password", "api_key"])
@@ -298,11 +290,7 @@ class TestFieldEncryption:
         # Log with sensitive data
         logger.info(
             "User authentication",
-            extra={
-                "username": "admin",
-                "password": "secret123456",
-                "api_key": "key-abc-def-ghi"
-            }
+            extra={"username": "admin", "password": "secret123456", "api_key": "key-abc-def-ghi"},
         )
 
         # Check that message was logged
@@ -336,11 +324,8 @@ class TestSecretManager:
 
     def test_from_json_file(self):
         """Test loading secrets from JSON file."""
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.json', delete=False) as f:
-            json.dump({
-                "api_key": "key123",
-                "db_password": "pass456"
-            }, f)
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".json", delete=False) as f:
+            json.dump({"api_key": "key123", "db_password": "pass456"}, f)
             temp_path = f.name
 
         try:
@@ -353,11 +338,11 @@ class TestSecretManager:
 
     def test_from_env_file(self):
         """Test loading secrets from .env file."""
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.env', delete=False) as f:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".env", delete=False) as f:
             f.write("API_KEY=key123\n")
             f.write("DB_PASSWORD=pass456\n")
             f.write("# Comment line\n")
-            f.write("SECRET=\"quoted value\"\n")
+            f.write('SECRET="quoted value"\n')
             temp_path = f.name
 
         try:
@@ -371,10 +356,7 @@ class TestSecretManager:
 
     def test_from_dict(self):
         """Test creating SecretManager from dictionary."""
-        secrets_dict = {
-            "api_key": "key123",
-            "password": "pass456"
-        }
+        secrets_dict = {"api_key": "key123", "password": "pass456"}
 
         secrets = SecretManager.from_dict(secrets_dict)
 
@@ -423,10 +405,7 @@ class TestSecretManager:
 
     def test_keys(self):
         """Test getting list of secret keys."""
-        secrets = SecretManager.from_dict({
-            "key1": "value1",
-            "key2": "value2"
-        })
+        secrets = SecretManager.from_dict({"key1": "value1", "key2": "value2"})
 
         keys = secrets.keys()
         assert "key1" in keys
@@ -435,11 +414,9 @@ class TestSecretManager:
 
     def test_get_all_with_prefix(self):
         """Test getting all secrets with prefix filter."""
-        secrets = SecretManager.from_dict({
-            "GRID_API_KEY": "key1",
-            "GRID_SECRET": "secret1",
-            "OTHER_VAR": "value1"
-        })
+        secrets = SecretManager.from_dict(
+            {"GRID_API_KEY": "key1", "GRID_SECRET": "secret1", "OTHER_VAR": "value1"}
+        )
 
         grid_secrets = secrets.get_all(prefix="GRID_")
         assert len(grid_secrets) == 2
@@ -449,10 +426,9 @@ class TestSecretManager:
 
     def test_repr_masks_values(self):
         """Test __repr__ masks secret values."""
-        secrets = SecretManager.from_dict({
-            "api_key": "sensitive-key",
-            "password": "sensitive-password"
-        })
+        secrets = SecretManager.from_dict(
+            {"api_key": "sensitive-key", "password": "sensitive-password"}
+        )
 
         repr_str = repr(secrets)
         assert "***" in repr_str

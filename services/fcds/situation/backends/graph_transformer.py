@@ -24,6 +24,7 @@ from ..framework.base import (
 # Graph Transformer Architecture
 # =============================================================================
 
+
 class GraphTransformerLayer(nn.Module):
     """
     Single Graph Transformer layer with multi-head self-attention.
@@ -107,11 +108,11 @@ class GraphTransformerLayer(nn.Module):
         v = self.v_proj(x).view(num_nodes, self.num_heads, self.head_dim)
 
         # Scaled dot-product attention
-        scores = torch.einsum('nhd,mhd->nmh', q, k) / (self.head_dim ** 0.5)
+        scores = torch.einsum("nhd,mhd->nmh", q, k) / (self.head_dim**0.5)
 
         # Apply graph structure mask (if provided)
         if edge_index is not None:
-            mask = torch.full((num_nodes, num_nodes), float('-inf'), device=x.device)
+            mask = torch.full((num_nodes, num_nodes), float("-inf"), device=x.device)
             mask[edge_index[0], edge_index[1]] = 0  # Allow attention on edges
             mask = mask.unsqueeze(-1)  # [num_nodes, num_nodes, 1]
             scores = scores + mask
@@ -128,7 +129,7 @@ class GraphTransformerLayer(nn.Module):
         attn = self.dropout(attn)
 
         # Aggregate values
-        h = torch.einsum('nmh,mhd->nhd', attn, v)
+        h = torch.einsum("nmh,mhd->nhd", attn, v)
         h = h.reshape(num_nodes, self.hidden_dim)
         h = self.out_proj(h)
         h = self.dropout(h)
@@ -174,15 +175,17 @@ class GraphTransformerEncoder(nn.Module):
         self.pos_encoding = nn.Parameter(torch.randn(1, 500, hidden_dim) * 0.02)
 
         # Transformer layers
-        self.layers = nn.ModuleList([
-            GraphTransformerLayer(
-                hidden_dim=hidden_dim,
-                num_heads=num_heads,
-                dropout=dropout,
-                use_edge_features=use_edge_features,
-            )
-            for _ in range(num_layers)
-        ])
+        self.layers = nn.ModuleList(
+            [
+                GraphTransformerLayer(
+                    hidden_dim=hidden_dim,
+                    num_heads=num_heads,
+                    dropout=dropout,
+                    use_edge_features=use_edge_features,
+                )
+                for _ in range(num_layers)
+            ]
+        )
 
         self.dropout = nn.Dropout(dropout)
 
@@ -223,6 +226,7 @@ class GraphTransformerEncoder(nn.Module):
 # =============================================================================
 # Graph Transformer Model Implementation
 # =============================================================================
+
 
 class GraphTransformerModel(BaseSituationAwarenessModel):
     """
@@ -283,16 +287,18 @@ class GraphTransformerModel(BaseSituationAwarenessModel):
         ).to(self.device)
 
         # Forecast head
-        self.forecast_head = nn.ModuleList([
-            nn.Sequential(
-                nn.Linear(hidden_dim, hidden_dim),
-                nn.ReLU(),
-                nn.Dropout(dropout),
-                nn.Linear(hidden_dim, 1),
-                nn.Sigmoid(),
-            )
-            for _ in range(len(self.forecast_horizons))
-        ]).to(self.device)
+        self.forecast_head = nn.ModuleList(
+            [
+                nn.Sequential(
+                    nn.Linear(hidden_dim, hidden_dim),
+                    nn.ReLU(),
+                    nn.Dropout(dropout),
+                    nn.Linear(hidden_dim, 1),
+                    nn.Sigmoid(),
+                )
+                for _ in range(len(self.forecast_horizons))
+            ]
+        ).to(self.device)
 
         self._mark_loaded()
 
@@ -310,8 +316,14 @@ class GraphTransformerModel(BaseSituationAwarenessModel):
 
         # Convert to tensors
         x = torch.from_numpy(node_features).float().to(self.device)
-        edge_idx = torch.from_numpy(edge_index).long().to(self.device) if edge_index is not None else None
-        edge_feat = torch.from_numpy(edge_features).float().to(self.device) if edge_features is not None else None
+        edge_idx = (
+            torch.from_numpy(edge_index).long().to(self.device) if edge_index is not None else None
+        )
+        edge_feat = (
+            torch.from_numpy(edge_features).float().to(self.device)
+            if edge_features is not None
+            else None
+        )
 
         # Forward pass
         embeddings_tensor, attention_weights_list = self.encoder(
@@ -328,14 +340,13 @@ class GraphTransformerModel(BaseSituationAwarenessModel):
                 "hidden_dim": self.hidden_dim,
                 "num_layers": self.num_layers,
                 "num_heads": self.num_heads,
-            }
+            },
         )
 
         attention = None
         if return_attention and attention_weights_list:
             attention = AttentionWeights(
-                spatial=attention_weights_list,
-                metadata={"num_layers": len(attention_weights_list)}
+                spatial=attention_weights_list, metadata={"num_layers": len(attention_weights_list)}
             )
 
         return embeddings, attention
@@ -349,10 +360,7 @@ class GraphTransformerModel(BaseSituationAwarenessModel):
         risk_tensor = self.risk_predictor(x).squeeze(-1)
         risk_np = risk_tensor.cpu().numpy()
 
-        return RiskScores(
-            scores=risk_np,
-            metadata={"model": self.name}
-        )
+        return RiskScores(scores=risk_np, metadata={"model": self.name})
 
     @torch.no_grad()
     def forecast(
@@ -367,7 +375,9 @@ class GraphTransformerModel(BaseSituationAwarenessModel):
 
         # Encode
         x = torch.from_numpy(node_features).float().to(self.device)
-        edge_idx = torch.from_numpy(edge_index).long().to(self.device) if edge_index is not None else None
+        edge_idx = (
+            torch.from_numpy(edge_index).long().to(self.device) if edge_index is not None else None
+        )
 
         embeddings_tensor, _ = self.encoder(x, edge_idx, return_attention=False)
 
@@ -382,20 +392,22 @@ class GraphTransformerModel(BaseSituationAwarenessModel):
         return Trajectories(
             predictions=predictions_np,
             horizons=self.forecast_horizons,
-            metadata={"model": self.name}
+            metadata={"model": self.name},
         )
 
     def get_config(self) -> Dict[str, Any]:
         """Get model configuration."""
         config = super().get_config()
-        config.update({
-            "input_dim": self.input_dim,
-            "num_layers": self.num_layers,
-            "num_heads": self.num_heads,
-            "dropout": self.dropout,
-            "use_edge_features": self.use_edge_features,
-            "forecast_horizons": self.forecast_horizons,
-            "device": str(self.device),
-            "num_parameters": sum(p.numel() for p in self.encoder.parameters()),
-        })
+        config.update(
+            {
+                "input_dim": self.input_dim,
+                "num_layers": self.num_layers,
+                "num_heads": self.num_heads,
+                "dropout": self.dropout,
+                "use_edge_features": self.use_edge_features,
+                "forecast_horizons": self.forecast_horizons,
+                "device": str(self.device),
+                "num_parameters": sum(p.numel() for p in self.encoder.parameters()),
+            }
+        )
         return config

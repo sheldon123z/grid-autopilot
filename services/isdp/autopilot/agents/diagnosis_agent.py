@@ -87,33 +87,22 @@ class DiagnosisState(AgentState):
     """
 
     phase: DiagnosisPhase = Field(
-        default=DiagnosisPhase.INITIALIZATION,
-        description="Current diagnosis phase"
+        default=DiagnosisPhase.INITIALIZATION, description="Current diagnosis phase"
     )
     incident_id: str = Field(default="", description="Incident ID")
-    alarms: list[AlarmInfo] = Field(
-        default_factory=list,
-        description="Alarms to analyze"
-    )
+    alarms: list[AlarmInfo] = Field(default_factory=list, description="Alarms to analyze")
     correlated_events: list[dict[str, Any]] = Field(
-        default_factory=list,
-        description="Correlated event groups"
+        default_factory=list, description="Correlated event groups"
     )
     topology_analysis: Optional[dict[str, Any]] = Field(
-        default=None,
-        description="Topology analysis results"
+        default=None, description="Topology analysis results"
     )
     root_cause_candidates: list[dict[str, Any]] = Field(
-        default_factory=list,
-        description="Root cause candidates"
+        default_factory=list, description="Root cause candidates"
     )
-    impact_analysis: Optional[dict[str, Any]] = Field(
-        default=None,
-        description="Impact assessment"
-    )
+    impact_analysis: Optional[dict[str, Any]] = Field(default=None, description="Impact assessment")
     diagnosis_result: Optional[DiagnosisResult] = Field(
-        default=None,
-        description="Final diagnosis result"
+        default=None, description="Final diagnosis result"
     )
 
     def set_phase(self, phase: DiagnosisPhase) -> None:
@@ -158,7 +147,7 @@ class GridDiagnosisAgent(Agent[DiagnosisState]):
         llm_fn: Optional[Callable[[list[dict]], Awaitable[str]]] = None,
         knowledge_service_url: str = "http://knowledge-service:8080",
         max_iterations: int = 10,
-        **kwargs: Any
+        **kwargs: Any,
     ):
         """Initialize the diagnosis agent.
 
@@ -169,11 +158,7 @@ class GridDiagnosisAgent(Agent[DiagnosisState]):
             max_iterations: Maximum iterations.
             **kwargs: Additional arguments.
         """
-        super().__init__(
-            name=name,
-            max_iterations=max_iterations,
-            **kwargs
-        )
+        super().__init__(name=name, max_iterations=max_iterations, **kwargs)
 
         self._llm_fn = llm_fn
         self._knowledge_url = knowledge_service_url
@@ -200,10 +185,8 @@ class GridDiagnosisAgent(Agent[DiagnosisState]):
 
     def _create_alarm_analysis_tool(self) -> Tool:
         """Create alarm analysis tool."""
-        @tool(
-            name="analyze_alarms",
-            description="Analyze alarm patterns and sequences"
-        )
+
+        @tool(name="analyze_alarms", description="Analyze alarm patterns and sequences")
         async def analyze_alarms(
             alarm_ids: list[str],
             time_window_minutes: int = 5,
@@ -220,10 +203,8 @@ class GridDiagnosisAgent(Agent[DiagnosisState]):
 
     def _create_event_correlation_tool(self) -> Tool:
         """Create event correlation tool."""
-        @tool(
-            name="correlate_events",
-            description="Correlate events across multiple equipment"
-        )
+
+        @tool(name="correlate_events", description="Correlate events across multiple equipment")
         async def correlate_events(
             equipment_ids: list[str],
             start_time: str,
@@ -240,9 +221,9 @@ class GridDiagnosisAgent(Agent[DiagnosisState]):
 
     def _create_topology_query_tool(self) -> Tool:
         """Create topology query tool."""
+
         @tool(
-            name="query_fault_topology",
-            description="Query topology for fault propagation analysis"
+            name="query_fault_topology", description="Query topology for fault propagation analysis"
         )
         async def query_fault_topology(
             equipment_id: str,
@@ -260,10 +241,8 @@ class GridDiagnosisAgent(Agent[DiagnosisState]):
 
     def _create_knowledge_query_tool(self) -> Tool:
         """Create knowledge query tool."""
-        @tool(
-            name="query_fault_knowledge",
-            description="Query knowledge base for similar faults"
-        )
+
+        @tool(name="query_fault_knowledge", description="Query knowledge base for similar faults")
         async def query_fault_knowledge(
             fault_type: str,
             equipment_type: str,
@@ -338,10 +317,7 @@ class GridDiagnosisAgent(Agent[DiagnosisState]):
         elif phase in [DiagnosisPhase.COMPLETED, DiagnosisPhase.FAILED]:
             pass
 
-        should_stop = state.phase in [
-            DiagnosisPhase.COMPLETED,
-            DiagnosisPhase.FAILED
-        ]
+        should_stop = state.phase in [DiagnosisPhase.COMPLETED, DiagnosisPhase.FAILED]
 
         return StepResult(
             state=state,
@@ -359,11 +335,7 @@ class GridDiagnosisAgent(Agent[DiagnosisState]):
         )
 
         if result.is_success:
-            self.working_memory.store(
-                "alarm_analysis",
-                result.data,
-                priority=8
-            )
+            self.working_memory.store("alarm_analysis", result.data, priority=8)
             state.add_message("tool", "Alarm patterns analyzed")
         else:
             state.add_error(f"Alarm analysis failed: {result.error}")
@@ -424,21 +396,20 @@ class GridDiagnosisAgent(Agent[DiagnosisState]):
             sorted_alarms = sorted(state.alarms, key=lambda a: a.timestamp)
             first_alarm = sorted_alarms[0]
 
-            candidates.append({
-                "equipment_id": first_alarm.equipment_id,
-                "fault_type": first_alarm.alarm_type,
-                "confidence": 0.85,
-                "evidence": [
-                    f"First alarm in sequence: {first_alarm.id}",
-                    f"Alarm type: {first_alarm.alarm_type}",
-                ]
-            })
+            candidates.append(
+                {
+                    "equipment_id": first_alarm.equipment_id,
+                    "fault_type": first_alarm.alarm_type,
+                    "confidence": 0.85,
+                    "evidence": [
+                        f"First alarm in sequence: {first_alarm.id}",
+                        f"Alarm type: {first_alarm.alarm_type}",
+                    ],
+                }
+            )
 
         state.root_cause_candidates = candidates
-        state.add_message(
-            "assistant",
-            f"Identified {len(candidates)} root cause candidates"
-        )
+        state.add_message("assistant", f"Identified {len(candidates)} root cause candidates")
 
     async def _assess_impact(self, state: DiagnosisState) -> None:
         """Assess the impact of the fault."""
@@ -461,8 +432,16 @@ class GridDiagnosisAgent(Agent[DiagnosisState]):
                 fault_id=state.incident_id,
                 root_cause=f"{primary.get('fault_type', 'Unknown')} at {primary.get('equipment_id', 'Unknown')}",
                 confidence=primary.get("confidence", 0.0),
-                affected_equipment=state.impact_analysis.get("affected_equipment", []) if state.impact_analysis else [],
-                impact_level=state.impact_analysis.get("impact_level", "unknown") if state.impact_analysis else "unknown",
+                affected_equipment=(
+                    state.impact_analysis.get("affected_equipment", [])
+                    if state.impact_analysis
+                    else []
+                ),
+                impact_level=(
+                    state.impact_analysis.get("impact_level", "unknown")
+                    if state.impact_analysis
+                    else "unknown"
+                ),
                 recommended_actions=[
                     "Inspect equipment",
                     "Check protection settings",

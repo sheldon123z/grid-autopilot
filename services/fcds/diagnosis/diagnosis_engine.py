@@ -77,12 +77,8 @@ class DiagnosisRequest(BaseModel):
     event_id: str = Field(description="事件ID")
     electrical_features: ElectricalFeatures = Field(description="电气特征")
     alarms: List[AlarmInfo] = Field(default_factory=list, description="告警列表")
-    measurements: List[MeasurementData] = Field(
-        default_factory=list, description="测量数据"
-    )
-    topology: Dict[str, TopologyInfo] = Field(
-        default_factory=dict, description="拓扑信息"
-    )
+    measurements: List[MeasurementData] = Field(default_factory=list, description="测量数据")
+    topology: Dict[str, TopologyInfo] = Field(default_factory=dict, description="拓扑信息")
     historical_context: Optional[Dict] = Field(None, description="历史上下文")
     timestamp: datetime = Field(default_factory=datetime.now)
 
@@ -137,7 +133,7 @@ class DiagnosisEngine:
         classifier: Optional[FaultClassifier] = None,
         locator: Optional[FaultLocator] = None,
         reasoner: Optional[NeuralSymbolicReasoner] = None,
-        confidence_threshold: float = 0.75
+        confidence_threshold: float = 0.75,
     ):
         self.classifier = classifier or MockFaultClassifier(confidence_threshold)
         self.locator = locator or MockFaultLocator()
@@ -166,15 +162,11 @@ class DiagnosisEngine:
         try:
             # 步骤1: 故障分类
             classifications = self.classifier.classify(
-                request.electrical_features,
-                request.alarms,
-                request.historical_context
+                request.electrical_features, request.alarms, request.historical_context
             )
 
             if not classifications:
-                return self._create_failed_result(
-                    request, "故障分类失败", start_time
-                )
+                return self._create_failed_result(request, "故障分类失败", start_time)
 
             primary_classification = classifications[0]
 
@@ -189,7 +181,7 @@ class DiagnosisEngine:
                 primary_classification.fault_type.value,
                 request.measurements,
                 request.topology,
-                alarm_devices
+                alarm_devices,
             )
 
             primary_location = locations[0] if locations else None
@@ -201,28 +193,23 @@ class DiagnosisEngine:
                 )
 
             # 步骤3: 构建神经证据
-            neural_evidence = self._build_neural_evidence(
-                request, primary_classification
-            )
+            neural_evidence = self._build_neural_evidence(request, primary_classification)
 
             # 步骤4: 神经-符号推理
             reasoning_chain = self.reasoner.reason(
                 neural_evidence,
                 primary_classification.fault_type.value,
-                primary_classification.confidence
+                primary_classification.confidence,
             )
 
             # 步骤5: 生成诊断解释
             explanation = self._generate_comprehensive_explanation(
-                primary_classification,
-                primary_location,
-                reasoning_chain
+                primary_classification, primary_location, reasoning_chain
             )
 
             # 步骤6: 生成建议措施
             recommended_actions = self._generate_recommendations(
-                primary_classification,
-                primary_location
+                primary_classification, primary_location
             )
 
             # 计算总体置信度
@@ -245,29 +232,24 @@ class DiagnosisEngine:
                 explanation=explanation,
                 overall_confidence=overall_confidence,
                 diagnosis_time_ms=diagnosis_time,
-                recommended_actions=recommended_actions
+                recommended_actions=recommended_actions,
             )
 
             # 记录到历史
             self._add_to_history(result)
 
             logger.info(
-                f"Diagnosis completed for event {request.event_id} "
-                f"in {diagnosis_time:.0f}ms"
+                f"Diagnosis completed for event {request.event_id} " f"in {diagnosis_time:.0f}ms"
             )
 
             return result
 
         except Exception as e:
             logger.error(f"Diagnosis failed: {str(e)}", exc_info=True)
-            return self._create_failed_result(
-                request, f"诊断过程异常: {str(e)}", start_time
-            )
+            return self._create_failed_result(request, f"诊断过程异常: {str(e)}", start_time)
 
     def _build_neural_evidence(
-        self,
-        request: DiagnosisRequest,
-        classification: FaultClassification
+        self, request: DiagnosisRequest, classification: FaultClassification
     ) -> List[NeuralEvidence]:
         """构建神经证据"""
 
@@ -280,9 +262,9 @@ class DiagnosisEngine:
                 source="electrical_measurements",
                 content={
                     "features": request.electrical_features.model_dump(exclude_none=True),
-                    "indicators": classification.contributing_factors
+                    "indicators": classification.contributing_factors,
                 },
-                confidence=0.85
+                confidence=0.85,
             )
         )
 
@@ -295,9 +277,9 @@ class DiagnosisEngine:
                     content={
                         "alarm_count": len(request.alarms),
                         "alarm_types": [a.alarm_type for a in request.alarms],
-                        "indicators": classification.contributing_factors
+                        "indicators": classification.contributing_factors,
                     },
-                    confidence=0.9
+                    confidence=0.9,
                 )
             )
 
@@ -307,11 +289,8 @@ class DiagnosisEngine:
                 NeuralEvidence(
                     evidence_type=EvidenceType.TOPOLOGY,
                     source="topology_analysis",
-                    content={
-                        "device_count": len(request.topology),
-                        "indicators": []
-                    },
-                    confidence=0.7
+                    content={"device_count": len(request.topology), "indicators": []},
+                    confidence=0.7,
                 )
             )
 
@@ -322,7 +301,7 @@ class DiagnosisEngine:
                     evidence_type=EvidenceType.HISTORICAL,
                     source="historical_patterns",
                     content=request.historical_context,
-                    confidence=0.75
+                    confidence=0.75,
                 )
             )
 
@@ -332,7 +311,7 @@ class DiagnosisEngine:
         self,
         classification: FaultClassification,
         location: Optional[FaultLocation],
-        reasoning: ReasoningChain
+        reasoning: ReasoningChain,
     ) -> str:
         """生成综合诊断解释"""
 
@@ -347,36 +326,38 @@ class DiagnosisEngine:
             f"故障类型: {classification.fault_type.value}",
             f"严重程度: {classification.severity.value}",
             f"置信度: {classification.confidence:.1%}",
-            ""
+            "",
         ]
 
         if location:
-            parts.extend([
-                "二、故障定位",
-                f"故障设备: {location.device_name or location.device_id}",
-                f"设备类型: {location.device_type or '未知'}",
-                f"所属变电站: {location.substation or '未知'}",
-                f"电压等级: {location.voltage_level or '未知'}kV",
-                f"定位概率: {location.probability:.1%}",
-                ""
-            ])
+            parts.extend(
+                [
+                    "二、故障定位",
+                    f"故障设备: {location.device_name or location.device_id}",
+                    f"设备类型: {location.device_type or '未知'}",
+                    f"所属变电站: {location.substation or '未知'}",
+                    f"电压等级: {location.voltage_level or '未知'}kV",
+                    f"定位概率: {location.probability:.1%}",
+                    "",
+                ]
+            )
 
-        parts.extend([
-            "三、推理过程",
-            reasoning.explanation,
-            "",
-            "四、诊断结论",
-            reasoning.final_conclusion,
-            f"总体置信度: {reasoning.overall_confidence:.1%}",
-            ""
-        ])
+        parts.extend(
+            [
+                "三、推理过程",
+                reasoning.explanation,
+                "",
+                "四、诊断结论",
+                reasoning.final_conclusion,
+                f"总体置信度: {reasoning.overall_confidence:.1%}",
+                "",
+            ]
+        )
 
         return "\n".join(parts)
 
     def _generate_recommendations(
-        self,
-        classification: FaultClassification,
-        location: Optional[FaultLocation]
+        self, classification: FaultClassification, location: Optional[FaultLocation]
     ) -> List[str]:
         """生成建议措施"""
 
@@ -388,40 +369,39 @@ class DiagnosisEngine:
                 "立即隔离故障区段",
                 "检查保护装置动作情况",
                 "派遣现场人员进行设备检查",
-                "分析故障录波数据"
+                "分析故障录波数据",
             ],
             FaultType.GROUND_FAULT: [
                 "确认接地点位置",
                 "检查接地保护装置",
                 "测量绝缘电阻",
-                "安排消缺处理"
+                "安排消缺处理",
             ],
             FaultType.OVERLOAD: [
                 "调整负荷分配",
                 "检查设备温升情况",
                 "评估设备容量是否满足需求",
-                "制定负荷转移方案"
+                "制定负荷转移方案",
             ],
             FaultType.UNDERVOLTAGE: [
                 "检查电源侧电压",
                 "调整无功补偿装置",
                 "评估电压质量",
-                "必要时进行负荷限制"
+                "必要时进行负荷限制",
             ],
             FaultType.EQUIPMENT_FAILURE: [
                 "安排设备巡视",
                 "调取设备历史运行数据",
                 "评估设备健康状态",
-                "制定备用方案"
-            ]
+                "制定备用方案",
+            ],
         }
 
         recommendations.extend(
-            fault_actions.get(classification.fault_type, [
-                "进行详细的现场检查",
-                "收集更多诊断数据",
-                "咨询专家意见"
-            ])
+            fault_actions.get(
+                classification.fault_type,
+                ["进行详细的现场检查", "收集更多诊断数据", "咨询专家意见"],
+            )
         )
 
         # 基于严重程度的建议
@@ -437,10 +417,7 @@ class DiagnosisEngine:
         return recommendations[:5]  # 返回最多5条建议
 
     def _create_failed_result(
-        self,
-        request: DiagnosisRequest,
-        error_message: str,
-        start_time: datetime
+        self, request: DiagnosisRequest, error_message: str, start_time: datetime
     ) -> DiagnosisResult:
         """创建失败的诊断结果"""
 
@@ -453,7 +430,7 @@ class DiagnosisEngine:
             explanation=f"诊断失败: {error_message}",
             overall_confidence=0.0,
             diagnosis_time_ms=diagnosis_time,
-            recommended_actions=["人工介入诊断", "检查输入数据完整性"]
+            recommended_actions=["人工介入诊断", "检查输入数据完整性"],
         )
 
     def _add_to_history(self, result: DiagnosisResult):
@@ -463,10 +440,12 @@ class DiagnosisEngine:
             history_entry = DiagnosisHistory(
                 event_id=result.event_id,
                 fault_type=result.primary_fault_type,
-                location=result.primary_location.device_id if result.primary_location else "unknown",
+                location=(
+                    result.primary_location.device_id if result.primary_location else "unknown"
+                ),
                 confidence=result.overall_confidence,
                 timestamp=result.timestamp,
-                outcome="pending_verification"
+                outcome="pending_verification",
             )
 
             self.history.append(history_entry)
@@ -476,34 +455,21 @@ class DiagnosisEngine:
                 self.history = self.history[-1000:]
 
     def get_similar_historical_cases(
-        self,
-        fault_type: FaultType,
-        location: Optional[str] = None,
-        limit: int = 5
+        self, fault_type: FaultType, location: Optional[str] = None, limit: int = 5
     ) -> List[DiagnosisHistory]:
         """获取相似的历史案例"""
 
-        similar_cases = [
-            h for h in self.history
-            if h.fault_type == fault_type
-        ]
+        similar_cases = [h for h in self.history if h.fault_type == fault_type]
 
         if location:
-            similar_cases = [
-                h for h in similar_cases
-                if h.location == location
-            ]
+            similar_cases = [h for h in similar_cases if h.location == location]
 
         # 按时间降序排序
         similar_cases.sort(key=lambda x: x.timestamp, reverse=True)
 
         return similar_cases[:limit]
 
-    def update_historical_outcome(
-        self,
-        event_id: str,
-        actual_outcome: str
-    ):
+    def update_historical_outcome(self, event_id: str, actual_outcome: str):
         """更新历史记录的实际结果"""
 
         for history in self.history:
@@ -516,11 +482,7 @@ class DiagnosisEngine:
         """获取诊断统计信息"""
 
         if not self.history:
-            return {
-                "total_diagnoses": 0,
-                "fault_type_distribution": {},
-                "average_confidence": 0.0
-            }
+            return {"total_diagnoses": 0, "fault_type_distribution": {}, "average_confidence": 0.0}
 
         fault_type_counts = {}
         total_confidence = 0.0
@@ -533,5 +495,5 @@ class DiagnosisEngine:
         return {
             "total_diagnoses": len(self.history),
             "fault_type_distribution": fault_type_counts,
-            "average_confidence": total_confidence / len(self.history)
+            "average_confidence": total_confidence / len(self.history),
         }

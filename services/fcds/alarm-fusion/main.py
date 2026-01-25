@@ -36,10 +36,7 @@ from pydantic import BaseModel, Field
 sys.path.insert(0, str((Path(__file__).parents[3] / "shared").resolve()))
 
 from errors import (
-    GridAutopilotError,
     ServiceUnavailableError,
-    NotFoundError,
-    ValidationError,
     setup_fastapi_error_handlers,
 )
 from health import HealthChecker
@@ -47,18 +44,15 @@ from models import AlarmSeverity, AlarmType
 from telemetry import (
     setup_tracing,
     setup_fastapi_tracing,
-    trace_async_function,
     add_span_attribute,
-    add_span_event,
 )
 from auth import (
     get_current_user_with_org,
-    require_permission,
     TokenData,
 )
 from auth.integration_template import setup_service_auth
 
-from alarm_aggregator import AggregationResult, AlarmAggregator, AlarmGroup
+from alarm_aggregator import AlarmAggregator
 from alarm_correlator import (
     AlarmCorrelator,
     CorrelationResult,
@@ -66,7 +60,7 @@ from alarm_correlator import (
     TemporalRule,
 )
 from alarm_processor import AlarmEvent, AlarmProcessor, ProcessingResult
-from cep_engine import CEPOutput, MockCEPEngine, PatternBuilder
+from cep_engine import MockCEPEngine, PatternBuilder
 from config import ServiceSettings, get_settings
 
 
@@ -108,23 +102,13 @@ class CorrelationRequest(BaseModel):
     """Request model for alarm correlation."""
 
     alarm_ids: list[str] = Field(
-        default_factory=list,
-        description="Specific alarm IDs to correlate"
+        default_factory=list, description="Specific alarm IDs to correlate"
     )
     time_window_seconds: int = Field(
-        default=60,
-        ge=1,
-        le=3600,
-        description="Time window for correlation"
+        default=60, ge=1, le=3600, description="Time window for correlation"
     )
-    include_spatial: bool = Field(
-        default=True,
-        description="Include spatial correlation"
-    )
-    include_temporal: bool = Field(
-        default=True,
-        description="Include temporal correlation"
-    )
+    include_spatial: bool = Field(default=True, description="Include spatial correlation")
+    include_temporal: bool = Field(default=True, description="Include temporal correlation")
 
 
 class CorrelationResponse(BaseModel):
@@ -197,15 +181,11 @@ class WebSocketManager:
         self.connections.discard(websocket)
         self.subscriptions.pop(websocket, None)
 
-    async def subscribe(
-        self, websocket: WebSocket, topics: list[str]
-    ) -> None:
+    async def subscribe(self, websocket: WebSocket, topics: list[str]) -> None:
         """Subscribe a connection to topics."""
         self.subscriptions[websocket].update(topics)
 
-    async def broadcast(
-        self, message: dict[str, Any], topic: str = "alarms"
-    ) -> int:
+    async def broadcast(self, message: dict[str, Any], topic: str = "alarms") -> int:
         """Broadcast a message to all subscribed connections."""
         sent_count = 0
         disconnected = []
@@ -325,8 +305,12 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     # Initialize authentication
     setup_service_auth(
         app,
-        jwt_secret_key=_settings.jwt_secret_key if hasattr(_settings, 'jwt_secret_key') else "dev-secret-key-change-in-production",
-        service_name="fcds-alarm-fusion"
+        jwt_secret_key=(
+            _settings.jwt_secret_key
+            if hasattr(_settings, "jwt_secret_key")
+            else "dev-secret-key-change-in-production"
+        ),
+        service_name="fcds-alarm-fusion",
     )
 
     # Initialize distributed tracing
@@ -409,9 +393,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     await _cep_engine.start()
 
     # Initialize WebSocket manager
-    _ws_manager = WebSocketManager(
-        max_connections=_settings.websocket.max_connections
-    )
+    _ws_manager = WebSocketManager(max_connections=_settings.websocket.max_connections)
 
     # Initialize health checker
     _health_checker = HealthChecker(
@@ -444,9 +426,15 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
             return False, "CEP engine not initialized"
         return True, "CEP engine ready"
 
-    _health_checker.add_check("processor", check_processor, timeout=2.0, required_for_readiness=True)
-    _health_checker.add_check("correlator", check_correlator, timeout=2.0, required_for_readiness=True)
-    _health_checker.add_check("aggregator", check_aggregator, timeout=2.0, required_for_readiness=True)
+    _health_checker.add_check(
+        "processor", check_processor, timeout=2.0, required_for_readiness=True
+    )
+    _health_checker.add_check(
+        "correlator", check_correlator, timeout=2.0, required_for_readiness=True
+    )
+    _health_checker.add_check(
+        "aggregator", check_aggregator, timeout=2.0, required_for_readiness=True
+    )
     _health_checker.add_check("cep_engine", check_cep, timeout=2.0, required_for_readiness=True)
 
     print(f"FCDS Alarm Fusion Service started on {_settings.host}:{_settings.port}")
@@ -593,7 +581,7 @@ async def receive_alarm_batch(
                     group_id=None,
                 )
             )
-        except ValueError as e:
+        except ValueError:
             # Continue processing other alarms
             pass
 
@@ -712,7 +700,7 @@ async def get_cep_patterns(
 @app.get("/v1/cep/matches")
 async def get_cep_matches(
     current_user: TokenData = Depends(get_current_user_with_org),
-    limit: int = Query(default=100, ge=1, le=1000)
+    limit: int = Query(default=100, ge=1, le=1000),
 ) -> dict[str, Any]:
     """Get recent CEP pattern matches."""
     add_span_attribute("user_id", current_user.user_id)
@@ -757,11 +745,13 @@ async def alarm_websocket(websocket: WebSocket) -> None:
 
     try:
         # Send welcome message
-        await websocket.send_json({
-            "type": "connected",
-            "message": "Connected to FCDS Alarm Fusion Service",
-            "timestamp": datetime.now().isoformat(),
-        })
+        await websocket.send_json(
+            {
+                "type": "connected",
+                "message": "Connected to FCDS Alarm Fusion Service",
+                "timestamp": datetime.now().isoformat(),
+            }
+        )
 
         # Message handling loop
         while True:
@@ -772,22 +762,28 @@ async def alarm_websocket(websocket: WebSocket) -> None:
                 if msg_type == "subscribe":
                     topics = data.get("topics", ["alarms"])
                     await _ws_manager.subscribe(websocket, topics)
-                    await websocket.send_json({
-                        "type": "subscribed",
-                        "topics": topics,
-                    })
+                    await websocket.send_json(
+                        {
+                            "type": "subscribed",
+                            "topics": topics,
+                        }
+                    )
 
                 elif msg_type == "ping":
-                    await websocket.send_json({
-                        "type": "pong",
-                        "timestamp": datetime.now().isoformat(),
-                    })
+                    await websocket.send_json(
+                        {
+                            "type": "pong",
+                            "timestamp": datetime.now().isoformat(),
+                        }
+                    )
 
             except json.JSONDecodeError:
-                await websocket.send_json({
-                    "type": "error",
-                    "message": "Invalid JSON",
-                })
+                await websocket.send_json(
+                    {
+                        "type": "error",
+                        "message": "Invalid JSON",
+                    }
+                )
 
     except WebSocketDisconnect:
         pass

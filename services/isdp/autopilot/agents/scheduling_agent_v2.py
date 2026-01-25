@@ -194,15 +194,17 @@ async def query_topology(
             }
             for eq_id in equipment_ids
         ],
-        "connections": [
-            {
-                "from": equipment_ids[0] if equipment_ids else "",
-                "to": f"{equipment_ids[0]}_BUS" if equipment_ids else "",
-                "type": "busbar_connection",
-            }
-        ]
-        if equipment_ids
-        else [],
+        "connections": (
+            [
+                {
+                    "from": equipment_ids[0] if equipment_ids else "",
+                    "to": f"{equipment_ids[0]}_BUS" if equipment_ids else "",
+                    "type": "busbar_connection",
+                }
+            ]
+            if equipment_ids
+            else []
+        ),
         "voltage_levels": ["110kV", "35kV"],
         "include_neighbors": include_neighbors,
         "neighbor_count": len(equipment_ids) * 2 if include_neighbors else 0,
@@ -238,9 +240,7 @@ async def check_constraints(
         try:
             start_dt = datetime.fromisoformat(start_time.replace("Z", "+00:00"))
             if start_dt.hour < 6 or start_dt.hour > 22:
-                warnings.append(
-                    "Scheduled outside normal working hours (06:00-22:00)"
-                )
+                warnings.append("Scheduled outside normal working hours (06:00-22:00)")
         except ValueError:
             pass
 
@@ -277,9 +277,7 @@ async def assess_risk(
     Returns:
         Dictionary containing risk level, score, factors, and mitigations.
     """
-    logger.info(
-        f"Assessing risk for {operation_type} on {len(equipment_ids)} equipment"
-    )
+    logger.info(f"Assessing risk for {operation_type} on {len(equipment_ids)} equipment")
 
     # In production, this would call the risk assessment service
     # Simulate risk calculation based on operation type and equipment count
@@ -1089,9 +1087,7 @@ async def optimization_node(state: SchedulingState) -> dict[str, Any]:
             pred = task_map.get(pred_id)
             if pred and pred.get("end_time"):
                 try:
-                    pred_end = datetime.fromisoformat(
-                        pred["end_time"].replace("Z", "+00:00")
-                    )
+                    pred_end = datetime.fromisoformat(pred["end_time"].replace("Z", "+00:00"))
                     if pred_end > latest_start:
                         latest_start = pred_end
                 except ValueError:

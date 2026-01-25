@@ -19,6 +19,7 @@ from .stgnn import STGNN, GraphData, MockSTGNN
 
 class TimeHorizon(str, Enum):
     """Prediction time horizon"""
+
     IMMEDIATE = "immediate"  # 5 minutes
     SHORT_TERM = "short_term"  # 15 minutes
     LONG_TERM = "long_term"  # 60 minutes
@@ -26,6 +27,7 @@ class TimeHorizon(str, Enum):
 
 class RiskTrend(str, Enum):
     """Risk trend direction"""
+
     DECREASING = "decreasing"
     STABLE = "stable"
     INCREASING = "increasing"
@@ -58,26 +60,23 @@ class RiskPrediction(BaseModel):
     predicted_level: SituationLevel = Field(..., description="Predicted situation level")
 
     # Confidence metrics
-    prediction_confidence: float = Field(..., ge=0.0, le=1.0, description="Overall prediction confidence")
+    prediction_confidence: float = Field(
+        ..., ge=0.0, le=1.0, description="Overall prediction confidence"
+    )
     uncertainty: float = Field(..., ge=0.0, description="Prediction uncertainty (std dev)")
 
     # Node-level predictions
     node_predictions: List[NodeRiskPrediction] = Field(
-        default_factory=list,
-        description="Risk predictions for individual nodes"
+        default_factory=list, description="Risk predictions for individual nodes"
     )
 
     # Contributing factors
     risk_factors: Dict[str, float] = Field(
-        default_factory=dict,
-        description="Contributing risk factors"
+        default_factory=dict, description="Contributing risk factors"
     )
 
     # Warnings
-    warnings: List[str] = Field(
-        default_factory=list,
-        description="Prediction warnings and caveats"
-    )
+    warnings: List[str] = Field(default_factory=list, description="Prediction warnings and caveats")
 
 
 class RiskPredictor:
@@ -85,11 +84,7 @@ class RiskPredictor:
     Predicts future grid risk using spatio-temporal analysis
     """
 
-    def __init__(
-        self,
-        stgnn_model: STGNN | MockSTGNN,
-        config: SituationConfig
-    ):
+    def __init__(self, stgnn_model: STGNN | MockSTGNN, config: SituationConfig):
         """
         Initialize risk predictor
 
@@ -106,7 +101,7 @@ class RiskPredictor:
         situation: GridSituation,
         graph_data: GraphData,
         time_horizon: TimeHorizon = TimeHorizon.SHORT_TERM,
-        current_risk: Optional[float] = None
+        current_risk: Optional[float] = None,
     ) -> RiskPrediction:
         """
         Predict future grid risk
@@ -144,16 +139,11 @@ class RiskPredictor:
         predicted_risk = float(np.mean(predicted_node_risks))
 
         # Determine risk trend
-        risk_trend = self._determine_risk_trend(
-            current_node_risks,
-            future_risks
-        )
+        risk_trend = self._determine_risk_trend(current_node_risks, future_risks)
 
         # Calculate prediction confidence
         prediction_confidence, uncertainty = self._calculate_confidence(
-            future_risks,
-            situation,
-            time_horizon
+            future_risks, situation, time_horizon
         )
 
         # Predict situation level
@@ -162,26 +152,17 @@ class RiskPredictor:
         # Generate node-level predictions
         nodes = self._extract_nodes(situation)
         node_predictions = self._generate_node_predictions(
-            nodes,
-            current_node_risks,
-            predicted_node_risks,
-            prediction_confidence
+            nodes, current_node_risks, predicted_node_risks, prediction_confidence
         )
 
         # Identify risk factors
         risk_factors = self._identify_risk_factors(
-            situation,
-            current_node_risks,
-            predicted_node_risks
+            situation, current_node_risks, predicted_node_risks
         )
 
         # Generate warnings
         warnings = self._generate_warnings(
-            situation,
-            predicted_risk,
-            risk_trend,
-            prediction_confidence,
-            time_horizon
+            situation, predicted_risk, risk_trend, prediction_confidence, time_horizon
         )
 
         return RiskPrediction(
@@ -196,14 +177,11 @@ class RiskPredictor:
             uncertainty=uncertainty,
             node_predictions=node_predictions,
             risk_factors=risk_factors,
-            warnings=warnings
+            warnings=warnings,
         )
 
     def predict_multiple_horizons(
-        self,
-        situation: GridSituation,
-        graph_data: GraphData,
-        current_risk: Optional[float] = None
+        self, situation: GridSituation, graph_data: GraphData, current_risk: Optional[float] = None
     ) -> Dict[TimeHorizon, RiskPrediction]:
         """
         Predict risk for multiple time horizons
@@ -219,12 +197,7 @@ class RiskPredictor:
         predictions = {}
 
         for horizon in TimeHorizon:
-            predictions[horizon] = self.predict(
-                situation,
-                graph_data,
-                horizon,
-                current_risk
-            )
+            predictions[horizon] = self.predict(situation, graph_data, horizon, current_risk)
 
         return predictions
 
@@ -241,16 +214,11 @@ class RiskPredictor:
         return max(1, minutes // 5)
 
     def _determine_risk_trend(
-        self,
-        current_risks: np.ndarray,
-        future_risks: np.ndarray
+        self, current_risks: np.ndarray, future_risks: np.ndarray
     ) -> RiskTrend:
         """Determine overall risk trend from predictions"""
         # Calculate mean risk at each time step
-        time_series = np.concatenate([
-            [np.mean(current_risks)],
-            np.mean(future_risks, axis=1)
-        ])
+        time_series = np.concatenate([[np.mean(current_risks)], np.mean(future_risks, axis=1)])
 
         # Calculate trend slope
         x = np.arange(len(time_series))
@@ -270,10 +238,7 @@ class RiskPredictor:
             return RiskTrend.STABLE
 
     def _calculate_confidence(
-        self,
-        future_risks: np.ndarray,
-        situation: GridSituation,
-        time_horizon: TimeHorizon
+        self, future_risks: np.ndarray, situation: GridSituation, time_horizon: TimeHorizon
     ) -> tuple[float, float]:
         """
         Calculate prediction confidence and uncertainty
@@ -305,7 +270,7 @@ class RiskPredictor:
         horizon_penalties = {
             TimeHorizon.IMMEDIATE: 1.0,
             TimeHorizon.SHORT_TERM: 0.8,
-            TimeHorizon.LONG_TERM: 0.6
+            TimeHorizon.LONG_TERM: 0.6,
         }
         horizon_confidence = horizon_penalties[time_horizon]
         confidence_factors.append(horizon_confidence)
@@ -338,7 +303,7 @@ class RiskPredictor:
         nodes: List[str],
         current_risks: np.ndarray,
         predicted_risks: np.ndarray,
-        overall_confidence: float
+        overall_confidence: float,
     ) -> List[NodeRiskPrediction]:
         """Generate node-level risk predictions"""
         node_predictions = []
@@ -357,7 +322,7 @@ class RiskPredictor:
                     current_risk=current_risk,
                     predicted_risk=predicted_risk,
                     risk_change=risk_change,
-                    confidence=node_confidence
+                    confidence=node_confidence,
                 )
             )
 
@@ -367,10 +332,7 @@ class RiskPredictor:
         return node_predictions
 
     def _identify_risk_factors(
-        self,
-        situation: GridSituation,
-        current_risks: np.ndarray,
-        predicted_risks: np.ndarray
+        self, situation: GridSituation, current_risks: np.ndarray, predicted_risks: np.ndarray
     ) -> Dict[str, float]:
         """Identify and quantify contributing risk factors"""
         risk_factors = {}
@@ -382,16 +344,14 @@ class RiskPredictor:
 
         # 2. Topology degradation
         offline_nodes = sum(
-            1 for state in situation.topology_state.node_states.values()
-            if state == 0
+            1 for state in situation.topology_state.node_states.values() if state == 0
         )
         topology_factor = min(offline_nodes / 5.0, 1.0)
         risk_factors["topology_degradation"] = topology_factor
 
         # 3. Measurement violations
         voltage_violations = sum(
-            1 for v in situation.measurement_state.voltages.values()
-            if v < 0.95 or v > 1.05
+            1 for v in situation.measurement_state.voltages.values() if v < 0.95 or v > 1.05
         )
         measurement_factor = min(voltage_violations / 5.0, 1.0)
         risk_factors["measurement_violations"] = measurement_factor
@@ -415,7 +375,7 @@ class RiskPredictor:
         predicted_risk: float,
         risk_trend: RiskTrend,
         confidence: float,
-        time_horizon: TimeHorizon
+        time_horizon: TimeHorizon,
     ) -> List[str]:
         """Generate prediction warnings and caveats"""
         warnings = []
@@ -447,13 +407,9 @@ class RiskPredictor:
 
         # Trend warnings
         if risk_trend == RiskTrend.INCREASING:
-            warnings.append(
-                "Risk is trending upward - situation may deteriorate further"
-            )
+            warnings.append("Risk is trending upward - situation may deteriorate further")
         elif risk_trend == RiskTrend.VOLATILE:
-            warnings.append(
-                "Risk is volatile - predictions have higher uncertainty"
-            )
+            warnings.append("Risk is volatile - predictions have higher uncertainty")
 
         # Data quality warnings
         total_nodes = len(situation.topology_state.device_types)

@@ -1,12 +1,10 @@
 """Unit tests for multi-agent orchestrator."""
 
 import pytest
-from unittest.mock import AsyncMock, MagicMock, patch
 
 from shared.agent.multi.orchestrator.graph import (
     MultiAgentOrchestrator,
     OrchestrationConfig,
-    OrchestrationState,
 )
 from shared.agent.multi.roles.base import RoleType
 
@@ -131,6 +129,7 @@ class TestMultiAgentOrchestrator:
 
     def test_register_tool(self, orchestrator):
         """Test tool registration."""
+
         async def mock_tool(**kwargs):
             return {"result": "success"}
 
@@ -164,9 +163,7 @@ class TestMultiAgentOrchestrator:
     @pytest.mark.asyncio
     async def test_with_registered_tools(self, orchestrator_with_tools):
         """Test orchestration with registered tools."""
-        state = await orchestrator_with_tools.run(
-            user_intent="Fetch alarms and diagnose fault"
-        )
+        state = await orchestrator_with_tools.run(user_intent="Fetch alarms and diagnose fault")
 
         assert state["should_terminate"] is True
         # Should complete without errors
@@ -179,9 +176,7 @@ class TestOrchestrationFlow:
     @pytest.fixture
     def orchestrator(self):
         """Create orchestrator for flow testing."""
-        return MultiAgentOrchestrator(
-            config=OrchestrationConfig(enable_decomposition=False)
-        )
+        return MultiAgentOrchestrator(config=OrchestrationConfig(enable_decomposition=False))
 
     @pytest.mark.asyncio
     async def test_planner_to_executor_transition(self, orchestrator):

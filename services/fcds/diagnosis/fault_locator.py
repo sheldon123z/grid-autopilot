@@ -37,9 +37,7 @@ class FaultLocation(BaseModel):
     probability: float = Field(ge=0.0, le=1.0, description="概率")
     distance_from_source: Optional[float] = Field(None, description="距离源点距离（km）")
     method: LocationMethod = Field(description="定位方法")
-    confidence_interval: Optional[Tuple[float, float]] = Field(
-        None, description="置信区间（km）"
-    )
+    confidence_interval: Optional[Tuple[float, float]] = Field(None, description="置信区间（km）")
 
 
 class TopologyInfo(BaseModel):
@@ -71,7 +69,7 @@ class FaultLocator:
         fault_type: str,
         measurements: List[MeasurementData],
         topology: Dict[str, TopologyInfo],
-        alarm_devices: List[str]
+        alarm_devices: List[str],
     ) -> List[FaultLocation]:
         """
         定位故障位置
@@ -102,26 +100,26 @@ class MockFaultLocator(FaultLocator):
                 "name": "110kV主变#1",
                 "type": "transformer",
                 "substation": "中心变电站",
-                "voltage_level": 110.0
+                "voltage_level": 110.0,
             },
             "DEVICE_002": {
                 "name": "110kV线路L1",
                 "type": "line",
                 "substation": "中心变电站",
-                "voltage_level": 110.0
+                "voltage_level": 110.0,
             },
             "DEVICE_003": {
                 "name": "断路器CB-101",
                 "type": "circuit_breaker",
                 "substation": "中心变电站",
-                "voltage_level": 110.0
+                "voltage_level": 110.0,
             },
             "DEVICE_004": {
                 "name": "母线BUS-A",
                 "type": "busbar",
                 "substation": "中心变电站",
-                "voltage_level": 110.0
-            }
+                "voltage_level": 110.0,
+            },
         }
 
     def locate(
@@ -129,7 +127,7 @@ class MockFaultLocator(FaultLocator):
         fault_type: str,
         measurements: List[MeasurementData],
         topology: Dict[str, TopologyInfo],
-        alarm_devices: List[str]
+        alarm_devices: List[str],
     ) -> List[FaultLocation]:
         """定位故障（多方法融合）"""
 
@@ -159,15 +157,11 @@ class MockFaultLocator(FaultLocator):
         # 按概率降序排序
         fused_locations.sort(key=lambda x: x.probability, reverse=True)
 
-        logger.info(
-            f"Location complete: {len(fused_locations)} candidates identified"
-        )
+        logger.info(f"Location complete: {len(fused_locations)} candidates identified")
 
         return fused_locations[:10]  # 返回前10个最可能的位置
 
-    def _impedance_based_location(
-        self, measurements: List[MeasurementData]
-    ) -> List[FaultLocation]:
+    def _impedance_based_location(self, measurements: List[MeasurementData]) -> List[FaultLocation]:
         """基于阻抗的定位"""
         locations = []
 
@@ -179,7 +173,12 @@ class MockFaultLocator(FaultLocator):
 
                 device_info = self.device_db.get(
                     measurement.device_id,
-                    {"name": "Unknown", "type": "unknown", "substation": "Unknown", "voltage_level": 0}
+                    {
+                        "name": "Unknown",
+                        "type": "unknown",
+                        "substation": "Unknown",
+                        "voltage_level": 0,
+                    },
                 )
 
                 locations.append(
@@ -194,16 +193,14 @@ class MockFaultLocator(FaultLocator):
                         method=LocationMethod.IMPEDANCE,
                         confidence_interval=(
                             distance - self.location_precision / 1000,
-                            distance + self.location_precision / 1000
-                        )
+                            distance + self.location_precision / 1000,
+                        ),
                     )
                 )
 
         return locations
 
-    def _traveling_wave_location(
-        self, measurements: List[MeasurementData]
-    ) -> List[FaultLocation]:
+    def _traveling_wave_location(self, measurements: List[MeasurementData]) -> List[FaultLocation]:
         """基于行波的定位"""
         locations = []
 
@@ -216,7 +213,12 @@ class MockFaultLocator(FaultLocator):
 
                 device_info = self.device_db.get(
                     measurement.device_id,
-                    {"name": "Unknown", "type": "unknown", "substation": "Unknown", "voltage_level": 0}
+                    {
+                        "name": "Unknown",
+                        "type": "unknown",
+                        "substation": "Unknown",
+                        "voltage_level": 0,
+                    },
                 )
 
                 locations.append(
@@ -229,16 +231,14 @@ class MockFaultLocator(FaultLocator):
                         probability=0.85,  # 行波法精度较高
                         distance_from_source=distance,
                         method=LocationMethod.TRAVELING_WAVE,
-                        confidence_interval=(distance - 0.05, distance + 0.05)
+                        confidence_interval=(distance - 0.05, distance + 0.05),
                     )
                 )
 
         return locations
 
     def _graph_based_location(
-        self,
-        topology: Dict[str, TopologyInfo],
-        alarm_devices: List[str]
+        self, topology: Dict[str, TopologyInfo], alarm_devices: List[str]
     ) -> List[FaultLocation]:
         """基于图拓扑的分析"""
         locations = []
@@ -262,7 +262,7 @@ class MockFaultLocator(FaultLocator):
                         substation=topo_info.substation,
                         voltage_level=topo_info.voltage_level,
                         probability=probability,
-                        method=LocationMethod.GRAPH_BASED
+                        method=LocationMethod.GRAPH_BASED,
                     )
                 )
 
@@ -278,7 +278,7 @@ class MockFaultLocator(FaultLocator):
                                 substation=downstream_topo.substation,
                                 voltage_level=downstream_topo.voltage_level,
                                 probability=0.6,
-                                method=LocationMethod.GRAPH_BASED
+                                method=LocationMethod.GRAPH_BASED,
                             )
                         )
 
@@ -295,7 +295,7 @@ class MockFaultLocator(FaultLocator):
             "short_circuit": ["line", "circuit_breaker"],
             "ground_fault": ["line", "transformer"],
             "overload": ["transformer", "line"],
-            "equipment_failure": ["transformer", "circuit_breaker"]
+            "equipment_failure": ["transformer", "circuit_breaker"],
         }
 
         likely_device_types = fault_patterns.get(fault_type, ["unknown"])
@@ -312,15 +312,13 @@ class MockFaultLocator(FaultLocator):
                         substation=device_info["substation"],
                         voltage_level=device_info["voltage_level"],
                         probability=0.75,
-                        method=LocationMethod.PATTERN_MATCHING
+                        method=LocationMethod.PATTERN_MATCHING,
                     )
                 )
 
         return locations
 
-    def _fuse_locations(
-        self, locations: List[FaultLocation]
-    ) -> List[FaultLocation]:
+    def _fuse_locations(self, locations: List[FaultLocation]) -> List[FaultLocation]:
         """融合多种方法的定位结果"""
 
         # 按设备ID分组
@@ -342,13 +340,10 @@ class MockFaultLocator(FaultLocator):
                     LocationMethod.TRAVELING_WAVE: 0.35,
                     LocationMethod.IMPEDANCE: 0.25,
                     LocationMethod.GRAPH_BASED: 0.25,
-                    LocationMethod.PATTERN_MATCHING: 0.15
+                    LocationMethod.PATTERN_MATCHING: 0.15,
                 }
 
-                total_prob = sum(
-                    loc.probability * weights.get(loc.method, 0.1)
-                    for loc in locs
-                )
+                total_prob = sum(loc.probability * weights.get(loc.method, 0.1) for loc in locs)
                 total_weight = sum(weights.get(loc.method, 0.1) for loc in locs)
                 fused_prob = total_prob / total_weight if total_weight > 0 else 0.5
 
@@ -366,16 +361,14 @@ class MockFaultLocator(FaultLocator):
                         probability=min(fused_prob, 1.0),
                         distance_from_source=best_loc.distance_from_source,
                         method=best_loc.method,
-                        confidence_interval=best_loc.confidence_interval
+                        confidence_interval=best_loc.confidence_interval,
                     )
                 )
 
         return fused
 
     def refine_location(
-        self,
-        initial_location: FaultLocation,
-        additional_measurements: List[MeasurementData]
+        self, initial_location: FaultLocation, additional_measurements: List[MeasurementData]
     ) -> FaultLocation:
         """精化故障定位"""
 
@@ -387,18 +380,15 @@ class MockFaultLocator(FaultLocator):
             # 缩小置信区间
             if initial_location.confidence_interval:
                 old_range = (
-                    initial_location.confidence_interval[1] -
-                    initial_location.confidence_interval[0]
+                    initial_location.confidence_interval[1]
+                    - initial_location.confidence_interval[0]
                 )
                 new_range = old_range * 0.8
                 mid_point = (
-                    initial_location.confidence_interval[0] +
-                    initial_location.confidence_interval[1]
+                    initial_location.confidence_interval[0]
+                    + initial_location.confidence_interval[1]
                 ) / 2
-                new_interval = (
-                    mid_point - new_range / 2,
-                    mid_point + new_range / 2
-                )
+                new_interval = (mid_point - new_range / 2, mid_point + new_range / 2)
             else:
                 new_interval = None
 
@@ -412,7 +402,7 @@ class MockFaultLocator(FaultLocator):
                 probability=new_probability,
                 distance_from_source=initial_location.distance_from_source,
                 method=initial_location.method,
-                confidence_interval=new_interval
+                confidence_interval=new_interval,
             )
 
         return initial_location

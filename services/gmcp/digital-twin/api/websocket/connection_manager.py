@@ -112,7 +112,9 @@ class ConnectionManager:
                 simulation_id=simulation_id,
             )
 
-            logger.info(f"Simulation connection {connection_id} established for simulation {simulation_id}")
+            logger.info(
+                f"Simulation connection {connection_id} established for simulation {simulation_id}"
+            )
             return connection_id
 
     async def disconnect(self, connection_id: str) -> None:
@@ -319,11 +321,9 @@ class ConnectionManager:
         return {
             "total_connections": self.get_total_connections(),
             "scene_connections": {
-                scene_id: len(conns)
-                for scene_id, conns in self._scene_connections.items()
+                scene_id: len(conns) for scene_id, conns in self._scene_connections.items()
             },
             "simulation_connections": {
-                sim_id: len(conns)
-                for sim_id, conns in self._simulation_connections.items()
+                sim_id: len(conns) for sim_id, conns in self._simulation_connections.items()
             },
         }

@@ -46,48 +46,20 @@ class AgentState(BaseModel):
         updated_at: Last update timestamp.
     """
 
-    id: str = Field(
-        default_factory=lambda: str(uuid4()),
-        description="Unique state identifier"
-    )
-    status: AgentStatus = Field(
-        default=AgentStatus.IDLE,
-        description="Current agent status"
-    )
-    iteration: int = Field(
-        default=0,
-        ge=0,
-        description="Current iteration number"
-    )
-    max_iterations: int = Field(
-        default=10,
-        ge=1,
-        description="Maximum allowed iterations"
-    )
+    id: str = Field(default_factory=lambda: str(uuid4()), description="Unique state identifier")
+    status: AgentStatus = Field(default=AgentStatus.IDLE, description="Current agent status")
+    iteration: int = Field(default=0, ge=0, description="Current iteration number")
+    max_iterations: int = Field(default=10, ge=1, description="Maximum allowed iterations")
     messages: list[dict[str, Any]] = Field(
-        default_factory=list,
-        description="Conversation/action history"
+        default_factory=list, description="Conversation/action history"
     )
-    context: dict[str, Any] = Field(
-        default_factory=dict,
-        description="Arbitrary context data"
-    )
-    errors: list[str] = Field(
-        default_factory=list,
-        description="List of errors encountered"
-    )
-    metadata: dict[str, Any] = Field(
-        default_factory=dict,
-        description="Additional metadata"
-    )
+    context: dict[str, Any] = Field(default_factory=dict, description="Arbitrary context data")
+    errors: list[str] = Field(default_factory=list, description="List of errors encountered")
+    metadata: dict[str, Any] = Field(default_factory=dict, description="Additional metadata")
     created_at: datetime = Field(
-        default_factory=datetime.now,
-        description="State creation timestamp"
+        default_factory=datetime.now, description="State creation timestamp"
     )
-    updated_at: datetime = Field(
-        default_factory=datetime.now,
-        description="Last update timestamp"
-    )
+    updated_at: datetime = Field(default_factory=datetime.now, description="Last update timestamp")
 
     def increment_iteration(self) -> None:
         """Increment the iteration counter and update timestamp."""
@@ -95,10 +67,7 @@ class AgentState(BaseModel):
         self.updated_at = datetime.now()
 
     def add_message(
-        self,
-        role: str,
-        content: str,
-        metadata: Optional[dict[str, Any]] = None
+        self, role: str, content: str, metadata: Optional[dict[str, Any]] = None
     ) -> None:
         """Add a message to the conversation history.
 
@@ -107,12 +76,14 @@ class AgentState(BaseModel):
             content: Message content.
             metadata: Optional metadata.
         """
-        self.messages.append({
-            "role": role,
-            "content": content,
-            "metadata": metadata or {},
-            "timestamp": datetime.now().isoformat()
-        })
+        self.messages.append(
+            {
+                "role": role,
+                "content": content,
+                "metadata": metadata or {},
+                "timestamp": datetime.now().isoformat(),
+            }
+        )
         self.updated_at = datetime.now()
 
     def add_error(self, error: str) -> None:
@@ -147,9 +118,9 @@ class AgentState(BaseModel):
     def should_continue(self) -> bool:
         """Check if the agent should continue iterating."""
         return (
-            not self.is_complete and
-            self.iteration < self.max_iterations and
-            self.status == AgentStatus.RUNNING
+            not self.is_complete
+            and self.iteration < self.max_iterations
+            and self.status == AgentStatus.RUNNING
         )
 
 
@@ -168,22 +139,10 @@ class StepResult(BaseModel, Generic[StateT]):
     """
 
     state: Any = Field(description="Updated state after the step")
-    action_taken: Optional[str] = Field(
-        default=None,
-        description="Description of action taken"
-    )
-    observation: Optional[str] = Field(
-        default=None,
-        description="Observation from the action"
-    )
-    should_stop: bool = Field(
-        default=False,
-        description="Whether the agent should stop"
-    )
-    next_action: Optional[str] = Field(
-        default=None,
-        description="Optional hint for next action"
-    )
+    action_taken: Optional[str] = Field(default=None, description="Description of action taken")
+    observation: Optional[str] = Field(default=None, description="Observation from the action")
+    should_stop: bool = Field(default=False, description="Whether the agent should stop")
+    next_action: Optional[str] = Field(default=None, description="Optional hint for next action")
 
 
 class Agent(ABC, Generic[StateT]):
@@ -289,11 +248,7 @@ class Agent(ABC, Generic[StateT]):
         """
         pass
 
-    async def run(
-        self,
-        initial_state: Optional[StateT] = None,
-        **kwargs: Any
-    ) -> StateT:
+    async def run(self, initial_state: Optional[StateT] = None, **kwargs: Any) -> StateT:
         """Run the agent until completion.
 
         This is the main entry point for agent execution.
@@ -378,11 +333,7 @@ class Agent(ABC, Generic[StateT]):
         """
         return state.should_continue
 
-    async def on_step_complete(
-        self,
-        state: StateT,
-        result: StepResult[StateT]
-    ) -> None:
+    async def on_step_complete(self, state: StateT, result: StepResult[StateT]) -> None:
         """Hook called after each step completes.
 
         Override this to add logging, metrics, or other side effects.

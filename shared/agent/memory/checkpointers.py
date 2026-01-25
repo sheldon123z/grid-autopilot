@@ -76,9 +76,13 @@ class CheckpointerConfig(BaseModel):
     # Connection pool parameters
     pool_size: int = Field(default=4, ge=1, le=100, description="Minimum pool size")
     max_overflow: int = Field(default=10, ge=0, le=100, description="Max overflow connections")
-    max_lifetime: float = Field(default=3600.0, ge=0, description="Max connection lifetime (seconds)")
+    max_lifetime: float = Field(
+        default=3600.0, ge=0, description="Max connection lifetime (seconds)"
+    )
     max_idle: float = Field(default=600.0, ge=0, description="Max idle time (seconds)")
-    connection_timeout: float = Field(default=30.0, ge=1, description="Connection timeout (seconds)")
+    connection_timeout: float = Field(
+        default=30.0, ge=1, description="Connection timeout (seconds)"
+    )
 
     # TTL cleanup configuration
     ttl_days: int = Field(default=0, ge=0, description="Days to keep checkpoints (0 = no cleanup)")
@@ -133,6 +137,7 @@ class CheckpointerConfig(BaseModel):
         # URL encode password if it contains special characters
         if password:
             from urllib.parse import quote_plus
+
             password = quote_plus(password)
             return (
                 f"postgresql://{self.user}:{password}@{self.host}:{self.port}"
@@ -199,9 +204,7 @@ class GridPostgresCheckpointer:
             RuntimeError: If checkpointer is not opened.
         """
         if self._saver is None:
-            raise RuntimeError(
-                "Checkpointer not opened. Use 'with' context or call open()."
-            )
+            raise RuntimeError("Checkpointer not opened. Use 'with' context or call open().")
         return self._saver
 
     def open(self) -> "GridPostgresCheckpointer":
@@ -219,7 +222,9 @@ class GridPostgresCheckpointer:
             ) from e
 
         conn_string = self.config.get_connection_string()
-        logger.debug(f"Opening PostgreSQL checkpointer connection to {self.config.host}:{self.config.port}")
+        logger.debug(
+            f"Opening PostgreSQL checkpointer connection to {self.config.host}:{self.config.port}"
+        )
 
         self._context = PostgresSaver.from_conn_string(conn_string)
         self._saver = self._context.__enter__()
@@ -320,9 +325,7 @@ class GridAsyncPostgresCheckpointer:
             RuntimeError: If checkpointer is not opened.
         """
         if self._saver is None:
-            raise RuntimeError(
-                "Checkpointer not opened. Use 'async with' context or call open()."
-            )
+            raise RuntimeError("Checkpointer not opened. Use 'async with' context or call open().")
         return self._saver
 
     async def open(self) -> "GridAsyncPostgresCheckpointer":
@@ -340,7 +343,9 @@ class GridAsyncPostgresCheckpointer:
             ) from e
 
         conn_string = self.config.get_connection_string()
-        logger.debug(f"Opening async PostgreSQL checkpointer connection to {self.config.host}:{self.config.port}")
+        logger.debug(
+            f"Opening async PostgreSQL checkpointer connection to {self.config.host}:{self.config.port}"
+        )
 
         self._context = AsyncPostgresSaver.from_conn_string(conn_string)
         self._saver = await self._context.__aenter__()

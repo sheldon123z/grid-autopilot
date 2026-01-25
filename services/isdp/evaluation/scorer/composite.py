@@ -25,7 +25,9 @@ class CompositeScorerConfig(BaseModel):
     rule_weight: float = Field(0.4, ge=0.0, le=1.0, description="Weight for rule-based scores")
     require_both: bool = Field(True, description="Require both scorers to pass")
     use_llm_for_semantic: bool = Field(True, description="Use LLM for semantic dimensions")
-    use_rules_for_deterministic: bool = Field(True, description="Use rules for deterministic checks")
+    use_rules_for_deterministic: bool = Field(
+        True, description="Use rules for deterministic checks"
+    )
 
 
 class CompositeScorer(BaseScorer):
@@ -96,9 +98,7 @@ class CompositeScorer(BaseScorer):
 
         if self.config.use_llm_for_semantic:
             try:
-                llm_result = await self._llm_scorer.score(
-                    scenario, agent_output, reference_output
-                )
+                llm_result = await self._llm_scorer.score(scenario, agent_output, reference_output)
             except Exception as e:
                 logger.error(f"LLM scoring failed: {e}")
 
@@ -146,7 +146,9 @@ class CompositeScorer(BaseScorer):
         if self.config.require_both:
             passed = llm_result.passed and rule_result.passed
         else:
-            passed = overall_score >= scenario.rubric.passing_threshold and len(critical_failures) == 0
+            passed = (
+                overall_score >= scenario.rubric.passing_threshold and len(critical_failures) == 0
+            )
 
         # Merge metadata
         metadata = {

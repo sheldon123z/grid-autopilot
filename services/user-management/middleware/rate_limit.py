@@ -11,6 +11,7 @@ Configuration options in config.py:
 - RATE_LIMIT_API_WINDOW: Window in seconds (default: 60)
 - RATE_LIMIT_TRUSTED_IPS: List of IPs exempt from rate limiting
 """
+
 import logging
 from fastapi import HTTPException, Request, status
 
@@ -93,7 +94,7 @@ async def rate_limit_login(request: Request):
     if not is_allowed:
         logger.warning(
             f"Rate limit exceeded for login from IP: {client_ip}",
-            extra={"client_ip": client_ip, "endpoint": "login"}
+            extra={"client_ip": client_ip, "endpoint": "login"},
         )
         raise HTTPException(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
@@ -139,7 +140,7 @@ async def rate_limit_api(request: Request):
     if not is_allowed:
         logger.warning(
             f"Rate limit exceeded for API from IP: {client_ip}",
-            extra={"client_ip": client_ip, "endpoint": request.url.path}
+            extra={"client_ip": client_ip, "endpoint": request.url.path},
         )
         raise HTTPException(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,

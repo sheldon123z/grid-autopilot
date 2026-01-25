@@ -51,9 +51,7 @@ class ProjectService:
         offset: int = 0,
     ) -> list[ProjectSummary]:
         """List projects for a user."""
-        return await self.repo.list_projects(
-            user_id, include_archived, limit, offset
-        )
+        return await self.repo.list_projects(user_id, include_archived, limit, offset)
 
     async def update_project(
         self,
@@ -142,9 +140,7 @@ class ProjectService:
 
         return await self.repo.list_documents(project_id, status)
 
-    async def get_document(
-        self, document_id: str, user_id: str
-    ) -> Optional[ProjectDocument]:
+    async def get_document(self, document_id: str, user_id: str) -> Optional[ProjectDocument]:
         """Get a document by ID."""
         document = await self.repo.get_document(document_id)
         if not document:
@@ -205,7 +201,7 @@ class ProjectService:
     async def delete_memory(self, memory_id: str, user_id: str) -> bool:
         """Delete a memory."""
         # Get memory to find project
-        await self.repo.get_pool() if hasattr(self.repo, 'get_pool') else None
+        await self.repo.get_pool() if hasattr(self.repo, "get_pool") else None
         # For now, directly delete (in production, add ownership check)
         logger.info(f"Deleting memory {memory_id}")
         return await self.repo.delete_memory(memory_id)
@@ -223,9 +219,7 @@ class ProjectService:
 
     # ==================== Session Association ====================
 
-    async def associate_session(
-        self, session_id: str, project_id: str, user_id: str
-    ) -> bool:
+    async def associate_session(self, session_id: str, project_id: str, user_id: str) -> bool:
         """Associate a chat session with a project."""
         project = await self.get_project(project_id, user_id)
         if not project:
@@ -268,9 +262,7 @@ class ProjectService:
         }
         return type_map.get(extension, "unknown")
 
-    async def _save_file(
-        self, project_id: str, filename: str, content: bytes
-    ) -> str:
+    async def _save_file(self, project_id: str, filename: str, content: bytes) -> str:
         """Save file to storage."""
         # In production, use cloud storage (S3, MinIO, etc.)
         # For now, save to local filesystem

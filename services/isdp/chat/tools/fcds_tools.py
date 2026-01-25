@@ -77,14 +77,17 @@ def create_fcds_tools(registry: Optional[GridToolRegistry] = None) -> list[BaseT
             "required": [],
         },
     )
-    registry.register(fetch_active_alarms, ToolDefinition(
-        name="fetch_active_alarms",
-        description="获取活跃告警列表",
-        module="fcds",
-        sub_module="alarm-fusion",
-        category=ToolCategory.DATA_QUERY,
-        tags=["alarm", "active", "monitoring"],
-    ))
+    registry.register(
+        fetch_active_alarms,
+        ToolDefinition(
+            name="fetch_active_alarms",
+            description="获取活跃告警列表",
+            module="fcds",
+            sub_module="alarm-fusion",
+            category=ToolCategory.DATA_QUERY,
+            tags=["alarm", "active", "monitoring"],
+        ),
+    )
     tools.append(fetch_active_alarms)
 
     # Cluster alarms
@@ -118,14 +121,17 @@ def create_fcds_tools(registry: Optional[GridToolRegistry] = None) -> list[BaseT
             "required": [],
         },
     )
-    registry.register(cluster_alarms, ToolDefinition(
-        name="cluster_alarms",
-        description="告警聚类分析",
-        module="fcds",
-        sub_module="alarm-fusion",
-        category=ToolCategory.ANALYSIS,
-        tags=["alarm", "clustering", "correlation"],
-    ))
+    registry.register(
+        cluster_alarms,
+        ToolDefinition(
+            name="cluster_alarms",
+            description="告警聚类分析",
+            module="fcds",
+            sub_module="alarm-fusion",
+            category=ToolCategory.ANALYSIS,
+            tags=["alarm", "clustering", "correlation"],
+        ),
+    )
     tools.append(cluster_alarms)
 
     # Correlate alarms
@@ -153,14 +159,17 @@ def create_fcds_tools(registry: Optional[GridToolRegistry] = None) -> list[BaseT
             "required": ["alarm_ids"],
         },
     )
-    registry.register(correlate_alarms, ToolDefinition(
-        name="correlate_alarms",
-        description="告警关联分析",
-        module="fcds",
-        sub_module="alarm-fusion",
-        category=ToolCategory.ANALYSIS,
-        tags=["alarm", "correlation", "causality"],
-    ))
+    registry.register(
+        correlate_alarms,
+        ToolDefinition(
+            name="correlate_alarms",
+            description="告警关联分析",
+            module="fcds",
+            sub_module="alarm-fusion",
+            category=ToolCategory.ANALYSIS,
+            tags=["alarm", "correlation", "causality"],
+        ),
+    )
     tools.append(correlate_alarms)
 
     # Acknowledge alarm
@@ -188,14 +197,17 @@ def create_fcds_tools(registry: Optional[GridToolRegistry] = None) -> list[BaseT
             "required": ["alarm_ids"],
         },
     )
-    registry.register(acknowledge_alarm, ToolDefinition(
-        name="acknowledge_alarm",
-        description="确认告警",
-        module="fcds",
-        sub_module="alarm-fusion",
-        category=ToolCategory.DATA_MUTATION,
-        tags=["alarm", "acknowledge", "action"],
-    ))
+    registry.register(
+        acknowledge_alarm,
+        ToolDefinition(
+            name="acknowledge_alarm",
+            description="确认告警",
+            module="fcds",
+            sub_module="alarm-fusion",
+            category=ToolCategory.DATA_MUTATION,
+            tags=["alarm", "acknowledge", "action"],
+        ),
+    )
     tools.append(acknowledge_alarm)
 
     # ============ Situation Awareness Tools ============
@@ -223,14 +235,17 @@ def create_fcds_tools(registry: Optional[GridToolRegistry] = None) -> list[BaseT
             "required": [],
         },
     )
-    registry.register(get_grid_situation, ToolDefinition(
-        name="get_grid_situation",
-        description="获取电网态势概览",
-        module="fcds",
-        sub_module="situation",
-        category=ToolCategory.DATA_QUERY,
-        tags=["situation", "overview", "monitoring"],
-    ))
+    registry.register(
+        get_grid_situation,
+        ToolDefinition(
+            name="get_grid_situation",
+            description="获取电网态势概览",
+            module="fcds",
+            sub_module="situation",
+            category=ToolCategory.DATA_QUERY,
+            tags=["situation", "overview", "monitoring"],
+        ),
+    )
     tools.append(get_grid_situation)
 
     # Assess risk level
@@ -260,14 +275,17 @@ def create_fcds_tools(registry: Optional[GridToolRegistry] = None) -> list[BaseT
             "required": [],
         },
     )
-    registry.register(assess_risk_level, ToolDefinition(
-        name="assess_risk_level",
-        description="评估风险等级",
-        module="fcds",
-        sub_module="situation",
-        category=ToolCategory.ANALYSIS,
-        tags=["situation", "risk", "assessment"],
-    ))
+    registry.register(
+        assess_risk_level,
+        ToolDefinition(
+            name="assess_risk_level",
+            description="评估风险等级",
+            module="fcds",
+            sub_module="situation",
+            category=ToolCategory.ANALYSIS,
+            tags=["situation", "risk", "assessment"],
+        ),
+    )
     tools.append(assess_risk_level)
 
     # Predict situation
@@ -296,14 +314,17 @@ def create_fcds_tools(registry: Optional[GridToolRegistry] = None) -> list[BaseT
             "required": ["horizon"],
         },
     )
-    registry.register(predict_situation, ToolDefinition(
-        name="predict_situation",
-        description="预测电网态势",
-        module="fcds",
-        sub_module="situation",
-        category=ToolCategory.ANALYSIS,
-        tags=["situation", "prediction", "forecast"],
-    ))
+    registry.register(
+        predict_situation,
+        ToolDefinition(
+            name="predict_situation",
+            description="预测电网态势",
+            module="fcds",
+            sub_module="situation",
+            category=ToolCategory.ANALYSIS,
+            tags=["situation", "prediction", "forecast"],
+        ),
+    )
     tools.append(predict_situation)
 
     # ============ Diagnosis Tools ============
@@ -341,14 +362,17 @@ def create_fcds_tools(registry: Optional[GridToolRegistry] = None) -> list[BaseT
             "required": [],
         },
     )
-    registry.register(diagnose_fault, ToolDefinition(
-        name="diagnose_fault",
-        description="诊断故障",
-        module="fcds",
-        sub_module="diagnosis",
-        category=ToolCategory.ANALYSIS,
-        tags=["diagnosis", "fault", "analysis"],
-    ))
+    registry.register(
+        diagnose_fault,
+        ToolDefinition(
+            name="diagnose_fault",
+            description="诊断故障",
+            module="fcds",
+            sub_module="diagnosis",
+            category=ToolCategory.ANALYSIS,
+            tags=["diagnosis", "fault", "analysis"],
+        ),
+    )
     tools.append(diagnose_fault)
 
     # Trace root cause
@@ -382,14 +406,17 @@ def create_fcds_tools(registry: Optional[GridToolRegistry] = None) -> list[BaseT
             "required": ["fault_id"],
         },
     )
-    registry.register(trace_root_cause, ToolDefinition(
-        name="trace_root_cause",
-        description="追踪故障根因",
-        module="fcds",
-        sub_module="diagnosis",
-        category=ToolCategory.ANALYSIS,
-        tags=["diagnosis", "root_cause", "trace"],
-    ))
+    registry.register(
+        trace_root_cause,
+        ToolDefinition(
+            name="trace_root_cause",
+            description="追踪故障根因",
+            module="fcds",
+            sub_module="diagnosis",
+            category=ToolCategory.ANALYSIS,
+            tags=["diagnosis", "root_cause", "trace"],
+        ),
+    )
     tools.append(trace_root_cause)
 
     # Analyze fault impact
@@ -419,14 +446,17 @@ def create_fcds_tools(registry: Optional[GridToolRegistry] = None) -> list[BaseT
             "required": ["fault_id"],
         },
     )
-    registry.register(analyze_fault_impact, ToolDefinition(
-        name="analyze_fault_impact",
-        description="分析故障影响",
-        module="fcds",
-        sub_module="diagnosis",
-        category=ToolCategory.ANALYSIS,
-        tags=["diagnosis", "impact", "analysis"],
-    ))
+    registry.register(
+        analyze_fault_impact,
+        ToolDefinition(
+            name="analyze_fault_impact",
+            description="分析故障影响",
+            module="fcds",
+            sub_module="diagnosis",
+            category=ToolCategory.ANALYSIS,
+            tags=["diagnosis", "impact", "analysis"],
+        ),
+    )
     tools.append(analyze_fault_impact)
 
     # ============ Decision Tools ============
@@ -452,7 +482,12 @@ def create_fcds_tools(registry: Optional[GridToolRegistry] = None) -> list[BaseT
                     "type": "array",
                     "items": {
                         "type": "string",
-                        "enum": ["minimize_outage", "maximize_safety", "minimize_cost", "fast_recovery"],
+                        "enum": [
+                            "minimize_outage",
+                            "maximize_safety",
+                            "minimize_cost",
+                            "fast_recovery",
+                        ],
                     },
                     "description": "优化目标",
                 },
@@ -470,15 +505,18 @@ def create_fcds_tools(registry: Optional[GridToolRegistry] = None) -> list[BaseT
             "required": ["fault_id"],
         },
     )
-    registry.register(generate_disposal_plans, ToolDefinition(
-        name="generate_disposal_plans",
-        description="生成处置方案",
-        module="fcds",
-        sub_module="decision",
-        category=ToolCategory.GENERATION,
-        risk_level=RiskLevel.HIGH,
-        tags=["decision", "plan", "generation"],
-    ))
+    registry.register(
+        generate_disposal_plans,
+        ToolDefinition(
+            name="generate_disposal_plans",
+            description="生成处置方案",
+            module="fcds",
+            sub_module="decision",
+            category=ToolCategory.GENERATION,
+            risk_level=RiskLevel.HIGH,
+            tags=["decision", "plan", "generation"],
+        ),
+    )
     tools.append(generate_disposal_plans)
 
     # Compare plans
@@ -509,14 +547,17 @@ def create_fcds_tools(registry: Optional[GridToolRegistry] = None) -> list[BaseT
             "required": ["plan_ids"],
         },
     )
-    registry.register(compare_plans, ToolDefinition(
-        name="compare_plans",
-        description="比较处置方案",
-        module="fcds",
-        sub_module="decision",
-        category=ToolCategory.ANALYSIS,
-        tags=["decision", "comparison", "analysis"],
-    ))
+    registry.register(
+        compare_plans,
+        ToolDefinition(
+            name="compare_plans",
+            description="比较处置方案",
+            module="fcds",
+            sub_module="decision",
+            category=ToolCategory.ANALYSIS,
+            tags=["decision", "comparison", "analysis"],
+        ),
+    )
     tools.append(compare_plans)
 
     # Recommend plan
@@ -543,14 +584,17 @@ def create_fcds_tools(registry: Optional[GridToolRegistry] = None) -> list[BaseT
             "required": ["fault_id"],
         },
     )
-    registry.register(recommend_plan, ToolDefinition(
-        name="recommend_plan",
-        description="推荐处置方案",
-        module="fcds",
-        sub_module="decision",
-        category=ToolCategory.ANALYSIS,
-        tags=["decision", "recommendation", "optimization"],
-    ))
+    registry.register(
+        recommend_plan,
+        ToolDefinition(
+            name="recommend_plan",
+            description="推荐处置方案",
+            module="fcds",
+            sub_module="decision",
+            category=ToolCategory.ANALYSIS,
+            tags=["decision", "recommendation", "optimization"],
+        ),
+    )
     tools.append(recommend_plan)
 
     # ============ Evaluation Tools ============
@@ -583,14 +627,17 @@ def create_fcds_tools(registry: Optional[GridToolRegistry] = None) -> list[BaseT
             "required": ["plan_id"],
         },
     )
-    registry.register(evaluate_plan_safety, ToolDefinition(
-        name="evaluate_plan_safety",
-        description="评估方案安全性",
-        module="fcds",
-        sub_module="evaluation",
-        category=ToolCategory.VALIDATION,
-        tags=["evaluation", "safety", "validation"],
-    ))
+    registry.register(
+        evaluate_plan_safety,
+        ToolDefinition(
+            name="evaluate_plan_safety",
+            description="评估方案安全性",
+            module="fcds",
+            sub_module="evaluation",
+            category=ToolCategory.VALIDATION,
+            tags=["evaluation", "safety", "validation"],
+        ),
+    )
     tools.append(evaluate_plan_safety)
 
     # Simulate plan execution
@@ -623,14 +670,17 @@ def create_fcds_tools(registry: Optional[GridToolRegistry] = None) -> list[BaseT
             "required": ["plan_id"],
         },
     )
-    registry.register(simulate_plan_execution, ToolDefinition(
-        name="simulate_plan_execution",
-        description="仿真方案执行",
-        module="fcds",
-        sub_module="evaluation",
-        category=ToolCategory.ANALYSIS,
-        tags=["evaluation", "simulation", "forecast"],
-    ))
+    registry.register(
+        simulate_plan_execution,
+        ToolDefinition(
+            name="simulate_plan_execution",
+            description="仿真方案执行",
+            module="fcds",
+            sub_module="evaluation",
+            category=ToolCategory.ANALYSIS,
+            tags=["evaluation", "simulation", "forecast"],
+        ),
+    )
     tools.append(simulate_plan_execution)
 
     # ============ Explanation Tools ============
@@ -663,14 +713,17 @@ def create_fcds_tools(registry: Optional[GridToolRegistry] = None) -> list[BaseT
             "required": ["diagnosis_id"],
         },
     )
-    registry.register(explain_diagnosis, ToolDefinition(
-        name="explain_diagnosis",
-        description="解释诊断结论",
-        module="fcds",
-        sub_module="explanation",
-        category=ToolCategory.GENERATION,
-        tags=["explanation", "diagnosis", "reasoning"],
-    ))
+    registry.register(
+        explain_diagnosis,
+        ToolDefinition(
+            name="explain_diagnosis",
+            description="解释诊断结论",
+            module="fcds",
+            sub_module="explanation",
+            category=ToolCategory.GENERATION,
+            tags=["explanation", "diagnosis", "reasoning"],
+        ),
+    )
     tools.append(explain_diagnosis)
 
     # Explain plan rationale
@@ -700,14 +753,17 @@ def create_fcds_tools(registry: Optional[GridToolRegistry] = None) -> list[BaseT
             "required": ["plan_id"],
         },
     )
-    registry.register(explain_plan_rationale, ToolDefinition(
-        name="explain_plan_rationale",
-        description="解释方案依据",
-        module="fcds",
-        sub_module="explanation",
-        category=ToolCategory.GENERATION,
-        tags=["explanation", "plan", "rationale"],
-    ))
+    registry.register(
+        explain_plan_rationale,
+        ToolDefinition(
+            name="explain_plan_rationale",
+            description="解释方案依据",
+            module="fcds",
+            sub_module="explanation",
+            category=ToolCategory.GENERATION,
+            tags=["explanation", "plan", "rationale"],
+        ),
+    )
     tools.append(explain_plan_rationale)
 
     # Generate incident report
@@ -738,14 +794,17 @@ def create_fcds_tools(registry: Optional[GridToolRegistry] = None) -> list[BaseT
             "required": ["incident_id"],
         },
     )
-    registry.register(generate_incident_report, ToolDefinition(
-        name="generate_incident_report",
-        description="生成事故报告",
-        module="fcds",
-        sub_module="explanation",
-        category=ToolCategory.GENERATION,
-        tags=["explanation", "report", "documentation"],
-    ))
+    registry.register(
+        generate_incident_report,
+        ToolDefinition(
+            name="generate_incident_report",
+            description="生成事故报告",
+            module="fcds",
+            sub_module="explanation",
+            category=ToolCategory.GENERATION,
+            tags=["explanation", "report", "documentation"],
+        ),
+    )
     tools.append(generate_incident_report)
 
     # ============ Execution Tools ============
@@ -781,16 +840,19 @@ def create_fcds_tools(registry: Optional[GridToolRegistry] = None) -> list[BaseT
             "required": ["plan_id", "step_id"],
         },
     )
-    registry.register(execute_plan_step, ToolDefinition(
-        name="execute_plan_step",
-        description="执行方案步骤",
-        module="fcds",
-        sub_module="execution",
-        category=ToolCategory.EXECUTION,
-        risk_level=RiskLevel.CRITICAL,
-        requires_confirmation=True,
-        tags=["execution", "step", "action"],
-    ))
+    registry.register(
+        execute_plan_step,
+        ToolDefinition(
+            name="execute_plan_step",
+            description="执行方案步骤",
+            module="fcds",
+            sub_module="execution",
+            category=ToolCategory.EXECUTION,
+            risk_level=RiskLevel.CRITICAL,
+            requires_confirmation=True,
+            tags=["execution", "step", "action"],
+        ),
+    )
     tools.append(execute_plan_step)
 
     # Monitor execution progress
@@ -812,14 +874,17 @@ def create_fcds_tools(registry: Optional[GridToolRegistry] = None) -> list[BaseT
             "required": ["execution_id"],
         },
     )
-    registry.register(monitor_execution_progress, ToolDefinition(
-        name="monitor_execution_progress",
-        description="监控执行进度",
-        module="fcds",
-        sub_module="execution",
-        category=ToolCategory.DATA_QUERY,
-        tags=["execution", "monitoring", "progress"],
-    ))
+    registry.register(
+        monitor_execution_progress,
+        ToolDefinition(
+            name="monitor_execution_progress",
+            description="监控执行进度",
+            module="fcds",
+            sub_module="execution",
+            category=ToolCategory.DATA_QUERY,
+            tags=["execution", "monitoring", "progress"],
+        ),
+    )
     tools.append(monitor_execution_progress)
 
     # Pause execution
@@ -846,15 +911,18 @@ def create_fcds_tools(registry: Optional[GridToolRegistry] = None) -> list[BaseT
             "required": ["execution_id"],
         },
     )
-    registry.register(pause_execution, ToolDefinition(
-        name="pause_plan_execution",
-        description="暂停方案执行",
-        module="fcds",
-        sub_module="execution",
-        category=ToolCategory.EXECUTION,
-        risk_level=RiskLevel.MEDIUM,
-        tags=["execution", "control", "pause"],
-    ))
+    registry.register(
+        pause_execution,
+        ToolDefinition(
+            name="pause_plan_execution",
+            description="暂停方案执行",
+            module="fcds",
+            sub_module="execution",
+            category=ToolCategory.EXECUTION,
+            risk_level=RiskLevel.MEDIUM,
+            tags=["execution", "control", "pause"],
+        ),
+    )
     tools.append(pause_execution)
 
     # Rollback execution
@@ -883,16 +951,19 @@ def create_fcds_tools(registry: Optional[GridToolRegistry] = None) -> list[BaseT
             "required": ["execution_id"],
         },
     )
-    registry.register(rollback_execution, ToolDefinition(
-        name="rollback_execution",
-        description="回滚执行操作",
-        module="fcds",
-        sub_module="execution",
-        category=ToolCategory.EXECUTION,
-        risk_level=RiskLevel.CRITICAL,
-        requires_confirmation=True,
-        tags=["execution", "rollback", "recovery"],
-    ))
+    registry.register(
+        rollback_execution,
+        ToolDefinition(
+            name="rollback_execution",
+            description="回滚执行操作",
+            module="fcds",
+            sub_module="execution",
+            category=ToolCategory.EXECUTION,
+            risk_level=RiskLevel.CRITICAL,
+            requires_confirmation=True,
+            tags=["execution", "rollback", "recovery"],
+        ),
+    )
     tools.append(rollback_execution)
 
     return tools

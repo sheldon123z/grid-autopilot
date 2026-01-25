@@ -63,6 +63,7 @@ _health_checker: HealthChecker | None = None
 
 class HealthResponse(BaseModel):
     """Health check response."""
+
     status: str
     timestamp: str
     version: str
@@ -74,6 +75,7 @@ class HealthResponse(BaseModel):
 
 class BoundingBox(BaseModel):
     """Bounding box for detected object."""
+
     x1: float
     y1: float
     x2: float
@@ -82,6 +84,7 @@ class BoundingBox(BaseModel):
 
 class Detection(BaseModel):
     """Object detection result."""
+
     class_name: str
     confidence: float
     bbox: BoundingBox
@@ -90,6 +93,7 @@ class Detection(BaseModel):
 
 class TextBlock(BaseModel):
     """Recognized text block."""
+
     text: str
     confidence: float
     bbox: BoundingBox
@@ -98,6 +102,7 @@ class TextBlock(BaseModel):
 
 class DiagramSymbol(BaseModel):
     """Parsed diagram symbol."""
+
     symbol_id: str
     symbol_type: str
     label: str | None = None
@@ -109,6 +114,7 @@ class DiagramSymbol(BaseModel):
 
 class Connection(BaseModel):
     """Connection between symbols."""
+
     source_id: str
     target_id: str
     connection_type: str = "wire"
@@ -117,6 +123,7 @@ class Connection(BaseModel):
 
 class DetectionResponse(BaseModel):
     """Symbol detection response."""
+
     detections: list[Detection]
     total: int
     processing_time_ms: float
@@ -125,6 +132,7 @@ class DetectionResponse(BaseModel):
 
 class OCRResponse(BaseModel):
     """OCR response."""
+
     text_blocks: list[TextBlock]
     full_text: str
     processing_time_ms: float
@@ -133,6 +141,7 @@ class OCRResponse(BaseModel):
 
 class DiagramParseResponse(BaseModel):
     """Diagram parsing response."""
+
     symbols: list[DiagramSymbol]
     connections: list[Connection]
     metadata: dict[str, Any]
@@ -149,11 +158,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     _config = get_config()
 
     # Initialize authentication
-    setup_service_auth(
-        app,
-        jwt_secret_key=_config.jwt_secret_key,
-        service_name="gmcp-vision"
-    )
+    setup_service_auth(app, jwt_secret_key=_config.jwt_secret_key, service_name="gmcp-vision")
 
     # Initialize distributed tracing
     setup_tracing(
@@ -254,8 +259,7 @@ async def readiness_check() -> dict:
 
 @app.post("/api/v1/detect", response_model=DetectionResponse)
 async def detect_symbols(
-    file: UploadFile = File(...),
-    current_user: TokenData = Depends(get_current_user_with_org)
+    file: UploadFile = File(...), current_user: TokenData = Depends(get_current_user_with_org)
 ) -> DetectionResponse:
     """
     Detect symbols in an electrical diagram image.
@@ -273,10 +277,7 @@ async def detect_symbols(
 
     # Validate file type
     if file.content_type not in ["image/jpeg", "image/png", "image/bmp"]:
-        raise HTTPException(
-            status_code=400,
-            detail=f"Unsupported file type: {file.content_type}"
-        )
+        raise HTTPException(status_code=400, detail=f"Unsupported file type: {file.content_type}")
 
     # Read image
     content = await file.read()
@@ -317,8 +318,7 @@ async def detect_symbols(
 
 @app.post("/api/v1/ocr", response_model=OCRResponse)
 async def recognize_text(
-    file: UploadFile = File(...),
-    current_user: TokenData = Depends(get_current_user_with_org)
+    file: UploadFile = File(...), current_user: TokenData = Depends(get_current_user_with_org)
 ) -> OCRResponse:
     """
     Perform OCR on an image.
@@ -374,8 +374,7 @@ async def recognize_text(
 
 @app.post("/api/v1/parse-diagram", response_model=DiagramParseResponse)
 async def parse_diagram(
-    file: UploadFile = File(...),
-    current_user: TokenData = Depends(get_current_user_with_org)
+    file: UploadFile = File(...), current_user: TokenData = Depends(get_current_user_with_org)
 ) -> DiagramParseResponse:
     """
     Parse an electrical diagram to extract topology.
@@ -408,19 +407,21 @@ async def parse_diagram(
             # Find nearby text as label
             label = _find_label_for_symbol(det, ocr_blocks)
 
-            symbols.append(DiagramSymbol(
-                symbol_id=symbol_id,
-                symbol_type=det.class_name,
-                label=label,
-                position=det.bbox.center,
-                bbox=BoundingBox(
-                    x1=det.bbox.x1,
-                    y1=det.bbox.y1,
-                    x2=det.bbox.x2,
-                    y2=det.bbox.y2,
-                ),
-                confidence=det.confidence,
-            ))
+            symbols.append(
+                DiagramSymbol(
+                    symbol_id=symbol_id,
+                    symbol_type=det.class_name,
+                    label=label,
+                    position=det.bbox.center,
+                    bbox=BoundingBox(
+                        x1=det.bbox.x1,
+                        y1=det.bbox.y1,
+                        x2=det.bbox.x2,
+                        y2=det.bbox.y2,
+                    ),
+                    confidence=det.confidence,
+                )
+            )
 
         # Infer connections between symbols
         connections = _infer_connections(symbols)
@@ -460,11 +461,11 @@ def _find_label_for_symbol(detection: YOLODetection, text_blocks: list[OCRTextBl
     search_radius = max(detection.bbox.width, detection.bbox.height) * 1.5
 
     nearest_text = None
-    nearest_dist = float('inf')
+    nearest_dist = float("inf")
 
     for tb in text_blocks:
         tb_center = ((tb.bbox.x1 + tb.bbox.x2) / 2, (tb.bbox.y1 + tb.bbox.y2) / 2)
-        dist = ((det_center[0] - tb_center[0])**2 + (det_center[1] - tb_center[1])**2)**0.5
+        dist = ((det_center[0] - tb_center[0]) ** 2 + (det_center[1] - tb_center[1]) ** 2) ** 0.5
 
         if dist < search_radius and dist < nearest_dist:
             nearest_dist = dist
@@ -485,23 +486,25 @@ def _infer_connections(symbols: list[DiagramSymbol]) -> list[Connection]:
     sorted_symbols = sorted(symbols, key=lambda s: s.position[1])
 
     for i, sym1 in enumerate(sorted_symbols):
-        for sym2 in sorted_symbols[i+1:]:
+        for sym2 in sorted_symbols[i + 1 :]:
             # Calculate distance
             dist = (
-                (sym1.position[0] - sym2.position[0])**2 +
-                (sym1.position[1] - sym2.position[1])**2
-            )**0.5
+                (sym1.position[0] - sym2.position[0]) ** 2
+                + (sym1.position[1] - sym2.position[1]) ** 2
+            ) ** 0.5
 
             # Check if symbols are nearby and vertically aligned
             horizontal_dist = abs(sym1.position[0] - sym2.position[0])
 
             if dist < connection_threshold and horizontal_dist < 50:
-                connections.append(Connection(
-                    source_id=sym1.symbol_id,
-                    target_id=sym2.symbol_id,
-                    connection_type="wire",
-                    endpoints=[sym1.position, sym2.position],
-                ))
+                connections.append(
+                    Connection(
+                        source_id=sym1.symbol_id,
+                        target_id=sym2.symbol_id,
+                        connection_type="wire",
+                        endpoints=[sym1.position, sym2.position],
+                    )
+                )
 
     return connections
 
@@ -510,7 +513,7 @@ def _extract_voltage_levels(text_blocks: list[OCRTextBlock]) -> list[str]:
     """Extract voltage levels from OCR text."""
     import re
 
-    voltage_pattern = re.compile(r'(\d+)\s*[kK][vV]')
+    voltage_pattern = re.compile(r"(\d+)\s*[kK][vV]")
     voltage_levels = set()
 
     for tb in text_blocks:
@@ -519,13 +522,11 @@ def _extract_voltage_levels(text_blocks: list[OCRTextBlock]) -> list[str]:
             voltage_levels.add(f"{match}kV")
 
     # Sort by voltage level (descending)
-    return sorted(voltage_levels, key=lambda v: -int(v.replace('kV', '')))
+    return sorted(voltage_levels, key=lambda v: -int(v.replace("kV", "")))
 
 
 @app.get("/api/v1/symbol-classes")
-async def get_symbol_classes(
-    current_user: TokenData = Depends(get_current_user_with_org)
-) -> dict:
+async def get_symbol_classes(current_user: TokenData = Depends(get_current_user_with_org)) -> dict:
     """Get supported symbol classes. Requires authentication."""
     if _config is None:
         raise HTTPException(status_code=503, detail="Service not initialized")
@@ -536,9 +537,7 @@ async def get_symbol_classes(
 
 
 @app.get("/api/v1/config")
-async def get_service_config(
-    current_user: TokenData = Depends(get_current_user_with_org)
-) -> dict:
+async def get_service_config(current_user: TokenData = Depends(get_current_user_with_org)) -> dict:
     """Get current service configuration. Requires authentication."""
     if _config is None:
         raise HTTPException(status_code=503, detail="Service not initialized")

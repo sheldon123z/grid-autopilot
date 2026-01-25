@@ -49,14 +49,11 @@ def test_basic_decision() -> None:
         num_agents=config.mappo.num_agents,
         observation_dim=config.environment.observation_dim,
         action_dim=config.environment.action_dim,
-        config=config.mappo
+        config=config.mappo,
     )
     validator = ActionValidator(strict_mode=True)
     generator = DecisionGenerator(
-        config=config,
-        environment=environment,
-        coordinator=coordinator,
-        validator=validator
+        config=config, environment=environment, coordinator=coordinator, validator=validator
     )
 
     # Create decision request
@@ -65,9 +62,9 @@ def test_basic_decision() -> None:
         fault_scenario={
             "location": "Line_5",
             "type": "three_phase_short_circuit",
-            "severity": "high"
+            "severity": "high",
         },
-        max_steps=5
+        max_steps=5,
     )
 
     # Generate decision
@@ -96,8 +93,8 @@ def test_basic_decision() -> None:
 
     print(f"\nSummary: {explanation['summary']}")
     print(f"Rationale: {explanation['rationale']}")
-    print(f"\nMetrics:")
-    for key, value in explanation['metrics'].items():
+    print("\nMetrics:")
+    for key, value in explanation["metrics"].items():
         print(f"  {key}: {value}")
 
 
@@ -117,7 +114,7 @@ def test_validation() -> None:
         bus_voltages=[1.0] * 10,
         bus_loads=[100.0] * 10,
         fault_location="Line_5",
-        fault_type="three_phase_short_circuit"
+        fault_type="three_phase_short_circuit",
     )
 
     validator = ActionValidator(strict_mode=True)
@@ -128,7 +125,7 @@ def test_validation() -> None:
         agent_id=0,
         operation_type=OperationType.OPEN_BREAKER,
         target_element="Breaker_10",
-        parameters={}
+        parameters={},
     )
 
     result = validator.validate_single_action(action, state)
@@ -141,7 +138,7 @@ def test_validation() -> None:
         agent_id=0,
         operation_type=OperationType.CLOSE_BREAKER,
         target_element="Breaker_5",
-        parameters={}
+        parameters={},
     )
 
     result = validator.validate_single_action(action, state)
@@ -157,7 +154,7 @@ def test_validation() -> None:
             agent_id=i,
             operation_type=OperationType.OPEN_BREAKER,
             target_element=f"Breaker_{i}",
-            parameters={}
+            parameters={},
         )
         for i in range(10)  # Too many simultaneous operations
     ]
@@ -193,12 +190,12 @@ def test_reward_calculation() -> None:
         switching_cost=1500.0,
         load_balance_score=0.9,
         overload_ratio=0.0,
-        equipment_stress=0.15
+        equipment_stress=0.15,
     )
 
     breakdown = calculator.calculate(metrics, done=True)
     print(f"Total Reward: {breakdown.total_reward:.3f}")
-    print(f"\nComponent Rewards:")
+    print("\nComponent Rewards:")
     for component, score in breakdown.component_scores.items():
         print(f"  {component}: {score:.3f}")
 
@@ -216,13 +213,13 @@ def test_reward_calculation() -> None:
         switching_cost=5000.0,
         load_balance_score=0.5,
         overload_ratio=0.3,
-        equipment_stress=0.6
+        equipment_stress=0.6,
     )
 
     breakdown = calculator.calculate(metrics, done=True)
     print(f"Total Reward: {breakdown.total_reward:.3f}")
     print(f"Penalty: {breakdown.penalty:.3f}")
-    print(f"\nComponent Rewards:")
+    print("\nComponent Rewards:")
     for component, score in breakdown.component_scores.items():
         print(f"  {component}: {score:.3f}")
 
@@ -237,10 +234,9 @@ def test_environment() -> None:
 
     # Reset environment
     print("\nResetting environment with fault scenario...")
-    obs, info = env.reset(fault_scenario={
-        "location": "Line_5",
-        "type": "three_phase_short_circuit"
-    })
+    obs, info = env.reset(
+        fault_scenario={"location": "Line_5", "type": "three_phase_short_circuit"}
+    )
 
     print(f"Initial observation shape: {obs.shape}")
     print(f"Fault location: {env.state.fault_location}")
@@ -255,7 +251,7 @@ def test_environment() -> None:
                 agent_id=0,
                 operation_type=OperationType.CLOSE_BREAKER,
                 target_element=f"Breaker_{i + 10}",
-                parameters={}
+                parameters={},
             )
         ]
 
@@ -289,6 +285,7 @@ def main() -> None:
     except Exception as e:
         print(f"\n\nError during testing: {e}")
         import traceback
+
         traceback.print_exc()
 
 

@@ -34,9 +34,7 @@ class TestRouterAgent:
     async def test_route_gmcp_data_query(self):
         """Test routing data query to GMCP"""
         state = create_initial_chat_state(session_id="test-session")
-        state["messages"] = [
-            MagicMock(type="human", content="请查询主变的实时数据")
-        ]
+        state["messages"] = [MagicMock(type="human", content="请查询主变的实时数据")]
 
         result = await self.router.route(state)
 
@@ -48,9 +46,7 @@ class TestRouterAgent:
     async def test_route_gmcp_vision(self):
         """Test routing vision task to GMCP"""
         state = create_initial_chat_state(session_id="test-session")
-        state["messages"] = [
-            MagicMock(type="human", content="识别这张图片中的设备缺陷")
-        ]
+        state["messages"] = [MagicMock(type="human", content="识别这张图片中的设备缺陷")]
 
         result = await self.router.route(state)
 
@@ -61,9 +57,7 @@ class TestRouterAgent:
     async def test_route_isdp_scheduling(self):
         """Test routing scheduling task to ISDP"""
         state = create_initial_chat_state(session_id="test-session")
-        state["messages"] = [
-            MagicMock(type="human", content="请生成下周的检修计划")
-        ]
+        state["messages"] = [MagicMock(type="human", content="请生成下周的检修计划")]
 
         result = await self.router.route(state)
 
@@ -74,9 +68,7 @@ class TestRouterAgent:
     async def test_route_isdp_ticket(self):
         """Test routing ticket generation to ISDP"""
         state = create_initial_chat_state(session_id="test-session")
-        state["messages"] = [
-            MagicMock(type="human", content="请生成操作票进行倒闸操作")
-        ]
+        state["messages"] = [MagicMock(type="human", content="请生成操作票进行倒闸操作")]
 
         result = await self.router.route(state)
 
@@ -88,9 +80,7 @@ class TestRouterAgent:
     async def test_route_fcds_alarm(self):
         """Test routing alarm handling to FCDS"""
         state = create_initial_chat_state(session_id="test-session")
-        state["messages"] = [
-            MagicMock(type="human", content="有新告警，请诊断故障原因")
-        ]
+        state["messages"] = [MagicMock(type="human", content="有新告警，请诊断故障原因")]
 
         result = await self.router.route(state)
 
@@ -100,9 +90,7 @@ class TestRouterAgent:
     async def test_route_fcds_diagnosis(self):
         """Test routing fault diagnosis to FCDS"""
         state = create_initial_chat_state(session_id="test-session")
-        state["messages"] = [
-            MagicMock(type="human", content="请诊断这个故障的根本原因")
-        ]
+        state["messages"] = [MagicMock(type="human", content="请诊断这个故障的根本原因")]
 
         result = await self.router.route(state)
 
@@ -124,9 +112,7 @@ class TestRouterAgent:
     async def test_route_high_risk(self):
         """Test routing high-risk operations"""
         state = create_initial_chat_state(session_id="test-session")
-        state["messages"] = [
-            MagicMock(type="human", content="紧急处理主变故障，需要断路器跳闸")
-        ]
+        state["messages"] = [MagicMock(type="human", content="紧急处理主变故障，需要断路器跳闸")]
 
         result = await self.router.route(state)
 
@@ -136,9 +122,7 @@ class TestRouterAgent:
     async def test_route_requires_planning(self):
         """Test that complex tasks require planning"""
         state = create_initial_chat_state(session_id="test-session")
-        state["messages"] = [
-            MagicMock(type="human", content="请生成完整的故障处置方案并执行")
-        ]
+        state["messages"] = [MagicMock(type="human", content="请生成完整的故障处置方案并执行")]
 
         result = await self.router.route(state)
 
@@ -148,9 +132,7 @@ class TestRouterAgent:
     async def test_route_simple_query_no_planning(self):
         """Test that simple queries don't require planning"""
         state = create_initial_chat_state(session_id="test-session")
-        state["messages"] = [
-            MagicMock(type="human", content="查看当前告警")
-        ]
+        state["messages"] = [MagicMock(type="human", content="查看当前告警")]
 
         result = await self.router.route(state)
 
@@ -250,9 +232,7 @@ class TestRouteNode:
     async def test_route_node_returns_task(self):
         """Test that route_node returns a TaskDefinition"""
         state = create_initial_chat_state(session_id="test-session")
-        state["messages"] = [
-            MagicMock(type="human", content="查询实时数据")
-        ]
+        state["messages"] = [MagicMock(type="human", content="查询实时数据")]
 
         result = await route_node(state)
 
@@ -265,17 +245,13 @@ class TestRouteNode:
         """Test that route_node determines the correct next action"""
         # Test planning required
         state = create_initial_chat_state(session_id="test-session")
-        state["messages"] = [
-            MagicMock(type="human", content="生成完整的检修计划")
-        ]
+        state["messages"] = [MagicMock(type="human", content="生成完整的检修计划")]
 
         result = await route_node(state)
         assert result["next_action"] == "plan"
 
         # Test no planning for simple query
-        state["messages"] = [
-            MagicMock(type="human", content="查看当前告警")
-        ]
+        state["messages"] = [MagicMock(type="human", content="查看当前告警")]
 
         result = await route_node(state)
         assert result["next_action"] == "execute"

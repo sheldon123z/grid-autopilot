@@ -26,6 +26,7 @@ from ..framework.base import (
 # MAPPO Network Architecture
 # =============================================================================
 
+
 class ActorNetwork(nn.Module):
     """
     Actor network for multi-agent policy.
@@ -46,11 +47,13 @@ class ActorNetwork(nn.Module):
         in_dim = obs_dim
 
         for _ in range(num_layers):
-            layers.extend([
-                nn.Linear(in_dim, hidden_dim),
-                nn.LayerNorm(hidden_dim),
-                nn.Tanh(),
-            ])
+            layers.extend(
+                [
+                    nn.Linear(in_dim, hidden_dim),
+                    nn.LayerNorm(hidden_dim),
+                    nn.Tanh(),
+                ]
+            )
             in_dim = hidden_dim
 
         layers.append(nn.Linear(hidden_dim, action_dim))
@@ -94,11 +97,13 @@ class CriticNetwork(nn.Module):
         in_dim = state_dim
 
         for _ in range(num_layers):
-            layers.extend([
-                nn.Linear(in_dim, hidden_dim),
-                nn.LayerNorm(hidden_dim),
-                nn.Tanh(),
-            ])
+            layers.extend(
+                [
+                    nn.Linear(in_dim, hidden_dim),
+                    nn.LayerNorm(hidden_dim),
+                    nn.Tanh(),
+                ]
+            )
             in_dim = hidden_dim
 
         layers.append(nn.Linear(hidden_dim, 1))
@@ -122,6 +127,7 @@ class CriticNetwork(nn.Module):
 # MAPPO Policy Implementation
 # =============================================================================
 
+
 class MAPPOPolicy:
     """
     Multi-Agent Proximal Policy Optimization policy.
@@ -143,14 +149,16 @@ class MAPPOPolicy:
         self.device = torch.device(device)
 
         # Create actor-critic networks
-        self.actors = nn.ModuleList([
-            ActorNetwork(
-                obs_dim=self.config.observation_dim,
-                action_dim=self.config.action_dim,
-                hidden_dim=self.config.hidden_dim,
-            )
-            for _ in range(self.config.num_agents)
-        ]).to(self.device)
+        self.actors = nn.ModuleList(
+            [
+                ActorNetwork(
+                    obs_dim=self.config.observation_dim,
+                    action_dim=self.config.action_dim,
+                    hidden_dim=self.config.hidden_dim,
+                )
+                for _ in range(self.config.num_agents)
+            ]
+        ).to(self.device)
 
         # Centralized critic (sees all agent observations)
         self.critic = CriticNetwork(
@@ -210,8 +218,7 @@ class MAPPOPolicy:
         """
         if len(observations) != self.config.num_agents:
             raise ValueError(
-                f"Expected {self.config.num_agents} observations, "
-                f"got {len(observations)}"
+                f"Expected {self.config.num_agents} observations, " f"got {len(observations)}"
             )
 
         self.actors.eval()
@@ -235,12 +242,14 @@ class MAPPOPolicy:
             log_prob = dist.log_prob(action)
 
             # Store results
-            actions.append({
-                "agent_id": agent_id,
-                "action_type": "discrete",
-                "action": action.item(),
-                "deterministic": deterministic,
-            })
+            actions.append(
+                {
+                    "agent_id": agent_id,
+                    "action_type": "discrete",
+                    "action": action.item(),
+                    "deterministic": deterministic,
+                }
+            )
             log_probs.append(log_prob.item())
 
         return ActionResult(
@@ -250,7 +259,7 @@ class MAPPOPolicy:
                 "policy": self.name,
                 "num_agents": self.config.num_agents,
                 "deterministic": deterministic,
-            }
+            },
         )
 
     def update(
@@ -306,7 +315,7 @@ class MAPPOPolicy:
                 "total_timesteps": self.total_timesteps,
                 "num_updates": self.num_updates,
                 "num_agents": self.config.num_agents,
-            }
+            },
         )
 
         logging.info(
@@ -346,7 +355,9 @@ class MAPPOPolicy:
         }
 
         if log_probs:
-            batch["old_log_probs"] = torch.from_numpy(np.concatenate(log_probs)).float().to(self.device)
+            batch["old_log_probs"] = (
+                torch.from_numpy(np.concatenate(log_probs)).float().to(self.device)
+            )
 
         if values:
             batch["old_values"] = torch.from_numpy(np.concatenate(values)).float().to(self.device)
@@ -406,11 +417,10 @@ class MAPPOPolicy:
         # Compute PPO loss
         ratio = torch.exp(new_log_probs - old_log_probs)
         surr1 = ratio * advantages
-        surr2 = torch.clamp(
-            ratio,
-            1.0 - self.config.clip_param,
-            1.0 + self.config.clip_param
-        ) * advantages
+        surr2 = (
+            torch.clamp(ratio, 1.0 - self.config.clip_param, 1.0 + self.config.clip_param)
+            * advantages
+        )
 
         policy_loss = -torch.min(surr1, surr2).mean()
         entropy_loss = -self.config.entropy_coef * entropy
@@ -448,15 +458,18 @@ class MAPPOPolicy:
 
     def save(self, path: str):
         """Save model to disk."""
-        torch.save({
-            "actors": self.actors.state_dict(),
-            "critic": self.critic.state_dict(),
-            "actor_optimizer": self.actor_optimizer.state_dict(),
-            "critic_optimizer": self.critic_optimizer.state_dict(),
-            "config": self.config.to_dict(),
-            "total_timesteps": self.total_timesteps,
-            "num_updates": self.num_updates,
-        }, path)
+        torch.save(
+            {
+                "actors": self.actors.state_dict(),
+                "critic": self.critic.state_dict(),
+                "actor_optimizer": self.actor_optimizer.state_dict(),
+                "critic_optimizer": self.critic_optimizer.state_dict(),
+                "config": self.config.to_dict(),
+                "total_timesteps": self.total_timesteps,
+                "num_updates": self.num_updates,
+            },
+            path,
+        )
         logging.info(f"[MAPPOPolicy] Saved model to {path}")
 
     def load(self, path: str):
@@ -487,6 +500,7 @@ class MAPPOPolicy:
 # =============================================================================
 # Factory Function
 # =============================================================================
+
 
 def create_mappo_policy(
     config: Optional[PolicyConfig] = None,

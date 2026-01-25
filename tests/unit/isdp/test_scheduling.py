@@ -18,7 +18,10 @@ from services.isdp.scheduling.agent.tools.check_constraints import (
     ConstraintCheckInput,
 )
 from services.isdp.scheduling.agent.tools.estimate_risk import EstimateRiskTool, RiskEstimateInput
-from services.isdp.scheduling.agent.tools.query_topology import QueryTopologyTool, TopologyQueryInput
+from services.isdp.scheduling.agent.tools.query_topology import (
+    QueryTopologyTool,
+    TopologyQueryInput,
+)
 from services.isdp.scheduling.config import AgentConfig, SchedulerConfig, get_config, reset_config
 from services.isdp.scheduling.constraint_checker import ConstraintChecker
 from services.isdp.scheduling.optimizer import MockOptimizer, OptimizationStatus, TaskInput
@@ -274,7 +277,9 @@ class TestMockOptimizer:
         optimizer = MockOptimizer()
         tasks = [
             TaskInput(id="task-1", name="First Task", duration_minutes=30),
-            TaskInput(id="task-2", name="Second Task", duration_minutes=30, predecessors=["task-1"]),
+            TaskInput(
+                id="task-2", name="Second Task", duration_minutes=30, predecessors=["task-1"]
+            ),
         ]
 
         result = optimizer.optimize(tasks)
@@ -300,7 +305,9 @@ class TestPlanGenerator:
     @pytest.mark.asyncio
     async def test_generate_maintenance_plan(self):
         generator = PlanGenerator()
-        request = PlanGenerationRequest(operation_type="maintenance", equipment_ids=["T1-220kV"], priority=5)
+        request = PlanGenerationRequest(
+            operation_type="maintenance", equipment_ids=["T1-220kV"], priority=5
+        )
 
         plan = await generator.generate(request)
 
@@ -311,7 +318,9 @@ class TestPlanGenerator:
     @pytest.mark.asyncio
     async def test_generate_inspection_plan(self):
         generator = PlanGenerator()
-        request = PlanGenerationRequest(operation_type="inspection", equipment_ids=["CB1-110kV"], priority=3)
+        request = PlanGenerationRequest(
+            operation_type="inspection", equipment_ids=["CB1-110kV"], priority=3
+        )
 
         plan = await generator.generate(request)
 

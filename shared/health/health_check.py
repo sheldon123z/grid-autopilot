@@ -46,8 +46,10 @@ logger = logging.getLogger(__name__)
 # Health Status Enums
 # =============================================================================
 
+
 class HealthStatus(str, Enum):
     """Health status levels."""
+
     HEALTHY = "healthy"
     DEGRADED = "degraded"
     UNHEALTHY = "unhealthy"
@@ -56,6 +58,7 @@ class HealthStatus(str, Enum):
 
 class CheckStatus(str, Enum):
     """Individual check status."""
+
     PASS = "pass"
     WARN = "warn"
     FAIL = "fail"
@@ -65,9 +68,11 @@ class CheckStatus(str, Enum):
 # Data Classes
 # =============================================================================
 
+
 @dataclass
 class CheckResult:
     """Result of a single health check."""
+
     name: str
     status: CheckStatus
     message: str = ""
@@ -79,6 +84,7 @@ class CheckResult:
 @dataclass
 class HealthReport:
     """Complete health report."""
+
     service_name: str
     status: HealthStatus
     version: str = "unknown"
@@ -113,6 +119,7 @@ class HealthReport:
 # =============================================================================
 # Health Checker
 # =============================================================================
+
 
 class HealthChecker:
     """
@@ -259,10 +266,7 @@ class HealthChecker:
         # Check cache
         if not force_refresh:
             time_since_last_check = time.time() - self._last_check_time
-            if (
-                self._last_health_report is not None
-                and time_since_last_check < cache_ttl
-            ):
+            if self._last_health_report is not None and time_since_last_check < cache_ttl:
                 logger.debug(
                     f"[HealthChecker] Using cached health report "
                     f"({time_since_last_check:.1f}s old)"
@@ -373,6 +377,7 @@ class HealthChecker:
 # Common Check Functions
 # =============================================================================
 
+
 def check_always_pass() -> tuple[bool, str]:
     """Dummy check that always passes."""
     return True, "OK"
@@ -380,18 +385,23 @@ def check_always_pass() -> tuple[bool, str]:
 
 def check_file_exists(file_path: str) -> Callable:
     """Create a check that verifies a file exists."""
+
     def check() -> tuple[bool, str]:
         import os
+
         if os.path.exists(file_path):
             return True, f"File exists: {file_path}"
         return False, f"File not found: {file_path}"
+
     return check
 
 
 def check_port_listening(host: str, port: int) -> Callable:
     """Create a check that verifies a port is listening."""
+
     def check() -> tuple[bool, str]:
         import socket
+
         try:
             sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
             sock.settimeout(2.0)
@@ -403,18 +413,25 @@ def check_port_listening(host: str, port: int) -> Callable:
             return False, f"Port {port} is not listening"
         except Exception as e:
             return False, f"Port check failed: {e}"
+
     return check
 
 
 def check_http_endpoint(url: str, expected_status: int = 200) -> Callable:
     """Create a check that verifies an HTTP endpoint."""
+
     def check() -> tuple[bool, str]:
         try:
             import requests
+
             response = requests.get(url, timeout=3.0)
             if response.status_code == expected_status:
                 return True, f"Endpoint {url} returned {response.status_code}"
-            return False, f"Endpoint {url} returned {response.status_code} (expected {expected_status})"
+            return (
+                False,
+                f"Endpoint {url} returned {response.status_code} (expected {expected_status})",
+            )
         except Exception as e:
             return False, f"HTTP check failed: {e}"
+
     return check

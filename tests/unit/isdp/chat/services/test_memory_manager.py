@@ -6,7 +6,7 @@ relative import issues with the actual module.
 """
 
 import pytest
-from datetime import datetime, timedelta
+from datetime import datetime
 from typing import Any, Dict, List, Optional
 from enum import Enum
 import re
@@ -16,6 +16,7 @@ import uuid
 # Mock implementations for testing
 class MemoryCategory(Enum):
     """Memory category enum."""
+
     SYSTEM = "system"
     USER = "user"
     CONVERSATION = "conversation"
@@ -25,12 +26,14 @@ class MemoryCategory(Enum):
 
 class MemoryType(Enum):
     """Memory type enum."""
+
     SESSION = "session"
     PROJECT = "project"
 
 
 class MemoryEntry:
     """Memory entry model."""
+
     def __init__(
         self,
         entry_id: str = None,
@@ -50,6 +53,7 @@ class MemoryEntry:
 
 class SessionMemory:
     """Session memory model."""
+
     def __init__(
         self,
         session_id: str,
@@ -63,6 +67,7 @@ class SessionMemory:
 
 class ProjectMemory:
     """Project memory model."""
+
     def __init__(
         self,
         project_id: str,
@@ -75,12 +80,12 @@ class ProjectMemory:
 
 
 SENSITIVE_PATTERNS = [
-    (re.compile(r'\d{3}-\d{2}-\d{4}'), "SSN"),
-    (re.compile(r'\d{4}[\s-]?\d{4}[\s-]?\d{4}[\s-]?\d{4}'), "Credit Card"),
-    (re.compile(r'[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}'), "Email"),
-    (re.compile(r'\+?\d{1,3}[\s.-]?\(?\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{4}'), "Phone"),
-    (re.compile(r'password[:\s]*\S+', re.IGNORECASE), "Password"),
-    (re.compile(r'api[_-]?key[:\s]*\S+', re.IGNORECASE), "API Key"),
+    (re.compile(r"\d{3}-\d{2}-\d{4}"), "SSN"),
+    (re.compile(r"\d{4}[\s-]?\d{4}[\s-]?\d{4}[\s-]?\d{4}"), "Credit Card"),
+    (re.compile(r"[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}"), "Email"),
+    (re.compile(r"\+?\d{1,3}[\s.-]?\(?\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{4}"), "Phone"),
+    (re.compile(r"password[:\s]*\S+", re.IGNORECASE), "Password"),
+    (re.compile(r"api[_-]?key[:\s]*\S+", re.IGNORECASE), "API Key"),
 ]
 
 

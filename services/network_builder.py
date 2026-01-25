@@ -6,7 +6,9 @@ from importlib.util import module_from_spec, spec_from_file_location
 from pathlib import Path
 import sys
 
-_MODULE_PATH = Path(__file__).resolve().parent / "gmcp" / "digital-twin" / "services" / "network_builder.py"
+_MODULE_PATH = (
+    Path(__file__).resolve().parent / "gmcp" / "digital-twin" / "services" / "network_builder.py"
+)
 
 _spec = spec_from_file_location("_network_builder", _MODULE_PATH)
 if _spec is None or _spec.loader is None:

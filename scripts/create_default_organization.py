@@ -19,8 +19,7 @@ from sqlalchemy.orm import Session
 
 # Configure logging
 logging.basicConfig(
-    level=logging.INFO,
-    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
+    level=logging.INFO, format="%(asctime)s - %(name)s - %(levelname)s - %(message)s"
 )
 logger = logging.getLogger(__name__)
 
@@ -45,9 +44,13 @@ def create_default_organization(db_url: str) -> int:
         with session.begin():
             # Check if default org already exists
             logger.info("Checking if default organization exists...")
-            result = session.execute(text("""
+            result = session.execute(
+                text(
+                    """
                 SELECT id FROM organizations WHERE slug = 'default';
-            """))
+            """
+                )
+            )
             existing = result.scalar()
 
             if existing:
@@ -57,7 +60,9 @@ def create_default_organization(db_url: str) -> int:
             # Create default organization
             logger.info("Creating default organization...")
             migration_date = datetime.now().strftime("%Y-%m-%d")
-            result = session.execute(text(f"""
+            result = session.execute(
+                text(
+                    f"""
                 INSERT INTO organizations (
                     name,
                     slug,
@@ -77,7 +82,9 @@ def create_default_organization(db_url: str) -> int:
                     NOW()
                 )
                 RETURNING id;
-            """))
+            """
+                )
+            )
             org_id = result.scalar()
 
             logger.info(f"✅ Default organization created (id={org_id})")
@@ -111,9 +118,13 @@ def assign_users_to_default_org(db_url: str, org_id: int) -> dict:
         with session.begin():
             # Count users before assignment
             logger.info("Counting users without organization...")
-            result = session.execute(text("""
+            result = session.execute(
+                text(
+                    """
                 SELECT COUNT(*) FROM users WHERE organization_id IS NULL;
-            """))
+            """
+                )
+            )
             unassigned_count = result.scalar()
 
             logger.info(f"Found {unassigned_count} users without organization")
@@ -124,27 +135,39 @@ def assign_users_to_default_org(db_url: str, org_id: int) -> dict:
 
             # Assign users
             logger.info(f"Assigning users to default organization (id={org_id})...")
-            result = session.execute(text(f"""
+            result = session.execute(
+                text(
+                    f"""
                 UPDATE users
                 SET organization_id = {org_id}, updated_at = NOW()
                 WHERE organization_id IS NULL;
-            """))
+            """
+                )
+            )
             users_assigned = result.rowcount
 
             # Assign roles
             logger.info(f"Assigning roles to default organization (id={org_id})...")
-            result = session.execute(text(f"""
+            result = session.execute(
+                text(
+                    f"""
                 UPDATE roles
                 SET organization_id = {org_id}, updated_at = NOW()
                 WHERE organization_id IS NULL;
-            """))
+            """
+                )
+            )
             roles_assigned = result.rowcount
 
             # Verify no orphans
             logger.info("Verifying no orphaned users remain...")
-            result = session.execute(text("""
+            result = session.execute(
+                text(
+                    """
                 SELECT COUNT(*) FROM users WHERE organization_id IS NULL;
-            """))
+            """
+                )
+            )
             remaining = result.scalar()
 
             if remaining > 0:
@@ -155,7 +178,7 @@ def assign_users_to_default_org(db_url: str, org_id: int) -> dict:
             return {
                 "users_assigned": users_assigned,
                 "roles_assigned": roles_assigned,
-                "organization_id": org_id
+                "organization_id": org_id,
             }
 
     except Exception as e:
@@ -186,9 +209,13 @@ def validate_default_org_assignment(db_url: str) -> bool:
             logger.info("Running validation checks...")
 
             # Check 1: Orphaned users
-            result = session.execute(text("""
+            result = session.execute(
+                text(
+                    """
                 SELECT COUNT(*) FROM users WHERE organization_id IS NULL;
-            """))
+            """
+                )
+            )
             orphaned_users = result.scalar()
 
             if orphaned_users > 0:
@@ -196,11 +223,15 @@ def validate_default_org_assignment(db_url: str) -> bool:
             logger.info("✓ Check 1: No orphaned users")
 
             # Check 2: Invalid org references
-            result = session.execute(text("""
+            result = session.execute(
+                text(
+                    """
                 SELECT COUNT(*)
                 FROM users u
                 WHERE u.organization_id NOT IN (SELECT id FROM organizations);
-            """))
+            """
+                )
+            )
             invalid_refs = result.scalar()
 
             if invalid_refs > 0:
@@ -208,24 +239,34 @@ def validate_default_org_assignment(db_url: str) -> bool:
             logger.info("✓ Check 2: All organization references valid")
 
             # Check 3: Default org exists
-            result = session.execute(text("""
+            result = session.execute(
+                text(
+                    """
                 SELECT id, name FROM organizations WHERE slug = 'default';
-            """))
+            """
+                )
+            )
             default_org = result.fetchone()
 
             if not default_org:
                 raise ValueError("Default organization not found!")
-            logger.info(f"✓ Check 3: Default organization exists (id={default_org[0]}, name={default_org[1]})")
+            logger.info(
+                f"✓ Check 3: Default organization exists (id={default_org[0]}, name={default_org[1]})"
+            )
 
             # Get assignment summary
             logger.info("\nOrganization assignment summary:")
-            result = session.execute(text("""
+            result = session.execute(
+                text(
+                    """
                 SELECT o.name, COUNT(u.id) as user_count
                 FROM organizations o
                 LEFT JOIN users u ON u.organization_id = o.id
                 GROUP BY o.id, o.name
                 ORDER BY user_count DESC;
-            """))
+            """
+                )
+            )
             summary = result.fetchall()
 
             for org_name, user_count in summary:
@@ -247,16 +288,18 @@ def main():
         print("Error: Missing database URL argument")
         print("\nUsage: python create_default_organization.py <db_url>")
         print("\nExample:")
-        print("  python create_default_organization.py postgresql://user:pass@localhost/grid_autopilot")
+        print(
+            "  python create_default_organization.py postgresql://user:pass@localhost/grid_autopilot"
+        )
         sys.exit(1)
 
     db_url = sys.argv[1]
 
-    logger.info("="*60)
+    logger.info("=" * 60)
     logger.info("Default Organization Creation Script")
-    logger.info("="*60)
+    logger.info("=" * 60)
     logger.info(f"Database: {db_url.split('@')[-1] if '@' in db_url else 'hidden'}")
-    logger.info("="*60)
+    logger.info("=" * 60)
 
     try:
         # Step 1: Create default organization
@@ -266,25 +309,27 @@ def main():
         # Step 2: Assign users
         logger.info("\n[Step 2/3] Assigning users to default organization...")
         result = assign_users_to_default_org(db_url, org_id)
-        logger.info(f"\n✅ Assigned {result['users_assigned']} users and {result['roles_assigned']} roles")
+        logger.info(
+            f"\n✅ Assigned {result['users_assigned']} users and {result['roles_assigned']} roles"
+        )
 
         # Step 3: Validate
         logger.info("\n[Step 3/3] Validating assignments...")
         validate_default_org_assignment(db_url)
 
         # Success summary
-        logger.info("\n" + "="*60)
+        logger.info("\n" + "=" * 60)
         logger.info("✅ MIGRATION COMPLETE!")
-        logger.info("="*60)
+        logger.info("=" * 60)
         logger.info(f"Organization ID: {org_id}")
         logger.info(f"Users assigned: {result['users_assigned']}")
         logger.info(f"Roles assigned: {result['roles_assigned']}")
-        logger.info("="*60)
+        logger.info("=" * 60)
         logger.info("\nNext steps:")
         logger.info("  1. Review assignment summary above")
         logger.info("  2. Test multi-tenant functionality")
         logger.info("  3. Use admin UI to reassign users if needed")
-        logger.info("="*60)
+        logger.info("=" * 60)
 
         sys.exit(0)
 

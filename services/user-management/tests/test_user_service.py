@@ -1,6 +1,7 @@
 """
 Tests for user management service.
 """
+
 import pytest
 from uuid import uuid4
 

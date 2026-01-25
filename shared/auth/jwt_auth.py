@@ -119,7 +119,7 @@ class JWTAuth:
         roles: List[str] = None,
         permissions: List[str] = None,
         organization_id: Optional[int] = None,
-        extra_claims: Dict[str, Any] = None
+        extra_claims: Dict[str, Any] = None,
     ) -> str:
         """
         Create JWT access token.
@@ -151,7 +151,7 @@ class JWTAuth:
             "exp": expire,
             "iat": datetime.utcnow(),  # Issued at
             "type": "access",
-            **extra_claims
+            **extra_claims,
         }
 
         # Add organization_id if provided
@@ -159,20 +159,12 @@ class JWTAuth:
             claims["organization_id"] = organization_id
 
         # Encode token
-        token = jwt.encode(
-            claims,
-            self.config.secret_key,
-            algorithm=self.config.algorithm
-        )
+        token = jwt.encode(claims, self.config.secret_key, algorithm=self.config.algorithm)
 
         logger.debug(f"Created access token for user: {username}")
         return token
 
-    def create_refresh_token(
-        self,
-        user_id: str,
-        username: str
-    ) -> str:
+    def create_refresh_token(self, user_id: str, username: str) -> str:
         """
         Create JWT refresh token.
 
@@ -191,14 +183,10 @@ class JWTAuth:
             "username": username,
             "exp": expire,
             "iat": datetime.utcnow(),
-            "type": "refresh"
+            "type": "refresh",
         }
 
-        token = jwt.encode(
-            claims,
-            self.config.secret_key,
-            algorithm=self.config.algorithm
-        )
+        token = jwt.encode(claims, self.config.secret_key, algorithm=self.config.algorithm)
 
         logger.debug(f"Created refresh token for user: {username}")
         return token
@@ -209,7 +197,7 @@ class JWTAuth:
         username: str,
         roles: List[str] = None,
         permissions: List[str] = None,
-        organization_id: Optional[int] = None
+        organization_id: Optional[int] = None,
     ) -> TokenPair:
         """
         Create access and refresh token pair.
@@ -224,13 +212,15 @@ class JWTAuth:
         Returns:
             Token pair with access and refresh tokens
         """
-        access_token = self.create_access_token(user_id, username, roles, permissions, organization_id)
+        access_token = self.create_access_token(
+            user_id, username, roles, permissions, organization_id
+        )
         refresh_token = self.create_refresh_token(user_id, username)
 
         return TokenPair(
             access_token=access_token,
             refresh_token=refresh_token,
-            expires_in=self.config.access_token_expire_minutes * 60
+            expires_in=self.config.access_token_expire_minutes * 60,
         )
 
     def verify_token(self, token: str, expected_type: str = "access") -> TokenData:
@@ -249,18 +239,14 @@ class JWTAuth:
         """
         try:
             # Decode token
-            payload = jwt.decode(
-                token,
-                self.config.secret_key,
-                algorithms=[self.config.algorithm]
-            )
+            payload = jwt.decode(token, self.config.secret_key, algorithms=[self.config.algorithm])
 
             # Verify token type
             token_type = payload.get("type")
             if token_type != expected_type:
                 raise HTTPException(
                     status_code=401,
-                    detail=f"Invalid token type. Expected {expected_type}, got {token_type}"
+                    detail=f"Invalid token type. Expected {expected_type}, got {token_type}",
                 )
 
             # Extract data
@@ -270,7 +256,7 @@ class JWTAuth:
                 organization_id=payload.get("organization_id"),
                 roles=payload.get("roles", []),
                 permissions=payload.get("permissions", []),
-                exp=datetime.fromtimestamp(payload.get("exp")) if payload.get("exp") else None
+                exp=datetime.fromtimestamp(payload.get("exp")) if payload.get("exp") else None,
             )
 
             logger.debug(f"Verified {expected_type} token for user: {token_data.username}")
@@ -278,16 +264,10 @@ class JWTAuth:
 
         except jwt.ExpiredSignatureError:
             logger.warning("Token expired")
-            raise HTTPException(
-                status_code=401,
-                detail="Token has expired"
-            )
+            raise HTTPException(status_code=401, detail="Token has expired")
         except jwt.InvalidTokenError as e:
             logger.warning(f"Invalid token: {e}")
-            raise HTTPException(
-                status_code=401,
-                detail="Could not validate credentials"
-            )
+            raise HTTPException(status_code=401, detail="Could not validate credentials")
 
     def refresh_access_token(self, refresh_token: str) -> TokenPair:
         """
@@ -311,7 +291,7 @@ class JWTAuth:
             user_id=token_data.user_id,
             username=token_data.username,
             roles=token_data.roles,
-            permissions=token_data.permissions
+            permissions=token_data.permissions,
         )
 
     def hash_password(self, password: str) -> str:
@@ -366,9 +346,10 @@ def get_jwt_auth(config: Optional[JWTConfig] = None) -> JWTAuth:
 
 # FastAPI dependency functions
 
+
 def get_current_user(
     credentials: HTTPAuthorizationCredentials = Security(security),
-    auth: JWTAuth = Depends(lambda: get_jwt_auth())
+    auth: JWTAuth = Depends(lambda: get_jwt_auth()),
 ) -> TokenData:
     """
     FastAPI dependency to get current authenticated user.
@@ -405,12 +386,13 @@ def require_roles(*required_roles: str):
             return {"message": "Admin access granted"}
         ```
     """
+
     def check_roles(current_user: TokenData = Depends(get_current_user)) -> TokenData:
         user_roles = set(current_user.roles)
         if not user_roles.intersection(required_roles):
             raise HTTPException(
                 status_code=403,
-                detail=f"Insufficient permissions. Required roles: {', '.join(required_roles)}"
+                detail=f"Insufficient permissions. Required roles: {', '.join(required_roles)}",
             )
         return current_user
 
@@ -436,12 +418,13 @@ def require_permissions(*required_permissions: str):
             return {"message": "Data created"}
         ```
     """
+
     def check_permissions(current_user: TokenData = Depends(get_current_user)) -> TokenData:
         user_permissions = set(current_user.permissions)
         if not user_permissions.intersection(required_permissions):
             raise HTTPException(
                 status_code=403,
-                detail=f"Insufficient permissions. Required: {', '.join(required_permissions)}"
+                detail=f"Insufficient permissions. Required: {', '.join(required_permissions)}",
             )
         return current_user
 
@@ -450,7 +433,7 @@ def require_permissions(*required_permissions: str):
 
 def get_current_user_with_org(
     credentials: HTTPAuthorizationCredentials = Security(security),
-    auth: JWTAuth = Depends(lambda: get_jwt_auth())
+    auth: JWTAuth = Depends(lambda: get_jwt_auth()),
 ) -> TokenData:
     """
     FastAPI dependency to get current authenticated user with organization context.
@@ -478,8 +461,7 @@ def get_current_user_with_org(
     # Verify organization_id is present
     if user_data.organization_id is None:
         raise HTTPException(
-            status_code=403,
-            detail="Organization context required. Please re-authenticate."
+            status_code=403, detail="Organization context required. Please re-authenticate."
         )
 
     return user_data
@@ -510,6 +492,7 @@ def require_permission(*required_permissions: str):
             return await service.create(data, current_user.organization_id)
         ```
     """
+
     def check_permission(current_user: TokenData = Depends(get_current_user_with_org)) -> TokenData:
         user_permissions = set(current_user.permissions)
 
@@ -521,7 +504,7 @@ def require_permission(*required_permissions: str):
         if not user_permissions.intersection(required_permissions):
             raise HTTPException(
                 status_code=403,
-                detail=f"Insufficient permissions. Required: {', '.join(required_permissions)}"
+                detail=f"Insufficient permissions. Required: {', '.join(required_permissions)}",
             )
         return current_user
 

@@ -23,18 +23,9 @@ class WorkingMemoryItem(MemoryItem):
         tags: Tags for categorization.
     """
 
-    ttl_seconds: Optional[int] = Field(
-        default=None,
-        description="Time-to-live in seconds"
-    )
-    priority: int = Field(
-        default=0,
-        description="Priority level"
-    )
-    tags: list[str] = Field(
-        default_factory=list,
-        description="Tags for categorization"
-    )
+    ttl_seconds: Optional[int] = Field(default=None, description="Time-to-live in seconds")
+    priority: int = Field(default=0, description="Priority level")
+    tags: list[str] = Field(default_factory=list, description="Tags for categorization")
 
     @property
     def is_expired(self) -> bool:
@@ -197,16 +188,9 @@ class WorkingMemory(Memory[Any]):
             List of values with the tag.
         """
         self.cleanup_expired()
-        return [
-            item.value for item in self._items.values()
-            if tag in item.tags
-        ]
+        return [item.value for item in self._items.values() if tag in item.tags]
 
-    def get_by_priority(
-        self,
-        min_priority: int = 0,
-        limit: Optional[int] = None
-    ) -> list[Any]:
+    def get_by_priority(self, min_priority: int = 0, limit: Optional[int] = None) -> list[Any]:
         """Get values with priority >= min_priority.
 
         Args:
@@ -217,10 +201,7 @@ class WorkingMemory(Memory[Any]):
             List of values sorted by priority (descending).
         """
         self.cleanup_expired()
-        items = [
-            item for item in self._items.values()
-            if item.priority >= min_priority
-        ]
+        items = [item for item in self._items.values() if item.priority >= min_priority]
         items.sort(key=lambda x: x.priority, reverse=True)
 
         if limit:
@@ -301,10 +282,7 @@ class WorkingMemory(Memory[Any]):
         Returns:
             Number of items removed.
         """
-        expired_keys = [
-            key for key, item in self._items.items()
-            if item.is_expired
-        ]
+        expired_keys = [key for key, item in self._items.items() if item.is_expired]
         for key in expired_keys:
             del self._items[key]
         return len(expired_keys)
@@ -316,8 +294,7 @@ class WorkingMemory(Memory[Any]):
 
         # Find lowest priority, oldest item
         min_item = min(
-            self._items.values(),
-            key=lambda x: (x.priority, -x.access_count, x.created_at)
+            self._items.values(), key=lambda x: (x.priority, -x.access_count, x.created_at)
         )
         del self._items[min_item.key]
 

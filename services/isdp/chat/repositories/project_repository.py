@@ -102,9 +102,7 @@ class ProjectRepository:
             )
             return [self._row_to_project_summary(row) for row in rows]
 
-    async def update_project(
-        self, project_id: str, data: ProjectUpdate
-    ) -> Optional[Project]:
+    async def update_project(self, project_id: str, data: ProjectUpdate) -> Optional[Project]:
         """Update a project."""
         pool = get_pool()
         updates = []
@@ -371,9 +369,7 @@ class ProjectRepository:
 
     # ==================== Memories ====================
 
-    async def create_memory(
-        self, project_id: str, data: MemoryCreate
-    ) -> ProjectMemory:
+    async def create_memory(self, project_id: str, data: MemoryCreate) -> ProjectMemory:
         """Create a new memory."""
         pool = get_pool()
         async with pool.acquire() as conn:
@@ -465,9 +461,7 @@ class ProjectRepository:
             )
             return "UPDATE 1" in result
 
-    async def get_project_sessions(
-        self, project_id: str, limit: int = 20
-    ) -> list[dict]:
+    async def get_project_sessions(self, project_id: str, limit: int = 20) -> list[dict]:
         """Get chat sessions for a project."""
         pool = get_pool()
         async with pool.acquire() as conn:

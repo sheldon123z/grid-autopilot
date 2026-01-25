@@ -19,21 +19,25 @@ T = TypeVar("T")
 
 class ParseError(Exception):
     """Base exception for parsing errors."""
+
     pass
 
 
 class JSONParseError(ParseError):
     """Raised when JSON parsing fails."""
+
     pass
 
 
 class ValidationError(ParseError):
     """Raised when validation fails."""
+
     pass
 
 
 class ActionType(str, Enum):
     """Action type enumeration for extracted actions."""
+
     SWITCH = "switch"
     ADJUST = "adjust"
     MONITOR = "monitor"
@@ -50,6 +54,7 @@ class ActionType(str, Enum):
 @dataclass
 class ExtractedAction:
     """Represents an extracted action from LLM response."""
+
     action_type: ActionType
     target: str
     parameters: dict[str, Any] = field(default_factory=dict)
@@ -74,6 +79,7 @@ class ExtractedAction:
 @dataclass
 class ParseResult(Generic[T]):
     """Result of parsing operation."""
+
     success: bool
     data: Optional[T] = None
     raw_text: str = ""
@@ -99,44 +105,30 @@ class ResponseParser:
     """
 
     # Regex patterns for common extractions
-    JSON_BLOCK_PATTERN = re.compile(
-        r"```(?:json)?\s*\n?([\s\S]*?)\n?```",
-        re.IGNORECASE
-    )
-    JSON_OBJECT_PATTERN = re.compile(
-        r"\{[\s\S]*\}",
-        re.MULTILINE
-    )
-    JSON_ARRAY_PATTERN = re.compile(
-        r"\[[\s\S]*\]",
-        re.MULTILINE
-    )
+    JSON_BLOCK_PATTERN = re.compile(r"```(?:json)?\s*\n?([\s\S]*?)\n?```", re.IGNORECASE)
+    JSON_OBJECT_PATTERN = re.compile(r"\{[\s\S]*\}", re.MULTILINE)
+    JSON_ARRAY_PATTERN = re.compile(r"\[[\s\S]*\]", re.MULTILINE)
 
     # Action extraction patterns
     ACTION_PATTERNS = {
         ActionType.SWITCH: re.compile(
-            r"(?:open|close|switch|operate)\s+(?:the\s+)?([^,\.\n]+)",
-            re.IGNORECASE
+            r"(?:open|close|switch|operate)\s+(?:the\s+)?([^,\.\n]+)", re.IGNORECASE
         ),
         ActionType.ADJUST: re.compile(
             r"(?:adjust|set|change|modify)\s+(?:the\s+)?([^,\.\n]+?)\s+(?:to|by)\s+([^,\.\n]+)",
-            re.IGNORECASE
+            re.IGNORECASE,
         ),
         ActionType.MONITOR: re.compile(
-            r"(?:monitor|watch|observe|check)\s+(?:the\s+)?([^,\.\n]+)",
-            re.IGNORECASE
+            r"(?:monitor|watch|observe|check)\s+(?:the\s+)?([^,\.\n]+)", re.IGNORECASE
         ),
         ActionType.VERIFY: re.compile(
-            r"(?:verify|confirm|ensure|check)\s+(?:that\s+)?([^,\.\n]+)",
-            re.IGNORECASE
+            r"(?:verify|confirm|ensure|check)\s+(?:that\s+)?([^,\.\n]+)", re.IGNORECASE
         ),
         ActionType.ISOLATE: re.compile(
-            r"(?:isolate|disconnect|separate)\s+(?:the\s+)?([^,\.\n]+)",
-            re.IGNORECASE
+            r"(?:isolate|disconnect|separate)\s+(?:the\s+)?([^,\.\n]+)", re.IGNORECASE
         ),
         ActionType.RESTORE: re.compile(
-            r"(?:restore|reconnect|re-energize)\s+(?:the\s+)?([^,\.\n]+)",
-            re.IGNORECASE
+            r"(?:restore|reconnect|re-energize)\s+(?:the\s+)?([^,\.\n]+)", re.IGNORECASE
         ),
     }
 
@@ -272,7 +264,7 @@ class ResponseParser:
         if end == -1:
             return None
 
-        json_text = text[start:end + 1]
+        json_text = text[start : end + 1]
 
         # Common repairs
         repairs = [
@@ -330,11 +322,13 @@ class ResponseParser:
                     target = match.strip()
                     params = {}
 
-                actions.append(ExtractedAction(
-                    action_type=action_type,
-                    target=target,
-                    parameters=params,
-                ))
+                actions.append(
+                    ExtractedAction(
+                        action_type=action_type,
+                        target=target,
+                        parameters=params,
+                    )
+                )
 
         if not actions:
             warnings.append("No actions could be extracted from response")
@@ -366,8 +360,12 @@ class ResponseParser:
         elif isinstance(data, dict):
             # Look for action-related keys
             action_keys = [
-                "actions", "steps", "switching_steps", "operation_procedure",
-                "immediate_actions", "corrective_actions",
+                "actions",
+                "steps",
+                "switching_steps",
+                "operation_procedure",
+                "immediate_actions",
+                "corrective_actions",
             ]
 
             for key in action_keys:
@@ -402,7 +400,11 @@ class ResponseParser:
         return ExtractedAction(
             action_type=action_type,
             target=str(target),
-            parameters={k: v for k, v in data.items() if k not in ["action", "action_type", "target", "equipment"]},
+            parameters={
+                k: v
+                for k, v in data.items()
+                if k not in ["action", "action_type", "target", "equipment"]
+            },
             priority=data.get("priority", 0),
             preconditions=data.get("preconditions", []),
             expected_result=data.get("expected_result", data.get("expected_indication")),
@@ -623,7 +625,7 @@ class ResponseParser:
         section_pattern = "|".join(re.escape(s) for s in sections)
         pattern = re.compile(
             rf"(?:^|\n)(?:#+\s*)?({section_pattern})[\s:]*\n([\s\S]*?)(?=\n(?:#+\s*)?(?:{section_pattern})[\s:]|\Z)",
-            re.IGNORECASE | re.MULTILINE
+            re.IGNORECASE | re.MULTILINE,
         )
 
         matches = pattern.findall(text)

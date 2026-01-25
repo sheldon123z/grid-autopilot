@@ -44,9 +44,7 @@ class SchedulingAgent:
     """
 
     def __init__(
-        self,
-        config: Optional[AgentConfig] = None,
-        tool_registry: Optional[ToolRegistry] = None
+        self, config: Optional[AgentConfig] = None, tool_registry: Optional[ToolRegistry] = None
     ):
         """Initialize the scheduling agent.
 
@@ -62,8 +60,7 @@ class SchedulingAgent:
         self._register_handlers()
 
         logger.info(
-            "SchedulingAgent initialized with max_iterations=%d",
-            self.config.max_iterations
+            "SchedulingAgent initialized with max_iterations=%d", self.config.max_iterations
         )
 
     def _create_default_registry(self) -> ToolRegistry:
@@ -84,48 +81,25 @@ class SchedulingAgent:
 
     def _register_handlers(self) -> None:
         """Register action handlers with the state graph."""
+        self.state_graph.register_handler(ActionType.QUERY_TOPOLOGY, self._handle_query_topology)
         self.state_graph.register_handler(
-            ActionType.QUERY_TOPOLOGY,
-            self._handle_query_topology
+            ActionType.CHECK_CONSTRAINTS, self._handle_check_constraints
+        )
+        self.state_graph.register_handler(ActionType.ESTIMATE_RISK, self._handle_estimate_risk)
+        self.state_graph.register_handler(ActionType.GENERATE_TASKS, self._handle_generate_tasks)
+        self.state_graph.register_handler(
+            ActionType.OPTIMIZE_SCHEDULE, self._handle_optimize_schedule
         )
         self.state_graph.register_handler(
-            ActionType.CHECK_CONSTRAINTS,
-            self._handle_check_constraints
+            ActionType.VALIDATE_SEQUENCE, self._handle_validate_sequence
         )
+        self.state_graph.register_handler(ActionType.COMPLETE, self._handle_complete)
+        self.state_graph.register_handler(ActionType.ABORT, self._handle_abort)
         self.state_graph.register_handler(
-            ActionType.ESTIMATE_RISK,
-            self._handle_estimate_risk
-        )
-        self.state_graph.register_handler(
-            ActionType.GENERATE_TASKS,
-            self._handle_generate_tasks
-        )
-        self.state_graph.register_handler(
-            ActionType.OPTIMIZE_SCHEDULE,
-            self._handle_optimize_schedule
-        )
-        self.state_graph.register_handler(
-            ActionType.VALIDATE_SEQUENCE,
-            self._handle_validate_sequence
-        )
-        self.state_graph.register_handler(
-            ActionType.COMPLETE,
-            self._handle_complete
-        )
-        self.state_graph.register_handler(
-            ActionType.ABORT,
-            self._handle_abort
-        )
-        self.state_graph.register_handler(
-            ActionType.REQUEST_APPROVAL,
-            self._handle_request_approval
+            ActionType.REQUEST_APPROVAL, self._handle_request_approval
         )
 
-    async def run(
-        self,
-        request_id: str,
-        request_data: dict[str, Any]
-    ) -> PlanState:
+    async def run(self, request_id: str, request_data: dict[str, Any]) -> PlanState:
         """Run the scheduling agent to generate a plan.
 
         This is the main entry point for plan generation. The agent
@@ -144,19 +118,17 @@ class SchedulingAgent:
             session_id=str(uuid.uuid4()),
             request_id=request_id,
             request_data=request_data,
-            max_iterations=self.config.max_iterations
+            max_iterations=self.config.max_iterations,
         )
 
         state.add_message(
             role="system",
             content="Starting scheduling plan generation",
-            metadata={"request_id": request_id}
+            metadata={"request_id": request_id},
         )
 
         logger.info(
-            "Starting scheduling agent for request %s, session %s",
-            request_id,
-            state.session_id
+            "Starting scheduling agent for request %s, session %s", request_id, state.session_id
         )
 
         # Main agent loop
@@ -176,7 +148,7 @@ class SchedulingAgent:
                     "Iteration %d: executing action %s in phase %s",
                     state.iteration,
                     action.value,
-                    state.phase.value
+                    state.phase.value,
                 )
 
                 # Execute the action
@@ -184,9 +156,7 @@ class SchedulingAgent:
 
                 # Determine next phase
                 condition = self._evaluate_condition(state)
-                next_phase = self.state_graph.get_next_phase(
-                    state, action, condition
-                )
+                next_phase = self.state_graph.get_next_phase(state, action, condition)
 
                 if next_phase:
                     state.set_phase(next_phase)
@@ -205,7 +175,7 @@ class SchedulingAgent:
             request_id,
             state.phase.value,
             len(state.tasks),
-            len(state.errors)
+            len(state.errors),
         )
 
         return state
@@ -223,9 +193,7 @@ class SchedulingAgent:
         condition = self._evaluate_condition(state)
 
         # Get valid actions considering conditions
-        valid_actions = self.state_graph.get_valid_actions_with_condition(
-            state, condition
-        )
+        valid_actions = self.state_graph.get_valid_actions_with_condition(state, condition)
 
         if not valid_actions:
             return None
@@ -312,7 +280,7 @@ class SchedulingAgent:
             equipment_ids=request.get("equipment_ids"),
             node_types=request.get("node_types"),
             region=request.get("region"),
-            include_edges=True
+            include_edges=True,
         )
 
         result = await tool(input_data)
@@ -322,8 +290,8 @@ class SchedulingAgent:
             state.add_message(
                 role="tool",
                 content=f"Retrieved topology: {result.data.total_nodes} nodes, "
-                       f"{result.data.total_edges} edges",
-                metadata={"tool": "query_topology"}
+                f"{result.data.total_edges} edges",
+                metadata={"tool": "query_topology"},
             )
         else:
             state.add_error(f"Topology query failed: {result.error}")
@@ -351,7 +319,7 @@ class SchedulingAgent:
             start_time=request.get("start_time"),
             end_time=request.get("end_time"),
             required_resources=request.get("resources", []),
-            predecessor_tasks=request.get("predecessors", [])
+            predecessor_tasks=request.get("predecessors", []),
         )
 
         result = await tool(input_data)
@@ -361,8 +329,8 @@ class SchedulingAgent:
             state.add_message(
                 role="tool",
                 content=f"Constraint check: valid={result.data.is_valid}, "
-                       f"violations={len(result.data.violations)}",
-                metadata={"tool": "check_constraints"}
+                f"violations={len(result.data.violations)}",
+                metadata={"tool": "check_constraints"},
             )
         else:
             state.add_error(f"Constraint check failed: {result.error}")
@@ -392,7 +360,7 @@ class SchedulingAgent:
             duration_hours=request.get("duration_hours", 2.0),
             weather_conditions=request.get("weather"),
             load_percentage=request.get("load_percentage", 50.0),
-            crew_experience_level=request.get("crew_level", "intermediate")
+            crew_experience_level=request.get("crew_level", "intermediate"),
         )
 
         result = await tool(input_data)
@@ -402,8 +370,8 @@ class SchedulingAgent:
             state.add_message(
                 role="tool",
                 content=f"Risk assessment: score={result.data.overall_risk_score}, "
-                       f"level={result.data.overall_risk_level.value}",
-                metadata={"tool": "estimate_risk"}
+                f"level={result.data.overall_risk_level.value}",
+                metadata={"tool": "estimate_risk"},
             )
         else:
             state.add_error(f"Risk estimation failed: {result.error}")
@@ -434,7 +402,7 @@ class SchedulingAgent:
             equipment_ids=equipment_ids,
             start_time=start_time,
             resources=["safety_equipment", "tools"],
-            status="scheduled"
+            status="scheduled",
         )
         state.add_task(prep_task)
 
@@ -446,7 +414,7 @@ class SchedulingAgent:
             start_time=start_time,
             resources=request.get("resources", []),
             predecessors=[prep_task.id],
-            status="scheduled"
+            status="scheduled",
         )
         state.add_task(work_task)
 
@@ -458,14 +426,14 @@ class SchedulingAgent:
             start_time=start_time,
             resources=["test_equipment"],
             predecessors=[work_task.id],
-            status="scheduled"
+            status="scheduled",
         )
         state.add_task(verify_task)
 
         state.add_message(
             role="assistant",
             content=f"Generated {len(state.tasks)} tasks for the schedule",
-            metadata={"task_count": len(state.tasks)}
+            metadata={"task_count": len(state.tasks)},
         )
 
         return state
@@ -485,16 +453,13 @@ class SchedulingAgent:
             "status": "optimal",
             "objective_value": 0.85,
             "iterations": 5,
-            "improvements": [
-                "Reduced total duration by 15%",
-                "Optimized resource allocation"
-            ]
+            "improvements": ["Reduced total duration by 15%", "Optimized resource allocation"],
         }
 
         state.add_message(
             role="assistant",
             content="Schedule optimized successfully",
-            metadata={"optimization_status": "optimal"}
+            metadata={"optimization_status": "optimal"},
         )
 
         return state
@@ -515,18 +480,13 @@ class SchedulingAgent:
         for task in state.tasks:
             for pred in task.predecessors:
                 if pred not in task_ids:
-                    validation_errors.append(
-                        f"Task {task.id} has invalid predecessor: {pred}"
-                    )
+                    validation_errors.append(f"Task {task.id} has invalid predecessor: {pred}")
 
         if validation_errors:
             for error in validation_errors:
                 state.add_error(error)
         else:
-            state.add_message(
-                role="assistant",
-                content="Task sequence validated successfully"
-            )
+            state.add_message(role="assistant", content="Task sequence validated successfully")
 
         return state
 
@@ -541,8 +501,7 @@ class SchedulingAgent:
         """
         state.set_phase(PlanningPhase.COMPLETED)
         state.add_message(
-            role="assistant",
-            content=f"Planning completed with {len(state.tasks)} tasks"
+            role="assistant", content=f"Planning completed with {len(state.tasks)} tasks"
         )
         return state
 
@@ -556,10 +515,7 @@ class SchedulingAgent:
             Updated state marked as failed.
         """
         state.set_phase(PlanningPhase.FAILED)
-        state.add_message(
-            role="assistant",
-            content="Planning aborted due to errors or violations"
-        )
+        state.add_message(role="assistant", content="Planning aborted due to errors or violations")
         return state
 
     async def _handle_request_approval(self, state: PlanState) -> PlanState:
@@ -577,7 +533,7 @@ class SchedulingAgent:
         state.add_message(
             role="assistant",
             content="High-risk plan requires management approval",
-            metadata={"approval_required": True}
+            metadata={"approval_required": True},
         )
         return state
 

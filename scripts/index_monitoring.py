@@ -35,11 +35,10 @@ import asyncio
 import json
 import logging
 import sys
-import time
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional
 
 # Configure logging
 logging.basicConfig(
@@ -179,41 +178,56 @@ class IndexMonitor:
     # Key queries to analyze for user management service
     KEY_QUERIES = [
         # Login query
-        ("Login by username", """
+        (
+            "Login by username",
+            """
             SELECT id, username, email, password_hash, is_active, organization_id
             FROM users
             WHERE username = 'admin' AND organization_id = 1
-        """),
+        """,
+        ),
         # User list query
-        ("User list with pagination", """
+        (
+            "User list with pagination",
+            """
             SELECT id, username, email, full_name, is_active, created_at
             FROM users
             WHERE organization_id = 1 AND is_active = true
             ORDER BY created_at DESC
             LIMIT 20 OFFSET 0
-        """),
+        """,
+        ),
         # Role lookup
-        ("Role by slug", """
+        (
+            "Role by slug",
+            """
             SELECT id, name, slug, description
             FROM roles
             WHERE organization_id = 1 AND slug = 'admin'
-        """),
+        """,
+        ),
         # Permission check
-        ("User permissions", """
+        (
+            "User permissions",
+            """
             SELECT DISTINCT p.id, p.name, p.action, p.resource
             FROM permissions p
             JOIN role_permissions rp ON p.id = rp.permission_id
             JOIN user_roles ur ON rp.role_id = ur.role_id
             WHERE ur.user_id = 1
-        """),
+        """,
+        ),
         # Audit log query
-        ("Audit logs", """
+        (
+            "Audit logs",
+            """
             SELECT id, action, resource, resource_id, user_id, created_at
             FROM audit_logs
             WHERE organization_id = 1
             ORDER BY created_at DESC
             LIMIT 50
-        """),
+        """,
+        ),
     ]
 
     # User management tables to monitor
@@ -244,7 +258,8 @@ class IndexMonitor:
         try:
             async with engine.connect() as conn:
                 # Get index usage statistics
-                query = text("""
+                query = text(
+                    """
                     SELECT
                         s.schemaname,
                         s.relname AS table_name,
@@ -261,7 +276,8 @@ class IndexMonitor:
                     JOIN pg_index i ON s.indexrelid = i.indexrelid
                     WHERE s.schemaname = 'public'
                     ORDER BY s.relname, s.indexrelname
-                """)
+                """
+                )
 
                 result = await conn.execute(query)
                 rows = result.fetchall()
@@ -281,20 +297,22 @@ class IndexMonitor:
                     index_def = row[10] or ""
                     columns = self._extract_columns_from_def(index_def)
 
-                    indexes.append(IndexStats(
-                        schema_name=row[0],
-                        table_name=table_name,
-                        index_name=row[2],
-                        index_scans=row[3] or 0,
-                        index_tup_read=row[4] or 0,
-                        index_tup_fetch=row[5] or 0,
-                        index_size_bytes=row[6] or 0,
-                        index_size_pretty=row[7] or "0 bytes",
-                        is_unique=row[8] or False,
-                        is_primary=row[9] or False,
-                        columns=columns,
-                        definition=index_def,
-                    ))
+                    indexes.append(
+                        IndexStats(
+                            schema_name=row[0],
+                            table_name=table_name,
+                            index_name=row[2],
+                            index_scans=row[3] or 0,
+                            index_tup_read=row[4] or 0,
+                            index_tup_fetch=row[5] or 0,
+                            index_size_bytes=row[6] or 0,
+                            index_size_pretty=row[7] or "0 bytes",
+                            is_unique=row[8] or False,
+                            is_primary=row[9] or False,
+                            columns=columns,
+                            definition=index_def,
+                        )
+                    )
 
         except Exception as e:
             logger.error(f"Failed to get index stats: {e}")
@@ -314,7 +332,8 @@ class IndexMonitor:
         try:
             async with engine.connect() as conn:
                 # Get table statistics
-                query = text("""
+                query = text(
+                    """
                     SELECT
                         t.relname AS table_name,
                         pg_total_relation_size(t.relid) AS total_size,
@@ -333,7 +352,8 @@ class IndexMonitor:
                     JOIN pg_stat_user_tables s ON t.relname = s.relname
                     WHERE t.schemaname = 'public'
                     ORDER BY pg_total_relation_size(t.relid) DESC
-                """)
+                """
+                )
 
                 result = await conn.execute(query)
                 rows = result.fetchall()
@@ -355,21 +375,23 @@ class IndexMonitor:
                     if table_name not in self.USER_MANAGEMENT_TABLES:
                         continue
 
-                    tables.append(TableStats(
-                        table_name=table_name,
-                        total_size_bytes=row[1] or 0,
-                        data_size_bytes=row[2] or 0,
-                        index_size_bytes=row[3] or 0,
-                        total_size_pretty=row[4] or "0 bytes",
-                        data_size_pretty=row[5] or "0 bytes",
-                        index_size_pretty=row[6] or "0 bytes",
-                        row_count=row[7] or 0,
-                        seq_scan_count=row[8] or 0,
-                        idx_scan_count=row[9] or 0,
-                        last_vacuum=row[10],
-                        last_analyze=row[11],
-                        indexes=index_by_table.get(table_name, []),
-                    ))
+                    tables.append(
+                        TableStats(
+                            table_name=table_name,
+                            total_size_bytes=row[1] or 0,
+                            data_size_bytes=row[2] or 0,
+                            index_size_bytes=row[3] or 0,
+                            total_size_pretty=row[4] or "0 bytes",
+                            data_size_pretty=row[5] or "0 bytes",
+                            index_size_pretty=row[6] or "0 bytes",
+                            row_count=row[7] or 0,
+                            seq_scan_count=row[8] or 0,
+                            idx_scan_count=row[9] or 0,
+                            last_vacuum=row[10],
+                            last_analyze=row[11],
+                            indexes=index_by_table.get(table_name, []),
+                        )
+                    )
 
         except Exception as e:
             logger.error(f"Failed to get table stats: {e}")
@@ -418,6 +440,7 @@ class IndexMonitor:
                             # Extract index name
                             if "Index Name" in full_plan:
                                 import re
+
                                 match = re.search(r'"Index Name":\s*"([^"]+)"', full_plan)
                                 if match:
                                     analysis.index_used = match.group(1)
@@ -443,7 +466,7 @@ class IndexMonitor:
         import re
 
         # Match columns inside parentheses, e.g., CREATE INDEX ... ON table (col1, col2)
-        match = re.search(r'\(([^)]+)\)', index_def)
+        match = re.search(r"\(([^)]+)\)", index_def)
         if match:
             cols_str = match.group(1)
             # Clean up column names
@@ -541,9 +564,7 @@ class IndexMonitor:
                 query_analyses.append(analysis)
 
         # Generate recommendations
-        recommendations = self.generate_recommendations(
-            tables, unused_indexes, query_analyses
-        )
+        recommendations = self.generate_recommendations(tables, unused_indexes, query_analyses)
 
         # Build summary
         total_index_size = sum(t.index_size_bytes for t in tables)
@@ -596,7 +617,9 @@ class IndexMonitor:
         # Table statistics
         print("TABLE STATISTICS")
         print("-" * 80)
-        print(f"{'Table':<20} {'Rows':<12} {'Data':<12} {'Indexes':<12} {'Seq Scans':<12} {'Idx Scans':<12}")
+        print(
+            f"{'Table':<20} {'Rows':<12} {'Data':<12} {'Indexes':<12} {'Seq Scans':<12} {'Idx Scans':<12}"
+        )
         print("-" * 80)
 
         for table in sorted(report.tables, key=lambda t: t.row_count, reverse=True):
@@ -646,7 +669,7 @@ class IndexMonitor:
                 if qa.index_used:
                     print(f"      Index used: {qa.index_used}")
                 if qa.seq_scan:
-                    print(f"      WARNING: Sequential scan detected")
+                    print("      WARNING: Sequential scan detected")
                 print(f"      Cost: {qa.total_cost:.2f}, Est. rows: {qa.rows_estimate}")
             print()
 
@@ -756,7 +779,9 @@ Examples:
     try:
         from sqlalchemy.ext.asyncio import create_async_engine
     except ImportError:
-        logger.error("SQLAlchemy async is required. Install with: pip install sqlalchemy[asyncio] asyncpg")
+        logger.error(
+            "SQLAlchemy async is required. Install with: pip install sqlalchemy[asyncio] asyncpg"
+        )
         return 1
 
     monitor = IndexMonitor(database_url=args.database_url)

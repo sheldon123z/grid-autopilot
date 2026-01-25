@@ -75,9 +75,7 @@ class DependencyScanner:
                 for dep in dependencies:
                     vulns = dep.get("vulns", [])
                     for vuln in vulns:
-                        items.append(
-                            self._create_vulnerability_item(dep, vuln)
-                        )
+                        items.append(self._create_vulnerability_item(dep, vuln))
 
         except FileNotFoundError:
             # pip-audit not installed

@@ -61,6 +61,7 @@ _health_checker: HealthChecker | None = None
 
 class TextRequest(BaseModel):
     """Request for text analysis."""
+
     text: str = Field(..., min_length=1, max_length=10000)
     extract_entities: bool = Field(default=True)
     extract_relations: bool = Field(default=True)
@@ -69,6 +70,7 @@ class TextRequest(BaseModel):
 
 class Entity(BaseModel):
     """Extracted entity."""
+
     text: str
     entity_type: str
     start: int
@@ -78,6 +80,7 @@ class Entity(BaseModel):
 
 class Relation(BaseModel):
     """Extracted relation."""
+
     subject: Entity
     predicate: str
     object: Entity
@@ -86,6 +89,7 @@ class Relation(BaseModel):
 
 class IntentResult(BaseModel):
     """Intent classification result."""
+
     intent: str
     confidence: float
     slots: dict[str, Any] = Field(default_factory=dict)
@@ -93,6 +97,7 @@ class IntentResult(BaseModel):
 
 class NLPResponse(BaseModel):
     """NLP analysis response."""
+
     entities: list[Entity] | None = None
     relations: list[Relation] | None = None
     intent: IntentResult | None = None
@@ -109,11 +114,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     _config = get_config()
 
     # Initialize authentication
-    setup_service_auth(
-        app,
-        jwt_secret_key=_config.jwt_secret_key,
-        service_name="gmcp-nlp"
-    )
+    setup_service_auth(app, jwt_secret_key=_config.jwt_secret_key, service_name="gmcp-nlp")
 
     # Initialize distributed tracing
     setup_tracing(
@@ -151,7 +152,9 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
         return True, f"Intent ready ({'mock' if _intent_classifier.is_mock else 'real'} mode)"
 
     _health_checker.add_check("ner_model", check_ner, timeout=2.0, required_for_readiness=True)
-    _health_checker.add_check("intent_classifier", check_intent, timeout=2.0, required_for_readiness=True)
+    _health_checker.add_check(
+        "intent_classifier", check_intent, timeout=2.0, required_for_readiness=True
+    )
 
     ner_mode = "mock" if _ner_model.is_mock else "real"
     intent_mode = "mock" if _intent_classifier.is_mock else "real"
@@ -233,55 +236,62 @@ def _extract_relations(entities: list[Entity]) -> list[Relation]:
     # Equipment to Location relations
     for eq in equipment:
         for loc in locations:
-            relations.append(Relation(
-                subject=eq,
-                predicate="LOCATED_AT",
-                object=loc,
-                confidence=0.75,
-            ))
+            relations.append(
+                Relation(
+                    subject=eq,
+                    predicate="LOCATED_AT",
+                    object=loc,
+                    confidence=0.75,
+                )
+            )
 
     # Equipment to Voltage relations
     for eq in equipment:
         for volt in voltage_levels:
             # Check if voltage is near equipment in text
             if abs(eq.start - volt.end) < 20 or abs(volt.start - eq.end) < 20:
-                relations.append(Relation(
-                    subject=eq,
-                    predicate="OPERATES_AT",
-                    object=volt,
-                    confidence=0.82,
-                ))
+                relations.append(
+                    Relation(
+                        subject=eq,
+                        predicate="OPERATES_AT",
+                        object=volt,
+                        confidence=0.82,
+                    )
+                )
 
     # Event to Equipment relations
     for event in events:
         for eq in equipment:
             if abs(event.start - eq.end) < 50 or abs(eq.start - event.end) < 50:
-                relations.append(Relation(
-                    subject=event,
-                    predicate="AFFECTS",
-                    object=eq,
-                    confidence=0.70,
-                ))
+                relations.append(
+                    Relation(
+                        subject=event,
+                        predicate="AFFECTS",
+                        object=eq,
+                        confidence=0.70,
+                    )
+                )
 
     # Equipment to Equipment relations (connectivity)
     for i, eq1 in enumerate(equipment):
-        for eq2 in equipment[i+1:]:
+        for eq2 in equipment[i + 1 :]:
             # If equipment mentioned close together, might be connected
             if abs(eq1.end - eq2.start) < 30:
-                relations.append(Relation(
-                    subject=eq1,
-                    predicate="CONNECTED_TO",
-                    object=eq2,
-                    confidence=0.65,
-                ))
+                relations.append(
+                    Relation(
+                        subject=eq1,
+                        predicate="CONNECTED_TO",
+                        object=eq2,
+                        confidence=0.65,
+                    )
+                )
 
     return relations
 
 
 @app.post("/api/v1/analyze", response_model=NLPResponse)
 async def analyze_text(
-    request: TextRequest,
-    current_user: TokenData = Depends(get_current_user_with_org)
+    request: TextRequest, current_user: TokenData = Depends(get_current_user_with_org)
 ) -> NLPResponse:
     """
     Perform full NLP analysis on text.
@@ -344,8 +354,7 @@ async def analyze_text(
 
 @app.post("/api/v1/entities")
 async def extract_entities(
-    request: TextRequest,
-    current_user: TokenData = Depends(get_current_user_with_org)
+    request: TextRequest, current_user: TokenData = Depends(get_current_user_with_org)
 ) -> dict:
     """Extract named entities from text. Requires authentication."""
     add_span_attribute("user_id", current_user.user_id)
@@ -376,8 +385,7 @@ async def extract_entities(
 
 @app.post("/api/v1/intent")
 async def classify_intent(
-    request: TextRequest,
-    current_user: TokenData = Depends(get_current_user_with_org)
+    request: TextRequest, current_user: TokenData = Depends(get_current_user_with_org)
 ) -> dict:
     """Classify the intent of the text. Requires authentication."""
     add_span_attribute("user_id", current_user.user_id)
@@ -400,9 +408,7 @@ async def classify_intent(
 
 
 @app.get("/api/v1/entity-types")
-async def get_entity_types(
-    current_user: TokenData = Depends(get_current_user_with_org)
-) -> dict:
+async def get_entity_types(current_user: TokenData = Depends(get_current_user_with_org)) -> dict:
     """Get supported entity types. Requires authentication."""
     if _config is None:
         raise HTTPException(status_code=503, detail="Service not initialized")
@@ -413,9 +419,7 @@ async def get_entity_types(
 
 
 @app.get("/api/v1/intents")
-async def get_intents(
-    current_user: TokenData = Depends(get_current_user_with_org)
-) -> dict:
+async def get_intents(current_user: TokenData = Depends(get_current_user_with_org)) -> dict:
     """Get supported intents. Requires authentication."""
     if _config is None:
         raise HTTPException(status_code=503, detail="Service not initialized")
@@ -426,9 +430,7 @@ async def get_intents(
 
 
 @app.get("/api/v1/config")
-async def get_service_config(
-    current_user: TokenData = Depends(get_current_user_with_org)
-) -> dict:
+async def get_service_config(current_user: TokenData = Depends(get_current_user_with_org)) -> dict:
     """Get current service configuration. Requires authentication."""
     if _config is None:
         raise HTTPException(status_code=503, detail="Service not initialized")

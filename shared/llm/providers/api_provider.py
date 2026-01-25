@@ -188,9 +188,7 @@ class OpenAIProvider(LLMProvider):
                 response_body=response.text,
             )
 
-    def _parse_response(
-        self, response_data: Dict[str, Any], latency_ms: float
-    ) -> LLMResponse:
+    def _parse_response(self, response_data: Dict[str, Any], latency_ms: float) -> LLMResponse:
         """Parse API response."""
         choice = response_data.get("choices", [{}])[0]
         message = choice.get("message", {})
@@ -542,9 +540,7 @@ class AnthropicProvider(LLMProvider):
                 response_body=response.text,
             )
 
-    def _parse_response(
-        self, response_data: Dict[str, Any], latency_ms: float
-    ) -> LLMResponse:
+    def _parse_response(self, response_data: Dict[str, Any], latency_ms: float) -> LLMResponse:
         """Parse Anthropic API response."""
         content_blocks = response_data.get("content", [])
         text_content = ""
@@ -560,8 +556,7 @@ class AnthropicProvider(LLMProvider):
         usage = UsageStats(
             prompt_tokens=usage_data.get("input_tokens", 0),
             completion_tokens=usage_data.get("output_tokens", 0),
-            total_tokens=usage_data.get("input_tokens", 0)
-            + usage_data.get("output_tokens", 0),
+            total_tokens=usage_data.get("input_tokens", 0) + usage_data.get("output_tokens", 0),
         )
 
         return LLMResponse(
@@ -661,9 +656,7 @@ class AnthropicProvider(LLMProvider):
                             break
                         elif event_type == "message_delta":
                             yield StreamChunk(
-                                finish_reason=event_data.get("delta", {}).get(
-                                    "stop_reason"
-                                ),
+                                finish_reason=event_data.get("delta", {}).get("stop_reason"),
                                 is_final=True,
                             )
                     except json.JSONDecodeError:
@@ -752,9 +745,7 @@ class AnthropicProvider(LLMProvider):
                             break
                         elif event_type == "message_delta":
                             yield StreamChunk(
-                                finish_reason=event_data.get("delta", {}).get(
-                                    "stop_reason"
-                                ),
+                                finish_reason=event_data.get("delta", {}).get("stop_reason"),
                                 is_final=True,
                             )
                     except json.JSONDecodeError:
@@ -905,9 +896,7 @@ class AzureOpenAIProvider(LLMProvider):
                 response_body=response.text,
             )
 
-    def _parse_response(
-        self, response_data: Dict[str, Any], latency_ms: float
-    ) -> LLMResponse:
+    def _parse_response(self, response_data: Dict[str, Any], latency_ms: float) -> LLMResponse:
         choice = response_data.get("choices", [{}])[0]
         message = choice.get("message", {})
 
@@ -1265,9 +1254,7 @@ class OpenAICompatibleProvider(LLMProvider):
                 response_body=response.text,
             )
 
-    def _parse_response(
-        self, response_data: Dict[str, Any], latency_ms: float
-    ) -> LLMResponse:
+    def _parse_response(self, response_data: Dict[str, Any], latency_ms: float) -> LLMResponse:
         choice = response_data.get("choices", [{}])[0]
         message = choice.get("message", {})
 

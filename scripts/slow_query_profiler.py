@@ -36,11 +36,10 @@ import json
 import logging
 import re
 import sys
-import time
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional
 
 # Configure logging
 logging.basicConfig(
@@ -177,11 +176,13 @@ class SlowQueryProfiler:
         try:
             async with engine.connect() as conn:
                 # Check if pg_stat_statements is available
-                check_query = text("""
+                check_query = text(
+                    """
                     SELECT EXISTS (
                         SELECT 1 FROM pg_extension WHERE extname = 'pg_stat_statements'
                     )
-                """)
+                """
+                )
                 result = await conn.execute(check_query)
                 has_extension = result.scalar()
 
@@ -193,7 +194,8 @@ class SlowQueryProfiler:
                     return queries
 
                 # Get slow queries
-                query = text("""
+                query = text(
+                    """
                     SELECT
                         query,
                         queryid::text,
@@ -213,12 +215,10 @@ class SlowQueryProfiler:
                     AND dbid = (SELECT oid FROM pg_database WHERE datname = current_database())
                     ORDER BY total_exec_time DESC
                     LIMIT 100
-                """)
-
-                result = await conn.execute(
-                    query,
-                    {"threshold": self.threshold_ms}
+                """
                 )
+
+                result = await conn.execute(query, {"threshold": self.threshold_ms})
                 rows = result.fetchall()
 
                 for row in rows:
@@ -228,21 +228,23 @@ class SlowQueryProfiler:
                     if not self._is_user_management_query(query_text):
                         continue
 
-                    queries.append(SlowQuery(
-                        query=query_text,
-                        query_id=row[1],
-                        calls=row[2] or 0,
-                        total_time_ms=row[3] or 0.0,
-                        mean_time_ms=row[4] or 0.0,
-                        min_time_ms=row[5] or 0.0,
-                        max_time_ms=row[6] or 0.0,
-                        std_dev_ms=row[7] or 0.0,
-                        rows_affected=row[8] or 0,
-                        shared_blks_hit=row[9] or 0,
-                        shared_blks_read=row[10] or 0,
-                        local_blks_hit=row[11] or 0,
-                        local_blks_read=row[12] or 0,
-                    ))
+                    queries.append(
+                        SlowQuery(
+                            query=query_text,
+                            query_id=row[1],
+                            calls=row[2] or 0,
+                            total_time_ms=row[3] or 0.0,
+                            mean_time_ms=row[4] or 0.0,
+                            min_time_ms=row[5] or 0.0,
+                            max_time_ms=row[6] or 0.0,
+                            std_dev_ms=row[7] or 0.0,
+                            rows_affected=row[8] or 0,
+                            shared_blks_hit=row[9] or 0,
+                            shared_blks_read=row[10] or 0,
+                            local_blks_hit=row[11] or 0,
+                            local_blks_read=row[12] or 0,
+                        )
+                    )
 
         except Exception as e:
             logger.error(f"Failed to get slow queries: {e}")
@@ -299,7 +301,9 @@ class SlowQueryProfiler:
                             # Analyze plan nodes
                             plan.nodes = self._extract_plan_nodes(plan_node)
                             plan.warnings = self._identify_warnings(plan_node, plan.plan_text)
-                            plan.recommendations = self._generate_recommendations(plan_node, plan.plan_text)
+                            plan.recommendations = self._generate_recommendations(
+                                plan_node, plan.plan_text
+                            )
 
                 except Exception as e:
                     logger.debug(f"Query analysis failed: {e}")
@@ -316,10 +320,7 @@ class SlowQueryProfiler:
     def _is_user_management_query(self, query: str) -> bool:
         """Check if query is related to user management tables."""
         query_lower = query.lower()
-        return any(
-            re.search(pattern, query_lower)
-            for pattern in self.USER_MANAGEMENT_PATTERNS
-        )
+        return any(re.search(pattern, query_lower) for pattern in self.USER_MANAGEMENT_PATTERNS)
 
     def _is_read_only_query(self, query: str) -> bool:
         """Check if query is read-only."""
@@ -328,12 +329,14 @@ class SlowQueryProfiler:
 
     def _extract_plan_nodes(self, plan_node: Dict, depth: int = 0) -> List[Dict]:
         """Recursively extract plan nodes."""
-        nodes = [{
-            "type": plan_node.get("Node Type", "Unknown"),
-            "cost": plan_node.get("Total Cost", 0),
-            "rows": plan_node.get("Plan Rows", 0),
-            "depth": depth,
-        }]
+        nodes = [
+            {
+                "type": plan_node.get("Node Type", "Unknown"),
+                "cost": plan_node.get("Total Cost", 0),
+                "rows": plan_node.get("Plan Rows", 0),
+                "depth": depth,
+            }
+        ]
 
         for child in plan_node.get("Plans", []):
             nodes.extend(self._extract_plan_nodes(child, depth + 1))
@@ -349,32 +352,24 @@ class SlowQueryProfiler:
             rows = plan_node.get("Plan Rows", 0)
             if rows > 1000:
                 warnings.append(
-                    f"Sequential scan detected on {rows} rows. "
-                    "Consider adding an index."
+                    f"Sequential scan detected on {rows} rows. " "Consider adding an index."
                 )
 
         # Check for hash joins on large datasets
         if "Hash Join" in plan_text:
             if plan_node.get("Plan Rows", 0) > 10000:
-                warnings.append(
-                    "Large hash join detected. "
-                    "Ensure adequate work_mem setting."
-                )
+                warnings.append("Large hash join detected. " "Ensure adequate work_mem setting.")
 
         # Check for nested loops
         if "Nested Loop" in plan_text:
             if plan_node.get("Plan Rows", 0) > 1000:
-                warnings.append(
-                    "Nested loop on large result set. "
-                    "Consider query optimization."
-                )
+                warnings.append("Nested loop on large result set. " "Consider query optimization.")
 
         # Check for sort operations
         if "Sort" in plan_text:
             if "External" in plan_text:
                 warnings.append(
-                    "External sort detected (disk-based). "
-                    "Consider increasing work_mem."
+                    "External sort detected (disk-based). " "Consider increasing work_mem."
                 )
 
         # Check for high cost
@@ -393,7 +388,7 @@ class SlowQueryProfiler:
         # Recommend indexes for sequential scans
         if "Seq Scan" in plan_text:
             # Try to extract table name and filter conditions
-            match = re.search(r'Seq Scan on (\w+)', plan_text)
+            match = re.search(r"Seq Scan on (\w+)", plan_text)
             if match:
                 table_name = match.group(1)
                 recommendations.append(
@@ -403,9 +398,7 @@ class SlowQueryProfiler:
         # Recommend covering indexes for frequent lookups
         if "Index Scan" in plan_text or "Index Only Scan" in plan_text:
             if "Heap Fetches" in plan_text:
-                recommendations.append(
-                    "Consider a covering index (INCLUDE) to avoid heap fetches."
-                )
+                recommendations.append("Consider a covering index (INCLUDE) to avoid heap fetches.")
 
         # Recommend query rewrite for complex subqueries
         if plan_text.count("SubPlan") > 2:
@@ -415,11 +408,9 @@ class SlowQueryProfiler:
 
         # Check for filter selectivity
         if "Rows Removed by Filter" in plan_text:
-            match = re.search(r'Rows Removed by Filter:\s*(\d+)', plan_text)
+            match = re.search(r"Rows Removed by Filter:\s*(\d+)", plan_text)
             if match and int(match.group(1)) > 1000:
-                recommendations.append(
-                    "High filter overhead. Add an index on filter columns."
-                )
+                recommendations.append("High filter overhead. Add an index on filter columns.")
 
         return recommendations
 
@@ -434,7 +425,8 @@ class SlowQueryProfiler:
         try:
             async with engine.connect() as conn:
                 # Get table statistics
-                query = text("""
+                query = text(
+                    """
                     SELECT
                         relname AS table_name,
                         n_live_tup AS row_count,
@@ -446,7 +438,8 @@ class SlowQueryProfiler:
                     FROM pg_stat_user_tables
                     WHERE schemaname = 'public'
                     ORDER BY n_live_tup DESC
-                """)
+                """
+                )
 
                 result = await conn.execute(query)
                 rows = result.fetchall()
@@ -454,9 +447,13 @@ class SlowQueryProfiler:
                 for row in rows:
                     table_name = row[0]
                     if table_name in [
-                        "users", "roles", "permissions",
-                        "organizations", "audit_logs",
-                        "user_roles", "role_permissions"
+                        "users",
+                        "roles",
+                        "permissions",
+                        "organizations",
+                        "audit_logs",
+                        "user_roles",
+                        "role_permissions",
                     ]:
                         stats[table_name] = {
                             "row_count": row[1] or 0,
@@ -503,7 +500,8 @@ class SlowQueryProfiler:
             "total_time_ms": sum(q.total_time_ms for q in slow_queries),
             "avg_cache_hit_ratio": (
                 sum(q.cache_hit_ratio for q in slow_queries) / len(slow_queries)
-                if slow_queries else 100.0
+                if slow_queries
+                else 100.0
             ),
             "table_statistics": table_stats,
         }
@@ -550,8 +548,7 @@ class SlowQueryProfiler:
 
         # Check for tables needing vacuum
         needs_vacuum = [
-            name for name, stats in table_stats.items()
-            if stats.get("needs_vacuum", False)
+            name for name, stats in table_stats.items() if stats.get("needs_vacuum", False)
         ]
         if needs_vacuum:
             recommendations.append(
@@ -561,8 +558,7 @@ class SlowQueryProfiler:
 
         # Check for tables needing analyze
         needs_analyze = [
-            name for name, stats in table_stats.items()
-            if stats.get("needs_analyze", False)
+            name for name, stats in table_stats.items() if stats.get("needs_analyze", False)
         ]
         if needs_analyze:
             recommendations.append(
@@ -611,11 +607,13 @@ class SlowQueryProfiler:
         if report.slow_queries:
             print("TOP SLOW QUERIES")
             print("-" * 80)
-            print(f"{'#':<4} {'Calls':<10} {'Total(ms)':<12} {'Avg(ms)':<12} {'Cache%':<10} {'Query':<30}")
+            print(
+                f"{'#':<4} {'Calls':<10} {'Total(ms)':<12} {'Avg(ms)':<12} {'Cache%':<10} {'Query':<30}"
+            )
             print("-" * 80)
 
             for i, q in enumerate(report.slow_queries[:20], 1):
-                query_preview = q.query[:28].replace('\n', ' ')
+                query_preview = q.query[:28].replace("\n", " ")
                 print(
                     f"{i:<4} "
                     f"{q.calls:<10,} "
@@ -632,7 +630,7 @@ class SlowQueryProfiler:
             print("-" * 80)
 
             for i, plan in enumerate(report.query_plans, 1):
-                query_preview = plan.query[:60].replace('\n', ' ')
+                query_preview = plan.query[:60].replace("\n", " ")
                 print(f"\n{i}. {query_preview}...")
                 print(f"   Cost: {plan.total_cost:.0f}, Rows: {plan.rows}")
 
@@ -768,7 +766,9 @@ Examples:
     try:
         from sqlalchemy.ext.asyncio import create_async_engine
     except ImportError:
-        logger.error("SQLAlchemy async is required. Install with: pip install sqlalchemy[asyncio] asyncpg")
+        logger.error(
+            "SQLAlchemy async is required. Install with: pip install sqlalchemy[asyncio] asyncpg"
+        )
         return 1
 
     profiler = SlowQueryProfiler(

@@ -13,7 +13,7 @@ from typing import Any, Optional
 
 from pydantic import BaseModel, Field
 
-from .aggregator import AggregationResult, TemplateMetrics
+from .aggregator import TemplateMetrics
 
 logger = logging.getLogger(__name__)
 
@@ -195,7 +195,10 @@ class PromptOptimizer:
                 correction_examples,
             )
 
-            if suggestion and suggestion.expected_improvement >= self.config.min_improvement_threshold:
+            if (
+                suggestion
+                and suggestion.expected_improvement >= self.config.min_improvement_threshold
+            ):
                 return suggestion
 
             return None
@@ -305,7 +308,9 @@ class PromptOptimizer:
             previous_version.status = PromptStatus.ACTIVE
             previous_version.activated_at = datetime.utcnow()
 
-            logger.info(f"Rolled back template {template_id} to version {previous_version.version_id}")
+            logger.info(
+                f"Rolled back template {template_id} to version {previous_version.version_id}"
+            )
             return previous_version
 
         return None
@@ -390,6 +395,7 @@ class PromptOptimizer:
         if self._llm_client is None:
             try:
                 from shared.llm import get_llm_client
+
                 self._llm_client = await get_llm_client(self.config.model_name)
             except ImportError:
                 self._llm_client = MockOptimizerLLMClient()
@@ -464,13 +470,15 @@ class MockOptimizerLLMClient:
     """Mock LLM client for testing."""
 
     async def generate(self, prompt: str, temperature: float = 0.3, max_tokens: int = 2048) -> str:
-        return json.dumps({
-            "improved_prompt": "Improved version of the prompt with clearer instructions.",
-            "change_description": "Added explicit output format and clarified edge cases",
-            "expected_improvement": 0.15,
-            "key_changes": [
-                "Added output format specification",
-                "Clarified handling of edge cases",
-                "Improved examples",
-            ],
-        })
+        return json.dumps(
+            {
+                "improved_prompt": "Improved version of the prompt with clearer instructions.",
+                "change_description": "Added explicit output format and clarified edge cases",
+                "expected_improvement": 0.15,
+                "key_changes": [
+                    "Added output format specification",
+                    "Clarified handling of edge cases",
+                    "Improved examples",
+                ],
+            }
+        )

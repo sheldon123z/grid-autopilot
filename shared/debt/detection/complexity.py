@@ -7,7 +7,6 @@ Detects functions and classes with high complexity that may need refactoring.
 import json
 import subprocess
 from pathlib import Path
-from typing import Optional
 
 from shared.debt.models import (
     DebtCategory,
@@ -178,11 +177,7 @@ class ComplexityScanner:
                 rank = info.get("rank", "A")
 
                 if mi_score <= self.mi_threshold:
-                    items.append(
-                        self._create_maintainability_item(
-                            file_path, mi_score, rank
-                        )
-                    )
+                    items.append(self._create_maintainability_item(file_path, mi_score, rank))
 
         except FileNotFoundError:
             pass

@@ -8,12 +8,12 @@ Tests complete API workflows including:
 - Organization management
 - Audit logging
 """
+
 import pytest
 from httpx import AsyncClient, ASGITransport
-from typing import Dict, Any
+from typing import Dict
 
 from main import app
-from tests.conftest import TEST_DATABASE_URL
 
 
 class TestAuthenticationFlow:
@@ -28,7 +28,7 @@ class TestAuthenticationFlow:
                 json={
                     "username": "testuser",
                     "password": "TestPassword123!",
-                }
+                },
             )
             assert response.status_code == 200
             data = response.json()
@@ -45,7 +45,7 @@ class TestAuthenticationFlow:
                 json={
                     "username": "testuser",
                     "password": "WrongPassword123!",
-                }
+                },
             )
             assert response.status_code == 401
 
@@ -59,15 +59,14 @@ class TestAuthenticationFlow:
                 json={
                     "username": "testuser",
                     "password": "TestPassword123!",
-                }
+                },
             )
             assert login_response.status_code == 200
             refresh_token = login_response.json()["refresh_token"]
 
             # Refresh token
             refresh_response = await client.post(
-                "/api/v1/auth/refresh",
-                json={"refresh_token": refresh_token}
+                "/api/v1/auth/refresh", json={"refresh_token": refresh_token}
             )
             assert refresh_response.status_code == 200
             new_tokens = refresh_response.json()
@@ -84,14 +83,13 @@ class TestAuthenticationFlow:
                 json={
                     "username": "testuser",
                     "password": "TestPassword123!",
-                }
+                },
             )
             access_token = login_response.json()["access_token"]
 
             # Logout
             logout_response = await client.post(
-                "/api/v1/auth/logout",
-                headers={"Authorization": f"Bearer {access_token}"}
+                "/api/v1/auth/logout", headers={"Authorization": f"Bearer {access_token}"}
             )
             assert logout_response.status_code == 200
 
@@ -106,7 +104,7 @@ class TestAuthenticationFlow:
                     json={
                         "username": "testuser",
                         "password": "WrongPassword",
-                    }
+                    },
                 )
 
             # Account should be locked now
@@ -115,7 +113,7 @@ class TestAuthenticationFlow:
                 json={
                     "username": "testuser",
                     "password": "TestPassword123!",
-                }
+                },
             )
             assert response.status_code == 403
             assert "locked" in response.json()["detail"].lower()
@@ -131,7 +129,7 @@ class TestUserCRUD:
             json={
                 "username": "testuser",
                 "password": "TestPassword123!",
-            }
+            },
         )
         token = response.json()["access_token"]
         return {"Authorization": f"Bearer {token}"}
@@ -151,7 +149,7 @@ class TestUserCRUD:
                     "password": "NewPassword123!",
                     "full_name": "New User",
                     "organization_id": str(test_organization.id),
-                }
+                },
             )
             assert response.status_code == 201
             data = response.json()
@@ -201,7 +199,7 @@ class TestUserCRUD:
                 json={
                     "full_name": "Updated User Name",
                     "email": "updated@example.com",
-                }
+                },
             )
             assert response.status_code == 200
             data = response.json()
@@ -224,7 +222,7 @@ class TestUserCRUD:
                     "password": "DeletePassword123!",
                     "full_name": "Delete User",
                     "organization_id": str(test_organization.id),
-                }
+                },
             )
             user_id = create_response.json()["id"]
 
@@ -253,7 +251,7 @@ class TestRoleManagement:
             json={
                 "username": "testuser",
                 "password": "TestPassword123!",
-            }
+            },
         )
         token = response.json()["access_token"]
         return {"Authorization": f"Bearer {token}"}
@@ -272,7 +270,7 @@ class TestRoleManagement:
                     "slug": "new-role",
                     "description": "A new test role",
                     "organization_id": str(test_organization.id),
-                }
+                },
             )
             assert response.status_code == 201
             data = response.json()
@@ -329,7 +327,7 @@ class TestOrganizationManagement:
             json={
                 "username": "testuser",
                 "password": "TestPassword123!",
-            }
+            },
         )
         token = response.json()["access_token"]
         return {"Authorization": f"Bearer {token}"}
@@ -347,7 +345,7 @@ class TestOrganizationManagement:
                     "name": "New Organization",
                     "slug": "new-org",
                     "description": "A new test organization",
-                }
+                },
             )
             assert response.status_code == 201
             data = response.json()
@@ -381,7 +379,7 @@ class TestOrganizationManagement:
                 json={
                     "name": "Updated Organization",
                     "description": "Updated description",
-                }
+                },
             )
             assert response.status_code == 200
             data = response.json()
@@ -398,7 +396,7 @@ class TestAuditLogging:
             json={
                 "username": "testuser",
                 "password": "TestPassword123!",
-            }
+            },
         )
         token = response.json()["access_token"]
         return {"Authorization": f"Bearer {token}"}
@@ -478,15 +476,13 @@ class TestMultiTenantIsolation:
 
             # Login as user1
             login_response = await client.post(
-                "/api/v1/auth/login",
-                json={"username": "user1", "password": "Password123!"}
+                "/api/v1/auth/login", json={"username": "user1", "password": "Password123!"}
             )
             token = login_response.json()["access_token"]
 
             # Try to access user2's data
             response = await client.get(
-                f"/api/v1/users/{user2.id}",
-                headers={"Authorization": f"Bearer {token}"}
+                f"/api/v1/users/{user2.id}", headers={"Authorization": f"Bearer {token}"}
             )
             # Should be forbidden or not found
             assert response.status_code in [403, 404]
@@ -507,7 +503,7 @@ class TestRateLimiting:
                     json={
                         "username": "testuser",
                         "password": "WrongPassword",
-                    }
+                    },
                 )
                 responses.append(response.status_code)
 
@@ -524,8 +520,7 @@ class TestPasswordPolicy:
         async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
             # Login first
             login_response = await client.post(
-                "/api/v1/auth/login",
-                json={"username": "testuser", "password": "TestPassword123!"}
+                "/api/v1/auth/login", json={"username": "testuser", "password": "TestPassword123!"}
             )
             token = login_response.json()["access_token"]
 
@@ -539,7 +534,7 @@ class TestPasswordPolicy:
                     "password": "weak",  # Too weak
                     "full_name": "Weak User",
                     "organization_id": str(test_organization.id),
-                }
+                },
             )
             assert response.status_code == 400
             assert "password" in response.json()["detail"].lower()
@@ -550,8 +545,7 @@ class TestPasswordPolicy:
         async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
             # Login first
             login_response = await client.post(
-                "/api/v1/auth/login",
-                json={"username": "testuser", "password": "TestPassword123!"}
+                "/api/v1/auth/login", json={"username": "testuser", "password": "TestPassword123!"}
             )
             token = login_response.json()["access_token"]
 
@@ -562,13 +556,12 @@ class TestPasswordPolicy:
                 json={
                     "old_password": "TestPassword123!",
                     "new_password": "NewPassword456!",
-                }
+                },
             )
             assert response.status_code == 200
 
             # Try to login with new password
             new_login_response = await client.post(
-                "/api/v1/auth/login",
-                json={"username": "testuser", "password": "NewPassword456!"}
+                "/api/v1/auth/login", json={"username": "testuser", "password": "NewPassword456!"}
             )
             assert new_login_response.status_code == 200

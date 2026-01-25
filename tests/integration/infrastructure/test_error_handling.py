@@ -7,7 +7,6 @@ Tests the error handling modules across Grid AutoPilot services.
 import pytest
 import asyncio
 import time
-from typing import Optional
 import sys
 from pathlib import Path
 
@@ -15,7 +14,6 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent.parent.parent.parent / "shared"))
 
 from errors.error_handler import (
-    GridAutopilotError,
     ValidationError,
     AuthenticationError,
     AuthorizationError,
@@ -96,7 +94,9 @@ class TestGridAutopilotErrors:
 
     def test_error_to_dict(self):
         """Test error serialization to dict."""
-        error = ValidationError("email", "Invalid format", details={"pattern": "^[a-z]+@[a-z]+\\.[a-z]+$"})
+        error = ValidationError(
+            "email", "Invalid format", details={"pattern": "^[a-z]+@[a-z]+\\.[a-z]+$"}
+        )
 
         error_dict = error.to_dict()
 
@@ -212,9 +212,7 @@ class TestCircuitBreaker:
     async def test_circuit_breaker_closed_state(self):
         """Test circuit breaker in CLOSED state (normal operation)."""
         breaker = CircuitBreaker(
-            failure_threshold=3,
-            recovery_timeout=1.0,
-            expected_exception=Exception
+            failure_threshold=3, recovery_timeout=1.0, expected_exception=Exception
         )
 
         async def successful_call():
@@ -230,9 +228,7 @@ class TestCircuitBreaker:
     async def test_circuit_breaker_opens_after_threshold(self):
         """Test circuit breaker opens after failure threshold."""
         breaker = CircuitBreaker(
-            failure_threshold=3,
-            recovery_timeout=1.0,
-            expected_exception=Exception
+            failure_threshold=3, recovery_timeout=1.0, expected_exception=Exception
         )
 
         async def failing_call():
@@ -257,7 +253,7 @@ class TestCircuitBreaker:
         breaker = CircuitBreaker(
             failure_threshold=2,
             recovery_timeout=0.5,  # Short timeout for testing
-            expected_exception=Exception
+            expected_exception=Exception,
         )
 
         call_count = 0
@@ -290,9 +286,7 @@ class TestCircuitBreaker:
     async def test_circuit_breaker_half_open_failure(self):
         """Test circuit breaker stays OPEN if HALF_OPEN test fails."""
         breaker = CircuitBreaker(
-            failure_threshold=2,
-            recovery_timeout=0.5,
-            expected_exception=Exception
+            failure_threshold=2, recovery_timeout=0.5, expected_exception=Exception
         )
 
         async def always_fails():
@@ -318,9 +312,7 @@ class TestCircuitBreaker:
     async def test_circuit_breaker_success_resets_count(self):
         """Test successful calls reset failure count."""
         breaker = CircuitBreaker(
-            failure_threshold=3,
-            recovery_timeout=1.0,
-            expected_exception=Exception
+            failure_threshold=3, recovery_timeout=1.0, expected_exception=Exception
         )
 
         call_count = 0
@@ -361,8 +353,7 @@ class TestErrorHandlerIntegration:
 
         # Example: Call an endpoint that triggers validation error
         response = requests.post(
-            "http://localhost:8000/v1/completions",
-            json={"max_tokens": -1}  # Invalid value
+            "http://localhost:8000/v1/completions", json={"max_tokens": -1}  # Invalid value
         )
 
         assert response.status_code == 400
@@ -385,7 +376,6 @@ class TestErrorHandlerIntegration:
     @pytest.mark.skip(reason="Requires running service")
     def test_service_unavailable_error_response(self):
         """Test ServiceUnavailableError when dependency is down."""
-        import requests
 
         # This would require a service with a down dependency
         # Placeholder for integration testing

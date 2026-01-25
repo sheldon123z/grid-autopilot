@@ -473,9 +473,7 @@ class NetworkBuilder:
         else:
             logger.warning(f"Unknown event type: {event_type}")
 
-    def _apply_line_trip(
-        self, network: Any, line_id: str, params: dict[str, Any]
-    ) -> None:
+    def _apply_line_trip(self, network: Any, line_id: str, params: dict[str, Any]) -> None:
         """Take a line out of service."""
         try:
             idx = int(line_id.replace("line_", ""))
@@ -485,9 +483,7 @@ class NetworkBuilder:
         except (ValueError, KeyError) as e:
             logger.error(f"Failed to trip line {line_id}: {e}")
 
-    def _apply_load_change(
-        self, network: Any, load_id: str, params: dict[str, Any]
-    ) -> None:
+    def _apply_load_change(self, network: Any, load_id: str, params: dict[str, Any]) -> None:
         """Modify load values."""
         try:
             idx = int(load_id.replace("load_", ""))
@@ -502,9 +498,7 @@ class NetworkBuilder:
         except (ValueError, KeyError) as e:
             logger.error(f"Failed to modify load {load_id}: {e}")
 
-    def _apply_generation_change(
-        self, network: Any, gen_id: str, params: dict[str, Any]
-    ) -> None:
+    def _apply_generation_change(self, network: Any, gen_id: str, params: dict[str, Any]) -> None:
         """Modify generator output."""
         try:
             idx = int(gen_id.replace("gen_", ""))
@@ -519,9 +513,7 @@ class NetworkBuilder:
         except (ValueError, KeyError) as e:
             logger.error(f"Failed to modify generator {gen_id}: {e}")
 
-    def _apply_switch_operation(
-        self, network: Any, switch_id: str, params: dict[str, Any]
-    ) -> None:
+    def _apply_switch_operation(self, network: Any, switch_id: str, params: dict[str, Any]) -> None:
         """Operate a switch."""
         closed = params.get("closed", False)
         try:
@@ -532,9 +524,7 @@ class NetworkBuilder:
         except (ValueError, KeyError) as e:
             logger.error(f"Failed to operate switch {switch_id}: {e}")
 
-    def _apply_transformer_tap(
-        self, network: Any, trafo_id: str, params: dict[str, Any]
-    ) -> None:
+    def _apply_transformer_tap(self, network: Any, trafo_id: str, params: dict[str, Any]) -> None:
         """Change transformer tap position."""
         try:
             idx = int(trafo_id.replace("trafo_", ""))
@@ -547,7 +537,9 @@ class NetworkBuilder:
 
     def _apply_event_mock(self, network: dict, event: dict[str, Any]) -> None:
         """Apply event in mock mode."""
-        logger.info(f"Mock event applied: {event.get('event_type')} on {event.get('target_equipment')}")
+        logger.info(
+            f"Mock event applied: {event.get('event_type')} on {event.get('target_equipment')}"
+        )
 
     @staticmethod
     def create_sample_network() -> NetworkState:
@@ -563,79 +555,101 @@ class NetworkBuilder:
         )
 
         # Add buses
-        state.add_bus(BusData(bus_id="bus_1", name="Slack Bus", vn_kv=220.0, bus_type=BusType.SLACK))
+        state.add_bus(
+            BusData(bus_id="bus_1", name="Slack Bus", vn_kv=220.0, bus_type=BusType.SLACK)
+        )
         state.add_bus(BusData(bus_id="bus_2", name="Gen Bus", vn_kv=220.0, bus_type=BusType.PV))
         state.add_bus(BusData(bus_id="bus_3", name="Load Bus 1", vn_kv=110.0, bus_type=BusType.PQ))
         state.add_bus(BusData(bus_id="bus_4", name="Load Bus 2", vn_kv=110.0, bus_type=BusType.PQ))
         state.add_bus(BusData(bus_id="bus_5", name="Load Bus 3", vn_kv=110.0, bus_type=BusType.PQ))
 
         # Add external grid (slack)
-        state.add_external_grid(ExternalGridData(
-            ext_grid_id="ext_grid_1",
-            bus="bus_1",
-            vm_pu=1.0,
-            va_degree=0.0,
-            name="External Grid",
-        ))
+        state.add_external_grid(
+            ExternalGridData(
+                ext_grid_id="ext_grid_1",
+                bus="bus_1",
+                vm_pu=1.0,
+                va_degree=0.0,
+                name="External Grid",
+            )
+        )
 
         # Add generator
-        state.add_generator(GeneratorData(
-            gen_id="gen_1",
-            bus="bus_2",
-            p_mw=100.0,
-            vm_pu=1.02,
-            name="Generator 1",
-            max_p_mw=200.0,
-            min_p_mw=20.0,
-        ))
+        state.add_generator(
+            GeneratorData(
+                gen_id="gen_1",
+                bus="bus_2",
+                p_mw=100.0,
+                vm_pu=1.02,
+                name="Generator 1",
+                max_p_mw=200.0,
+                min_p_mw=20.0,
+            )
+        )
 
         # Add transformers (220/110 kV)
-        state.add_transformer(TransformerData(
-            trafo_id="trafo_1",
-            hv_bus="bus_1",
-            lv_bus="bus_3",
-            sn_mva=100.0,
-            vn_hv_kv=220.0,
-            vn_lv_kv=110.0,
-            name="Transformer 1",
-        ))
-        state.add_transformer(TransformerData(
-            trafo_id="trafo_2",
-            hv_bus="bus_2",
-            lv_bus="bus_4",
-            sn_mva=100.0,
-            vn_hv_kv=220.0,
-            vn_lv_kv=110.0,
-            name="Transformer 2",
-        ))
+        state.add_transformer(
+            TransformerData(
+                trafo_id="trafo_1",
+                hv_bus="bus_1",
+                lv_bus="bus_3",
+                sn_mva=100.0,
+                vn_hv_kv=220.0,
+                vn_lv_kv=110.0,
+                name="Transformer 1",
+            )
+        )
+        state.add_transformer(
+            TransformerData(
+                trafo_id="trafo_2",
+                hv_bus="bus_2",
+                lv_bus="bus_4",
+                sn_mva=100.0,
+                vn_hv_kv=220.0,
+                vn_lv_kv=110.0,
+                name="Transformer 2",
+            )
+        )
 
         # Add lines (110 kV)
-        state.add_line(LineData(
-            line_id="line_1",
-            from_bus="bus_3",
-            to_bus="bus_4",
-            length_km=20.0,
-            name="Line 3-4",
-        ))
-        state.add_line(LineData(
-            line_id="line_2",
-            from_bus="bus_3",
-            to_bus="bus_5",
-            length_km=30.0,
-            name="Line 3-5",
-        ))
-        state.add_line(LineData(
-            line_id="line_3",
-            from_bus="bus_4",
-            to_bus="bus_5",
-            length_km=25.0,
-            name="Line 4-5",
-        ))
+        state.add_line(
+            LineData(
+                line_id="line_1",
+                from_bus="bus_3",
+                to_bus="bus_4",
+                length_km=20.0,
+                name="Line 3-4",
+            )
+        )
+        state.add_line(
+            LineData(
+                line_id="line_2",
+                from_bus="bus_3",
+                to_bus="bus_5",
+                length_km=30.0,
+                name="Line 3-5",
+            )
+        )
+        state.add_line(
+            LineData(
+                line_id="line_3",
+                from_bus="bus_4",
+                to_bus="bus_5",
+                length_km=25.0,
+                name="Line 4-5",
+            )
+        )
 
         # Add loads
-        state.add_load(LoadData(load_id="load_1", bus="bus_3", p_mw=50.0, q_mvar=20.0, name="Load 1"))
-        state.add_load(LoadData(load_id="load_2", bus="bus_4", p_mw=70.0, q_mvar=30.0, name="Load 2"))
-        state.add_load(LoadData(load_id="load_3", bus="bus_5", p_mw=60.0, q_mvar=25.0, name="Load 3"))
+        state.add_load(
+            LoadData(load_id="load_1", bus="bus_3", p_mw=50.0, q_mvar=20.0, name="Load 1")
+        )
+        state.add_load(
+            LoadData(load_id="load_2", bus="bus_4", p_mw=70.0, q_mvar=30.0, name="Load 2")
+        )
+        state.add_load(
+            LoadData(load_id="load_3", bus="bus_5", p_mw=60.0, q_mvar=25.0, name="Load 3")
+        )
 
         return state
 

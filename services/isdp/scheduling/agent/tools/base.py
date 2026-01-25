@@ -38,14 +38,8 @@ class ToolResult(BaseModel, Generic[T]):
     status: ToolStatus = Field(description="Execution status")
     data: Optional[T] = Field(default=None, description="Result data")
     error: Optional[str] = Field(default=None, description="Error message")
-    execution_time_ms: float = Field(
-        default=0.0,
-        description="Execution time in milliseconds"
-    )
-    metadata: dict[str, Any] = Field(
-        default_factory=dict,
-        description="Additional metadata"
-    )
+    execution_time_ms: float = Field(default=0.0, description="Execution time in milliseconds")
+    metadata: dict[str, Any] = Field(default_factory=dict, description="Additional metadata")
 
     @property
     def is_success(self) -> bool:
@@ -59,10 +53,7 @@ class ToolInput(BaseModel):
     All tool-specific input classes should inherit from this.
     """
 
-    context: dict[str, Any] = Field(
-        default_factory=dict,
-        description="Execution context"
-    )
+    context: dict[str, Any] = Field(default_factory=dict, description="Execution context")
 
 
 class BaseTool(ABC, Generic[T]):
@@ -77,12 +68,7 @@ class BaseTool(ABC, Generic[T]):
         version: Tool version.
     """
 
-    def __init__(
-        self,
-        name: str,
-        description: str,
-        version: str = "1.0.0"
-    ):
+    def __init__(self, name: str, description: str, version: str = "1.0.0"):
         """Initialize the tool.
 
         Args:
@@ -127,7 +113,7 @@ class BaseTool(ABC, Generic[T]):
                 status=ToolStatus.FAILURE,
                 error=str(e),
                 execution_time_ms=execution_time,
-                metadata={"exception_type": type(e).__name__}
+                metadata={"exception_type": type(e).__name__},
             )
 
     def get_schema(self) -> dict[str, Any]:
@@ -140,7 +126,7 @@ class BaseTool(ABC, Generic[T]):
             "name": self.name,
             "description": self.description,
             "version": self.version,
-            "parameters": self._get_input_schema()
+            "parameters": self._get_input_schema(),
         }
 
     def _get_input_schema(self) -> dict[str, Any]:
@@ -153,13 +139,8 @@ class BaseTool(ABC, Generic[T]):
         """
         return {
             "type": "object",
-            "properties": {
-                "context": {
-                    "type": "object",
-                    "description": "Execution context"
-                }
-            },
-            "required": []
+            "properties": {"context": {"type": "object", "description": "Execution context"}},
+            "required": [],
         }
 
 

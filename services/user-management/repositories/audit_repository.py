@@ -135,6 +135,7 @@ class AuditRepository(BaseRepository[AuditLog]):
             # Enforce page size limit
             try:
                 from config import settings
+
                 max_page_size = settings.MAX_PAGE_SIZE
             except ImportError:
                 max_page_size = 100
@@ -496,5 +497,3 @@ class AuditRepository(BaseRepository[AuditLog]):
         except Exception as e:
             logger.error(f"Error cleaning up old logs: {e}")
             raise
-
-

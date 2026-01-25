@@ -41,14 +41,10 @@ from rag_pipeline import RAGPipeline, RAGResponse
 from errors import (
     GridAutopilotError,
     ServiceUnavailableError,
-    NotFoundError,
-    TimeoutError as GridTimeoutError,
     setup_fastapi_error_handlers,
 )
 from health import (
     HealthChecker,
-    check_http_endpoint,
-    check_port_listening,
 )
 from telemetry import (
     setup_tracing,
@@ -59,7 +55,6 @@ from telemetry import (
 )
 from auth import (
     get_current_user_with_org,
-    require_permission,
     TokenData,
 )
 from auth.integration_template import setup_service_auth
@@ -74,6 +69,7 @@ logger = logging.getLogger(__name__)
 
 class HealthResponse(BaseModel):
     """Health check response."""
+
     status: str = Field(..., description="Service health status")
     timestamp: str = Field(..., description="Current timestamp")
     version: str = Field(default="1.0.0", description="Service version")
@@ -82,6 +78,7 @@ class HealthResponse(BaseModel):
 
 class IndexDocumentRequest(BaseModel):
     """Request for indexing documents."""
+
     documents: list[dict[str, Any]] = Field(
         ...,
         description="Documents to index with 'content' and optional 'source', 'title' fields",
@@ -106,6 +103,7 @@ class IndexDocumentRequest(BaseModel):
 
 class IndexResponse(BaseModel):
     """Response from indexing operation."""
+
     success: bool = Field(..., description="Whether indexing succeeded")
     document_count: int = Field(default=0, description="Number of documents indexed")
     chunk_count: int = Field(default=0, description="Number of chunks created")
@@ -115,6 +113,7 @@ class IndexResponse(BaseModel):
 
 class SearchRequest(BaseModel):
     """Request for document search."""
+
     query: str = Field(
         ...,
         min_length=1,
@@ -149,6 +148,7 @@ class SearchRequest(BaseModel):
 
 class RAGRequest(BaseModel):
     """Request for RAG query."""
+
     query: str = Field(
         ...,
         min_length=1,
@@ -180,6 +180,7 @@ class RAGRequest(BaseModel):
 
 class CollectionStatsResponse(BaseModel):
     """Collection statistics response."""
+
     collection_name: str = Field(..., description="Collection name")
     document_count: int = Field(default=0, description="Number of documents")
     dim: int = Field(default=0, description="Embedding dimension")
@@ -222,8 +223,12 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     # Initialize authentication
     setup_service_auth(
         app,
-        jwt_secret_key=_settings.jwt_secret_key if hasattr(_settings, 'jwt_secret_key') else "dev-secret-key-change-in-production",
-        service_name="isdp-retrieval"
+        jwt_secret_key=(
+            _settings.jwt_secret_key
+            if hasattr(_settings, "jwt_secret_key")
+            else "dev-secret-key-change-in-production"
+        ),
+        service_name="isdp-retrieval",
     )
 
     # Initialize distributed tracing
@@ -444,6 +449,7 @@ async def index_documents(request: IndexDocumentRequest) -> IndexResponse:
     Processes documents, generates embeddings, and stores in vector database.
     """
     import time
+
     start_time = time.time()
 
     if _document_processor is None or _embedding_generator is None or _milvus_indexer is None:
@@ -501,19 +507,22 @@ async def index_documents(request: IndexDocumentRequest) -> IndexResponse:
     # Prepare documents for indexing
     docs_to_insert = []
     for chunk, embedding in zip(all_chunks, embedding_result.embeddings):
-        docs_to_insert.append({
-            "id": chunk.id,
-            "content": chunk.content,
-            "source": chunk.metadata.source,
-            "title": chunk.metadata.title or "",
-            "chunk_index": chunk.chunk_index,
-            "created_at": chunk.metadata.created_at.isoformat(),
-        })
+        docs_to_insert.append(
+            {
+                "id": chunk.id,
+                "content": chunk.content,
+                "source": chunk.metadata.source,
+                "title": chunk.metadata.title or "",
+                "chunk_index": chunk.chunk_index,
+                "created_at": chunk.metadata.created_at.isoformat(),
+            }
+        )
 
     # Insert into Milvus
     import numpy as np
+
     embeddings_array = np.array(embedding_result.embeddings, dtype=np.float32)
-    insert_response = await _milvus_indexer.insert(
+    await _milvus_indexer.insert(
         documents=docs_to_insert,
         embeddings=embeddings_array,
         collection_name=request.collection_name,
@@ -550,6 +559,7 @@ async def index_file(
     """
     import tempfile
     import time
+
     start_time = time.time()
 
     if _document_processor is None or _embedding_generator is None or _milvus_indexer is None:
@@ -599,17 +609,20 @@ async def index_file(
         # Prepare documents for indexing
         docs_to_insert = []
         for chunk, embedding in zip(chunks, embedding_result.embeddings):
-            docs_to_insert.append({
-                "id": chunk.id,
-                "content": chunk.content,
-                "source": chunk.metadata.source,
-                "title": chunk.metadata.title or "",
-                "chunk_index": chunk.chunk_index,
-                "created_at": chunk.metadata.created_at.isoformat(),
-            })
+            docs_to_insert.append(
+                {
+                    "id": chunk.id,
+                    "content": chunk.content,
+                    "source": chunk.metadata.source,
+                    "title": chunk.metadata.title or "",
+                    "chunk_index": chunk.chunk_index,
+                    "created_at": chunk.metadata.created_at.isoformat(),
+                }
+            )
 
         # Insert into Milvus
         import numpy as np
+
         embeddings_array = np.array(embedding_result.embeddings, dtype=np.float32)
         await _milvus_indexer.insert(
             documents=docs_to_insert,
@@ -671,14 +684,20 @@ async def search_documents(request: SearchRequest) -> RetrievalResponse:
         raise ServiceUnavailableError("isdp-retrieval", "Retrieval service not initialized")
 
     # Add trace attributes
-    use_hybrid = request.use_hybrid if request.use_hybrid is not None else _settings.retrieval.enable_hybrid
-    use_rerank = request.use_rerank if request.use_rerank is not None else _settings.retrieval.enable_rerank
+    use_hybrid = (
+        request.use_hybrid if request.use_hybrid is not None else _settings.retrieval.enable_hybrid
+    )
+    use_rerank = (
+        request.use_rerank if request.use_rerank is not None else _settings.retrieval.enable_rerank
+    )
 
     add_span_attribute("request.query_length", len(request.query))
     add_span_attribute("request.top_k", request.top_k or _settings.retrieval.top_k)
     add_span_attribute("request.use_hybrid", use_hybrid)
     add_span_attribute("request.use_rerank", use_rerank)
-    add_span_attribute("request.collection", request.collection_name or _settings.milvus.collection_name)
+    add_span_attribute(
+        "request.collection", request.collection_name or _settings.milvus.collection_name
+    )
 
     try:
         # Determine retriever to use
@@ -692,10 +711,13 @@ async def search_documents(request: SearchRequest) -> RetrievalResponse:
             score_threshold=request.score_threshold,
         )
 
-        add_span_event("retrieval_completed", {
-            "result_count": len(response.results),
-            "latency_ms": response.took_ms,
-        })
+        add_span_event(
+            "retrieval_completed",
+            {
+                "result_count": len(response.results),
+                "latency_ms": response.took_ms,
+            },
+        )
 
         # Optionally apply reranking
         if use_rerank and _reranker and response.results:
@@ -707,6 +729,7 @@ async def search_documents(request: SearchRequest) -> RetrievalResponse:
 
             # Convert rerank results back to retrieval results
             from retriever.dense_retriever import RetrievalResult
+
             response.results = [
                 RetrievalResult(
                     id=r.id,
@@ -719,10 +742,13 @@ async def search_documents(request: SearchRequest) -> RetrievalResponse:
             ]
             response.took_ms += rerank_response.took_ms
 
-            add_span_event("reranking_completed", {
-                "result_count": len(response.results),
-                "rerank_latency_ms": rerank_response.took_ms,
-            })
+            add_span_event(
+                "reranking_completed",
+                {
+                    "result_count": len(response.results),
+                    "rerank_latency_ms": rerank_response.took_ms,
+                },
+            )
 
         # Add final response metrics
         add_span_attribute("response.result_count", len(response.results))
@@ -754,8 +780,12 @@ async def rag_query(request: RAGRequest) -> RAGResponse:
     # Add trace attributes
     add_span_attribute("request.query_length", len(request.query))
     add_span_attribute("request.top_k", request.top_k or _settings.retrieval.top_k)
-    add_span_attribute("request.rerank_top_k", request.rerank_top_k or _settings.retrieval.rerank_top_k)
-    add_span_attribute("request.collection", request.collection_name or _settings.milvus.collection_name)
+    add_span_attribute(
+        "request.rerank_top_k", request.rerank_top_k or _settings.retrieval.rerank_top_k
+    )
+    add_span_attribute(
+        "request.collection", request.collection_name or _settings.milvus.collection_name
+    )
     if request.system_prompt:
         add_span_attribute("request.custom_system_prompt", True)
 
@@ -775,11 +805,14 @@ async def rag_query(request: RAGRequest) -> RAGResponse:
         add_span_attribute("response.generation_latency_ms", response.generation_took_ms)
         add_span_attribute("response.total_latency_ms", response.total_took_ms)
 
-        add_span_event("rag_completed", {
-            "retrieved_chunks": len(response.retrieved_chunks),
-            "answer_length": len(response.answer),
-            "total_latency_ms": response.total_took_ms,
-        })
+        add_span_event(
+            "rag_completed",
+            {
+                "retrieved_chunks": len(response.retrieved_chunks),
+                "answer_length": len(response.answer),
+                "total_latency_ms": response.total_took_ms,
+            },
+        )
 
         return response
     except Exception as e:

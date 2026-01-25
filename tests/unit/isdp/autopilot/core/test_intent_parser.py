@@ -3,17 +3,17 @@ Tests for intent parser module.
 """
 
 import pytest
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import AsyncMock, MagicMock
 import json
 
 import sys
-sys.path.insert(0, '/Users/zhengxiaodong/exps/grid-autopilot/services/isdp/autopilot')
+
+sys.path.insert(0, "/Users/zhengxiaodong/exps/grid-autopilot/services/isdp/autopilot")
 
 from core.intent_parser import IntentParser, TaskExtractor
 from core.models import (
     TaskType,
     TaskDefinition,
-    TaskScope,
     TaskPriority,
     RiskLevel,
     FocusArea,
@@ -23,6 +23,7 @@ from core.models import (
 
 class MockLLMResponse:
     """Mock LLM response."""
+
     def __init__(self, content: str):
         self.content = content
 
@@ -45,23 +46,27 @@ class TestIntentParser:
     @pytest.mark.asyncio
     async def test_parse_full_cruise_intent(self, parser, mock_llm_provider):
         """Test parsing a full cruise inspection intent."""
-        mock_response = json.dumps({
-            "task_type": "full_cruise",
-            "title": "Morning equipment inspection",
-            "description": "Inspect all transformers in region A",
-            "scope": {
-                "regions": ["region-A"],
-                "device_types": ["transformer"],
-            },
-            "priority": "medium",
-            "risk_level": "unknown",
-            "focus_areas": ["alarms", "equipment_health"],
-            "expected_outputs": ["report", "recommendations"],
-            "constraints": {},
-        })
+        mock_response = json.dumps(
+            {
+                "task_type": "full_cruise",
+                "title": "Morning equipment inspection",
+                "description": "Inspect all transformers in region A",
+                "scope": {
+                    "regions": ["region-A"],
+                    "device_types": ["transformer"],
+                },
+                "priority": "medium",
+                "risk_level": "unknown",
+                "focus_areas": ["alarms", "equipment_health"],
+                "expected_outputs": ["report", "recommendations"],
+                "constraints": {},
+            }
+        )
         mock_llm_provider.achat.return_value = MockLLMResponse(mock_response)
 
-        result = await parser.parse("Please perform morning inspection on all transformers in region A")
+        result = await parser.parse(
+            "Please perform morning inspection on all transformers in region A"
+        )
 
         assert result is not None
         assert result.task_type == TaskType.FULL_CRUISE
@@ -70,24 +75,28 @@ class TestIntentParser:
     @pytest.mark.asyncio
     async def test_parse_fault_diagnosis_intent(self, parser, mock_llm_provider):
         """Test parsing a fault diagnosis intent."""
-        mock_response = json.dumps({
-            "task_type": "fault_diagnosis",
-            "title": "Fault diagnosis for transformer TX-001",
-            "description": "Diagnose the fault on transformer TX-001",
-            "scope": {
-                "equipment_ids": ["TX-001"],
-            },
-            "priority": "high",
-            "risk_level": "high",
-            "focus_areas": ["alarms", "topology", "logs"],
-            "expected_outputs": ["diagnosis", "recommendations"],
-            "constraints": {
-                "alarm_id": "A-001",
-            },
-        })
+        mock_response = json.dumps(
+            {
+                "task_type": "fault_diagnosis",
+                "title": "Fault diagnosis for transformer TX-001",
+                "description": "Diagnose the fault on transformer TX-001",
+                "scope": {
+                    "equipment_ids": ["TX-001"],
+                },
+                "priority": "high",
+                "risk_level": "high",
+                "focus_areas": ["alarms", "topology", "logs"],
+                "expected_outputs": ["diagnosis", "recommendations"],
+                "constraints": {
+                    "alarm_id": "A-001",
+                },
+            }
+        )
         mock_llm_provider.achat.return_value = MockLLMResponse(mock_response)
 
-        result = await parser.parse("What's wrong with transformer TX-001? It triggered alarm A-001")
+        result = await parser.parse(
+            "What's wrong with transformer TX-001? It triggered alarm A-001"
+        )
 
         assert result is not None
         assert result.task_type == TaskType.FAULT_DIAGNOSIS
@@ -96,21 +105,23 @@ class TestIntentParser:
     @pytest.mark.asyncio
     async def test_parse_ticket_generation_intent(self, parser, mock_llm_provider):
         """Test parsing a ticket generation intent."""
-        mock_response = json.dumps({
-            "task_type": "ticket_generation",
-            "title": "Generate disposal ticket",
-            "description": "Create disposal ticket for fault on TX-001",
-            "scope": {
-                "equipment_ids": ["TX-001"],
-            },
-            "priority": "medium",
-            "risk_level": "unknown",
-            "focus_areas": [],
-            "expected_outputs": ["ticket"],
-            "constraints": {
-                "diagnosis_id": "D-001",
-            },
-        })
+        mock_response = json.dumps(
+            {
+                "task_type": "ticket_generation",
+                "title": "Generate disposal ticket",
+                "description": "Create disposal ticket for fault on TX-001",
+                "scope": {
+                    "equipment_ids": ["TX-001"],
+                },
+                "priority": "medium",
+                "risk_level": "unknown",
+                "focus_areas": [],
+                "expected_outputs": ["ticket"],
+                "constraints": {
+                    "diagnosis_id": "D-001",
+                },
+            }
+        )
         mock_llm_provider.achat.return_value = MockLLMResponse(mock_response)
 
         result = await parser.parse("Generate a disposal ticket for the fault on TX-001")
@@ -122,23 +133,27 @@ class TestIntentParser:
     @pytest.mark.asyncio
     async def test_parse_alarm_analysis_intent(self, parser, mock_llm_provider):
         """Test parsing an alarm analysis intent."""
-        mock_response = json.dumps({
-            "task_type": "alarm_analysis",
-            "title": "Analyze recent alarms",
-            "description": "Analyze alarms from last 4 hours",
-            "scope": {
-                "regions": ["northern grid"],
-                "time_range": {"start": "-4h", "end": "now"},
-            },
-            "priority": "high",
-            "risk_level": "unknown",
-            "focus_areas": ["alarms"],
-            "expected_outputs": ["alert", "diagnosis"],
-            "constraints": {},
-        })
+        mock_response = json.dumps(
+            {
+                "task_type": "alarm_analysis",
+                "title": "Analyze recent alarms",
+                "description": "Analyze alarms from last 4 hours",
+                "scope": {
+                    "regions": ["northern grid"],
+                    "time_range": {"start": "-4h", "end": "now"},
+                },
+                "priority": "high",
+                "risk_level": "unknown",
+                "focus_areas": ["alarms"],
+                "expected_outputs": ["alert", "diagnosis"],
+                "constraints": {},
+            }
+        )
         mock_llm_provider.achat.return_value = MockLLMResponse(mock_response)
 
-        result = await parser.parse("Check all transformer alarms in the northern grid from the last 4 hours")
+        result = await parser.parse(
+            "Check all transformer alarms in the northern grid from the last 4 hours"
+        )
 
         assert result is not None
         assert result.task_type == TaskType.ALARM_ANALYSIS

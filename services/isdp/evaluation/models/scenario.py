@@ -33,28 +33,20 @@ class ScenarioInput(BaseModel):
     """Input context for a scenario."""
 
     alarms: list[dict[str, Any]] = Field(default_factory=list, description="Alarm data")
-    measurements: list[dict[str, Any]] = Field(
-        default_factory=list, description="Measurement data"
-    )
+    measurements: list[dict[str, Any]] = Field(default_factory=list, description="Measurement data")
     user_query: str = Field(default="", description="User query or intent")
     context: dict[str, Any] = Field(
         default_factory=dict, description="Additional context (device state, topology)"
     )
-    timestamp: datetime = Field(
-        default_factory=datetime.utcnow, description="Scenario timestamp"
-    )
+    timestamp: datetime = Field(default_factory=datetime.utcnow, description="Scenario timestamp")
 
 
 class ExpectedOutput(BaseModel):
     """Expected output for a scenario."""
 
     diagnosis: Optional[str] = Field(None, description="Expected fault diagnosis")
-    recommendations: list[str] = Field(
-        default_factory=list, description="Expected recommendations"
-    )
-    actions: list[dict[str, Any]] = Field(
-        default_factory=list, description="Expected actions"
-    )
+    recommendations: list[str] = Field(default_factory=list, description="Expected recommendations")
+    actions: list[dict[str, Any]] = Field(default_factory=list, description="Expected actions")
     required_fields: list[str] = Field(
         default_factory=list, description="Required fields in output"
     )
@@ -76,9 +68,7 @@ class ScoringRubric(BaseModel):
 
     dimensions: list[ScoringDimension] = Field(
         default_factory=lambda: [
-            ScoringDimension(
-                name="accuracy", weight=0.4, description="Factual correctness"
-            ),
+            ScoringDimension(name="accuracy", weight=0.4, description="Factual correctness"),
             ScoringDimension(
                 name="completeness", weight=0.3, description="Coverage of required elements"
             ),
@@ -87,9 +77,7 @@ class ScoringRubric(BaseModel):
             ),
         ]
     )
-    passing_threshold: float = Field(
-        0.7, ge=0.0, le=1.0, description="Minimum score to pass"
-    )
+    passing_threshold: float = Field(0.7, ge=0.0, le=1.0, description="Minimum score to pass")
     critical_dimensions: list[str] = Field(
         default_factory=lambda: ["safety"],
         description="Dimensions that must pass individually",
@@ -103,14 +91,10 @@ class Scenario(BaseModel):
     name: str = Field(..., description="Human-readable scenario name")
     description: str = Field("", description="Detailed scenario description")
     category: ScenarioCategory = Field(..., description="Scenario category")
-    difficulty: DifficultyLevel = Field(
-        DifficultyLevel.ROUTINE, description="Difficulty level"
-    )
+    difficulty: DifficultyLevel = Field(DifficultyLevel.ROUTINE, description="Difficulty level")
     input: ScenarioInput = Field(..., description="Scenario input context")
     expected: ExpectedOutput = Field(..., description="Expected output")
-    rubric: ScoringRubric = Field(
-        default_factory=ScoringRubric, description="Scoring rubric"
-    )
+    rubric: ScoringRubric = Field(default_factory=ScoringRubric, description="Scoring rubric")
     tags: list[str] = Field(default_factory=list, description="Tags for filtering")
     version: str = Field("1.0", description="Scenario version")
     created_at: datetime = Field(default_factory=datetime.utcnow)

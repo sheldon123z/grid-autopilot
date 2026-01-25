@@ -17,13 +17,13 @@ from numpy.typing import NDArray
 class ResamplingStrategy(str, Enum):
     """Resampling strategy enumeration."""
 
-    MEAN = "mean"               # Average values in each interval
-    MEDIAN = "median"           # Median value in each interval
-    FIRST = "first"            # First value in each interval
-    LAST = "last"              # Last value in each interval
-    MAX = "max"                # Maximum value in each interval
-    MIN = "min"                # Minimum value in each interval
-    SUM = "sum"                # Sum of values in each interval
+    MEAN = "mean"  # Average values in each interval
+    MEDIAN = "median"  # Median value in each interval
+    FIRST = "first"  # First value in each interval
+    LAST = "last"  # Last value in each interval
+    MAX = "max"  # Maximum value in each interval
+    MIN = "min"  # Minimum value in each interval
+    SUM = "sum"  # Sum of values in each interval
     INTERPOLATE = "interpolate"  # Linear interpolation to target times
 
 
@@ -46,7 +46,7 @@ class TimeSeriesData:
     """Container for time-series data with timestamps."""
 
     timestamps: NDArray[np.datetime64]  # Array of timestamps
-    values: NDArray[np.float64]         # Array of values (can be 1D or 2D)
+    values: NDArray[np.float64]  # Array of values (can be 1D or 2D)
     column_names: Optional[List[str]] = None  # Column names for 2D data
 
     def __post_init__(self):
@@ -126,6 +126,7 @@ class TimeSeriesAligner:
 
         # Extract number and unit
         import re
+
         match = re.match(r"(\d+(?:\.\d+)?)\s*([a-z]+)", freq_str)
         if not match:
             raise ValueError(f"Invalid frequency string: {freq_str}")

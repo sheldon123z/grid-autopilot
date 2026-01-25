@@ -26,21 +26,25 @@ logger = logging.getLogger(__name__)
 
 class InferenceError(Exception):
     """Base exception for inference errors."""
+
     pass
 
 
 class ModelNotReadyError(InferenceError):
     """Raised when the model is not ready for inference."""
+
     pass
 
 
 class RequestTimeoutError(InferenceError):
     """Raised when a request times out."""
+
     pass
 
 
 class FinishReason(str, Enum):
     """Reason for generation completion."""
+
     STOP = "stop"
     LENGTH = "length"
     CONTENT_FILTER = "content_filter"
@@ -50,6 +54,7 @@ class FinishReason(str, Enum):
 @dataclass
 class Message:
     """Chat message."""
+
     role: str
     content: str
     name: Optional[str] = None
@@ -65,6 +70,7 @@ class Message:
 @dataclass
 class GenerationConfig:
     """Configuration for text generation."""
+
     max_tokens: int = 2048
     temperature: float = 0.7
     top_p: float = 0.9
@@ -93,6 +99,7 @@ class GenerationConfig:
 @dataclass
 class TokenUsage:
     """Token usage statistics."""
+
     prompt_tokens: int = 0
     completion_tokens: int = 0
     total_tokens: int = 0
@@ -101,6 +108,7 @@ class TokenUsage:
 @dataclass
 class CompletionChoice:
     """Single completion choice."""
+
     index: int
     text: str
     finish_reason: FinishReason
@@ -110,6 +118,7 @@ class CompletionChoice:
 @dataclass
 class ChatChoice:
     """Single chat completion choice."""
+
     index: int
     message: Message
     finish_reason: FinishReason
@@ -118,6 +127,7 @@ class ChatChoice:
 @dataclass
 class CompletionResponse:
     """Completion response."""
+
     id: str
     object: str
     created: int
@@ -153,6 +163,7 @@ class CompletionResponse:
 @dataclass
 class ChatCompletionResponse:
     """Chat completion response."""
+
     id: str
     object: str
     created: int
@@ -187,6 +198,7 @@ class ChatCompletionResponse:
 @dataclass
 class StreamChunk:
     """Streaming response chunk."""
+
     id: str
     object: str
     created: int
@@ -319,114 +331,126 @@ class MockLLMBackend(LLMBackend):
 
     def _generate_scheduling_response(self) -> str:
         """Generate mock scheduling response."""
-        return json.dumps({
-            "schedule_date": datetime.now().strftime("%Y-%m-%d"),
-            "hourly_dispatch": [
-                {
-                    "hour": i,
-                    "generation_units": [
-                        {"unit_id": "G1", "power_mw": 800 + i * 10, "status": "online"},
-                        {"unit_id": "G2", "power_mw": 600 + i * 5, "status": "online"},
-                    ],
-                    "total_generation_mw": 1400 + i * 15,
-                    "load_mw": 1350 + i * 15,
-                    "reserve_mw": 50,
-                }
-                for i in range(24)
-            ],
-            "unit_commitments": [
-                {"unit_id": "G1", "start_time": "00:00", "stop_time": "24:00"},
-                {"unit_id": "G2", "start_time": "00:00", "stop_time": "24:00"},
-            ],
-            "warnings": ["Peak load expected at 19:00-21:00"],
-            "notes": ["All units operating within normal parameters"],
-        }, ensure_ascii=False, indent=2)
+        return json.dumps(
+            {
+                "schedule_date": datetime.now().strftime("%Y-%m-%d"),
+                "hourly_dispatch": [
+                    {
+                        "hour": i,
+                        "generation_units": [
+                            {"unit_id": "G1", "power_mw": 800 + i * 10, "status": "online"},
+                            {"unit_id": "G2", "power_mw": 600 + i * 5, "status": "online"},
+                        ],
+                        "total_generation_mw": 1400 + i * 15,
+                        "load_mw": 1350 + i * 15,
+                        "reserve_mw": 50,
+                    }
+                    for i in range(24)
+                ],
+                "unit_commitments": [
+                    {"unit_id": "G1", "start_time": "00:00", "stop_time": "24:00"},
+                    {"unit_id": "G2", "start_time": "00:00", "stop_time": "24:00"},
+                ],
+                "warnings": ["Peak load expected at 19:00-21:00"],
+                "notes": ["All units operating within normal parameters"],
+            },
+            ensure_ascii=False,
+            indent=2,
+        )
 
     def _generate_ticket_response(self) -> str:
         """Generate mock ticket response."""
-        return json.dumps({
-            "ticket_type": "switching_order",
-            "ticket_number": f"SW-{datetime.now().strftime('%Y%m%d')}-001",
-            "equipment_id": "CB-220kV-Bay3",
-            "operation_purpose": "Maintenance isolation",
-            "pre_operation_checks": [
-                {
-                    "check_id": "CHK-001",
-                    "description": "Verify load transfer completed",
-                    "expected_result": "No load on feeder",
-                    "verification_method": "SCADA display",
-                },
-            ],
-            "switching_steps": [
-                {
-                    "step_number": 1,
-                    "action": "Open circuit breaker CB-220kV-Bay3",
-                    "equipment": "CB-220kV-Bay3",
-                    "expected_indication": "Breaker open, green light",
-                    "safety_notes": "Verify zero current before proceeding",
-                },
-                {
-                    "step_number": 2,
-                    "action": "Open disconnector DS-220kV-Bay3-1",
-                    "equipment": "DS-220kV-Bay3-1",
-                    "expected_indication": "Disconnector open",
-                    "safety_notes": "Wait for interlock release",
-                },
-            ],
-            "safety_warnings": [
-                "High voltage equipment - maintain safe distance",
-                "Verify no-voltage before any physical access",
-            ],
-        }, ensure_ascii=False, indent=2)
+        return json.dumps(
+            {
+                "ticket_type": "switching_order",
+                "ticket_number": f"SW-{datetime.now().strftime('%Y%m%d')}-001",
+                "equipment_id": "CB-220kV-Bay3",
+                "operation_purpose": "Maintenance isolation",
+                "pre_operation_checks": [
+                    {
+                        "check_id": "CHK-001",
+                        "description": "Verify load transfer completed",
+                        "expected_result": "No load on feeder",
+                        "verification_method": "SCADA display",
+                    },
+                ],
+                "switching_steps": [
+                    {
+                        "step_number": 1,
+                        "action": "Open circuit breaker CB-220kV-Bay3",
+                        "equipment": "CB-220kV-Bay3",
+                        "expected_indication": "Breaker open, green light",
+                        "safety_notes": "Verify zero current before proceeding",
+                    },
+                    {
+                        "step_number": 2,
+                        "action": "Open disconnector DS-220kV-Bay3-1",
+                        "equipment": "DS-220kV-Bay3-1",
+                        "expected_indication": "Disconnector open",
+                        "safety_notes": "Wait for interlock release",
+                    },
+                ],
+                "safety_warnings": [
+                    "High voltage equipment - maintain safe distance",
+                    "Verify no-voltage before any physical access",
+                ],
+            },
+            ensure_ascii=False,
+            indent=2,
+        )
 
     def _generate_diagnosis_response(self) -> str:
         """Generate mock diagnosis response."""
-        return json.dumps({
-            "analysis_id": f"DIAG-{datetime.now().strftime('%Y%m%d%H%M%S')}",
-            "root_cause": {
-                "primary_cause": "Single-phase ground fault on Line-220kV-001",
-                "contributing_factors": [
-                    "Weather conditions: Heavy rainfall",
-                    "Insulator contamination detected during last inspection",
+        return json.dumps(
+            {
+                "analysis_id": f"DIAG-{datetime.now().strftime('%Y%m%d%H%M%S')}",
+                "root_cause": {
+                    "primary_cause": "Single-phase ground fault on Line-220kV-001",
+                    "contributing_factors": [
+                        "Weather conditions: Heavy rainfall",
+                        "Insulator contamination detected during last inspection",
+                    ],
+                    "confidence_level": 0.85,
+                    "evidence": [
+                        "Distance relay Zone 1 operation at 14:30:05.123",
+                        "Ground fault current: 2.5kA detected",
+                    ],
+                },
+                "event_sequence": [
+                    {
+                        "sequence_number": 1,
+                        "timestamp": "14:30:05.100",
+                        "event": "Fault inception",
+                        "equipment": "Line-220kV-001",
+                        "significance": "Initial fault event",
+                    },
+                    {
+                        "sequence_number": 2,
+                        "timestamp": "14:30:05.123",
+                        "event": "Distance relay Zone 1 trip",
+                        "equipment": "Relay-21-Line1",
+                        "significance": "Protection operation",
+                    },
                 ],
-                "confidence_level": 0.85,
-                "evidence": [
-                    "Distance relay Zone 1 operation at 14:30:05.123",
-                    "Ground fault current: 2.5kA detected",
+                "impact_assessment": {
+                    "load_lost_mw": 150,
+                    "customers_affected": 0,
+                    "duration_minutes": 45,
+                    "equipment_damage": [],
+                    "grid_stability_impact": "Minor - N-1 contingency maintained",
+                },
+                "immediate_actions": [
+                    {
+                        "priority": "High",
+                        "action": "Patrol line for fault location",
+                        "responsible": "Field crew",
+                        "deadline": "Within 1 hour",
+                    },
                 ],
             },
-            "event_sequence": [
-                {
-                    "sequence_number": 1,
-                    "timestamp": "14:30:05.100",
-                    "event": "Fault inception",
-                    "equipment": "Line-220kV-001",
-                    "significance": "Initial fault event",
-                },
-                {
-                    "sequence_number": 2,
-                    "timestamp": "14:30:05.123",
-                    "event": "Distance relay Zone 1 trip",
-                    "equipment": "Relay-21-Line1",
-                    "significance": "Protection operation",
-                },
-            ],
-            "impact_assessment": {
-                "load_lost_mw": 150,
-                "customers_affected": 0,
-                "duration_minutes": 45,
-                "equipment_damage": [],
-                "grid_stability_impact": "Minor - N-1 contingency maintained",
-            },
-            "immediate_actions": [
-                {
-                    "priority": "High",
-                    "action": "Patrol line for fault location",
-                    "responsible": "Field crew",
-                    "deadline": "Within 1 hour",
-                },
-            ],
-        }, ensure_ascii=False, indent=2)
+            ensure_ascii=False,
+            indent=2,
+        )
 
     def _generate_default_response(self) -> str:
         """Generate default mock response."""
@@ -464,7 +488,7 @@ class MockLLMBackend(LLMBackend):
 
         # Truncate if needed
         if len(response_text) > config.max_tokens * 4:
-            response_text = response_text[:config.max_tokens * 4]
+            response_text = response_text[: config.max_tokens * 4]
 
         latency_ms = (time.time() - start_time) * 1000
 
@@ -501,9 +525,7 @@ class MockLLMBackend(LLMBackend):
         self._request_count += 1
 
         # Combine messages for context
-        combined_prompt = "\n".join(
-            f"{msg.role}: {msg.content}" for msg in messages
-        )
+        combined_prompt = "\n".join(f"{msg.role}: {msg.content}" for msg in messages)
 
         # Simulate processing time
         await asyncio.sleep(0.1 + len(combined_prompt) / 10000)
@@ -527,7 +549,8 @@ class MockLLMBackend(LLMBackend):
             usage=TokenUsage(
                 prompt_tokens=self._estimate_tokens(combined_prompt),
                 completion_tokens=self._estimate_tokens(response_text),
-                total_tokens=self._estimate_tokens(combined_prompt) + self._estimate_tokens(response_text),
+                total_tokens=self._estimate_tokens(combined_prompt)
+                + self._estimate_tokens(response_text),
             ),
             latency_ms=latency_ms,
         )
@@ -549,7 +572,7 @@ class MockLLMBackend(LLMBackend):
         # Stream in chunks
         chunk_size = 20
         for i in range(0, len(response_text), chunk_size):
-            chunk_text = response_text[i:i + chunk_size]
+            chunk_text = response_text[i : i + chunk_size]
             is_final = i + chunk_size >= len(response_text)
 
             yield StreamChunk(
@@ -581,7 +604,7 @@ class MockLLMBackend(LLMBackend):
         # Stream in chunks
         chunk_size = 20
         for i in range(0, len(response_text), chunk_size):
-            chunk_text = response_text[i:i + chunk_size]
+            chunk_text = response_text[i : i + chunk_size]
             is_final = i + chunk_size >= len(response_text)
 
             yield StreamChunk(
@@ -614,6 +637,7 @@ class VLLMBackend(LLMBackend):
         """Initialize vLLM backend."""
         try:
             import httpx
+
             self._client = httpx.AsyncClient(
                 base_url=self._base_url,
                 timeout=self.config.vllm.request_timeout,
@@ -867,7 +891,9 @@ class InferenceService:
 
         config = GenerationConfig(
             max_tokens=max_tokens or self._default_config.max_tokens,
-            temperature=temperature if temperature is not None else self._default_config.temperature,
+            temperature=(
+                temperature if temperature is not None else self._default_config.temperature
+            ),
             top_p=top_p if top_p is not None else self._default_config.top_p,
             stop=stop or self._default_config.stop.copy(),
             stream=stream,
@@ -910,15 +936,19 @@ class InferenceService:
             if isinstance(msg, Message):
                 msg_objects.append(msg)
             else:
-                msg_objects.append(Message(
-                    role=msg.get("role", "user"),
-                    content=msg.get("content", ""),
-                    name=msg.get("name"),
-                ))
+                msg_objects.append(
+                    Message(
+                        role=msg.get("role", "user"),
+                        content=msg.get("content", ""),
+                        name=msg.get("name"),
+                    )
+                )
 
         config = GenerationConfig(
             max_tokens=max_tokens or self._default_config.max_tokens,
-            temperature=temperature if temperature is not None else self._default_config.temperature,
+            temperature=(
+                temperature if temperature is not None else self._default_config.temperature
+            ),
             top_p=top_p if top_p is not None else self._default_config.top_p,
             stop=stop or self._default_config.stop.copy(),
             stream=stream,

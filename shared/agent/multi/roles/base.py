@@ -36,29 +36,29 @@ class RoleContext(BaseModel):
     accumulated_context: dict[str, Any] = Field(
         default_factory=dict, description="Accumulated context from the chain"
     )
-    remaining_goals: list[str] = Field(
-        default_factory=list, description="Goals not yet achieved"
-    )
+    remaining_goals: list[str] = Field(default_factory=list, description="Goals not yet achieved")
     confidence_assessments: dict[str, float] = Field(
         default_factory=dict, description="Confidence scores from previous roles"
     )
-    metadata: dict[str, Any] = Field(
-        default_factory=dict, description="Additional metadata"
-    )
+    metadata: dict[str, Any] = Field(default_factory=dict, description="Additional metadata")
 
     def add_action(self, action: dict[str, Any]) -> None:
         """Add an action to the history."""
-        self.previous_actions.append({
-            **action,
-            "timestamp": datetime.utcnow().isoformat(),
-        })
+        self.previous_actions.append(
+            {
+                **action,
+                "timestamp": datetime.utcnow().isoformat(),
+            }
+        )
 
     def add_result(self, result: dict[str, Any]) -> None:
         """Add a result to the history."""
-        self.previous_results.append({
-            **result,
-            "timestamp": datetime.utcnow().isoformat(),
-        })
+        self.previous_results.append(
+            {
+                **result,
+                "timestamp": datetime.utcnow().isoformat(),
+            }
+        )
 
     def update_confidence(self, key: str, value: float) -> None:
         """Update a confidence assessment."""
@@ -75,18 +75,12 @@ class RoleOutput(BaseModel):
 
     role: RoleType = Field(..., description="Role that produced this output")
     success: bool = Field(..., description="Whether execution succeeded")
-    actions: list[dict[str, Any]] = Field(
-        default_factory=list, description="Actions performed"
-    )
-    results: list[dict[str, Any]] = Field(
-        default_factory=list, description="Results produced"
-    )
+    actions: list[dict[str, Any]] = Field(default_factory=list, description="Actions performed")
+    results: list[dict[str, Any]] = Field(default_factory=list, description="Results produced")
     recommendations: list[str] = Field(
         default_factory=list, description="Recommendations for next role"
     )
-    issues: list[str] = Field(
-        default_factory=list, description="Issues or concerns identified"
-    )
+    issues: list[str] = Field(default_factory=list, description="Issues or concerns identified")
     confidence: float = Field(0.8, ge=0.0, le=1.0, description="Confidence in output")
     next_role: Optional[RoleType] = Field(None, description="Suggested next role")
     should_terminate: bool = Field(False, description="Whether to terminate the chain")

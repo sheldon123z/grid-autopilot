@@ -39,7 +39,7 @@ class EnvironmentConfig(BaseModel):
     num_lines: int = Field(default=20, description="Number of transmission lines")
     voltage_levels: list[str] = Field(
         default_factory=lambda: ["500kV", "220kV", "110kV"],
-        description="Voltage levels in the grid"
+        description="Voltage levels in the grid",
     )
 
     class Config:
@@ -65,7 +65,7 @@ class ServiceConfig(BaseModel):
     jwt_secret_key: str = Field(
         default="dev-secret-key-change-in-production",
         env="JWT_SECRET_KEY",
-        description="JWT secret key for token verification"
+        description="JWT secret key for token verification",
     )
 
     # MAPPO configuration
@@ -76,33 +76,17 @@ class ServiceConfig(BaseModel):
 
     # Decision configuration
     decision_mode: DecisionMode = Field(
-        default=DecisionMode.NORMAL,
-        description="Decision generation mode"
+        default=DecisionMode.NORMAL, description="Decision generation mode"
     )
-    max_decision_steps: int = Field(
-        default=10,
-        description="Maximum steps in a decision plan"
-    )
-    safety_threshold: float = Field(
-        default=0.95,
-        description="Minimum safety score for decisions"
-    )
+    max_decision_steps: int = Field(default=10, description="Maximum steps in a decision plan")
+    safety_threshold: float = Field(default=0.95, description="Minimum safety score for decisions")
 
     # Model paths (mock for now)
-    model_path: Optional[str] = Field(
-        default=None,
-        description="Path to pre-trained MAPPO model"
-    )
+    model_path: Optional[str] = Field(default=None, description="Path to pre-trained MAPPO model")
 
     # Validation settings
-    enable_validation: bool = Field(
-        default=True,
-        description="Enable action validation"
-    )
-    strict_mode: bool = Field(
-        default=True,
-        description="Strict validation mode"
-    )
+    enable_validation: bool = Field(default=True, description="Enable action validation")
+    strict_mode: bool = Field(default=True, description="Strict validation mode")
 
     class Config:
         frozen = True

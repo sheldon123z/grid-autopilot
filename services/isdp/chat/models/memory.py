@@ -13,21 +13,23 @@ from pydantic import BaseModel, Field
 
 class MemoryType(str, Enum):
     """Types of memory entries."""
+
     SESSION = "session"
     PROJECT = "project"
 
 
 class MemoryCategory(str, Enum):
     """Categories of memory content."""
-    OBJECTIVE = "objective"           # Current cruise objectives
-    CONSTRAINT = "constraint"         # Operating constraints
-    CONCLUSION = "conclusion"         # Key conclusions reached
-    TODO = "todo"                     # Todo items
-    PREFERENCE = "preference"         # User/site preferences
-    POLICY = "policy"                 # Threshold policies
-    FAULT_PATTERN = "fault_pattern"   # Common fault patterns
-    FALSE_POSITIVE = "false_positive" # False positive rules
-    CONTEXT = "context"               # General context information
+
+    OBJECTIVE = "objective"  # Current cruise objectives
+    CONSTRAINT = "constraint"  # Operating constraints
+    CONCLUSION = "conclusion"  # Key conclusions reached
+    TODO = "todo"  # Todo items
+    PREFERENCE = "preference"  # User/site preferences
+    POLICY = "policy"  # Threshold policies
+    FAULT_PATTERN = "fault_pattern"  # Common fault patterns
+    FALSE_POSITIVE = "false_positive"  # False positive rules
+    CONTEXT = "context"  # General context information
 
 
 class MemoryEntry(BaseModel):
@@ -44,8 +46,12 @@ class MemoryEntry(BaseModel):
     user_id: Optional[str] = Field(None, description="User ID who owns this memory")
     created_at: datetime = Field(default_factory=datetime.utcnow)
     updated_at: datetime = Field(default_factory=datetime.utcnow)
-    expires_at: Optional[datetime] = Field(None, description="Expiration time for temporary memories")
-    embedding: Optional[List[float]] = Field(None, description="Vector embedding for semantic search")
+    expires_at: Optional[datetime] = Field(
+        None, description="Expiration time for temporary memories"
+    )
+    embedding: Optional[List[float]] = Field(
+        None, description="Vector embedding for semantic search"
+    )
     metadata: Dict[str, Any] = Field(default_factory=dict, description="Additional metadata")
 
 
@@ -68,21 +74,15 @@ class ProjectMemory(BaseModel):
 
     project_id: str
     name: str = Field(default="", description="Project name")
-    preferences: Dict[str, Any] = Field(
-        default_factory=dict,
-        description="Site/region preferences"
-    )
+    preferences: Dict[str, Any] = Field(default_factory=dict, description="Site/region preferences")
     policies: Dict[str, Any] = Field(
-        default_factory=dict,
-        description="Threshold policies and configurations"
+        default_factory=dict, description="Threshold policies and configurations"
     )
     fault_patterns: List[Dict[str, Any]] = Field(
-        default_factory=list,
-        description="Common fault patterns for this project"
+        default_factory=list, description="Common fault patterns for this project"
     )
     false_positive_rules: List[Dict[str, Any]] = Field(
-        default_factory=list,
-        description="Rules for identifying false positives"
+        default_factory=list, description="Rules for identifying false positives"
     )
     created_at: datetime = Field(default_factory=datetime.utcnow)
     updated_at: datetime = Field(default_factory=datetime.utcnow)
@@ -101,16 +101,13 @@ class ContextWindow(BaseModel):
 
     session_id: str
     messages: List[Dict[str, Any]] = Field(
-        default_factory=list,
-        description="Recent conversation messages"
+        default_factory=list, description="Recent conversation messages"
     )
     session_memories: List[MemoryEntry] = Field(
-        default_factory=list,
-        description="Relevant session memories"
+        default_factory=list, description="Relevant session memories"
     )
     project_memories: List[MemoryEntry] = Field(
-        default_factory=list,
-        description="Relevant project memories"
+        default_factory=list, description="Relevant project memories"
     )
     total_tokens: int = Field(default=0, description="Estimated token count")
     truncated: bool = Field(default=False, description="Whether context was truncated")
@@ -129,7 +126,4 @@ class MemoryOperationLog(BaseModel):
     project_id: Optional[str] = None
     timestamp: datetime = Field(default_factory=datetime.utcnow)
     details: Dict[str, Any] = Field(default_factory=dict)
-    sensitive_masked: bool = Field(
-        default=False,
-        description="Whether sensitive info was masked"
-    )
+    sensitive_masked: bool = Field(default=False, description="Whether sensitive info was masked")

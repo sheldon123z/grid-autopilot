@@ -101,10 +101,7 @@ class PolicyRegistry:
             logger.warning(f"Backend '{name}' not found, using mock")
             return cls._get_mock(config)
 
-        raise ValueError(
-            f"Backend '{name}' not registered. "
-            f"Available: {cls.list_backends()}"
-        )
+        raise ValueError(f"Backend '{name}' not registered. " f"Available: {cls.list_backends()}")
 
     @classmethod
     def _get_mock(cls, config: Dict[str, Any]) -> DecisionPolicy:
@@ -138,6 +135,7 @@ class PolicyRegistry:
 # =============================================================================
 # Mock Policy Implementation
 # =============================================================================
+
 
 class MockPolicy(DecisionPolicy):
     """
@@ -175,9 +173,9 @@ class MockPolicy(DecisionPolicy):
             # Generate mock action
             action = {
                 "agent_id": i,
-                "operation_type": np.random.choice([
-                    "OPEN_BREAKER", "CLOSE_BREAKER", "TRANSFER_LOAD", "NO_OP"
-                ]),
+                "operation_type": np.random.choice(
+                    ["OPEN_BREAKER", "CLOSE_BREAKER", "TRANSFER_LOAD", "NO_OP"]
+                ),
                 "target_element": f"Element_{np.random.randint(1, 20)}",
                 "parameters": {},
             }
@@ -190,12 +188,14 @@ class MockPolicy(DecisionPolicy):
 
     def update(self, trajectories):
         from .base import TrainingMetrics
+
         return TrainingMetrics()  # No-op
 
 
 # =============================================================================
 # Convenience function
 # =============================================================================
+
 
 def get_policy(
     backend: str = "mock",
@@ -220,6 +220,7 @@ def get_policy(
 # Auto-registration of known backends
 # =============================================================================
 
+
 def _register_default_backends():
     """Register default backends on module import."""
 
@@ -229,6 +230,7 @@ def _register_default_backends():
     # Try to register rule-based policy
     try:
         from ..policies.rule_based import RuleBasedPolicy
+
         PolicyRegistry.register(
             "rule-based",
             factory=lambda **config: RuleBasedPolicy(
@@ -242,6 +244,7 @@ def _register_default_backends():
     # Try to register SB3 policies if available
     try:
         import stable_baselines3
+
         logger.info("Stable-Baselines3 available for policy backends")
         # Would register PPO, etc. here
     except ImportError:

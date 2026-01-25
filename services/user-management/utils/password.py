@@ -1,6 +1,7 @@
 """
 Password hashing and validation utilities.
 """
+
 import re
 from typing import Tuple
 

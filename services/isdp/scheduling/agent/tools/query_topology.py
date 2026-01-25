@@ -30,10 +30,7 @@ class TopologyNode(BaseModel):
     voltage_level: float = Field(description="Voltage level in kV")
     status: str = Field(default="normal", description="Operational status")
     location: Optional[str] = Field(default=None, description="Location ID")
-    attributes: dict[str, Any] = Field(
-        default_factory=dict,
-        description="Additional attributes"
-    )
+    attributes: dict[str, Any] = Field(default_factory=dict, description="Additional attributes")
 
 
 class TopologyEdge(BaseModel):
@@ -53,10 +50,7 @@ class TopologyEdge(BaseModel):
     target: str = Field(description="Target node ID")
     type: str = Field(description="Connection type")
     status: str = Field(default="closed", description="Connection status")
-    impedance: Optional[float] = Field(
-        default=None,
-        description="Impedance value"
-    )
+    impedance: Optional[float] = Field(default=None, description="Impedance value")
 
 
 class TopologyQueryInput(ToolInput):
@@ -71,32 +65,14 @@ class TopologyQueryInput(ToolInput):
         region: Filter by region/substation.
     """
 
-    node_ids: Optional[list[str]] = Field(
-        default=None,
-        description="Specific node IDs to query"
-    )
-    node_types: Optional[list[str]] = Field(
-        default=None,
-        description="Filter by equipment types"
-    )
+    node_ids: Optional[list[str]] = Field(default=None, description="Specific node IDs to query")
+    node_types: Optional[list[str]] = Field(default=None, description="Filter by equipment types")
     voltage_levels: Optional[list[float]] = Field(
-        default=None,
-        description="Filter by voltage levels (kV)"
+        default=None, description="Filter by voltage levels (kV)"
     )
-    include_edges: bool = Field(
-        default=True,
-        description="Include edge information"
-    )
-    max_depth: int = Field(
-        default=2,
-        ge=0,
-        le=10,
-        description="Maximum traversal depth"
-    )
-    region: Optional[str] = Field(
-        default=None,
-        description="Filter by region/substation"
-    )
+    include_edges: bool = Field(default=True, description="Include edge information")
+    max_depth: int = Field(default=2, ge=0, le=10, description="Maximum traversal depth")
+    region: Optional[str] = Field(default=None, description="Filter by region/substation")
 
 
 class TopologyQueryResult(BaseModel):
@@ -110,14 +86,8 @@ class TopologyQueryResult(BaseModel):
         query_scope: Description of the query scope.
     """
 
-    nodes: list[TopologyNode] = Field(
-        default_factory=list,
-        description="Topology nodes"
-    )
-    edges: list[TopologyEdge] = Field(
-        default_factory=list,
-        description="Topology edges"
-    )
+    nodes: list[TopologyNode] = Field(default_factory=list, description="Topology nodes")
+    edges: list[TopologyEdge] = Field(default_factory=list, description="Topology edges")
     total_nodes: int = Field(default=0, description="Total nodes found")
     total_edges: int = Field(default=0, description="Total edges found")
     query_scope: str = Field(default="", description="Query scope description")
@@ -143,14 +113,11 @@ class QueryTopologyTool(BaseTool[TopologyQueryResult]):
                 "information. Use this to understand the grid structure "
                 "before making scheduling decisions."
             ),
-            version="1.0.0"
+            version="1.0.0",
         )
         self.topology_service_url = topology_service_url
 
-    async def execute(
-        self,
-        input_data: TopologyQueryInput
-    ) -> ToolResult[TopologyQueryResult]:
+    async def execute(self, input_data: TopologyQueryInput) -> ToolResult[TopologyQueryResult]:
         """Execute the topology query.
 
         In production, this would call the actual topology service.
@@ -170,20 +137,17 @@ class QueryTopologyTool(BaseTool[TopologyQueryResult]):
                 data=result,
                 metadata={
                     "service_url": self.topology_service_url,
-                    "query_params": input_data.model_dump(exclude_none=True)
-                }
+                    "query_params": input_data.model_dump(exclude_none=True),
+                },
             )
         except Exception as e:
             return ToolResult(
                 status=ToolStatus.FAILURE,
                 error=f"Topology query failed: {str(e)}",
-                metadata={"exception_type": type(e).__name__}
+                metadata={"exception_type": type(e).__name__},
             )
 
-    async def _mock_query(
-        self,
-        input_data: TopologyQueryInput
-    ) -> TopologyQueryResult:
+    async def _mock_query(self, input_data: TopologyQueryInput) -> TopologyQueryResult:
         """Generate mock topology data for development.
 
         Args:
@@ -201,7 +165,7 @@ class QueryTopologyTool(BaseTool[TopologyQueryResult]):
                 voltage_level=220.0,
                 status="normal",
                 location="Substation-A",
-                attributes={"capacity_mva": 180, "cooling": "ONAN/ONAF"}
+                attributes={"capacity_mva": 180, "cooling": "ONAN/ONAF"},
             ),
             TopologyNode(
                 id="B1-220kV",
@@ -209,7 +173,7 @@ class QueryTopologyTool(BaseTool[TopologyQueryResult]):
                 type="bus",
                 voltage_level=220.0,
                 status="normal",
-                location="Substation-A"
+                location="Substation-A",
             ),
             TopologyNode(
                 id="CB1-220kV",
@@ -218,7 +182,7 @@ class QueryTopologyTool(BaseTool[TopologyQueryResult]):
                 voltage_level=220.0,
                 status="closed",
                 location="Substation-A",
-                attributes={"interrupting_capacity": "40kA"}
+                attributes={"interrupting_capacity": "40kA"},
             ),
             TopologyNode(
                 id="T2-110kV",
@@ -227,30 +191,22 @@ class QueryTopologyTool(BaseTool[TopologyQueryResult]):
                 voltage_level=110.0,
                 status="normal",
                 location="Substation-A",
-                attributes={"capacity_mva": 63, "cooling": "ONAN"}
+                attributes={"capacity_mva": 63, "cooling": "ONAN"},
             ),
         ]
 
         # Filter nodes based on input
         filtered_nodes = mock_nodes
         if input_data.node_ids:
-            filtered_nodes = [
-                n for n in filtered_nodes if n.id in input_data.node_ids
-            ]
+            filtered_nodes = [n for n in filtered_nodes if n.id in input_data.node_ids]
         if input_data.node_types:
-            filtered_nodes = [
-                n for n in filtered_nodes if n.type in input_data.node_types
-            ]
+            filtered_nodes = [n for n in filtered_nodes if n.type in input_data.node_types]
         if input_data.voltage_levels:
             filtered_nodes = [
-                n for n in filtered_nodes
-                if n.voltage_level in input_data.voltage_levels
+                n for n in filtered_nodes if n.voltage_level in input_data.voltage_levels
             ]
         if input_data.region:
-            filtered_nodes = [
-                n for n in filtered_nodes
-                if n.location == input_data.region
-            ]
+            filtered_nodes = [n for n in filtered_nodes if n.location == input_data.region]
 
         # Generate mock edges if requested
         edges = []
@@ -261,21 +217,17 @@ class QueryTopologyTool(BaseTool[TopologyQueryResult]):
                     source="T1-220kV",
                     target="B1-220kV",
                     type="connection",
-                    status="closed"
+                    status="closed",
                 ),
                 TopologyEdge(
-                    id="E2",
-                    source="B1-220kV",
-                    target="CB1-220kV",
-                    type="switch",
-                    status="closed"
+                    id="E2", source="B1-220kV", target="CB1-220kV", type="switch", status="closed"
                 ),
                 TopologyEdge(
                     id="E3",
                     source="CB1-220kV",
                     target="T2-110kV",
                     type="connection",
-                    status="closed"
+                    status="closed",
                 ),
             ]
 
@@ -284,8 +236,7 @@ class QueryTopologyTool(BaseTool[TopologyQueryResult]):
             edges=edges,
             total_nodes=len(filtered_nodes),
             total_edges=len(edges),
-            query_scope=f"Region: {input_data.region or 'all'}, "
-                       f"Depth: {input_data.max_depth}"
+            query_scope=f"Region: {input_data.region or 'all'}, " f"Depth: {input_data.max_depth}",
         )
 
     def _get_input_schema(self) -> dict[str, Any]:
@@ -300,35 +251,32 @@ class QueryTopologyTool(BaseTool[TopologyQueryResult]):
                 "node_ids": {
                     "type": "array",
                     "items": {"type": "string"},
-                    "description": "Specific node IDs to query"
+                    "description": "Specific node IDs to query",
                 },
                 "node_types": {
                     "type": "array",
                     "items": {"type": "string"},
                     "enum": ["transformer", "breaker", "bus", "line", "reactor"],
-                    "description": "Filter by equipment types"
+                    "description": "Filter by equipment types",
                 },
                 "voltage_levels": {
                     "type": "array",
                     "items": {"type": "number"},
-                    "description": "Filter by voltage levels (kV)"
+                    "description": "Filter by voltage levels (kV)",
                 },
                 "include_edges": {
                     "type": "boolean",
                     "default": True,
-                    "description": "Include edge information"
+                    "description": "Include edge information",
                 },
                 "max_depth": {
                     "type": "integer",
                     "default": 2,
                     "minimum": 0,
                     "maximum": 10,
-                    "description": "Maximum traversal depth"
+                    "description": "Maximum traversal depth",
                 },
-                "region": {
-                    "type": "string",
-                    "description": "Filter by region/substation"
-                }
+                "region": {"type": "string", "description": "Filter by region/substation"},
             },
-            "required": []
+            "required": [],
         }

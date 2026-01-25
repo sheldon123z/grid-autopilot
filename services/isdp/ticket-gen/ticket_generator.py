@@ -22,24 +22,27 @@ from templates import (
 
 class TicketType(str, Enum):
     """Ticket type enumeration."""
-    OPERATION = "operation"       # 操作票
-    WORK = "work"                 # 工作票
-    SWITCHING = "switching"       # 倒闸操作票
+
+    OPERATION = "operation"  # 操作票
+    WORK = "work"  # 工作票
+    SWITCHING = "switching"  # 倒闸操作票
 
 
 class TicketStatus(str, Enum):
     """Ticket status enumeration."""
-    DRAFT = "draft"               # 草稿
-    PENDING = "pending"           # 待审核
-    APPROVED = "approved"         # 已审核
-    IN_PROGRESS = "in_progress"   # 执行中
-    COMPLETED = "completed"       # 已完成
-    CANCELLED = "cancelled"       # 已取消
-    EXPIRED = "expired"           # 已过期
+
+    DRAFT = "draft"  # 草稿
+    PENDING = "pending"  # 待审核
+    APPROVED = "approved"  # 已审核
+    IN_PROGRESS = "in_progress"  # 执行中
+    COMPLETED = "completed"  # 已完成
+    CANCELLED = "cancelled"  # 已取消
+    EXPIRED = "expired"  # 已过期
 
 
 class OperationStep(BaseModel):
     """Individual operation step in a ticket."""
+
     step_number: int = Field(..., ge=1, description="Step sequence number")
     content: str = Field(..., min_length=1, description="Step content description")
     expected_result: Optional[str] = Field(default=None, description="Expected result")
@@ -54,6 +57,7 @@ class OperationStep(BaseModel):
 
 class Signature(BaseModel):
     """Signature information."""
+
     role: str = Field(..., description="Signer role (operator, supervisor, dispatcher)")
     name: str = Field(..., description="Signer name")
     employee_id: Optional[str] = Field(default=None, description="Employee ID")
@@ -64,6 +68,7 @@ class Signature(BaseModel):
 
 class SafetyMeasure(BaseModel):
     """Safety measure in a ticket."""
+
     measure_type: str = Field(..., description="Type of safety measure")
     description: str = Field(..., description="Measure description")
     equipment_id: Optional[str] = Field(default=None, description="Related equipment")
@@ -80,6 +85,7 @@ class Ticket(BaseModel):
     Represents a power system operation, work, or switching ticket
     with all required fields, steps, and signatures.
     """
+
     # Identification
     id: str = Field(default_factory=lambda: str(uuid4()), description="Unique ticket ID")
     ticket_number: str = Field(..., description="Formatted ticket number")
@@ -126,7 +132,9 @@ class Ticket(BaseModel):
 
     # Steps and measures
     steps: list[OperationStep] = Field(default_factory=list, description="Operation steps")
-    safety_measures: list[SafetyMeasure] = Field(default_factory=list, description="Safety measures")
+    safety_measures: list[SafetyMeasure] = Field(
+        default_factory=list, description="Safety measures"
+    )
     signatures: list[Signature] = Field(default_factory=list, description="Signatures")
 
     # Additional data
@@ -135,7 +143,7 @@ class Ticket(BaseModel):
     attachments: list[str] = Field(default_factory=list, description="Attachment file paths")
     metadata: dict[str, Any] = Field(default_factory=dict, description="Additional metadata")
 
-    @field_validator('steps', mode='before')
+    @field_validator("steps", mode="before")
     @classmethod
     def validate_steps(cls, v: list) -> list:
         """Ensure steps are properly numbered."""
@@ -146,7 +154,7 @@ class Ticket(BaseModel):
         result = []
         for i, step in enumerate(v):
             if isinstance(step, dict):
-                step['step_number'] = i + 1
+                step["step_number"] = i + 1
                 result.append(OperationStep(**step))
             elif isinstance(step, OperationStep):
                 step.step_number = i + 1
@@ -160,7 +168,7 @@ class Ticket(BaseModel):
         content: str,
         expected_result: Optional[str] = None,
         is_key_step: bool = False,
-        **kwargs
+        **kwargs,
     ) -> OperationStep:
         """Add a new operation step."""
         step = OperationStep(
@@ -168,41 +176,22 @@ class Ticket(BaseModel):
             content=content,
             expected_result=expected_result,
             is_key_step=is_key_step,
-            **kwargs
+            **kwargs,
         )
         self.steps.append(step)
         self.updated_at = datetime.now()
         return step
 
-    def add_safety_measure(
-        self,
-        measure_type: str,
-        description: str,
-        **kwargs
-    ) -> SafetyMeasure:
+    def add_safety_measure(self, measure_type: str, description: str, **kwargs) -> SafetyMeasure:
         """Add a safety measure."""
-        measure = SafetyMeasure(
-            measure_type=measure_type,
-            description=description,
-            **kwargs
-        )
+        measure = SafetyMeasure(measure_type=measure_type, description=description, **kwargs)
         self.safety_measures.append(measure)
         self.updated_at = datetime.now()
         return measure
 
-    def add_signature(
-        self,
-        role: str,
-        name: str,
-        **kwargs
-    ) -> Signature:
+    def add_signature(self, role: str, name: str, **kwargs) -> Signature:
         """Add a signature."""
-        signature = Signature(
-            role=role,
-            name=name,
-            signature_time=datetime.now(),
-            **kwargs
-        )
+        signature = Signature(role=role, name=name, signature_time=datetime.now(), **kwargs)
         self.signatures.append(signature)
         self.updated_at = datetime.now()
         return signature
@@ -243,13 +232,13 @@ class Ticket(BaseModel):
                 if step.expected_result:
                     line += f" ({step.expected_result})"
                 step_lines.append(line)
-            flat['steps'] = '\n'.join(step_lines)
-            flat['total_steps'] = len(self.steps)
+            flat["steps"] = "\n".join(step_lines)
+            flat["total_steps"] = len(self.steps)
 
         # Flatten team members
         if self.team_members:
-            flat['team_members'] = '\n'.join(self.team_members)
-            flat['team_size'] = len(self.team_members)
+            flat["team_members"] = "\n".join(self.team_members)
+            flat["team_size"] = len(self.team_members)
 
         return flat
 
@@ -274,10 +263,7 @@ class TicketNumberGenerator:
         self._counters: dict[str, int] = {}
 
     def generate(
-        self,
-        ticket_type: TicketType,
-        year: Optional[int] = None,
-        sequence: Optional[int] = None
+        self, ticket_type: TicketType, year: Optional[int] = None, sequence: Optional[int] = None
     ) -> str:
         """
         Generate a new ticket number.
@@ -315,7 +301,7 @@ class TicketNumberGenerator:
         Returns:
             Tuple of (ticket_type, year, sequence)
         """
-        parts = ticket_number.split('-')
+        parts = ticket_number.split("-")
         if len(parts) != 3:
             raise ValueError(f"Invalid ticket number format: {ticket_number}")
 
@@ -358,10 +344,7 @@ class TicketGenerator:
         return self._templates[ticket_type]
 
     def generate(
-        self,
-        ticket_type: TicketType,
-        data: dict[str, Any],
-        auto_number: bool = True
+        self, ticket_type: TicketType, data: dict[str, Any], auto_number: bool = True
     ) -> Ticket:
         """
         Generate a new ticket.
@@ -375,18 +358,18 @@ class TicketGenerator:
             Generated Ticket object
         """
         # Generate ticket number if not provided
-        if auto_number and 'ticket_number' not in data:
-            data['ticket_number'] = self._number_generator.generate(ticket_type)
+        if auto_number and "ticket_number" not in data:
+            data["ticket_number"] = self._number_generator.generate(ticket_type)
 
         # Set default times
         now = datetime.now()
-        if 'issue_time' not in data:
-            data['issue_time'] = now
-        if 'effective_time' not in data:
-            data['effective_time'] = now
+        if "issue_time" not in data:
+            data["issue_time"] = now
+        if "effective_time" not in data:
+            data["effective_time"] = now
 
         # Ensure required fields
-        data['ticket_type'] = ticket_type
+        data["ticket_type"] = ticket_type
 
         # Create ticket
         ticket = Ticket(**data)
@@ -394,9 +377,7 @@ class TicketGenerator:
         return ticket
 
     def generate_from_template(
-        self,
-        ticket_type: TicketType,
-        field_values: dict[str, Any]
+        self, ticket_type: TicketType, field_values: dict[str, Any]
     ) -> Ticket:
         """
         Generate ticket using template field values.
@@ -424,25 +405,25 @@ class TicketGenerator:
         """Map template field values to Ticket model fields."""
         # Direct mapping for common fields
         mapping = {
-            'ticket_number': 'ticket_number',
-            'title': 'title',
-            'issue_time': 'issue_time',
-            'effective_time': 'effective_time',
-            'expiry_time': 'expiry_time',
-            'operator_name': 'operator_name',
-            'operator_id': 'operator_id',
-            'supervisor_name': 'supervisor_name',
-            'supervisor_id': 'supervisor_id',
-            'dispatcher_name': 'dispatcher_name',
-            'equipment_name': 'equipment_name',
-            'equipment_id': 'equipment_id',
-            'voltage_level': 'voltage_level',
-            'substation': 'substation',
-            'bay': 'bay',
-            'operation_type': 'operation_type',
-            'operation_purpose': 'operation_purpose',
-            'risk_level': 'risk_level',
-            'dispatch_order_number': 'dispatch_order_number',
+            "ticket_number": "ticket_number",
+            "title": "title",
+            "issue_time": "issue_time",
+            "effective_time": "effective_time",
+            "expiry_time": "expiry_time",
+            "operator_name": "operator_name",
+            "operator_id": "operator_id",
+            "supervisor_name": "supervisor_name",
+            "supervisor_id": "supervisor_id",
+            "dispatcher_name": "dispatcher_name",
+            "equipment_name": "equipment_name",
+            "equipment_id": "equipment_id",
+            "voltage_level": "voltage_level",
+            "substation": "substation",
+            "bay": "bay",
+            "operation_type": "operation_type",
+            "operation_purpose": "operation_purpose",
+            "risk_level": "risk_level",
+            "dispatch_order_number": "dispatch_order_number",
         }
 
         result = {}
@@ -451,41 +432,42 @@ class TicketGenerator:
                 result[ticket_field] = field_values[template_field]
 
         # Handle special fields
-        if 'work_task' in field_values:
-            result['work_content'] = field_values['work_task']
+        if "work_task" in field_values:
+            result["work_content"] = field_values["work_task"]
 
-        if 'work_leader' in field_values:
-            result['work_leader_name'] = field_values['work_leader']
+        if "work_leader" in field_values:
+            result["work_leader_name"] = field_values["work_leader"]
 
-        if 'team_members' in field_values:
-            members = field_values['team_members']
+        if "team_members" in field_values:
+            members = field_values["team_members"]
             if isinstance(members, str):
-                result['team_members'] = [m.strip() for m in members.split('\n') if m.strip()]
+                result["team_members"] = [m.strip() for m in members.split("\n") if m.strip()]
             else:
-                result['team_members'] = members
+                result["team_members"] = members
 
         # Handle steps
-        if 'steps' in field_values:
-            steps_data = field_values['steps']
+        if "steps" in field_values:
+            steps_data = field_values["steps"]
             if isinstance(steps_data, str):
                 # Parse steps from text format
-                result['steps'] = self._parse_steps_text(steps_data)
+                result["steps"] = self._parse_steps_text(steps_data)
             elif isinstance(steps_data, list):
-                result['steps'] = steps_data
+                result["steps"] = steps_data
 
         return result
 
     def _parse_steps_text(self, steps_text: str) -> list[dict[str, Any]]:
         """Parse steps from text format."""
         steps = []
-        for line in steps_text.split('\n'):
+        for line in steps_text.split("\n"):
             line = line.strip()
             if not line:
                 continue
 
             # Remove numbering prefix if present
             import re
-            match = re.match(r'^(\d+)\.\s*(.+)$', line)
+
+            match = re.match(r"^(\d+)\.\s*(.+)$", line)
             if match:
                 content = match.group(2)
             else:
@@ -493,24 +475,21 @@ class TicketGenerator:
 
             # Extract expected result if present
             expected_result = None
-            result_match = re.match(r'^(.+?)\s*[（(](.+?)[）)]$', content)
+            result_match = re.match(r"^(.+?)\s*[（(](.+?)[）)]$", content)
             if result_match:
                 content = result_match.group(1).strip()
                 expected_result = result_match.group(2).strip()
 
-            steps.append({
-                'content': content,
-                'expected_result': expected_result,
-            })
+            steps.append(
+                {
+                    "content": content,
+                    "expected_result": expected_result,
+                }
+            )
 
         return steps
 
-    def render(
-        self,
-        ticket: Ticket,
-        language: str = "zh-CN",
-        format_type: str = "text"
-    ) -> str:
+    def render(self, ticket: Ticket, language: str = "zh-CN", format_type: str = "text") -> str:
         """
         Render a ticket to string format.
 
@@ -530,11 +509,13 @@ class TicketGenerator:
         """Get list of available templates with metadata."""
         templates = []
         for ticket_type, template in self._templates.items():
-            templates.append({
-                'ticket_type': ticket_type.value,
-                'metadata': template.metadata.model_dump(),
-                'sections': [s.model_dump() for s in template.sections],
-            })
+            templates.append(
+                {
+                    "ticket_type": ticket_type.value,
+                    "metadata": template.metadata.model_dump(),
+                    "sections": [s.model_dump() for s in template.sections],
+                }
+            )
         return templates
 
     def get_template_fields(self, ticket_type: TicketType) -> list[dict[str, Any]]:
@@ -543,9 +524,7 @@ class TicketGenerator:
         return [f.model_dump() for f in template.get_all_fields()]
 
     def validate_ticket_data(
-        self,
-        ticket_type: TicketType,
-        data: dict[str, Any]
+        self, ticket_type: TicketType, data: dict[str, Any]
     ) -> tuple[bool, list[str]]:
         """Validate ticket data against template."""
         template = self.get_template(ticket_type)

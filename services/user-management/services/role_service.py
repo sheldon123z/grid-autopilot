@@ -1,6 +1,7 @@
 """
 Role and permission management service.
 """
+
 from typing import Optional
 
 from fastapi import HTTPException, status
@@ -98,7 +99,7 @@ class RoleService:
             "total": len(roles),
             "page": page,
             "size": size,
-            "pages": (len(roles) + size - 1) // size
+            "pages": (len(roles) + size - 1) // size,
         }
 
     async def get_role_by_id(self, role_id: int) -> Optional[RoleResponse]:
@@ -153,7 +154,9 @@ class RoleService:
             "permissions": role.permissions,
         }
 
-        updated_role = await self.role_repo.update(role_id, role_update.model_dump(exclude_unset=True))
+        updated_role = await self.role_repo.update(
+            role_id, role_update.model_dump(exclude_unset=True)
+        )
 
         await self.audit_service.create_audit_log(
             user_id=current_user_id,

@@ -1,6 +1,7 @@
 """
 Shared database utilities.
 """
+
 from .connection_pool import (
     ConnectionPool,
     DatabasePoolConfig,

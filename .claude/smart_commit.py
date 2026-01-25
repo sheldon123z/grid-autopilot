@@ -21,7 +21,6 @@ import re
 import subprocess
 import sys
 from collections import Counter
-from pathlib import Path
 
 
 def run_git(args: list[str]) -> tuple[int, str]:
@@ -128,8 +127,11 @@ def determine_type(changes: dict[str, list[str]]) -> str:
         return "refactor"
     if changes.get("modified"):
         # 检查是否是配置文件
-        config_files = [f for f in changes["modified"]
-                        if f.endswith((".json", ".yaml", ".yml", ".toml", ".ini"))]
+        config_files = [
+            f
+            for f in changes["modified"]
+            if f.endswith((".json", ".yaml", ".yml", ".toml", ".ini"))
+        ]
         if config_files and len(config_files) == len(changes["modified"]):
             return "chore"
         return "feat"  # 默认新功能
@@ -200,10 +202,7 @@ def main():
     changes = get_changed_files()
     if not changes:
         # 没有改动，正常退出
-        print(json.dumps({
-            "ok": True,
-            "message": "没有检测到文件改动"
-        }))
+        print(json.dumps({"ok": True, "message": "没有检测到文件改动"}))
         sys.exit(0)
 
     # 统计总文件数
@@ -211,10 +210,11 @@ def main():
 
     # 检查是否达到触发条件（>=5个文件）
     if total_files < 5:
-        print(json.dumps({
-            "ok": True,
-            "message": f"文件改动数量({total_files})未达到自动提交阈值(>=5)"
-        }))
+        print(
+            json.dumps(
+                {"ok": True, "message": f"文件改动数量({total_files})未达到自动提交阈值(>=5)"}
+            )
+        )
         sys.exit(0)
 
     # 生成commit信息
@@ -238,7 +238,9 @@ def main():
         commit_msg = commit_msg[:69] + "..."
 
     # 添加body和footer
-    full_message = f"{commit_msg}\n\n{body}\n\nCo-Authored-By: Claude Opus 4.5 <noreply@anthropic.com>"
+    full_message = (
+        f"{commit_msg}\n\n{body}\n\nCo-Authored-By: Claude Opus 4.5 <noreply@anthropic.com>"
+    )
 
     # 执行git add
     code, output = run_git(["add", "-A"])
@@ -252,10 +254,14 @@ def main():
         print(f"git commit 失败: {output}", file=sys.stderr)
         sys.exit(2)  # 阻止
 
-    print(json.dumps({
-        "ok": True,
-        "message": f"✅ 自动提交成功！\n\n{commit_msg}\n\n共提交 {total_files} 个文件"
-    }))
+    print(
+        json.dumps(
+            {
+                "ok": True,
+                "message": f"✅ 自动提交成功！\n\n{commit_msg}\n\n共提交 {total_files} 个文件",
+            }
+        )
+    )
     sys.exit(0)
 
 

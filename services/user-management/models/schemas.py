@@ -1,6 +1,7 @@
 """
 Pydantic schemas for request/response validation.
 """
+
 from datetime import datetime
 from typing import Any, Generic, List, Optional, TypeVar
 from uuid import UUID
@@ -118,6 +119,7 @@ class RegisterRequest(BaseModel):
     def validate_username(cls, v: str) -> str:
         """Validate username format."""
         import re
+
         if not re.match(r"^[a-zA-Z0-9_-]+$", v):
             raise ValueError("Username can only contain letters, numbers, underscores, and hyphens")
         return v

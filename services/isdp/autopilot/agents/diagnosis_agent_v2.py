@@ -200,8 +200,7 @@ async def correlate_events(
         Dictionary containing correlated event groups and scores.
     """
     logger.info(
-        f"Correlating events for {len(equipment_ids)} equipment "
-        f"from {start_time} to {end_time}"
+        f"Correlating events for {len(equipment_ids)} equipment " f"from {start_time} to {end_time}"
     )
 
     # In production, this would query the SCADA/EMS system
@@ -369,10 +368,12 @@ async def alarm_analysis_node(state: DiagnosisState) -> dict[str, Any]:
 
     try:
         # Execute the alarm analysis tool
-        analysis_result = await analyze_alarms.ainvoke({
-            "alarm_ids": alarm_ids,
-            "time_window_minutes": 10,
-        })
+        analysis_result = await analyze_alarms.ainvoke(
+            {
+                "alarm_ids": alarm_ids,
+                "time_window_minutes": 10,
+            }
+        )
 
         return {
             "phase": DiagnosisPhase.EVENT_CORRELATION,
@@ -429,11 +430,13 @@ async def event_correlation_node(state: DiagnosisState) -> dict[str, Any]:
     logger.info(f"Correlating events for {len(equipment_ids)} equipment")
 
     try:
-        correlation_result = await correlate_events.ainvoke({
-            "equipment_ids": equipment_ids,
-            "start_time": start_time,
-            "end_time": end_time,
-        })
+        correlation_result = await correlate_events.ainvoke(
+            {
+                "equipment_ids": equipment_ids,
+                "start_time": start_time,
+                "end_time": end_time,
+            }
+        )
 
         return {
             "phase": DiagnosisPhase.TOPOLOGY_ANALYSIS,
@@ -474,10 +477,12 @@ async def topology_analysis_node(state: DiagnosisState) -> dict[str, Any]:
     logger.info(f"Analyzing topology around {primary_equipment}")
 
     try:
-        topology_result = await query_fault_topology.ainvoke({
-            "equipment_id": primary_equipment,
-            "depth": 3,
-        })
+        topology_result = await query_fault_topology.ainvoke(
+            {
+                "equipment_id": primary_equipment,
+                "depth": 3,
+            }
+        )
 
         return {
             "phase": DiagnosisPhase.ROOT_CAUSE_IDENTIFICATION,
@@ -528,12 +533,16 @@ def _create_root_cause_node(llm_provider: Optional[LLMProvider] = None):
         if alarms:
             first_alarm = alarms[0]
             try:
-                knowledge_results = await query_fault_knowledge.ainvoke({
-                    "fault_type": first_alarm.get("alarm_type", "unknown"),
-                    "equipment_type": topology_analysis.get("equipment_type", "unknown")
-                    if topology_analysis
-                    else "unknown",
-                })
+                knowledge_results = await query_fault_knowledge.ainvoke(
+                    {
+                        "fault_type": first_alarm.get("alarm_type", "unknown"),
+                        "equipment_type": (
+                            topology_analysis.get("equipment_type", "unknown")
+                            if topology_analysis
+                            else "unknown"
+                        ),
+                    }
+                )
             except Exception as e:
                 logger.warning(f"Knowledge query failed: {e}")
 
@@ -672,14 +681,16 @@ Based on this information, identify the most likely root cause(s) of this fault.
         # Convert to standard candidate format
         candidates = []
         for rc in root_causes:
-            candidates.append({
-                "equipment_id": rc.get("equipment_id", "unknown"),
-                "fault_type": rc.get("fault_type", "unknown"),
-                "confidence": rc.get("confidence", 0.5),
-                "evidence": rc.get("evidence", []),
-                "mechanism": rc.get("mechanism", ""),
-                "source": "llm_analysis",
-            })
+            candidates.append(
+                {
+                    "equipment_id": rc.get("equipment_id", "unknown"),
+                    "fault_type": rc.get("fault_type", "unknown"),
+                    "confidence": rc.get("confidence", 0.5),
+                    "evidence": rc.get("evidence", []),
+                    "mechanism": rc.get("mechanism", ""),
+                    "source": "llm_analysis",
+                }
+            )
 
         return reasoning, candidates
 
@@ -730,28 +741,32 @@ def _perform_rule_based_analysis(
         else:
             root_cause_text = first_alarm.get("alarm_type", "Unknown fault")
 
-        candidates.append({
-            "equipment_id": first_alarm.get("equipment_id", "unknown"),
-            "fault_type": root_cause_text,
-            "confidence": min(confidence, 0.95),
-            "evidence": [
-                f"First alarm in sequence: {first_alarm.get('id', 'unknown')}",
-                f"Alarm type: {first_alarm.get('alarm_type', 'unknown')}",
-                f"Time correlation: {alarm_analysis.get('time_correlation', 'N/A')}",
-            ],
-            "source": "rule_based_analysis",
-        })
+        candidates.append(
+            {
+                "equipment_id": first_alarm.get("equipment_id", "unknown"),
+                "fault_type": root_cause_text,
+                "confidence": min(confidence, 0.95),
+                "evidence": [
+                    f"First alarm in sequence: {first_alarm.get('id', 'unknown')}",
+                    f"Alarm type: {first_alarm.get('alarm_type', 'unknown')}",
+                    f"Time correlation: {alarm_analysis.get('time_correlation', 'N/A')}",
+                ],
+                "source": "rule_based_analysis",
+            }
+        )
 
         # Add knowledge-based common causes as secondary candidates
         common_causes = knowledge_results.get("common_causes", [])
         for cause in common_causes[:2]:  # Top 2 causes
-            candidates.append({
-                "equipment_id": first_alarm.get("equipment_id", "unknown"),
-                "fault_type": cause.get("cause", "Unknown"),
-                "confidence": cause.get("probability", 0.2),
-                "evidence": ["From historical knowledge base"],
-                "source": "knowledge_base",
-            })
+            candidates.append(
+                {
+                    "equipment_id": first_alarm.get("equipment_id", "unknown"),
+                    "fault_type": cause.get("cause", "Unknown"),
+                    "confidence": cause.get("probability", 0.2),
+                    "evidence": ["From historical knowledge base"],
+                    "source": "knowledge_base",
+                }
+            )
 
     return candidates
 
@@ -780,12 +795,8 @@ async def impact_assessment_node(state: DiagnosisState) -> dict[str, Any]:
     affected = list(set(affected))  # Remove duplicates
 
     # Determine impact level based on severity and count
-    critical_count = sum(
-        1 for a in alarms if a.get("severity", "").lower() == "critical"
-    )
-    major_count = sum(
-        1 for a in alarms if a.get("severity", "").lower() == "major"
-    )
+    critical_count = sum(1 for a in alarms if a.get("severity", "").lower() == "critical")
+    major_count = sum(1 for a in alarms if a.get("severity", "").lower() == "major")
 
     if critical_count > 0 or len(affected) > 5:
         impact_level = "high"
@@ -804,12 +815,12 @@ async def impact_assessment_node(state: DiagnosisState) -> dict[str, Any]:
         "impact_level": impact_level,
         "critical_alarms": critical_count,
         "major_alarms": major_count,
-        "voltage_levels_affected": [topology_analysis.get("voltage_level", "unknown")]
-        if topology_analysis
-        else [],
-        "substations_affected": topology_analysis.get("connected_substations", [])
-        if topology_analysis
-        else [],
+        "voltage_levels_affected": (
+            [topology_analysis.get("voltage_level", "unknown")] if topology_analysis else []
+        ),
+        "substations_affected": (
+            topology_analysis.get("connected_substations", []) if topology_analysis else []
+        ),
         "assessment_timestamp": datetime.now().isoformat(),
     }
 
@@ -889,8 +900,7 @@ async def report_generation_node(state: DiagnosisState) -> dict[str, Any]:
         )
 
     logger.info(
-        f"Diagnosis complete: {result.root_cause} "
-        f"(confidence: {result.confidence:.2f})"
+        f"Diagnosis complete: {result.root_cause} " f"(confidence: {result.confidence:.2f})"
     )
 
     return {

@@ -103,10 +103,7 @@ class ModelRegistry:
             logger.warning(f"Backend '{name}' not found, using mock")
             return cls._get_mock(config)
 
-        raise ValueError(
-            f"Backend '{name}' not registered. "
-            f"Available: {cls.list_backends()}"
-        )
+        raise ValueError(f"Backend '{name}' not registered. " f"Available: {cls.list_backends()}")
 
     @classmethod
     def _get_mock(cls, config: Dict[str, Any]) -> SituationAwarenessModel:
@@ -236,6 +233,7 @@ class MockSTGNNAdapter(SituationAwarenessModel):
             horizon_predictions.append(future_risks[step_idx])
 
         import numpy as np
+
         return Trajectories(
             predictions=np.array(horizon_predictions),
             horizons=horizons,
@@ -268,6 +266,7 @@ def get_model(
 # =============================================================================
 # Auto-registration of known backends
 # =============================================================================
+
 
 def _register_default_backends():
     """Register default backends on module import."""

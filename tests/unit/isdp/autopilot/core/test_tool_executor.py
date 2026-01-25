@@ -3,22 +3,19 @@ Tests for tool executor module.
 """
 
 import pytest
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import MagicMock
 from datetime import datetime
 
 import sys
-sys.path.insert(0, '/Users/zhengxiaodong/exps/grid-autopilot/services/isdp/autopilot')
+
+sys.path.insert(0, "/Users/zhengxiaodong/exps/grid-autopilot/services/isdp/autopilot")
 
 from core.tool_executor import (
     ToolExecutor,
     ToolAdapter,
     AlarmPlatformTool,
-    TicketSystemTool,
     TimeSeriesDBTool,
     AssetRegistryTool,
-    TopologyServiceTool,
-    LogServiceTool,
-    KnowledgeBaseTool,
     AnalyzeAlarmsTool,
     DiagnoseFaultTool,
     AssessRiskTool,
@@ -31,7 +28,6 @@ from core.models import (
     PlanStep,
     PlanStepPhase,
     PlanStepStatus,
-    ExecutionPlan,
 )
 
 
@@ -77,9 +73,7 @@ class TestAlarmPlatformTool:
     @pytest.mark.asyncio
     async def test_execute_query_alarms(self, tool):
         """Test querying alarms."""
-        result = await tool.execute(
-            {"region": "region-A", "time_range_hours": 24}
-        )
+        result = await tool.execute({"region": "region-A", "time_range_hours": 24})
 
         assert result is not None
         assert "alarms" in result
@@ -102,9 +96,7 @@ class TestTimeSeriesDBTool:
     @pytest.mark.asyncio
     async def test_query_measurements(self, tool):
         """Test querying time series measurements."""
-        result = await tool.execute(
-            {"equipment_id": "TX-001", "metric": "temperature"}
-        )
+        result = await tool.execute({"equipment_id": "TX-001", "metric": "temperature"})
 
         assert result is not None
         assert "metrics" in result
@@ -125,9 +117,7 @@ class TestAssetRegistryTool:
     @pytest.mark.asyncio
     async def test_query_equipment(self, tool):
         """Test querying equipment."""
-        result = await tool.execute(
-            {"equipment_ids": ["TX-001", "TX-002"]}
-        )
+        result = await tool.execute({"equipment_ids": ["TX-001", "TX-002"]})
 
         assert result is not None
         assert "equipment" in result
@@ -266,9 +256,7 @@ class TestAnalyzeAlarmsTool:
     @pytest.mark.asyncio
     async def test_analyze_alarms(self, tool):
         """Test alarm analysis."""
-        result = await tool.execute(
-            {"alarm_ids": ["A001", "A002", "A003"]}
-        )
+        result = await tool.execute({"alarm_ids": ["A001", "A002", "A003"]})
 
         assert result is not None
         assert "analysis" in result
@@ -289,9 +277,7 @@ class TestDiagnoseFaultTool:
     @pytest.mark.asyncio
     async def test_diagnose_fault(self, tool):
         """Test fault diagnosis."""
-        result = await tool.execute(
-            {"alarm_cluster_id": "C001"}
-        )
+        result = await tool.execute({"alarm_cluster_id": "C001"})
 
         assert result is not None
         assert "diagnosis" in result
@@ -312,9 +298,7 @@ class TestAssessRiskTool:
     @pytest.mark.asyncio
     async def test_assess_risk(self, tool):
         """Test risk assessment."""
-        result = await tool.execute(
-            {"diagnosis_id": "D001"}
-        )
+        result = await tool.execute({"diagnosis_id": "D001"})
 
         assert result is not None
         assert "risk_assessment" in result
@@ -335,11 +319,13 @@ class TestGenerateTicketTool:
     @pytest.mark.asyncio
     async def test_generate_ticket(self, tool):
         """Test ticket generation."""
-        result = await tool.execute({
-            "title": "Maintenance Work",
-            "description": "Scheduled maintenance",
-            "priority": "medium",
-        })
+        result = await tool.execute(
+            {
+                "title": "Maintenance Work",
+                "description": "Scheduled maintenance",
+                "priority": "medium",
+            }
+        )
 
         assert result is not None
         assert "ticket" in result
@@ -361,9 +347,7 @@ class TestGenerateReportTool:
     @pytest.mark.asyncio
     async def test_generate_report(self, tool):
         """Test report generation."""
-        result = await tool.execute(
-            {"title": "Cruise Report"}
-        )
+        result = await tool.execute({"title": "Cruise Report"})
 
         assert result is not None
         assert "report" in result

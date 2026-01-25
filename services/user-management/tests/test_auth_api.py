@@ -8,16 +8,16 @@ Tests for authentication endpoints including:
 - Password change
 - Account locking
 """
+
 import pytest
 from datetime import datetime, timedelta
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
-from unittest.mock import Mock, patch
+from unittest.mock import patch
 
 from main import app
 from models.database import User, Organization
-from utils.jwt import create_access_token_simple, create_refresh_token_simple
 from database import Base
 
 
@@ -42,6 +42,7 @@ def db_session():
 @pytest.fixture(scope="function")
 def client(db_session):
     """Create test client with database session."""
+
     def override_get_db():
         try:
             yield db_session
@@ -49,6 +50,7 @@ def client(db_session):
             pass
 
     from services.user_management.main import get_db
+
     app.dependency_overrides[get_db] = override_get_db
 
     with TestClient(app) as test_client:
@@ -60,11 +62,7 @@ def client(db_session):
 @pytest.fixture
 def test_organization(db_session):
     """Create test organization."""
-    org = Organization(
-        name="Test Organization",
-        slug="test-org",
-        settings={"is_test": True}
-    )
+    org = Organization(name="Test Organization", slug="test-org", settings={"is_test": True})
     db_session.add(org)
     db_session.commit()
     db_session.refresh(org)
@@ -101,8 +99,8 @@ class TestLoginEndpoint:
             json={
                 "username": "testuser",
                 "password": "Test123!@#",
-                "organization_id": test_organization.id
-            }
+                "organization_id": test_organization.id,
+            },
         )
 
         assert response.status_code == 200
@@ -123,8 +121,8 @@ class TestLoginEndpoint:
             json={
                 "username": "testuser",
                 "password": "WrongPassword123!",
-                "organization_id": test_organization.id
-            }
+                "organization_id": test_organization.id,
+            },
         )
 
         assert response.status_code == 401
@@ -139,8 +137,8 @@ class TestLoginEndpoint:
             json={
                 "username": "nonexistent",
                 "password": "Test123!@#",
-                "organization_id": test_organization.id
-            }
+                "organization_id": test_organization.id,
+            },
         )
 
         assert response.status_code == 401
@@ -155,8 +153,8 @@ class TestLoginEndpoint:
             json={
                 "username": "testuser",
                 "password": "Test123!@#",
-                "organization_id": test_organization.id
-            }
+                "organization_id": test_organization.id,
+            },
         )
 
         assert response.status_code == 403
@@ -174,8 +172,8 @@ class TestLoginEndpoint:
             json={
                 "username": "testuser",
                 "password": "Test123!@#",
-                "organization_id": test_organization.id
-            }
+                "organization_id": test_organization.id,
+            },
         )
 
         assert response.status_code == 403
@@ -191,8 +189,8 @@ class TestLoginEndpoint:
                 json={
                     "username": "testuser",
                     "password": f"WrongPassword{i}",
-                    "organization_id": test_organization.id
-                }
+                    "organization_id": test_organization.id,
+                },
             )
             assert response.status_code == 401
 
@@ -202,15 +200,17 @@ class TestLoginEndpoint:
             json={
                 "username": "testuser",
                 "password": "Test123!@#",
-                "organization_id": test_organization.id
-            }
+                "organization_id": test_organization.id,
+            },
         )
 
         assert response.status_code == 403
         data = response.json()
         assert "Account is locked" in data["detail"]
 
-    def test_login_resets_failed_attempts_on_success(self, client, test_user, test_organization, db_session):
+    def test_login_resets_failed_attempts_on_success(
+        self, client, test_user, test_organization, db_session
+    ):
         """Test that successful login resets failed attempt counter."""
         # Set some failed attempts
         test_user.failed_login_attempts = 3
@@ -222,8 +222,8 @@ class TestLoginEndpoint:
             json={
                 "username": "testuser",
                 "password": "Test123!@#",
-                "organization_id": test_organization.id
-            }
+                "organization_id": test_organization.id,
+            },
         )
 
         assert response.status_code == 200
@@ -234,10 +234,7 @@ class TestLoginEndpoint:
 
     def test_login_missing_fields(self, client):
         """Test login with missing required fields."""
-        response = client.post(
-            "/api/auth/login",
-            json={"username": "testuser"}
-        )
+        response = client.post("/api/auth/login", json={"username": "testuser"})
 
         assert response.status_code == 422  # Validation error
 
@@ -248,8 +245,8 @@ class TestLoginEndpoint:
             json={
                 "username": "testuser",
                 "password": "Test123!@#",
-                "organization_id": 99999  # Non-existent org
-            }
+                "organization_id": 99999,  # Non-existent org
+            },
         )
 
         assert response.status_code == 401
@@ -266,15 +263,14 @@ class TestLogoutEndpoint:
             json={
                 "username": "testuser",
                 "password": "Test123!@#",
-                "organization_id": test_user.organization_id
-            }
+                "organization_id": test_user.organization_id,
+            },
         )
         access_token = login_response.json()["access_token"]
 
         # Then logout
         response = client.post(
-            "/api/auth/logout",
-            headers={"Authorization": f"Bearer {access_token}"}
+            "/api/auth/logout", headers={"Authorization": f"Bearer {access_token}"}
         )
 
         assert response.status_code == 200
@@ -299,16 +295,13 @@ class TestTokenRefreshEndpoint:
             json={
                 "username": "testuser",
                 "password": "Test123!@#",
-                "organization_id": test_user.organization_id
-            }
+                "organization_id": test_user.organization_id,
+            },
         )
         refresh_token = login_response.json()["refresh_token"]
 
         # Refresh token
-        response = client.post(
-            "/api/auth/refresh",
-            json={"refresh_token": refresh_token}
-        )
+        response = client.post("/api/auth/refresh", json={"refresh_token": refresh_token})
 
         assert response.status_code == 200
         data = response.json()
@@ -318,10 +311,7 @@ class TestTokenRefreshEndpoint:
 
     def test_refresh_with_invalid_token(self, client):
         """Test token refresh with invalid refresh token."""
-        response = client.post(
-            "/api/auth/refresh",
-            json={"refresh_token": "invalid_token_xyz"}
-        )
+        response = client.post("/api/auth/refresh", json={"refresh_token": "invalid_token_xyz"})
 
         assert response.status_code == 401
 
@@ -332,13 +322,10 @@ class TestTokenRefreshEndpoint:
             user_id=str(test_user.id),
             username=test_user.username,
             organization_id=test_user.organization_id,
-            expires_delta=timedelta(seconds=-1)  # Already expired
+            expires_delta=timedelta(seconds=-1),  # Already expired
         )
 
-        response = client.post(
-            "/api/auth/refresh",
-            json={"refresh_token": expired_token}
-        )
+        response = client.post("/api/auth/refresh", json={"refresh_token": expired_token})
 
         assert response.status_code == 401
 
@@ -354,8 +341,8 @@ class TestChangePasswordEndpoint:
             json={
                 "username": "testuser",
                 "password": "Test123!@#",
-                "organization_id": test_user.organization_id
-            }
+                "organization_id": test_user.organization_id,
+            },
         )
         access_token = login_response.json()["access_token"]
 
@@ -363,10 +350,7 @@ class TestChangePasswordEndpoint:
         response = client.post(
             "/api/auth/change-password",
             headers={"Authorization": f"Bearer {access_token}"},
-            json={
-                "current_password": "Test123!@#",
-                "new_password": "NewPassword123!@#"
-            }
+            json={"current_password": "Test123!@#", "new_password": "NewPassword123!@#"},
         )
 
         assert response.status_code == 200
@@ -377,8 +361,8 @@ class TestChangePasswordEndpoint:
             json={
                 "username": "testuser",
                 "password": "NewPassword123!@#",
-                "organization_id": test_user.organization_id
-            }
+                "organization_id": test_user.organization_id,
+            },
         )
         assert new_login.status_code == 200
 
@@ -390,8 +374,8 @@ class TestChangePasswordEndpoint:
             json={
                 "username": "testuser",
                 "password": "Test123!@#",
-                "organization_id": test_user.organization_id
-            }
+                "organization_id": test_user.organization_id,
+            },
         )
         access_token = login_response.json()["access_token"]
 
@@ -399,10 +383,7 @@ class TestChangePasswordEndpoint:
         response = client.post(
             "/api/auth/change-password",
             headers={"Authorization": f"Bearer {access_token}"},
-            json={
-                "current_password": "WrongPassword123!",
-                "new_password": "NewPassword123!@#"
-            }
+            json={"current_password": "WrongPassword123!", "new_password": "NewPassword123!@#"},
         )
 
         assert response.status_code == 400
@@ -415,8 +396,8 @@ class TestChangePasswordEndpoint:
             json={
                 "username": "testuser",
                 "password": "Test123!@#",
-                "organization_id": test_user.organization_id
-            }
+                "organization_id": test_user.organization_id,
+            },
         )
         access_token = login_response.json()["access_token"]
 
@@ -424,10 +405,7 @@ class TestChangePasswordEndpoint:
         response = client.post(
             "/api/auth/change-password",
             headers={"Authorization": f"Bearer {access_token}"},
-            json={
-                "current_password": "Test123!@#",
-                "new_password": "weak"  # Too weak
-            }
+            json={"current_password": "Test123!@#", "new_password": "weak"},  # Too weak
         )
 
         assert response.status_code == 400
@@ -436,10 +414,7 @@ class TestChangePasswordEndpoint:
         """Test password change without authentication."""
         response = client.post(
             "/api/auth/change-password",
-            json={
-                "current_password": "Test123!@#",
-                "new_password": "NewPassword123!@#"
-            }
+            json={"current_password": "Test123!@#", "new_password": "NewPassword123!@#"},
         )
 
         assert response.status_code == 401
@@ -462,16 +437,13 @@ class TestAuthenticationMiddleware:
             json={
                 "username": "testuser",
                 "password": "Test123!@#",
-                "organization_id": test_user.organization_id
-            }
+                "organization_id": test_user.organization_id,
+            },
         )
         access_token = login_response.json()["access_token"]
 
         # Access protected endpoint
-        response = client.get(
-            "/api/users/me",
-            headers={"Authorization": f"Bearer {access_token}"}
-        )
+        response = client.get("/api/users/me", headers={"Authorization": f"Bearer {access_token}"})
 
         assert response.status_code == 200
 
@@ -482,13 +454,10 @@ class TestAuthenticationMiddleware:
             user_id=str(test_user.id),
             username=test_user.username,
             organization_id=test_user.organization_id,
-            expires_delta=timedelta(seconds=-1)
+            expires_delta=timedelta(seconds=-1),
         )
 
-        response = client.get(
-            "/api/users/me",
-            headers={"Authorization": f"Bearer {expired_token}"}
-        )
+        response = client.get("/api/users/me", headers={"Authorization": f"Bearer {expired_token}"})
 
         assert response.status_code == 401
 
@@ -497,7 +466,7 @@ class TestAuthenticationMiddleware:
 class TestAuthenticationMetrics:
     """Tests for authentication metrics tracking."""
 
-    @patch('shared.monitoring.metrics.track_login_attempt')
+    @patch("shared.monitoring.metrics.track_login_attempt")
     def test_login_success_tracked(self, mock_track, client, test_user):
         """Test that successful logins are tracked in metrics."""
         client.post(
@@ -505,16 +474,13 @@ class TestAuthenticationMetrics:
             json={
                 "username": "testuser",
                 "password": "Test123!@#",
-                "organization_id": test_user.organization_id
-            }
+                "organization_id": test_user.organization_id,
+            },
         )
 
-        mock_track.assert_called_once_with(
-            success=True,
-            organization_id=test_user.organization_id
-        )
+        mock_track.assert_called_once_with(success=True, organization_id=test_user.organization_id)
 
-    @patch('shared.monitoring.metrics.track_login_attempt')
+    @patch("shared.monitoring.metrics.track_login_attempt")
     def test_login_failure_tracked(self, mock_track, client, test_user):
         """Test that failed logins are tracked in metrics."""
         client.post(
@@ -522,16 +488,13 @@ class TestAuthenticationMetrics:
             json={
                 "username": "testuser",
                 "password": "WrongPassword",
-                "organization_id": test_user.organization_id
-            }
+                "organization_id": test_user.organization_id,
+            },
         )
 
-        mock_track.assert_called_once_with(
-            success=False,
-            organization_id=test_user.organization_id
-        )
+        mock_track.assert_called_once_with(success=False, organization_id=test_user.organization_id)
 
-    @patch('shared.monitoring.metrics.track_account_lockout')
+    @patch("shared.monitoring.metrics.track_account_lockout")
     def test_account_lockout_tracked(self, mock_track, client, test_user):
         """Test that account lockouts are tracked in metrics."""
         # Make 5 failed attempts to trigger lockout
@@ -541,13 +504,11 @@ class TestAuthenticationMetrics:
                 json={
                     "username": "testuser",
                     "password": f"Wrong{i}",
-                    "organization_id": test_user.organization_id
-                }
+                    "organization_id": test_user.organization_id,
+                },
             )
 
-        mock_track.assert_called_once_with(
-            organization_id=test_user.organization_id
-        )
+        mock_track.assert_called_once_with(organization_id=test_user.organization_id)
 
 
 if __name__ == "__main__":

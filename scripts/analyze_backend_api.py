@@ -5,12 +5,10 @@ Extracts all API endpoints from backend services
 """
 
 import ast
-import os
 import re
 import json
 from pathlib import Path
 from typing import Dict, List, Any
-from collections import defaultdict
 
 
 class APIDetector(ast.NodeVisitor):
@@ -185,7 +183,7 @@ if __name__ == "__main__":
         json.dump(results, f, indent=2, ensure_ascii=False)
 
     # Print summary
-    print(f"\n=== Backend API Analysis ===")
+    print("\n=== Backend API Analysis ===")
     print(f"Total services analyzed: {len(results['services'])}")
     print(f"Total endpoints found: {results['total_endpoints']}")
     print(f"\nResults saved to: {output_file}")

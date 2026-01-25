@@ -31,20 +31,15 @@ Dependencies:
 import argparse
 import json
 import statistics
-import sys
 import time
-from dataclasses import dataclass, field, asdict
+from dataclasses import dataclass, field
 from datetime import datetime
-from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List
 import logging
 import re
 
 # Configure logging
-logging.basicConfig(
-    level=logging.INFO,
-    format='%(asctime)s - %(levelname)s - %(message)s'
-)
+logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s")
 logger = logging.getLogger(__name__)
 
 
@@ -122,7 +117,6 @@ PROFILE_QUERIES = {
         "expected_time_ms": 100,
         "category": "user",
     },
-
     # Role queries
     "role_list_by_org": {
         "name": "Roles by organization",
@@ -160,7 +154,6 @@ PROFILE_QUERIES = {
         "expected_time_ms": 50,
         "category": "role",
     },
-
     # Audit log queries
     "audit_recent": {
         "name": "Recent audit logs",
@@ -204,7 +197,6 @@ PROFILE_QUERIES = {
         "category": "audit",
         "requires_index": "idx_audit_logs_action",
     },
-
     # Organization queries
     "org_list": {
         "name": "Organization list",
@@ -221,7 +213,6 @@ PROFILE_QUERIES = {
         "category": "org",
         "requires_index": "idx_organizations_slug",
     },
-
     # Complex analytical queries
     "user_count_by_org": {
         "name": "User count by organization",
@@ -302,6 +293,7 @@ EXPECTED_INDEXES = {
 # ============================================================================
 # Profile Results
 # ============================================================================
+
 
 @dataclass
 class QueryProfile:
@@ -393,6 +385,7 @@ class IndexProfile:
 # Query Profiler
 # ============================================================================
 
+
 class QueryProfiler:
     """SQL query performance profiler."""
 
@@ -406,6 +399,7 @@ class QueryProfiler:
         if db_url and not demo_mode:
             try:
                 from sqlalchemy import create_engine
+
                 self.engine = create_engine(db_url)
             except Exception as e:
                 logger.warning(f"Could not connect to database: {e}")
@@ -434,10 +428,10 @@ class QueryProfiler:
         if self.demo_mode:
             # Generate mock data
             import random
+
             base_time = query_def["expected_time_ms"]
             profile.actual_times_ms = [
-                base_time * (0.8 + random.random() * 0.4)
-                for _ in range(iterations)
+                base_time * (0.8 + random.random() * 0.4) for _ in range(iterations)
             ]
             profile.uses_index = random.random() > 0.2
             profile.scan_type = "Index Scan" if profile.uses_index else "Seq Scan"
@@ -496,18 +490,18 @@ class QueryProfiler:
             profile.scan_type = "Seq Scan"
 
         # Extract index names
-        index_pattern = r'Index.*using\s+(\w+)'
+        index_pattern = r"Index.*using\s+(\w+)"
         matches = re.findall(index_pattern, plan_text, re.IGNORECASE)
         profile.index_names = list(set(matches))
 
         # Extract row estimates
-        rows_pattern = r'rows=(\d+)'
+        rows_pattern = r"rows=(\d+)"
         rows_matches = re.findall(rows_pattern, plan_text)
         if rows_matches:
             profile.estimated_rows = int(rows_matches[0])
 
         # Extract actual rows
-        actual_pattern = r'actual.*rows=(\d+)'
+        actual_pattern = r"actual.*rows=(\d+)"
         actual_matches = re.findall(actual_pattern, plan_text, re.IGNORECASE)
         if actual_matches:
             profile.actual_rows = int(actual_matches[0])
@@ -524,21 +518,15 @@ class QueryProfiler:
         # Check index usage
         required_index = query_def.get("requires_index")
         if required_index and not profile.uses_index:
-            profile.warnings.append(
-                f"Expected index '{required_index}' is not being used"
-            )
-            profile.recommendations.append(
-                f"Create or optimize index: {required_index}"
-            )
+            profile.warnings.append(f"Expected index '{required_index}' is not being used")
+            profile.recommendations.append(f"Create or optimize index: {required_index}")
 
         # Sequential scan warning for large tables
         if profile.scan_type == "Seq Scan" and profile.estimated_rows > 1000:
             profile.warnings.append(
                 f"Sequential scan on potentially large result ({profile.estimated_rows} rows)"
             )
-            profile.recommendations.append(
-                "Consider adding an index to avoid sequential scan"
-            )
+            profile.recommendations.append("Consider adding an index to avoid sequential scan")
 
         # Row estimate mismatch
         if profile.estimated_rows > 0 and profile.actual_rows > 0:
@@ -548,9 +536,7 @@ class QueryProfiler:
                     f"Row estimate mismatch: estimated {profile.estimated_rows}, "
                     f"actual {profile.actual_rows}"
                 )
-                profile.recommendations.append(
-                    "Run ANALYZE on table to update statistics"
-                )
+                profile.recommendations.append("Run ANALYZE on table to update statistics")
 
         # Generate general recommendations
         if profile.is_slow and not profile.recommendations:
@@ -577,6 +563,7 @@ class QueryProfiler:
                 results[table] = []
                 for idx_def in indexes:
                     import random
+
                     profile = IndexProfile(
                         name=idx_def["name"],
                         table=table,
@@ -599,7 +586,8 @@ class QueryProfiler:
                 results[table] = []
 
                 # Get actual indexes
-                idx_query = text("""
+                idx_query = text(
+                    """
                     SELECT
                         i.relname as index_name,
                         a.attname as column_name,
@@ -612,7 +600,8 @@ class QueryProfiler:
                     JOIN pg_attribute a ON a.attrelid = t.oid AND a.attnum = ANY(ix.indkey)
                     WHERE t.relname = :table_name
                     ORDER BY i.relname, a.attnum
-                """)
+                """
+                )
 
                 result = session.execute(idx_query, {"table_name": table})
                 actual_indexes = {}
@@ -652,7 +641,9 @@ class QueryProfiler:
 
         return results
 
-    def profile_all(self, categories: List[str] = None, iterations: int = 10) -> Dict[str, QueryProfile]:
+    def profile_all(
+        self, categories: List[str] = None, iterations: int = 10
+    ) -> Dict[str, QueryProfile]:
         """Profile all queries or those in specified categories."""
         for query_key, query_def in PROFILE_QUERIES.items():
             if categories and query_def["category"] not in categories:
@@ -713,40 +704,40 @@ class QueryProfiler:
 
         # Calculate category averages
         for cat, data in report["categories"].items():
-            times = [
-                self.profiles[q].avg_time_ms
-                for q in data["queries"]
-                if q in self.profiles
-            ]
+            times = [self.profiles[q].avg_time_ms for q in data["queries"] if q in self.profiles]
             data["avg_time_ms"] = round(statistics.mean(times), 2) if times else 0
 
         # Slow query report
         slow_queries = sorted(
             [p for p in self.profiles.values() if p.is_slow],
             key=lambda x: x.slowness_factor,
-            reverse=True
+            reverse=True,
         )
         for profile in slow_queries[:10]:
-            report["slow_query_report"].append({
-                "name": profile.name,
-                "category": profile.category,
-                "expected_ms": profile.expected_time_ms,
-                "actual_ms": round(profile.avg_time_ms, 2),
-                "slowness_factor": round(profile.slowness_factor, 2),
-                "scan_type": profile.scan_type,
-                "recommendations": profile.recommendations,
-            })
+            report["slow_query_report"].append(
+                {
+                    "name": profile.name,
+                    "category": profile.category,
+                    "expected_ms": profile.expected_time_ms,
+                    "actual_ms": round(profile.avg_time_ms, 2),
+                    "slowness_factor": round(profile.slowness_factor, 2),
+                    "scan_type": profile.scan_type,
+                    "recommendations": profile.recommendations,
+                }
+            )
 
         # Index report - handle both grouped and flat index profiles
         for idx_name, idx_profile in self.index_profiles.items():
             if idx_profile.table not in report["indexes"]:
                 report["indexes"][idx_profile.table] = []
-            report["indexes"][idx_profile.table].append({
-                "name": idx_profile.name,
-                "columns": idx_profile.columns,
-                "exists": idx_profile.exists,
-                "size_bytes": idx_profile.size_bytes,
-            })
+            report["indexes"][idx_profile.table].append(
+                {
+                    "name": idx_profile.name,
+                    "columns": idx_profile.columns,
+                    "exists": idx_profile.exists,
+                    "size_bytes": idx_profile.size_bytes,
+                }
+            )
 
         # Generate optimization recommendations
         recommendations = set()
@@ -787,9 +778,11 @@ class QueryProfiler:
         print("CATEGORY SUMMARY")
         print("-" * 40)
         for cat, data in report["categories"].items():
-            print(f"  {cat}: {len(data['queries'])} queries, "
-                  f"avg {data['avg_time_ms']:.2f}ms, "
-                  f"{data['slow_count']} slow")
+            print(
+                f"  {cat}: {len(data['queries'])} queries, "
+                f"avg {data['avg_time_ms']:.2f}ms, "
+                f"{data['slow_count']} slow"
+            )
         print()
 
         print("QUERY PROFILES")
@@ -800,8 +793,10 @@ class QueryProfiler:
             print(f"\n{status} {index_status} {profile['name']}")
             print(f"  Category: {profile['category']}")
             print(f"  Expected: {profile['expected_time_ms']:.2f}ms")
-            print(f"  Actual: avg={profile['avg_time_ms']:.2f}ms, "
-                  f"p95={profile['p95_time_ms']:.2f}ms")
+            print(
+                f"  Actual: avg={profile['avg_time_ms']:.2f}ms, "
+                f"p95={profile['p95_time_ms']:.2f}ms"
+            )
             print(f"  Scan type: {profile['scan_type']}")
             if profile["warnings"]:
                 print("  Warnings:")
@@ -833,6 +828,7 @@ class QueryProfiler:
 # Demo Mode Profiler
 # ============================================================================
 
+
 def run_demo_profile():
     """Run demonstration profile without database."""
     logger.info("Running in DEMO mode - simulating query profiles")
@@ -856,51 +852,39 @@ def run_demo_profile():
 # Main Entry Point
 # ============================================================================
 
+
 def main():
     """Main entry point."""
     parser = argparse.ArgumentParser(
         description="SQL Query Performance Profiler for User Management Service",
         formatter_class=argparse.RawDescriptionHelpFormatter,
-        epilog=__doc__
+        epilog=__doc__,
     )
 
     parser.add_argument(
         "--db-url",
         type=str,
-        help="Database connection URL (e.g., postgresql://user:pass@localhost/db)"
+        help="Database connection URL (e.g., postgresql://user:pass@localhost/db)",
     )
     parser.add_argument(
-        "--demo",
-        action="store_true",
-        help="Run in demo mode (no database required)"
+        "--demo", action="store_true", help="Run in demo mode (no database required)"
     )
     parser.add_argument(
         "--query-type",
         type=str,
         choices=["user", "role", "audit", "org", "analytics", "all"],
         default="all",
-        help="Query category to profile (default: all)"
+        help="Query category to profile (default: all)",
     )
     parser.add_argument(
-        "--iterations",
-        type=int,
-        default=10,
-        help="Number of iterations per query (default: 10)"
+        "--iterations", type=int, default=10, help="Number of iterations per query (default: 10)"
+    )
+    parser.add_argument("--report", type=str, help="Output file for JSON report")
+    parser.add_argument(
+        "--verify-indexes", action="store_true", help="Verify expected indexes exist"
     )
     parser.add_argument(
-        "--report",
-        type=str,
-        help="Output file for JSON report"
-    )
-    parser.add_argument(
-        "--verify-indexes",
-        action="store_true",
-        help="Verify expected indexes exist"
-    )
-    parser.add_argument(
-        "--list-queries",
-        action="store_true",
-        help="List available queries and exit"
+        "--list-queries", action="store_true", help="List available queries and exit"
     )
 
     args = parser.parse_args()
@@ -939,7 +923,7 @@ def main():
 
     # Save report if requested
     if args.report:
-        with open(args.report, 'w') as f:
+        with open(args.report, "w") as f:
             json.dump(report, f, indent=2)
         logger.info(f"\nReport saved to: {args.report}")
 

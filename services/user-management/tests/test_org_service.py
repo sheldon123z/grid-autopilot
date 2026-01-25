@@ -1,6 +1,7 @@
 """
 Tests for organization service.
 """
+
 import pytest
 from uuid import uuid4
 
@@ -198,9 +199,7 @@ async def test_update_organization_settings(db_session, test_organization):
     """Test updating organization settings."""
     org_service = OrgService(db_session)
 
-    org_update = OrganizationUpdate(
-        settings={"theme": "dark", "language": "en"}
-    )
+    org_update = OrganizationUpdate(settings={"theme": "dark", "language": "en"})
 
     result = await org_service.update_organization(
         org_id=test_organization.id,

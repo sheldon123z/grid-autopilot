@@ -142,7 +142,11 @@ class SequenceValidator:
         ordering_rules = [
             ("open_breaker", "open_disconnector", "Breakers must be opened before disconnectors"),
             ("close_grounding_switch", "open_disconnector", "Grounding after isolation verified"),
-            ("verify_deenergized", "close_grounding_switch", "Verify de-energized before grounding"),
+            (
+                "verify_deenergized",
+                "close_grounding_switch",
+                "Verify de-energized before grounding",
+            ),
         ]
 
         for before_action, after_action, message in ordering_rules:
@@ -185,8 +189,7 @@ class SequenceValidator:
         # Check for grounding without isolation
         has_grounding = any("ground" in s.action.lower() for s in sequence.steps)
         has_isolation = any(
-            "isolat" in s.action.lower() or "open" in s.action.lower()
-            for s in sequence.steps
+            "isolat" in s.action.lower() or "open" in s.action.lower() for s in sequence.steps
         )
 
         if has_grounding and not has_isolation:
@@ -211,7 +214,9 @@ class SequenceValidator:
         violations = []
 
         # Check if isolation points are properly defined
-        if not sequence.isolation_points and any("work" in s.action.lower() for s in sequence.steps):
+        if not sequence.isolation_points and any(
+            "work" in s.action.lower() for s in sequence.steps
+        ):
             violations.append(
                 Violation(
                     rule_id="isolation_boundary",
@@ -231,28 +236,85 @@ class TicketValidator:
     # Default field definitions for common ticket types
     TICKET_FIELDS = {
         "maintenance": [
-            TicketField(name="device_id", label="Device ID", type=FieldType.DEVICE_REF, required=True),
-            TicketField(name="maintenance_type", label="Maintenance Type", type=FieldType.SELECT, required=True,
-                       options=["routine_inspection", "repair", "testing", "calibration"]),
-            TicketField(name="scheduled_start", label="Scheduled Start", type=FieldType.DATETIME, required=True),
-            TicketField(name="scheduled_end", label="Scheduled End", type=FieldType.DATETIME, required=True),
-            TicketField(name="responsible_person", label="Responsible Person", type=FieldType.PERSONNEL, required=True),
-            TicketField(name="safety_measures", label="Safety Measures", type=FieldType.TEXT, required=True),
+            TicketField(
+                name="device_id", label="Device ID", type=FieldType.DEVICE_REF, required=True
+            ),
+            TicketField(
+                name="maintenance_type",
+                label="Maintenance Type",
+                type=FieldType.SELECT,
+                required=True,
+                options=["routine_inspection", "repair", "testing", "calibration"],
+            ),
+            TicketField(
+                name="scheduled_start",
+                label="Scheduled Start",
+                type=FieldType.DATETIME,
+                required=True,
+            ),
+            TicketField(
+                name="scheduled_end", label="Scheduled End", type=FieldType.DATETIME, required=True
+            ),
+            TicketField(
+                name="responsible_person",
+                label="Responsible Person",
+                type=FieldType.PERSONNEL,
+                required=True,
+            ),
+            TicketField(
+                name="safety_measures", label="Safety Measures", type=FieldType.TEXT, required=True
+            ),
         ],
         "switching": [
-            TicketField(name="operation_type", label="Operation Type", type=FieldType.SELECT, required=True,
-                       options=["outage", "restoration", "transfer", "emergency"]),
-            TicketField(name="equipment_list", label="Equipment List", type=FieldType.TEXT, required=True),
-            TicketField(name="switching_sequence", label="Switching Sequence", type=FieldType.TEXT, required=True),
-            TicketField(name="safety_zone", label="Safety Zone", type=FieldType.TEXT, required=True),
-            TicketField(name="dispatcher", label="Dispatcher", type=FieldType.PERSONNEL, required=True),
+            TicketField(
+                name="operation_type",
+                label="Operation Type",
+                type=FieldType.SELECT,
+                required=True,
+                options=["outage", "restoration", "transfer", "emergency"],
+            ),
+            TicketField(
+                name="equipment_list", label="Equipment List", type=FieldType.TEXT, required=True
+            ),
+            TicketField(
+                name="switching_sequence",
+                label="Switching Sequence",
+                type=FieldType.TEXT,
+                required=True,
+            ),
+            TicketField(
+                name="safety_zone", label="Safety Zone", type=FieldType.TEXT, required=True
+            ),
+            TicketField(
+                name="dispatcher", label="Dispatcher", type=FieldType.PERSONNEL, required=True
+            ),
         ],
         "emergency": [
-            TicketField(name="emergency_type", label="Emergency Type", type=FieldType.SELECT, required=True,
-                       options=["fault", "fire", "natural_disaster", "equipment_failure"]),
-            TicketField(name="affected_equipment", label="Affected Equipment", type=FieldType.TEXT, required=True),
-            TicketField(name="immediate_actions", label="Immediate Actions", type=FieldType.TEXT, required=True),
-            TicketField(name="on_scene_coordinator", label="On-Scene Coordinator", type=FieldType.PERSONNEL, required=True),
+            TicketField(
+                name="emergency_type",
+                label="Emergency Type",
+                type=FieldType.SELECT,
+                required=True,
+                options=["fault", "fire", "natural_disaster", "equipment_failure"],
+            ),
+            TicketField(
+                name="affected_equipment",
+                label="Affected Equipment",
+                type=FieldType.TEXT,
+                required=True,
+            ),
+            TicketField(
+                name="immediate_actions",
+                label="Immediate Actions",
+                type=FieldType.TEXT,
+                required=True,
+            ),
+            TicketField(
+                name="on_scene_coordinator",
+                label="On-Scene Coordinator",
+                type=FieldType.PERSONNEL,
+                required=True,
+            ),
         ],
     }
 
@@ -393,13 +455,14 @@ class TicketValidator:
             # Check regex validation
             if field.validation_regex:
                 import re
+
                 if not re.match(field.validation_regex, str(value)):
                     invalid.append(
                         FieldValidationResult(
                             field_name=field.name,
                             is_valid=False,
                             current_value=value,
-                            error_message=f"Value does not match required format",
+                            error_message="Value does not match required format",
                         )
                     )
 

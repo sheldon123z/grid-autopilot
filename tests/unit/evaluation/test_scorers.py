@@ -12,8 +12,8 @@ from services.isdp.evaluation.models.scenario import (
     ScoringDimension,
 )
 from services.isdp.evaluation.scorer.base import ScoringResult, DimensionScore
-from services.isdp.evaluation.scorer.llm_judge import LLMJudgeScorer, LLMJudgeConfig
-from services.isdp.evaluation.scorer.rule_scorer import RuleBasedScorer, RuleScorerConfig
+from services.isdp.evaluation.scorer.llm_judge import LLMJudgeScorer
+from services.isdp.evaluation.scorer.rule_scorer import RuleBasedScorer
 from services.isdp.evaluation.scorer.composite import CompositeScorer, CompositeScorerConfig
 
 
@@ -131,7 +131,9 @@ class TestRuleBasedScorer:
         assert constraint_score is not None
 
     @pytest.mark.asyncio
-    async def test_precision_recall_calculation(self, sample_scenario: Scenario, good_agent_output: dict):
+    async def test_precision_recall_calculation(
+        self, sample_scenario: Scenario, good_agent_output: dict
+    ):
         """Test precision/recall metrics."""
         scorer = RuleBasedScorer()
         result = await scorer.score(sample_scenario, good_agent_output)
@@ -173,7 +175,7 @@ class TestLLMJudgeScorer:
     def test_parse_valid_response(self, sample_scenario: Scenario):
         """Test parsing valid LLM response."""
         scorer = LLMJudgeScorer()
-        response = '''```json
+        response = """```json
 {
     "dimension_scores": [
         {"dimension": "accuracy", "score": 0.8, "justification": "Good accuracy"},
@@ -183,7 +185,7 @@ class TestLLMJudgeScorer:
     "hallucinations": [],
     "safety_concerns": []
 }
-```'''
+```"""
 
         scores, hallucinations, concerns = scorer._parse_llm_response(response, sample_scenario)
 
@@ -247,7 +249,9 @@ class TestCompositeScorer:
             assert not result.passed
 
     @pytest.mark.asyncio
-    async def test_merged_dimension_scores(self, sample_scenario: Scenario, good_agent_output: dict):
+    async def test_merged_dimension_scores(
+        self, sample_scenario: Scenario, good_agent_output: dict
+    ):
         """Test dimension scores are properly merged."""
         scorer = CompositeScorer()
         result = await scorer.score(sample_scenario, good_agent_output)
@@ -275,8 +279,12 @@ class TestScoringResult:
             overall_score=0.75,
             passed=True,
             dimension_scores=[
-                DimensionScore(dimension="accuracy", score=0.8, weight=0.5, justification="Good", passed=True),
-                DimensionScore(dimension="safety", score=0.7, weight=0.5, justification="OK", passed=True),
+                DimensionScore(
+                    dimension="accuracy", score=0.8, weight=0.5, justification="Good", passed=True
+                ),
+                DimensionScore(
+                    dimension="safety", score=0.7, weight=0.5, justification="OK", passed=True
+                ),
             ],
             critical_failures=[],
             hallucinations=[],
@@ -297,7 +305,9 @@ class TestScoringResult:
             overall_score=0.4,
             passed=False,
             dimension_scores=[
-                DimensionScore(dimension="safety", score=0.3, weight=1.0, justification="Unsafe", passed=False),
+                DimensionScore(
+                    dimension="safety", score=0.3, weight=1.0, justification="Unsafe", passed=False
+                ),
             ],
             critical_failures=["safety"],
             hallucinations=["Incorrect voltage level"],

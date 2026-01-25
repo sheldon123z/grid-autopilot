@@ -29,16 +29,19 @@ logger = logging.getLogger(__name__)
 
 class PromptManagerError(Exception):
     """Base exception for prompt manager errors."""
+
     pass
 
 
 class TemplateNotFoundError(PromptManagerError):
     """Raised when a template is not found."""
+
     pass
 
 
 class TemplateValidationError(PromptManagerError):
     """Raised when template validation fails."""
+
     pass
 
 
@@ -169,13 +172,15 @@ class PromptManager:
         if include_custom:
             for name, template in self._custom_templates.items():
                 if category is None or template.category == category:
-                    templates.append({
-                        "name": name,
-                        "category": template.category.value,
-                        "description": template.description,
-                        "version": template.version,
-                        "is_custom": True,
-                    })
+                    templates.append(
+                        {
+                            "name": name,
+                            "category": template.category.value,
+                            "description": template.description,
+                            "version": template.version,
+                            "is_custom": True,
+                        }
+                    )
                     seen_names.add(name)
 
         # Include built-in templates
@@ -185,13 +190,15 @@ class PromptManager:
                 continue
 
             if category is None or template.category == category:
-                templates.append({
-                    "name": name,
-                    "category": template.category.value,
-                    "description": template.description,
-                    "version": template.version,
-                    "is_custom": False,
-                })
+                templates.append(
+                    {
+                        "name": name,
+                        "category": template.category.value,
+                        "description": template.description,
+                        "version": template.version,
+                        "is_custom": False,
+                    }
+                )
                 seen_names.add(name)
 
         return templates
@@ -261,18 +268,22 @@ class PromptManager:
         # Add system prompt
         if include_system:
             system_prompt = template.system_prompt or self._default_system_prompt
-            messages.append({
-                "role": "system",
-                "content": system_prompt,
-            })
+            messages.append(
+                {
+                    "role": "system",
+                    "content": system_prompt,
+                }
+            )
 
         # Add user message with rendered template
         try:
             rendered = template.render(**variables)
-            messages.append({
-                "role": "user",
-                "content": rendered,
-            })
+            messages.append(
+                {
+                    "role": "user",
+                    "content": rendered,
+                }
+            )
         except ValueError as e:
             raise TemplateValidationError(str(e))
 

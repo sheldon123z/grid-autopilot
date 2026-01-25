@@ -26,7 +26,7 @@ def get_service_info() -> List[Dict[str, Any]]:
             "app_var": "app",
             "path": BASE_DIR / "services/isdp/llm-engine",
             "group": "ISDP",
-            "description": "调度大模型服务 - LLM inference and completion API"
+            "description": "调度大模型服务 - LLM inference and completion API",
         },
         {
             "name": "isdp-retrieval",
@@ -34,7 +34,7 @@ def get_service_info() -> List[Dict[str, Any]]:
             "app_var": "app",
             "path": BASE_DIR / "services/isdp/retrieval",
             "group": "ISDP",
-            "description": "知识检索服务 - Knowledge retrieval and RAG"
+            "description": "知识检索服务 - Knowledge retrieval and RAG",
         },
         {
             "name": "isdp-scheduling",
@@ -42,7 +42,7 @@ def get_service_info() -> List[Dict[str, Any]]:
             "app_var": "app",
             "path": BASE_DIR / "services/isdp/scheduling",
             "group": "ISDP",
-            "description": "计划编排服务 - Scheduling and planning"
+            "description": "计划编排服务 - Scheduling and planning",
         },
         {
             "name": "isdp-risk-check",
@@ -50,7 +50,7 @@ def get_service_info() -> List[Dict[str, Any]]:
             "app_var": "app",
             "path": BASE_DIR / "services/isdp/risk-check",
             "group": "ISDP",
-            "description": "风险校核服务 - Risk assessment and power flow analysis"
+            "description": "风险校核服务 - Risk assessment and power flow analysis",
         },
         {
             "name": "isdp-ticket-gen",
@@ -58,7 +58,7 @@ def get_service_info() -> List[Dict[str, Any]]:
             "app_var": "app",
             "path": BASE_DIR / "services/isdp/ticket-gen",
             "group": "ISDP",
-            "description": "票据生成服务 - Ticket generation and rendering"
+            "description": "票据生成服务 - Ticket generation and rendering",
         },
         {
             "name": "isdp-task-graph",
@@ -66,7 +66,7 @@ def get_service_info() -> List[Dict[str, Any]]:
             "app_var": "app",
             "path": BASE_DIR / "services/isdp/task-graph",
             "group": "ISDP",
-            "description": "任务图谱服务 - Task graph modeling and scheduling"
+            "description": "任务图谱服务 - Task graph modeling and scheduling",
         },
         # GMCP Services
         {
@@ -75,7 +75,7 @@ def get_service_info() -> List[Dict[str, Any]]:
             "app_var": "app",
             "path": BASE_DIR / "services/gmcp/data-ingestion",
             "group": "GMCP",
-            "description": "数据接入服务 - Data ingestion and normalization"
+            "description": "数据接入服务 - Data ingestion and normalization",
         },
         {
             "name": "gmcp-time-series",
@@ -83,7 +83,7 @@ def get_service_info() -> List[Dict[str, Any]]:
             "app_var": "app",
             "path": BASE_DIR / "services/gmcp/time-series",
             "group": "GMCP",
-            "description": "时序分析服务 - Time series prediction"
+            "description": "时序分析服务 - Time series prediction",
         },
         {
             "name": "gmcp-vision",
@@ -91,7 +91,7 @@ def get_service_info() -> List[Dict[str, Any]]:
             "app_var": "app",
             "path": BASE_DIR / "services/gmcp/vision",
             "group": "GMCP",
-            "description": "视觉识别服务 - Visual recognition (YOLO + OCR)"
+            "description": "视觉识别服务 - Visual recognition (YOLO + OCR)",
         },
         {
             "name": "gmcp-nlp",
@@ -99,7 +99,7 @@ def get_service_info() -> List[Dict[str, Any]]:
             "app_var": "app",
             "path": BASE_DIR / "services/gmcp/nlp",
             "group": "GMCP",
-            "description": "文本理解服务 - NLP (NER + Intent classification)"
+            "description": "文本理解服务 - NLP (NER + Intent classification)",
         },
         {
             "name": "gmcp-topology",
@@ -107,7 +107,7 @@ def get_service_info() -> List[Dict[str, Any]]:
             "app_var": "app",
             "path": BASE_DIR / "services/gmcp/topology",
             "group": "GMCP",
-            "description": "拓扑建模服务 - Topology modeling"
+            "description": "拓扑建模服务 - Topology modeling",
         },
         {
             "name": "gmcp-consistency",
@@ -115,7 +115,7 @@ def get_service_info() -> List[Dict[str, Any]]:
             "app_var": "app",
             "path": BASE_DIR / "services/gmcp/consistency",
             "group": "GMCP",
-            "description": "图实校验服务 - Graph-reality validation"
+            "description": "图实校验服务 - Graph-reality validation",
         },
         {
             "name": "gmcp-knowledge",
@@ -123,7 +123,7 @@ def get_service_info() -> List[Dict[str, Any]]:
             "app_var": "app",
             "path": BASE_DIR / "services/gmcp/knowledge",
             "group": "GMCP",
-            "description": "知识图谱服务 - Knowledge graph (Neo4j)"
+            "description": "知识图谱服务 - Knowledge graph (Neo4j)",
         },
         {
             "name": "gmcp-digital-twin",
@@ -131,7 +131,7 @@ def get_service_info() -> List[Dict[str, Any]]:
             "app_var": "app",
             "path": BASE_DIR / "services/gmcp/digital-twin",
             "group": "GMCP",
-            "description": "数字孪生服务 - Digital twin simulation"
+            "description": "数字孪生服务 - Digital twin simulation",
         },
         # FCDS Services
         {
@@ -140,7 +140,7 @@ def get_service_info() -> List[Dict[str, Any]]:
             "app_var": "app",
             "path": BASE_DIR / "services/fcds/alarm-fusion",
             "group": "FCDS",
-            "description": "告警融合服务 - Alarm fusion and aggregation"
+            "description": "告警融合服务 - Alarm fusion and aggregation",
         },
         {
             "name": "fcds-situation",
@@ -148,7 +148,7 @@ def get_service_info() -> List[Dict[str, Any]]:
             "app_var": "app",
             "path": BASE_DIR / "services/fcds/situation",
             "group": "FCDS",
-            "description": "态势感知服务 - Situation awareness (ST-GNN)"
+            "description": "态势感知服务 - Situation awareness (ST-GNN)",
         },
         {
             "name": "fcds-diagnosis",
@@ -156,7 +156,7 @@ def get_service_info() -> List[Dict[str, Any]]:
             "app_var": "app",
             "path": BASE_DIR / "services/fcds/diagnosis",
             "group": "FCDS",
-            "description": "故障诊断服务 - Fault diagnosis"
+            "description": "故障诊断服务 - Fault diagnosis",
         },
         {
             "name": "fcds-decision",
@@ -164,7 +164,7 @@ def get_service_info() -> List[Dict[str, Any]]:
             "app_var": "app",
             "path": BASE_DIR / "services/fcds/decision",
             "group": "FCDS",
-            "description": "处置决策服务 - Decision making (MAPPO)"
+            "description": "处置决策服务 - Decision making (MAPPO)",
         },
     ]
 
@@ -193,6 +193,7 @@ def extract_openapi_schema(service_info: Dict[str, Any]) -> Dict[str, Any] | Non
 
         # Import the main module
         import importlib
+
         module_path = str(service_path / "main.py")
 
         # Load the service's main.py
@@ -218,7 +219,7 @@ def extract_openapi_schema(service_info: Dict[str, Any]) -> Dict[str, Any] | Non
         openapi_schema["info"]["x-service-group"] = service_info["group"]
         openapi_schema["info"]["x-description-zh"] = service_info["description"]
 
-        print(f"  ✓ Successfully extracted OpenAPI schema")
+        print("  ✓ Successfully extracted OpenAPI schema")
         print(f"  - Title: {openapi_schema['info'].get('title', 'N/A')}")
         print(f"  - Version: {openapi_schema['info'].get('version', 'N/A')}")
         print(f"  - Endpoints: {len(openapi_schema.get('paths', {}))}")
@@ -269,7 +270,7 @@ def generate_api_index(services: List[Dict[str, Any]], output_dir: Path):
         if group_name != "ISDP":
             group_headers = {
                 "GMCP": "\n### GMCP - Grid Multi-modal Cognition Platform (电网多模态认知平台)\n\n",
-                "FCDS": "\n### FCDS - Fault Collaborative Decision System (故障协同处置系统)\n\n"
+                "FCDS": "\n### FCDS - Fault Collaborative Decision System (故障协同处置系统)\n\n",
             }
             index_content += group_headers.get(group_name, f"\n### {group_name}\n\n")
             index_content += "| Service | Description | OpenAPI Schema | Interactive Docs |\n"
@@ -370,6 +371,7 @@ All Grid AutoPilot APIs follow these conventions:
 """
 
     from datetime import datetime
+
     index_content = index_content.replace("{timestamp}", datetime.utcnow().isoformat())
     index_content = index_content.replace("{service_count}", str(len(services)))
 
@@ -383,9 +385,9 @@ All Grid AutoPilot APIs follow these conventions:
 
 def main():
     """Main documentation generation function."""
-    print("\n" + "="*60)
+    print("\n" + "=" * 60)
     print("Grid AutoPilot - OpenAPI Documentation Generator")
-    print("="*60)
+    print("=" * 60)
 
     # Create output directory
     output_dir = BASE_DIR / "docs/api"
@@ -419,7 +421,7 @@ def main():
     print(f"  ✓ Successful: {successful}/{len(services)}")
     print(f"  ✗ Failed: {failed}/{len(services)}")
     print(f"  → Output directory: {output_dir}")
-    print("="*60 + "\n")
+    print("=" * 60 + "\n")
 
     return 0 if failed == 0 else 1
 

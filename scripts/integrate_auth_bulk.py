@@ -8,7 +8,7 @@ that haven't been integrated yet.
 
 import re
 from pathlib import Path
-from typing import List, Tuple
+from typing import Tuple
 
 # Services that need integration
 REMAINING_SERVICES = [
@@ -39,34 +39,30 @@ def add_jwt_to_config(config_path: Path) -> bool:
 
     # Check if already has jwt_secret_key
     if "jwt_secret_key" in content:
-        print(f"  ✓  JWT already in config")
+        print("  ✓  JWT already in config")
         return True
 
     # Find the ServiceConfig/ServiceSettings class
-    service_config_pattern = r'(class Service(?:Config|Settings)\(BaseSettings\):.*?(?:log_level|debug).*?=.*?\n)'
 
-    jwt_field = '''
+    jwt_field = """
     # JWT Authentication
     jwt_secret_key: str = Field(
         default="dev-secret-key-change-in-production",
         env="JWT_SECRET_KEY",
         description="JWT secret key for token verification"
-    )'''
+    )"""
 
     # Try to add after debug field
     new_content = re.sub(
-        r'(debug\s*:\s*bool\s*=\s*Field\([^)]+\))',
-        r'\1' + jwt_field,
-        content,
-        count=1
+        r"(debug\s*:\s*bool\s*=\s*Field\([^)]+\))", r"\1" + jwt_field, content, count=1
     )
 
     if new_content != content:
         config_path.write_text(new_content)
-        print(f"  ✓  Added JWT to config")
+        print("  ✓  Added JWT to config")
         return True
 
-    print(f"  ⚠️  Could not add JWT to config (pattern not found)")
+    print("  ⚠️  Could not add JWT to config (pattern not found)")
     return False
 
 
@@ -80,41 +76,40 @@ def add_auth_imports(main_path: Path) -> bool:
 
     # Check if already has auth imports
     if "from auth import" in content:
-        print(f"  ✓  Auth imports already present")
+        print("  ✓  Auth imports already present")
         return True
 
     # Find telemetry imports section
-    telemetry_pattern = r'(from telemetry import.*?\n)'
+    telemetry_pattern = r"(from telemetry import.*?\n)"
 
-    auth_imports = '''from auth import (
+    auth_imports = """from auth import (
     get_current_user_with_org,
     require_permission,
     TokenData,
 )
 from auth.integration_template import setup_service_auth
 
-'''
+"""
 
-    new_content = re.sub(
-        telemetry_pattern,
-        r'\1' + auth_imports,
-        content,
-        count=1
-    )
+    new_content = re.sub(telemetry_pattern, r"\1" + auth_imports, content, count=1)
 
     if new_content != content:
         # Also need to add Depends to FastAPI imports
         new_content = re.sub(
-            r'from fastapi import (.*?)(\n)',
-            lambda m: f'from fastapi import Depends, {m.group(1)}{m.group(2)}' if 'Depends' not in m.group(1) else m.group(0),
+            r"from fastapi import (.*?)(\n)",
+            lambda m: (
+                f"from fastapi import Depends, {m.group(1)}{m.group(2)}"
+                if "Depends" not in m.group(1)
+                else m.group(0)
+            ),
             new_content,
-            count=1
+            count=1,
         )
         main_path.write_text(new_content)
-        print(f"  ✓  Added auth imports")
+        print("  ✓  Added auth imports")
         return True
 
-    print(f"  ⚠️  Could not add auth imports")
+    print("  ⚠️  Could not add auth imports")
     return False
 
 
@@ -124,33 +119,30 @@ def add_auth_setup_to_lifespan(main_path: Path, service_name: str) -> bool:
 
     # Check if already has setup_service_auth
     if "setup_service_auth" in content:
-        print(f"  ✓  Auth setup already in lifespan")
+        print("  ✓  Auth setup already in lifespan")
         return True
 
     # Find the lifespan function and add auth setup before tracing
-    setup_code = f'''
+    setup_code = f"""
     # Initialize authentication
     setup_service_auth(
         app,
         jwt_secret_key=_config.jwt_secret_key if hasattr(_config, 'jwt_secret_key') else _settings.jwt_secret_key,
         service_name="{service_name}"
     )
-'''
+"""
 
     # Insert before "Initialize distributed tracing" or "Initialize tracing"
     new_content = re.sub(
-        r'(\n    # Initialize (?:distributed )?tracing)',
-        setup_code + r'\1',
-        content,
-        count=1
+        r"(\n    # Initialize (?:distributed )?tracing)", setup_code + r"\1", content, count=1
     )
 
     if new_content != content:
         main_path.write_text(new_content)
-        print(f"  ✓  Added auth setup to lifespan")
+        print("  ✓  Added auth setup to lifespan")
         return True
 
-    print(f"  ⚠️  Could not add auth setup to lifespan")
+    print("  ⚠️  Could not add auth setup to lifespan")
     return False
 
 
@@ -168,18 +160,20 @@ def add_auth_to_routes(main_path: Path) -> bool:
         method, path, decorators, func_name, params = match.groups()
 
         # Skip if already has current_user parameter
-        if 'current_user' in params:
+        if "current_user" in params:
             return match.group(0)
 
         # Skip health and metrics endpoints
-        if '/health' in path or '/metrics' in path:
+        if "/health" in path or "/metrics" in path:
             return match.group(0)
 
         # Add authentication dependency
         if params.strip():
-            new_params = f'{params},\n    current_user: TokenData = Depends(get_current_user_with_org)'
+            new_params = (
+                f"{params},\n    current_user: TokenData = Depends(get_current_user_with_org)"
+            )
         else:
-            new_params = 'current_user: TokenData = Depends(get_current_user_with_org)'
+            new_params = "current_user: TokenData = Depends(get_current_user_with_org)"
 
         modified = True
         return f'@app.{method}("{path}"){decorators}\nasync def {func_name}({new_params})'
@@ -188,10 +182,10 @@ def add_auth_to_routes(main_path: Path) -> bool:
 
     if modified:
         main_path.write_text(new_content)
-        print(f"  ✓  Added auth to API routes")
+        print("  ✓  Added auth to API routes")
         return True
 
-    print(f"  ℹ️  No routes needed auth updates")
+    print("  ℹ️  No routes needed auth updates")
     return True
 
 

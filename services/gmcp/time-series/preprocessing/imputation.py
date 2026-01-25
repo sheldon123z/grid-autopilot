@@ -348,10 +348,9 @@ class KNNImputer(BaseImputer):
             left_context = x[left_start:start]
             right_context = x[end:right_end]
 
-            valid_context = np.concatenate([
-                left_context[~np.isnan(left_context)],
-                right_context[~np.isnan(right_context)]
-            ])
+            valid_context = np.concatenate(
+                [left_context[~np.isnan(left_context)], right_context[~np.isnan(right_context)]]
+            )
 
             if len(valid_context) > 0:
                 if self.weights == "distance":
@@ -492,11 +491,7 @@ class SeasonalImputer(BaseImputer):
         return x
 
 
-def create_imputer(
-    method: str = "linear",
-    max_gap_size: int = 10,
-    **kwargs
-) -> BaseImputer:
+def create_imputer(method: str = "linear", max_gap_size: int = 10, **kwargs) -> BaseImputer:
     """
     Factory function to create an imputer.
 
@@ -516,7 +511,8 @@ def create_imputer(
     }
 
     if method not in imputers:
-        raise ValueError(f"Unknown imputation method: {method}. "
-                        f"Available methods: {list(imputers.keys())}")
+        raise ValueError(
+            f"Unknown imputation method: {method}. " f"Available methods: {list(imputers.keys())}"
+        )
 
     return imputers[method](max_gap_size=max_gap_size, **kwargs)

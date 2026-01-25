@@ -49,9 +49,7 @@ class PowerFlowInput(BaseModel):
     transformers: list[dict[str, Any]] = Field(default_factory=list)
     generators: list[dict[str, Any]] = Field(default_factory=list)
     loads: list[dict[str, Any]] = Field(default_factory=list)
-    use_default_data: bool = Field(
-        default=False, description="Use default test network"
-    )
+    use_default_data: bool = Field(default=False, description="Use default test network")
 
 
 class BusResult(BaseModel):
@@ -339,27 +337,33 @@ class RiskCheckClient:
 
             if node_type in ["busbar", "substation"]:
                 state = equipment_states.get(node_id, {})
-                buses.append({
-                    "bus_id": node_id,
-                    "name": getattr(node, "name", node.get("name", "")),
-                    "voltage_pu": state.get("measurements", {}).get("voltage_pu", 1.0),
-                })
+                buses.append(
+                    {
+                        "bus_id": node_id,
+                        "name": getattr(node, "name", node.get("name", "")),
+                        "voltage_pu": state.get("measurements", {}).get("voltage_pu", 1.0),
+                    }
+                )
             elif node_type == "generator":
                 state = equipment_states.get(node_id, {})
-                generators.append({
-                    "gen_id": node_id,
-                    "bus_id": node_id,  # Simplified
-                    "p_mw": state.get("measurements", {}).get("p_mw", 0.0),
-                    "q_mvar": state.get("measurements", {}).get("q_mvar", 0.0),
-                })
+                generators.append(
+                    {
+                        "gen_id": node_id,
+                        "bus_id": node_id,  # Simplified
+                        "p_mw": state.get("measurements", {}).get("p_mw", 0.0),
+                        "q_mvar": state.get("measurements", {}).get("q_mvar", 0.0),
+                    }
+                )
             elif node_type == "load":
                 state = equipment_states.get(node_id, {})
-                loads.append({
-                    "load_id": node_id,
-                    "bus_id": node_id,  # Simplified
-                    "p_mw": state.get("measurements", {}).get("p_mw", 0.0),
-                    "q_mvar": state.get("measurements", {}).get("q_mvar", 0.0),
-                })
+                loads.append(
+                    {
+                        "load_id": node_id,
+                        "bus_id": node_id,  # Simplified
+                        "p_mw": state.get("measurements", {}).get("p_mw", 0.0),
+                        "q_mvar": state.get("measurements", {}).get("q_mvar", 0.0),
+                    }
+                )
 
         # Convert topology edges to lines
         for edge in getattr(topology_graph, "edges", []):
@@ -370,12 +374,14 @@ class RiskCheckClient:
             state = equipment_states.get(edge_id, {})
             in_service = state.get("switch_position", "closed") != "open"
 
-            lines.append({
-                "line_id": edge_id,
-                "from_bus": source,
-                "to_bus": target,
-                "in_service": in_service,
-            })
+            lines.append(
+                {
+                    "line_id": edge_id,
+                    "from_bus": source,
+                    "to_bus": target,
+                    "in_service": in_service,
+                }
+            )
 
         return PowerFlowInput(
             network_id="digital_twin_network",

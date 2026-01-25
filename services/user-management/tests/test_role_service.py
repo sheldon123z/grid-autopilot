@@ -1,6 +1,7 @@
 """
 Tests for role service.
 """
+
 import pytest
 from uuid import uuid4
 
@@ -214,6 +215,7 @@ async def test_update_system_role_forbidden(db_session, test_organization):
 
     # Mark as system role
     from repositories.role_repository import RoleRepository
+
     role_repo = RoleRepository(db_session)
     await role_repo.update(system_role.id, {"is_system": True})
 
@@ -301,6 +303,7 @@ async def test_delete_system_role_forbidden(db_session, test_organization):
 
     # Mark as system role
     from repositories.role_repository import RoleRepository
+
     role_repo = RoleRepository(db_session)
     await role_repo.update(system_role.id, {"is_system": True})
 
@@ -358,7 +361,9 @@ async def test_assign_permissions_role_not_found(db_session, test_permission):
 
 
 @pytest.mark.asyncio
-async def test_assign_permissions_system_role_forbidden(db_session, test_organization, test_permission):
+async def test_assign_permissions_system_role_forbidden(
+    db_session, test_organization, test_permission
+):
     """Test that permissions cannot be assigned to system roles."""
     role_service = RoleService(db_session)
 
@@ -375,6 +380,7 @@ async def test_assign_permissions_system_role_forbidden(db_session, test_organiz
 
     # Mark as system role
     from repositories.role_repository import RoleRepository
+
     role_repo = RoleRepository(db_session)
     await role_repo.update(system_role.id, {"is_system": True})
 
@@ -396,6 +402,7 @@ async def test_role_with_user_count(db_session, test_role, test_user):
 
     # Assign role to user
     from repositories.user_repository import UserRepository
+
     user_repo = UserRepository(db_session)
     await user_repo.assign_role(test_user.id, test_role.id)
 
@@ -430,9 +437,7 @@ async def test_update_role_permissions_list(db_session, test_role):
     """Test updating role permissions list."""
     role_service = RoleService(db_session)
 
-    role_update = RoleUpdate(
-        permissions=["users:read", "users:write", "roles:read"]
-    )
+    role_update = RoleUpdate(permissions=["users:read", "users:write", "roles:read"])
 
     result = await role_service.update_role(
         role_id=test_role.id,

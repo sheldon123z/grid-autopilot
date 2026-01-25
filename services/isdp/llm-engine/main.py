@@ -23,7 +23,7 @@ from datetime import datetime
 from typing import Any, AsyncGenerator, Optional
 
 import uvicorn
-from fastapi import Depends, FastAPI, HTTPException, Query, Request, BackgroundTasks
+from fastapi import Depends, FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
@@ -34,26 +34,20 @@ sys.path.insert(0, str((Path(__file__).parents[3] / "shared").resolve()))
 from config import ServiceConfig, get_config
 from inference_service import (
     InferenceService,
-    CompletionResponse,
-    ChatCompletionResponse,
-    StreamChunk,
     InferenceError,
     ModelNotReadyError,
 )
-from prompt_manager import PromptManager, get_prompt_manager, TemplateNotFoundError
-from response_parser import ResponseParser, get_parser
+from prompt_manager import PromptManager, TemplateNotFoundError
+from response_parser import ResponseParser
 
 # Shared infrastructure modules
 from errors import (
     GridAutopilotError,
     ServiceUnavailableError,
-    TimeoutError as GridTimeoutError,
     setup_fastapi_error_handlers,
 )
 from health import (
     HealthChecker,
-    check_http_endpoint,
-    check_port_listening,
 )
 from telemetry import (
     setup_tracing,
@@ -63,12 +57,10 @@ from telemetry import (
 )
 from auth import (
     get_current_user_with_org,
-    require_permission,
     TokenData,
 )
 from auth.integration_template import setup_service_auth
 
-from pathlib import Path
 
 logger = logging.getLogger(__name__)
 
@@ -76,10 +68,15 @@ logger = logging.getLogger(__name__)
 # Request/Response Models
 class CompletionRequest(BaseModel):
     """Text completion request."""
+
     model: str = Field(default="default", description="Model to use")
     prompt: str = Field(..., min_length=1, description="Input prompt")
-    max_tokens: Optional[int] = Field(default=None, ge=1, le=32768, description="Maximum tokens to generate")
-    temperature: Optional[float] = Field(default=None, ge=0.0, le=2.0, description="Sampling temperature")
+    max_tokens: Optional[int] = Field(
+        default=None, ge=1, le=32768, description="Maximum tokens to generate"
+    )
+    temperature: Optional[float] = Field(
+        default=None, ge=0.0, le=2.0, description="Sampling temperature"
+    )
     top_p: Optional[float] = Field(default=None, ge=0.0, le=1.0, description="Top-p sampling")
     stop: Optional[list[str]] = Field(default=None, description="Stop sequences")
     stream: bool = Field(default=False, description="Stream the response")
@@ -87,6 +84,7 @@ class CompletionRequest(BaseModel):
 
 class ChatMessage(BaseModel):
     """Chat message."""
+
     role: str = Field(..., description="Message role (system, user, assistant)")
     content: str = Field(..., description="Message content")
     name: Optional[str] = Field(default=None, description="Optional name")
@@ -94,10 +92,15 @@ class ChatMessage(BaseModel):
 
 class ChatCompletionRequest(BaseModel):
     """Chat completion request."""
+
     model: str = Field(default="default", description="Model to use")
     messages: list[ChatMessage] = Field(..., min_length=1, description="Chat messages")
-    max_tokens: Optional[int] = Field(default=None, ge=1, le=32768, description="Maximum tokens to generate")
-    temperature: Optional[float] = Field(default=None, ge=0.0, le=2.0, description="Sampling temperature")
+    max_tokens: Optional[int] = Field(
+        default=None, ge=1, le=32768, description="Maximum tokens to generate"
+    )
+    temperature: Optional[float] = Field(
+        default=None, ge=0.0, le=2.0, description="Sampling temperature"
+    )
     top_p: Optional[float] = Field(default=None, ge=0.0, le=1.0, description="Top-p sampling")
     stop: Optional[list[str]] = Field(default=None, description="Stop sequences")
     stream: bool = Field(default=False, description="Stream the response")
@@ -105,6 +108,7 @@ class ChatCompletionRequest(BaseModel):
 
 class TemplateRenderRequest(BaseModel):
     """Template render request."""
+
     template_name: str = Field(..., description="Name of the template")
     variables: dict[str, Any] = Field(default_factory=dict, description="Template variables")
     include_system: bool = Field(default=True, description="Include system prompt for chat format")
@@ -113,6 +117,7 @@ class TemplateRenderRequest(BaseModel):
 
 class HealthResponse(BaseModel):
     """Health check response."""
+
     status: str = Field(..., description="Service health status")
     timestamp: str = Field(..., description="Current timestamp")
     version: str = Field(default="1.0.0", description="Service version")
@@ -123,6 +128,7 @@ class HealthResponse(BaseModel):
 
 class MetricsResponse(BaseModel):
     """Metrics response."""
+
     total_requests: int = 0
     total_completions: int = 0
     total_chat_completions: int = 0
@@ -132,6 +138,7 @@ class MetricsResponse(BaseModel):
 
 class TemplateInfo(BaseModel):
     """Template information."""
+
     name: str
     category: str
     description: str
@@ -141,6 +148,7 @@ class TemplateInfo(BaseModel):
 
 class TemplateListResponse(BaseModel):
     """Template list response."""
+
     templates: list[TemplateInfo]
     total: int
 
@@ -174,8 +182,12 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     # Initialize authentication
     setup_service_auth(
         app,
-        jwt_secret_key=_config.jwt_secret_key if hasattr(_config, 'jwt_secret_key') else "dev-secret-key-change-in-production",
-        service_name="isdp-llm-engine"
+        jwt_secret_key=(
+            _config.jwt_secret_key
+            if hasattr(_config, "jwt_secret_key")
+            else "dev-secret-key-change-in-production"
+        ),
+        service_name="isdp-llm-engine",
     )
 
     # Initialize distributed tracing
@@ -238,6 +250,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
         try:
             # Try to connect to Redis
             import redis.asyncio as redis
+
             client = redis.Redis(
                 host=_config.cache.redis_host,
                 port=_config.cache.redis_port,
@@ -455,8 +468,7 @@ async def create_chat_completion(request: ChatCompletionRequest) -> dict:
 
     try:
         messages = [
-            {"role": msg.role, "content": msg.content, "name": msg.name}
-            for msg in request.messages
+            {"role": msg.role, "content": msg.content, "name": msg.name} for msg in request.messages
         ]
 
         if request.stream:
@@ -565,8 +577,9 @@ async def list_templates(
 
 
 @app.get("/api/v1/templates/{template_name}")
-async def get_template(template_name: str,
-    current_user: TokenData = Depends(get_current_user_with_org)) -> dict:
+async def get_template(
+    template_name: str, current_user: TokenData = Depends(get_current_user_with_org)
+) -> dict:
     """Get detailed information about a template."""
     if _prompt_manager is None:
         raise HTTPException(status_code=503, detail="Service not initialized")
@@ -579,8 +592,9 @@ async def get_template(template_name: str,
 
 
 @app.post("/api/v1/templates/render")
-async def render_template(request: TemplateRenderRequest,
-    current_user: TokenData = Depends(get_current_user_with_org)) -> dict:
+async def render_template(
+    request: TemplateRenderRequest, current_user: TokenData = Depends(get_current_user_with_org)
+) -> dict:
     """Render a prompt template with provided variables."""
     if _prompt_manager is None:
         raise HTTPException(status_code=503, detail="Service not initialized")
@@ -655,6 +669,7 @@ async def generate_from_template(
 
     except TemplateNotFoundError:
         from errors import NotFoundError
+
         raise NotFoundError("template", template_name)
     except ModelNotReadyError as e:
         _metrics["total_errors"] += 1
@@ -666,8 +681,9 @@ async def generate_from_template(
 
 # Response Parsing Endpoints
 @app.post("/api/v1/parse/json")
-async def parse_json_response(text: str = "",
-    current_user: TokenData = Depends(get_current_user_with_org)) -> dict:
+async def parse_json_response(
+    text: str = "", current_user: TokenData = Depends(get_current_user_with_org)
+) -> dict:
     """Parse JSON from LLM response text."""
     if _parser is None:
         raise HTTPException(status_code=503, detail="Service not initialized")
@@ -677,8 +693,9 @@ async def parse_json_response(text: str = "",
 
 
 @app.post("/api/v1/parse/actions")
-async def parse_actions(text: str = "",
-    current_user: TokenData = Depends(get_current_user_with_org)) -> dict:
+async def parse_actions(
+    text: str = "", current_user: TokenData = Depends(get_current_user_with_org)
+) -> dict:
     """Extract actions from LLM response text."""
     if _parser is None:
         raise HTTPException(status_code=503, detail="Service not initialized")
@@ -693,8 +710,9 @@ async def parse_actions(text: str = "",
 
 
 @app.post("/api/v1/parse/schedule")
-async def parse_schedule(text: str = "",
-    current_user: TokenData = Depends(get_current_user_with_org)) -> dict:
+async def parse_schedule(
+    text: str = "", current_user: TokenData = Depends(get_current_user_with_org)
+) -> dict:
     """Parse schedule data from LLM response."""
     if _parser is None:
         raise HTTPException(status_code=503, detail="Service not initialized")
@@ -704,8 +722,9 @@ async def parse_schedule(text: str = "",
 
 
 @app.post("/api/v1/parse/ticket")
-async def parse_ticket(text: str = "",
-    current_user: TokenData = Depends(get_current_user_with_org)) -> dict:
+async def parse_ticket(
+    text: str = "", current_user: TokenData = Depends(get_current_user_with_org)
+) -> dict:
     """Parse ticket data from LLM response."""
     if _parser is None:
         raise HTTPException(status_code=503, detail="Service not initialized")
@@ -715,8 +734,9 @@ async def parse_ticket(text: str = "",
 
 
 @app.post("/api/v1/parse/diagnosis")
-async def parse_diagnosis(text: str = "",
-    current_user: TokenData = Depends(get_current_user_with_org)) -> dict:
+async def parse_diagnosis(
+    text: str = "", current_user: TokenData = Depends(get_current_user_with_org)
+) -> dict:
     """Parse diagnosis data from LLM response."""
     if _parser is None:
         raise HTTPException(status_code=503, detail="Service not initialized")

@@ -216,6 +216,7 @@ Answer based on the context above. If the context doesn't provide enough informa
             RAGResponse with answer and context.
         """
         import time
+
         start_time = time.time()
 
         top_k = top_k or self.retrieval_config.top_k
@@ -268,9 +269,7 @@ Answer based on the context above. If the context doesn't provide enough informa
         generation_took_ms = (time.time() - generation_start) * 1000
 
         # Build sources list
-        sources = list(set(
-            doc.source for doc in context_docs if doc.source
-        ))
+        sources = list(set(doc.source for doc in context_docs if doc.source))
 
         total_took_ms = (time.time() - start_time) * 1000
 
@@ -409,7 +408,9 @@ Answer based on the context above. If the context doesn't provide enough informa
     def get_config(self) -> dict[str, Any]:
         """Get pipeline configuration as dictionary."""
         config = {
-            "retriever": self.retriever.get_config() if hasattr(self.retriever, 'get_config') else {},
+            "retriever": (
+                self.retriever.get_config() if hasattr(self.retriever, "get_config") else {}
+            ),
             "llm": {
                 "model_name": self.llm_config.model_name,
                 "api_base": self.llm_config.api_base,

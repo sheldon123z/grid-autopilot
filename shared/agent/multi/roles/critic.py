@@ -154,7 +154,8 @@ class CriticRole(BaseRole):
 
             # Check for critical safety issues
             critical_issues = [
-                issue for issue in validation.issues
+                issue
+                for issue in validation.issues
                 if issue.severity == "critical" or issue.category == "safety"
             ]
 
@@ -206,6 +207,7 @@ class CriticRole(BaseRole):
         if self._llm_client is None:
             try:
                 from shared.llm import get_llm_client
+
                 self._llm_client = await get_llm_client(self.critic_config.model_name)
             except ImportError:
                 self._llm_client = MockCriticLLMClient()
@@ -225,14 +227,16 @@ class CriticRole(BaseRole):
 
             issues = []
             for i, issue_data in enumerate(data.get("issues", [])):
-                issues.append(ValidationIssue(
-                    issue_id=issue_data.get("issue_id", f"issue_{i + 1}"),
-                    severity=issue_data.get("severity", "medium"),
-                    category=issue_data.get("category", "accuracy"),
-                    description=issue_data.get("description", ""),
-                    affected_step=issue_data.get("affected_step"),
-                    suggested_fix=issue_data.get("suggested_fix"),
-                ))
+                issues.append(
+                    ValidationIssue(
+                        issue_id=issue_data.get("issue_id", f"issue_{i + 1}"),
+                        severity=issue_data.get("severity", "medium"),
+                        category=issue_data.get("category", "accuracy"),
+                        description=issue_data.get("description", ""),
+                        affected_step=issue_data.get("affected_step"),
+                        suggested_fix=issue_data.get("suggested_fix"),
+                    )
+                )
 
             return ValidationResult(
                 is_valid=data.get("is_valid", True),
@@ -274,11 +278,13 @@ class MockCriticLLMClient:
     """Mock LLM client for testing."""
 
     async def generate(self, prompt: str, temperature: float = 0.1, max_tokens: int = 1024) -> str:
-        return json.dumps({
-            "is_valid": True,
-            "issues": [],
-            "confidence": 0.9,
-            "requires_retry": False,
-            "retry_steps": [],
-            "summary": "Execution validated successfully",
-        })
+        return json.dumps(
+            {
+                "is_valid": True,
+                "issues": [],
+                "confidence": 0.9,
+                "requires_retry": False,
+                "retry_steps": [],
+                "summary": "Execution validated successfully",
+            }
+        )

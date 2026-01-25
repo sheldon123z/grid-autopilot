@@ -85,7 +85,7 @@ class EncryptedModelMixin:
             if annotation is EncryptedStr:
                 encrypted_fields.append(field_name)
             elif get_origin(annotation) is Optional:
-                args = annotation.__args__ if hasattr(annotation, '__args__') else []
+                args = annotation.__args__ if hasattr(annotation, "__args__") else []
                 if EncryptedStr in args:
                     encrypted_fields.append(field_name)
 
@@ -162,6 +162,7 @@ def encrypt_fields(*field_names: str):
         # password and api_key are encrypted in data
         ```
     """
+
     def decorator(cls):
         # Store encrypted field names
         cls._encrypted_fields = set(field_names)
@@ -215,7 +216,9 @@ def encrypt_fields(*field_names: str):
     return decorator
 
 
-def mask_sensitive_data(data: dict, fields: list[str], mask_char: str = "*", visible_chars: int = 4) -> dict:
+def mask_sensitive_data(
+    data: dict, fields: list[str], mask_char: str = "*", visible_chars: int = 4
+) -> dict:
     """
     Mask sensitive fields in a dictionary for logging/display.
 
@@ -269,7 +272,7 @@ class SecureLogger:
         logger_name: str,
         sensitive_fields: Optional[list[str]] = None,
         mask_char: str = "*",
-        visible_chars: int = 4
+        visible_chars: int = 4,
     ):
         """
         Initialize secure logger.
@@ -297,7 +300,9 @@ class SecureLogger:
     def _mask_data(self, data: Any) -> Any:
         """Mask sensitive data recursively."""
         if isinstance(data, dict):
-            return mask_sensitive_data(data, self.sensitive_fields, self.mask_char, self.visible_chars)
+            return mask_sensitive_data(
+                data, self.sensitive_fields, self.mask_char, self.visible_chars
+            )
         elif isinstance(data, list):
             return [self._mask_data(item) for item in data]
         else:

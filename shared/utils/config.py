@@ -8,7 +8,7 @@ Pydantic validation, and hot reload support.
 import os
 import threading
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
 from typing import (
@@ -453,9 +453,7 @@ class ConfigManager:
         env_prefix: str = "GMCP_",
     ):
         self.base_path = Path(base_path)
-        self.environment = environment or Environment.from_string(
-            os.environ.get("GMCP_ENV", "dev")
-        )
+        self.environment = environment or Environment.from_string(os.environ.get("GMCP_ENV", "dev"))
         self.env_prefix = env_prefix
 
         self._loaders: Dict[str, ConfigLoader] = {}
@@ -572,12 +570,8 @@ class DatabaseConfig(BaseModel):
 class KafkaConfig(BaseModel):
     """Kafka configuration model."""
 
-    bootstrap_servers: str = Field(
-        default="localhost:9092", description="Kafka bootstrap servers"
-    )
-    schema_registry_url: Optional[str] = Field(
-        default=None, description="Schema registry URL"
-    )
+    bootstrap_servers: str = Field(default="localhost:9092", description="Kafka bootstrap servers")
+    schema_registry_url: Optional[str] = Field(default=None, description="Schema registry URL")
     security_protocol: str = Field(default="PLAINTEXT", description="Security protocol")
     sasl_mechanism: Optional[str] = Field(default=None, description="SASL mechanism")
     sasl_username: Optional[str] = Field(default=None, description="SASL username")

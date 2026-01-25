@@ -13,6 +13,7 @@ from typing import Any, Optional
 
 class PromptCategory(str, Enum):
     """Prompt category enumeration."""
+
     SCHEDULING = "scheduling"
     TICKET = "ticket"
     DIAGNOSIS = "diagnosis"
@@ -23,6 +24,7 @@ class PromptCategory(str, Enum):
 
 class VariableType(str, Enum):
     """Variable type enumeration for validation."""
+
     STRING = "string"
     INTEGER = "integer"
     FLOAT = "float"
@@ -47,6 +49,7 @@ class PromptVariable:
         validators: List of validation functions
         examples: Example values for documentation
     """
+
     name: str
     description: str
     var_type: VariableType = VariableType.STRING
@@ -115,6 +118,7 @@ class PromptTemplate:
         version: Template version for tracking
         tags: Tags for categorization and search
     """
+
     name: str
     category: PromptCategory
     description: str
@@ -133,7 +137,7 @@ class PromptTemplate:
     def _validate_template(self) -> None:
         """Validate that all variables in template are defined."""
         # Extract variable names from template
-        pattern = r'\{([a-zA-Z_][a-zA-Z0-9_]*)\}'
+        pattern = r"\{([a-zA-Z_][a-zA-Z0-9_]*)\}"
         template_vars = set(re.findall(pattern, self.template))
 
         # Get defined variable names
@@ -206,6 +210,7 @@ class PromptTemplate:
         for key, value in final_vars.items():
             if isinstance(value, (list, dict)):
                 import json
+
                 rendered_vars[key] = json.dumps(value, ensure_ascii=False, indent=2)
             else:
                 rendered_vars[key] = str(value) if value is not None else ""
@@ -242,16 +247,10 @@ class PromptTemplate:
         messages = []
 
         if self.system_prompt:
-            messages.append({
-                "role": "system",
-                "content": self.system_prompt
-            })
+            messages.append({"role": "system", "content": self.system_prompt})
 
         rendered = self.render(**variables)
-        messages.append({
-            "role": "user",
-            "content": rendered
-        })
+        messages.append({"role": "user", "content": rendered})
 
         return messages
 

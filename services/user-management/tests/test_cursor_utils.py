@@ -1,6 +1,7 @@
 """
 Unit tests for cursor-based pagination utilities.
 """
+
 import pytest
 from datetime import datetime
 from uuid import UUID, uuid4
@@ -156,6 +157,7 @@ class TestGenericCursorEncoding:
 
     def test_encode_cursor_generic_unknown_type(self):
         """Test encoding unknown types (should convert to string)."""
+
         class CustomObject:
             def __str__(self):
                 return "custom_value"

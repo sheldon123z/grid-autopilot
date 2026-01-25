@@ -125,9 +125,8 @@ class FaultAssistantService:
             now = datetime.utcnow()
             batch_age = now - batch_started
 
-            if (
-                len(buffer) >= self.config.alarm_batch_size
-                or batch_age >= timedelta(seconds=self.config.alarm_batch_window_seconds)
+            if len(buffer) >= self.config.alarm_batch_size or batch_age >= timedelta(
+                seconds=self.config.alarm_batch_window_seconds
             ):
                 results.extend(await self.process_alarm_batch(buffer, context=context))
                 buffer = []
@@ -174,9 +173,11 @@ class FaultAssistantService:
             return None
 
         fault_scenario = {
-            "location": aggregated.group.affected_equipment[0]
-            if aggregated.group.affected_equipment
-            else "unknown",
+            "location": (
+                aggregated.group.affected_equipment[0]
+                if aggregated.group.affected_equipment
+                else "unknown"
+            ),
             "type": aggregated.probable_cause,
             "severity": aggregated.severity.value,
             "diagnosis": diagnosis,
@@ -201,12 +202,8 @@ class FaultAssistantService:
             result.aggregated_alarm.summary,
         ]
         if result.recommendation:
-            summary_lines.append(
-                f"优先级: {result.recommendation.priority.value}"
-            )
-            summary_lines.append(
-                f"步骤数: {len(result.recommendation.steps)}"
-            )
+            summary_lines.append(f"优先级: {result.recommendation.priority.value}")
+            summary_lines.append(f"步骤数: {len(result.recommendation.steps)}")
         summary = "\n".join(summary_lines)
 
         await self.chat_client.send_message(

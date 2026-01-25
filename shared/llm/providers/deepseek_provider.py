@@ -182,9 +182,7 @@ class DeepSeekProvider(LLMProvider):
                 response_body=response.text,
             )
 
-    def _parse_response(
-        self, response_data: Dict[str, Any], latency_ms: float
-    ) -> LLMResponse:
+    def _parse_response(self, response_data: Dict[str, Any], latency_ms: float) -> LLMResponse:
         """Parse DeepSeek API response."""
         choice = response_data.get("choices", [{}])[0]
         message = choice.get("message", {})

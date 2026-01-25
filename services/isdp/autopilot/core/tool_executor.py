@@ -144,10 +144,7 @@ class TimeSeriesDBTool(ToolAdapter):
                     "metric": "voltage",
                     "unit": "kV",
                     "values": [110.2, 110.5, 110.1, 110.3],
-                    "timestamps": [
-                        datetime.utcnow().isoformat()
-                        for _ in range(4)
-                    ],
+                    "timestamps": [datetime.utcnow().isoformat() for _ in range(4)],
                 },
             ],
             "query_time": datetime.utcnow().isoformat(),
@@ -517,9 +514,7 @@ class ToolExecutor:
                 trace.status = ExecutionStatus.SUCCESS
                 trace.output_data = result
                 trace.completed_at = datetime.utcnow()
-                trace.duration_ms = (
-                    trace.completed_at - trace.started_at
-                ).total_seconds() * 1000
+                trace.duration_ms = (trace.completed_at - trace.started_at).total_seconds() * 1000
                 break
 
             except asyncio.TimeoutError:
@@ -587,9 +582,7 @@ class ToolExecutor:
                 all_success = False
 
         step.completed_at = datetime.utcnow()
-        step.status = (
-            PlanStepStatus.COMPLETED if all_success else PlanStepStatus.FAILED
-        )
+        step.status = PlanStepStatus.COMPLETED if all_success else PlanStepStatus.FAILED
         step.result = {
             "traces": [t.trace_id for t in traces],
             "success": all_success,
@@ -629,9 +622,7 @@ class ToolExecutor:
             )
 
             if not deps_met:
-                logger.warning(
-                    f"Step {step.step_id} dependencies not met, marking failed"
-                )
+                logger.warning(f"Step {step.step_id} dependencies not met, marking failed")
                 step.status = PlanStepStatus.FAILED
                 continue
 
@@ -664,10 +655,7 @@ class ToolExecutor:
                 break
 
         # Mark plan as complete if all steps done
-        if all(
-            s.status in [PlanStepStatus.COMPLETED, PlanStepStatus.SKIPPED]
-            for s in plan.steps
-        ):
+        if all(s.status in [PlanStepStatus.COMPLETED, PlanStepStatus.SKIPPED] for s in plan.steps):
             plan.status = "completed"
         plan.updated_at = datetime.utcnow()
 
@@ -728,9 +716,7 @@ class ToolExecutor:
         content = {
             "logs": log_entries,
             "total_tools": len(traces),
-            "successful": sum(
-                1 for t in traces if t.status == ExecutionStatus.SUCCESS
-            ),
+            "successful": sum(1 for t in traces if t.status == ExecutionStatus.SUCCESS),
             "failed": sum(1 for t in traces if t.status == ExecutionStatus.FAILURE),
         }
 

@@ -18,6 +18,7 @@ from .base import GridBaseModel, VoltageLevel, generate_uuid
 
 class NodeType(str, Enum):
     """Topology node type enumeration."""
+
     BUSBAR = "busbar"
     SUBSTATION = "substation"
     TRANSFORMER = "transformer"
@@ -30,6 +31,7 @@ class NodeType(str, Enum):
 
 class EdgeType(str, Enum):
     """Topology edge type enumeration."""
+
     LINE = "line"
     TRANSFORMER = "transformer"
     SWITCH = "switch"
@@ -254,8 +256,7 @@ class TopologyGraph(GridBaseModel):
     def get_edges_for_node(self, node_id: str) -> list[TopologyEdge]:
         """Get all edges connected to a node."""
         return [
-            edge for edge in self.edges
-            if edge.source_id == node_id or edge.target_id == node_id
+            edge for edge in self.edges if edge.source_id == node_id or edge.target_id == node_id
         ]
 
     def get_adjacent_nodes(self, node_id: str) -> list[str]:

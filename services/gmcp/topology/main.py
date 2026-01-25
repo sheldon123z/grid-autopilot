@@ -53,6 +53,7 @@ _health_checker: HealthChecker | None = None
 
 class NodeData(BaseModel):
     """Node data for topology graph."""
+
     id: str = Field(..., description="Node identifier")
     type: str = Field(..., description="Node type (substation, busbar, switch, etc.)")
     name: str = Field(default="", description="Node name")
@@ -62,6 +63,7 @@ class NodeData(BaseModel):
 
 class EdgeData(BaseModel):
     """Edge data for topology graph."""
+
     source: str = Field(..., description="Source node ID")
     target: str = Field(..., description="Target node ID")
     type: str = Field(default="connected", description="Edge type")
@@ -70,6 +72,7 @@ class EdgeData(BaseModel):
 
 class TopologyGraphRequest(BaseModel):
     """Request for topology analysis."""
+
     nodes: list[NodeData] = Field(..., description="Graph nodes")
     edges: list[EdgeData] = Field(..., description="Graph edges")
     compute_embeddings: bool = Field(default=True)
@@ -79,18 +82,21 @@ class TopologyGraphRequest(BaseModel):
 
 class NodeEmbedding(BaseModel):
     """Node embedding result."""
+
     node_id: str
     embedding: list[float]
 
 
 class GraphEmbedding(BaseModel):
     """Graph-level embedding result."""
+
     embedding: list[float]
     pooling_type: str
 
 
 class LinkPrediction(BaseModel):
     """Link prediction result."""
+
     source: str
     target: str
     probability: float
@@ -99,6 +105,7 @@ class LinkPrediction(BaseModel):
 
 class TopologyResponse(BaseModel):
     """Topology analysis response."""
+
     node_embeddings: list[NodeEmbedding] | None = None
     graph_embedding: GraphEmbedding | None = None
     link_predictions: list[LinkPrediction] | None = None
@@ -115,11 +122,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     _config = get_config()
 
     # Initialize authentication
-    setup_service_auth(
-        app,
-        jwt_secret_key=_config.jwt_secret_key,
-        service_name="gmcp-topology"
-    )
+    setup_service_auth(app, jwt_secret_key=_config.jwt_secret_key, service_name="gmcp-topology")
 
     # Initialize distributed tracing
     setup_tracing(
@@ -207,13 +210,13 @@ async def readiness_check() -> dict:
 def generate_mock_embedding(dim: int = 128) -> list[float]:
     """Generate mock embedding for demonstration."""
     import random
+
     return [random.gauss(0, 1) for _ in range(dim)]
 
 
 @app.post("/api/v1/analyze", response_model=TopologyResponse)
 async def analyze_topology(
-    request: TopologyGraphRequest,
-    current_user: TokenData = Depends(get_current_user_with_org)
+    request: TopologyGraphRequest, current_user: TokenData = Depends(get_current_user_with_org)
 ) -> TopologyResponse:
     """
     Analyze topology graph.
@@ -249,9 +252,10 @@ async def analyze_topology(
     if request.predict_links:
         # Mock link predictions
         import random
+
         link_predictions = []
         for i, node1 in enumerate(request.nodes[:5]):
-            for node2 in request.nodes[i + 1:i + 3]:
+            for node2 in request.nodes[i + 1 : i + 3]:
                 link_predictions.append(
                     LinkPrediction(
                         source=node1.id,
@@ -277,15 +281,13 @@ async def analyze_topology(
 
 @app.post("/api/v1/embeddings")
 async def compute_embeddings(
-    request: TopologyGraphRequest,
-    current_user: TokenData = Depends(get_current_user_with_org)
+    request: TopologyGraphRequest, current_user: TokenData = Depends(get_current_user_with_org)
 ) -> dict:
     """Compute node and graph embeddings. Requires authentication."""
     add_span_attribute("user_id", current_user.user_id)
     add_span_attribute("organization_id", str(current_user.organization_id))
     node_embeddings = [
-        {"node_id": node.id, "embedding": generate_mock_embedding(128)}
-        for node in request.nodes
+        {"node_id": node.id, "embedding": generate_mock_embedding(128)} for node in request.nodes
     ]
 
     return {
@@ -296,17 +298,17 @@ async def compute_embeddings(
 
 @app.post("/api/v1/predict-links")
 async def predict_links(
-    request: TopologyGraphRequest,
-    current_user: TokenData = Depends(get_current_user_with_org)
+    request: TopologyGraphRequest, current_user: TokenData = Depends(get_current_user_with_org)
 ) -> list[LinkPrediction]:
     """Predict potential links in the topology. Requires authentication."""
     add_span_attribute("user_id", current_user.user_id)
     add_span_attribute("organization_id", str(current_user.organization_id))
     import random
+
     predictions = []
 
     for i, node1 in enumerate(request.nodes):
-        for node2 in request.nodes[i + 1:]:
+        for node2 in request.nodes[i + 1 :]:
             # Check if edge already exists
             exists = any(
                 (e.source == node1.id and e.target == node2.id)
@@ -329,9 +331,7 @@ async def predict_links(
 
 
 @app.get("/api/v1/node-types")
-async def get_node_types(
-    current_user: TokenData = Depends(get_current_user_with_org)
-) -> dict:
+async def get_node_types(current_user: TokenData = Depends(get_current_user_with_org)) -> dict:
     """Get available node types. Requires authentication."""
     if _config is None:
         raise ServiceUnavailableError("gmcp-topology", "Service not initialized")
@@ -339,9 +339,7 @@ async def get_node_types(
 
 
 @app.get("/api/v1/config")
-async def get_service_config(
-    current_user: TokenData = Depends(get_current_user_with_org)
-) -> dict:
+async def get_service_config(current_user: TokenData = Depends(get_current_user_with_org)) -> dict:
     """Get current service configuration. Requires authentication."""
     if _config is None:
         raise ServiceUnavailableError("gmcp-topology", "Service not initialized")

@@ -19,6 +19,7 @@ logger = logging.getLogger(__name__)
 
 class AdapterState(str, Enum):
     """Adapter connection state."""
+
     UNKNOWN = "unknown"
     CONNECTING = "connecting"
     CONNECTED = "connected"
@@ -30,6 +31,7 @@ class AdapterState(str, Enum):
 
 class PointType(str, Enum):
     """Data point types from various protocols."""
+
     SINGLE_POINT = "single_point"
     DOUBLE_POINT = "double_point"
     MEASURED_VALUE = "measured_value"
@@ -50,6 +52,7 @@ class RawDataPoint:
     This is the common data structure that all adapters produce
     before data processing and normalization.
     """
+
     source_id: str
     point_id: str
     value: Any
@@ -82,6 +85,7 @@ class RawDataPoint:
 
 class AdapterConfig(BaseModel):
     """Base configuration for all adapters."""
+
     source_id: str = Field(..., description="Unique identifier for the data source")
     name: str = Field(..., description="Human-readable name")
     enabled: bool = Field(default=True, description="Whether the adapter is enabled")
@@ -95,6 +99,7 @@ class AdapterConfig(BaseModel):
 @dataclass
 class AdapterMetrics:
     """Metrics for adapter monitoring."""
+
     source_id: str
     state: AdapterState = AdapterState.UNKNOWN
     points_received: int = 0
@@ -163,9 +168,7 @@ class BaseAdapter(ABC):
     def metrics(self) -> AdapterMetrics:
         """Get the adapter metrics."""
         if self._connected_at and self._state == AdapterState.CONNECTED:
-            self._metrics.uptime_seconds = (
-                datetime.now() - self._connected_at
-            ).total_seconds()
+            self._metrics.uptime_seconds = (datetime.now() - self._connected_at).total_seconds()
         return self._metrics
 
     def on_data(self, callback: Callable[[RawDataPoint], None]) -> None:

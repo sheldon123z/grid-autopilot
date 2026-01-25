@@ -54,6 +54,7 @@ from telemetry import (
 
 class HealthResponse(BaseModel):
     """Health check response."""
+
     status: str = Field(..., description="Service health status")
     timestamp: str = Field(..., description="Current timestamp")
     version: str = Field(default="1.0.0", description="Service version")
@@ -62,6 +63,7 @@ class HealthResponse(BaseModel):
 
 class MetricsResponse(BaseModel):
     """Metrics response."""
+
     total_points_received: int = 0
     total_points_published: int = 0
     total_points_rejected: int = 0
@@ -71,6 +73,7 @@ class MetricsResponse(BaseModel):
 
 class SourceStatus(BaseModel):
     """Data source status."""
+
     source_id: str
     name: str
     state: str
@@ -100,8 +103,12 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     # Initialize authentication
     setup_service_auth(
         app,
-        jwt_secret_key=_settings.jwt_secret_key if hasattr(_settings, 'jwt_secret_key') else "dev-secret-key-change-in-production",
-        service_name="gmcp-data-ingestion"
+        jwt_secret_key=(
+            _settings.jwt_secret_key
+            if hasattr(_settings, "jwt_secret_key")
+            else "dev-secret-key-change-in-production"
+        ),
+        service_name="gmcp-data-ingestion",
     )
 
     # Initialize distributed tracing
@@ -243,7 +250,7 @@ async def get_metrics() -> MetricsResponse:
 
 @app.get("/api/v1/sources")
 async def list_sources(
-    current_user: TokenData = Depends(get_current_user_with_org)
+    current_user: TokenData = Depends(get_current_user_with_org),
 ) -> list[SourceStatus]:
     """
     List all configured data sources.
@@ -274,8 +281,7 @@ async def list_sources(
 
 @app.get("/api/v1/sources/{source_id}")
 async def get_source(
-    source_id: str,
-    current_user: TokenData = Depends(get_current_user_with_org)
+    source_id: str, current_user: TokenData = Depends(get_current_user_with_org)
 ) -> SourceStatus:
     """
     Get status of a specific data source.
@@ -304,8 +310,7 @@ async def get_source(
 
 @app.post("/api/v1/sources/{source_id}/start")
 async def start_source(
-    source_id: str,
-    current_user: TokenData = Depends(require_permission("write:sources", "admin"))
+    source_id: str, current_user: TokenData = Depends(require_permission("write:sources", "admin"))
 ) -> dict:
     """
     Start a data source.
@@ -323,8 +328,7 @@ async def start_source(
 
 @app.post("/api/v1/sources/{source_id}/stop")
 async def stop_source(
-    source_id: str,
-    current_user: TokenData = Depends(require_permission("write:sources", "admin"))
+    source_id: str, current_user: TokenData = Depends(require_permission("write:sources", "admin"))
 ) -> dict:
     """
     Stop a data source.

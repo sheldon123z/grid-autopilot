@@ -20,11 +20,9 @@ Usage:
 
 import argparse
 import json
-import os
-import sys
 from datetime import datetime
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, Optional
 
 # Project paths
 PROJECT_ROOT = Path(__file__).parent.parent
@@ -363,7 +361,7 @@ def generate_markdown_report(
     lines.append("pytest scripts/test_benchmark.py -v --benchmark-autosave")
     lines.append("")
     lines.append("# Run specific benchmark")
-    lines.append("pytest scripts/test_benchmark.py -v -k \"password\"")
+    lines.append('pytest scripts/test_benchmark.py -v -k "password"')
     lines.append("")
     lines.append("# Compare with previous run")
     lines.append("pytest scripts/test_benchmark.py -v --benchmark-compare")
@@ -380,7 +378,9 @@ def generate_markdown_report(
     lines.append("python scripts/profile_queries.py --check-indexes")
     lines.append("")
     lines.append("# Run EXPLAIN ANALYZE on specific query")
-    lines.append("python scripts/profile_queries.py --explain \"SELECT * FROM users WHERE organization_id = 1\"")
+    lines.append(
+        'python scripts/profile_queries.py --explain "SELECT * FROM users WHERE organization_id = 1"'
+    )
     lines.append("```")
     lines.append("")
 
@@ -388,7 +388,9 @@ def generate_markdown_report(
     lines.append("")
     lines.append("```bash")
     lines.append("# Run all performance tests and generate report")
-    lines.append("python scripts/performance-test.py --all --report --output results/perf_report.json")
+    lines.append(
+        "python scripts/performance-test.py --all --report --output results/perf_report.json"
+    )
     lines.append("```")
     lines.append("")
 

@@ -36,7 +36,7 @@ class DependencyType(str, Enum):
     """Task dependency types."""
 
     FINISH_TO_START = "finish_to_start"  # B starts after A finishes
-    START_TO_START = "start_to_start"    # B starts when A starts
+    START_TO_START = "start_to_start"  # B starts when A starts
     FINISH_TO_FINISH = "finish_to_finish"  # B finishes when A finishes
     START_TO_FINISH = "start_to_finish"  # B finishes when A starts
 
@@ -327,7 +327,8 @@ class TaskGraph:
         if task_id in self.tasks:
             # Remove from dependencies
             self.dependencies = [
-                d for d in self.dependencies
+                d
+                for d in self.dependencies
                 if d.from_task_id != task_id and d.to_task_id != task_id
             ]
             # Remove from other tasks' predecessors/successors
@@ -351,8 +352,7 @@ class TaskGraph:
         Returns:
             True if dependency was added.
         """
-        if (dependency.from_task_id not in self.tasks or
-                dependency.to_task_id not in self.tasks):
+        if dependency.from_task_id not in self.tasks or dependency.to_task_id not in self.tasks:
             return False
 
         self.dependencies.append(dependency)
@@ -428,10 +428,7 @@ class TaskGraph:
         Returns:
             List of subtasks.
         """
-        return [
-            task for task in self.tasks.values()
-            if task.parent_id == parent_id
-        ]
+        return [task for task in self.tasks.values() if task.parent_id == parent_id]
 
     def get_root_tasks(self) -> list[TaskNode]:
         """Get root tasks (no parent).
@@ -439,10 +436,7 @@ class TaskGraph:
         Returns:
             List of root tasks.
         """
-        return [
-            task for task in self.tasks.values()
-            if task.parent_id is None
-        ]
+        return [task for task in self.tasks.values() if task.parent_id is None]
 
     @property
     def is_complete(self) -> bool:

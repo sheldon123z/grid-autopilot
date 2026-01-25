@@ -132,9 +132,7 @@ class CircuitBreaker:
             if self._state == CircuitState.OPEN:
                 self._stats.rejected_calls += 1
                 if self.fallback:
-                    logger.warning(
-                        f"Circuit '{self.name}' is open, using fallback"
-                    )
+                    logger.warning(f"Circuit '{self.name}' is open, using fallback")
                     return await self._execute_fallback(*args, **kwargs)
                 raise CircuitBreakerError(self.name)
 
@@ -209,9 +207,7 @@ class CircuitBreaker:
             )
 
             if self._state == CircuitState.HALF_OPEN:
-                logger.warning(
-                    f"Circuit '{self.name}' re-opening after failure in half-open state"
-                )
+                logger.warning(f"Circuit '{self.name}' re-opening after failure in half-open state")
                 self._state = CircuitState.OPEN
                 self._stats.state_changes += 1
 

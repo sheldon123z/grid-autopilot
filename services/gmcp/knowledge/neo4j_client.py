@@ -233,9 +233,7 @@ class AsyncNeo4jClient:
         return self._driver
 
     @asynccontextmanager
-    async def session(
-        self, database: Optional[str] = None
-    ) -> AsyncGenerator[AsyncSession, None]:
+    async def session(self, database: Optional[str] = None) -> AsyncGenerator[AsyncSession, None]:
         """
         Get an async Neo4j session.
 

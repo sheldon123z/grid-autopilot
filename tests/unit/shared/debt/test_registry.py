@@ -1,9 +1,5 @@
 """Tests for debt registry."""
 
-import json
-import tempfile
-from pathlib import Path
-
 import pytest
 
 from shared.debt.models import DebtCategory, DebtItem, DebtSeverity, DebtSnapshot

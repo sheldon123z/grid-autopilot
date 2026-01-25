@@ -88,11 +88,7 @@ class SkillPluginRegistry:
         Returns:
             List of enabled plugin instances.
         """
-        return [
-            plugin
-            for plugin in self._plugins.values()
-            if plugin.get_config().enabled
-        ]
+        return [plugin for plugin in self._plugins.values() if plugin.get_config().enabled]
 
     def configure_plugin(self, name: str, config: dict[str, Any]) -> bool:
         """Configure a plugin.

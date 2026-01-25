@@ -30,9 +30,9 @@ from database.connection import (
 
 async def demo_write_operations():
     """Demonstrate write operations (uses primary)."""
-    print("\n" + "="*60)
+    print("\n" + "=" * 60)
     print("DEMO: Write Operations (Primary Database)")
-    print("="*60)
+    print("=" * 60)
 
     for i in range(3):
         async for session in get_write_db():
@@ -44,9 +44,9 @@ async def demo_write_operations():
 
 async def demo_read_operations():
     """Demonstrate read operations (load balanced across replicas)."""
-    print("\n" + "="*60)
+    print("\n" + "=" * 60)
     print("DEMO: Read Operations (Load Balanced)")
-    print("="*60)
+    print("=" * 60)
 
     for i in range(5):
         async for session in get_read_db():
@@ -58,23 +58,23 @@ async def demo_read_operations():
 
 def display_statistics():
     """Display connection statistics."""
-    print("\n" + "="*60)
+    print("\n" + "=" * 60)
     print("Connection Statistics")
-    print("="*60)
+    print("=" * 60)
 
     stats = get_connection_stats()
 
     if rw_manager:
-        print(f"\nRead-Write Split: ENABLED")
+        print("\nRead-Write Split: ENABLED")
         print(f"Replicas configured: {len(rw_manager.replica_engines)}")
-        print(f"\nQuery Statistics:")
+        print("\nQuery Statistics:")
         query_stats = stats["query_stats"]
         print(f"  - Total read queries:  {query_stats['read_queries']}")
         print(f"  - Total write queries: {query_stats['write_queries']}")
         print(f"  - Primary reads:       {query_stats['primary_reads']}")
         print(f"  - Replica reads:       {query_stats['replica_reads']}")
 
-        print(f"\nRead Distribution:")
+        print("\nRead Distribution:")
         distribution = stats["read_distribution"]
         print(f"  - Primary: {distribution['primary']}%")
         print(f"  - Replicas: {distribution['replicas']}%")
@@ -82,19 +82,19 @@ def display_statistics():
         if rw_manager.replica_engines:
             print(f"\nLoad Balancing Strategy: {rw_manager.config.load_balance_strategy}")
         else:
-            print(f"\nNote: No replicas configured, all reads use primary (graceful fallback)")
+            print("\nNote: No replicas configured, all reads use primary (graceful fallback)")
 
     else:
-        print(f"\nRead-Write Split: DISABLED")
+        print("\nRead-Write Split: DISABLED")
         print(f"Mode: {stats.get('mode', 'unknown')}")
-        print(f"\nAll operations use single database connection.")
+        print("\nAll operations use single database connection.")
 
 
 async def demo_concurrent_operations():
     """Demonstrate concurrent read/write operations."""
-    print("\n" + "="*60)
+    print("\n" + "=" * 60)
     print("DEMO: Concurrent Read/Write Operations")
-    print("="*60)
+    print("=" * 60)
 
     async def write_task(task_id):
         async for session in get_write_db():
@@ -120,9 +120,9 @@ async def demo_concurrent_operations():
 
 async def demo_health_check():
     """Demonstrate health check functionality."""
-    print("\n" + "="*60)
+    print("\n" + "=" * 60)
     print("DEMO: Health Check")
-    print("="*60)
+    print("=" * 60)
 
     if rw_manager:
         health = rw_manager.health_check()
@@ -130,11 +130,11 @@ async def demo_health_check():
         print(f"\nPrimary Database: {'✓ Healthy' if health['primary'] else '✗ Unhealthy'}")
 
         if rw_manager.replica_engines:
-            print(f"\nRead Replicas:")
-            for replica in health['replicas']:
-                status = '✓ Healthy' if replica['healthy'] else '✗ Unhealthy'
+            print("\nRead Replicas:")
+            for replica in health["replicas"]:
+                status = "✓ Healthy" if replica["healthy"] else "✗ Unhealthy"
                 print(f"  - Replica {replica['index']}: {status}")
-                if 'error' in replica:
+                if "error" in replica:
                     print(f"    Error: {replica['error']}")
 
         print(f"\nOverall Health: {'✓ System Healthy' if health['overall'] else '✗ System Issues'}")
@@ -153,19 +153,19 @@ async def demo_health_check():
 
 async def main():
     """Run all demos."""
-    print("\n" + "="*60)
+    print("\n" + "=" * 60)
     print("Read-Write Split Demo - User Management Service")
-    print("="*60)
+    print("=" * 60)
 
     # Display current configuration
     if rw_manager:
-        print(f"\nConfiguration:")
+        print("\nConfiguration:")
         print(f"  - Primary URL: {rw_manager.config.primary_url}")
         print(f"  - Replica URLs: {len(rw_manager.config.replica_urls)} configured")
         for i, url in enumerate(rw_manager.config.replica_urls):
             print(f"    {i+1}. {url}")
     else:
-        print(f"\nConfiguration: Single database mode (RW split disabled)")
+        print("\nConfiguration: Single database mode (RW split disabled)")
 
     # Run demos
     await demo_write_operations()
@@ -174,9 +174,9 @@ async def main():
     display_statistics()
     await demo_health_check()
 
-    print("\n" + "="*60)
+    print("\n" + "=" * 60)
     print("Demo Complete")
-    print("="*60)
+    print("=" * 60)
 
 
 if __name__ == "__main__":

@@ -24,6 +24,7 @@ from shared.models import generate_uuid
 
 class PatternMatchStatus(str, Enum):
     """Status of pattern matching."""
+
     PENDING = "pending"
     PARTIAL = "partial"
     MATCHED = "matched"
@@ -34,59 +35,32 @@ class PatternMatchStatus(str, Enum):
 class PatternMatch(BaseModel):
     """Represents a matched pattern."""
 
-    match_id: str = Field(
-        default_factory=generate_uuid,
-        description="Unique match identifier"
-    )
-    rule_id: str = Field(
-        ...,
-        description="ID of the rule that matched"
-    )
-    rule_name: str = Field(
-        default="",
-        description="Name of the rule"
-    )
+    match_id: str = Field(default_factory=generate_uuid, description="Unique match identifier")
+    rule_id: str = Field(..., description="ID of the rule that matched")
+    rule_name: str = Field(default="", description="Name of the rule")
 
     # Timing
     started_at: datetime = Field(
-        default_factory=datetime.now,
-        description="When pattern matching started"
+        default_factory=datetime.now, description="When pattern matching started"
     )
-    completed_at: Optional[datetime] = Field(
-        default=None,
-        description="When pattern fully matched"
-    )
+    completed_at: Optional[datetime] = Field(default=None, description="When pattern fully matched")
 
     # Matched events
-    event_ids: list[str] = Field(
-        default_factory=list,
-        description="IDs of events in the match"
-    )
-    events: list[dict[str, Any]] = Field(
-        default_factory=list,
-        description="Matched event data"
-    )
+    event_ids: list[str] = Field(default_factory=list, description="IDs of events in the match")
+    events: list[dict[str, Any]] = Field(default_factory=list, description="Matched event data")
 
     # Status
     status: PatternMatchStatus = Field(
-        default=PatternMatchStatus.PENDING,
-        description="Current match status"
+        default=PatternMatchStatus.PENDING, description="Current match status"
     )
     match_progress: float = Field(
-        default=0.0,
-        ge=0.0,
-        le=1.0,
-        description="Progress toward full match"
+        default=0.0, ge=0.0, le=1.0, description="Progress toward full match"
     )
 
     # Output
-    output_event_type: str = Field(
-        default="pattern_match",
-        description="Type of output event"
-    )
+    output_event_type: str = Field(default="pattern_match", description="Type of output event")
     output_properties: dict[str, Any] = Field(
-        default_factory=dict,
-        description="Properties for output event"
+        default_factory=dict, description="Properties for output event"
     )
 
 
@@ -199,9 +173,7 @@ class MockCEPEngine:
             return True
         return False
 
-    def add_match_handler(
-        self, handler: Callable[[CEPOutput], None]
-    ) -> None:
+    def add_match_handler(self, handler: Callable[[CEPOutput], None]) -> None:
         """Add a callback for pattern matches."""
         self._match_handlers.append(handler)
 
@@ -239,7 +211,9 @@ class MockCEPEngine:
 
             # Trim window if too large
             if self._current_window.event_count > self.max_events_per_window:
-                self._current_window.events = self._current_window.events[-self.max_events_per_window:]
+                self._current_window.events = self._current_window.events[
+                    -self.max_events_per_window :
+                ]
 
             # Process against each rule
             for rule in self._rules.values():
@@ -263,9 +237,7 @@ class MockCEPEngine:
 
         return outputs
 
-    async def process_batch(
-        self, events: list[AlarmEvent]
-    ) -> list[CEPOutput]:
+    async def process_batch(self, events: list[AlarmEvent]) -> list[CEPOutput]:
         """Process a batch of events."""
         all_outputs: list[CEPOutput] = []
         for event in events:
@@ -273,9 +245,7 @@ class MockCEPEngine:
             all_outputs.extend(outputs)
         return all_outputs
 
-    def _event_matches_rule(
-        self, event: AlarmEvent, rule: PatternRule
-    ) -> bool:
+    def _event_matches_rule(self, event: AlarmEvent, rule: PatternRule) -> bool:
         """Check if an event matches a rule's criteria."""
         # Check event type
         if rule.event_types:
@@ -291,9 +261,7 @@ class MockCEPEngine:
 
         return True
 
-    def _check_condition(
-        self, event: dict[str, Any], condition: PatternCondition
-    ) -> bool:
+    def _check_condition(self, event: dict[str, Any], condition: PatternCondition) -> bool:
         """Check if an event matches a condition."""
         value = event.get(condition.field)
         if value is None:
@@ -340,8 +308,7 @@ class MockCEPEngine:
 
         # Get events in current window that match the rule
         matching_events = [
-            e for e in self._current_window.events
-            if self._event_matches_rule_dict(e, rule)
+            e for e in self._current_window.events if self._event_matches_rule_dict(e, rule)
         ]
 
         # Check if we have enough occurrences
@@ -400,9 +367,7 @@ class MockCEPEngine:
 
         return None
 
-    def _event_matches_rule_dict(
-        self, event: dict[str, Any], rule: PatternRule
-    ) -> bool:
+    def _event_matches_rule_dict(self, event: dict[str, Any], rule: PatternRule) -> bool:
         """Check if event dict matches rule criteria."""
         # Check event type
         if rule.event_types:
@@ -421,10 +386,7 @@ class MockCEPEngine:
         """Remove expired partial matches."""
         now = datetime.now()
         if rule_id in self._partial_matches:
-            valid = [
-                pm for pm in self._partial_matches[rule_id]
-                if pm.expires_at > now
-            ]
+            valid = [pm for pm in self._partial_matches[rule_id] if pm.expires_at > now]
             expired_count = len(self._partial_matches[rule_id]) - len(valid)
             self._metrics["patterns_expired"] += expired_count
             self._partial_matches[rule_id] = valid
@@ -453,10 +415,7 @@ class MockCEPEngine:
                 self._windows.append(self._current_window)
 
                 # Keep only recent windows
-                max_windows = max(
-                    1,
-                    self.window_size_seconds // self.slide_interval_seconds
-                )
+                max_windows = max(1, self.window_size_seconds // self.slide_interval_seconds)
                 if len(self._windows) > max_windows * 2:
                     self._windows = self._windows[-max_windows:]
 
@@ -464,9 +423,7 @@ class MockCEPEngine:
         """Get all active pattern rules."""
         return [r for r in self._rules.values() if r.enabled]
 
-    def get_recent_matches(
-        self, limit: int = 100
-    ) -> list[PatternMatch]:
+    def get_recent_matches(self, limit: int = 100) -> list[PatternMatch]:
         """Get recent pattern matches."""
         return self._completed_matches[-limit:]
 
@@ -559,13 +516,9 @@ class PatternBuilder:
         self._event_types.append(event_type)
         return self
 
-    def where(
-        self, field: str, operator: str, value: Any
-    ) -> "PatternBuilder":
+    def where(self, field: str, operator: str, value: Any) -> "PatternBuilder":
         """Add a condition."""
-        self._conditions.append(
-            PatternCondition(field=field, operator=operator, value=value)
-        )
+        self._conditions.append(PatternCondition(field=field, operator=operator, value=value))
         return self
 
     def followed_by_event(self, event_type: str) -> "PatternBuilder":

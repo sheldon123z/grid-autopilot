@@ -57,6 +57,7 @@ class BaseRepository(Generic[ModelType]):
         # Import here to avoid circular dependency
         try:
             from config import settings
+
             max_limit = settings.MAX_ROWS_PER_QUERY
         except ImportError:
             # Fallback if config not available
@@ -125,6 +126,7 @@ class BaseRepository(Generic[ModelType]):
             # Enforce limit on number of IDs to prevent resource exhaustion
             try:
                 from config import settings
+
                 max_ids = settings.MAX_ROWS_PER_QUERY
             except ImportError:
                 max_ids = 1000
@@ -456,6 +458,7 @@ class BaseRepository(Generic[ModelType]):
             # Enforce page size limit (use MAX_PAGE_SIZE instead of MAX_ROWS_PER_QUERY for pagination)
             try:
                 from config import settings
+
                 max_page_size = settings.MAX_PAGE_SIZE
             except ImportError:
                 max_page_size = 100

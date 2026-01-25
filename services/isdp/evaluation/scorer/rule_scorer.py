@@ -182,7 +182,9 @@ class RuleBasedScorer(BaseScorer):
                     dimension="field_completeness",
                     score=field_score,
                     weight=0.3,
-                    justification=f"Missing fields: {missing}" if missing else "All required fields present",
+                    justification=(
+                        f"Missing fields: {missing}" if missing else "All required fields present"
+                    ),
                     passed=field_score >= 0.8,
                 )
             )
@@ -198,7 +200,9 @@ class RuleBasedScorer(BaseScorer):
                     dimension="constraint_satisfaction",
                     score=constraint_score,
                     weight=0.4,
-                    justification=f"Violated: {violated}" if violated else "All constraints satisfied",
+                    justification=(
+                        f"Violated: {violated}" if violated else "All constraints satisfied"
+                    ),
                     passed=constraint_score >= 0.8,
                 )
             )
@@ -234,7 +238,9 @@ class RuleBasedScorer(BaseScorer):
         if "safety" in scenario.rubric.critical_dimensions:
             # Check for safety-related terms in violated constraints
             violated = metadata.get("violated_constraints", [])
-            safety_violations = [v for v in violated if "safety" in v.lower() or "must not" in v.lower()]
+            safety_violations = [
+                v for v in violated if "safety" in v.lower() or "must not" in v.lower()
+            ]
             if safety_violations:
                 critical_failures.append("safety_constraint_violated")
 

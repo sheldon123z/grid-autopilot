@@ -4,7 +4,6 @@ Tests for Frontend Interaction Components
 Tests cover quick actions, card actions, and event models.
 """
 
-
 import pytest
 
 from ..agent.frontend.card_actions import (

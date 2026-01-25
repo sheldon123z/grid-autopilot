@@ -21,6 +21,7 @@ from shared.models import AlarmSeverity, AlarmType, generate_uuid
 
 class ProcessingStatus(str, Enum):
     """Alarm processing status."""
+
     RECEIVED = "received"
     DEDUPLICATED = "deduplicated"
     ENRICHED = "enriched"
@@ -39,145 +40,85 @@ class AlarmEvent(BaseModel):
 
     # Core identification
     alarm_id: str = Field(
-        default_factory=generate_uuid,
-        description="Unique identifier for the alarm"
+        default_factory=generate_uuid, description="Unique identifier for the alarm"
     )
     device_id: str = Field(
-        ...,
-        min_length=1,
-        description="ID of the device that triggered the alarm"
+        ..., min_length=1, description="ID of the device that triggered the alarm"
     )
-    alarm_type: AlarmType = Field(
-        ...,
-        description="Type of alarm"
-    )
-    severity: AlarmSeverity = Field(
-        ...,
-        description="Severity level of the alarm"
-    )
+    alarm_type: AlarmType = Field(..., description="Type of alarm")
+    severity: AlarmSeverity = Field(..., description="Severity level of the alarm")
 
     # Timing
     timestamp: datetime = Field(
-        default_factory=datetime.now,
-        description="Timestamp when the alarm occurred"
+        default_factory=datetime.now, description="Timestamp when the alarm occurred"
     )
     received_at: datetime = Field(
         default_factory=datetime.now,
-        description="Timestamp when the alarm was received by the service"
+        description="Timestamp when the alarm was received by the service",
     )
 
     # Content
     description: str = Field(
-        default="",
-        max_length=1000,
-        description="Human-readable description of the alarm"
+        default="", max_length=1000, description="Human-readable description of the alarm"
     )
     source: str = Field(
-        default="",
-        max_length=100,
-        description="Source system that generated the alarm"
+        default="", max_length=100, description="Source system that generated the alarm"
     )
 
     # Measurements
     measured_value: Optional[float] = Field(
-        default=None,
-        description="Measured value that triggered the alarm"
+        default=None, description="Measured value that triggered the alarm"
     )
     threshold_value: Optional[float] = Field(
-        default=None,
-        description="Threshold value that was exceeded"
+        default=None, description="Threshold value that was exceeded"
     )
 
     # Processing metadata
     processing_status: ProcessingStatus = Field(
-        default=ProcessingStatus.RECEIVED,
-        description="Current processing status"
+        default=ProcessingStatus.RECEIVED, description="Current processing status"
     )
-    dedupe_key: Optional[str] = Field(
-        default=None,
-        description="Deduplication key"
-    )
-    is_duplicate: bool = Field(
-        default=False,
-        description="Whether this is a duplicate alarm"
-    )
+    dedupe_key: Optional[str] = Field(default=None, description="Deduplication key")
+    is_duplicate: bool = Field(default=False, description="Whether this is a duplicate alarm")
     original_alarm_id: Optional[str] = Field(
-        default=None,
-        description="Original alarm ID if this is a duplicate"
+        default=None, description="Original alarm ID if this is a duplicate"
     )
 
     # Enrichment data
-    device_name: Optional[str] = Field(
-        default=None,
-        description="Device name from enrichment"
-    )
-    device_type: Optional[str] = Field(
-        default=None,
-        description="Device type from enrichment"
-    )
-    substation_id: Optional[str] = Field(
-        default=None,
-        description="Substation ID from enrichment"
-    )
+    device_name: Optional[str] = Field(default=None, description="Device name from enrichment")
+    device_type: Optional[str] = Field(default=None, description="Device type from enrichment")
+    substation_id: Optional[str] = Field(default=None, description="Substation ID from enrichment")
     substation_name: Optional[str] = Field(
-        default=None,
-        description="Substation name from enrichment"
+        default=None, description="Substation name from enrichment"
     )
-    voltage_level: Optional[str] = Field(
-        default=None,
-        description="Voltage level from enrichment"
-    )
+    voltage_level: Optional[str] = Field(default=None, description="Voltage level from enrichment")
     location: Optional[dict[str, float]] = Field(
-        default=None,
-        description="Geographic location (lat, lon)"
+        default=None, description="Geographic location (lat, lon)"
     )
 
     # Correlation data
-    correlation_id: Optional[str] = Field(
-        default=None,
-        description="Correlation group ID"
-    )
-    related_alarm_ids: list[str] = Field(
-        default_factory=list,
-        description="IDs of related alarms"
-    )
+    correlation_id: Optional[str] = Field(default=None, description="Correlation group ID")
+    related_alarm_ids: list[str] = Field(default_factory=list, description="IDs of related alarms")
     is_root_cause: bool = Field(
-        default=False,
-        description="Whether this is identified as root cause"
+        default=False, description="Whether this is identified as root cause"
     )
     root_cause_confidence: float = Field(
-        default=0.0,
-        ge=0.0,
-        le=1.0,
-        description="Confidence score for root cause identification"
+        default=0.0, ge=0.0, le=1.0, description="Confidence score for root cause identification"
     )
 
     # State
-    acknowledged: bool = Field(
-        default=False,
-        description="Whether the alarm has been acknowledged"
-    )
+    acknowledged: bool = Field(default=False, description="Whether the alarm has been acknowledged")
     acknowledged_by: Optional[str] = Field(
-        default=None,
-        description="User who acknowledged the alarm"
+        default=None, description="User who acknowledged the alarm"
     )
     acknowledged_at: Optional[datetime] = Field(
-        default=None,
-        description="Timestamp when acknowledged"
+        default=None, description="Timestamp when acknowledged"
     )
-    cleared: bool = Field(
-        default=False,
-        description="Whether the alarm has been cleared"
-    )
-    cleared_at: Optional[datetime] = Field(
-        default=None,
-        description="Timestamp when cleared"
-    )
+    cleared: bool = Field(default=False, description="Whether the alarm has been cleared")
+    cleared_at: Optional[datetime] = Field(default=None, description="Timestamp when cleared")
 
     # Additional properties
     properties: dict[str, Any] = Field(
-        default_factory=dict,
-        description="Additional alarm properties"
+        default_factory=dict, description="Additional alarm properties"
     )
 
     @field_validator("severity", mode="before")
@@ -364,9 +305,7 @@ class AlarmProcessor:
                 actions_taken=actions_taken,
             )
 
-    async def process_batch(
-        self, alarms: list[AlarmEvent]
-    ) -> list[ProcessingResult]:
+    async def process_batch(self, alarms: list[AlarmEvent]) -> list[ProcessingResult]:
         """
         Process a batch of alarm events.
 
@@ -396,9 +335,7 @@ class AlarmProcessor:
 
         return processed_results
 
-    async def _check_duplicate(
-        self, alarm: AlarmEvent
-    ) -> tuple[bool, Optional[str]]:
+    async def _check_duplicate(self, alarm: AlarmEvent) -> tuple[bool, Optional[str]]:
         """
         Check if an alarm is a duplicate.
 
@@ -428,8 +365,7 @@ class AlarmProcessor:
         """Remove expired entries from deduplication cache."""
         cutoff = datetime.now() - timedelta(seconds=self.dedupe_window_seconds)
         expired_keys = [
-            key for key, (_, timestamp) in self._dedupe_cache.items()
-            if timestamp < cutoff
+            key for key, (_, timestamp) in self._dedupe_cache.items() if timestamp < cutoff
         ]
         for key in expired_keys:
             del self._dedupe_cache[key]
@@ -466,15 +402,11 @@ class AlarmProcessor:
 
         return False
 
-    async def _get_cached_device_info(
-        self, device_id: str
-    ) -> Optional[DeviceInfo]:
+    async def _get_cached_device_info(self, device_id: str) -> Optional[DeviceInfo]:
         """Get device info from cache if not expired."""
         if device_id in self._device_cache:
             device_info, cached_at = self._device_cache[device_id]
-            if datetime.now() - cached_at < timedelta(
-                seconds=self._device_cache_ttl_seconds
-            ):
+            if datetime.now() - cached_at < timedelta(seconds=self._device_cache_ttl_seconds):
                 return device_info
             else:
                 del self._device_cache[device_id]

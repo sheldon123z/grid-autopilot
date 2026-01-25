@@ -18,6 +18,7 @@ from pydantic import BaseModel, Field
 
 class DocumentType(str, Enum):
     """Supported document types."""
+
     PDF = "pdf"
     TXT = "txt"
     MARKDOWN = "markdown"
@@ -234,16 +235,16 @@ class DocumentProcessor:
             Cleaned text.
         """
         # Normalize whitespace
-        text = re.sub(r'\s+', ' ', text)
+        text = re.sub(r"\s+", " ", text)
 
         # Remove control characters except newlines
-        text = re.sub(r'[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f]', '', text)
+        text = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f]", "", text)
 
         # Normalize line breaks
-        text = text.replace('\r\n', '\n').replace('\r', '\n')
+        text = text.replace("\r\n", "\n").replace("\r", "\n")
 
         # Remove excessive newlines
-        text = re.sub(r'\n{3,}', '\n\n', text)
+        text = re.sub(r"\n{3,}", "\n\n", text)
 
         # Strip leading/trailing whitespace
         text = text.strip()
@@ -379,7 +380,7 @@ class DocumentProcessor:
 
         # Fall back to fixed-size chunks
         for i in range(0, len(text), chunk_size - overlap):
-            chunk = text[i:i + chunk_size]
+            chunk = text[i : i + chunk_size]
             if chunk:
                 yield chunk
 

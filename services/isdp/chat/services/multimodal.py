@@ -230,10 +230,7 @@ def is_multimodal_message(message: dict[str, Any]) -> bool:
     """Check if a message contains multimodal content."""
     content = message.get("content")
     if isinstance(content, list):
-        return any(
-            isinstance(part, dict) and part.get("type") == "image_url"
-            for part in content
-        )
+        return any(isinstance(part, dict) and part.get("type") == "image_url" for part in content)
     return False
 
 

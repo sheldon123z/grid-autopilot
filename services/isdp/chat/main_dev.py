@@ -25,6 +25,7 @@ _messages: dict[str, list[dict]] = {}
 # Request/Response Models
 # ============================================
 
+
 class CreateSessionRequest(BaseModel):
     user_id: str = Field(..., min_length=1)
     title: Optional[str] = Field(default="新对话", max_length=500)
@@ -142,10 +143,12 @@ async def list_sessions(
 
     sessions = []
     for s in user_sessions[start:end]:
-        sessions.append({
-            **s,
-            "message_count": len(_messages.get(s["id"], [])),
-        })
+        sessions.append(
+            {
+                **s,
+                "message_count": len(_messages.get(s["id"], [])),
+            }
+        )
 
     return {
         "sessions": sessions,
@@ -197,7 +200,7 @@ async def get_messages(
     total = len(messages)
 
     return {
-        "messages": messages[offset:offset + limit],
+        "messages": messages[offset : offset + limit],
         "total": total,
         "has_more": total > offset + limit,
     }
@@ -222,6 +225,7 @@ async def send_message(session_id: str, request: SendMessageRequest):
     _sessions[session_id]["updated_at"] = now
 
     if request.stream:
+
         async def event_generator():
             try:
                 full_content = []
@@ -265,6 +269,7 @@ async def send_message(session_id: str, request: SendMessageRequest):
 # ============================================
 # Application
 # ============================================
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:

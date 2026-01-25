@@ -5,8 +5,6 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
-import pytest
-
 
 RISK_CHECK_DIR = Path(__file__).resolve().parents[3] / "services" / "isdp" / "risk-check"
 sys.path.insert(0, str(RISK_CHECK_DIR))
@@ -40,7 +38,10 @@ def test_safety_checker_detects_voltage_violation():
 
     assert report.overall_passed is False
     assert report.total_violations >= 1
-    assert any(v.severity in {SafetySeverity.VIOLATION, SafetySeverity.CRITICAL} for v in report.all_violations)
+    assert any(
+        v.severity in {SafetySeverity.VIOLATION, SafetySeverity.CRITICAL}
+        for v in report.all_violations
+    )
 
 
 def test_risk_evaluator_flags_low_voltage():
@@ -50,4 +51,3 @@ def test_risk_evaluator_flags_low_voltage():
 
     assert assessment.power_flow_converged is True
     assert any(f.factor_id == "voltage_low" for f in assessment.risk_factors)
-

@@ -6,7 +6,6 @@ Implements non-blocking, optional feedback collection.
 
 import logging
 import uuid
-from datetime import datetime
 from typing import Any, Optional
 
 from pydantic import BaseModel, Field
@@ -317,9 +316,7 @@ class FeedbackCollector:
                 count += 1
 
         # Remove processed items
-        self._pending_feedback = [
-            fb for fb in self._pending_feedback if not fb.processed
-        ]
+        self._pending_feedback = [fb for fb in self._pending_feedback if not fb.processed]
 
         return count
 
@@ -343,7 +340,4 @@ class FeedbackCollector:
         Returns:
             List of feedback for the template
         """
-        return [
-            fb for fb in self._pending_feedback
-            if fb.prompt_template_id == prompt_template_id
-        ]
+        return [fb for fb in self._pending_feedback if fb.prompt_template_id == prompt_template_id]

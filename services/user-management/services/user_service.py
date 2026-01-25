@@ -1,6 +1,7 @@
 """
 User management service.
 """
+
 from typing import Optional
 from uuid import UUID
 
@@ -9,7 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from models.schemas import UserCreate, UserUpdate, UserResponse
 from repositories.user_repository import UserRepository
-from utils.password import hash_password, validate_password_strength
+from utils.password import validate_password_strength
 from .audit_service import AuditService
 
 
@@ -21,6 +22,7 @@ class UserService:
         self.user_repo = UserRepository(db)
         self.audit_service = AuditService(db)
         from repositories.role_repository import RoleRepository
+
         self.role_repo = RoleRepository(db)
 
     async def create_user(
@@ -163,7 +165,7 @@ class UserService:
             "total": total,
             "page": page,
             "size": size,
-            "pages": (total + size - 1) // size if total > 0 else 0
+            "pages": (total + size - 1) // size if total > 0 else 0,
         }
 
     async def get_users_cursor_paginated(
@@ -210,21 +212,23 @@ class UserService:
         user_responses = []
         for user in users:
             roles, permissions = await self.user_repo.get_user_roles_and_permissions(user.id)
-            user_responses.append({
-                "id": str(user.id),
-                "username": user.username,
-                "email": user.email,
-                "full_name": user.full_name,
-                "organization_id": user.organization_id,
-                "is_active": user.is_active,
-                "is_locked": user.is_locked,
-                "failed_login_attempts": user.failed_login_attempts,
-                "last_login_at": user.last_login_at.isoformat() if user.last_login_at else None,
-                "created_at": user.created_at.isoformat(),
-                "updated_at": user.updated_at.isoformat(),
-                "roles": [role.name for role in roles],
-                "permissions": [perm.name for perm in permissions],
-            })
+            user_responses.append(
+                {
+                    "id": str(user.id),
+                    "username": user.username,
+                    "email": user.email,
+                    "full_name": user.full_name,
+                    "organization_id": user.organization_id,
+                    "is_active": user.is_active,
+                    "is_locked": user.is_locked,
+                    "failed_login_attempts": user.failed_login_attempts,
+                    "last_login_at": user.last_login_at.isoformat() if user.last_login_at else None,
+                    "created_at": user.created_at.isoformat(),
+                    "updated_at": user.updated_at.isoformat(),
+                    "roles": [role.name for role in roles],
+                    "permissions": [perm.name for perm in permissions],
+                }
+            )
 
         return {
             "data": user_responses,
@@ -298,7 +302,9 @@ class UserService:
         }
 
         # Update user
-        updated_user = await self.user_repo.update(user_id, user_update.model_dump(exclude_unset=True))
+        updated_user = await self.user_repo.update(
+            user_id, user_update.model_dump(exclude_unset=True)
+        )
 
         # Update roles if provided
         if user_update.role_ids is not None:

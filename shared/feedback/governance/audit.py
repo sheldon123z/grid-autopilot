@@ -237,6 +237,7 @@ class LearningAudit:
             Audit entries for the actor
         """
         from datetime import timedelta
+
         start_time = datetime.utcnow() - timedelta(days=days)
         return self.query(actor=actor, start_time=start_time, limit=1000)
 
@@ -310,6 +311,7 @@ class LearningAudit:
             Statistics dictionary
         """
         from datetime import timedelta
+
         cutoff = datetime.utcnow() - timedelta(days=days)
 
         recent = [e for e in self._entries if e.timestamp >= cutoff]
@@ -345,6 +347,7 @@ class LearningAudit:
             Number of entries removed
         """
         from datetime import timedelta
+
         cutoff = datetime.utcnow() - timedelta(days=self.config.retention_days)
 
         old_count = len(self._entries)
@@ -352,7 +355,9 @@ class LearningAudit:
         removed = old_count - len(self._entries)
 
         if removed:
-            logger.info(f"Cleaned up {removed} audit entries older than {self.config.retention_days} days")
+            logger.info(
+                f"Cleaned up {removed} audit entries older than {self.config.retention_days} days"
+            )
 
         return removed
 
@@ -363,9 +368,7 @@ class LearningAudit:
         if self.config.log_file_path:
             os.makedirs(os.path.dirname(self.config.log_file_path), exist_ok=True)
             self._file_handler = logging.FileHandler(self.config.log_file_path)
-            self._file_handler.setFormatter(
-                logging.Formatter('%(asctime)s - %(message)s')
-            )
+            self._file_handler.setFormatter(logging.Formatter("%(asctime)s - %(message)s"))
 
     def _log_to_file(self, entry: AuditEntry) -> None:
         """Log entry to file."""

@@ -14,6 +14,7 @@ from pydantic import BaseModel, Field
 
 class TemplateVariable(BaseModel):
     """Definition of a template variable."""
+
     name: str = Field(..., description="Variable name")
     value: Any = Field(default=None, description="Variable value")
     formatter: Optional[str] = Field(default=None, description="Format specification")
@@ -21,6 +22,7 @@ class TemplateVariable(BaseModel):
 
 class ConditionalSection(BaseModel):
     """Definition of a conditional template section."""
+
     condition: str = Field(..., description="Condition expression")
     content: str = Field(..., description="Content to render if condition is true")
     else_content: Optional[str] = Field(default=None, description="Content if condition is false")
@@ -28,6 +30,7 @@ class ConditionalSection(BaseModel):
 
 class TemplateError(Exception):
     """Custom exception for template errors."""
+
     pass
 
 
@@ -44,16 +47,16 @@ class TemplateEngine:
     """
 
     # Regex patterns for template parsing
-    VARIABLE_PATTERN = re.compile(r'\{\{\s*(\w+)(?:\s*\|\s*(\w+)(?::\s*[\'"]([^"\']+)[\'"])?)?\s*\}\}')
+    VARIABLE_PATTERN = re.compile(
+        r'\{\{\s*(\w+)(?:\s*\|\s*(\w+)(?::\s*[\'"]([^"\']+)[\'"])?)?\s*\}\}'
+    )
     CONDITIONAL_PATTERN = re.compile(
-        r'\{%\s*if\s+(\w+)\s*%\}(.*?)(?:\{%\s*else\s*%\}(.*?))?\{%\s*endif\s*%\}',
-        re.DOTALL
+        r"\{%\s*if\s+(\w+)\s*%\}(.*?)(?:\{%\s*else\s*%\}(.*?))?\{%\s*endif\s*%\}", re.DOTALL
     )
     LOOP_PATTERN = re.compile(
-        r'\{%\s*for\s+(\w+)\s+in\s+(\w+)\s*%\}(.*?)\{%\s*endfor\s*%\}',
-        re.DOTALL
+        r"\{%\s*for\s+(\w+)\s+in\s+(\w+)\s*%\}(.*?)\{%\s*endfor\s*%\}", re.DOTALL
     )
-    COMMENT_PATTERN = re.compile(r'\{#.*?#\}', re.DOTALL)
+    COMMENT_PATTERN = re.compile(r"\{#.*?#\}", re.DOTALL)
 
     def __init__(self, strict_mode: bool = True):
         """
@@ -69,20 +72,20 @@ class TemplateEngine:
     def _register_default_filters(self) -> None:
         """Register default template filters."""
         self._filters = {
-            'upper': lambda x: str(x).upper(),
-            'lower': lambda x: str(x).lower(),
-            'title': lambda x: str(x).title(),
-            'strip': lambda x: str(x).strip(),
-            'default': lambda x, d='': x if x else d,
-            'date': self._format_date,
-            'datetime': self._format_datetime,
-            'time': self._format_time,
-            'number': self._format_number,
-            'currency': self._format_currency,
-            'yesno': lambda x: '是' if x else '否',
-            'check': lambda x: '[V]' if x else '[ ]',
-            'nl2br': lambda x: str(x).replace('\n', '<br>'),
-            'truncate': self._truncate,
+            "upper": lambda x: str(x).upper(),
+            "lower": lambda x: str(x).lower(),
+            "title": lambda x: str(x).title(),
+            "strip": lambda x: str(x).strip(),
+            "default": lambda x, d="": x if x else d,
+            "date": self._format_date,
+            "datetime": self._format_datetime,
+            "time": self._format_time,
+            "number": self._format_number,
+            "currency": self._format_currency,
+            "yesno": lambda x: "是" if x else "否",
+            "check": lambda x: "[V]" if x else "[ ]",
+            "nl2br": lambda x: str(x).replace("\n", "<br>"),
+            "truncate": self._truncate,
         }
 
     def register_filter(self, name: str, func: Callable) -> None:
@@ -95,10 +98,10 @@ class TemplateEngine:
         """
         self._filters[name] = func
 
-    def _format_date(self, value: Any, format_str: str = '%Y-%m-%d') -> str:
+    def _format_date(self, value: Any, format_str: str = "%Y-%m-%d") -> str:
         """Format a date value."""
         if value is None:
-            return ''
+            return ""
         if isinstance(value, str):
             try:
                 value = datetime.fromisoformat(value)
@@ -108,27 +111,27 @@ class TemplateEngine:
             return value.strftime(format_str)
         return str(value)
 
-    def _format_datetime(self, value: Any, format_str: str = '%Y-%m-%d %H:%M:%S') -> str:
+    def _format_datetime(self, value: Any, format_str: str = "%Y-%m-%d %H:%M:%S") -> str:
         """Format a datetime value."""
         return self._format_date(value, format_str)
 
-    def _format_time(self, value: Any, format_str: str = '%H:%M:%S') -> str:
+    def _format_time(self, value: Any, format_str: str = "%H:%M:%S") -> str:
         """Format a time value."""
         return self._format_date(value, format_str)
 
     def _format_number(self, value: Any, decimals: int = 2) -> str:
         """Format a number with specified decimal places."""
         if value is None:
-            return ''
+            return ""
         try:
             return f"{float(value):.{decimals}f}"
         except (ValueError, TypeError):
             return str(value)
 
-    def _format_currency(self, value: Any, symbol: str = '¥') -> str:
+    def _format_currency(self, value: Any, symbol: str = "¥") -> str:
         """Format a currency value."""
         if value is None:
-            return ''
+            return ""
         try:
             return f"{symbol}{float(value):,.2f}"
         except (ValueError, TypeError):
@@ -139,7 +142,7 @@ class TemplateEngine:
         text = str(value)
         if len(text) <= length:
             return text
-        return text[:length - 3] + '...'
+        return text[: length - 3] + "..."
 
     def _apply_filter(self, value: Any, filter_name: str, filter_arg: Optional[str] = None) -> Any:
         """Apply a filter to a value."""
@@ -177,7 +180,7 @@ class TemplateEngine:
                 value = self._apply_filter(value, filter_name, filter_arg)
 
             if value is None:
-                return ''
+                return ""
             return str(value)
 
         return self.VARIABLE_PATTERN.sub(replace_var, template)
@@ -188,14 +191,14 @@ class TemplateEngine:
         def replace_conditional(match: re.Match) -> str:
             condition_var = match.group(1)
             true_content = match.group(2)
-            false_content = match.group(3) or ''
+            false_content = match.group(3) or ""
 
             # Evaluate condition
             condition_value = context.get(condition_var, False)
 
             # Handle various truthy values
             if isinstance(condition_value, str):
-                is_true = condition_value.lower() not in ('false', '0', '', 'no', 'none')
+                is_true = condition_value.lower() not in ("false", "0", "", "no", "none")
             elif isinstance(condition_value, (list, dict)):
                 is_true = len(condition_value) > 0
             else:
@@ -223,19 +226,19 @@ class TemplateEngine:
             if not isinstance(items, (list, tuple)):
                 if self.strict_mode:
                     raise TemplateError(f"Variable {list_name} is not iterable")
-                return ''
+                return ""
 
             result = []
             for index, item in enumerate(items):
                 # Create loop context
                 loop_context = context.copy()
                 loop_context[item_name] = item
-                loop_context['loop'] = {
-                    'index': index,
-                    'index1': index + 1,
-                    'first': index == 0,
-                    'last': index == len(items) - 1,
-                    'length': len(items),
+                loop_context["loop"] = {
+                    "index": index,
+                    "index1": index + 1,
+                    "first": index == 0,
+                    "last": index == len(items) - 1,
+                    "length": len(items),
                 }
 
                 # Process the loop content
@@ -243,7 +246,7 @@ class TemplateEngine:
                 rendered = self._process_conditionals(rendered, loop_context)
                 result.append(rendered)
 
-            return ''.join(result)
+            return "".join(result)
 
         # Process loops recursively until no more matches
         prev_template = None
@@ -255,7 +258,7 @@ class TemplateEngine:
 
     def _remove_comments(self, template: str) -> str:
         """Remove template comments."""
-        return self.COMMENT_PATTERN.sub('', template)
+        return self.COMMENT_PATTERN.sub("", template)
 
     def render(self, template: str, context: dict[str, Any]) -> str:
         """
@@ -295,25 +298,25 @@ class TemplateEngine:
         errors = []
 
         # Check for unbalanced conditionals
-        if_count = len(re.findall(r'\{%\s*if\s+\w+\s*%\}', template))
-        endif_count = len(re.findall(r'\{%\s*endif\s*%\}', template))
+        if_count = len(re.findall(r"\{%\s*if\s+\w+\s*%\}", template))
+        endif_count = len(re.findall(r"\{%\s*endif\s*%\}", template))
         if if_count != endif_count:
             errors.append(f"Unbalanced if/endif: {if_count} if vs {endif_count} endif")
 
         # Check for unbalanced loops
-        for_count = len(re.findall(r'\{%\s*for\s+\w+\s+in\s+\w+\s*%\}', template))
-        endfor_count = len(re.findall(r'\{%\s*endfor\s*%\}', template))
+        for_count = len(re.findall(r"\{%\s*for\s+\w+\s+in\s+\w+\s*%\}", template))
+        endfor_count = len(re.findall(r"\{%\s*endfor\s*%\}", template))
         if for_count != endfor_count:
             errors.append(f"Unbalanced for/endfor: {for_count} for vs {endfor_count} endfor")
 
         # Check for malformed variables
-        malformed = re.findall(r'\{\{[^}]*$|\$\{[^}]*$', template, re.MULTILINE)
+        malformed = re.findall(r"\{\{[^}]*$|\$\{[^}]*$", template, re.MULTILINE)
         if malformed:
             errors.append(f"Malformed variable syntax: {malformed}")
 
         # Check for unbalanced brackets
-        open_double = template.count('{{')
-        close_double = template.count('}}')
+        open_double = template.count("{{")
+        close_double = template.count("}}")
         if open_double != close_double:
             errors.append(f"Unbalanced braces: {open_double} {{ vs {close_double} }}")
 
@@ -336,11 +339,11 @@ class TemplateEngine:
             variables.add(match.group(1))
 
         # Find conditional variables
-        for match in re.finditer(r'\{%\s*if\s+(\w+)\s*%\}', template):
+        for match in re.finditer(r"\{%\s*if\s+(\w+)\s*%\}", template):
             variables.add(match.group(1))
 
         # Find loop iterables
-        for match in re.finditer(r'\{%\s*for\s+\w+\s+in\s+(\w+)\s*%\}', template):
+        for match in re.finditer(r"\{%\s*for\s+\w+\s+in\s+(\w+)\s*%\}", template):
             variables.add(match.group(1))
 
         return sorted(list(variables))
@@ -367,18 +370,18 @@ class ChineseTextProcessor:
         """
         width = 0
         for char in text:
-            if '\u4e00' <= char <= '\u9fff':  # CJK Unified Ideographs
+            if "\u4e00" <= char <= "\u9fff":  # CJK Unified Ideographs
                 width += 2
-            elif '\u3000' <= char <= '\u303f':  # CJK Punctuation
+            elif "\u3000" <= char <= "\u303f":  # CJK Punctuation
                 width += 2
-            elif '\uff00' <= char <= '\uffef':  # Fullwidth Forms
+            elif "\uff00" <= char <= "\uffef":  # Fullwidth Forms
                 width += 2
             else:
                 width += 1
         return width
 
     @staticmethod
-    def pad_to_width(text: str, width: int, align: str = 'left') -> str:
+    def pad_to_width(text: str, width: int, align: str = "left") -> str:
         """
         Pad text to specified display width.
 
@@ -393,14 +396,14 @@ class ChineseTextProcessor:
         current_width = ChineseTextProcessor.count_display_width(text)
         padding_needed = max(0, width - current_width)
 
-        if align == 'left':
-            return text + ' ' * padding_needed
-        elif align == 'right':
-            return ' ' * padding_needed + text
+        if align == "left":
+            return text + " " * padding_needed
+        elif align == "right":
+            return " " * padding_needed + text
         else:  # center
             left_padding = padding_needed // 2
             right_padding = padding_needed - left_padding
-            return ' ' * left_padding + text + ' ' * right_padding
+            return " " * left_padding + text + " " * right_padding
 
     @staticmethod
     def wrap_text(text: str, max_width: int) -> list[str]:
@@ -415,11 +418,11 @@ class ChineseTextProcessor:
             List of wrapped lines
         """
         lines = []
-        current_line = ''
+        current_line = ""
         current_width = 0
 
         for char in text:
-            char_width = 2 if '\u4e00' <= char <= '\u9fff' else 1
+            char_width = 2 if "\u4e00" <= char <= "\u9fff" else 1
 
             if current_width + char_width > max_width:
                 lines.append(current_line)
@@ -445,14 +448,14 @@ class ChineseTextProcessor:
         Returns:
             Chinese number string
         """
-        chinese_digits = ['零', '一', '二', '三', '四', '五', '六', '七', '八', '九']
-        chinese_units = ['', '十', '百', '千', '万']
+        chinese_digits = ["零", "一", "二", "三", "四", "五", "六", "七", "八", "九"]
+        chinese_units = ["", "十", "百", "千", "万"]
 
         if number == 0:
             return chinese_digits[0]
 
         if number < 0:
-            return '负' + ChineseTextProcessor.format_number_chinese(-number)
+            return "负" + ChineseTextProcessor.format_number_chinese(-number)
 
         if number < 10:
             return chinese_digits[number]
@@ -460,16 +463,16 @@ class ChineseTextProcessor:
         if number < 100:
             tens = number // 10
             ones = number % 10
-            result = ''
+            result = ""
             if tens > 1:
                 result += chinese_digits[tens]
-            result += '十'
+            result += "十"
             if ones > 0:
                 result += chinese_digits[ones]
             return result
 
         # Handle larger numbers recursively
-        result = ''
+        result = ""
         str_num = str(number)
         for i, digit in enumerate(str_num):
             d = int(digit)
@@ -478,10 +481,10 @@ class ChineseTextProcessor:
                 result += chinese_digits[d]
                 if unit_index < len(chinese_units):
                     result += chinese_units[unit_index]
-            elif result and not result.endswith('零'):
-                result += '零'
+            elif result and not result.endswith("零"):
+                result += "零"
 
-        return result.rstrip('零')
+        return result.rstrip("零")
 
     @staticmethod
     def format_ordinal_chinese(number: int) -> str:
@@ -494,4 +497,4 @@ class ChineseTextProcessor:
         Returns:
             Chinese ordinal string
         """
-        return '第' + ChineseTextProcessor.format_number_chinese(number)
+        return "第" + ChineseTextProcessor.format_number_chinese(number)

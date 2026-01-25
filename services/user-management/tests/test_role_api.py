@@ -9,6 +9,7 @@ Tests for role and permission management endpoints including:
 - Delete role
 - Assign/Remove permissions to roles
 """
+
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
@@ -40,6 +41,7 @@ def db_session():
 @pytest.fixture(scope="function")
 def client(db_session):
     """Create test client with database session."""
+
     def override_get_db():
         try:
             yield db_session
@@ -47,6 +49,7 @@ def client(db_session):
             pass
 
     from services.user_management.main import get_db
+
     app.dependency_overrides[get_db] = override_get_db
 
     with TestClient(app) as test_client:
@@ -58,11 +61,7 @@ def client(db_session):
 @pytest.fixture
 def test_organization(db_session):
     """Create test organization."""
-    org = Organization(
-        name="Test Organization",
-        slug="test-org",
-        settings={"is_test": True}
-    )
+    org = Organization(name="Test Organization", slug="test-org", settings={"is_test": True})
     db_session.add(org)
     db_session.commit()
     db_session.refresh(org)
@@ -96,8 +95,8 @@ def admin_token(client, admin_user, test_organization):
         json={
             "username": "admin",
             "password": "Admin123!@#",
-            "organization_id": test_organization.id
-        }
+            "organization_id": test_organization.id,
+        },
     )
     return response.json()["access_token"]
 
@@ -145,10 +144,7 @@ class TestListRolesEndpoint:
             db_session.add(role)
         db_session.commit()
 
-        response = client.get(
-            "/api/roles",
-            headers={"Authorization": f"Bearer {admin_token}"}
-        )
+        response = client.get("/api/roles", headers={"Authorization": f"Bearer {admin_token}"})
 
         assert response.status_code == 200
         data = response.json()
@@ -171,8 +167,7 @@ class TestListRolesEndpoint:
 
         # Get page 1
         response = client.get(
-            "/api/roles?page=1&page_size=10",
-            headers={"Authorization": f"Bearer {admin_token}"}
+            "/api/roles?page=1&page_size=10", headers={"Authorization": f"Bearer {admin_token}"}
         )
 
         assert response.status_code == 200
@@ -183,11 +178,7 @@ class TestListRolesEndpoint:
     def test_list_roles_organization_isolation(self, client, admin_token, db_session):
         """Test that roles from other organizations are not visible."""
         # Create another organization
-        other_org = Organization(
-            name="Other Organization",
-            slug="other-org",
-            settings={}
-        )
+        other_org = Organization(name="Other Organization", slug="other-org", settings={})
         db_session.add(other_org)
         db_session.commit()
 
@@ -201,10 +192,7 @@ class TestListRolesEndpoint:
         db_session.add(other_role)
         db_session.commit()
 
-        response = client.get(
-            "/api/roles",
-            headers={"Authorization": f"Bearer {admin_token}"}
-        )
+        response = client.get("/api/roles", headers={"Authorization": f"Bearer {admin_token}"})
 
         assert response.status_code == 200
         data = response.json()
@@ -236,8 +224,7 @@ class TestGetRoleEndpoint:
         db_session.refresh(role)
 
         response = client.get(
-            f"/api/roles/{role.id}",
-            headers={"Authorization": f"Bearer {admin_token}"}
+            f"/api/roles/{role.id}", headers={"Authorization": f"Bearer {admin_token}"}
         )
 
         assert response.status_code == 200
@@ -250,8 +237,7 @@ class TestGetRoleEndpoint:
     def test_get_role_not_found(self, client, admin_token):
         """Test get role with non-existent ID."""
         response = client.get(
-            "/api/roles/99999",
-            headers={"Authorization": f"Bearer {admin_token}"}
+            "/api/roles/99999", headers={"Authorization": f"Bearer {admin_token}"}
         )
 
         assert response.status_code == 404
@@ -270,7 +256,7 @@ class TestCreateRoleEndpoint:
                 "slug": "new-role",
                 "description": "New test role",
                 "organization_id": test_organization.id,
-            }
+            },
         )
 
         assert response.status_code == 201
@@ -301,7 +287,7 @@ class TestCreateRoleEndpoint:
                 "slug": "test-role",  # Duplicate
                 "description": "New role",
                 "organization_id": test_organization.id,
-            }
+            },
         )
 
         assert response.status_code == 400
@@ -311,7 +297,7 @@ class TestCreateRoleEndpoint:
         response = client.post(
             "/api/roles",
             headers={"Authorization": f"Bearer {admin_token}"},
-            json={"name": "Incomplete Role"}
+            json={"name": "Incomplete Role"},
         )
 
         assert response.status_code == 422
@@ -338,7 +324,7 @@ class TestUpdateRoleEndpoint:
             json={
                 "name": "Updated Role",
                 "description": "Updated description",
-            }
+            },
         )
 
         assert response.status_code == 200
@@ -352,7 +338,7 @@ class TestUpdateRoleEndpoint:
         response = client.put(
             "/api/roles/99999",
             headers={"Authorization": f"Bearer {admin_token}"},
-            json={"name": "Updated"}
+            json={"name": "Updated"},
         )
 
         assert response.status_code == 404
@@ -375,8 +361,7 @@ class TestDeleteRoleEndpoint:
         db_session.refresh(role)
 
         response = client.delete(
-            f"/api/roles/{role.id}",
-            headers={"Authorization": f"Bearer {admin_token}"}
+            f"/api/roles/{role.id}", headers={"Authorization": f"Bearer {admin_token}"}
         )
 
         assert response.status_code == 200
@@ -395,8 +380,7 @@ class TestDeleteRoleEndpoint:
         db_session.refresh(system_role)
 
         response = client.delete(
-            f"/api/roles/{system_role.id}",
-            headers={"Authorization": f"Bearer {admin_token}"}
+            f"/api/roles/{system_role.id}", headers={"Authorization": f"Bearer {admin_token}"}
         )
 
         assert response.status_code == 403
@@ -404,8 +388,7 @@ class TestDeleteRoleEndpoint:
     def test_delete_role_not_found(self, client, admin_token):
         """Test delete role with non-existent ID."""
         response = client.delete(
-            "/api/roles/99999",
-            headers={"Authorization": f"Bearer {admin_token}"}
+            "/api/roles/99999", headers={"Authorization": f"Bearer {admin_token}"}
         )
 
         assert response.status_code == 404
@@ -414,7 +397,9 @@ class TestDeleteRoleEndpoint:
 class TestRolePermissionsEndpoint:
     """Tests for role permission assignment endpoints."""
 
-    def test_assign_permission_to_role(self, client, admin_token, db_session, test_organization, test_permissions):
+    def test_assign_permission_to_role(
+        self, client, admin_token, db_session, test_organization, test_permissions
+    ):
         """Test assigning permission to role."""
         role = Role(
             name="Test Role",
@@ -428,12 +413,14 @@ class TestRolePermissionsEndpoint:
 
         response = client.post(
             f"/api/roles/{role.id}/permissions/{test_permissions[0].id}",
-            headers={"Authorization": f"Bearer {admin_token}"}
+            headers={"Authorization": f"Bearer {admin_token}"},
         )
 
         assert response.status_code == 200
 
-    def test_remove_permission_from_role(self, client, admin_token, db_session, test_organization, test_permissions):
+    def test_remove_permission_from_role(
+        self, client, admin_token, db_session, test_organization, test_permissions
+    ):
         """Test removing permission from role."""
         role = Role(
             name="Test Role",
@@ -447,9 +434,9 @@ class TestRolePermissionsEndpoint:
 
         # First assign permission
         from services.user_management.models import role_permissions
+
         stmt = role_permissions.insert().values(
-            role_id=role.id,
-            permission_id=test_permissions[0].id
+            role_id=role.id, permission_id=test_permissions[0].id
         )
         db_session.execute(stmt)
         db_session.commit()
@@ -457,12 +444,14 @@ class TestRolePermissionsEndpoint:
         # Then remove it
         response = client.delete(
             f"/api/roles/{role.id}/permissions/{test_permissions[0].id}",
-            headers={"Authorization": f"Bearer {admin_token}"}
+            headers={"Authorization": f"Bearer {admin_token}"},
         )
 
         assert response.status_code == 200
 
-    def test_get_role_permissions(self, client, admin_token, db_session, test_organization, test_permissions):
+    def test_get_role_permissions(
+        self, client, admin_token, db_session, test_organization, test_permissions
+    ):
         """Test getting all permissions for a role."""
         role = Role(
             name="Test Role",
@@ -476,17 +465,14 @@ class TestRolePermissionsEndpoint:
 
         # Assign multiple permissions
         from services.user_management.models import role_permissions
+
         for perm in test_permissions:
-            stmt = role_permissions.insert().values(
-                role_id=role.id,
-                permission_id=perm.id
-            )
+            stmt = role_permissions.insert().values(role_id=role.id, permission_id=perm.id)
             db_session.execute(stmt)
         db_session.commit()
 
         response = client.get(
-            f"/api/roles/{role.id}/permissions",
-            headers={"Authorization": f"Bearer {admin_token}"}
+            f"/api/roles/{role.id}/permissions", headers={"Authorization": f"Bearer {admin_token}"}
         )
 
         assert response.status_code == 200
@@ -500,8 +486,7 @@ class TestListPermissionsEndpoint:
     def test_list_permissions_success(self, client, admin_token, test_permissions):
         """Test successful permission listing."""
         response = client.get(
-            "/api/permissions",
-            headers={"Authorization": f"Bearer {admin_token}"}
+            "/api/permissions", headers={"Authorization": f"Bearer {admin_token}"}
         )
 
         assert response.status_code == 200

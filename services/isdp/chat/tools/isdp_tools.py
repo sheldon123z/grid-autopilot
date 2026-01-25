@@ -74,29 +74,35 @@ def create_isdp_tools(registry: Optional[GridToolRegistry] = None) -> list[BaseT
             "required": ["device_ids", "time_window"],
         },
     )
-    registry.register(generate_maintenance_plan, ToolDefinition(
-        name="generate_maintenance_plan",
-        description="生成检修计划",
-        module="isdp",
-        sub_module="scheduling",
-        category=ToolCategory.GENERATION,
-        risk_level=RiskLevel.MEDIUM,
-        tags=["scheduling", "maintenance", "plan"],
-    ))
+    registry.register(
+        generate_maintenance_plan,
+        ToolDefinition(
+            name="generate_maintenance_plan",
+            description="生成检修计划",
+            module="isdp",
+            sub_module="scheduling",
+            category=ToolCategory.GENERATION,
+            risk_level=RiskLevel.MEDIUM,
+            tags=["scheduling", "maintenance", "plan"],
+        ),
+    )
     tools.append(generate_maintenance_plan)
 
     # ============ Multi-Agent Orchestration ============
 
     multi_agent_orchestrate = MultiAgentOrchestrateTool()
-    registry.register(multi_agent_orchestrate, ToolDefinition(
-        name="multi_agent_orchestrate",
-        description="多智能体协同处理复杂任务",
-        module="isdp",
-        sub_module="multi-agent",
-        category=ToolCategory.ANALYSIS,
-        risk_level=RiskLevel.MEDIUM,
-        tags=["multi-agent", "collaboration", "planning"],
-    ))
+    registry.register(
+        multi_agent_orchestrate,
+        ToolDefinition(
+            name="multi_agent_orchestrate",
+            description="多智能体协同处理复杂任务",
+            module="isdp",
+            sub_module="multi-agent",
+            category=ToolCategory.ANALYSIS,
+            risk_level=RiskLevel.MEDIUM,
+            tags=["multi-agent", "collaboration", "planning"],
+        ),
+    )
     tools.append(multi_agent_orchestrate)
 
     # Check schedule conflicts
@@ -133,14 +139,17 @@ def create_isdp_tools(registry: Optional[GridToolRegistry] = None) -> list[BaseT
             "required": ["plan_id"],
         },
     )
-    registry.register(check_schedule_conflicts, ToolDefinition(
-        name="check_schedule_conflicts",
-        description="检查计划冲突",
-        module="isdp",
-        sub_module="scheduling",
-        category=ToolCategory.VALIDATION,
-        tags=["scheduling", "conflict", "validation"],
-    ))
+    registry.register(
+        check_schedule_conflicts,
+        ToolDefinition(
+            name="check_schedule_conflicts",
+            description="检查计划冲突",
+            module="isdp",
+            sub_module="scheduling",
+            category=ToolCategory.VALIDATION,
+            tags=["scheduling", "conflict", "validation"],
+        ),
+    )
     tools.append(check_schedule_conflicts)
 
     # Optimize schedule
@@ -163,7 +172,12 @@ def create_isdp_tools(registry: Optional[GridToolRegistry] = None) -> list[BaseT
                     "type": "array",
                     "items": {
                         "type": "string",
-                        "enum": ["minimize_outage", "minimize_cost", "balance_load", "maximize_reliability"],
+                        "enum": [
+                            "minimize_outage",
+                            "minimize_cost",
+                            "balance_load",
+                            "maximize_reliability",
+                        ],
                     },
                     "description": "优化目标",
                 },
@@ -175,14 +189,17 @@ def create_isdp_tools(registry: Optional[GridToolRegistry] = None) -> list[BaseT
             "required": ["plan_id"],
         },
     )
-    registry.register(optimize_schedule, ToolDefinition(
-        name="optimize_schedule",
-        description="优化检修计划",
-        module="isdp",
-        sub_module="scheduling",
-        category=ToolCategory.ANALYSIS,
-        tags=["scheduling", "optimization", "plan"],
-    ))
+    registry.register(
+        optimize_schedule,
+        ToolDefinition(
+            name="optimize_schedule",
+            description="优化检修计划",
+            module="isdp",
+            sub_module="scheduling",
+            category=ToolCategory.ANALYSIS,
+            tags=["scheduling", "optimization", "plan"],
+        ),
+    )
     tools.append(optimize_schedule)
 
     # Query maintenance plans
@@ -222,14 +239,17 @@ def create_isdp_tools(registry: Optional[GridToolRegistry] = None) -> list[BaseT
             "required": [],
         },
     )
-    registry.register(query_maintenance_plans, ToolDefinition(
-        name="query_maintenance_plans",
-        description="查询检修计划",
-        module="isdp",
-        sub_module="scheduling",
-        category=ToolCategory.DATA_QUERY,
-        tags=["scheduling", "query", "plan"],
-    ))
+    registry.register(
+        query_maintenance_plans,
+        ToolDefinition(
+            name="query_maintenance_plans",
+            description="查询检修计划",
+            module="isdp",
+            sub_module="scheduling",
+            category=ToolCategory.DATA_QUERY,
+            tags=["scheduling", "query", "plan"],
+        ),
+    )
     tools.append(query_maintenance_plans)
 
     # ============ Risk Check Tools ============
@@ -268,14 +288,17 @@ def create_isdp_tools(registry: Optional[GridToolRegistry] = None) -> list[BaseT
             "required": ["scenario"],
         },
     )
-    registry.register(assess_grid_risk, ToolDefinition(
-        name="assess_grid_risk",
-        description="评估电网运行风险",
-        module="isdp",
-        sub_module="risk-check",
-        category=ToolCategory.ANALYSIS,
-        tags=["risk", "assessment", "security"],
-    ))
+    registry.register(
+        assess_grid_risk,
+        ToolDefinition(
+            name="assess_grid_risk",
+            description="评估电网运行风险",
+            module="isdp",
+            sub_module="risk-check",
+            category=ToolCategory.ANALYSIS,
+            tags=["risk", "assessment", "security"],
+        ),
+    )
     tools.append(assess_grid_risk)
 
     # Run power flow
@@ -307,14 +330,17 @@ def create_isdp_tools(registry: Optional[GridToolRegistry] = None) -> list[BaseT
             "required": [],
         },
     )
-    registry.register(run_power_flow, ToolDefinition(
-        name="run_power_flow",
-        description="执行潮流计算",
-        module="isdp",
-        sub_module="risk-check",
-        category=ToolCategory.ANALYSIS,
-        tags=["power_flow", "calculation", "analysis"],
-    ))
+    registry.register(
+        run_power_flow,
+        ToolDefinition(
+            name="run_power_flow",
+            description="执行潮流计算",
+            module="isdp",
+            sub_module="risk-check",
+            category=ToolCategory.ANALYSIS,
+            tags=["power_flow", "calculation", "analysis"],
+        ),
+    )
     tools.append(run_power_flow)
 
     # Check thermal limits
@@ -347,14 +373,17 @@ def create_isdp_tools(registry: Optional[GridToolRegistry] = None) -> list[BaseT
             "required": [],
         },
     )
-    registry.register(check_thermal_limits, ToolDefinition(
-        name="check_thermal_limits",
-        description="检查热稳定限制",
-        module="isdp",
-        sub_module="risk-check",
-        category=ToolCategory.VALIDATION,
-        tags=["thermal", "limit", "check"],
-    ))
+    registry.register(
+        check_thermal_limits,
+        ToolDefinition(
+            name="check_thermal_limits",
+            description="检查热稳定限制",
+            module="isdp",
+            sub_module="risk-check",
+            category=ToolCategory.VALIDATION,
+            tags=["thermal", "limit", "check"],
+        ),
+    )
     tools.append(check_thermal_limits)
 
     # Evaluate safety margin
@@ -384,14 +413,17 @@ def create_isdp_tools(registry: Optional[GridToolRegistry] = None) -> list[BaseT
             "required": [],
         },
     )
-    registry.register(evaluate_safety_margin, ToolDefinition(
-        name="evaluate_safety_margin",
-        description="评估安全裕度",
-        module="isdp",
-        sub_module="risk-check",
-        category=ToolCategory.ANALYSIS,
-        tags=["safety", "margin", "evaluation"],
-    ))
+    registry.register(
+        evaluate_safety_margin,
+        ToolDefinition(
+            name="evaluate_safety_margin",
+            description="评估安全裕度",
+            module="isdp",
+            sub_module="risk-check",
+            category=ToolCategory.ANALYSIS,
+            tags=["safety", "margin", "evaluation"],
+        ),
+    )
     tools.append(evaluate_safety_margin)
 
     # ============ Ticket Generation Tools ============
@@ -432,16 +464,19 @@ def create_isdp_tools(registry: Optional[GridToolRegistry] = None) -> list[BaseT
             "required": ["operation_type", "target_devices", "purpose"],
         },
     )
-    registry.register(generate_operation_ticket, ToolDefinition(
-        name="generate_operation_ticket",
-        description="生成倒闸操作票",
-        module="isdp",
-        sub_module="ticket-gen",
-        category=ToolCategory.GENERATION,
-        risk_level=RiskLevel.HIGH,
-        requires_confirmation=True,
-        tags=["ticket", "operation", "switching"],
-    ))
+    registry.register(
+        generate_operation_ticket,
+        ToolDefinition(
+            name="generate_operation_ticket",
+            description="生成倒闸操作票",
+            module="isdp",
+            sub_module="ticket-gen",
+            category=ToolCategory.GENERATION,
+            risk_level=RiskLevel.HIGH,
+            requires_confirmation=True,
+            tags=["ticket", "operation", "switching"],
+        ),
+    )
     tools.append(generate_operation_ticket)
 
     # Generate work ticket
@@ -495,16 +530,19 @@ def create_isdp_tools(registry: Optional[GridToolRegistry] = None) -> list[BaseT
             "required": ["work_type", "work_content", "work_location"],
         },
     )
-    registry.register(generate_work_ticket, ToolDefinition(
-        name="generate_work_ticket",
-        description="生成工作票",
-        module="isdp",
-        sub_module="ticket-gen",
-        category=ToolCategory.GENERATION,
-        risk_level=RiskLevel.HIGH,
-        requires_confirmation=True,
-        tags=["ticket", "work", "safety"],
-    ))
+    registry.register(
+        generate_work_ticket,
+        ToolDefinition(
+            name="generate_work_ticket",
+            description="生成工作票",
+            module="isdp",
+            sub_module="ticket-gen",
+            category=ToolCategory.GENERATION,
+            risk_level=RiskLevel.HIGH,
+            requires_confirmation=True,
+            tags=["ticket", "work", "safety"],
+        ),
+    )
     tools.append(generate_work_ticket)
 
     # Validate ticket
@@ -534,14 +572,17 @@ def create_isdp_tools(registry: Optional[GridToolRegistry] = None) -> list[BaseT
             "required": ["ticket_id"],
         },
     )
-    registry.register(validate_ticket, ToolDefinition(
-        name="validate_ticket",
-        description="验证票据合规性",
-        module="isdp",
-        sub_module="ticket-gen",
-        category=ToolCategory.VALIDATION,
-        tags=["ticket", "validation", "compliance"],
-    ))
+    registry.register(
+        validate_ticket,
+        ToolDefinition(
+            name="validate_ticket",
+            description="验证票据合规性",
+            module="isdp",
+            sub_module="ticket-gen",
+            category=ToolCategory.VALIDATION,
+            tags=["ticket", "validation", "compliance"],
+        ),
+    )
     tools.append(validate_ticket)
 
     # ============ Retrieval Tools ============
@@ -580,14 +621,17 @@ def create_isdp_tools(registry: Optional[GridToolRegistry] = None) -> list[BaseT
             "required": ["query"],
         },
     )
-    registry.register(search_similar_cases, ToolDefinition(
-        name="search_similar_cases",
-        description="搜索相似案例",
-        module="isdp",
-        sub_module="retrieval",
-        category=ToolCategory.DATA_QUERY,
-        tags=["retrieval", "search", "case"],
-    ))
+    registry.register(
+        search_similar_cases,
+        ToolDefinition(
+            name="search_similar_cases",
+            description="搜索相似案例",
+            module="isdp",
+            sub_module="retrieval",
+            category=ToolCategory.DATA_QUERY,
+            tags=["retrieval", "search", "case"],
+        ),
+    )
     tools.append(search_similar_cases)
 
     # Retrieve documents
@@ -622,14 +666,17 @@ def create_isdp_tools(registry: Optional[GridToolRegistry] = None) -> list[BaseT
             "required": ["query"],
         },
     )
-    registry.register(retrieve_documents, ToolDefinition(
-        name="retrieve_documents",
-        description="检索技术文档",
-        module="isdp",
-        sub_module="retrieval",
-        category=ToolCategory.DATA_QUERY,
-        tags=["retrieval", "document", "search"],
-    ))
+    registry.register(
+        retrieve_documents,
+        ToolDefinition(
+            name="retrieve_documents",
+            description="检索技术文档",
+            module="isdp",
+            sub_module="retrieval",
+            category=ToolCategory.DATA_QUERY,
+            tags=["retrieval", "document", "search"],
+        ),
+    )
     tools.append(retrieve_documents)
 
     # ============ Autopilot Tools ============
@@ -670,16 +717,19 @@ def create_isdp_tools(registry: Optional[GridToolRegistry] = None) -> list[BaseT
             "required": ["patrol_type"],
         },
     )
-    registry.register(start_autopilot_patrol, ToolDefinition(
-        name="start_autopilot_patrol",
-        description="启动自主巡航",
-        module="isdp",
-        sub_module="autopilot",
-        category=ToolCategory.EXECUTION,
-        risk_level=RiskLevel.MEDIUM,
-        requires_confirmation=True,
-        tags=["autopilot", "patrol", "execution"],
-    ))
+    registry.register(
+        start_autopilot_patrol,
+        ToolDefinition(
+            name="start_autopilot_patrol",
+            description="启动自主巡航",
+            module="isdp",
+            sub_module="autopilot",
+            category=ToolCategory.EXECUTION,
+            risk_level=RiskLevel.MEDIUM,
+            requires_confirmation=True,
+            tags=["autopilot", "patrol", "execution"],
+        ),
+    )
     tools.append(start_autopilot_patrol)
 
     # Get patrol status
@@ -701,14 +751,17 @@ def create_isdp_tools(registry: Optional[GridToolRegistry] = None) -> list[BaseT
             "required": ["patrol_id"],
         },
     )
-    registry.register(get_patrol_status, ToolDefinition(
-        name="get_patrol_status",
-        description="获取巡航状态",
-        module="isdp",
-        sub_module="autopilot",
-        category=ToolCategory.DATA_QUERY,
-        tags=["autopilot", "status", "query"],
-    ))
+    registry.register(
+        get_patrol_status,
+        ToolDefinition(
+            name="get_patrol_status",
+            description="获取巡航状态",
+            module="isdp",
+            sub_module="autopilot",
+            category=ToolCategory.DATA_QUERY,
+            tags=["autopilot", "status", "query"],
+        ),
+    )
     tools.append(get_patrol_status)
 
     # Generate patrol report
@@ -739,14 +792,17 @@ def create_isdp_tools(registry: Optional[GridToolRegistry] = None) -> list[BaseT
             "required": ["patrol_id"],
         },
     )
-    registry.register(generate_patrol_report, ToolDefinition(
-        name="generate_patrol_report",
-        description="生成巡航报告",
-        module="isdp",
-        sub_module="autopilot",
-        category=ToolCategory.GENERATION,
-        tags=["autopilot", "report", "generation"],
-    ))
+    registry.register(
+        generate_patrol_report,
+        ToolDefinition(
+            name="generate_patrol_report",
+            description="生成巡航报告",
+            module="isdp",
+            sub_module="autopilot",
+            category=ToolCategory.GENERATION,
+            tags=["autopilot", "report", "generation"],
+        ),
+    )
     tools.append(generate_patrol_report)
 
     # ============ Task Graph Tools ============
@@ -780,14 +836,17 @@ def create_isdp_tools(registry: Optional[GridToolRegistry] = None) -> list[BaseT
             "required": ["task_description"],
         },
     )
-    registry.register(decompose_task, ToolDefinition(
-        name="decompose_task",
-        description="分解复杂任务",
-        module="isdp",
-        sub_module="task-graph",
-        category=ToolCategory.ANALYSIS,
-        tags=["task", "decomposition", "planning"],
-    ))
+    registry.register(
+        decompose_task,
+        ToolDefinition(
+            name="decompose_task",
+            description="分解复杂任务",
+            module="isdp",
+            sub_module="task-graph",
+            category=ToolCategory.ANALYSIS,
+            tags=["task", "decomposition", "planning"],
+        ),
+    )
     tools.append(decompose_task)
 
     # Analyze task dependencies
@@ -814,14 +873,17 @@ def create_isdp_tools(registry: Optional[GridToolRegistry] = None) -> list[BaseT
             "required": ["task_ids"],
         },
     )
-    registry.register(analyze_task_dependencies, ToolDefinition(
-        name="analyze_task_dependencies",
-        description="分析任务依赖",
-        module="isdp",
-        sub_module="task-graph",
-        category=ToolCategory.ANALYSIS,
-        tags=["task", "dependency", "graph"],
-    ))
+    registry.register(
+        analyze_task_dependencies,
+        ToolDefinition(
+            name="analyze_task_dependencies",
+            description="分析任务依赖",
+            module="isdp",
+            sub_module="task-graph",
+            category=ToolCategory.ANALYSIS,
+            tags=["task", "dependency", "graph"],
+        ),
+    )
     tools.append(analyze_task_dependencies)
 
     return tools

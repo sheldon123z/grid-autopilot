@@ -66,8 +66,18 @@ async def test_dense_retriever_returns_exact_match_first():
     )
 
     docs = [
-        {"id": "doc-1", "content": "transformer outage", "source": "ops_manual", "created_at": datetime.now()},
-        {"id": "doc-2", "content": "busbar operation", "source": "ops_manual", "created_at": datetime.now()},
+        {
+            "id": "doc-1",
+            "content": "transformer outage",
+            "source": "ops_manual",
+            "created_at": datetime.now(),
+        },
+        {
+            "id": "doc-2",
+            "content": "busbar operation",
+            "source": "ops_manual",
+            "created_at": datetime.now(),
+        },
     ]
     embeddings = (await embedding_generator.encode([d["content"] for d in docs])).embeddings
     await milvus.insert(docs, embeddings)
@@ -88,9 +98,13 @@ async def test_dense_retriever_returns_exact_match_first():
 async def test_reranker_mock_prioritizes_overlap():
     reranker = Reranker(use_mock=True)
     results = [
-        RetrievalResult(id="a", content="transformer outage plan", score=0.5, source="", metadata={}),
+        RetrievalResult(
+            id="a", content="transformer outage plan", score=0.5, source="", metadata={}
+        ),
         RetrievalResult(id="b", content="busbar operation", score=0.9, source="", metadata={}),
-        RetrievalResult(id="c", content="transformer maintenance", score=0.7, source="", metadata={}),
+        RetrievalResult(
+            id="c", content="transformer maintenance", score=0.7, source="", metadata={}
+        ),
     ]
 
     response = await reranker.rerank(query="transformer outage", results=results, top_k=2)
@@ -122,7 +136,9 @@ async def test_rag_pipeline_uses_mock_llm_when_enabled():
     reranker = Reranker(use_mock=True)
     pipeline = RAGPipeline(retriever=retriever, reranker=reranker, use_mock_llm=True)
 
-    response = await pipeline.query("transformer outage handling procedure", top_k=2, rerank_top_k=1)
+    response = await pipeline.query(
+        "transformer outage handling procedure", top_k=2, rerank_top_k=1
+    )
 
     assert response.query == "transformer outage handling procedure"
     assert "Based on the provided context" in response.answer

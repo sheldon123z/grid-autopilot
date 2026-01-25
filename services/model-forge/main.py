@@ -24,7 +24,7 @@ app = FastAPI(
     description="3D模型生成服务 - 从需求描述到3D模型的完整流水线",
     version="1.0.0",
     docs_url="/docs",
-    redoc_url="/redoc"
+    redoc_url="/redoc",
 )
 
 # CORS 配置
@@ -65,5 +65,6 @@ async def index():
 
 if __name__ == "__main__":
     import uvicorn
+
     port = int(os.environ.get("PORT", 8088))
     uvicorn.run(app, host="0.0.0.0", port=port)

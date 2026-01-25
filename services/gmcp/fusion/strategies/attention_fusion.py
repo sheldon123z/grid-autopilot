@@ -293,8 +293,7 @@ class AttentionFusion(BaseFusionStrategy):
 
         # Convert attention weights to dict
         attention_dict = {
-            modality: float(attention_weights[i])
-            for i, modality in enumerate(sorted_modalities)
+            modality: float(attention_weights[i]) for i, modality in enumerate(sorted_modalities)
         }
 
         return attended, attention_dict

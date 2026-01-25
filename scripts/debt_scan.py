@@ -300,13 +300,14 @@ Examples:
     if args.report:
         reporter = DebtReporter(snapshot)
         paths = reporter.save(args.output_dir, formats=["json", "md", "html"])
-        print(f"Reports generated:")
+        print("Reports generated:")
         for p in paths:
             print(f"  - {p}")
 
     # GitHub Actions summary
     if args.github_summary:
         import os
+
         summary_file = os.environ.get("GITHUB_STEP_SUMMARY")
         if summary_file:
             summary = registry.export_for_github_summary(snapshot)
@@ -320,7 +321,7 @@ Examples:
     summary = metrics.get_summary(snapshot)
 
     print("=" * 60)
-    print(f"Scan complete!")
+    print("Scan complete!")
     print(f"  Auto-fixable items: {summary['auto_fixable_count']}")
     print(f"  Critical issues:    {summary['critical_count']}")
     print(f"  High issues:        {summary['high_count']}")
@@ -341,8 +342,10 @@ Examples:
     if args.phase:
         threshold = get_phase_threshold(phase_config, args.phase)
         if snapshot.health_score < threshold:
-            print(f"\nWARNING: Health score {snapshot.health_score:.1f} "
-                  f"is below Phase {args.phase} threshold of {threshold}")
+            print(
+                f"\nWARNING: Health score {snapshot.health_score:.1f} "
+                f"is below Phase {args.phase} threshold of {threshold}"
+            )
             return 1
 
     # Return non-zero if critical issues found

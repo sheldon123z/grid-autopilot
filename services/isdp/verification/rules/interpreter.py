@@ -21,9 +21,7 @@ class InterpretationResult(BaseModel):
     )
     interpretation: str = Field(..., description="LLM's interpretation")
     confidence: float = Field(..., ge=0.0, le=1.0, description="Confidence in interpretation")
-    requires_human_review: bool = Field(
-        False, description="Whether human review is recommended"
-    )
+    requires_human_review: bool = Field(False, description="Whether human review is recommended")
     edge_case_detected: bool = Field(False, description="Whether this is an edge case")
     explanation: str = Field("", description="Detailed explanation of reasoning")
     suggested_action: Optional[str] = Field(None, description="Suggested action if any")
@@ -94,6 +92,7 @@ class LLMInterpreter:
         if self._llm_client is None:
             try:
                 from shared.llm import get_llm_client
+
                 self._llm_client = await get_llm_client(self.config.model_name)
             except ImportError:
                 logger.warning("Could not import LLM client, using mock")
@@ -264,11 +263,13 @@ class MockLLMClient:
         max_tokens: int = 1024,
     ) -> str:
         """Generate mock response."""
-        return json.dumps({
-            "applicable_regulations": ["REG-001", "REG-002"],
-            "interpretation": "Based on the context, standard safety procedures apply.",
-            "confidence": 0.85,
-            "edge_case_detected": False,
-            "explanation": "This is a standard operation scenario with no special conditions.",
-            "suggested_action": "Proceed with standard safety protocols",
-        })
+        return json.dumps(
+            {
+                "applicable_regulations": ["REG-001", "REG-002"],
+                "interpretation": "Based on the context, standard safety procedures apply.",
+                "confidence": 0.85,
+                "edge_case_detected": False,
+                "explanation": "This is a standard operation scenario with no special conditions.",
+                "suggested_action": "Proceed with standard safety protocols",
+            }
+        )

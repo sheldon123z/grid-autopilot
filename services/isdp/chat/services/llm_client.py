@@ -260,14 +260,16 @@ class UnifiedLLMClient:
             "id": f"chatcmpl-{id(response)}",
             "object": "chat.completion",
             "model": response.model or "unknown",
-            "choices": [{
-                "index": 0,
-                "message": {
-                    "role": "assistant",
-                    "content": response.content,
-                },
-                "finish_reason": response.finish_reason or "stop",
-            }],
+            "choices": [
+                {
+                    "index": 0,
+                    "message": {
+                        "role": "assistant",
+                        "content": response.content,
+                    },
+                    "finish_reason": response.finish_reason or "stop",
+                }
+            ],
             "usage": {
                 "prompt_tokens": response.usage.prompt_tokens if response.usage else 0,
                 "completion_tokens": response.usage.completion_tokens if response.usage else 0,
@@ -306,16 +308,18 @@ class UnifiedLLMClient:
         async for chunk in provider.astream_chat(converted_messages, config=config, **kwargs):
             # Convert to OpenAI-compatible streaming format
             result: dict[str, Any] = {
-                "id": f"chatcmpl-stream",
+                "id": "chatcmpl-stream",
                 "object": "chat.completion.chunk",
                 "model": provider.model,
-                "choices": [{
-                    "index": 0,
-                    "delta": {
-                        "content": chunk.content,
-                    },
-                    "finish_reason": chunk.finish_reason,
-                }],
+                "choices": [
+                    {
+                        "index": 0,
+                        "delta": {
+                            "content": chunk.content,
+                        },
+                        "finish_reason": chunk.finish_reason,
+                    }
+                ],
             }
 
             # Include usage stats if available (typically in final chunk)

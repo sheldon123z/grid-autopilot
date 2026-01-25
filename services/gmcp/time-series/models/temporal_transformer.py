@@ -244,16 +244,18 @@ class TemporalTransformer(nn.Module):
         )
 
         # Transformer encoder layers
-        self.layers = nn.ModuleList([
-            TransformerEncoderLayer(
-                d_model=self.hidden_dim,
-                num_heads=self.num_heads,
-                d_ff=self.hidden_dim * 4,
-                dropout=self.dropout,
-                causal=False,
-            )
-            for _ in range(self.num_layers)
-        ])
+        self.layers = nn.ModuleList(
+            [
+                TransformerEncoderLayer(
+                    d_model=self.hidden_dim,
+                    num_heads=self.num_heads,
+                    d_ff=self.hidden_dim * 4,
+                    dropout=self.dropout,
+                    causal=False,
+                )
+                for _ in range(self.num_layers)
+            ]
+        )
 
         # Final layer norm
         self.final_norm = nn.LayerNorm(self.hidden_dim)

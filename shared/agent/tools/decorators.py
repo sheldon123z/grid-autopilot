@@ -135,13 +135,14 @@ def with_retry(
                 except retry_exceptions as e:
                     last_exception = e
                     if attempt < max_retries:
-                        wait_time = backoff_factor * (2 ** attempt)
+                        wait_time = backoff_factor * (2**attempt)
                         await asyncio.sleep(wait_time)
             raise last_exception  # type: ignore
 
         @wraps(fn)
         def sync_wrapper(*args: Any, **kwargs: Any) -> Any:
             import time
+
             last_exception = None
             for attempt in range(max_retries + 1):
                 try:
@@ -149,11 +150,12 @@ def with_retry(
                 except retry_exceptions as e:
                     last_exception = e
                     if attempt < max_retries:
-                        wait_time = backoff_factor * (2 ** attempt)
+                        wait_time = backoff_factor * (2**attempt)
                         time.sleep(wait_time)
             raise last_exception  # type: ignore
 
         import asyncio
+
         if asyncio.iscoroutinefunction(fn):
             return async_wrapper  # type: ignore
         return sync_wrapper  # type: ignore
@@ -183,14 +185,9 @@ def with_timeout(timeout_seconds: float) -> Callable[[F], F]:
         @wraps(fn)
         async def async_wrapper(*args: Any, **kwargs: Any) -> Any:
             try:
-                return await asyncio.wait_for(
-                    fn(*args, **kwargs),
-                    timeout=timeout_seconds
-                )
+                return await asyncio.wait_for(fn(*args, **kwargs), timeout=timeout_seconds)
             except asyncio.TimeoutError:
-                raise TimeoutError(
-                    f"Tool execution timed out after {timeout_seconds}s"
-                )
+                raise TimeoutError(f"Tool execution timed out after {timeout_seconds}s")
 
         if asyncio.iscoroutinefunction(fn):
             return async_wrapper  # type: ignore
@@ -202,9 +199,7 @@ def with_timeout(timeout_seconds: float) -> Callable[[F], F]:
     return decorator
 
 
-def with_validation(
-    validator: Callable[[Any], list[str]]
-) -> Callable[[F], F]:
+def with_validation(validator: Callable[[Any], list[str]]) -> Callable[[F], F]:
     """Decorator to add input validation to a tool function.
 
     Args:
@@ -244,6 +239,7 @@ def with_validation(
             return fn(*args, **kwargs)
 
         import asyncio
+
         if asyncio.iscoroutinefunction(fn):
             return async_wrapper  # type: ignore
         return sync_wrapper  # type: ignore
@@ -251,9 +247,7 @@ def with_validation(
     return decorator
 
 
-def confirm_before_execute(
-    message: str = "Are you sure you want to proceed?"
-) -> Callable[[F], F]:
+def confirm_before_execute(message: str = "Are you sure you want to proceed?") -> Callable[[F], F]:
     """Decorator to mark a tool as requiring confirmation.
 
     This sets a flag that the executor can check before running.

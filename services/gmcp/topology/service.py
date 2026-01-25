@@ -23,6 +23,7 @@ logger = logging.getLogger(__name__)
 @dataclass
 class TopologyNode:
     """Represents a node in the topology graph."""
+
     id: str
     node_type: str
     name: str = ""
@@ -42,6 +43,7 @@ class TopologyNode:
 @dataclass
 class TopologyEdge:
     """Represents an edge in the topology graph."""
+
     source_id: str
     target_id: str
     edge_type: str = "connected"
@@ -59,6 +61,7 @@ class TopologyEdge:
 @dataclass
 class EmbeddingResult:
     """Result of embedding computation."""
+
     node_embeddings: dict[str, list[float]]
     graph_embedding: list[float]
     attention_weights: dict[str, float] | None = None
@@ -68,6 +71,7 @@ class EmbeddingResult:
 @dataclass
 class LinkPredictionResult:
     """Result of link prediction."""
+
     source_id: str
     target_id: str
     probability: float
@@ -77,6 +81,7 @@ class LinkPredictionResult:
 @dataclass
 class ChangeDetectionResult:
     """Result of change detection."""
+
     change_type: str
     affected_nodes: list[str]
     affected_edges: list[tuple[str, str]]
@@ -117,9 +122,7 @@ class TopologyService:
             self._gnn_model.eval()
 
             # Initialize link predictor
-            self._link_predictor = LinkPredictor(
-                embedding_dim=self.config.gnn.embedding_dim
-            )
+            self._link_predictor = LinkPredictor(embedding_dim=self.config.gnn.embedding_dim)
             self._link_predictor.to(self._device)
             self._link_predictor.eval()
 
@@ -138,9 +141,7 @@ class TopologyService:
             logger.error(f"Failed to initialize models: {e}")
             raise
 
-    def _build_pyg_data(
-        self, nodes: list[TopologyNode], edges: list[TopologyEdge]
-    ) -> Data:
+    def _build_pyg_data(self, nodes: list[TopologyNode], edges: list[TopologyEdge]) -> Data:
         """Convert nodes and edges to PyTorch Geometric Data object."""
         # Create node ID to index mapping
         node_id_to_idx = {node.id: i for i, node in enumerate(nodes)}
@@ -268,7 +269,7 @@ class TopologyService:
 
         with torch.no_grad():
             for i, node1 in enumerate(nodes):
-                for node2 in nodes[i + 1:]:
+                for node2 in nodes[i + 1 :]:
                     if (node1.id, node2.id) not in existing_edges:
                         # Get embeddings
                         emb1 = torch.tensor(
@@ -326,15 +327,11 @@ class TopologyService:
             return changes
 
         # Compare embeddings
-        current_emb = torch.tensor(
-            current_result.graph_embedding, device=self._device
-        )
+        current_emb = torch.tensor(current_result.graph_embedding, device=self._device)
         prev_emb = torch.tensor(previous_graph_embedding, device=self._device)
 
         with torch.no_grad():
-            change_probs = self._change_detector(
-                current_emb.unsqueeze(0), prev_emb.unsqueeze(0)
-            )
+            change_probs = self._change_detector(current_emb.unsqueeze(0), prev_emb.unsqueeze(0))
 
         # Process change probabilities
         change_types = ["addition", "removal", "modification", "split", "merge"]

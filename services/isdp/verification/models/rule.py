@@ -35,7 +35,9 @@ class RuleCondition(BaseModel):
     """A single condition in a rule."""
 
     field: str = Field(..., description="Field or attribute to check")
-    operator: str = Field(..., description="Comparison operator (eq, ne, gt, lt, in, contains, matches)")
+    operator: str = Field(
+        ..., description="Comparison operator (eq, ne, gt, lt, in, contains, matches)"
+    )
     value: Any = Field(..., description="Value to compare against")
     negate: bool = Field(False, description="Negate the condition result")
 
@@ -43,10 +45,18 @@ class RuleCondition(BaseModel):
 class RuleApplicability(BaseModel):
     """Conditions under which a rule applies."""
 
-    equipment_types: list[str] = Field(default_factory=list, description="Applicable equipment types")
-    voltage_levels: list[str] = Field(default_factory=list, description="Applicable voltage levels (e.g., '220kV', '110kV')")
-    operation_types: list[str] = Field(default_factory=list, description="Applicable operation types")
-    conditions: list[RuleCondition] = Field(default_factory=list, description="Additional applicability conditions")
+    equipment_types: list[str] = Field(
+        default_factory=list, description="Applicable equipment types"
+    )
+    voltage_levels: list[str] = Field(
+        default_factory=list, description="Applicable voltage levels (e.g., '220kV', '110kV')"
+    )
+    operation_types: list[str] = Field(
+        default_factory=list, description="Applicable operation types"
+    )
+    conditions: list[RuleCondition] = Field(
+        default_factory=list, description="Additional applicability conditions"
+    )
 
 
 class RuleAction(BaseModel):
@@ -67,7 +77,9 @@ class Rule(BaseModel):
     type: RuleType = Field(..., description="Rule type")
     severity: RuleSeverity = Field(RuleSeverity.WARNING, description="Violation severity")
     conditions: list[RuleCondition] = Field(..., description="Conditions that trigger the rule")
-    applicability: RuleApplicability = Field(default_factory=RuleApplicability, description="When the rule applies")
+    applicability: RuleApplicability = Field(
+        default_factory=RuleApplicability, description="When the rule applies"
+    )
     action: RuleAction = Field(..., description="Action on violation")
     regulation_ref: Optional[str] = Field(None, description="Reference to source regulation")
     version: str = Field("1.0", description="Rule version")
@@ -135,6 +147,7 @@ class Rule(BaseModel):
             result = condition.value in (field_value or "")
         elif condition.operator == "matches":
             import re
+
             result = bool(re.match(condition.value, str(field_value or "")))
         elif condition.operator == "exists":
             result = field_value is not None

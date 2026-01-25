@@ -5,7 +5,6 @@ import pytest
 from shared.agent.multi.consensus.mechanism import (
     ConsensusMechanism,
     ConsensusConfig,
-    ConsensusResult,
     Vote,
     VoteType,
     ConflictType,

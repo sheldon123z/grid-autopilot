@@ -33,7 +33,7 @@ def test_short_circuit_diagnosis():
         active_power=180.0,
         reactive_power=50.0,
         power_factor=0.85,
-        thd=4.2
+        thd=4.2,
     )
 
     # 告警信息
@@ -44,7 +44,7 @@ def test_short_circuit_diagnosis():
             alarm_type="overcurrent_protection_trip",
             severity="critical",
             message="过流保护动作",
-            timestamp=datetime.now()
+            timestamp=datetime.now(),
         ),
         AlarmInfo(
             alarm_id="ALM_002",
@@ -52,7 +52,7 @@ def test_short_circuit_diagnosis():
             alarm_type="voltage_sag",
             severity="high",
             message="电压骤降告警",
-            timestamp=datetime.now()
+            timestamp=datetime.now(),
         ),
         AlarmInfo(
             alarm_id="ALM_003",
@@ -60,8 +60,8 @@ def test_short_circuit_diagnosis():
             alarm_type="protection_trip",
             severity="high",
             message="断路器跳闸",
-            timestamp=datetime.now()
-        )
+            timestamp=datetime.now(),
+        ),
     ]
 
     # 测量数据
@@ -71,15 +71,15 @@ def test_short_circuit_diagnosis():
             voltage=85.0,
             current=2500.0,
             impedance=0.034,
-            timestamp=datetime.now()
+            timestamp=datetime.now(),
         ),
         MeasurementData(
             device_id="DEVICE_002",
             voltage=88.0,
             current=2400.0,
             impedance=0.037,
-            timestamp=datetime.now()
-        )
+            timestamp=datetime.now(),
+        ),
     ]
 
     # 拓扑信息
@@ -90,7 +90,7 @@ def test_short_circuit_diagnosis():
             downstream_devices=["DEVICE_002", "DEVICE_003"],
             substation="中心变电站",
             voltage_level=110.0,
-            device_type="transformer"
+            device_type="transformer",
         ),
         "DEVICE_002": TopologyInfo(
             device_id="DEVICE_002",
@@ -98,8 +98,8 @@ def test_short_circuit_diagnosis():
             downstream_devices=["DEVICE_004"],
             substation="中心变电站",
             voltage_level=110.0,
-            device_type="line"
-        )
+            device_type="line",
+        ),
     }
 
     # 构建诊断请求
@@ -109,7 +109,7 @@ def test_short_circuit_diagnosis():
         electrical_features=electrical_features,
         alarms=alarms,
         measurements=measurements,
-        topology=topology
+        topology=topology,
     )
 
     # 执行诊断
@@ -117,12 +117,14 @@ def test_short_circuit_diagnosis():
 
     # 输出结果
     print(f"诊断状态: {result.status.value}")
-    print(f"故障类型: {result.primary_fault_type.value if result.primary_fault_type else 'Unknown'}")
+    print(
+        f"故障类型: {result.primary_fault_type.value if result.primary_fault_type else 'Unknown'}"
+    )
     print(f"严重程度: {result.fault_severity.value if result.fault_severity else 'Unknown'}")
     print(f"总体置信度: {result.overall_confidence:.1%}")
 
     if result.primary_location:
-        print(f"\n故障位置:")
+        print("\n故障位置:")
         print(f"  设备ID: {result.primary_location.device_id}")
         print(f"  设备名称: {result.primary_location.device_name}")
         print(f"  设备类型: {result.primary_location.device_type}")
@@ -132,7 +134,7 @@ def test_short_circuit_diagnosis():
 
     print(f"\n诊断耗时: {result.diagnosis_time_ms:.1f} ms")
 
-    print(f"\n建议措施:")
+    print("\n建议措施:")
     for i, action in enumerate(result.recommended_actions, 1):
         print(f"  {i}. {action}")
 
@@ -165,7 +167,7 @@ def test_overload_diagnosis():
         active_power=320.0,
         reactive_power=60.0,
         power_factor=0.88,
-        thd=3.0
+        thd=3.0,
     )
 
     alarms = [
@@ -175,7 +177,7 @@ def test_overload_diagnosis():
             alarm_type="high_current",
             severity="medium",
             message="电流偏高告警",
-            timestamp=datetime.now()
+            timestamp=datetime.now(),
         ),
         AlarmInfo(
             alarm_id="ALM_005",
@@ -183,8 +185,8 @@ def test_overload_diagnosis():
             alarm_type="temperature_high",
             severity="medium",
             message="设备温度升高",
-            timestamp=datetime.now()
-        )
+            timestamp=datetime.now(),
+        ),
     ]
 
     measurements = [
@@ -193,7 +195,7 @@ def test_overload_diagnosis():
             voltage=108.0,
             current=1800.0,
             impedance=0.06,
-            timestamp=datetime.now()
+            timestamp=datetime.now(),
         )
     ]
 
@@ -204,7 +206,7 @@ def test_overload_diagnosis():
             downstream_devices=["DEVICE_002"],
             substation="中心变电站",
             voltage_level=110.0,
-            device_type="transformer"
+            device_type="transformer",
         )
     }
 
@@ -214,17 +216,19 @@ def test_overload_diagnosis():
         electrical_features=electrical_features,
         alarms=alarms,
         measurements=measurements,
-        topology=topology
+        topology=topology,
     )
 
     result = engine.diagnose(request)
 
     # 输出结果
     print(f"诊断状态: {result.status.value}")
-    print(f"故障类型: {result.primary_fault_type.value if result.primary_fault_type else 'Unknown'}")
+    print(
+        f"故障类型: {result.primary_fault_type.value if result.primary_fault_type else 'Unknown'}"
+    )
     print(f"严重程度: {result.fault_severity.value if result.fault_severity else 'Unknown'}")
     print(f"总体置信度: {result.overall_confidence:.1%}")
-    print(f"\n建议措施:")
+    print("\n建议措施:")
     for i, action in enumerate(result.recommended_actions, 1):
         print(f"  {i}. {action}")
 
@@ -250,7 +254,7 @@ def test_diagnosis_statistics():
     print(f"总诊断次数: {stats['total_diagnoses']}")
     print(f"平均置信度: {stats['average_confidence']:.1%}")
     print("\n故障类型分布:")
-    for fault_type, count in stats['fault_type_distribution'].items():
+    for fault_type, count in stats["fault_type_distribution"].items():
         print(f"  {fault_type}: {count}次")
 
 

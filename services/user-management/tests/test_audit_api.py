@@ -7,6 +7,7 @@ Tests for audit log endpoints including:
 - Export audit logs
 - Filter by date range, action, user
 """
+
 import pytest
 from datetime import datetime, timedelta
 from fastapi.testclient import TestClient
@@ -39,6 +40,7 @@ def db_session():
 @pytest.fixture(scope="function")
 def client(db_session):
     """Create test client with database session."""
+
     def override_get_db():
         try:
             yield db_session
@@ -46,6 +48,7 @@ def client(db_session):
             pass
 
     from services.user_management.main import get_db
+
     app.dependency_overrides[get_db] = override_get_db
 
     with TestClient(app) as test_client:
@@ -57,11 +60,7 @@ def client(db_session):
 @pytest.fixture
 def test_organization(db_session):
     """Create test organization."""
-    org = Organization(
-        name="Test Organization",
-        slug="test-org",
-        settings={"is_test": True}
-    )
+    org = Organization(name="Test Organization", slug="test-org", settings={"is_test": True})
     db_session.add(org)
     db_session.commit()
     db_session.refresh(org)
@@ -95,8 +94,8 @@ def admin_token(client, admin_user, test_organization):
         json={
             "username": "admin",
             "password": "Admin123!@#",
-            "organization_id": test_organization.id
-        }
+            "organization_id": test_organization.id,
+        },
     )
     return response.json()["access_token"]
 
@@ -133,10 +132,7 @@ class TestListAuditLogsEndpoint:
 
     def test_list_audit_logs_success(self, client, admin_token, test_audit_logs):
         """Test successful audit log listing."""
-        response = client.get(
-            "/api/audit-logs",
-            headers={"Authorization": f"Bearer {admin_token}"}
-        )
+        response = client.get("/api/audit-logs", headers={"Authorization": f"Bearer {admin_token}"})
 
         assert response.status_code == 200
         data = response.json()
@@ -145,7 +141,9 @@ class TestListAuditLogsEndpoint:
         assert "total" in data
         assert len(data["items"]) == 5
 
-    def test_list_audit_logs_with_pagination(self, client, admin_token, db_session, admin_user, test_organization):
+    def test_list_audit_logs_with_pagination(
+        self, client, admin_token, db_session, admin_user, test_organization
+    ):
         """Test audit log listing with pagination."""
         # Create 20 audit logs
         for i in range(20):
@@ -165,7 +163,7 @@ class TestListAuditLogsEndpoint:
         # Get page 1
         response = client.get(
             "/api/audit-logs?page=1&page_size=10",
-            headers={"Authorization": f"Bearer {admin_token}"}
+            headers={"Authorization": f"Bearer {admin_token}"},
         )
 
         assert response.status_code == 200
@@ -176,8 +174,7 @@ class TestListAuditLogsEndpoint:
     def test_list_audit_logs_filter_by_action(self, client, admin_token, test_audit_logs):
         """Test audit log listing filtered by action."""
         response = client.get(
-            "/api/audit-logs?action=user.login",
-            headers={"Authorization": f"Bearer {admin_token}"}
+            "/api/audit-logs?action=user.login", headers={"Authorization": f"Bearer {admin_token}"}
         )
 
         assert response.status_code == 200
@@ -190,7 +187,7 @@ class TestListAuditLogsEndpoint:
         """Test audit log listing filtered by user ID."""
         response = client.get(
             f"/api/audit-logs?user_id={admin_user.id}",
-            headers={"Authorization": f"Bearer {admin_token}"}
+            headers={"Authorization": f"Bearer {admin_token}"},
         )
 
         assert response.status_code == 200
@@ -206,7 +203,7 @@ class TestListAuditLogsEndpoint:
 
         response = client.get(
             f"/api/audit-logs?start_date={start_date}&end_date={end_date}",
-            headers={"Authorization": f"Bearer {admin_token}"}
+            headers={"Authorization": f"Bearer {admin_token}"},
         )
 
         assert response.status_code == 200
@@ -215,14 +212,12 @@ class TestListAuditLogsEndpoint:
         # Should return logs from the last 2 hours
         assert len(data["items"]) >= 2
 
-    def test_list_audit_logs_organization_isolation(self, client, admin_token, db_session, admin_user):
+    def test_list_audit_logs_organization_isolation(
+        self, client, admin_token, db_session, admin_user
+    ):
         """Test that audit logs from other organizations are not visible."""
         # Create another organization
-        other_org = Organization(
-            name="Other Organization",
-            slug="other-org",
-            settings={}
-        )
+        other_org = Organization(name="Other Organization", slug="other-org", settings={})
         db_session.add(other_org)
         db_session.commit()
 
@@ -240,10 +235,7 @@ class TestListAuditLogsEndpoint:
         db_session.add(other_log)
         db_session.commit()
 
-        response = client.get(
-            "/api/audit-logs",
-            headers={"Authorization": f"Bearer {admin_token}"}
-        )
+        response = client.get("/api/audit-logs", headers={"Authorization": f"Bearer {admin_token}"})
 
         assert response.status_code == 200
         data = response.json()
@@ -267,8 +259,7 @@ class TestGetAuditLogEndpoint:
         log = test_audit_logs[0]
 
         response = client.get(
-            f"/api/audit-logs/{log.id}",
-            headers={"Authorization": f"Bearer {admin_token}"}
+            f"/api/audit-logs/{log.id}", headers={"Authorization": f"Bearer {admin_token}"}
         )
 
         assert response.status_code == 200
@@ -282,8 +273,7 @@ class TestGetAuditLogEndpoint:
     def test_get_audit_log_not_found(self, client, admin_token):
         """Test get audit log with non-existent ID."""
         response = client.get(
-            "/api/audit-logs/99999",
-            headers={"Authorization": f"Bearer {admin_token}"}
+            "/api/audit-logs/99999", headers={"Authorization": f"Bearer {admin_token}"}
         )
 
         assert response.status_code == 404
@@ -303,8 +293,7 @@ class TestExportAuditLogsEndpoint:
     def test_export_audit_logs_csv(self, client, admin_token, test_audit_logs):
         """Test exporting audit logs as CSV."""
         response = client.get(
-            "/api/audit-logs/export?format=csv",
-            headers={"Authorization": f"Bearer {admin_token}"}
+            "/api/audit-logs/export?format=csv", headers={"Authorization": f"Bearer {admin_token}"}
         )
 
         assert response.status_code == 200
@@ -314,8 +303,7 @@ class TestExportAuditLogsEndpoint:
     def test_export_audit_logs_json(self, client, admin_token, test_audit_logs):
         """Test exporting audit logs as JSON."""
         response = client.get(
-            "/api/audit-logs/export?format=json",
-            headers={"Authorization": f"Bearer {admin_token}"}
+            "/api/audit-logs/export?format=json", headers={"Authorization": f"Bearer {admin_token}"}
         )
 
         assert response.status_code == 200
@@ -325,7 +313,7 @@ class TestExportAuditLogsEndpoint:
         """Test exporting audit logs with filters applied."""
         response = client.get(
             "/api/audit-logs/export?format=csv&action=user.login",
-            headers={"Authorization": f"Bearer {admin_token}"}
+            headers={"Authorization": f"Bearer {admin_token}"},
         )
 
         assert response.status_code == 200
@@ -339,7 +327,9 @@ class TestExportAuditLogsEndpoint:
 class TestAuditLogRetention:
     """Tests for audit log retention policies."""
 
-    def test_audit_log_retention_cleanup(self, client, admin_token, db_session, admin_user, test_organization):
+    def test_audit_log_retention_cleanup(
+        self, client, admin_token, db_session, admin_user, test_organization
+    ):
         """Test that old audit logs can be cleaned up."""
         # Create old audit log (>90 days)
         old_log = AuditLog(
@@ -358,8 +348,7 @@ class TestAuditLogRetention:
 
         # Call retention cleanup endpoint
         response = client.post(
-            "/api/audit-logs/cleanup?days=90",
-            headers={"Authorization": f"Bearer {admin_token}"}
+            "/api/audit-logs/cleanup?days=90", headers={"Authorization": f"Bearer {admin_token}"}
         )
 
         assert response.status_code == 200

@@ -87,11 +87,11 @@ def check_service_integration(category: str, service: str) -> Tuple[bool, List[s
 
     # Check 4: Route protection (sample - check if Depends is used with current_user)
     if "Depends(get_current_user_with_org)" not in main_content:
-        issues.append("Warning: No routes using get_current_user_with_org dependency (may need manual review)")
+        issues.append(
+            "Warning: No routes using get_current_user_with_org dependency (may need manual review)"
+        )
 
-    is_integrated = len(issues) == 0 or (
-        len(issues) == 1 and "Warning:" in issues[0]
-    )
+    is_integrated = len(issues) == 0 or (len(issues) == 1 and "Warning:" in issues[0])
 
     return is_integrated, issues
 

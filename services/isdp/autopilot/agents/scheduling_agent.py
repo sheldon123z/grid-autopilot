@@ -77,38 +77,22 @@ class SchedulingState(AgentState):
     """
 
     phase: SchedulingPhase = Field(
-        default=SchedulingPhase.INITIALIZATION,
-        description="Current scheduling phase"
+        default=SchedulingPhase.INITIALIZATION, description="Current scheduling phase"
     )
     request_id: str = Field(default="", description="Request ID")
-    request_data: dict[str, Any] = Field(
-        default_factory=dict,
-        description="Original request"
-    )
+    request_data: dict[str, Any] = Field(default_factory=dict, description="Original request")
     topology_data: Optional[dict[str, Any]] = Field(
-        default=None,
-        description="Topology information"
+        default=None, description="Topology information"
     )
     constraint_results: Optional[dict[str, Any]] = Field(
-        default=None,
-        description="Constraint check results"
+        default=None, description="Constraint check results"
     )
-    risk_assessment: Optional[dict[str, Any]] = Field(
-        default=None,
-        description="Risk assessment"
-    )
-    tasks: list[SchedulingTask] = Field(
-        default_factory=list,
-        description="Generated tasks"
-    )
+    risk_assessment: Optional[dict[str, Any]] = Field(default=None, description="Risk assessment")
+    tasks: list[SchedulingTask] = Field(default_factory=list, description="Generated tasks")
     optimization_result: Optional[dict[str, Any]] = Field(
-        default=None,
-        description="Optimization result"
+        default=None, description="Optimization result"
     )
-    requires_approval: bool = Field(
-        default=False,
-        description="Whether approval is required"
-    )
+    requires_approval: bool = Field(default=False, description="Whether approval is required")
 
     def add_task(self, task: SchedulingTask) -> None:
         """Add a task to the schedule."""
@@ -152,7 +136,7 @@ class GridSchedulingAgent(Agent[SchedulingState]):
         topology_service_url: str = "http://topology-service:8080",
         risk_service_url: str = "http://risk-service:8080",
         max_iterations: int = 15,
-        **kwargs: Any
+        **kwargs: Any,
     ):
         """Initialize the scheduling agent.
 
@@ -164,11 +148,7 @@ class GridSchedulingAgent(Agent[SchedulingState]):
             max_iterations: Maximum iterations.
             **kwargs: Additional arguments.
         """
-        super().__init__(
-            name=name,
-            max_iterations=max_iterations,
-            **kwargs
-        )
+        super().__init__(name=name, max_iterations=max_iterations, **kwargs)
 
         self._llm_fn = llm_fn
         self._topology_url = topology_service_url
@@ -187,7 +167,7 @@ class GridSchedulingAgent(Agent[SchedulingState]):
             config=ExecutorConfig(
                 max_iterations=max_iterations,
                 tool_timeout_seconds=30.0,
-            )
+            ),
         )
 
         # Memory
@@ -205,10 +185,8 @@ class GridSchedulingAgent(Agent[SchedulingState]):
 
     def _create_topology_tool(self) -> Tool:
         """Create topology query tool."""
-        @tool(
-            name="query_topology",
-            description="Query equipment topology and connections"
-        )
+
+        @tool(name="query_topology", description="Query equipment topology and connections")
         async def query_topology(
             equipment_ids: list[str],
             include_neighbors: bool = True,
@@ -225,10 +203,8 @@ class GridSchedulingAgent(Agent[SchedulingState]):
 
     def _create_constraint_tool(self) -> Tool:
         """Create constraint checking tool."""
-        @tool(
-            name="check_constraints",
-            description="Check scheduling constraints and conflicts"
-        )
+
+        @tool(name="check_constraints", description="Check scheduling constraints and conflicts")
         async def check_constraints(
             task_ids: list[str],
             start_time: Optional[str] = None,
@@ -245,10 +221,8 @@ class GridSchedulingAgent(Agent[SchedulingState]):
 
     def _create_risk_tool(self) -> Tool:
         """Create risk assessment tool."""
-        @tool(
-            name="assess_risk",
-            description="Assess operational risk for maintenance work"
-        )
+
+        @tool(name="assess_risk", description="Assess operational risk for maintenance work")
         async def assess_risk(
             equipment_ids: list[str],
             operation_type: str,
@@ -266,10 +240,8 @@ class GridSchedulingAgent(Agent[SchedulingState]):
 
     def _create_resource_tool(self) -> Tool:
         """Create resource query tool."""
-        @tool(
-            name="query_resources",
-            description="Query available resources and personnel"
-        )
+
+        @tool(name="query_resources", description="Query available resources and personnel")
         async def query_resources(
             resource_types: list[str],
             date: Optional[str] = None,
@@ -332,8 +304,7 @@ class GridSchedulingAgent(Agent[SchedulingState]):
             # Assess risks
             await self._assess_risks(state)
             risk_level = (
-                state.risk_assessment.get("risk_level", "low")
-                if state.risk_assessment else "low"
+                state.risk_assessment.get("risk_level", "low") if state.risk_assessment else "low"
             )
             if risk_level in ["critical", "high"]:
                 state.requires_approval = True
@@ -369,10 +340,7 @@ class GridSchedulingAgent(Agent[SchedulingState]):
             # Terminal states
             pass
 
-        should_stop = state.phase in [
-            SchedulingPhase.COMPLETED,
-            SchedulingPhase.FAILED
-        ]
+        should_stop = state.phase in [SchedulingPhase.COMPLETED, SchedulingPhase.FAILED]
 
         return StepResult(
             state=state,
@@ -392,10 +360,7 @@ class GridSchedulingAgent(Agent[SchedulingState]):
 
         if result.is_success:
             state.topology_data = result.data
-            state.add_message(
-                "tool",
-                f"Retrieved topology for {len(equipment_ids)} equipment"
-            )
+            state.add_message("tool", f"Retrieved topology for {len(equipment_ids)} equipment")
         else:
             state.add_error(f"Failed to query topology: {result.error}")
 
@@ -411,10 +376,7 @@ class GridSchedulingAgent(Agent[SchedulingState]):
         if result.is_success:
             state.constraint_results = result.data
             is_valid = result.data.get("is_valid", False)
-            state.add_message(
-                "tool",
-                f"Constraint check: valid={is_valid}"
-            )
+            state.add_message("tool", f"Constraint check: valid={is_valid}")
         else:
             state.add_error(f"Constraint check failed: {result.error}")
 
@@ -429,10 +391,7 @@ class GridSchedulingAgent(Agent[SchedulingState]):
         if result.is_success:
             state.risk_assessment = result.data
             risk_level = result.data.get("risk_level", "unknown")
-            state.add_message(
-                "tool",
-                f"Risk assessment: level={risk_level}"
-            )
+            state.add_message("tool", f"Risk assessment: level={risk_level}")
         else:
             state.add_error(f"Risk assessment failed: {result.error}")
 
@@ -481,10 +440,7 @@ class GridSchedulingAgent(Agent[SchedulingState]):
         )
         state.add_task(verify_task)
 
-        state.add_message(
-            "assistant",
-            f"Generated {len(state.tasks)} tasks"
-        )
+        state.add_message("assistant", f"Generated {len(state.tasks)} tasks")
 
     async def _optimize_schedule(self, state: SchedulingState) -> None:
         """Optimize the generated schedule."""
@@ -492,10 +448,7 @@ class GridSchedulingAgent(Agent[SchedulingState]):
         state.optimization_result = {
             "status": "optimal",
             "objective_value": 0.85,
-            "improvements": [
-                "Reduced total duration by 10%",
-                "Optimized resource allocation"
-            ]
+            "improvements": ["Reduced total duration by 10%", "Optimized resource allocation"],
         }
         state.add_message("assistant", "Schedule optimized")
 

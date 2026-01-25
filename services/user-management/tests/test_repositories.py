@@ -1,13 +1,12 @@
 """
 Tests for repository layer.
 """
+
 import pytest
-from datetime import datetime, timedelta
-from uuid import uuid4
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from models.database import User, Role, Organization, AuditLog, Permission, RolePermission
+from models.database import User, Role, Organization, Permission
 from repositories import (
     UserRepository,
     RoleRepository,
@@ -133,9 +132,7 @@ class TestUserRepository:
         assert user.password_hash != "SecurePass123!"
         assert user.organization_id == test_organization.id
 
-    async def test_create_user_duplicate_username(
-        self, db_session: AsyncSession, test_user: User
-    ):
+    async def test_create_user_duplicate_username(self, db_session: AsyncSession, test_user: User):
         """Test creating user with duplicate username."""
         repo = UserRepository(db_session)
 
@@ -278,9 +275,7 @@ class TestUserRepository:
         assert len(users) <= 3
         assert total >= 5
 
-    async def test_get_users_paginated_with_search(
-        self, db_session: AsyncSession, test_user: User
-    ):
+    async def test_get_users_paginated_with_search(self, db_session: AsyncSession, test_user: User):
         """Test getting users with search filter."""
         repo = UserRepository(db_session)
 

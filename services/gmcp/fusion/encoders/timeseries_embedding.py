@@ -212,11 +212,13 @@ class TimeSeriesEmbeddingEncoder(BaseModalityEncoder):
                 slope = np.polyfit(x, ts, 1)[0]
 
                 # Combine features
-                ch_feat = np.concatenate([
-                    [mean, std, min_val, max_val, median, skewness, kurtosis, slope],
-                    autocorrs,
-                    fft_mags,
-                ])
+                ch_feat = np.concatenate(
+                    [
+                        [mean, std, min_val, max_val, median, skewness, kurtosis, slope],
+                        autocorrs,
+                        fft_mags,
+                    ]
+                )
 
                 channel_features.append(ch_feat)
 
@@ -278,11 +280,13 @@ class TimeSeriesEmbeddingEncoder(BaseModalityEncoder):
                 for level in range(3):  # 3 levels
                     # Haar transform
                     approx, detail = self._haar_transform(current)
-                    wavelet_features.extend([
-                        np.mean(detail),
-                        np.std(detail),
-                        np.max(np.abs(detail)),
-                    ])
+                    wavelet_features.extend(
+                        [
+                            np.mean(detail),
+                            np.std(detail),
+                            np.max(np.abs(detail)),
+                        ]
+                    )
                     current = approx
 
                 channel_features.extend(wavelet_features)
@@ -402,8 +406,8 @@ class TimeSeriesEmbeddingEncoder(BaseModalityEncoder):
         n = len(x)
         half = n // 2
 
-        approx = (x[:half * 2:2] + x[1:half * 2:2]) / np.sqrt(2)
-        detail = (x[:half * 2:2] - x[1:half * 2:2]) / np.sqrt(2)
+        approx = (x[: half * 2 : 2] + x[1 : half * 2 : 2]) / np.sqrt(2)
+        detail = (x[: half * 2 : 2] - x[1 : half * 2 : 2]) / np.sqrt(2)
 
         return approx, detail
 

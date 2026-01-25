@@ -1,13 +1,11 @@
 """
 Tests for authentication service.
 """
+
 import pytest
-from datetime import datetime
-from uuid import uuid4
 
 from services.auth_service import AuthService
-from models.schemas import LoginRequest, ChangePasswordRequest
-from utils.password import hash_password
+from models.schemas import LoginRequest
 
 
 @pytest.mark.asyncio

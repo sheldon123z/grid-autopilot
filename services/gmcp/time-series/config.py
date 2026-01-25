@@ -15,6 +15,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 class LogLevel(str, Enum):
     """Log level enumeration."""
+
     DEBUG = "DEBUG"
     INFO = "INFO"
     WARNING = "WARNING"
@@ -24,6 +25,7 @@ class LogLevel(str, Enum):
 
 class DeviceType(str, Enum):
     """Device type for inference."""
+
     CPU = "cpu"
     CUDA = "cuda"
     MPS = "mps"
@@ -31,6 +33,7 @@ class DeviceType(str, Enum):
 
 class PositionalEncodingType(str, Enum):
     """Positional encoding type."""
+
     LEARNED = "learned"
     SINUSOIDAL = "sinusoidal"
 
@@ -51,8 +54,7 @@ class TransformerConfig(BaseSettings):
     dropout: float = Field(default=0.1, ge=0.0, le=1.0, description="Dropout rate")
     max_seq_length: int = Field(default=512, description="Maximum sequence length")
     positional_encoding: PositionalEncodingType = Field(
-        default=PositionalEncodingType.LEARNED,
-        description="Positional encoding type"
+        default=PositionalEncodingType.LEARNED, description="Positional encoding type"
     )
 
 
@@ -96,12 +98,22 @@ class StatisticalFeaturesConfig(BaseSettings):
 
     enabled: bool = Field(default=True, description="Enable statistical features")
     features: List[str] = Field(
-        default=["mean", "std", "min", "max", "median", "skewness", "kurtosis", "q25", "q75", "iqr"],
-        description="List of statistical features to compute"
+        default=[
+            "mean",
+            "std",
+            "min",
+            "max",
+            "median",
+            "skewness",
+            "kurtosis",
+            "q25",
+            "q75",
+            "iqr",
+        ],
+        description="List of statistical features to compute",
     )
     window_sizes: List[int] = Field(
-        default=[60, 300, 900],
-        description="Window sizes in seconds (1min, 5min, 15min)"
+        default=[60, 300, 900], description="Window sizes in seconds (1min, 5min, 15min)"
     )
 
 
@@ -232,7 +244,7 @@ class ServiceConfig(BaseSettings):
     jwt_secret_key: str = Field(
         default="dev-secret-key-change-in-production",
         env="JWT_SECRET_KEY",
-        description="JWT secret key for token verification"
+        description="JWT secret key for token verification",
     )
 
     # Performance settings

@@ -13,7 +13,7 @@ import time
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from enum import Enum
-from typing import Any, Callable, Dict, List, Optional, TypeVar, Union
+from typing import Any, Callable, Dict, List, Optional, TypeVar
 
 T = TypeVar("T")
 
@@ -106,9 +106,7 @@ class MetricsRegistry:
 
             if self.multiprocess_mode:
                 # Set up multiprocess mode for Gunicorn workers
-                prometheus_dir = os.environ.get(
-                    "PROMETHEUS_MULTIPROC_DIR", "/tmp/prometheus"
-                )
+                prometheus_dir = os.environ.get("PROMETHEUS_MULTIPROC_DIR", "/tmp/prometheus")
                 if not os.path.exists(prometheus_dir):
                     os.makedirs(prometheus_dir, exist_ok=True)
                 os.environ["PROMETHEUS_MULTIPROC_DIR"] = prometheus_dir
@@ -698,16 +696,14 @@ def create_metrics_middleware(service_metrics: ServiceMetrics):
         endpoint = request.url.path
 
         # Track in-progress requests
-        service_metrics.http_requests_in_progress.labels(
-            method=method, endpoint=endpoint
-        ).inc()
+        service_metrics.http_requests_in_progress.labels(method=method, endpoint=endpoint).inc()
 
         start_time = time.perf_counter()
         try:
             response = await call_next(request)
             status = str(response.status_code)
             return response
-        except Exception as e:
+        except Exception:
             status = "500"
             raise
         finally:
@@ -722,8 +718,6 @@ def create_metrics_middleware(service_metrics: ServiceMetrics):
                 method=method, endpoint=endpoint, status=status
             ).inc()
 
-            service_metrics.http_requests_in_progress.labels(
-                method=method, endpoint=endpoint
-            ).dec()
+            service_metrics.http_requests_in_progress.labels(method=method, endpoint=endpoint).dec()
 
     return middleware

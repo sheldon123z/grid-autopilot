@@ -14,6 +14,7 @@ from adapters.base import PointType, RawDataPoint
 
 class NormalizedMeasurementType(str, Enum):
     """Normalized measurement types."""
+
     VOLTAGE = "voltage"
     CURRENT = "current"
     ACTIVE_POWER = "active_power"
@@ -38,6 +39,7 @@ class NormalizedDataPoint:
     - Power: MW/Mvar
     - Frequency: Hz
     """
+
     source_id: str
     point_id: str
     measurement_type: NormalizedMeasurementType

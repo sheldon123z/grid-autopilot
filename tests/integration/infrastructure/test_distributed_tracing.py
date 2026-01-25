@@ -8,7 +8,7 @@ import pytest
 import asyncio
 import sys
 from pathlib import Path
-from unittest.mock import Mock, patch
+from unittest.mock import patch
 
 # Add shared modules to path
 sys.path.insert(0, str(Path(__file__).parent.parent.parent.parent / "shared"))
@@ -31,18 +31,10 @@ class TestTracingSetup:
     def test_setup_tracing_basic(self):
         """Test basic tracing setup."""
         # This should not raise any errors
-        setup_tracing(
-            service_name="test-service",
-            console_export=True,
-            sampling_rate=1.0
-        )
+        setup_tracing(service_name="test-service", console_export=True, sampling_rate=1.0)
 
         # Should be able to set up multiple times without error
-        setup_tracing(
-            service_name="test-service-2",
-            console_export=False,
-            sampling_rate=0.1
-        )
+        setup_tracing(service_name="test-service-2", console_export=False, sampling_rate=0.1)
 
     def test_setup_tracing_with_jaeger(self):
         """Test tracing setup with Jaeger exporter."""
@@ -50,7 +42,7 @@ class TestTracingSetup:
             service_name="test-service",
             jaeger_endpoint="http://localhost:14268/api/traces",
             console_export=False,
-            sampling_rate=1.0
+            sampling_rate=1.0,
         )
 
     def test_setup_tracing_sampling_rate(self):
@@ -202,7 +194,7 @@ class TestTracingIntegration:
         # Both should appear in the same trace
         response = requests.get(
             "http://localhost:8000/v1/completions",
-            headers={"traceparent": "00-12345678901234567890123456789012-1234567890123456-01"}
+            headers={"traceparent": "00-12345678901234567890123456789012-1234567890123456-01"},
         )
 
         assert response.status_code == 200
@@ -223,11 +215,7 @@ class TestTracingIntegration:
 
         response = requests.post(
             "http://localhost:8000/v1/completions",
-            json={
-                "model": "test-model",
-                "prompt": "Hello",
-                "max_tokens": 100
-            }
+            json={"model": "test-model", "prompt": "Hello", "max_tokens": 100},
         )
 
         assert response.status_code == 200
@@ -290,7 +278,7 @@ class TestTracingErrorScenarios:
     async def test_tracing_with_opentelemetry_unavailable(self):
         """Test graceful degradation when OpenTelemetry unavailable."""
         # Mock import failure
-        with patch('sys.modules', {'opentelemetry': None}):
+        with patch("sys.modules", {"opentelemetry": None}):
             # Should not crash
             setup_tracing("test-service")
 
@@ -308,7 +296,7 @@ class TestTracingErrorScenarios:
         setup_tracing(
             "test-service",
             jaeger_endpoint="http://localhost:99999/api/traces",  # Invalid port
-            console_export=False
+            console_export=False,
         )
 
         @trace_async_function("operation")

@@ -26,6 +26,7 @@ logger = logging.getLogger(__name__)
 
 class FunctionalConstraint(str, Enum):
     """IEC 61850 Functional Constraints."""
+
     ST = "ST"  # Status
     MX = "MX"  # Measured value
     SP = "SP"  # Setpoint
@@ -42,6 +43,7 @@ class FunctionalConstraint(str, Enum):
 
 class DataAttributeType(str, Enum):
     """IEC 61850 Data Attribute Types."""
+
     BOOLEAN = "boolean"
     INT8 = "int8"
     INT16 = "int16"
@@ -62,6 +64,7 @@ class DataAttributeType(str, Enum):
 
 class IEC61850Config(AdapterConfig):
     """Configuration for IEC 61850 adapter."""
+
     host: str = Field(..., description="IED host address")
     port: int = Field(default=102, description="MMS port")
     ap_title: Optional[str] = Field(default=None, description="Application process title")
@@ -294,7 +297,7 @@ class IEC61850Adapter(BaseAdapter):
                         "logical_device": "MMXU1",
                         "data_object": "PhV.phsA",
                         "data_attribute": "mag.f",
-                    }
+                    },
                 )
                 await self._emit_data(sample_point)
 
@@ -336,9 +339,7 @@ class IEC61850Adapter(BaseAdapter):
             logger.error(f"Failed to read dataset {dataset_ref}: {e}")
 
     async def read_data_attribute(
-        self,
-        object_reference: str,
-        fc: FunctionalConstraint = FunctionalConstraint.MX
+        self, object_reference: str, fc: FunctionalConstraint = FunctionalConstraint.MX
     ) -> Optional[RawDataPoint]:
         """
         Read a specific data attribute from the IED.
@@ -380,10 +381,7 @@ class IEC61850Adapter(BaseAdapter):
             return None
 
     async def write_data_attribute(
-        self,
-        object_reference: str,
-        value: Any,
-        fc: FunctionalConstraint = FunctionalConstraint.SP
+        self, object_reference: str, value: Any, fc: FunctionalConstraint = FunctionalConstraint.SP
     ) -> bool:
         """
         Write a value to a data attribute.
@@ -407,10 +405,7 @@ class IEC61850Adapter(BaseAdapter):
             return False
 
     async def operate_control(
-        self,
-        control_reference: str,
-        value: Any,
-        operate_type: str = "direct"
+        self, control_reference: str, value: Any, operate_type: str = "direct"
     ) -> bool:
         """
         Operate a control (e.g., circuit breaker).

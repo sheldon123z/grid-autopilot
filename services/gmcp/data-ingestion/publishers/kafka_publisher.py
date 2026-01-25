@@ -20,6 +20,7 @@ logger = logging.getLogger(__name__)
 @dataclass
 class PublishMetrics:
     """Publisher metrics."""
+
     points_published: int = 0
     points_failed: int = 0
     bytes_sent: int = 0

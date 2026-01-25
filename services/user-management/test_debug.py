@@ -1,4 +1,5 @@
 """Debug script for testing login."""
+
 import asyncio
 import os
 
@@ -69,7 +70,7 @@ async def main():
                 json={
                     "username": "testuser",
                     "password": "TestPassword123!",
-                }
+                },
             )
             print(f"Status: {response.status_code}")
             if response.status_code == 200:

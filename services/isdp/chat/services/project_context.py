@@ -130,14 +130,10 @@ class ProjectContextManager:
             total_tokens=total_tokens,
         )
 
-    async def _get_relevant_memories(
-        self, project_id: str
-    ) -> list[ProjectMemory]:
+    async def _get_relevant_memories(self, project_id: str) -> list[ProjectMemory]:
         """Get relevant memories for context injection."""
         # Get all non-expired memories
-        all_memories = await self.repo.list_memories(
-            project_id, include_expired=False
-        )
+        all_memories = await self.repo.list_memories(project_id, include_expired=False)
 
         # Prioritize by type
         type_priority = {
@@ -171,9 +167,7 @@ class ProjectContextManager:
                 # Truncate
                 available_chars = (self.config.max_context_tokens - current_tokens) * 3
                 if available_chars > 100:
-                    texts.append(
-                        f"## {doc.filename}\n{doc.full_text[:available_chars]}..."
-                    )
+                    texts.append(f"## {doc.filename}\n{doc.full_text[:available_chars]}...")
                 break
 
             texts.append(f"## {doc.filename}\n{doc.full_text}")
@@ -202,9 +196,7 @@ class ProjectContextManager:
             return "# 项目文档摘要\n\n" + "\n".join(summaries)
         return ""
 
-    async def _query_rag(
-        self, project_id: str, query: str
-    ) -> str:
+    async def _query_rag(self, project_id: str, query: str) -> str:
         """Query RAG for relevant document chunks."""
         if not self._embedding_client:
             logger.warning("No embedding client for RAG")

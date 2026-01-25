@@ -34,7 +34,6 @@ Usage:
 import argparse
 import asyncio
 import json
-import os
 import statistics
 import sys
 import time
@@ -201,10 +200,12 @@ class PerformanceTestRunner:
             # Create test users for load testing
             self.test_data["test_users"] = []
             for i in range(10):
-                self.test_data["test_users"].append({
-                    "username": f"perftest_user_{i}_{uuid4().hex[:6]}",
-                    "password": "TestPassword123!",
-                })
+                self.test_data["test_users"].append(
+                    {
+                        "username": f"perftest_user_{i}_{uuid4().hex[:6]}",
+                        "password": "TestPassword123!",
+                    }
+                )
 
     async def run_login_performance_test(
         self,
@@ -252,7 +253,9 @@ class PerformanceTestRunner:
                 metrics.add_sample(duration, error=True)
 
         # Run concurrent requests
-        print(f"Running login performance test: {concurrent_users} concurrent users, {duration_seconds}s duration")
+        print(
+            f"Running login performance test: {concurrent_users} concurrent users, {duration_seconds}s duration"
+        )
 
         async with httpx.AsyncClient(base_url=self.base_url, timeout=10.0) as client:
             end_time = time.time() + duration_seconds
@@ -434,7 +437,9 @@ class PerformanceTestRunner:
                         headers=headers,
                     )
                     duration = time.perf_counter() - start
-                    baseline_metrics.add_sample(duration, error=response.status_code not in (200, 401, 403))
+                    baseline_metrics.add_sample(
+                        duration, error=response.status_code not in (200, 401, 403)
+                    )
                 except Exception:
                     duration = time.perf_counter() - start
                     baseline_metrics.add_sample(duration, error=True)
@@ -454,7 +459,9 @@ class PerformanceTestRunner:
                             headers=headers,
                         )
                         duration = time.perf_counter() - start
-                        org_metrics.add_sample(duration, error=response.status_code not in (200, 401, 403))
+                        org_metrics.add_sample(
+                            duration, error=response.status_code not in (200, 401, 403)
+                        )
                     except Exception:
                         duration = time.perf_counter() - start
                         org_metrics.add_sample(duration, error=True)
@@ -575,9 +582,7 @@ class PerformanceTestRunner:
             report["recommendations"].append(
                 "Review database indexes and query plans with EXPLAIN ANALYZE"
             )
-            report["recommendations"].append(
-                "Consider connection pooling optimization"
-            )
+            report["recommendations"].append("Consider connection pooling optimization")
 
         return report
 
@@ -600,12 +605,14 @@ class DatabaseProfiler:
         for query, times in self.query_times.items():
             avg_time = statistics.mean(times) if times else 0
             if avg_time > threshold_ms / 1000:
-                slow_queries.append({
-                    "query": query,
-                    "avg_ms": avg_time * 1000,
-                    "count": len(times),
-                    "max_ms": max(times) * 1000 if times else 0,
-                })
+                slow_queries.append(
+                    {
+                        "query": query,
+                        "avg_ms": avg_time * 1000,
+                        "count": len(times),
+                        "max_ms": max(times) * 1000 if times else 0,
+                    }
+                )
         return sorted(slow_queries, key=lambda x: x["avg_ms"], reverse=True)
 
 
@@ -1083,7 +1090,7 @@ def print_report(report: Dict[str, Any]):
             print(f"\n{status_emoji} {name}")
             print(f"  Total requests: {result.get('total_requests', 'N/A')}")
             print(f"  Error rate: {result.get('error_rate_percent', 0):.2f}%")
-            print(f"  Response times (ms):")
+            print("  Response times (ms):")
             print(f"    Average: {result.get('avg_ms', 0):.2f}")
             print(f"    P50: {result.get('p50_ms', 0):.2f}")
             print(f"    P95: {result.get('p95_ms', 0):.2f}")
@@ -1091,7 +1098,7 @@ def print_report(report: Dict[str, Any]):
             print(f"    Min: {result.get('min_ms', 0):.2f}")
             print(f"    Max: {result.get('max_ms', 0):.2f}")
             if result.get("issues"):
-                print(f"  Issues:")
+                print("  Issues:")
                 for issue in result["issues"]:
                     print(f"    - {issue}")
         elif name == "multi_tenant_overhead_percent":
@@ -1253,12 +1260,17 @@ async def main():
             print("\nRunning pytest benchmarks...")
             benchmark_file = generate_pytest_benchmark()
             import subprocess
-            subprocess.run([
-                sys.executable, "-m", "pytest",
-                str(benchmark_file),
-                "-v",
-                "--benchmark-autosave",
-            ])
+
+            subprocess.run(
+                [
+                    sys.executable,
+                    "-m",
+                    "pytest",
+                    str(benchmark_file),
+                    "-v",
+                    "--benchmark-autosave",
+                ]
+            )
 
     except Exception as e:
         print(f"Error running performance tests: {e}")

@@ -58,9 +58,7 @@ class ScenarioEvent(BaseModel):
     """Event definition within a scenario."""
 
     event_id: str
-    timestamp_offset_ms: int = Field(
-        ..., description="Milliseconds from simulation start"
-    )
+    timestamp_offset_ms: int = Field(..., description="Milliseconds from simulation start")
     event_type: EventType
     target_equipment: str = Field(..., description="Target equipment ID")
     parameters: dict[str, Any] = Field(default_factory=dict)
@@ -104,9 +102,7 @@ class SimulationFrame(BaseModel):
     power_flow_result: dict[str, Any] | None = Field(
         None, description="Power flow result if enabled"
     )
-    is_keyframe: bool = Field(
-        default=False, description="True if this is a full state frame"
-    )
+    is_keyframe: bool = Field(default=False, description="True if this is a full state frame")
 
 
 class Simulation(BaseModel):

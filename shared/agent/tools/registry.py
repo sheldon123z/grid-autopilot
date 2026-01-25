@@ -55,10 +55,7 @@ class ToolRegistry:
         return name
 
     def register(
-        self,
-        tool: Tool,
-        namespace: Optional[str] = None,
-        aliases: Optional[list[str]] = None
+        self, tool: Tool, namespace: Optional[str] = None, aliases: Optional[list[str]] = None
     ) -> None:
         """Register a tool.
 
@@ -98,10 +95,7 @@ class ToolRegistry:
         key = self._make_key(name, namespace)
 
         # Remove aliases pointing to this tool
-        aliases_to_remove = [
-            alias for alias, target in self._aliases.items()
-            if target == key
-        ]
+        aliases_to_remove = [alias for alias, target in self._aliases.items() if target == key]
         for alias in aliases_to_remove:
             del self._aliases[alias]
 
@@ -154,7 +148,7 @@ class ToolRegistry:
         name: str,
         input_data: Optional[ToolInput] = None,
         namespace: Optional[str] = None,
-        **kwargs: Any
+        **kwargs: Any,
     ) -> ToolResult:
         """Execute a tool by name.
 
@@ -188,10 +182,7 @@ class ToolRegistry:
         """
         if namespace:
             prefix = f"{namespace}."
-            return [
-                name for name in self._tools.keys()
-                if name.startswith(prefix)
-            ]
+            return [name for name in self._tools.keys() if name.startswith(prefix)]
         return list(self._tools.keys())
 
     def get_all(self) -> list[Tool]:

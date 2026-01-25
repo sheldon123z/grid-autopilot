@@ -182,8 +182,7 @@ class GraphBuilder:
 
         except Exception as e:
             logger.error(
-                f"Failed to create relationship {relation.source_id}->"
-                f"{relation.target_id}: {e}"
+                f"Failed to create relationship {relation.source_id}->" f"{relation.target_id}: {e}"
             )
             result.errors.append(
                 f"Relationship {relation.source_id}->{relation.target_id}: {str(e)}"
@@ -291,9 +290,7 @@ class GraphBuilder:
 
                 summary = self.client.execute_write(query, {"nodes": nodes_data})
                 result.nodes_created += summary.get("nodes_created", 0)
-                result.nodes_updated += len(label_entities) - summary.get(
-                    "nodes_created", 0
-                )
+                result.nodes_updated += len(label_entities) - summary.get("nodes_created", 0)
 
         except Exception as e:
             logger.error(f"Failed to create nodes batch: {e}")
@@ -419,9 +416,7 @@ class GraphBuilder:
             result.relationships_deleted = summary.get("relationships_deleted", 0)
 
         except Exception as e:
-            logger.error(
-                f"Failed to delete relationship {source_id}->{target_id}: {e}"
-            )
+            logger.error(f"Failed to delete relationship {source_id}->{target_id}: {e}")
             result.errors.append(f"Delete relationship: {str(e)}")
 
         return result
@@ -583,8 +578,7 @@ class AsyncGraphBuilder:
 
         except Exception as e:
             logger.error(
-                f"Failed to create relationship {relation.source_id}->"
-                f"{relation.target_id}: {e}"
+                f"Failed to create relationship {relation.source_id}->" f"{relation.target_id}: {e}"
             )
             result.errors.append(
                 f"Relationship {relation.source_id}->{relation.target_id}: {str(e)}"
@@ -665,9 +659,7 @@ class AsyncGraphBuilder:
 
                 summary = await self.client.execute_write(query, {"nodes": nodes_data})
                 result.nodes_created += summary.get("nodes_created", 0)
-                result.nodes_updated += len(label_entities) - summary.get(
-                    "nodes_created", 0
-                )
+                result.nodes_updated += len(label_entities) - summary.get("nodes_created", 0)
 
         except Exception as e:
             logger.error(f"Failed to create nodes batch: {e}")

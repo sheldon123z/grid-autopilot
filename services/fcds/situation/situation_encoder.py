@@ -17,6 +17,7 @@ from .stgnn import GraphData
 
 class DeviceType(str, Enum):
     """Device type enumeration"""
+
     TRANSFORMER = "transformer"
     BREAKER = "breaker"
     BUS = "bus"
@@ -39,26 +40,27 @@ class TopologyState(BaseModel):
     """Grid topology state"""
 
     node_states: Dict[str, int] = Field(
-        default_factory=dict,
-        description="Node states (0=offline, 1=online)"
+        default_factory=dict, description="Node states (0=offline, 1=online)"
     )
     edge_states: Dict[str, int] = Field(
-        default_factory=dict,
-        description="Edge states (0=open, 1=closed)"
+        default_factory=dict, description="Edge states (0=open, 1=closed)"
     )
     device_types: Dict[str, DeviceType] = Field(
-        default_factory=dict,
-        description="Device type mapping"
+        default_factory=dict, description="Device type mapping"
     )
 
 
 class MeasurementState(BaseModel):
     """Grid measurement state"""
 
-    voltages: Dict[str, float] = Field(default_factory=dict, description="Voltage measurements (p.u.)")
+    voltages: Dict[str, float] = Field(
+        default_factory=dict, description="Voltage measurements (p.u.)"
+    )
     currents: Dict[str, float] = Field(default_factory=dict, description="Current measurements (A)")
     active_powers: Dict[str, float] = Field(default_factory=dict, description="Active power (MW)")
-    reactive_powers: Dict[str, float] = Field(default_factory=dict, description="Reactive power (MVar)")
+    reactive_powers: Dict[str, float] = Field(
+        default_factory=dict, description="Reactive power (MVar)"
+    )
     frequencies: Dict[str, float] = Field(default_factory=dict, description="Frequency (Hz)")
 
 
@@ -66,10 +68,11 @@ class AlarmState(BaseModel):
     """Grid alarm state"""
 
     active_alarms: List[str] = Field(default_factory=list, description="Active alarm IDs")
-    alarm_counts: Dict[str, int] = Field(default_factory=dict, description="Alarm counts per device")
+    alarm_counts: Dict[str, int] = Field(
+        default_factory=dict, description="Alarm counts per device"
+    )
     alarm_severities: Dict[str, float] = Field(
-        default_factory=dict,
-        description="Alarm severity scores (0-1)"
+        default_factory=dict, description="Alarm severity scores (0-1)"
     )
 
 
@@ -78,22 +81,16 @@ class GridSituation(BaseModel):
 
     timestamp: datetime = Field(default_factory=datetime.now, description="Situation timestamp")
     topology_state: TopologyState = Field(
-        default_factory=TopologyState,
-        description="Topology state"
+        default_factory=TopologyState, description="Topology state"
     )
     measurement_state: MeasurementState = Field(
-        default_factory=MeasurementState,
-        description="Measurement state"
+        default_factory=MeasurementState, description="Measurement state"
     )
-    alarm_state: AlarmState = Field(
-        default_factory=AlarmState,
-        description="Alarm state"
-    )
+    alarm_state: AlarmState = Field(default_factory=AlarmState, description="Alarm state")
 
     # Historical data for temporal analysis
     historical_measurements: Optional[List[MeasurementState]] = Field(
-        default=None,
-        description="Historical measurement snapshots"
+        default=None, description="Historical measurement snapshots"
     )
 
 
@@ -102,11 +99,7 @@ class SituationEncoder:
     Encodes grid situation into graph-based feature representation
     """
 
-    def __init__(
-        self,
-        feature_dim: int = 64,
-        normalize: bool = True
-    ):
+    def __init__(self, feature_dim: int = 64, normalize: bool = True):
         """
         Initialize situation encoder
 
@@ -146,17 +139,11 @@ class SituationEncoder:
 
         # Encode node features
         node_features = self._encode_node_features(
-            nodes,
-            situation.topology_state,
-            situation.measurement_state,
-            situation.alarm_state
+            nodes, situation.topology_state, situation.measurement_state, situation.alarm_state
         )
 
         # Encode edge connectivity
-        edge_index = self._encode_edge_index(
-            situation.topology_state,
-            node_to_idx
-        )
+        edge_index = self._encode_edge_index(situation.topology_state, node_to_idx)
 
         # Encode temporal features if historical data available
         temporal_features = None
@@ -165,13 +152,11 @@ class SituationEncoder:
                 nodes,
                 situation.historical_measurements,
                 situation.topology_state,
-                situation.alarm_state
+                situation.alarm_state,
             )
 
         return GraphData(
-            node_features=node_features,
-            edge_index=edge_index,
-            temporal_features=temporal_features
+            node_features=node_features, edge_index=edge_index, temporal_features=temporal_features
         )
 
     def _extract_nodes(self, situation: GridSituation) -> List[str]:
@@ -197,7 +182,7 @@ class SituationEncoder:
         nodes: List[str],
         topology: TopologyState,
         measurements: MeasurementState,
-        alarms: AlarmState
+        alarms: AlarmState,
     ) -> np.ndarray:
         """Encode features for each node"""
         num_nodes = len(nodes)
@@ -236,7 +221,7 @@ class SituationEncoder:
             feature_vec.extend([alarm_count / 10.0, alarm_severity, is_alarmed])
 
             # Pad or truncate to feature_dim
-            feature_vec = feature_vec[:self.feature_dim]
+            feature_vec = feature_vec[: self.feature_dim]
             if len(feature_vec) < self.feature_dim:
                 feature_vec.extend([0.0] * (self.feature_dim - len(feature_vec)))
 
@@ -257,9 +242,7 @@ class SituationEncoder:
         return encoding.get(device_type, [0, 0, 0, 1])
 
     def _encode_edge_index(
-        self,
-        topology: TopologyState,
-        node_to_idx: Dict[str, int]
+        self, topology: TopologyState, node_to_idx: Dict[str, int]
     ) -> np.ndarray:
         """Encode edge connectivity matrix"""
         edges = []
@@ -269,7 +252,7 @@ class SituationEncoder:
                 continue
 
             # Parse edge ID (assumed format: "node1-node2" or "node1_node2")
-            parts = edge_id.replace('_', '-').split('-')
+            parts = edge_id.replace("_", "-").split("-")
             if len(parts) >= 2:
                 src, dst = parts[0], parts[1]
 
@@ -292,7 +275,7 @@ class SituationEncoder:
         nodes: List[str],
         historical_measurements: List[MeasurementState],
         topology: TopologyState,
-        alarms: AlarmState
+        alarms: AlarmState,
     ) -> np.ndarray:
         """Encode temporal features from historical data"""
         num_nodes = len(nodes)
@@ -303,12 +286,7 @@ class SituationEncoder:
 
         for t, measurements in enumerate(historical_measurements):
             # Encode features for this timestep
-            timestep_features = self._encode_node_features(
-                nodes,
-                topology,
-                measurements,
-                alarms
-            )
+            timestep_features = self._encode_node_features(nodes, topology, measurements, alarms)
             temporal_features[:, t, :] = timestep_features
 
         return temporal_features
@@ -332,7 +310,7 @@ class SituationEncoder:
                     feature_id=f"topology_{node}_state",
                     feature_type="topology",
                     value=float(state),
-                    timestamp=situation.timestamp
+                    timestamp=situation.timestamp,
                 )
             )
 
@@ -343,7 +321,7 @@ class SituationEncoder:
                     feature_id=f"measurement_{node}_voltage",
                     feature_type="measurement",
                     value=voltage,
-                    timestamp=situation.timestamp
+                    timestamp=situation.timestamp,
                 )
             )
 
@@ -354,7 +332,7 @@ class SituationEncoder:
                     feature_id=f"alarm_{node}_severity",
                     feature_type="alarm",
                     value=severity,
-                    timestamp=situation.timestamp
+                    timestamp=situation.timestamp,
                 )
             )
 

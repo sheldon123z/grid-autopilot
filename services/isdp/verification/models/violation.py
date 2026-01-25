@@ -19,7 +19,9 @@ class Violation(BaseModel):
     rule_name: str = Field(..., description="Name of violated rule")
     severity: RuleSeverity = Field(..., description="Violation severity")
     message: str = Field(..., description="Violation message")
-    location: Optional[str] = Field(None, description="Location in document/sequence (e.g., 'step 3')")
+    location: Optional[str] = Field(
+        None, description="Location in document/sequence (e.g., 'step 3')"
+    )
     context: dict[str, Any] = Field(default_factory=dict, description="Relevant context")
     suggestion: Optional[str] = Field(None, description="Suggested corrective action")
     regulation_ref: Optional[str] = Field(None, description="Reference to regulation")

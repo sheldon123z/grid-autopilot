@@ -24,6 +24,7 @@ from .state import (
 
 class RoutingResult(BaseModel):
     """Result of intent routing"""
+
     module: ModuleType
     task_type: TaskType
     sub_module: str
@@ -41,10 +42,31 @@ class RoutingResult(BaseModel):
 ROUTING_RULES = {
     ModuleType.GMCP: {
         "keywords": [
-            "数据", "监测", "识别", "感知", "拓扑", "图谱", "孪生",
-            "量测", "状态", "视觉", "图片", "图像", "缺陷", "文本",
-            "时序", "趋势", "预测", "异常", "校验", "一致性",
-            "data", "monitor", "detect", "topology", "twin",
+            "数据",
+            "监测",
+            "识别",
+            "感知",
+            "拓扑",
+            "图谱",
+            "孪生",
+            "量测",
+            "状态",
+            "视觉",
+            "图片",
+            "图像",
+            "缺陷",
+            "文本",
+            "时序",
+            "趋势",
+            "预测",
+            "异常",
+            "校验",
+            "一致性",
+            "data",
+            "monitor",
+            "detect",
+            "topology",
+            "twin",
         ],
         "sub_modules": {
             "data-ingestion": ["数据源", "接入", "采集", "实时数据", "历史数据"],
@@ -59,9 +81,23 @@ ROUTING_RULES = {
     },
     ModuleType.ISDP: {
         "keywords": [
-            "调度", "计划", "排程", "风险", "校核", "票据", "工单",
-            "检修", "停电", "操作票", "工作票", "巡检", "巡航",
-            "schedule", "plan", "risk", "ticket",
+            "调度",
+            "计划",
+            "排程",
+            "风险",
+            "校核",
+            "票据",
+            "工单",
+            "检修",
+            "停电",
+            "操作票",
+            "工作票",
+            "巡检",
+            "巡航",
+            "schedule",
+            "plan",
+            "risk",
+            "ticket",
         ],
         "sub_modules": {
             "scheduling": ["计划", "排程", "安排", "优化", "冲突", "检修"],
@@ -74,9 +110,22 @@ ROUTING_RULES = {
     },
     ModuleType.FCDS: {
         "keywords": [
-            "告警", "故障", "诊断", "处置", "恢复", "事故",
-            "报警", "警告", "态势", "预警", "根因", "影响",
-            "alarm", "fault", "diagnosis", "disposal",
+            "告警",
+            "故障",
+            "诊断",
+            "处置",
+            "恢复",
+            "事故",
+            "报警",
+            "警告",
+            "态势",
+            "预警",
+            "根因",
+            "影响",
+            "alarm",
+            "fault",
+            "diagnosis",
+            "disposal",
         ],
         "sub_modules": {
             "alarm-fusion": ["告警", "报警", "聚类", "关联", "确认"],
@@ -96,7 +145,21 @@ TASK_TYPE_RULES = {
     TaskType.DIAGNOSIS: ["诊断", "分析", "原因", "检测", "识别", "为什么", "why"],
     TaskType.TICKET: ["票据", "工单", "操作票", "工作票", "ticket"],
     TaskType.REPORT: ["报告", "总结", "统计", "汇总", "生成报告", "report", "summary"],
-    TaskType.ACTION: ["执行", "启动", "停止", "操作", "修改", "确认", "计划", "排程", "安排", "生成", "do", "start", "stop"],
+    TaskType.ACTION: [
+        "执行",
+        "启动",
+        "停止",
+        "操作",
+        "修改",
+        "确认",
+        "计划",
+        "排程",
+        "安排",
+        "生成",
+        "do",
+        "start",
+        "stop",
+    ],
 }
 
 # Risk level indicators
@@ -233,10 +296,15 @@ Analyze the user message and classify it.
         formatted_prompt = formatted_prompt.replace("{context}", context)
 
         # Call LLM
-        response = await self._llm_client.chat_completion([
-            {"role": "system", "content": "You are an intent router for a power grid dispatch system."},
-            {"role": "user", "content": formatted_prompt},
-        ])
+        response = await self._llm_client.chat_completion(
+            [
+                {
+                    "role": "system",
+                    "content": "You are an intent router for a power grid dispatch system.",
+                },
+                {"role": "user", "content": formatted_prompt},
+            ]
+        )
 
         # Parse response
         content = response.get("choices", [{}])[0].get("message", {}).get("content", "")
@@ -266,7 +334,7 @@ Analyze the user message and classify it.
         """Parse LLM response into RoutingResult"""
         try:
             # Extract JSON from response
-            json_match = re.search(r'\{[^{}]*\}', content, re.DOTALL)
+            json_match = re.search(r"\{[^{}]*\}", content, re.DOTALL)
             if json_match:
                 data = json.loads(json_match.group())
                 return RoutingResult(
@@ -373,7 +441,7 @@ Analyze the user message and classify it.
         entities.extend(quoted)
 
         # Extract potential equipment IDs (alphanumeric patterns)
-        equipment_patterns = re.findall(r'\b[A-Z]{2,}\d+[A-Z]*\d*\b', message)
+        equipment_patterns = re.findall(r"\b[A-Z]{2,}\d+[A-Z]*\d*\b", message)
         entities.extend(equipment_patterns)
 
         return list(set(entities))

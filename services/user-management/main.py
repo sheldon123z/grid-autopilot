@@ -1,6 +1,7 @@
 """
 User Management Service - Main Application Entry Point
 """
+
 import logging
 import uuid
 from contextlib import asynccontextmanager
@@ -44,7 +45,7 @@ async def lifespan(app: FastAPI):
             logger.critical(
                 "SECURITY CRITICAL: JWT_SECRET_KEY is insecure! "
                 "Production mode requires a secure secret key. "
-                "Generate with: python -c \"import secrets; print(secrets.token_urlsafe(64))\""
+                'Generate with: python -c "import secrets; print(secrets.token_urlsafe(64))"'
             )
             raise RuntimeError(
                 "SECURITY CRITICAL: Production requires secure JWT_SECRET_KEY. "
@@ -55,7 +56,7 @@ async def lifespan(app: FastAPI):
             logger.warning(
                 "SECURITY WARNING: JWT_SECRET_KEY is using an insecure default value! "
                 "This is acceptable for development but MUST be changed for production. "
-                "Generate with: python -c \"import secrets; print(secrets.token_urlsafe(64))\""
+                'Generate with: python -c "import secrets; print(secrets.token_urlsafe(64))"'
             )
 
     yield
@@ -129,18 +130,14 @@ async def add_security_headers(request: Request, call_next):
     )
 
     # Permissions Policy
-    response.headers["Permissions-Policy"] = (
-        "geolocation=(), microphone=(), camera=()"
-    )
+    response.headers["Permissions-Policy"] = "geolocation=(), microphone=(), camera=()"
 
     return response
 
 
 # Global exception handlers
 @app.exception_handler(UserManagementException)
-async def user_management_exception_handler(
-    request: Request, exc: UserManagementException
-):
+async def user_management_exception_handler(request: Request, exc: UserManagementException):
     """Handle custom user management exceptions."""
     logger.warning(
         f"User management exception: {exc.error_code} - {exc.message}",
@@ -183,6 +180,7 @@ async def validation_exception_handler(request: Request, exc: RequestValidationE
         if "input" in error:
             try:
                 import json
+
                 json.dumps(error["input"])
                 safe_error["input"] = error["input"]
             except (TypeError, ValueError):
@@ -197,6 +195,7 @@ async def validation_exception_handler(request: Request, exc: RequestValidationE
                 else:
                     try:
                         import json
+
                         json.dumps(v)
                         safe_ctx[k] = v
                     except (TypeError, ValueError):

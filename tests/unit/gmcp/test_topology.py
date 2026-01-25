@@ -1,6 +1,5 @@
 """Tests for GMCP Topology Service - Standalone Tests."""
 
-import pytest
 from enum import Enum
 from typing import List, Dict, Any, Optional
 from pydantic import BaseModel
@@ -9,6 +8,7 @@ from pydantic import BaseModel
 # Inline model definitions for testing
 class NodeType(Enum):
     """Grid node types."""
+
     SUBSTATION = "substation"
     TRANSFORMER = "transformer"
     BUSBAR = "busbar"
@@ -20,6 +20,7 @@ class NodeType(Enum):
 
 class EdgeType(Enum):
     """Grid edge types."""
+
     CONNECTED = "connected"
     CONTAINS = "contains"
     FEEDS = "feeds"
@@ -28,6 +29,7 @@ class EdgeType(Enum):
 
 class TopologyNode(BaseModel):
     """Topology graph node."""
+
     id: str
     node_type: str
     name: Optional[str] = None
@@ -36,6 +38,7 @@ class TopologyNode(BaseModel):
 
 class TopologyEdge(BaseModel):
     """Topology graph edge."""
+
     source: str
     target: str
     edge_type: str = "connected"
@@ -44,6 +47,7 @@ class TopologyEdge(BaseModel):
 
 class TopologyGraph(BaseModel):
     """Complete topology graph."""
+
     nodes: List[TopologyNode]
     edges: List[TopologyEdge]
     metadata: Dict[str, Any] = {}
@@ -51,6 +55,7 @@ class TopologyGraph(BaseModel):
 
 class MockGNNConfig(BaseModel):
     """GNN configuration."""
+
     node_feature_dim: int = 64
     hidden_dim: int = 256
     embedding_dim: int = 128
@@ -427,4 +432,3 @@ class TestGNNConfig:
         assert "node_feature_dim" in config_dict
         assert "hidden_dim" in config_dict
         assert "embedding_dim" in config_dict
-

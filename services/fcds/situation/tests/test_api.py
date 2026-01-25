@@ -21,58 +21,24 @@ def sample_situation():
     return GridSituation(
         timestamp=datetime.now(),
         topology_state=TopologyState(
-            node_states={
-                "bus1": 1,
-                "bus2": 1,
-                "bus3": 1,
-                "transformer1": 1,
-                "breaker1": 1
-            },
-            edge_states={
-                "line1": 1,
-                "line2": 1,
-                "line3": 1
-            },
+            node_states={"bus1": 1, "bus2": 1, "bus3": 1, "transformer1": 1, "breaker1": 1},
+            edge_states={"line1": 1, "line2": 1, "line3": 1},
             device_types={
                 "bus1": DeviceType.BUS,
                 "bus2": DeviceType.BUS,
                 "bus3": DeviceType.BUS,
                 "transformer1": DeviceType.TRANSFORMER,
-                "breaker1": DeviceType.BREAKER
-            }
+                "breaker1": DeviceType.BREAKER,
+            },
         ),
         measurement_state=MeasurementState(
-            voltages={
-                "bus1": 1.02,
-                "bus2": 0.98,
-                "bus3": 1.00
-            },
-            currents={
-                "line1": 450.0,
-                "line2": 320.0,
-                "line3": 280.0
-            },
-            active_powers={
-                "bus1": 50.0,
-                "bus2": 30.0,
-                "bus3": 20.0
-            },
-            reactive_powers={
-                "bus1": 10.0,
-                "bus2": 5.0,
-                "bus3": 3.0
-            },
-            frequencies={
-                "bus1": 50.0,
-                "bus2": 50.0,
-                "bus3": 50.0
-            }
+            voltages={"bus1": 1.02, "bus2": 0.98, "bus3": 1.00},
+            currents={"line1": 450.0, "line2": 320.0, "line3": 280.0},
+            active_powers={"bus1": 50.0, "bus2": 30.0, "bus3": 20.0},
+            reactive_powers={"bus1": 10.0, "bus2": 5.0, "bus3": 3.0},
+            frequencies={"bus1": 50.0, "bus2": 50.0, "bus3": 50.0},
         ),
-        alarm_state=AlarmState(
-            active_alarms=[],
-            alarm_counts={},
-            alarm_severities={}
-        )
+        alarm_state=AlarmState(active_alarms=[], alarm_counts={}, alarm_severities={}),
     )
 
 
@@ -87,58 +53,29 @@ def critical_situation():
                 "bus2": 0,  # Offline
                 "bus3": 1,
                 "transformer1": 1,
-                "breaker1": 0  # Offline
+                "breaker1": 0,  # Offline
             },
-            edge_states={
-                "line1": 1,
-                "line2": 0,  # Open
-                "line3": 1
-            },
+            edge_states={"line1": 1, "line2": 0, "line3": 1},  # Open
             device_types={
                 "bus1": DeviceType.BUS,
                 "bus2": DeviceType.BUS,
                 "bus3": DeviceType.BUS,
                 "transformer1": DeviceType.TRANSFORMER,
-                "breaker1": DeviceType.BREAKER
-            }
+                "breaker1": DeviceType.BREAKER,
+            },
         ),
         measurement_state=MeasurementState(
-            voltages={
-                "bus1": 0.92,  # Violation
-                "bus2": 0.0,
-                "bus3": 1.08   # Violation
-            },
-            currents={
-                "line1": 850.0,  # Overload
-                "line2": 0.0,
-                "line3": 920.0   # Overload
-            },
-            active_powers={
-                "bus1": 80.0,
-                "bus3": 50.0
-            },
-            reactive_powers={
-                "bus1": 20.0,
-                "bus3": 15.0
-            },
-            frequencies={
-                "bus1": 50.3,  # Deviation
-                "bus3": 49.7   # Deviation
-            }
+            voltages={"bus1": 0.92, "bus2": 0.0, "bus3": 1.08},  # Violation  # Violation
+            currents={"line1": 850.0, "line2": 0.0, "line3": 920.0},  # Overload  # Overload
+            active_powers={"bus1": 80.0, "bus3": 50.0},
+            reactive_powers={"bus1": 20.0, "bus3": 15.0},
+            frequencies={"bus1": 50.3, "bus3": 49.7},  # Deviation  # Deviation
         ),
         alarm_state=AlarmState(
             active_alarms=["alarm1", "alarm2", "alarm3"],
-            alarm_counts={
-                "bus1": 2,
-                "bus3": 1,
-                "transformer1": 1
-            },
-            alarm_severities={
-                "bus1": 0.8,
-                "bus3": 0.6,
-                "transformer1": 0.9
-            }
-        )
+            alarm_counts={"bus1": 2, "bus3": 1, "transformer1": 1},
+            alarm_severities={"bus1": 0.8, "bus3": 0.6, "transformer1": 0.9},
+        ),
     )
 
 
@@ -177,8 +114,8 @@ class TestEvaluateEndpoint:
                 "/v1/evaluate",
                 json={
                     "situation": sample_situation.model_dump(mode="json"),
-                    "include_predictions": False
-                }
+                    "include_predictions": False,
+                },
             )
 
         assert response.status_code == 200
@@ -212,8 +149,8 @@ class TestEvaluateEndpoint:
                 "/v1/evaluate",
                 json={
                     "situation": critical_situation.model_dump(mode="json"),
-                    "include_predictions": False
-                }
+                    "include_predictions": False,
+                },
             )
 
         assert response.status_code == 200
@@ -238,8 +175,8 @@ class TestEvaluateEndpoint:
                 "/v1/evaluate",
                 json={
                     "situation": sample_situation.model_dump(mode="json"),
-                    "include_predictions": True
-                }
+                    "include_predictions": True,
+                },
             )
 
         assert response.status_code == 200
@@ -270,10 +207,7 @@ class TestEvaluateEndpoint:
     async def test_evaluate_invalid_request(self):
         """Test evaluation with invalid request"""
         async with AsyncClient(app=app, base_url="http://test") as client:
-            response = await client.post(
-                "/v1/evaluate",
-                json={"invalid": "data"}
-            )
+            response = await client.post("/v1/evaluate", json={"invalid": "data"})
 
         # Should return validation error
         assert response.status_code == 422
@@ -318,8 +252,8 @@ class TestPredictEndpoint:
                 json={
                     "situation": sample_situation.model_dump(mode="json"),
                     "time_horizon": "short_term",
-                    "all_horizons": False
-                }
+                    "all_horizons": False,
+                },
             )
 
         assert response.status_code == 200
@@ -359,8 +293,8 @@ class TestPredictEndpoint:
                 json={
                     "situation": sample_situation.model_dump(mode="json"),
                     "time_horizon": "short_term",
-                    "all_horizons": True
-                }
+                    "all_horizons": True,
+                },
             )
 
         assert response.status_code == 200
@@ -390,8 +324,8 @@ class TestPredictEndpoint:
                     json={
                         "situation": sample_situation.model_dump(mode="json"),
                         "time_horizon": horizon,
-                        "all_horizons": False
-                    }
+                        "all_horizons": False,
+                    },
                 )
 
                 assert response.status_code == 200
@@ -408,8 +342,8 @@ class TestPredictEndpoint:
                 json={
                     "situation": sample_situation.model_dump(mode="json"),
                     "time_horizon": "invalid_horizon",
-                    "all_horizons": False
-                }
+                    "all_horizons": False,
+                },
             )
 
         # Should return validation error
@@ -423,8 +357,8 @@ class TestPredictEndpoint:
                 json={
                     "situation": critical_situation.model_dump(mode="json"),
                     "time_horizon": "short_term",
-                    "all_horizons": True
-                }
+                    "all_horizons": True,
+                },
             )
 
         assert response.status_code == 200

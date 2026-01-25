@@ -21,6 +21,7 @@ from power_flow import PowerFlowResult
 
 class SafetyRuleType(str, Enum):
     """Type of safety rule."""
+
     VOLTAGE = "voltage"
     CURRENT = "current"
     LOADING = "loading"
@@ -32,6 +33,7 @@ class SafetyRuleType(str, Enum):
 
 class SafetySeverity(str, Enum):
     """Severity of safety violation."""
+
     INFO = "info"  # Informational, no action required
     WARNING = "warning"  # Warning, monitoring recommended
     VIOLATION = "violation"  # Safety limit violated
@@ -272,59 +274,75 @@ class VoltageRule(SafetyRule):
 
             # Check for critical low voltage
             if bus.voltage_pu < self.min_voltage_pu:
-                violations.append(self._create_violation(
-                    element_id=bus.bus_id,
-                    element_name=bus.bus_name,
-                    element_type="bus",
-                    measured_value=bus.voltage_pu,
-                    limit_value=self.min_voltage_pu,
-                    unit="pu",
-                    severity=SafetySeverity.CRITICAL if bus.voltage_pu < 0.85 else SafetySeverity.VIOLATION,
-                    message=f"Low voltage at {bus.bus_name}: {bus.voltage_pu:.4f} pu < {self.min_voltage_pu} pu",
-                    metadata={"voltage_kv": bus.voltage_kv, "base_kv": bus.base_kv},
-                ))
+                violations.append(
+                    self._create_violation(
+                        element_id=bus.bus_id,
+                        element_name=bus.bus_name,
+                        element_type="bus",
+                        measured_value=bus.voltage_pu,
+                        limit_value=self.min_voltage_pu,
+                        unit="pu",
+                        severity=(
+                            SafetySeverity.CRITICAL
+                            if bus.voltage_pu < 0.85
+                            else SafetySeverity.VIOLATION
+                        ),
+                        message=f"Low voltage at {bus.bus_name}: {bus.voltage_pu:.4f} pu < {self.min_voltage_pu} pu",
+                        metadata={"voltage_kv": bus.voltage_kv, "base_kv": bus.base_kv},
+                    )
+                )
                 violation_found = True
 
             # Check for critical high voltage
             elif bus.voltage_pu > self.max_voltage_pu:
-                violations.append(self._create_violation(
-                    element_id=bus.bus_id,
-                    element_name=bus.bus_name,
-                    element_type="bus",
-                    measured_value=bus.voltage_pu,
-                    limit_value=self.max_voltage_pu,
-                    unit="pu",
-                    severity=SafetySeverity.CRITICAL if bus.voltage_pu > 1.15 else SafetySeverity.VIOLATION,
-                    message=f"High voltage at {bus.bus_name}: {bus.voltage_pu:.4f} pu > {self.max_voltage_pu} pu",
-                    metadata={"voltage_kv": bus.voltage_kv, "base_kv": bus.base_kv},
-                ))
+                violations.append(
+                    self._create_violation(
+                        element_id=bus.bus_id,
+                        element_name=bus.bus_name,
+                        element_type="bus",
+                        measured_value=bus.voltage_pu,
+                        limit_value=self.max_voltage_pu,
+                        unit="pu",
+                        severity=(
+                            SafetySeverity.CRITICAL
+                            if bus.voltage_pu > 1.15
+                            else SafetySeverity.VIOLATION
+                        ),
+                        message=f"High voltage at {bus.bus_name}: {bus.voltage_pu:.4f} pu > {self.max_voltage_pu} pu",
+                        metadata={"voltage_kv": bus.voltage_kv, "base_kv": bus.base_kv},
+                    )
+                )
                 violation_found = True
 
             # Check for warnings
             elif bus.voltage_pu < self.warning_low_pu:
-                violations.append(self._create_violation(
-                    element_id=bus.bus_id,
-                    element_name=bus.bus_name,
-                    element_type="bus",
-                    measured_value=bus.voltage_pu,
-                    limit_value=self.warning_low_pu,
-                    unit="pu",
-                    severity=SafetySeverity.WARNING,
-                    message=f"Low voltage warning at {bus.bus_name}: {bus.voltage_pu:.4f} pu",
-                ))
+                violations.append(
+                    self._create_violation(
+                        element_id=bus.bus_id,
+                        element_name=bus.bus_name,
+                        element_type="bus",
+                        measured_value=bus.voltage_pu,
+                        limit_value=self.warning_low_pu,
+                        unit="pu",
+                        severity=SafetySeverity.WARNING,
+                        message=f"Low voltage warning at {bus.bus_name}: {bus.voltage_pu:.4f} pu",
+                    )
+                )
                 violation_found = True
 
             elif bus.voltage_pu > self.warning_high_pu:
-                violations.append(self._create_violation(
-                    element_id=bus.bus_id,
-                    element_name=bus.bus_name,
-                    element_type="bus",
-                    measured_value=bus.voltage_pu,
-                    limit_value=self.warning_high_pu,
-                    unit="pu",
-                    severity=SafetySeverity.WARNING,
-                    message=f"High voltage warning at {bus.bus_name}: {bus.voltage_pu:.4f} pu",
-                ))
+                violations.append(
+                    self._create_violation(
+                        element_id=bus.bus_id,
+                        element_name=bus.bus_name,
+                        element_type="bus",
+                        measured_value=bus.voltage_pu,
+                        limit_value=self.warning_high_pu,
+                        unit="pu",
+                        severity=SafetySeverity.WARNING,
+                        message=f"High voltage warning at {bus.bus_name}: {bus.voltage_pu:.4f} pu",
+                    )
+                )
                 violation_found = True
 
             if not violation_found:
@@ -336,7 +354,14 @@ class VoltageRule(SafetyRule):
             rule_id=self.rule_id,
             rule_name=self.rule_name,
             rule_type=self.rule_type,
-            passed=len([v for v in violations if v.severity in (SafetySeverity.VIOLATION, SafetySeverity.CRITICAL)]) == 0,
+            passed=len(
+                [
+                    v
+                    for v in violations
+                    if v.severity in (SafetySeverity.VIOLATION, SafetySeverity.CRITICAL)
+                ]
+            )
+            == 0,
             violations=violations,
             elements_checked=elements_checked,
             elements_passed=elements_passed,
@@ -390,53 +415,59 @@ class CurrentRule(SafetyRule):
 
             # Check for emergency overload
             if line.loading_pct > self.emergency_loading_pct:
-                violations.append(self._create_violation(
-                    element_id=line.line_id,
-                    element_name=line.line_name,
-                    element_type="line",
-                    measured_value=line.loading_pct,
-                    limit_value=self.emergency_loading_pct,
-                    unit="%",
-                    severity=SafetySeverity.CRITICAL,
-                    message=f"Emergency overload on {line.line_name}: {line.loading_pct:.1f}% > {self.emergency_loading_pct}%",
-                    metadata={
-                        "current_from_ka": line.current_from_ka,
-                        "rating_mva": line.rating_mva,
-                        "p_from_mw": line.p_from_mw,
-                    },
-                ))
+                violations.append(
+                    self._create_violation(
+                        element_id=line.line_id,
+                        element_name=line.line_name,
+                        element_type="line",
+                        measured_value=line.loading_pct,
+                        limit_value=self.emergency_loading_pct,
+                        unit="%",
+                        severity=SafetySeverity.CRITICAL,
+                        message=f"Emergency overload on {line.line_name}: {line.loading_pct:.1f}% > {self.emergency_loading_pct}%",
+                        metadata={
+                            "current_from_ka": line.current_from_ka,
+                            "rating_mva": line.rating_mva,
+                            "p_from_mw": line.p_from_mw,
+                        },
+                    )
+                )
                 violation_found = True
 
             # Check for overload
             elif line.loading_pct > self.max_loading_pct:
-                violations.append(self._create_violation(
-                    element_id=line.line_id,
-                    element_name=line.line_name,
-                    element_type="line",
-                    measured_value=line.loading_pct,
-                    limit_value=self.max_loading_pct,
-                    unit="%",
-                    severity=SafetySeverity.VIOLATION,
-                    message=f"Overload on {line.line_name}: {line.loading_pct:.1f}% > {self.max_loading_pct}%",
-                    metadata={
-                        "current_from_ka": line.current_from_ka,
-                        "rating_mva": line.rating_mva,
-                    },
-                ))
+                violations.append(
+                    self._create_violation(
+                        element_id=line.line_id,
+                        element_name=line.line_name,
+                        element_type="line",
+                        measured_value=line.loading_pct,
+                        limit_value=self.max_loading_pct,
+                        unit="%",
+                        severity=SafetySeverity.VIOLATION,
+                        message=f"Overload on {line.line_name}: {line.loading_pct:.1f}% > {self.max_loading_pct}%",
+                        metadata={
+                            "current_from_ka": line.current_from_ka,
+                            "rating_mva": line.rating_mva,
+                        },
+                    )
+                )
                 violation_found = True
 
             # Check for warning
             elif line.loading_pct > self.warning_loading_pct:
-                violations.append(self._create_violation(
-                    element_id=line.line_id,
-                    element_name=line.line_name,
-                    element_type="line",
-                    measured_value=line.loading_pct,
-                    limit_value=self.warning_loading_pct,
-                    unit="%",
-                    severity=SafetySeverity.WARNING,
-                    message=f"High loading on {line.line_name}: {line.loading_pct:.1f}%",
-                ))
+                violations.append(
+                    self._create_violation(
+                        element_id=line.line_id,
+                        element_name=line.line_name,
+                        element_type="line",
+                        measured_value=line.loading_pct,
+                        limit_value=self.warning_loading_pct,
+                        unit="%",
+                        severity=SafetySeverity.WARNING,
+                        message=f"High loading on {line.line_name}: {line.loading_pct:.1f}%",
+                    )
+                )
                 violation_found = True
 
             if not violation_found:
@@ -448,7 +479,14 @@ class CurrentRule(SafetyRule):
             rule_id=self.rule_id,
             rule_name=self.rule_name,
             rule_type=self.rule_type,
-            passed=len([v for v in violations if v.severity in (SafetySeverity.VIOLATION, SafetySeverity.CRITICAL)]) == 0,
+            passed=len(
+                [
+                    v
+                    for v in violations
+                    if v.severity in (SafetySeverity.VIOLATION, SafetySeverity.CRITICAL)
+                ]
+            )
+            == 0,
             violations=violations,
             elements_checked=elements_checked,
             elements_passed=elements_passed,
@@ -496,7 +534,10 @@ class StabilityRule(SafetyRule):
 
         # Check voltage angle differences
         if len(power_flow_result.bus_results) >= 2:
-            angles = [(bus.bus_id, bus.bus_name, bus.voltage_angle_deg) for bus in power_flow_result.bus_results]
+            angles = [
+                (bus.bus_id, bus.bus_name, bus.voltage_angle_deg)
+                for bus in power_flow_result.bus_results
+            ]
             min_angle_bus = min(angles, key=lambda x: x[2])
             max_angle_bus = max(angles, key=lambda x: x[2])
             angle_diff = max_angle_bus[2] - min_angle_bus[2]
@@ -504,31 +545,35 @@ class StabilityRule(SafetyRule):
             elements_checked += 1
 
             if angle_diff > self.critical_angle_diff_deg:
-                violations.append(self._create_violation(
-                    element_id="system_angle",
-                    element_name="System Angle Difference",
-                    element_type="system",
-                    measured_value=angle_diff,
-                    limit_value=self.critical_angle_diff_deg,
-                    unit="degrees",
-                    severity=SafetySeverity.CRITICAL,
-                    message=f"Critical angle difference: {angle_diff:.1f} deg between {max_angle_bus[1]} and {min_angle_bus[1]}",
-                    metadata={
-                        "max_angle_bus": max_angle_bus[0],
-                        "min_angle_bus": min_angle_bus[0],
-                    },
-                ))
+                violations.append(
+                    self._create_violation(
+                        element_id="system_angle",
+                        element_name="System Angle Difference",
+                        element_type="system",
+                        measured_value=angle_diff,
+                        limit_value=self.critical_angle_diff_deg,
+                        unit="degrees",
+                        severity=SafetySeverity.CRITICAL,
+                        message=f"Critical angle difference: {angle_diff:.1f} deg between {max_angle_bus[1]} and {min_angle_bus[1]}",
+                        metadata={
+                            "max_angle_bus": max_angle_bus[0],
+                            "min_angle_bus": min_angle_bus[0],
+                        },
+                    )
+                )
             elif angle_diff > self.max_angle_diff_deg:
-                violations.append(self._create_violation(
-                    element_id="system_angle",
-                    element_name="System Angle Difference",
-                    element_type="system",
-                    measured_value=angle_diff,
-                    limit_value=self.max_angle_diff_deg,
-                    unit="degrees",
-                    severity=SafetySeverity.WARNING,
-                    message=f"Large angle difference: {angle_diff:.1f} deg",
-                ))
+                violations.append(
+                    self._create_violation(
+                        element_id="system_angle",
+                        element_name="System Angle Difference",
+                        element_type="system",
+                        measured_value=angle_diff,
+                        limit_value=self.max_angle_diff_deg,
+                        unit="degrees",
+                        severity=SafetySeverity.WARNING,
+                        message=f"Large angle difference: {angle_diff:.1f} deg",
+                    )
+                )
             else:
                 elements_passed += 1
 
@@ -541,19 +586,25 @@ class StabilityRule(SafetyRule):
             elements_checked += 1
 
             if q_limit_ratio > self.max_q_limit_ratio:
-                violations.append(self._create_violation(
-                    element_id="gen_q_limits",
-                    element_name="Generator Q Limits",
-                    element_type="system",
-                    measured_value=q_limit_ratio * 100,
-                    limit_value=self.max_q_limit_ratio * 100,
-                    unit="%",
-                    severity=SafetySeverity.WARNING if q_limit_ratio < 0.75 else SafetySeverity.VIOLATION,
-                    message=f"{len(gens_at_limit)} of {len(in_service_gens)} generators at Q limits ({q_limit_ratio*100:.0f}%)",
-                    metadata={
-                        "gens_at_limit": [g.gen_id for g in gens_at_limit],
-                    },
-                ))
+                violations.append(
+                    self._create_violation(
+                        element_id="gen_q_limits",
+                        element_name="Generator Q Limits",
+                        element_type="system",
+                        measured_value=q_limit_ratio * 100,
+                        limit_value=self.max_q_limit_ratio * 100,
+                        unit="%",
+                        severity=(
+                            SafetySeverity.WARNING
+                            if q_limit_ratio < 0.75
+                            else SafetySeverity.VIOLATION
+                        ),
+                        message=f"{len(gens_at_limit)} of {len(in_service_gens)} generators at Q limits ({q_limit_ratio*100:.0f}%)",
+                        metadata={
+                            "gens_at_limit": [g.gen_id for g in gens_at_limit],
+                        },
+                    )
+                )
             else:
                 elements_passed += 1
 
@@ -563,7 +614,14 @@ class StabilityRule(SafetyRule):
             rule_id=self.rule_id,
             rule_name=self.rule_name,
             rule_type=self.rule_type,
-            passed=len([v for v in violations if v.severity in (SafetySeverity.VIOLATION, SafetySeverity.CRITICAL)]) == 0,
+            passed=len(
+                [
+                    v
+                    for v in violations
+                    if v.severity in (SafetySeverity.VIOLATION, SafetySeverity.CRITICAL)
+                ]
+            )
+            == 0,
             violations=violations,
             elements_checked=elements_checked,
             elements_passed=elements_passed,
@@ -617,20 +675,22 @@ class GenerationRule(SafetyRule):
             loading_pct = (gen.p_mw / gen.p_max_mw) * 100
 
             if loading_pct > self.max_gen_loading_pct:
-                violations.append(self._create_violation(
-                    element_id=gen.gen_id,
-                    element_name=gen.gen_name,
-                    element_type="generator",
-                    measured_value=loading_pct,
-                    limit_value=self.max_gen_loading_pct,
-                    unit="%",
-                    severity=SafetySeverity.WARNING,
-                    message=f"High generator loading: {gen.gen_name} at {loading_pct:.1f}%",
-                    metadata={
-                        "p_mw": gen.p_mw,
-                        "p_max_mw": gen.p_max_mw,
-                    },
-                ))
+                violations.append(
+                    self._create_violation(
+                        element_id=gen.gen_id,
+                        element_name=gen.gen_name,
+                        element_type="generator",
+                        measured_value=loading_pct,
+                        limit_value=self.max_gen_loading_pct,
+                        unit="%",
+                        severity=SafetySeverity.WARNING,
+                        message=f"High generator loading: {gen.gen_name} at {loading_pct:.1f}%",
+                        metadata={
+                            "p_mw": gen.p_mw,
+                            "p_max_mw": gen.p_max_mw,
+                        },
+                    )
+                )
             else:
                 elements_passed += 1
 
@@ -638,26 +698,34 @@ class GenerationRule(SafetyRule):
         if in_service_gens:
             total_capacity = sum(g.p_max_mw for g in in_service_gens)
             total_generation = sum(g.p_mw for g in in_service_gens)
-            reserve_pct = ((total_capacity - total_generation) / total_capacity * 100) if total_capacity > 0 else 0
+            reserve_pct = (
+                ((total_capacity - total_generation) / total_capacity * 100)
+                if total_capacity > 0
+                else 0
+            )
 
             elements_checked += 1
 
             if reserve_pct < self.min_reserve_pct:
-                violations.append(self._create_violation(
-                    element_id="system_reserve",
-                    element_name="System Reserve",
-                    element_type="system",
-                    measured_value=reserve_pct,
-                    limit_value=self.min_reserve_pct,
-                    unit="%",
-                    severity=SafetySeverity.VIOLATION if reserve_pct < 5 else SafetySeverity.WARNING,
-                    message=f"Low spinning reserve: {reserve_pct:.1f}% < {self.min_reserve_pct}%",
-                    metadata={
-                        "total_capacity_mw": total_capacity,
-                        "total_generation_mw": total_generation,
-                        "reserve_mw": total_capacity - total_generation,
-                    },
-                ))
+                violations.append(
+                    self._create_violation(
+                        element_id="system_reserve",
+                        element_name="System Reserve",
+                        element_type="system",
+                        measured_value=reserve_pct,
+                        limit_value=self.min_reserve_pct,
+                        unit="%",
+                        severity=(
+                            SafetySeverity.VIOLATION if reserve_pct < 5 else SafetySeverity.WARNING
+                        ),
+                        message=f"Low spinning reserve: {reserve_pct:.1f}% < {self.min_reserve_pct}%",
+                        metadata={
+                            "total_capacity_mw": total_capacity,
+                            "total_generation_mw": total_generation,
+                            "reserve_mw": total_capacity - total_generation,
+                        },
+                    )
+                )
             else:
                 elements_passed += 1
 
@@ -667,7 +735,14 @@ class GenerationRule(SafetyRule):
             rule_id=self.rule_id,
             rule_name=self.rule_name,
             rule_type=self.rule_type,
-            passed=len([v for v in violations if v.severity in (SafetySeverity.VIOLATION, SafetySeverity.CRITICAL)]) == 0,
+            passed=len(
+                [
+                    v
+                    for v in violations
+                    if v.severity in (SafetySeverity.VIOLATION, SafetySeverity.CRITICAL)
+                ]
+            )
+            == 0,
             violations=violations,
             elements_checked=elements_checked,
             elements_passed=elements_passed,
@@ -829,7 +904,9 @@ class SafetyChecker:
         total_rules = len(check_results)
         rules_passed = sum(1 for r in check_results if r.passed)
         total_violations = len(all_violations)
-        critical_violations = sum(1 for v in all_violations if v.severity == SafetySeverity.CRITICAL)
+        critical_violations = sum(
+            1 for v in all_violations if v.severity == SafetySeverity.CRITICAL
+        )
         warning_count = sum(1 for v in all_violations if v.severity == SafetySeverity.WARNING)
 
         overall_passed = all(r.passed for r in check_results)

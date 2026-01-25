@@ -40,17 +40,24 @@ router = APIRouter(prefix="/executions", tags=["Agent Executions"])
 
 # ========== Request/Response Models ==========
 
+
 class ExecuteRequest(BaseModel):
     """Request to execute agent"""
+
     message: str = Field(..., description="User message to process")
-    session_id: Optional[str] = Field(None, description="Session ID (auto-generated if not provided)")
+    session_id: Optional[str] = Field(
+        None, description="Session ID (auto-generated if not provided)"
+    )
     user_id: str = Field(default="anonymous", description="User ID")
-    quick_action_id: Optional[str] = Field(None, description="Quick action ID if triggered by button")
+    quick_action_id: Optional[str] = Field(
+        None, description="Quick action ID if triggered by button"
+    )
     params: dict[str, Any] = Field(default_factory=dict, description="Additional parameters")
 
 
 class ExecutionStatusResponse(BaseModel):
     """Execution status response"""
+
     execution_id: str
     session_id: str
     status: str
@@ -99,12 +106,14 @@ class ExecutionEventBatchResponse(BaseModel):
 
 class ConfirmRequest(BaseModel):
     """Request to confirm pending operation"""
+
     confirmed: bool = Field(default=True, description="Whether to confirm the operation")
     note: Optional[str] = Field(None, description="Optional note from user")
 
 
 class ActionResponse(BaseModel):
     """Generic action response"""
+
     success: bool
     message: str
     execution_id: str
@@ -134,6 +143,7 @@ def get_execution_store() -> InMemoryExecutionStore:
 
 
 # ========== Endpoints ==========
+
 
 @router.post("/execute", response_class=StreamingResponse)
 async def execute_agent(
@@ -176,12 +186,12 @@ async def execute_agent(
                 "data": {"error": str(e)},
                 "timestamp": datetime.now().isoformat(),
             }
-            yield f"event: error\n"
+            yield "event: error\n"
             yield f"data: {json.dumps(error_event, ensure_ascii=False)}\n\n"
 
         # End stream
-        yield f"event: done\n"
-        yield f"data: {{}}\n\n"
+        yield "event: done\n"
+        yield "data: {}\n\n"
 
     return StreamingResponse(
         event_generator(),

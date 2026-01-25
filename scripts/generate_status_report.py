@@ -38,33 +38,6 @@ def categorize_implementation_status():
     }
 
     # Map service names to categories
-    service_implemented = {
-        "user-management": True,
-        "isdp": {
-            "chat": True,
-            "llm": True,
-            "agent": True,
-            "scheduling": False,
-            "retrieval": False,
-            "risk": False,
-            "ticket": False,
-        },
-        "model-forge": True,
-        "gmcp": {
-            "data-ingestion": False,
-            "time-series": False,
-            "topology": False,
-            "knowledge": False,
-            "consistency": False,
-            "digital-twin": False,
-        },
-        "fcds": {
-            "alarm-fusion": False,
-            "diagnosis": False,
-            "situation": False,
-            "decision": False,
-        },
-    }
 
     # Analyze each service
     for service_name, service_data in backend_data.get("services", {}).items():
@@ -538,7 +511,7 @@ if __name__ == "__main__":
         f.write(report)
 
     print(f"\n✅ 报告已生成：{output_file}")
-    print(f"\n📊 统计摘要：")
+    print("\n📊 统计摘要：")
     print(f"  总服务数：{stats['summary']['total_services']}")
     print(f"  已实现：{stats['summary']['implemented_services']} ✅")
     print(f"  已规划：{stats['summary']['planned_services']} 📋")

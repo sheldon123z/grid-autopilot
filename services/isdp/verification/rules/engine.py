@@ -118,7 +118,9 @@ class RuleEngine:
                 severity=rule.severity,
                 message=rule.action.message,
                 location=self._get_location(failed_condition, data) if failed_condition else None,
-                context={"failed_condition": failed_condition.model_dump() if failed_condition else None},
+                context={
+                    "failed_condition": failed_condition.model_dump() if failed_condition else None
+                },
                 suggestion=rule.action.suggestion,
                 regulation_ref=rule.regulation_ref,
             )
@@ -170,6 +172,7 @@ class RuleEngine:
                 result = str(value or "").endswith(condition.value)
             elif condition.operator == "matches":
                 import re
+
                 result = bool(re.match(condition.value, str(value or "")))
             elif condition.operator == "exists":
                 result = value is not None
@@ -227,7 +230,10 @@ class RuleEngine:
             steps = data.get("steps", [])
             for i, step in enumerate(steps):
                 if isinstance(step, dict):
-                    if condition.field in step or self._get_nested_value(step, condition.field) is not None:
+                    if (
+                        condition.field in step
+                        or self._get_nested_value(step, condition.field) is not None
+                    ):
                         return f"Step {i + 1}"
 
         return f"Field: {field}"
@@ -265,7 +271,7 @@ class RuleEngine:
 
         rules = self.rules
         for i, rule1 in enumerate(rules):
-            for rule2 in rules[i + 1:]:
+            for rule2 in rules[i + 1 :]:
                 conflict = self._detect_conflict(rule1, rule2)
                 if conflict:
                     conflicts.append((rule1.id, rule2.id, conflict))

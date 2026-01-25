@@ -9,7 +9,7 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from typing import Optional
 
-from shared.debt.models import DebtItem, DebtSeverity, EffortEstimate
+from shared.debt.models import DebtItem, EffortEstimate
 
 
 @dataclass
@@ -59,9 +59,8 @@ class OpenAIProvider(LLMProvider):
         if self._client is None:
             try:
                 from openai import AsyncOpenAI
-                self._client = AsyncOpenAI(
-                    api_key=os.environ.get("OPENAI_API_KEY")
-                )
+
+                self._client = AsyncOpenAI(api_key=os.environ.get("OPENAI_API_KEY"))
             except ImportError:
                 raise ImportError("openai package not installed")
         return self._client
@@ -95,6 +94,7 @@ class QwenProvider(LLMProvider):
         if self._client is None:
             try:
                 from openai import AsyncOpenAI
+
                 self._client = AsyncOpenAI(
                     api_key="not-needed",
                     base_url=self.base_url,
@@ -301,7 +301,7 @@ class DebtLLMAnalyzer:
             end = response.find("```", start)
             if end > start:
                 refactored_code = response[start:end].strip()
-                explanation = response[end + 3:].strip()
+                explanation = response[end + 3 :].strip()
 
         return RefactoringSuggestion(
             original_code=code,

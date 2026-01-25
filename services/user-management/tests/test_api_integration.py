@@ -4,8 +4,8 @@ Comprehensive API integration tests.
 Tests complete user workflows including authentication, authorization,
 and CRUD operations across all services.
 """
+
 import pytest
-from uuid import uuid4
 from httpx import AsyncClient
 
 from main import app
@@ -180,9 +180,7 @@ async def test_role_and_permission_workflow(async_client, auth_headers, test_org
     assert response.json()["slug"] == "editor-integration"
 
     # 3. Update role permissions
-    update_data = {
-        "permissions": ["users:read", "users:write", "roles:read"]
-    }
+    update_data = {"permissions": ["users:read", "users:write", "roles:read"]}
     response = await async_client.put(
         f"/api/roles/{role_id}",
         json=update_data,
@@ -520,7 +518,6 @@ async def test_system_role_protection(async_client, auth_headers, test_organizat
     """Test that system roles cannot be modified or deleted."""
     # Create a system role
     from repositories.role_repository import RoleRepository
-    from models.schemas import RoleCreate
 
     role_repo = RoleRepository(db_session)
     system_role = await role_repo.create(

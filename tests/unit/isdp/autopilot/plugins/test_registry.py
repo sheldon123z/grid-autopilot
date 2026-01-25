@@ -3,10 +3,10 @@ Tests for plugin registry module.
 """
 
 import pytest
-from unittest.mock import AsyncMock, MagicMock, patch
 
 import sys
-sys.path.insert(0, '/Users/zhengxiaodong/exps/grid-autopilot/services/isdp/autopilot')
+
+sys.path.insert(0, "/Users/zhengxiaodong/exps/grid-autopilot/services/isdp/autopilot")
 
 from plugins.base import (
     SkillPlugin,
@@ -181,10 +181,13 @@ class TestSkillPluginRegistry:
         """Test configuring a plugin."""
         registry.register(mock_skill)
 
-        result = registry.configure_plugin("mock_skill", {
-            "priority": 50,
-            "timeout_seconds": 120,
-        })
+        result = registry.configure_plugin(
+            "mock_skill",
+            {
+                "priority": 50,
+                "timeout_seconds": 120,
+            },
+        )
 
         assert result is True
         plugin = registry.get("mock_skill")
@@ -201,10 +204,12 @@ class TestSkillPluginRegistry:
         registry.register(MockSkill(name="skill_1"))
         registry.register(MockSkill(name="skill_2"))
 
-        registry.configure_all({
-            "skill_1": {"priority": 10},
-            "skill_2": {"priority": 20},
-        })
+        registry.configure_all(
+            {
+                "skill_1": {"priority": 10},
+                "skill_2": {"priority": 20},
+            }
+        )
 
         assert registry.get("skill_1").get_config().priority == 10
         assert registry.get("skill_2").get_config().priority == 20
@@ -346,6 +351,7 @@ class TestSkillPluginRegistryChain:
     @pytest.mark.asyncio
     async def test_execute_chain_data_accumulation(self, registry):
         """Test that chain accumulates data between steps."""
+
         # Create skills that add to accumulated data
         class DataSkill(SkillPlugin):
             def __init__(self, name: str, data_key: str):
@@ -381,6 +387,7 @@ class TestDefaultRegistry:
         """Test getting the default registry."""
         # Reset to ensure clean state
         import plugins.registry as registry_module
+
         registry_module._default_registry = None
 
         registry = get_default_registry()

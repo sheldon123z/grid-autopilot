@@ -9,6 +9,7 @@ Features:
 - Health checks and automatic recovery
 - Monitoring hooks for pool statistics
 """
+
 import logging
 from typing import Optional
 from sqlalchemy import create_engine, pool, event
@@ -120,11 +121,7 @@ class ConnectionPool:
         self.engine = self._create_engine()
 
         # Create session factory
-        self.SessionLocal = sessionmaker(
-            autocommit=False,
-            autoflush=False,
-            bind=self.engine
-        )
+        self.SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=self.engine)
 
         # Statistics
         self.stats = {
@@ -140,9 +137,11 @@ class ConnectionPool:
         self._register_event_listeners()
 
         logger.info(f"Connection pool initialized for {environment}")
-        logger.info(f"Pool config: min={self.config.min_connections}, "
-                   f"max={self.config.max_connections}, "
-                   f"overflow={self.config.max_overflow}")
+        logger.info(
+            f"Pool config: min={self.config.min_connections}, "
+            f"max={self.config.max_connections}, "
+            f"overflow={self.config.max_overflow}"
+        )
 
     def _create_engine(self) -> Engine:
         """Create SQLAlchemy engine with connection pooling."""
@@ -330,8 +329,7 @@ def get_db_session() -> Session:
 if __name__ == "__main__":
     # Initialize pool
     pool = ConnectionPool(
-        database_url="postgresql://user:pass@localhost/grid_autopilot",
-        environment="development"
+        database_url="postgresql://user:pass@localhost/grid_autopilot", environment="development"
     )
 
     # Get pool status

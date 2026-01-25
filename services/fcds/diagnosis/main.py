@@ -19,41 +19,30 @@ from pydantic import BaseModel, Field
 sys.path.insert(0, str((Path(__file__).parents[3] / "shared").resolve()))
 
 from errors import (
-    GridAutopilotError,
     ServiceUnavailableError,
-    NotFoundError,
-    ValidationError,
     setup_fastapi_error_handlers,
 )
 from health import HealthChecker
 from telemetry import (
     setup_tracing,
     setup_fastapi_tracing,
-    trace_async_function,
     add_span_attribute,
-    add_span_event,
 )
 from auth import (
     get_current_user_with_org,
-    require_permission,
     TokenData,
 )
 from auth.integration_template import setup_service_auth
 
 from .config import config
-from .diagnosis_engine import (
-    DiagnosisEngine,
-    DiagnosisRequest,
-    DiagnosisResult,
-    DiagnosisStatus
-)
+from .diagnosis_engine import DiagnosisEngine, DiagnosisRequest, DiagnosisResult, DiagnosisStatus
 from .fault_classifier import FaultType, ElectricalFeatures, AlarmInfo
 from .fault_locator import MeasurementData, TopologyInfo, FaultLocation
 
 # 配置日志
 logging.basicConfig(
     level=getattr(logging, config.service.log_level),
-    format="%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+    format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
 )
 logger = logging.getLogger(__name__)
 
@@ -73,8 +62,12 @@ async def lifespan(app: FastAPI):
     # Initialize authentication
     setup_service_auth(
         app,
-        jwt_secret_key=config.jwt_secret_key if hasattr(config, 'jwt_secret_key') else "dev-secret-key-change-in-production",
-        service_name="fcds-diagnosis"
+        jwt_secret_key=(
+            config.jwt_secret_key
+            if hasattr(config, "jwt_secret_key")
+            else "dev-secret-key-change-in-production"
+        ),
+        service_name="fcds-diagnosis",
     )
 
     # Initialize distributed tracing
@@ -85,13 +78,10 @@ async def lifespan(app: FastAPI):
     )
 
     # 初始化诊断引擎
-    diagnosis_engine = DiagnosisEngine(
-        confidence_threshold=config.diagnosis.confidence_threshold
-    )
+    diagnosis_engine = DiagnosisEngine(confidence_threshold=config.diagnosis.confidence_threshold)
 
     logger.info(
-        f"Diagnosis engine initialized with threshold "
-        f"{config.diagnosis.confidence_threshold}"
+        f"Diagnosis engine initialized with threshold " f"{config.diagnosis.confidence_threshold}"
     )
 
     # Initialize health checker
@@ -124,7 +114,7 @@ app = FastAPI(
     title="FCDS Fault Diagnosis Service",
     description="故障诊断服务 - 提供故障分类、定位和神经-符号推理",
     version="1.0.0",
-    lifespan=lifespan
+    lifespan=lifespan,
 )
 
 
@@ -228,11 +218,7 @@ async def readiness_check() -> dict:
     return _health_checker.readiness()
 
 
-@app.post(
-    "/v1/diagnose",
-    response_model=DiagnosisResult,
-    status_code=status.HTTP_200_OK
-)
+@app.post("/v1/diagnose", response_model=DiagnosisResult, status_code=status.HTTP_200_OK)
 async def diagnose_fault(
     request: DiagnoseRequestAPI,
     current_user: TokenData = Depends(get_current_user_with_org),
@@ -274,7 +260,7 @@ async def diagnose_fault(
             alarms=request.alarms,
             measurements=request.measurements,
             topology=topology_dict,
-            historical_context=request.historical_context
+            historical_context=request.historical_context,
         )
 
         # 执行诊断
@@ -282,8 +268,7 @@ async def diagnose_fault(
 
         if result.status == DiagnosisStatus.FAILED:
             raise HTTPException(
-                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                detail=result.explanation
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=result.explanation
             )
 
         logger.info(
@@ -296,16 +281,11 @@ async def diagnose_fault(
     except Exception as e:
         logger.error(f"Diagnosis failed: {str(e)}", exc_info=True)
         raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Diagnosis failed: {str(e)}"
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=f"Diagnosis failed: {str(e)}"
         )
 
 
-@app.post(
-    "/v1/locate",
-    response_model=LocateResponse,
-    status_code=status.HTTP_200_OK
-)
+@app.post("/v1/locate", response_model=LocateResponse, status_code=status.HTTP_200_OK)
 async def locate_fault(
     request: LocateRequestAPI,
     current_user: TokenData = Depends(get_current_user_with_org),
@@ -338,10 +318,7 @@ async def locate_fault(
 
         # 执行定位
         locations = diagnosis_engine.locator.locate(
-            request.fault_type.value,
-            request.measurements,
-            topology_dict,
-            request.alarm_devices
+            request.fault_type.value, request.measurements, topology_dict, request.alarm_devices
         )
 
         primary_location = locations[0] if locations else None
@@ -352,29 +329,23 @@ async def locate_fault(
         )
 
         return LocateResponse(
-            event_id=request.event_id,
-            locations=locations,
-            primary_location=primary_location
+            event_id=request.event_id, locations=locations, primary_location=primary_location
         )
 
     except Exception as e:
         logger.error(f"Location failed: {str(e)}", exc_info=True)
         raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Location failed: {str(e)}"
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=f"Location failed: {str(e)}"
         )
 
 
-@app.get(
-    "/v1/history",
-    status_code=status.HTTP_200_OK
-)
+@app.get("/v1/history", status_code=status.HTTP_200_OK)
 async def get_diagnosis_history(
     current_user: TokenData = Depends(get_current_user_with_org),
     fault_type: Optional[FaultType] = Query(None, description="故障类型"),
     location: Optional[str] = Query(None, description="位置"),
     days: int = Query(7, ge=1, le=30, description="查询天数"),
-    limit: int = Query(10, ge=1, le=100, description="返回数量")
+    limit: int = Query(10, ge=1, le=100, description="返回数量"),
 ):
     """
     获取诊断历史
@@ -400,9 +371,7 @@ async def get_diagnosis_history(
         # 获取历史记录
         if fault_type:
             history = diagnosis_engine.get_similar_historical_cases(
-                fault_type=fault_type,
-                location=location,
-                limit=limit
+                fault_type=fault_type, location=location, limit=limit
             )
         else:
             # 获取所有历史记录
@@ -429,23 +398,19 @@ async def get_diagnosis_history(
                 "fault_type": fault_type.value if fault_type else None,
                 "location": location,
                 "days": days,
-                "limit": limit
-            }
+                "limit": limit,
+            },
         }
 
     except Exception as e:
         logger.error(f"Failed to retrieve history: {str(e)}", exc_info=True)
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Failed to retrieve history: {str(e)}"
+            detail=f"Failed to retrieve history: {str(e)}",
         )
 
 
-@app.get(
-    "/v1/statistics",
-    response_model=StatisticsResponse,
-    status_code=status.HTTP_200_OK
-)
+@app.get("/v1/statistics", response_model=StatisticsResponse, status_code=status.HTTP_200_OK)
 async def get_statistics(
     current_user: TokenData = Depends(get_current_user_with_org),
 ):
@@ -469,21 +434,18 @@ async def get_statistics(
         return StatisticsResponse(
             total_diagnoses=stats["total_diagnoses"],
             fault_type_distribution=stats["fault_type_distribution"],
-            average_confidence=stats["average_confidence"]
+            average_confidence=stats["average_confidence"],
         )
 
     except Exception as e:
         logger.error(f"Failed to get statistics: {str(e)}", exc_info=True)
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Failed to get statistics: {str(e)}"
+            detail=f"Failed to get statistics: {str(e)}",
         )
 
 
-@app.post(
-    "/v1/history/{event_id}/outcome",
-    status_code=status.HTTP_200_OK
-)
+@app.post("/v1/history/{event_id}/outcome", status_code=status.HTTP_200_OK)
 async def update_outcome(
     event_id: str,
     outcome: str = Query(..., description="实际结果"),
@@ -510,17 +472,13 @@ async def update_outcome(
     try:
         diagnosis_engine.update_historical_outcome(event_id, outcome)
 
-        return {
-            "event_id": event_id,
-            "outcome": outcome,
-            "updated_at": datetime.now()
-        }
+        return {"event_id": event_id, "outcome": outcome, "updated_at": datetime.now()}
 
     except Exception as e:
         logger.error(f"Failed to update outcome: {str(e)}", exc_info=True)
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Failed to update outcome: {str(e)}"
+            detail=f"Failed to update outcome: {str(e)}",
         )
 
 
@@ -536,5 +494,5 @@ if __name__ == "__main__":
         app,
         host=config.service.host,
         port=config.service.port,
-        log_level=config.service.log_level.lower()
+        log_level=config.service.log_level.lower(),
     )

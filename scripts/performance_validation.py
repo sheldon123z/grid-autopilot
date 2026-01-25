@@ -287,7 +287,9 @@ class PerformanceValidator:
                 target.threshold_ms = login_threshold
             elif list_threshold and "users" in target.endpoint.lower():
                 target.threshold_ms = list_threshold
-            elif role_threshold and ("role" in target.endpoint.lower() or "permission" in target.endpoint.lower()):
+            elif role_threshold and (
+                "role" in target.endpoint.lower() or "permission" in target.endpoint.lower()
+            ):
                 target.threshold_ms = role_threshold
 
     async def _get_auth_token(self) -> Optional[str]:
@@ -434,7 +436,9 @@ class PerformanceValidator:
         # Summary
         overall = "PASSED" if report.overall_passed else "FAILED"
         print(f"OVERALL: {overall}")
-        print(f"Tests: {len(report.results)} total, {report.passed_count} passed, {report.failed_count} failed")
+        print(
+            f"Tests: {len(report.results)} total, {report.passed_count} passed, {report.failed_count} failed"
+        )
         print()
 
         # Results table
@@ -465,7 +469,9 @@ class PerformanceValidator:
                 print(f"\n{result.target.name}:")
                 print(f"  Endpoint: {result.target.endpoint}")
                 print(f"  Threshold: {result.target.threshold_ms}ms")
-                print(f"  P95: {result.p95_response_time:.2f}ms (exceeded by {result.p95_response_time - result.target.threshold_ms:.2f}ms)")
+                print(
+                    f"  P95: {result.p95_response_time:.2f}ms (exceeded by {result.p95_response_time - result.target.threshold_ms:.2f}ms)"
+                )
                 print(f"  P99: {result.p99_response_time:.2f}ms")
                 print(f"  Max: {result.max_response_time:.2f}ms")
                 if result.errors:
@@ -475,7 +481,9 @@ class PerformanceValidator:
         print("\nPERFORMANCE RECOMMENDATIONS:")
         print("-" * 40)
 
-        slow_tests = [r for r in report.results if r.p95_response_time > r.target.threshold_ms * 0.8]
+        slow_tests = [
+            r for r in report.results if r.p95_response_time > r.target.threshold_ms * 0.8
+        ]
         if slow_tests:
             print("  - Tests approaching threshold (>80%):")
             for r in slow_tests:
@@ -486,7 +494,9 @@ class PerformanceValidator:
         if high_variance:
             print("  - Tests with high variance (std_dev > 50% of avg):")
             for r in high_variance:
-                print(f"    * {r.target.name}: std_dev={r.std_dev:.2f}ms, avg={r.avg_response_time:.2f}ms")
+                print(
+                    f"    * {r.target.name}: std_dev={r.std_dev:.2f}ms, avg={r.avg_response_time:.2f}ms"
+                )
 
         if not slow_tests and not high_variance:
             print("  - All tests are well within thresholds with stable performance.")

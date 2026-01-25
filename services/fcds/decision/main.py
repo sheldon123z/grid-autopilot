@@ -18,23 +18,17 @@ from pydantic import BaseModel, Field
 sys.path.insert(0, str((Path(__file__).parents[3] / "shared").resolve()))
 
 from errors import (
-    GridAutopilotError,
     ServiceUnavailableError,
-    NotFoundError,
-    ValidationError,
     setup_fastapi_error_handlers,
 )
 from health import HealthChecker
 from telemetry import (
     setup_tracing,
     setup_fastapi_tracing,
-    trace_async_function,
     add_span_attribute,
-    add_span_event,
 )
 from auth import (
     get_current_user_with_org,
-    require_permission,
     TokenData,
 )
 from auth.integration_template import setup_service_auth
@@ -47,8 +41,7 @@ from .mappo_agent import MAPPOCoordinator
 
 # Configure logging
 logging.basicConfig(
-    level=logging.INFO,
-    format="%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+    level=logging.INFO, format="%(asctime)s - %(name)s - %(levelname)s - %(message)s"
 )
 logger = logging.getLogger(__name__)
 
@@ -77,8 +70,12 @@ async def lifespan(app: FastAPI):
     # Initialize authentication
     setup_service_auth(
         app,
-        jwt_secret_key=app_state.config.jwt_secret_key if hasattr(app_state.config, 'jwt_secret_key') else "dev-secret-key-change-in-production",
-        service_name="fcds-decision"
+        jwt_secret_key=(
+            app_state.config.jwt_secret_key
+            if hasattr(app_state.config, "jwt_secret_key")
+            else "dev-secret-key-change-in-production"
+        ),
+        service_name="fcds-decision",
     )
 
     # Initialize distributed tracing
@@ -90,29 +87,25 @@ async def lifespan(app: FastAPI):
 
     # Initialize components
     logger.info("Initializing environment...")
-    app_state.environment = MockGridEnvironment(
-        config=app_state.config.environment
-    )
+    app_state.environment = MockGridEnvironment(config=app_state.config.environment)
 
     logger.info("Initializing MAPPO coordinator...")
     app_state.coordinator = MAPPOCoordinator(
         num_agents=app_state.config.mappo.num_agents,
         observation_dim=app_state.config.environment.observation_dim,
         action_dim=app_state.config.environment.action_dim,
-        config=app_state.config.mappo
+        config=app_state.config.mappo,
     )
 
     logger.info("Initializing action validator...")
-    app_state.validator = ActionValidator(
-        strict_mode=app_state.config.strict_mode
-    )
+    app_state.validator = ActionValidator(strict_mode=app_state.config.strict_mode)
 
     logger.info("Initializing decision generator...")
     app_state.decision_generator = DecisionGenerator(
         config=app_state.config,
         environment=app_state.environment,
         coordinator=app_state.coordinator,
-        validator=app_state.validator
+        validator=app_state.validator,
     )
 
     # Initialize health checker
@@ -146,10 +139,18 @@ async def lifespan(app: FastAPI):
             return False, "Action validator not initialized"
         return True, "Action validator ready"
 
-    app_state.health_checker.add_check("decision_generator", check_decision_generator, timeout=2.0, required_for_readiness=True)
-    app_state.health_checker.add_check("environment", check_environment, timeout=2.0, required_for_readiness=True)
-    app_state.health_checker.add_check("coordinator", check_coordinator, timeout=2.0, required_for_readiness=True)
-    app_state.health_checker.add_check("validator", check_validator, timeout=2.0, required_for_readiness=True)
+    app_state.health_checker.add_check(
+        "decision_generator", check_decision_generator, timeout=2.0, required_for_readiness=True
+    )
+    app_state.health_checker.add_check(
+        "environment", check_environment, timeout=2.0, required_for_readiness=True
+    )
+    app_state.health_checker.add_check(
+        "coordinator", check_coordinator, timeout=2.0, required_for_readiness=True
+    )
+    app_state.health_checker.add_check(
+        "validator", check_validator, timeout=2.0, required_for_readiness=True
+    )
 
     # Load pre-trained model if available
     if app_state.config.model_path:
@@ -169,7 +170,7 @@ app = FastAPI(
     title="FCDS Decision Service",
     description="Fault handling decision generation using MAPPO agents",
     version="1.0.0",
-    lifespan=lifespan
+    lifespan=lifespan,
 )
 
 # Setup global error handlers
@@ -186,11 +187,7 @@ class DecideRequest(BaseModel):
     fault_id: str = Field(description="Fault identifier")
     fault_scenario: dict[str, Any] = Field(
         description="Fault scenario information",
-        examples=[{
-            "location": "Line_5",
-            "type": "three_phase_short_circuit",
-            "severity": "high"
-        }]
+        examples=[{"location": "Line_5", "type": "three_phase_short_circuit", "severity": "high"}],
     )
     max_steps: int = Field(default=10, ge=1, le=50, description="Maximum steps")
     constraints: dict[str, Any] = Field(default_factory=dict)
@@ -283,7 +280,7 @@ async def generate_decision(
             fault_id=request.fault_id,
             fault_scenario=request.fault_scenario,
             max_steps=request.max_steps,
-            constraints=request.constraints
+            constraints=request.constraints,
         )
 
         # Generate decision
@@ -297,16 +294,13 @@ async def generate_decision(
             f"confidence={decision.confidence_score:.2f}, risk={decision.risk_score:.2f}"
         )
 
-        return DecideResponse(
-            decision=decision,
-            explanation=explanation
-        )
+        return DecideResponse(decision=decision, explanation=explanation)
 
     except Exception as e:
         logger.error(f"Error generating decision: {e}", exc_info=True)
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Failed to generate decision: {str(e)}"
+            detail=f"Failed to generate decision: {str(e)}",
         )
 
 
@@ -347,10 +341,7 @@ async def validate_decision(
         recommendations = []
 
         for step in request.decision.steps:
-            validation_result = app_state.validator.validate(
-                actions=step.actions,
-                state=state
-            )
+            validation_result = app_state.validator.validate(actions=step.actions, state=state)
 
             if not validation_result.valid:
                 all_valid = False
@@ -358,36 +349,33 @@ async def validate_decision(
 
                 # Generate recommendations
                 for violation in validation_result.violations:
-                    recommendations.append(
-                        f"Step {step.step_number}: {violation.message}"
-                    )
+                    recommendations.append(f"Step {step.step_number}: {violation.message}")
 
         validation_summary = {
             "total_steps": len(request.decision.steps),
             "valid_steps": sum(
-                1 for step in request.decision.steps
+                1
+                for step in request.decision.steps
                 if step.validation_result and step.validation_result.valid
             ),
             "total_violations": total_violations,
             "is_valid": all_valid,
         }
 
-        logger.info(
-            f"Validation complete: valid={all_valid}, violations={total_violations}"
-        )
+        logger.info(f"Validation complete: valid={all_valid}, violations={total_violations}")
 
         return ValidateResponse(
             decision_id=request.decision_id,
             is_valid=all_valid,
             validation_summary=validation_summary,
-            recommendations=recommendations
+            recommendations=recommendations,
         )
 
     except Exception as e:
         logger.error(f"Error validating decision: {e}", exc_info=True)
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Failed to validate decision: {str(e)}"
+            detail=f"Failed to validate decision: {str(e)}",
         )
 
 
@@ -425,16 +413,13 @@ async def explain_decision(
 
         logger.info(f"Explanation generated for {request.decision_id}")
 
-        return ExplainResponse(
-            decision_id=request.decision_id,
-            explanation=explanation
-        )
+        return ExplainResponse(decision_id=request.decision_id, explanation=explanation)
 
     except Exception as e:
         logger.error(f"Error explaining decision: {e}", exc_info=True)
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Failed to explain decision: {str(e)}"
+            detail=f"Failed to explain decision: {str(e)}",
         )
 
 
@@ -458,7 +443,9 @@ def _get_decision_type_rationale(decision_type: str) -> str:
         "topology_reconfiguration": "Topology changes optimize network configuration for current conditions.",
         "emergency_control": "Emergency control implements rapid protective actions to prevent system collapse.",
     }
-    return rationales.get(decision_type, "Standard operational procedure for the given fault scenario.")
+    return rationales.get(
+        decision_type, "Standard operational procedure for the given fault scenario."
+    )
 
 
 def _get_sequence_rationale(steps: list) -> str:
@@ -476,7 +463,11 @@ def _get_risk_analysis(decision: Decision) -> dict[str, Any]:
     """Get detailed risk analysis."""
     return {
         "overall_risk": decision.risk_score,
-        "risk_level": "high" if decision.risk_score > 0.7 else "medium" if decision.risk_score > 0.4 else "low",
+        "risk_level": (
+            "high"
+            if decision.risk_score > 0.7
+            else "medium" if decision.risk_score > 0.4 else "low"
+        ),
         "key_risk_factors": _identify_risk_factors(decision),
         "mitigation_steps": _suggest_mitigation(decision),
     }
@@ -534,16 +525,11 @@ async def global_exception_handler(request, exc):
     logger.error(f"Unhandled exception: {exc}", exc_info=True)
     return JSONResponse(
         status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-        content={"detail": "Internal server error"}
+        content={"detail": "Internal server error"},
     )
 
 
 if __name__ == "__main__":
     import uvicorn
 
-    uvicorn.run(
-        app,
-        host=config.host,
-        port=config.port,
-        log_level=config.log_level.lower()
-    )
+    uvicorn.run(app, host=config.host, port=config.port, log_level=config.log_level.lower())

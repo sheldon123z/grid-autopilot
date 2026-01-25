@@ -3,9 +3,10 @@ Tests for read-write split functionality.
 
 Phase 2.8.5 - Read-Write Splitting
 """
+
 import pytest
-from unittest.mock import MagicMock, patch
-from sqlalchemy import create_engine, text
+from unittest.mock import MagicMock
+from sqlalchemy import text
 
 import sys
 from pathlib import Path
@@ -345,10 +346,11 @@ class TestGlobalFunctions:
 
     def test_get_rw_pool_not_initialized(self):
         """Test error when getting pool before initialization."""
-        from shared.db.read_write_split import get_rw_pool, _global_rw_pool
+        from shared.db.read_write_split import get_rw_pool
 
         # Clear global pool
         import sys
+
         module = sys.modules["shared.db.read_write_split"]
         original_pool = getattr(module, "_global_rw_pool", None)
         module._global_rw_pool = None

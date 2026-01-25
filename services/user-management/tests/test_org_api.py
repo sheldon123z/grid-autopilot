@@ -9,6 +9,7 @@ Tests for organization management endpoints including:
 - Delete organization
 - Get/Update organization settings
 """
+
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
@@ -40,6 +41,7 @@ def db_session():
 @pytest.fixture(scope="function")
 def client(db_session):
     """Create test client with database session."""
+
     def override_get_db():
         try:
             yield db_session
@@ -47,6 +49,7 @@ def client(db_session):
             pass
 
     from services.user_management.main import get_db
+
     app.dependency_overrides[get_db] = override_get_db
 
     with TestClient(app) as test_client:
@@ -59,9 +62,7 @@ def client(db_session):
 def test_organization(db_session):
     """Create test organization."""
     org = Organization(
-        name="Test Organization",
-        slug="test-org",
-        settings={"is_test": True, "max_users": 100}
+        name="Test Organization", slug="test-org", settings={"is_test": True, "max_users": 100}
     )
     db_session.add(org)
     db_session.commit()
@@ -96,8 +97,8 @@ def admin_token(client, admin_user, test_organization):
         json={
             "username": "admin",
             "password": "Admin123!@#",
-            "organization_id": test_organization.id
-        }
+            "organization_id": test_organization.id,
+        },
     )
     return response.json()["access_token"]
 
@@ -109,17 +110,12 @@ class TestListOrganizationsEndpoint:
         """Test successful organization listing."""
         # Create additional organizations
         for i in range(3):
-            org = Organization(
-                name=f"Organization {i}",
-                slug=f"org-{i}",
-                settings={}
-            )
+            org = Organization(name=f"Organization {i}", slug=f"org-{i}", settings={})
             db_session.add(org)
         db_session.commit()
 
         response = client.get(
-            "/api/organizations",
-            headers={"Authorization": f"Bearer {admin_token}"}
+            "/api/organizations", headers={"Authorization": f"Bearer {admin_token}"}
         )
 
         assert response.status_code == 200
@@ -132,17 +128,13 @@ class TestListOrganizationsEndpoint:
         """Test organization listing with pagination."""
         # Create 15 organizations
         for i in range(15):
-            org = Organization(
-                name=f"Organization {i}",
-                slug=f"org-{i}",
-                settings={}
-            )
+            org = Organization(name=f"Organization {i}", slug=f"org-{i}", settings={})
             db_session.add(org)
         db_session.commit()
 
         response = client.get(
             "/api/organizations?page=1&page_size=10",
-            headers={"Authorization": f"Bearer {admin_token}"}
+            headers={"Authorization": f"Bearer {admin_token}"},
         )
 
         assert response.status_code == 200
@@ -152,17 +144,12 @@ class TestListOrganizationsEndpoint:
     def test_list_organizations_search(self, client, admin_token, db_session):
         """Test organization listing with search."""
         # Create organizations with specific names
-        special_org = Organization(
-            name="Special Company Inc",
-            slug="special-company",
-            settings={}
-        )
+        special_org = Organization(name="Special Company Inc", slug="special-company", settings={})
         db_session.add(special_org)
         db_session.commit()
 
         response = client.get(
-            "/api/organizations?search=Special",
-            headers={"Authorization": f"Bearer {admin_token}"}
+            "/api/organizations?search=Special", headers={"Authorization": f"Bearer {admin_token}"}
         )
 
         assert response.status_code == 200
@@ -183,7 +170,7 @@ class TestGetOrganizationEndpoint:
         """Test successful organization retrieval by ID."""
         response = client.get(
             f"/api/organizations/{test_organization.id}",
-            headers={"Authorization": f"Bearer {admin_token}"}
+            headers={"Authorization": f"Bearer {admin_token}"},
         )
 
         assert response.status_code == 200
@@ -197,8 +184,7 @@ class TestGetOrganizationEndpoint:
     def test_get_organization_not_found(self, client, admin_token):
         """Test get organization with non-existent ID."""
         response = client.get(
-            "/api/organizations/99999",
-            headers={"Authorization": f"Bearer {admin_token}"}
+            "/api/organizations/99999", headers={"Authorization": f"Bearer {admin_token}"}
         )
 
         assert response.status_code == 404
@@ -218,11 +204,7 @@ class TestCreateOrganizationEndpoint:
         response = client.post(
             "/api/organizations",
             headers={"Authorization": f"Bearer {admin_token}"},
-            json={
-                "name": "New Organization",
-                "slug": "new-org",
-                "settings": {"max_users": 50}
-            }
+            json={"name": "New Organization", "slug": "new-org", "settings": {"max_users": 50}},
         )
 
         assert response.status_code == 201
@@ -238,11 +220,7 @@ class TestCreateOrganizationEndpoint:
         response = client.post(
             "/api/organizations",
             headers={"Authorization": f"Bearer {admin_token}"},
-            json={
-                "name": "Another Organization",
-                "slug": "test-org",  # Duplicate
-                "settings": {}
-            }
+            json={"name": "Another Organization", "slug": "test-org", "settings": {}},  # Duplicate
         )
 
         assert response.status_code == 400
@@ -252,7 +230,7 @@ class TestCreateOrganizationEndpoint:
         response = client.post(
             "/api/organizations",
             headers={"Authorization": f"Bearer {admin_token}"},
-            json={"name": "Incomplete Org"}
+            json={"name": "Incomplete Org"},
         )
 
         assert response.status_code == 422
@@ -265,8 +243,8 @@ class TestCreateOrganizationEndpoint:
             json={
                 "name": "Invalid Slug Org",
                 "slug": "Invalid Slug!@#",  # Invalid characters
-                "settings": {}
-            }
+                "settings": {},
+            },
         )
 
         assert response.status_code == 400
@@ -282,7 +260,7 @@ class TestUpdateOrganizationEndpoint:
             headers={"Authorization": f"Bearer {admin_token}"},
             json={
                 "name": "Updated Organization Name",
-            }
+            },
         )
 
         assert response.status_code == 200
@@ -296,9 +274,7 @@ class TestUpdateOrganizationEndpoint:
         response = client.put(
             f"/api/organizations/{test_organization.id}",
             headers={"Authorization": f"Bearer {admin_token}"},
-            json={
-                "settings": {"max_users": 200, "feature_flags": {"new_feature": True}}
-            }
+            json={"settings": {"max_users": 200, "feature_flags": {"new_feature": True}}},
         )
 
         assert response.status_code == 200
@@ -312,7 +288,7 @@ class TestUpdateOrganizationEndpoint:
         response = client.put(
             "/api/organizations/99999",
             headers={"Authorization": f"Bearer {admin_token}"},
-            json={"name": "Updated"}
+            json={"name": "Updated"},
         )
 
         assert response.status_code == 404
@@ -324,27 +300,24 @@ class TestDeleteOrganizationEndpoint:
     def test_delete_organization_success(self, client, admin_token, db_session):
         """Test successful organization deletion."""
         # Create organization to delete
-        org = Organization(
-            name="To Delete",
-            slug="to-delete",
-            settings={}
-        )
+        org = Organization(name="To Delete", slug="to-delete", settings={})
         db_session.add(org)
         db_session.commit()
         db_session.refresh(org)
 
         response = client.delete(
-            f"/api/organizations/{org.id}",
-            headers={"Authorization": f"Bearer {admin_token}"}
+            f"/api/organizations/{org.id}", headers={"Authorization": f"Bearer {admin_token}"}
         )
 
         assert response.status_code == 200
 
-    def test_delete_organization_with_users_forbidden(self, client, admin_token, test_organization, admin_user):
+    def test_delete_organization_with_users_forbidden(
+        self, client, admin_token, test_organization, admin_user
+    ):
         """Test that organization with users cannot be deleted."""
         response = client.delete(
             f"/api/organizations/{test_organization.id}",
-            headers={"Authorization": f"Bearer {admin_token}"}
+            headers={"Authorization": f"Bearer {admin_token}"},
         )
 
         # Should be forbidden because organization has users
@@ -353,8 +326,7 @@ class TestDeleteOrganizationEndpoint:
     def test_delete_organization_not_found(self, client, admin_token):
         """Test delete organization with non-existent ID."""
         response = client.delete(
-            "/api/organizations/99999",
-            headers={"Authorization": f"Bearer {admin_token}"}
+            "/api/organizations/99999", headers={"Authorization": f"Bearer {admin_token}"}
         )
 
         assert response.status_code == 404
@@ -367,7 +339,7 @@ class TestOrganizationSettingsEndpoint:
         """Test getting organization settings."""
         response = client.get(
             f"/api/organizations/{test_organization.id}/settings",
-            headers={"Authorization": f"Bearer {admin_token}"}
+            headers={"Authorization": f"Bearer {admin_token}"},
         )
 
         assert response.status_code == 200
@@ -382,10 +354,7 @@ class TestOrganizationSettingsEndpoint:
         response = client.put(
             f"/api/organizations/{test_organization.id}/settings",
             headers={"Authorization": f"Bearer {admin_token}"},
-            json={
-                "max_users": 500,
-                "feature_flags": {"beta_features": True}
-            }
+            json={"max_users": 500, "feature_flags": {"beta_features": True}},
         )
 
         assert response.status_code == 200

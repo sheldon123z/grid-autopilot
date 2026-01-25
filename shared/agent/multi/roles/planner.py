@@ -184,6 +184,7 @@ class PlannerRole(BaseRole):
         if self._llm_client is None:
             try:
                 from shared.llm import get_llm_client
+
                 self._llm_client = await get_llm_client(self.planner_config.model_name)
             except ImportError:
                 self._llm_client = MockLLMClient()
@@ -202,14 +203,16 @@ class PlannerRole(BaseRole):
             data = json.loads(json_str.strip())
 
             steps = []
-            for i, step_data in enumerate(data.get("steps", [])[:self.planner_config.max_steps]):
-                steps.append(PlanStep(
-                    step_id=step_data.get("step_id", f"step_{i + 1}"),
-                    description=step_data.get("description", ""),
-                    required_capability=step_data.get("required_capability", "query"),
-                    tool=step_data.get("tool"),
-                    dependencies=step_data.get("dependencies", []),
-                ))
+            for i, step_data in enumerate(data.get("steps", [])[: self.planner_config.max_steps]):
+                steps.append(
+                    PlanStep(
+                        step_id=step_data.get("step_id", f"step_{i + 1}"),
+                        description=step_data.get("description", ""),
+                        required_capability=step_data.get("required_capability", "query"),
+                        tool=step_data.get("tool"),
+                        dependencies=step_data.get("dependencies", []),
+                    )
+                )
 
             return ExecutionPlan(
                 plan_id=f"plan_{context.task_id}",
@@ -246,31 +249,33 @@ class MockLLMClient:
     """Mock LLM client for testing."""
 
     async def generate(self, prompt: str, temperature: float = 0.2, max_tokens: int = 1024) -> str:
-        return json.dumps({
-            "goal": "Execute the requested operation",
-            "strategy": "Query information, then execute actions",
-            "steps": [
-                {
-                    "step_id": "step_1",
-                    "description": "Gather required information",
-                    "required_capability": "query",
-                    "tool": "fetch_alarms",
-                    "dependencies": [],
-                },
-                {
-                    "step_id": "step_2",
-                    "description": "Analyze and diagnose",
-                    "required_capability": "diagnose",
-                    "tool": "diagnose_fault",
-                    "dependencies": ["step_1"],
-                },
-                {
-                    "step_id": "step_3",
-                    "description": "Generate result",
-                    "required_capability": "report",
-                    "tool": "generate_report",
-                    "dependencies": ["step_2"],
-                },
-            ],
-            "estimated_duration": "medium",
-        })
+        return json.dumps(
+            {
+                "goal": "Execute the requested operation",
+                "strategy": "Query information, then execute actions",
+                "steps": [
+                    {
+                        "step_id": "step_1",
+                        "description": "Gather required information",
+                        "required_capability": "query",
+                        "tool": "fetch_alarms",
+                        "dependencies": [],
+                    },
+                    {
+                        "step_id": "step_2",
+                        "description": "Analyze and diagnose",
+                        "required_capability": "diagnose",
+                        "tool": "diagnose_fault",
+                        "dependencies": ["step_1"],
+                    },
+                    {
+                        "step_id": "step_3",
+                        "description": "Generate result",
+                        "required_capability": "report",
+                        "tool": "generate_report",
+                        "dependencies": ["step_2"],
+                    },
+                ],
+                "estimated_duration": "medium",
+            }
+        )

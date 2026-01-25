@@ -284,12 +284,8 @@ class LinkPredictor(nn.Module):
         pos_logits = self.decode(embeddings, pos_edge_index)
         neg_logits = self.decode(embeddings, neg_edge_index)
 
-        pos_loss = F.binary_cross_entropy_with_logits(
-            pos_logits, torch.ones_like(pos_logits)
-        )
-        neg_loss = F.binary_cross_entropy_with_logits(
-            neg_logits, torch.zeros_like(neg_logits)
-        )
+        pos_loss = F.binary_cross_entropy_with_logits(pos_logits, torch.ones_like(pos_logits))
+        neg_loss = F.binary_cross_entropy_with_logits(neg_logits, torch.zeros_like(neg_logits))
 
         return (pos_loss + neg_loss) / 2
 

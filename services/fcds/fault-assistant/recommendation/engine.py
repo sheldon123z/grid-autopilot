@@ -109,6 +109,7 @@ class RecommendationEngine:
         if self._llm_client is None:
             try:
                 from shared.llm import get_llm_client
+
                 self._llm_client = await get_llm_client(self.config.model_name)
             except ImportError:
                 logger.warning("Could not import LLM client, using mock")
@@ -231,7 +232,11 @@ class RecommendationEngine:
                     "description": "Verify all relevant breakers and disconnectors are open",
                     "target_equipment": [],
                     "safety_precautions": [
-                        {"description": "Verify de-energization before work", "level": "high_risk", "mandatory": True}
+                        {
+                            "description": "Verify de-energization before work",
+                            "level": "high_risk",
+                            "mandatory": True,
+                        }
                     ],
                     "requires_approval": True,
                 },
@@ -254,17 +259,19 @@ class RecommendationEngine:
         """Build step objects from parsed data."""
         steps = []
 
-        for i, data in enumerate(step_data[:self.config.max_steps]):
+        for i, data in enumerate(step_data[: self.config.max_steps]):
             step_type = self._parse_step_type(data.get("type", "investigation"))
 
             safety_precautions = []
             for p in data.get("safety_precautions", []):
-                safety_precautions.append(SafetyPrecaution(
-                    id=f"precaution_{i}_{len(safety_precautions)}",
-                    description=p.get("description", ""),
-                    level=self._parse_safety_level(p.get("level", "standard")),
-                    mandatory=p.get("mandatory", True),
-                ))
+                safety_precautions.append(
+                    SafetyPrecaution(
+                        id=f"precaution_{i}_{len(safety_precautions)}",
+                        description=p.get("description", ""),
+                        level=self._parse_safety_level(p.get("level", "standard")),
+                        mandatory=p.get("mandatory", True),
+                    )
+                )
 
             step = RecommendationStep(
                 step_number=data.get("step_number", i + 1),
@@ -324,6 +331,7 @@ class RecommendationEngine:
 
         # Determine from severity
         from ..models.alarm import AlarmSeverity
+
         if aggregated.severity == AlarmSeverity.CRITICAL:
             return RecommendationPriority.IMMEDIATE
         if aggregated.severity == AlarmSeverity.MAJOR:
@@ -381,71 +389,81 @@ class MockLLMClient:
         max_tokens: int = 2048,
     ) -> str:
         """Generate mock response."""
-        return json.dumps({
-            "priority": "high",
-            "steps": [
-                {
-                    "step_number": 1,
-                    "type": "investigation",
-                    "action": "Review alarm sequence and confirm fault type",
-                    "description": "Analyze protection relay data and fault recorder output",
-                    "target_equipment": [],
-                    "safety_precautions": [],
-                    "requires_approval": False,
-                    "estimated_duration_min": 10,
-                },
-                {
-                    "step_number": 2,
-                    "type": "isolation",
-                    "action": "Verify line isolation status",
-                    "description": "Confirm all breakers are open on both ends",
-                    "target_equipment": ["CB-101", "CB-102"],
-                    "safety_precautions": [
-                        {"description": "Verify synchroscope indicates no voltage", "level": "high_risk", "mandatory": True}
-                    ],
-                    "requires_approval": True,
-                    "estimated_duration_min": 5,
-                },
-                {
-                    "step_number": 3,
-                    "type": "verification",
-                    "action": "Apply safety grounds",
-                    "description": "Install temporary protective grounds at work location",
-                    "target_equipment": ["GS-101", "GS-102"],
-                    "safety_precautions": [
-                        {"description": "Test for absence of voltage before grounding", "level": "high_risk", "mandatory": True}
-                    ],
-                    "requires_approval": False,
-                    "estimated_duration_min": 15,
-                },
-                {
-                    "step_number": 4,
-                    "type": "repair",
-                    "action": "Dispatch patrol team for visual inspection",
-                    "description": "Inspect line for damage, focusing on area identified by fault locator",
-                    "target_equipment": [],
-                    "safety_precautions": [],
-                    "requires_approval": False,
-                    "estimated_duration_min": 60,
-                },
-                {
-                    "step_number": 5,
-                    "type": "restoration",
-                    "action": "Remove grounds and restore to service",
-                    "description": "Remove temporary grounds, close breakers, verify normal operation",
-                    "target_equipment": ["CB-101", "CB-102"],
-                    "safety_precautions": [],
-                    "requires_approval": True,
-                    "estimated_duration_min": 20,
-                },
-            ],
-            "constraints": [
-                "Weather conditions must permit outdoor work",
-                "Backup supply must be available before restoration",
-            ],
-            "safety_summary": "Standard line switching safety procedures apply. Ensure all personnel clear before energization.",
-            "alternative_approaches": [
-                "If damage is extensive, consider temporary bypass",
-                "Coordinate with load dispatch for extended outage",
-            ],
-        })
+        return json.dumps(
+            {
+                "priority": "high",
+                "steps": [
+                    {
+                        "step_number": 1,
+                        "type": "investigation",
+                        "action": "Review alarm sequence and confirm fault type",
+                        "description": "Analyze protection relay data and fault recorder output",
+                        "target_equipment": [],
+                        "safety_precautions": [],
+                        "requires_approval": False,
+                        "estimated_duration_min": 10,
+                    },
+                    {
+                        "step_number": 2,
+                        "type": "isolation",
+                        "action": "Verify line isolation status",
+                        "description": "Confirm all breakers are open on both ends",
+                        "target_equipment": ["CB-101", "CB-102"],
+                        "safety_precautions": [
+                            {
+                                "description": "Verify synchroscope indicates no voltage",
+                                "level": "high_risk",
+                                "mandatory": True,
+                            }
+                        ],
+                        "requires_approval": True,
+                        "estimated_duration_min": 5,
+                    },
+                    {
+                        "step_number": 3,
+                        "type": "verification",
+                        "action": "Apply safety grounds",
+                        "description": "Install temporary protective grounds at work location",
+                        "target_equipment": ["GS-101", "GS-102"],
+                        "safety_precautions": [
+                            {
+                                "description": "Test for absence of voltage before grounding",
+                                "level": "high_risk",
+                                "mandatory": True,
+                            }
+                        ],
+                        "requires_approval": False,
+                        "estimated_duration_min": 15,
+                    },
+                    {
+                        "step_number": 4,
+                        "type": "repair",
+                        "action": "Dispatch patrol team for visual inspection",
+                        "description": "Inspect line for damage, focusing on area identified by fault locator",
+                        "target_equipment": [],
+                        "safety_precautions": [],
+                        "requires_approval": False,
+                        "estimated_duration_min": 60,
+                    },
+                    {
+                        "step_number": 5,
+                        "type": "restoration",
+                        "action": "Remove grounds and restore to service",
+                        "description": "Remove temporary grounds, close breakers, verify normal operation",
+                        "target_equipment": ["CB-101", "CB-102"],
+                        "safety_precautions": [],
+                        "requires_approval": True,
+                        "estimated_duration_min": 20,
+                    },
+                ],
+                "constraints": [
+                    "Weather conditions must permit outdoor work",
+                    "Backup supply must be available before restoration",
+                ],
+                "safety_summary": "Standard line switching safety procedures apply. Ensure all personnel clear before energization.",
+                "alternative_approaches": [
+                    "If damage is extensive, consider temporary bypass",
+                    "Coordinate with load dispatch for extended outage",
+                ],
+            }
+        )

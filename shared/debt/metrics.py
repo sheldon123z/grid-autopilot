@@ -4,10 +4,9 @@ Prometheus metrics for technical debt tracking.
 Exports debt statistics to Prometheus for monitoring and alerting.
 """
 
-from typing import Optional
-
 try:
     from prometheus_client import Counter, Gauge, Histogram, REGISTRY
+
     PROMETHEUS_AVAILABLE = True
 except ImportError:
     PROMETHEUS_AVAILABLE = False
@@ -100,7 +99,7 @@ class DebtMetrics:
 
         # Helper to get string value from enum or string
         def get_val(v):
-            return v.value if hasattr(v, 'value') else v
+            return v.value if hasattr(v, "value") else v
 
         # Update totals by category and severity
         for item in snapshot.items:
@@ -111,13 +110,12 @@ class DebtMetrics:
 
             # Track age
             from datetime import datetime
+
             age_days = (datetime.now() - item.first_detected).days
             DEBT_AGE.labels(category=get_val(item.category)).observe(age_days)
 
             # Track priority
-            DEBT_PRIORITY.labels(category=get_val(item.category)).observe(
-                item.priority_score
-            )
+            DEBT_PRIORITY.labels(category=get_val(item.category)).observe(item.priority_score)
 
         # Update health score
         DEBT_HEALTH_SCORE.labels(branch=snapshot.branch).set(snapshot.health_score)
@@ -181,6 +179,7 @@ class DebtMetrics:
             return
 
         from prometheus_client import generate_latest
+
         with open(filepath, "wb") as f:
             f.write(generate_latest(REGISTRY))
 
@@ -202,15 +201,9 @@ class DebtMetrics:
             "by_category": snapshot.items_by_category,
             "new_items": snapshot.new_items,
             "resolved_items": snapshot.resolved_items,
-            "auto_fixable_count": sum(
-                1 for item in snapshot.items if item.auto_fixable
-            ),
-            "critical_count": snapshot.items_by_severity.get(
-                DebtSeverity.CRITICAL.value, 0
-            ),
-            "high_count": snapshot.items_by_severity.get(
-                DebtSeverity.HIGH.value, 0
-            ),
+            "auto_fixable_count": sum(1 for item in snapshot.items if item.auto_fixable),
+            "critical_count": snapshot.items_by_severity.get(DebtSeverity.CRITICAL.value, 0),
+            "high_count": snapshot.items_by_severity.get(DebtSeverity.HIGH.value, 0),
         }
 
 

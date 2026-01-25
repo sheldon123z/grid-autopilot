@@ -47,11 +47,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     _start_time = datetime.now()
 
     # Initialize authentication
-    setup_service_auth(
-        app,
-        jwt_secret_key=settings.jwt_secret_key,
-        service_name="isdp-chat"
-    )
+    setup_service_auth(app, jwt_secret_key=settings.jwt_secret_key, service_name="isdp-chat")
 
     pool = await init_pool(settings)
     await apply_schema(settings)

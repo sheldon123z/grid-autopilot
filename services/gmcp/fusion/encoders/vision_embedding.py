@@ -45,6 +45,7 @@ logger = logging.getLogger(__name__)
 # Input Data Structures
 # =============================================================================
 
+
 @dataclass
 class SymbolFeatures:
     """
@@ -52,9 +53,10 @@ class SymbolFeatures:
 
     Combines detection info with semantic encoding.
     """
+
     symbol_type: str
     position: Tuple[float, float]  # Normalized (0-1)
-    size: Tuple[float, float]      # Normalized
+    size: Tuple[float, float]  # Normalized
     confidence: float
     label: Optional[str] = None
     attributes: Dict[str, Any] = field(default_factory=dict)
@@ -67,6 +69,7 @@ class VisionInput:
 
     Can accept either raw detections or parsed diagram structures.
     """
+
     # Option 1: Raw detections from YOLO
     detections: Optional[List[Any]] = None
 
@@ -89,20 +92,16 @@ SYMBOL_CATEGORIES = {
     "transformer": ("primary", 0),
     "generator": ("primary", 1),
     "busbar": ("primary", 2),
-
     # Switching equipment
     "breaker": ("switching", 0),
     "switch": ("switching", 1),
     "disconnector": ("switching", 2),
-
     # Reactive equipment
     "capacitor": ("reactive", 0),
     "reactor": ("reactive", 1),
-
     # Load/source
     "load": ("load", 0),
     "ground": ("load", 1),
-
     # Connectors
     "line": ("connector", 0),
     "cable": ("connector", 1),
@@ -151,8 +150,10 @@ class SymbolTypeEncoder:
         self._category_embeddings = np.random.randn(NUM_CATEGORIES, category_dim).astype(np.float32)
 
         # Normalize
-        self._type_embeddings /= (np.linalg.norm(self._type_embeddings, axis=1, keepdims=True) + 1e-8)
-        self._category_embeddings /= (np.linalg.norm(self._category_embeddings, axis=1, keepdims=True) + 1e-8)
+        self._type_embeddings /= np.linalg.norm(self._type_embeddings, axis=1, keepdims=True) + 1e-8
+        self._category_embeddings /= (
+            np.linalg.norm(self._category_embeddings, axis=1, keepdims=True) + 1e-8
+        )
 
     def encode(self, symbol_type: str) -> np.ndarray:
         """Encode a single symbol type."""
@@ -177,6 +178,7 @@ class SymbolTypeEncoder:
 # =============================================================================
 # Spatial Encoding
 # =============================================================================
+
 
 class SpatialEncoder:
     """
@@ -224,7 +226,7 @@ class SpatialEncoder:
         if len(result) < self.position_dim:
             result = np.pad(result, (0, self.position_dim - len(result)))
         else:
-            result = result[:self.position_dim]
+            result = result[: self.position_dim]
 
         return result.astype(np.float32)
 
@@ -236,6 +238,7 @@ class SpatialEncoder:
 # =============================================================================
 # Aggregation Strategies
 # =============================================================================
+
 
 class SymbolAggregator:
     """
@@ -325,6 +328,7 @@ class SymbolAggregator:
 # =============================================================================
 # Main Vision Embedding Encoder
 # =============================================================================
+
 
 class VisionEmbeddingEncoder(BaseModalityEncoder):
     """
@@ -476,12 +480,12 @@ class VisionEmbeddingEncoder(BaseModalityEncoder):
         if input_data.detections:
             for det in input_data.detections:
                 # Handle dict-like or object-like detections
-                if hasattr(det, 'class_name'):
+                if hasattr(det, "class_name"):
                     class_name = det.class_name
                     confidence = det.confidence
                     bbox = det.bbox
 
-                    if hasattr(bbox, 'center'):
+                    if hasattr(bbox, "center"):
                         cx, cy = bbox.center
                         sw, sh = bbox.width, bbox.height
                     else:
@@ -490,27 +494,29 @@ class VisionEmbeddingEncoder(BaseModalityEncoder):
                         sw = bbox.x2 - bbox.x1
                         sh = bbox.y2 - bbox.y1
                 elif isinstance(det, dict):
-                    class_name = det.get('class_name', 'unknown')
-                    confidence = det.get('confidence', 0.5)
-                    bbox = det.get('bbox', {})
-                    cx = (bbox.get('x1', 0) + bbox.get('x2', 100)) / 2
-                    cy = (bbox.get('y1', 0) + bbox.get('y2', 100)) / 2
-                    sw = bbox.get('x2', 100) - bbox.get('x1', 0)
-                    sh = bbox.get('y2', 100) - bbox.get('y1', 0)
+                    class_name = det.get("class_name", "unknown")
+                    confidence = det.get("confidence", 0.5)
+                    bbox = det.get("bbox", {})
+                    cx = (bbox.get("x1", 0) + bbox.get("x2", 100)) / 2
+                    cy = (bbox.get("y1", 0) + bbox.get("y2", 100)) / 2
+                    sw = bbox.get("x2", 100) - bbox.get("x1", 0)
+                    sh = bbox.get("y2", 100) - bbox.get("y1", 0)
                 else:
                     continue
 
-                features.append(SymbolFeatures(
-                    symbol_type=class_name,
-                    position=(cx / w, cy / h),  # Normalize
-                    size=(sw / w, sh / h),
-                    confidence=confidence,
-                ))
+                features.append(
+                    SymbolFeatures(
+                        symbol_type=class_name,
+                        position=(cx / w, cy / h),  # Normalize
+                        size=(sw / w, sh / h),
+                        confidence=confidence,
+                    )
+                )
 
         # Process parsed symbols
         elif input_data.symbols:
             for sym in input_data.symbols:
-                if hasattr(sym, 'symbol_type'):
+                if hasattr(sym, "symbol_type"):
                     symbol_type = sym.symbol_type
                     position = sym.position
                     confidence = sym.confidence
@@ -519,21 +525,23 @@ class VisionEmbeddingEncoder(BaseModalityEncoder):
                     sw = bbox.x2 - bbox.x1
                     sh = bbox.y2 - bbox.y1
                 elif isinstance(sym, dict):
-                    symbol_type = sym.get('symbol_type', 'unknown')
-                    position = sym.get('position', (0.5, 0.5))
-                    confidence = sym.get('confidence', 0.5)
-                    bbox = sym.get('bbox', {})
-                    sw = bbox.get('x2', 100) - bbox.get('x1', 0)
-                    sh = bbox.get('y2', 100) - bbox.get('y1', 0)
+                    symbol_type = sym.get("symbol_type", "unknown")
+                    position = sym.get("position", (0.5, 0.5))
+                    confidence = sym.get("confidence", 0.5)
+                    bbox = sym.get("bbox", {})
+                    sw = bbox.get("x2", 100) - bbox.get("x1", 0)
+                    sh = bbox.get("y2", 100) - bbox.get("y1", 0)
                 else:
                     continue
 
-                features.append(SymbolFeatures(
-                    symbol_type=symbol_type,
-                    position=(position[0] / w, position[1] / h),
-                    size=(sw / w, sh / h),
-                    confidence=confidence,
-                ))
+                features.append(
+                    SymbolFeatures(
+                        symbol_type=symbol_type,
+                        position=(position[0] / w, position[1] / h),
+                        size=(sw / w, sh / h),
+                        confidence=confidence,
+                    )
+                )
 
         return features
 
@@ -561,7 +569,7 @@ class VisionEmbeddingEncoder(BaseModalityEncoder):
         critical_bonus = 0.1 if has_critical else 0.0
 
         # Combine factors
-        confidence = (0.6 * avg_conf + 0.3 * count_factor + critical_bonus)
+        confidence = 0.6 * avg_conf + 0.3 * count_factor + critical_bonus
 
         return min(1.0, confidence)
 

@@ -181,11 +181,13 @@ class ToolNode(BaseNode[StateT]):
             tool = self.tools[tool_name]
             try:
                 result = await tool.ainvoke(tool_args)
-                results.append({
-                    "tool_call_id": call_id,
-                    "name": tool_name,
-                    "result": result,
-                })
+                results.append(
+                    {
+                        "tool_call_id": call_id,
+                        "name": tool_name,
+                        "result": result,
+                    }
+                )
             except Exception as e:
                 logger.error(f"Tool {tool_name} failed: {e}")
                 errors.append(f"Tool {tool_name} error: {str(e)}")

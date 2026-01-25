@@ -154,17 +154,11 @@ class MetricsStore:
         points = self._metrics[metric_name]
 
         # Filter by time range
-        filtered = [
-            p for p in points
-            if start_time <= p.timestamp <= end_time
-        ]
+        filtered = [p for p in points if start_time <= p.timestamp <= end_time]
 
         # Filter by tags
         if tags:
-            filtered = [
-                p for p in filtered
-                if all(p.tags.get(k) == v for k, v in tags.items())
-            ]
+            filtered = [p for p in filtered if all(p.tags.get(k) == v for k, v in tags.items())]
 
         # Sort by timestamp and limit
         filtered.sort(key=lambda x: x.timestamp)
@@ -449,9 +443,7 @@ class MetricsStore:
 
         for metric_name, points in self._metrics.items():
             original_count = len(points)
-            self._metrics[metric_name] = [
-                p for p in points if p.timestamp > cutoff
-            ]
+            self._metrics[metric_name] = [p for p in points if p.timestamp > cutoff]
             removed += original_count - len(self._metrics[metric_name])
 
         logger.info(f"Cleaned up {removed} old metric points")

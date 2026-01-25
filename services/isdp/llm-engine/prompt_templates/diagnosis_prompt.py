@@ -128,7 +128,7 @@ Output in JSON format:
             description="Type of fault event",
             var_type=VariableType.STRING,
             required=True,
-            examples=["Line Fault", "Transformer Fault", "Bus Fault", "Generator Trip"]
+            examples=["Line Fault", "Transformer Fault", "Bus Fault", "Generator Trip"],
         ),
         PromptVariable(
             name="detection_time",
@@ -147,7 +147,7 @@ Output in JSON format:
             description="Initial severity assessment",
             var_type=VariableType.STRING,
             required=True,
-            examples=["Critical", "High", "Medium", "Low"]
+            examples=["Critical", "High", "Medium", "Low"],
         ),
         PromptVariable(
             name="alarm_sequence",
@@ -434,7 +434,7 @@ Output in JSON format:
             description="Type of equipment",
             var_type=VariableType.STRING,
             required=True,
-            examples=["Transformer", "Circuit Breaker", "Cable", "GIS"]
+            examples=["Transformer", "Circuit Breaker", "Cable", "GIS"],
         ),
         PromptVariable(
             name="installation_date",

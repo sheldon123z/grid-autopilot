@@ -31,7 +31,7 @@ def encode_cursor(timestamp: datetime, record_id: UUID) -> str:
     """
     cursor_data = {
         "t": timestamp.isoformat(),  # ISO format timestamp
-        "id": str(record_id),        # UUID as string
+        "id": str(record_id),  # UUID as string
     }
 
     # Serialize to JSON and encode as base64
@@ -108,9 +108,9 @@ def encode_cursor_generic(order_value: Any, record_id: UUID) -> str:
         value_type = "string"
 
     cursor_data = {
-        "v": order_value_str,        # Order value
-        "t": value_type,              # Value type
-        "id": str(record_id),         # UUID as string
+        "v": order_value_str,  # Order value
+        "t": value_type,  # Value type
+        "id": str(record_id),  # UUID as string
     }
 
     cursor_json = json.dumps(cursor_data, separators=(",", ":"))

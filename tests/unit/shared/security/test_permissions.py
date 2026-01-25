@@ -3,7 +3,6 @@ Tests for permissions module.
 """
 
 import pytest
-from unittest.mock import AsyncMock, MagicMock, patch
 
 from shared.security.permissions import (
     Permission,
@@ -13,7 +12,6 @@ from shared.security.permissions import (
     PermissionChecker,
     PermissionDeniedError,
     require_permission,
-    get_permission_checker,
 )
 
 
@@ -170,15 +168,25 @@ class TestUserContext:
         )
 
         # Operator has ALARM_READ but not ALARM_WRITE
-        assert context.has_any_permission([
-            Permission.ALARM_READ,
-            Permission.ALARM_WRITE,
-        ]) is True
+        assert (
+            context.has_any_permission(
+                [
+                    Permission.ALARM_READ,
+                    Permission.ALARM_WRITE,
+                ]
+            )
+            is True
+        )
 
-        assert context.has_any_permission([
-            Permission.DISPOSAL_EXECUTE,
-            Permission.SYSTEM_ADMIN,
-        ]) is False
+        assert (
+            context.has_any_permission(
+                [
+                    Permission.DISPOSAL_EXECUTE,
+                    Permission.SYSTEM_ADMIN,
+                ]
+            )
+            is False
+        )
 
     def test_has_all_permissions(self):
         """Test checking all permissions."""
@@ -188,15 +196,25 @@ class TestUserContext:
             roles=[Role.OPERATOR],
         )
 
-        assert context.has_all_permissions([
-            Permission.ALARM_READ,
-            Permission.TOPOLOGY_READ,
-        ]) is True
+        assert (
+            context.has_all_permissions(
+                [
+                    Permission.ALARM_READ,
+                    Permission.TOPOLOGY_READ,
+                ]
+            )
+            is True
+        )
 
-        assert context.has_all_permissions([
-            Permission.ALARM_READ,
-            Permission.ALARM_WRITE,
-        ]) is False
+        assert (
+            context.has_all_permissions(
+                [
+                    Permission.ALARM_READ,
+                    Permission.ALARM_WRITE,
+                ]
+            )
+            is False
+        )
 
 
 class TestPermissionChecker:
@@ -324,6 +342,7 @@ class TestRequirePermissionDecorator:
 
     def test_sync_function_success(self):
         """Test decorator on sync function with permission."""
+
         @require_permission(Permission.ALARM_READ)
         def test_func(user_context: UserContext):
             return "success"
@@ -339,6 +358,7 @@ class TestRequirePermissionDecorator:
 
     def test_sync_function_denied(self):
         """Test decorator on sync function without permission."""
+
         @require_permission(Permission.DISPOSAL_EXECUTE)
         def test_func(user_context: UserContext):
             return "success"
@@ -355,6 +375,7 @@ class TestRequirePermissionDecorator:
     @pytest.mark.asyncio
     async def test_async_function_success(self):
         """Test decorator on async function with permission."""
+
         @require_permission(Permission.ALARM_READ)
         async def test_func(user_context: UserContext):
             return "success"

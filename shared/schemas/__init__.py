@@ -266,9 +266,7 @@ class SchemaRegistry:
 
         return avro_schema
 
-    def validate(
-        self, schema_name: str, data: Dict[str, Any], strict: bool = False
-    ) -> bool:
+    def validate(self, schema_name: str, data: Dict[str, Any], strict: bool = False) -> bool:
         """
         Validate data against a schema.
 
@@ -304,9 +302,7 @@ class SchemaRegistry:
                 raise SchemaValidationError(f"Validation error: {e}")
             return False
 
-    def _validate_avro(
-        self, schema_name: str, data: Dict[str, Any], strict: bool
-    ) -> bool:
+    def _validate_avro(self, schema_name: str, data: Dict[str, Any], strict: bool) -> bool:
         """Validate using Apache Avro library."""
         import io
 
@@ -327,9 +323,7 @@ class SchemaRegistry:
                 raise SchemaValidationError(f"Avro validation failed: {e}")
             return False
 
-    def _validate_basic(
-        self, schema: Dict[str, Any], data: Dict[str, Any], strict: bool
-    ) -> bool:
+    def _validate_basic(self, schema: Dict[str, Any], data: Dict[str, Any], strict: bool) -> bool:
         """Basic validation without Avro library."""
         errors = []
 
@@ -346,17 +340,13 @@ class SchemaRegistry:
             # Check required fields
             if field_name not in data:
                 # Field is optional if it has a default or is a union with null
-                is_optional = has_default or (
-                    isinstance(field_type, list) and "null" in field_type
-                )
+                is_optional = has_default or (isinstance(field_type, list) and "null" in field_type)
                 if not is_optional:
                     errors.append(f"Missing required field: {field_name}")
 
         if errors:
             if strict:
-                raise SchemaValidationError(
-                    f"Validation failed: {'; '.join(errors)}"
-                )
+                raise SchemaValidationError(f"Validation failed: {'; '.join(errors)}")
             return False
 
         return True
@@ -374,9 +364,7 @@ class SchemaRegistry:
                 try:
                     self.get_avro_schema(schema_name)
                 except Exception as e:
-                    logger.warning(
-                        f"Failed to parse Avro schema '{schema_name}': {e}"
-                    )
+                    logger.warning(f"Failed to parse Avro schema '{schema_name}': {e}")
 
 
 # Default registry instance

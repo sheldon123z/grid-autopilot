@@ -248,12 +248,14 @@ class TopologyChangeDetector(nn.Module):
         for i in range(len(graph_sequence)):
             prob = change_probs[i].item()
             if prob >= min_change_prob:
-                change_points.append({
-                    "time_index": i,
-                    "probability": prob,
-                    "change_type": int(change_types[i].item()),
-                    "magnitude": magnitudes[i].item(),
-                })
+                change_points.append(
+                    {
+                        "time_index": i,
+                        "probability": prob,
+                        "change_type": int(change_types[i].item()),
+                        "magnitude": magnitudes[i].item(),
+                    }
+                )
 
         return change_points
 
@@ -288,7 +290,9 @@ class TopologyChangeDetector(nn.Module):
             # Only compute for positions where change occurred
             change_mask = change_labels.view(-1) == 1
             if change_mask.any():
-                type_logits = result["change_type_logits"].view(-1, result["change_type_logits"].size(-1))
+                type_logits = result["change_type_logits"].view(
+                    -1, result["change_type_logits"].size(-1)
+                )
                 type_targets = change_type_labels.view(-1).long()
                 type_loss = F.cross_entropy(
                     type_logits[change_mask],

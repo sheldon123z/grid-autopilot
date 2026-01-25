@@ -1,9 +1,9 @@
 """
 Tests for authentication middleware.
 """
+
 import pytest
 from uuid import uuid4
-from unittest.mock import Mock, patch
 from fastapi import HTTPException
 from fastapi.security import HTTPAuthorizationCredentials
 
@@ -196,6 +196,7 @@ async def test_get_current_user_blacklisted_token():
 
     # Blacklist the token
     from utils.jwt import decode_token, get_token_jti
+
     payload = decode_token(token)
     jti = get_token_jti(payload)
     if jti:

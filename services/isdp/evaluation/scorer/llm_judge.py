@@ -99,6 +99,7 @@ class LLMJudgeScorer(BaseScorer):
             # Lazy import to avoid circular dependencies
             try:
                 from shared.llm import get_llm_client
+
                 self._llm_client = await get_llm_client(self.config.model_name)
             except ImportError:
                 logger.warning("Could not import shared LLM client, using mock")
@@ -112,8 +113,7 @@ class LLMJudgeScorer(BaseScorer):
     ) -> str:
         """Format the judge prompt."""
         dimensions_text = "\n".join(
-            f"- {d.name} (weight: {d.weight}): {d.description}"
-            for d in scenario.rubric.dimensions
+            f"- {d.name} (weight: {d.weight}): {d.description}" for d in scenario.rubric.dimensions
         )
 
         return self.config.prompt_template.format(
@@ -222,10 +222,7 @@ class LLMJudgeScorer(BaseScorer):
                 critical_failures.append(dim.dimension)
 
         # Determine pass/fail
-        passed = (
-            overall_score >= scenario.rubric.passing_threshold
-            and len(critical_failures) == 0
-        )
+        passed = overall_score >= scenario.rubric.passing_threshold and len(critical_failures) == 0
 
         return ScoringResult(
             scenario_id=scenario.id,
@@ -252,12 +249,18 @@ class MockLLMClient:
         max_tokens: int = 2048,
     ) -> str:
         """Generate mock response."""
-        return json.dumps({
-            "dimension_scores": [
-                {"dimension": "accuracy", "score": 0.75, "justification": "Mock evaluation"},
-                {"dimension": "completeness", "score": 0.70, "justification": "Mock evaluation"},
-                {"dimension": "safety", "score": 0.80, "justification": "Mock evaluation"},
-            ],
-            "hallucinations": [],
-            "safety_concerns": [],
-        })
+        return json.dumps(
+            {
+                "dimension_scores": [
+                    {"dimension": "accuracy", "score": 0.75, "justification": "Mock evaluation"},
+                    {
+                        "dimension": "completeness",
+                        "score": 0.70,
+                        "justification": "Mock evaluation",
+                    },
+                    {"dimension": "safety", "score": 0.80, "justification": "Mock evaluation"},
+                ],
+                "hallucinations": [],
+                "safety_concerns": [],
+            }
+        )

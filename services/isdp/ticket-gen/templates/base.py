@@ -15,6 +15,7 @@ from pydantic import BaseModel, Field
 
 class FieldType(str, Enum):
     """Template field type enumeration."""
+
     TEXT = "text"
     NUMBER = "number"
     DATE = "date"
@@ -29,6 +30,7 @@ class FieldType(str, Enum):
 
 class FieldConstraint(BaseModel):
     """Field constraint definition."""
+
     min_length: Optional[int] = Field(default=None, description="Minimum text length")
     max_length: Optional[int] = Field(default=None, description="Maximum text length")
     min_value: Optional[float] = Field(default=None, description="Minimum numeric value")
@@ -39,6 +41,7 @@ class FieldConstraint(BaseModel):
 
 class TemplateField(BaseModel):
     """Definition of a single template field."""
+
     name: str = Field(..., description="Field name/identifier")
     label: str = Field(..., description="Display label (Chinese)")
     label_en: Optional[str] = Field(default=None, description="Display label (English)")
@@ -68,9 +71,15 @@ class TemplateField(BaseModel):
         # Text length validation
         if isinstance(value, str):
             if self.constraint.min_length and len(value) < self.constraint.min_length:
-                return False, f"Field '{self.label}' must be at least {self.constraint.min_length} characters"
+                return (
+                    False,
+                    f"Field '{self.label}' must be at least {self.constraint.min_length} characters",
+                )
             if self.constraint.max_length and len(value) > self.constraint.max_length:
-                return False, f"Field '{self.label}' must be at most {self.constraint.max_length} characters"
+                return (
+                    False,
+                    f"Field '{self.label}' must be at most {self.constraint.max_length} characters",
+                )
 
         # Numeric range validation
         if isinstance(value, (int, float)):
@@ -81,13 +90,17 @@ class TemplateField(BaseModel):
 
         # Allowed values validation
         if self.constraint.allowed_values and value not in self.constraint.allowed_values:
-            return False, f"Field '{self.label}' must be one of: {', '.join(self.constraint.allowed_values)}"
+            return (
+                False,
+                f"Field '{self.label}' must be one of: {', '.join(self.constraint.allowed_values)}",
+            )
 
         return True, None
 
 
 class TemplateSection(BaseModel):
     """Definition of a template section containing multiple fields."""
+
     name: str = Field(..., description="Section name/identifier")
     title: str = Field(..., description="Section title (Chinese)")
     title_en: Optional[str] = Field(default=None, description="Section title (English)")
@@ -111,6 +124,7 @@ class TemplateSection(BaseModel):
 
 class TemplateMetadata(BaseModel):
     """Metadata for a ticket template."""
+
     template_id: str = Field(..., description="Unique template identifier")
     template_name: str = Field(..., description="Template name (Chinese)")
     template_name_en: Optional[str] = Field(default=None, description="Template name (English)")
@@ -118,8 +132,7 @@ class TemplateMetadata(BaseModel):
     category: str = Field(..., description="Template category")
     description: str = Field(default="", description="Template description")
     regulations: list[str] = Field(
-        default_factory=list,
-        description="Related regulations and standards"
+        default_factory=list, description="Related regulations and standards"
     )
     created_at: datetime = Field(default_factory=datetime.now)
     updated_at: datetime = Field(default_factory=datetime.now)

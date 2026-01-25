@@ -79,9 +79,7 @@ class RelationExtractor:
         source_id = data.get("source_id") or data.get("from_id") or data.get("from")
         target_id = data.get("target_id") or data.get("to_id") or data.get("to")
         relation_type = (
-            data.get("type")
-            or data.get("relation_type")
-            or data.get("relationship_type")
+            data.get("type") or data.get("relation_type") or data.get("relationship_type")
         )
 
         if not source_id or not target_id or not relation_type:
@@ -309,9 +307,7 @@ class RelationExtractor:
         if container_ref:
             element_id = cim_element.get("mRID") or cim_element.get("@rdf:ID")
             if element_id:
-                relations.append(
-                    self.extract_belongs_to(element_id, container_ref, source="cim")
-                )
+                relations.append(self.extract_belongs_to(element_id, container_ref, source="cim"))
 
         # Check for connectivity nodes
         terminals = cim_element.get("ConductingEquipment.Terminals") or []
@@ -325,9 +321,7 @@ class RelationExtractor:
                 if element_id:
                     # Create connection to connectivity node
                     relations.append(
-                        self.extract_connects_to(
-                            element_id, connectivity_node, source="cim"
-                        )
+                        self.extract_connects_to(element_id, connectivity_node, source="cim")
                     )
 
         return relations

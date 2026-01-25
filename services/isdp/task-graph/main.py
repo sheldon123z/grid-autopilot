@@ -8,13 +8,12 @@ decomposition, scheduling, and execution management.
 import logging
 import sys
 import time
-import uuid
 from contextlib import asynccontextmanager
 from datetime import datetime
 from pathlib import Path as FilePath
 from typing import Any, Optional
 
-from fastapi import Depends, FastAPI, HTTPException, Query, Path, BackgroundTasks
+from fastapi import Depends, FastAPI, HTTPException, Query, Path
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
@@ -24,8 +23,6 @@ sys.path.insert(0, str((FilePath(__file__).parents[3] / "shared").resolve()))
 from errors import (
     GridAutopilotError,
     ServiceUnavailableError,
-    NotFoundError,
-    ValidationError,
     setup_fastapi_error_handlers,
 )
 from health import (
@@ -40,7 +37,6 @@ from telemetry import (
 )
 from auth import (
     get_current_user_with_org,
-    require_permission,
     TokenData,
 )
 from auth.integration_template import setup_service_auth
@@ -53,8 +49,6 @@ from .models import (
     TaskPriority,
     Dependency,
     DependencyType,
-    Resource,
-    ResourceType,
 )
 from .scheduler import DAGScheduler, CycleDetectedError
 from .decomposer import TaskDecomposer
@@ -62,8 +56,7 @@ from .decomposer import TaskDecomposer
 
 # Configure logging
 logging.basicConfig(
-    level=logging.INFO,
-    format="%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+    level=logging.INFO, format="%(asctime)s - %(name)s - %(levelname)s - %(message)s"
 )
 logger = logging.getLogger(__name__)
 
@@ -97,18 +90,14 @@ class CreateGraphRequest(BaseModel):
     task_type: str = Field(
         default="inspection",
         description="Task type for decomposition",
-        examples=["maintenance", "inspection", "switching", "repair", "emergency"]
+        examples=["maintenance", "inspection", "switching", "repair", "emergency"],
     )
-    equipment_ids: list[str] = Field(
-        default_factory=list,
-        description="Equipment IDs"
-    )
+    equipment_ids: list[str] = Field(default_factory=list, description="Equipment IDs")
     priority: int = Field(default=3, ge=1, le=5, description="Priority (1-5)")
     start_time: Optional[datetime] = Field(default=None, description="Start time")
     auto_decompose: bool = Field(default=True, description="Auto decompose")
     custom_subtasks: Optional[list[dict[str, Any]]] = Field(
-        default=None,
-        description="Custom subtask definitions"
+        default=None, description="Custom subtask definitions"
     )
 
 
@@ -150,10 +139,7 @@ class AddDependencyRequest(BaseModel):
 
     from_task_id: str = Field(description="Source task ID")
     to_task_id: str = Field(description="Target task ID")
-    dependency_type: str = Field(
-        default="finish_to_start",
-        description="Dependency type"
-    )
+    dependency_type: str = Field(default="finish_to_start", description="Dependency type")
     lag_seconds: int = Field(default=0, description="Time lag in seconds")
 
 
@@ -215,8 +201,12 @@ async def lifespan(app: FastAPI):
     # Initialize authentication
     setup_service_auth(
         app,
-        jwt_secret_key=config.jwt_secret_key if hasattr(config, 'jwt_secret_key') else "dev-secret-key-change-in-production",
-        service_name="isdp-task-graph"
+        jwt_secret_key=(
+            config.jwt_secret_key
+            if hasattr(config, "jwt_secret_key")
+            else "dev-secret-key-change-in-production"
+        ),
+        service_name="isdp-task-graph",
     )
 
     # Initialize distributed tracing
@@ -263,11 +253,7 @@ async def lifespan(app: FastAPI):
         required_for_readiness=True,
     )
 
-    logger.info(
-        "Starting ISDP Task Graph Service on %s:%d",
-        config.host,
-        config.port
-    )
+    logger.info("Starting ISDP Task Graph Service on %s:%d", config.host, config.port)
     yield
     logger.info("Shutting down ISDP Task Graph Service")
 
@@ -280,7 +266,7 @@ app = FastAPI(
         "execution scheduling for grid operations."
     ),
     version="0.1.0",
-    lifespan=lifespan
+    lifespan=lifespan,
 )
 
 # Add CORS middleware
@@ -379,7 +365,10 @@ async def create_graph(
         add_span_attribute("graph.id", graph.id)
         add_span_attribute("graph.task_count", len(graph.tasks))
         add_span_attribute("graph.latency_ms", latency_ms)
-        add_span_event("graph_created", {"graph_id": graph.id, "task_count": len(graph.tasks), "latency_ms": latency_ms})
+        add_span_event(
+            "graph_created",
+            {"graph_id": graph.id, "task_count": len(graph.tasks), "latency_ms": latency_ms},
+        )
         logger.info("Created graph: %s", graph.id)
 
         return {
@@ -387,7 +376,7 @@ async def create_graph(
             "name": graph.name,
             "task_count": len(graph.tasks),
             "status": graph.status,
-            "message": "Graph created successfully"
+            "message": "Graph created successfully",
         }
 
     except Exception as e:
@@ -416,7 +405,7 @@ async def list_graphs(
     current_user: TokenData = Depends(get_current_user_with_org),
     status: Optional[str] = Query(default=None),
     page: int = Query(default=1, ge=1),
-    page_size: int = Query(default=20, ge=1, le=100)
+    page_size: int = Query(default=20, ge=1, le=100),
 ) -> GraphListResponse:
     """List all task graphs."""
     add_span_attribute("user_id", current_user.user_id)
@@ -449,7 +438,7 @@ async def list_graphs(
         ],
         total=total,
         page=page,
-        page_size=page_size
+        page_size=page_size,
     )
 
 
@@ -513,7 +502,7 @@ async def add_task(
         "task_id": task.id,
         "name": task.name,
         "status": task.status.value,
-        "message": "Task added successfully"
+        "message": "Task added successfully",
     }
 
 
@@ -577,7 +566,7 @@ async def update_task(
         "task_id": task.id,
         "status": task.status.value,
         "progress": task.progress,
-        "message": "Task updated"
+        "message": "Task updated",
     }
 
 
@@ -630,7 +619,7 @@ async def add_dependency(
         "from_task_id": dep.from_task_id,
         "to_task_id": dep.to_task_id,
         "dependency_type": dep.dependency_type.value,
-        "message": "Dependency added"
+        "message": "Dependency added",
     }
 
 
@@ -657,7 +646,7 @@ async def schedule_graph(
             "graph_id": graph.id,
             "status": "scheduled",
             "task_count": len(graph.tasks),
-            "message": "Graph scheduled successfully"
+            "message": "Graph scheduled successfully",
         }
     except CycleDetectedError as e:
         raise HTTPException(status_code=400, detail=str(e))
@@ -686,10 +675,10 @@ async def get_critical_path(
                 {
                     "id": tid,
                     "name": graph.tasks[tid].name,
-                    "duration": graph.tasks[tid].estimated_duration_seconds
+                    "duration": graph.tasks[tid].estimated_duration_seconds,
                 }
                 for tid in path
-            ]
+            ],
         }
     except CycleDetectedError as e:
         raise HTTPException(status_code=400, detail=str(e))
@@ -749,11 +738,7 @@ async def get_ready_tasks(
         raise HTTPException(status_code=404, detail="Graph not found")
 
     ready = scheduler.get_next_tasks(graph)
-    return {
-        "graph_id": graph.id,
-        "ready_tasks": [t.to_dict() for t in ready],
-        "count": len(ready)
-    }
+    return {"graph_id": graph.id, "ready_tasks": [t.to_dict() for t in ready], "count": len(ready)}
 
 
 # Decomposition endpoints
@@ -780,7 +765,7 @@ async def decompose_from_text(
             "task_count": len(graph.tasks),
             "status": graph.status,
             "tasks": [t.to_dict() for t in graph.tasks.values()],
-            "message": "Graph created from text"
+            "message": "Graph created from text",
         }
     except Exception as e:
         logger.exception("Decomposition failed: %s", str(e))
@@ -804,7 +789,7 @@ async def list_templates(
                 "subtasks": [
                     {"name": s["name"], "type": s["type"], "duration": s["duration"]}
                     for s in template["subtasks"]
-                ]
+                ],
             }
             for task_type, template in decomposer.templates.items()
         ]
@@ -816,9 +801,4 @@ if __name__ == "__main__":
     import uvicorn
 
     config = get_config()
-    uvicorn.run(
-        "main:app",
-        host=config.host,
-        port=config.port,
-        reload=config.debug
-    )
+    uvicorn.run("main:app", host=config.host, port=config.port, reload=config.debug)

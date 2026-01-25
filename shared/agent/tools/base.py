@@ -40,14 +40,8 @@ class ToolResult(BaseModel, Generic[T]):
     status: ToolStatus = Field(description="Execution status")
     data: Optional[T] = Field(default=None, description="Result data")
     error: Optional[str] = Field(default=None, description="Error message")
-    execution_time_ms: float = Field(
-        default=0.0,
-        description="Execution time in milliseconds"
-    )
-    metadata: dict[str, Any] = Field(
-        default_factory=dict,
-        description="Additional metadata"
-    )
+    execution_time_ms: float = Field(default=0.0, description="Execution time in milliseconds")
+    metadata: dict[str, Any] = Field(default_factory=dict, description="Additional metadata")
 
     @property
     def is_success(self) -> bool:
@@ -60,11 +54,7 @@ class ToolResult(BaseModel, Generic[T]):
         return self.status == ToolStatus.FAILURE
 
     @classmethod
-    def success(
-        cls,
-        data: T,
-        metadata: Optional[dict[str, Any]] = None
-    ) -> "ToolResult[T]":
+    def success(cls, data: T, metadata: Optional[dict[str, Any]] = None) -> "ToolResult[T]":
         """Create a successful result.
 
         Args:
@@ -74,18 +64,10 @@ class ToolResult(BaseModel, Generic[T]):
         Returns:
             ToolResult with success status.
         """
-        return cls(
-            status=ToolStatus.SUCCESS,
-            data=data,
-            metadata=metadata or {}
-        )
+        return cls(status=ToolStatus.SUCCESS, data=data, metadata=metadata or {})
 
     @classmethod
-    def failure(
-        cls,
-        error: str,
-        metadata: Optional[dict[str, Any]] = None
-    ) -> "ToolResult[T]":
+    def failure(cls, error: str, metadata: Optional[dict[str, Any]] = None) -> "ToolResult[T]":
         """Create a failure result.
 
         Args:
@@ -95,11 +77,7 @@ class ToolResult(BaseModel, Generic[T]):
         Returns:
             ToolResult with failure status.
         """
-        return cls(
-            status=ToolStatus.FAILURE,
-            error=error,
-            metadata=metadata or {}
-        )
+        return cls(status=ToolStatus.FAILURE, error=error, metadata=metadata or {})
 
 
 class ToolInput(BaseModel):
@@ -108,13 +86,11 @@ class ToolInput(BaseModel):
     All tool-specific input classes should inherit from this.
     """
 
-    context: dict[str, Any] = Field(
-        default_factory=dict,
-        description="Execution context"
-    )
+    context: dict[str, Any] = Field(default_factory=dict, description="Execution context")
 
     class Config:
         """Pydantic configuration."""
+
         extra = "allow"
 
 
@@ -187,9 +163,7 @@ class Tool(ABC, Generic[T]):
         pass
 
     async def __call__(
-        self,
-        input_data: Optional[ToolInput] = None,
-        **kwargs: Any
+        self, input_data: Optional[ToolInput] = None, **kwargs: Any
     ) -> ToolResult[T]:
         """Allow tool to be called directly.
 
@@ -212,20 +186,16 @@ class Tool(ABC, Generic[T]):
         start_time = datetime.now()
         try:
             result = await self.execute(input_data)
-            execution_time = (
-                datetime.now() - start_time
-            ).total_seconds() * 1000
+            execution_time = (datetime.now() - start_time).total_seconds() * 1000
             result.execution_time_ms = execution_time
             return result
         except Exception as e:
-            execution_time = (
-                datetime.now() - start_time
-            ).total_seconds() * 1000
+            execution_time = (datetime.now() - start_time).total_seconds() * 1000
             return ToolResult(
                 status=ToolStatus.FAILURE,
                 error=str(e),
                 execution_time_ms=execution_time,
-                metadata={"exception_type": type(e).__name__}
+                metadata={"exception_type": type(e).__name__},
             )
 
     def get_schema(self) -> dict[str, Any]:
@@ -239,8 +209,8 @@ class Tool(ABC, Generic[T]):
             "function": {
                 "name": self.name,
                 "description": self.description,
-                "parameters": self._get_input_schema()
-            }
+                "parameters": self._get_input_schema(),
+            },
         }
 
     def _get_input_schema(self) -> dict[str, Any]:
@@ -251,11 +221,7 @@ class Tool(ABC, Generic[T]):
         Returns:
             Dictionary containing the input schema.
         """
-        return {
-            "type": "object",
-            "properties": {},
-            "required": []
-        }
+        return {"type": "object", "properties": {}, "required": []}
 
     def validate_input(self, input_data: ToolInput) -> list[str]:
         """Validate input data.
@@ -351,20 +317,13 @@ class FunctionTool(Tool[T]):
             type_hint = self._type_hints.get(param_name, str)
             json_type = self._python_type_to_json(type_hint)
 
-            properties[param_name] = {
-                "type": json_type,
-                "description": f"Parameter: {param_name}"
-            }
+            properties[param_name] = {"type": json_type, "description": f"Parameter: {param_name}"}
 
             # Check if required
             if param.default == inspect.Parameter.empty:
                 required.append(param_name)
 
-        return {
-            "type": "object",
-            "properties": properties,
-            "required": required
-        }
+        return {"type": "object", "properties": properties, "required": required}
 
     def _python_type_to_json(self, python_type: Any) -> str:
         """Convert Python type to JSON Schema type.

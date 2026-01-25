@@ -56,11 +56,13 @@ class AgentSpan(BaseModel):
 
     def add_event(self, name: str, attributes: Optional[dict[str, Any]] = None) -> None:
         """Add an event to this span."""
-        self.events.append({
-            "name": name,
-            "timestamp": datetime.utcnow().isoformat(),
-            "attributes": attributes or {},
-        })
+        self.events.append(
+            {
+                "name": name,
+                "timestamp": datetime.utcnow().isoformat(),
+                "attributes": attributes or {},
+            }
+        )
 
     def set_attribute(self, key: str, value: Any) -> None:
         """Set a span attribute."""
@@ -212,6 +214,7 @@ def trace_agent_execution(
     Returns:
         Decorated function
     """
+
     def decorator(func: F) -> F:
         @functools.wraps(func)
         async def wrapper(*args: Any, **kwargs: Any) -> Any:
@@ -233,6 +236,7 @@ def trace_agent_execution(
                     raise
 
         return wrapper  # type: ignore
+
     return decorator
 
 
@@ -253,6 +257,7 @@ def trace_llm_call(
     Returns:
         Decorated function
     """
+
     def decorator(func: F) -> F:
         @functools.wraps(func)
         async def wrapper(*args: Any, **kwargs: Any) -> Any:
@@ -290,6 +295,7 @@ def trace_llm_call(
                     raise
 
         return wrapper  # type: ignore
+
     return decorator
 
 
@@ -308,6 +314,7 @@ def trace_tool_call(
     Returns:
         Decorated function
     """
+
     def decorator(func: F) -> F:
         @functools.wraps(func)
         async def wrapper(*args: Any, **kwargs: Any) -> Any:
@@ -337,6 +344,7 @@ def trace_tool_call(
                     raise
 
         return wrapper  # type: ignore
+
     return decorator
 
 

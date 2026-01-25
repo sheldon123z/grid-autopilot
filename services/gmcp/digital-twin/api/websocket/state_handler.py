@@ -44,14 +44,16 @@ class StateWebSocketHandler:
 
         try:
             # Send connection acknowledgment
-            await websocket.send_json({
-                "type": "connected",
-                "payload": {
-                    "connection_id": connection_id,
-                    "scene_id": scene_id,
-                    "server_time": datetime.now().isoformat(),
-                },
-            })
+            await websocket.send_json(
+                {
+                    "type": "connected",
+                    "payload": {
+                        "connection_id": connection_id,
+                        "scene_id": scene_id,
+                        "server_time": datetime.now().isoformat(),
+                    },
+                }
+            )
 
             # Process messages
             while True:
@@ -89,13 +91,15 @@ class StateWebSocketHandler:
             await self._handle_snapshot_request(scene_id, payload, websocket)
 
         else:
-            await websocket.send_json({
-                "type": "error",
-                "payload": {
-                    "error_code": "UNKNOWN_MESSAGE_TYPE",
-                    "message": f"Unknown message type: {message_type}",
-                },
-            })
+            await websocket.send_json(
+                {
+                    "type": "error",
+                    "payload": {
+                        "error_code": "UNKNOWN_MESSAGE_TYPE",
+                        "message": f"Unknown message type: {message_type}",
+                    },
+                }
+            )
 
     async def _handle_ping(
         self,
@@ -106,14 +110,16 @@ class StateWebSocketHandler:
         client_timestamp = payload.get("timestamp", 0)
         server_timestamp = int(datetime.now().timestamp() * 1000)
 
-        await websocket.send_json({
-            "type": "pong",
-            "payload": {
-                "client_timestamp": client_timestamp,
-                "server_timestamp": server_timestamp,
-                "latency_ms": server_timestamp - client_timestamp if client_timestamp else None,
-            },
-        })
+        await websocket.send_json(
+            {
+                "type": "pong",
+                "payload": {
+                    "client_timestamp": client_timestamp,
+                    "server_timestamp": server_timestamp,
+                    "latency_ms": server_timestamp - client_timestamp if client_timestamp else None,
+                },
+            }
+        )
 
     async def _handle_subscribe(
         self,
@@ -127,20 +133,20 @@ class StateWebSocketHandler:
         state_types = payload.get("state_types")
         min_interval_ms = payload.get("min_interval_ms", 100)
 
-        self.connection_manager.subscribe_equipment(
-            connection_id, scene_id, equipment_ids
-        )
+        self.connection_manager.subscribe_equipment(connection_id, scene_id, equipment_ids)
 
-        await websocket.send_json({
-            "type": "subscription_confirmed",
-            "payload": {
-                "subscribed_equipment": equipment_ids,
-                "active_filters": {
-                    "state_types": state_types,
-                    "min_interval_ms": min_interval_ms,
+        await websocket.send_json(
+            {
+                "type": "subscription_confirmed",
+                "payload": {
+                    "subscribed_equipment": equipment_ids,
+                    "active_filters": {
+                        "state_types": state_types,
+                        "min_interval_ms": min_interval_ms,
+                    },
                 },
-            },
-        })
+            }
+        )
 
     async def _handle_unsubscribe(
         self,
@@ -152,16 +158,16 @@ class StateWebSocketHandler:
         """Handle unsubscribe message."""
         equipment_ids = payload.get("equipment_ids")
 
-        self.connection_manager.unsubscribe_equipment(
-            connection_id, scene_id, equipment_ids
-        )
+        self.connection_manager.unsubscribe_equipment(connection_id, scene_id, equipment_ids)
 
-        await websocket.send_json({
-            "type": "unsubscribe_confirmed",
-            "payload": {
-                "unsubscribed_equipment": equipment_ids or "all",
-            },
-        })
+        await websocket.send_json(
+            {
+                "type": "unsubscribe_confirmed",
+                "payload": {
+                    "unsubscribed_equipment": equipment_ids or "all",
+                },
+            }
+        )
 
     async def _handle_snapshot_request(
         self,
@@ -172,21 +178,23 @@ class StateWebSocketHandler:
         """Handle snapshot request message."""
         # In production, this would fetch actual state from state manager
         # For now, send a mock snapshot
-        await websocket.send_json({
-            "type": "state_snapshot",
-            "payload": {
-                "scene_id": scene_id,
-                "timestamp": datetime.now().isoformat(),
-                "equipment_states": {},  # Would be populated from state manager
-                "summary": {
-                    "total_equipment": 0,
-                    "normal_count": 0,
-                    "warning_count": 0,
-                    "alarm_count": 0,
-                    "fault_count": 0,
+        await websocket.send_json(
+            {
+                "type": "state_snapshot",
+                "payload": {
+                    "scene_id": scene_id,
+                    "timestamp": datetime.now().isoformat(),
+                    "equipment_states": {},  # Would be populated from state manager
+                    "summary": {
+                        "total_equipment": 0,
+                        "normal_count": 0,
+                        "warning_count": 0,
+                        "alarm_count": 0,
+                        "fault_count": 0,
+                    },
                 },
-            },
-        })
+            }
+        )
 
     async def broadcast_state_update(
         self,
@@ -226,9 +234,7 @@ class StateWebSocketHandler:
             },
         }
 
-        return await self.connection_manager.broadcast_to_scene(
-            scene_id, message, equipment_id
-        )
+        return await self.connection_manager.broadcast_to_scene(scene_id, message, equipment_id)
 
     async def broadcast_batch_update(
         self,

@@ -3,11 +3,12 @@ JWT token utilities for authentication.
 
 Provides secure token creation, verification, and revocation support.
 """
+
 from datetime import datetime, timedelta
 from typing import Any, Optional, Tuple
 from uuid import UUID, uuid4
 
-from jose import JWTError, jwt
+from jose import jwt
 
 from config import settings
 
@@ -142,11 +143,7 @@ def decode_token(token: str) -> dict[str, Any]:
     Raises:
         JWTError: If token is invalid or expired
     """
-    payload = jwt.decode(
-        token,
-        settings.JWT_SECRET_KEY,
-        algorithms=[settings.JWT_ALGORITHM]
-    )
+    payload = jwt.decode(token, settings.JWT_SECRET_KEY, algorithms=[settings.JWT_ALGORITHM])
     return payload
 
 

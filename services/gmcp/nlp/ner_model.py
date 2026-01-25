@@ -25,6 +25,7 @@ try:
         AutoTokenizer,
         pipeline,
     )
+
     _TRANSFORMERS_AVAILABLE = True
     logger.info("transformers loaded successfully")
 except ImportError:
@@ -37,6 +38,7 @@ except ImportError:
 _TORCH_AVAILABLE = False
 try:
     import torch
+
     _TORCH_AVAILABLE = True
 except ImportError:
     torch = None
@@ -45,6 +47,7 @@ except ImportError:
 @dataclass
 class Entity:
     """Extracted named entity."""
+
     text: str
     entity_type: str
     start: int
@@ -334,21 +337,20 @@ class MockNERModel:
                     span = (match.start(), match.end())
 
                     # Skip overlapping spans
-                    if any(
-                        not (span[1] <= s[0] or span[0] >= s[1])
-                        for s in seen_spans
-                    ):
+                    if any(not (span[1] <= s[0] or span[0] >= s[1]) for s in seen_spans):
                         continue
 
                     seen_spans.add(span)
 
-                    entities.append(Entity(
-                        text=match.group().strip(),
-                        entity_type=entity_type,
-                        start=match.start(),
-                        end=match.end(),
-                        confidence=base_conf,
-                    ))
+                    entities.append(
+                        Entity(
+                            text=match.group().strip(),
+                            entity_type=entity_type,
+                            start=match.start(),
+                            end=match.end(),
+                            confidence=base_conf,
+                        )
+                    )
 
         # Sort by position
         entities.sort(key=lambda e: e.start)

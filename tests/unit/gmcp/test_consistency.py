@@ -1,6 +1,5 @@
 """Tests for GMCP Consistency Service - Standalone Tests."""
 
-import pytest
 from enum import Enum
 from typing import List, Dict, Any, Optional
 from pydantic import BaseModel
@@ -10,6 +9,7 @@ from difflib import SequenceMatcher
 # Inline model definitions for testing
 class DiscrepancyType(Enum):
     """Types of discrepancies."""
+
     MISSING_NODE = "missing_node"
     EXTRA_NODE = "extra_node"
     MISSING_EDGE = "missing_edge"
@@ -20,6 +20,7 @@ class DiscrepancyType(Enum):
 
 class DiscrepancySeverity(Enum):
     """Severity levels."""
+
     CRITICAL = "critical"
     MAJOR = "major"
     MINOR = "minor"
@@ -27,6 +28,7 @@ class DiscrepancySeverity(Enum):
 
 class GraphNode(BaseModel):
     """Graph node model."""
+
     id: str
     type: str
     label: Optional[str] = None
@@ -35,6 +37,7 @@ class GraphNode(BaseModel):
 
 class GraphEdge(BaseModel):
     """Graph edge model."""
+
     source: str
     target: str
     type: str = "connected"
@@ -42,6 +45,7 @@ class GraphEdge(BaseModel):
 
 class Discrepancy(BaseModel):
     """Discrepancy model."""
+
     discrepancy_id: str
     discrepancy_type: DiscrepancyType
     severity: DiscrepancySeverity
@@ -53,6 +57,7 @@ class Discrepancy(BaseModel):
 
 class ValidationResult(BaseModel):
     """Validation result model."""
+
     is_consistent: bool
     consistency_score: float
     discrepancies: List[Discrepancy]
@@ -89,52 +94,60 @@ def validate_graphs(
 
     # Check for missing nodes
     for node_id in graph_node_ids - diagram_node_ids:
-        discrepancies.append(Discrepancy(
-            discrepancy_id=f"disc_{len(discrepancies):03d}",
-            discrepancy_type=DiscrepancyType.MISSING_NODE,
-            severity=DiscrepancySeverity.MAJOR,
-            source="diagram",
-            description=f"Node {node_id} missing in diagram",
-            affected_entities=[node_id],
-        ))
+        discrepancies.append(
+            Discrepancy(
+                discrepancy_id=f"disc_{len(discrepancies):03d}",
+                discrepancy_type=DiscrepancyType.MISSING_NODE,
+                severity=DiscrepancySeverity.MAJOR,
+                source="diagram",
+                description=f"Node {node_id} missing in diagram",
+                affected_entities=[node_id],
+            )
+        )
 
     # Check for extra nodes
     for node_id in diagram_node_ids - graph_node_ids:
-        discrepancies.append(Discrepancy(
-            discrepancy_id=f"disc_{len(discrepancies):03d}",
-            discrepancy_type=DiscrepancyType.EXTRA_NODE,
-            severity=DiscrepancySeverity.MINOR,
-            source="diagram",
-            description=f"Extra node {node_id} in diagram",
-            affected_entities=[node_id],
-        ))
+        discrepancies.append(
+            Discrepancy(
+                discrepancy_id=f"disc_{len(discrepancies):03d}",
+                discrepancy_type=DiscrepancyType.EXTRA_NODE,
+                severity=DiscrepancySeverity.MINOR,
+                source="diagram",
+                description=f"Extra node {node_id} in diagram",
+                affected_entities=[node_id],
+            )
+        )
 
     # Check for type mismatches
     common_ids = graph_node_ids & diagram_node_ids
     for node_id in common_ids:
         if graph_node_types[node_id] != diagram_node_types[node_id]:
-            discrepancies.append(Discrepancy(
-                discrepancy_id=f"disc_{len(discrepancies):03d}",
-                discrepancy_type=DiscrepancyType.TYPE_MISMATCH,
-                severity=DiscrepancySeverity.MAJOR,
-                source="both",
-                description=f"Type mismatch for {node_id}",
-                affected_entities=[node_id],
-            ))
+            discrepancies.append(
+                Discrepancy(
+                    discrepancy_id=f"disc_{len(discrepancies):03d}",
+                    discrepancy_type=DiscrepancyType.TYPE_MISMATCH,
+                    severity=DiscrepancySeverity.MAJOR,
+                    source="both",
+                    description=f"Type mismatch for {node_id}",
+                    affected_entities=[node_id],
+                )
+            )
 
     # Check edges
     graph_edge_set = {(e.source, e.target) for e in graph_edges}
     diagram_edge_set = {(e.source, e.target) for e in diagram_edges}
 
     for edge in graph_edge_set - diagram_edge_set:
-        discrepancies.append(Discrepancy(
-            discrepancy_id=f"disc_{len(discrepancies):03d}",
-            discrepancy_type=DiscrepancyType.MISSING_EDGE,
-            severity=DiscrepancySeverity.MAJOR,
-            source="diagram",
-            description=f"Missing edge {edge[0]}->{edge[1]}",
-            affected_entities=[edge[0], edge[1]],
-        ))
+        discrepancies.append(
+            Discrepancy(
+                discrepancy_id=f"disc_{len(discrepancies):03d}",
+                discrepancy_type=DiscrepancyType.MISSING_EDGE,
+                severity=DiscrepancySeverity.MAJOR,
+                source="diagram",
+                description=f"Missing edge {edge[0]}->{edge[1]}",
+                affected_entities=[edge[0], edge[1]],
+            )
+        )
 
     matched_nodes = len(common_ids)
     matched_edges = len(graph_edge_set & diagram_edge_set)
@@ -242,9 +255,7 @@ class TestGraphValidation:
             GraphEdge(source="n1", target="n2"),
         ]
 
-        discrepancies, matched_nodes, matched_edges = validate_graphs(
-            nodes, edges, nodes, edges
-        )
+        discrepancies, matched_nodes, matched_edges = validate_graphs(nodes, edges, nodes, edges)
 
         assert len(discrepancies) == 0
         assert matched_nodes == 2
@@ -260,9 +271,7 @@ class TestGraphValidation:
             GraphNode(id="n1", type="transformer"),
         ]
 
-        discrepancies, _, _ = validate_graphs(
-            graph_nodes, [], diagram_nodes, []
-        )
+        discrepancies, _, _ = validate_graphs(graph_nodes, [], diagram_nodes, [])
 
         missing = [d for d in discrepancies if d.discrepancy_type == DiscrepancyType.MISSING_NODE]
         assert len(missing) == 1
@@ -278,9 +287,7 @@ class TestGraphValidation:
             GraphNode(id="n2", type="busbar"),
         ]
 
-        discrepancies, _, _ = validate_graphs(
-            graph_nodes, [], diagram_nodes, []
-        )
+        discrepancies, _, _ = validate_graphs(graph_nodes, [], diagram_nodes, [])
 
         extra = [d for d in discrepancies if d.discrepancy_type == DiscrepancyType.EXTRA_NODE]
         assert len(extra) == 1
@@ -294,11 +301,11 @@ class TestGraphValidation:
             GraphNode(id="n1", type="breaker"),
         ]
 
-        discrepancies, _, _ = validate_graphs(
-            graph_nodes, [], diagram_nodes, []
-        )
+        discrepancies, _, _ = validate_graphs(graph_nodes, [], diagram_nodes, [])
 
-        mismatches = [d for d in discrepancies if d.discrepancy_type == DiscrepancyType.TYPE_MISMATCH]
+        mismatches = [
+            d for d in discrepancies if d.discrepancy_type == DiscrepancyType.TYPE_MISMATCH
+        ]
         assert len(mismatches) == 1
 
     def test_missing_edge_detection(self):
@@ -312,9 +319,7 @@ class TestGraphValidation:
         ]
         diagram_edges = []
 
-        discrepancies, _, _ = validate_graphs(
-            nodes, graph_edges, nodes, diagram_edges
-        )
+        discrepancies, _, _ = validate_graphs(nodes, graph_edges, nodes, diagram_edges)
 
         missing = [d for d in discrepancies if d.discrepancy_type == DiscrepancyType.MISSING_EDGE]
         assert len(missing) == 1

@@ -31,7 +31,6 @@ sys.path.insert(0, str((Path(__file__).parents[3] / "shared").resolve()))
 from errors import (
     GridAutopilotError,
     ServiceUnavailableError,
-    NotFoundError,
     ValidationError,
     setup_fastapi_error_handlers,
 )
@@ -47,21 +46,17 @@ from telemetry import (
 )
 from auth import (
     get_current_user_with_org,
-    require_permission,
     TokenData,
 )
 from auth.integration_template import setup_service_auth
 
 from config import ServiceSettings, get_settings
 from ticket_generator import (
-    OperationStep,
-    SafetyMeasure,
     Ticket,
     TicketGenerator,
-    TicketStatus,
     TicketType,
 )
-from validator import TicketValidator, ValidationResult, ValidationSeverity
+from validator import TicketValidator, ValidationResult
 from verification_client import VerificationClient
 
 
@@ -72,6 +67,7 @@ from verification_client import VerificationClient
 
 class HealthResponse(BaseModel):
     """Health check response."""
+
     status: str = Field(..., description="Service health status")
     timestamp: str = Field(..., description="Current timestamp")
     version: str = Field(default="1.0.0", description="Service version")
@@ -80,6 +76,7 @@ class HealthResponse(BaseModel):
 
 class TemplateInfo(BaseModel):
     """Template information."""
+
     ticket_type: str = Field(..., description="Ticket type")
     template_name: str = Field(..., description="Template name")
     template_name_en: Optional[str] = Field(default=None, description="English name")
@@ -91,12 +88,14 @@ class TemplateInfo(BaseModel):
 
 class TemplateListResponse(BaseModel):
     """Response for template listing."""
+
     templates: list[TemplateInfo] = Field(..., description="Available templates")
     total: int = Field(..., description="Total number of templates")
 
 
 class TemplateFieldInfo(BaseModel):
     """Template field information."""
+
     name: str = Field(..., description="Field name")
     label: str = Field(..., description="Field label")
     label_en: Optional[str] = Field(default=None, description="English label")
@@ -108,6 +107,7 @@ class TemplateFieldInfo(BaseModel):
 
 class TemplateSectionInfo(BaseModel):
     """Template section information."""
+
     name: str = Field(..., description="Section name")
     title: str = Field(..., description="Section title")
     title_en: Optional[str] = Field(default=None, description="English title")
@@ -116,6 +116,7 @@ class TemplateSectionInfo(BaseModel):
 
 class TemplateDetailResponse(BaseModel):
     """Detailed template response."""
+
     ticket_type: str = Field(..., description="Ticket type")
     metadata: dict[str, Any] = Field(..., description="Template metadata")
     sections: list[TemplateSectionInfo] = Field(..., description="Template sections")
@@ -123,6 +124,7 @@ class TemplateDetailResponse(BaseModel):
 
 class StepInput(BaseModel):
     """Input for operation step."""
+
     content: str = Field(..., min_length=1, description="Step content")
     expected_result: Optional[str] = Field(default=None, description="Expected result")
     is_key_step: bool = Field(default=False, description="Is key step")
@@ -131,6 +133,7 @@ class StepInput(BaseModel):
 
 class SafetyMeasureInput(BaseModel):
     """Input for safety measure."""
+
     measure_type: str = Field(..., description="Measure type")
     description: str = Field(..., description="Measure description")
     equipment_id: Optional[str] = Field(default=None, description="Related equipment")
@@ -139,6 +142,7 @@ class SafetyMeasureInput(BaseModel):
 
 class GenerateTicketRequest(BaseModel):
     """Request to generate a ticket."""
+
     ticket_type: TicketType = Field(..., description="Type of ticket to generate")
     title: str = Field(..., min_length=5, max_length=200, description="Ticket title")
 
@@ -184,6 +188,7 @@ class GenerateTicketRequest(BaseModel):
 
 class GenerateTicketResponse(BaseModel):
     """Response for ticket generation."""
+
     success: bool = Field(..., description="Whether generation succeeded")
     ticket: Optional[Ticket] = Field(default=None, description="Generated ticket")
     rendered: Optional[str] = Field(default=None, description="Rendered ticket text")
@@ -197,18 +202,21 @@ class GenerateTicketResponse(BaseModel):
 
 class ValidateTicketRequest(BaseModel):
     """Request to validate a ticket."""
+
     ticket: Ticket = Field(..., description="Ticket to validate")
     rules: Optional[list[str]] = Field(default=None, description="Specific rules to run")
 
 
 class ValidateDataRequest(BaseModel):
     """Request to validate ticket data before generation."""
+
     ticket_type: TicketType = Field(..., description="Type of ticket")
     data: dict[str, Any] = Field(..., description="Ticket data to validate")
 
 
 class ValidationResponse(BaseModel):
     """Response for validation requests."""
+
     is_valid: bool = Field(..., description="Whether validation passed")
     result: ValidationResult = Field(..., description="Validation result")
     summary: dict[str, Any] = Field(..., description="Validation summary")
@@ -220,6 +228,7 @@ class ValidationResponse(BaseModel):
 
 class RenderTicketRequest(BaseModel):
     """Request to render a ticket."""
+
     ticket: Ticket = Field(..., description="Ticket to render")
     language: str = Field(default="zh-CN", description="Output language")
     format: str = Field(default="text", description="Output format")
@@ -227,6 +236,7 @@ class RenderTicketRequest(BaseModel):
 
 class RenderTicketResponse(BaseModel):
     """Response for ticket rendering."""
+
     rendered: str = Field(..., description="Rendered ticket content")
     format: str = Field(..., description="Output format")
     language: str = Field(..., description="Output language")
@@ -296,8 +306,12 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     # Initialize authentication
     setup_service_auth(
         app,
-        jwt_secret_key=_settings.jwt_secret_key if hasattr(_settings, 'jwt_secret_key') else "dev-secret-key-change-in-production",
-        service_name="isdp-ticket-gen"
+        jwt_secret_key=(
+            _settings.jwt_secret_key
+            if hasattr(_settings, "jwt_secret_key")
+            else "dev-secret-key-change-in-production"
+        ),
+        service_name="isdp-ticket-gen",
     )
 
     # Initialize distributed tracing
@@ -451,16 +465,18 @@ async def list_templates(
     template_infos = []
 
     for t in templates:
-        metadata = t['metadata']
-        template_infos.append(TemplateInfo(
-            ticket_type=t['ticket_type'],
-            template_name=metadata.get('template_name', ''),
-            template_name_en=metadata.get('template_name_en'),
-            version=metadata.get('version', '1.0.0'),
-            category=metadata.get('category', ''),
-            description=metadata.get('description', ''),
-            regulations=metadata.get('regulations', []),
-        ))
+        metadata = t["metadata"]
+        template_infos.append(
+            TemplateInfo(
+                ticket_type=t["ticket_type"],
+                template_name=metadata.get("template_name", ""),
+                template_name_en=metadata.get("template_name_en"),
+                version=metadata.get("version", "1.0.0"),
+                category=metadata.get("category", ""),
+                description=metadata.get("description", ""),
+                regulations=metadata.get("regulations", []),
+            )
+        )
 
     return TemplateListResponse(
         templates=template_infos,
@@ -494,21 +510,25 @@ async def get_template(
     for section in template.sections:
         fields = []
         for field in section.fields:
-            fields.append(TemplateFieldInfo(
-                name=field.name,
-                label=field.label,
-                label_en=field.label_en,
-                field_type=field.field_type.value,
-                required=field.required,
-                default_value=field.default_value,
-                help_text=field.help_text,
-            ))
-        sections.append(TemplateSectionInfo(
-            name=section.name,
-            title=section.title,
-            title_en=section.title_en,
-            fields=fields,
-        ))
+            fields.append(
+                TemplateFieldInfo(
+                    name=field.name,
+                    label=field.label,
+                    label_en=field.label_en,
+                    field_type=field.field_type.value,
+                    required=field.required,
+                    default_value=field.default_value,
+                    help_text=field.help_text,
+                )
+            )
+        sections.append(
+            TemplateSectionInfo(
+                name=section.name,
+                title=section.title,
+                title_en=section.title_en,
+                fields=fields,
+            )
+        )
 
     return TemplateDetailResponse(
         ticket_type=ticket_type.value,
@@ -549,7 +569,10 @@ async def generate_ticket(
     add_span_attribute("request.render", render)
     add_span_attribute("request.language", language)
     add_span_attribute("request.steps_count", len(request.steps) if request.steps else 0)
-    add_span_attribute("request.safety_measures_count", len(request.safety_measures) if request.safety_measures else 0)
+    add_span_attribute(
+        "request.safety_measures_count",
+        len(request.safety_measures) if request.safety_measures else 0,
+    )
 
     try:
         start_time = time.time()
@@ -559,24 +582,24 @@ async def generate_ticket(
 
         # Convert steps
         if request.steps:
-            ticket_data['steps'] = [
+            ticket_data["steps"] = [
                 {
-                    'content': s.content,
-                    'expected_result': s.expected_result,
-                    'is_key_step': s.is_key_step,
-                    'requires_verification': s.requires_verification,
+                    "content": s.content,
+                    "expected_result": s.expected_result,
+                    "is_key_step": s.is_key_step,
+                    "requires_verification": s.requires_verification,
                 }
                 for s in request.steps
             ]
 
         # Convert safety measures
         if request.safety_measures:
-            ticket_data['safety_measures'] = [
+            ticket_data["safety_measures"] = [
                 {
-                    'measure_type': m.measure_type,
-                    'description': m.description,
-                    'equipment_id': m.equipment_id,
-                    'location': m.location,
+                    "measure_type": m.measure_type,
+                    "description": m.description,
+                    "equipment_id": m.equipment_id,
+                    "location": m.location,
                 }
                 for m in request.safety_measures
             ]
@@ -605,10 +628,13 @@ async def generate_ticket(
             add_span_attribute("validation.is_valid", validation_result.is_valid)
 
             if not validation_result.is_valid:
-                add_span_event("validation_failed", {
-                    "error_count": len(validation_result.errors),
-                    "warning_count": len(validation_result.warnings),
-                })
+                add_span_event(
+                    "validation_failed",
+                    {
+                        "error_count": len(validation_result.errors),
+                        "warning_count": len(validation_result.warnings),
+                    },
+                )
                 return GenerateTicketResponse(
                     success=False,
                     ticket=ticket,
@@ -629,14 +655,17 @@ async def generate_ticket(
 
         total_latency_ms = (time.time() - start_time) * 1000
         add_span_attribute("total.latency_ms", total_latency_ms)
-        add_span_event("ticket_generation_completed", {
-            "ticket_id": ticket.ticket_id,
-            "ticket_type": ticket.ticket_type.value,
-            "generation_latency_ms": generation_time_ms,
-            "validation_latency_ms": validation_time_ms,
-            "render_latency_ms": render_time_ms,
-            "total_latency_ms": total_latency_ms,
-        })
+        add_span_event(
+            "ticket_generation_completed",
+            {
+                "ticket_id": ticket.ticket_id,
+                "ticket_type": ticket.ticket_type.value,
+                "generation_latency_ms": generation_time_ms,
+                "validation_latency_ms": validation_time_ms,
+                "render_latency_ms": render_time_ms,
+                "total_latency_ms": total_latency_ms,
+            },
+        )
 
         return GenerateTicketResponse(
             success=True,
@@ -749,10 +778,13 @@ async def validate_ticket(
         add_span_attribute("validation.error_count", len(result.errors))
         add_span_attribute("validation.warning_count", len(result.warnings))
         add_span_attribute("validation.latency_ms", latency_ms)
-        add_span_event("validation_completed", {
-            "is_valid": result.is_valid,
-            "latency_ms": latency_ms,
-        })
+        add_span_event(
+            "validation_completed",
+            {
+                "is_valid": result.is_valid,
+                "latency_ms": latency_ms,
+            },
+        )
 
         return ValidationResponse(
             is_valid=result.is_valid,
@@ -804,7 +836,9 @@ async def validate_data(
         latency_ms = (time.time() - start_time) * 1000
         add_span_attribute("validation.is_valid", result.is_valid)
         add_span_attribute("validation.latency_ms", latency_ms)
-        add_span_event("data_validation_completed", {"is_valid": result.is_valid, "latency_ms": latency_ms})
+        add_span_event(
+            "data_validation_completed", {"is_valid": result.is_valid, "latency_ms": latency_ms}
+        )
 
         return ValidationResponse(
             is_valid=result.is_valid,
@@ -836,17 +870,19 @@ async def list_validation_rules(
 
     rules = []
     for rule in _validator.get_rules():
-        rules.append({
-            'code': rule.code,
-            'name': rule.name,
-            'name_zh': rule.name_zh,
-            'enabled': rule.enabled,
-            'severity': rule.severity.value,
-        })
+        rules.append(
+            {
+                "code": rule.code,
+                "name": rule.name,
+                "name_zh": rule.name_zh,
+                "enabled": rule.enabled,
+                "severity": rule.severity.value,
+            }
+        )
 
     return {
-        'rules': rules,
-        'total': len(rules),
+        "rules": rules,
+        "total": len(rules),
     }
 
 

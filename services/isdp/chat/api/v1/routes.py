@@ -167,6 +167,7 @@ async def send_message(
     add_span_attribute("organization_id", str(current_user.organization_id))
 
     if request.stream:
+
         async def event_generator() -> Any:
             try:
                 async for token in service.send_message_stream(

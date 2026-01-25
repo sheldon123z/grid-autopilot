@@ -27,6 +27,7 @@ from power_flow import (
 
 class ContingencyType(str, Enum):
     """Type of contingency event."""
+
     LINE_OUTAGE = "line_outage"
     TRANSFORMER_OUTAGE = "transformer_outage"
     GENERATOR_OUTAGE = "generator_outage"
@@ -36,6 +37,7 @@ class ContingencyType(str, Enum):
 
 class ContingencySeverity(str, Enum):
     """Severity classification for contingency outcome."""
+
     NORMAL = "normal"  # No violations
     MARGINAL = "marginal"  # Minor violations, within margins
     SEVERE = "severe"  # Significant violations
@@ -44,6 +46,7 @@ class ContingencySeverity(str, Enum):
 
 class ViolationType(str, Enum):
     """Type of security violation."""
+
     LOW_VOLTAGE = "low_voltage"
     HIGH_VOLTAGE = "high_voltage"
     OVERLOAD = "overload"
@@ -342,13 +345,15 @@ class ContingencyAnalyzer:
                 continue
 
             line_name = line.get("name", line_id)
-            cases.append(ContingencyCase(
-                case_id=f"n1_line_{line_id}",
-                name=f"Outage of {line_name}",
-                contingency_type=ContingencyType.LINE_OUTAGE,
-                outaged_elements=[line_id],
-                description=f"Single line outage: {line_name}",
-            ))
+            cases.append(
+                ContingencyCase(
+                    case_id=f"n1_line_{line_id}",
+                    name=f"Outage of {line_name}",
+                    contingency_type=ContingencyType.LINE_OUTAGE,
+                    outaged_elements=[line_id],
+                    description=f"Single line outage: {line_name}",
+                )
+            )
 
         # Transformer outages (treat as lines for simplicity)
         for i, transformer in enumerate(base_case.transformers):
@@ -357,13 +362,15 @@ class ContingencyAnalyzer:
                 continue
 
             xfmr_name = transformer.get("name", xfmr_id)
-            cases.append(ContingencyCase(
-                case_id=f"n1_xfmr_{xfmr_id}",
-                name=f"Outage of {xfmr_name}",
-                contingency_type=ContingencyType.TRANSFORMER_OUTAGE,
-                outaged_elements=[xfmr_id],
-                description=f"Single transformer outage: {xfmr_name}",
-            ))
+            cases.append(
+                ContingencyCase(
+                    case_id=f"n1_xfmr_{xfmr_id}",
+                    name=f"Outage of {xfmr_name}",
+                    contingency_type=ContingencyType.TRANSFORMER_OUTAGE,
+                    outaged_elements=[xfmr_id],
+                    description=f"Single transformer outage: {xfmr_name}",
+                )
+            )
 
         # Generator outages
         for i, gen in enumerate(base_case.generators):
@@ -372,17 +379,19 @@ class ContingencyAnalyzer:
                 continue
 
             gen_name = gen.get("name", gen_id)
-            cases.append(ContingencyCase(
-                case_id=f"n1_gen_{gen_id}",
-                name=f"Outage of {gen_name}",
-                contingency_type=ContingencyType.GENERATOR_OUTAGE,
-                outaged_elements=[gen_id],
-                description=f"Single generator outage: {gen_name}",
-            ))
+            cases.append(
+                ContingencyCase(
+                    case_id=f"n1_gen_{gen_id}",
+                    name=f"Outage of {gen_name}",
+                    contingency_type=ContingencyType.GENERATOR_OUTAGE,
+                    outaged_elements=[gen_id],
+                    description=f"Single generator outage: {gen_name}",
+                )
+            )
 
         # Limit number of cases if configured
         if self.config.max_contingencies > 0:
-            cases = cases[:self.config.max_contingencies]
+            cases = cases[: self.config.max_contingencies]
 
         return cases
 
@@ -439,12 +448,12 @@ class ContingencyAnalyzer:
         non_convergent = [r.case_id for r in results if not r.converged]
         worst_voltage = sorted(
             [r for r in results if r.min_voltage_pu is not None],
-            key=lambda r: r.min_voltage_pu or 1.0
+            key=lambda r: r.min_voltage_pu or 1.0,
         )
         worst_loading = sorted(
             [r for r in results if r.max_loading_pct is not None],
             key=lambda r: r.max_loading_pct or 0.0,
-            reverse=True
+            reverse=True,
         )
 
         is_n1_secure = critical_cases == 0 and severe_cases == 0 and len(non_convergent) == 0
@@ -487,8 +496,7 @@ class ContingencyAnalyzer:
         loop = asyncio.get_event_loop()
         with ThreadPoolExecutor(max_workers=self.config.parallel_workers) as executor:
             result = await loop.run_in_executor(
-                executor,
-                lambda: self.analyze_n1(base_case, base_result)
+                executor, lambda: self.analyze_n1(base_case, base_result)
             )
         return result
 
@@ -528,13 +536,15 @@ class ContingencyAnalyzer:
                 converged=False,
                 severity=ContingencySeverity.CRITICAL,
                 violation_count=1,
-                violations=[SecurityViolation(
-                    violation_type=ViolationType.NON_CONVERGENCE,
-                    element_id="system",
-                    value=0,
-                    limit=0,
-                    description=f"Power flow failed: {str(e)}",
-                )],
+                violations=[
+                    SecurityViolation(
+                        violation_type=ViolationType.NON_CONVERGENCE,
+                        element_id="system",
+                        value=0,
+                        limit=0,
+                        description=f"Power flow failed: {str(e)}",
+                    )
+                ],
                 computation_time_ms=(time.time() - start_time) * 1000,
                 error_message=str(e),
             )
@@ -588,16 +598,15 @@ class ContingencyAnalyzer:
             network_id=f"{base_case.network_id}_ctg_{contingency.case_id}",
             buses=copy.deepcopy(base_case.buses),
             lines=[
-                line for line in base_case.lines
+                line
+                for line in base_case.lines
                 if line.get("id") not in contingency.outaged_elements
             ],
             transformers=[
-                t for t in base_case.transformers
-                if t.get("id") not in contingency.outaged_elements
+                t for t in base_case.transformers if t.get("id") not in contingency.outaged_elements
             ],
             generators=[
-                g for g in base_case.generators
-                if g.get("id") not in contingency.outaged_elements
+                g for g in base_case.generators if g.get("id") not in contingency.outaged_elements
             ],
             loads=copy.deepcopy(base_case.loads),
             options=base_case.options,
@@ -623,59 +632,69 @@ class ContingencyAnalyzer:
 
         # Check for non-convergence
         if not pf_result.converged:
-            violations.append(SecurityViolation(
-                violation_type=ViolationType.NON_CONVERGENCE,
-                element_id="system",
-                element_name="Power System",
-                value=pf_result.mismatch,
-                limit=self.pf_config.tolerance,
-                violation_pct=100.0,
-                unit="pu",
-                description="Post-contingency power flow did not converge",
-            ))
+            violations.append(
+                SecurityViolation(
+                    violation_type=ViolationType.NON_CONVERGENCE,
+                    element_id="system",
+                    element_name="Power System",
+                    value=pf_result.mismatch,
+                    limit=self.pf_config.tolerance,
+                    violation_pct=100.0,
+                    unit="pu",
+                    description="Post-contingency power flow did not converge",
+                )
+            )
             return violations
 
         # Check voltage violations
         for bus in pf_result.bus_results:
             if bus.voltage_pu < self.min_voltage_pu:
                 violation_pct = ((self.min_voltage_pu - bus.voltage_pu) / self.min_voltage_pu) * 100
-                violations.append(SecurityViolation(
-                    violation_type=ViolationType.LOW_VOLTAGE,
-                    element_id=bus.bus_id,
-                    element_name=bus.bus_name,
-                    value=bus.voltage_pu,
-                    limit=self.min_voltage_pu,
-                    violation_pct=violation_pct,
-                    unit="pu",
-                    description=f"Low voltage at {bus.bus_name}: {bus.voltage_pu:.4f} pu < {self.min_voltage_pu} pu",
-                ))
+                violations.append(
+                    SecurityViolation(
+                        violation_type=ViolationType.LOW_VOLTAGE,
+                        element_id=bus.bus_id,
+                        element_name=bus.bus_name,
+                        value=bus.voltage_pu,
+                        limit=self.min_voltage_pu,
+                        violation_pct=violation_pct,
+                        unit="pu",
+                        description=f"Low voltage at {bus.bus_name}: {bus.voltage_pu:.4f} pu < {self.min_voltage_pu} pu",
+                    )
+                )
             elif bus.voltage_pu > self.max_voltage_pu:
                 violation_pct = ((bus.voltage_pu - self.max_voltage_pu) / self.max_voltage_pu) * 100
-                violations.append(SecurityViolation(
-                    violation_type=ViolationType.HIGH_VOLTAGE,
-                    element_id=bus.bus_id,
-                    element_name=bus.bus_name,
-                    value=bus.voltage_pu,
-                    limit=self.max_voltage_pu,
-                    violation_pct=violation_pct,
-                    unit="pu",
-                    description=f"High voltage at {bus.bus_name}: {bus.voltage_pu:.4f} pu > {self.max_voltage_pu} pu",
-                ))
+                violations.append(
+                    SecurityViolation(
+                        violation_type=ViolationType.HIGH_VOLTAGE,
+                        element_id=bus.bus_id,
+                        element_name=bus.bus_name,
+                        value=bus.voltage_pu,
+                        limit=self.max_voltage_pu,
+                        violation_pct=violation_pct,
+                        unit="pu",
+                        description=f"High voltage at {bus.bus_name}: {bus.voltage_pu:.4f} pu > {self.max_voltage_pu} pu",
+                    )
+                )
 
         # Check loading violations
         for line in pf_result.line_results:
             if line.loading_pct > self.max_loading_pct:
-                violation_pct = ((line.loading_pct - self.max_loading_pct) / self.max_loading_pct) * 100
-                violations.append(SecurityViolation(
-                    violation_type=ViolationType.OVERLOAD,
-                    element_id=line.line_id,
-                    element_name=line.line_name,
-                    value=line.loading_pct,
-                    limit=self.max_loading_pct,
-                    violation_pct=violation_pct,
-                    unit="%",
-                    description=f"Overload on {line.line_name}: {line.loading_pct:.1f}% > {self.max_loading_pct}%",
-                ))
+                violation_pct = (
+                    (line.loading_pct - self.max_loading_pct) / self.max_loading_pct
+                ) * 100
+                violations.append(
+                    SecurityViolation(
+                        violation_type=ViolationType.OVERLOAD,
+                        element_id=line.line_id,
+                        element_name=line.line_name,
+                        value=line.loading_pct,
+                        limit=self.max_loading_pct,
+                        violation_pct=violation_pct,
+                        unit="%",
+                        description=f"Overload on {line.line_name}: {line.loading_pct:.1f}% > {self.max_loading_pct}%",
+                    )
+                )
 
         return violations
 
@@ -706,8 +725,8 @@ class ContingencyAnalyzer:
             for v in violations
         )
         has_critical_voltage = any(
-            (v.violation_type == ViolationType.LOW_VOLTAGE and v.value < 0.85) or
-            (v.violation_type == ViolationType.HIGH_VOLTAGE and v.value > 1.15)
+            (v.violation_type == ViolationType.LOW_VOLTAGE and v.value < 0.85)
+            or (v.violation_type == ViolationType.HIGH_VOLTAGE and v.value > 1.15)
             for v in violations
         )
 
@@ -716,11 +735,13 @@ class ContingencyAnalyzer:
 
         # Check for severe conditions
         severe_overloads = sum(
-            1 for v in violations
+            1
+            for v in violations
             if v.violation_type == ViolationType.OVERLOAD and v.violation_pct > 10
         )
         severe_voltages = sum(
-            1 for v in violations
+            1
+            for v in violations
             if v.violation_type in (ViolationType.LOW_VOLTAGE, ViolationType.HIGH_VOLTAGE)
             and v.violation_pct > 5
         )

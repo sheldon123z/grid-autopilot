@@ -14,6 +14,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 class SolverType(str, Enum):
     """Power flow solver type enumeration."""
+
     NEWTON_RAPHSON = "newton_raphson"
     FAST_DECOUPLED = "fast_decoupled"
     DC_POWER_FLOW = "dc_power_flow"
@@ -255,7 +256,7 @@ class ServiceSettings(BaseSettings):
     jwt_secret_key: str = Field(
         default="dev-secret-key-change-in-production",
         env="JWT_SECRET_KEY",
-        description="JWT secret key for token verification"
+        description="JWT secret key for token verification",
     )
     log_level: str = Field(default="INFO", description="Log level")
     log_format: str = Field(default="json", description="Log format (json or console)")

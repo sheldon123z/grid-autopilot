@@ -68,14 +68,17 @@ def create_gmcp_tools(registry: Optional[GridToolRegistry] = None) -> list[BaseT
             "required": [],
         },
     )
-    registry.register(fetch_realtime_data, ToolDefinition(
-        name="fetch_realtime_data",
-        description="获取电网实时量测数据",
-        module="gmcp",
-        sub_module="data-ingestion",
-        category=ToolCategory.DATA_QUERY,
-        tags=["realtime", "measurement", "scada"],
-    ))
+    registry.register(
+        fetch_realtime_data,
+        ToolDefinition(
+            name="fetch_realtime_data",
+            description="获取电网实时量测数据",
+            module="gmcp",
+            sub_module="data-ingestion",
+            category=ToolCategory.DATA_QUERY,
+            tags=["realtime", "measurement", "scada"],
+        ),
+    )
     tools.append(fetch_realtime_data)
 
     # Query historical data
@@ -118,14 +121,17 @@ def create_gmcp_tools(registry: Optional[GridToolRegistry] = None) -> list[BaseT
             "required": ["device_ids", "start_time", "end_time"],
         },
     )
-    registry.register(query_historical_data, ToolDefinition(
-        name="query_historical_data",
-        description="查询历史量测数据",
-        module="gmcp",
-        sub_module="data-ingestion",
-        category=ToolCategory.DATA_QUERY,
-        tags=["historical", "timeseries", "archive"],
-    ))
+    registry.register(
+        query_historical_data,
+        ToolDefinition(
+            name="query_historical_data",
+            description="查询历史量测数据",
+            module="gmcp",
+            sub_module="data-ingestion",
+            category=ToolCategory.DATA_QUERY,
+            tags=["historical", "timeseries", "archive"],
+        ),
+    )
     tools.append(query_historical_data)
 
     # Query data sources
@@ -153,14 +159,17 @@ def create_gmcp_tools(registry: Optional[GridToolRegistry] = None) -> list[BaseT
             "required": [],
         },
     )
-    registry.register(query_data_sources, ToolDefinition(
-        name="query_data_sources",
-        description="查询可用的数据源列表",
-        module="gmcp",
-        sub_module="data-ingestion",
-        category=ToolCategory.DATA_QUERY,
-        tags=["datasource", "status"],
-    ))
+    registry.register(
+        query_data_sources,
+        ToolDefinition(
+            name="query_data_sources",
+            description="查询可用的数据源列表",
+            module="gmcp",
+            sub_module="data-ingestion",
+            category=ToolCategory.DATA_QUERY,
+            tags=["datasource", "status"],
+        ),
+    )
     tools.append(query_data_sources)
 
     # ============ Time Series Analysis Tools ============
@@ -201,14 +210,17 @@ def create_gmcp_tools(registry: Optional[GridToolRegistry] = None) -> list[BaseT
             "required": ["device_id", "metric"],
         },
     )
-    registry.register(analyze_trend, ToolDefinition(
-        name="analyze_trend",
-        description="分析时序数据趋势",
-        module="gmcp",
-        sub_module="time-series",
-        category=ToolCategory.ANALYSIS,
-        tags=["trend", "timeseries", "prediction"],
-    ))
+    registry.register(
+        analyze_trend,
+        ToolDefinition(
+            name="analyze_trend",
+            description="分析时序数据趋势",
+            module="gmcp",
+            sub_module="time-series",
+            category=ToolCategory.ANALYSIS,
+            tags=["trend", "timeseries", "prediction"],
+        ),
+    )
     tools.append(analyze_trend)
 
     # Detect anomaly
@@ -254,14 +266,17 @@ def create_gmcp_tools(registry: Optional[GridToolRegistry] = None) -> list[BaseT
             "required": ["device_ids"],
         },
     )
-    registry.register(detect_anomaly, ToolDefinition(
-        name="detect_anomaly",
-        description="检测时序数据异常",
-        module="gmcp",
-        sub_module="time-series",
-        category=ToolCategory.ANALYSIS,
-        tags=["anomaly", "detection", "monitoring"],
-    ))
+    registry.register(
+        detect_anomaly,
+        ToolDefinition(
+            name="detect_anomaly",
+            description="检测时序数据异常",
+            module="gmcp",
+            sub_module="time-series",
+            category=ToolCategory.ANALYSIS,
+            tags=["anomaly", "detection", "monitoring"],
+        ),
+    )
     tools.append(detect_anomaly)
 
     # Forecast values
@@ -297,14 +312,17 @@ def create_gmcp_tools(registry: Optional[GridToolRegistry] = None) -> list[BaseT
             "required": ["device_id", "metric", "horizon"],
         },
     )
-    registry.register(forecast_values, ToolDefinition(
-        name="forecast_values",
-        description="预测未来量测值",
-        module="gmcp",
-        sub_module="time-series",
-        category=ToolCategory.ANALYSIS,
-        tags=["forecast", "prediction", "ml"],
-    ))
+    registry.register(
+        forecast_values,
+        ToolDefinition(
+            name="forecast_values",
+            description="预测未来量测值",
+            module="gmcp",
+            sub_module="time-series",
+            category=ToolCategory.ANALYSIS,
+            tags=["forecast", "prediction", "ml"],
+        ),
+    )
     tools.append(forecast_values)
 
     # ============ Vision Tools ============
@@ -339,14 +357,17 @@ def create_gmcp_tools(registry: Optional[GridToolRegistry] = None) -> list[BaseT
             "required": ["image_url"],
         },
     )
-    registry.register(identify_equipment, ToolDefinition(
-        name="identify_equipment",
-        description="从图像识别电力设备",
-        module="gmcp",
-        sub_module="vision",
-        category=ToolCategory.ANALYSIS,
-        tags=["vision", "detection", "equipment"],
-    ))
+    registry.register(
+        identify_equipment,
+        ToolDefinition(
+            name="identify_equipment",
+            description="从图像识别电力设备",
+            module="gmcp",
+            sub_module="vision",
+            category=ToolCategory.ANALYSIS,
+            tags=["vision", "detection", "equipment"],
+        ),
+    )
     tools.append(identify_equipment)
 
     # Detect defect
@@ -387,14 +408,17 @@ def create_gmcp_tools(registry: Optional[GridToolRegistry] = None) -> list[BaseT
             "required": ["image_url"],
         },
     )
-    registry.register(detect_defect, ToolDefinition(
-        name="detect_defect",
-        description="检测设备缺陷",
-        module="gmcp",
-        sub_module="vision",
-        category=ToolCategory.ANALYSIS,
-        tags=["vision", "defect", "inspection"],
-    ))
+    registry.register(
+        detect_defect,
+        ToolDefinition(
+            name="detect_defect",
+            description="检测设备缺陷",
+            module="gmcp",
+            sub_module="vision",
+            category=ToolCategory.ANALYSIS,
+            tags=["vision", "defect", "inspection"],
+        ),
+    )
     tools.append(detect_defect)
 
     # Read meter
@@ -421,14 +445,17 @@ def create_gmcp_tools(registry: Optional[GridToolRegistry] = None) -> list[BaseT
             "required": ["image_url"],
         },
     )
-    registry.register(read_meter, ToolDefinition(
-        name="read_meter",
-        description="读取仪表读数",
-        module="gmcp",
-        sub_module="vision",
-        category=ToolCategory.ANALYSIS,
-        tags=["vision", "ocr", "meter"],
-    ))
+    registry.register(
+        read_meter,
+        ToolDefinition(
+            name="read_meter",
+            description="读取仪表读数",
+            module="gmcp",
+            sub_module="vision",
+            category=ToolCategory.ANALYSIS,
+            tags=["vision", "ocr", "meter"],
+        ),
+    )
     tools.append(read_meter)
 
     # ============ Topology Tools ============
@@ -467,14 +494,17 @@ def create_gmcp_tools(registry: Optional[GridToolRegistry] = None) -> list[BaseT
             "required": [],
         },
     )
-    registry.register(query_topology, ToolDefinition(
-        name="query_topology",
-        description="查询电网拓扑结构",
-        module="gmcp",
-        sub_module="topology",
-        category=ToolCategory.DATA_QUERY,
-        tags=["topology", "network", "structure"],
-    ))
+    registry.register(
+        query_topology,
+        ToolDefinition(
+            name="query_topology",
+            description="查询电网拓扑结构",
+            module="gmcp",
+            sub_module="topology",
+            category=ToolCategory.DATA_QUERY,
+            tags=["topology", "network", "structure"],
+        ),
+    )
     tools.append(query_topology)
 
     # Trace path
@@ -510,14 +540,17 @@ def create_gmcp_tools(registry: Optional[GridToolRegistry] = None) -> list[BaseT
             "required": ["from_node", "to_node"],
         },
     )
-    registry.register(trace_path, ToolDefinition(
-        name="trace_path",
-        description="追踪电气路径",
-        module="gmcp",
-        sub_module="topology",
-        category=ToolCategory.ANALYSIS,
-        tags=["topology", "path", "trace"],
-    ))
+    registry.register(
+        trace_path,
+        ToolDefinition(
+            name="trace_path",
+            description="追踪电气路径",
+            module="gmcp",
+            sub_module="topology",
+            category=ToolCategory.ANALYSIS,
+            tags=["topology", "path", "trace"],
+        ),
+    )
     tools.append(trace_path)
 
     # Find connected devices
@@ -550,14 +583,17 @@ def create_gmcp_tools(registry: Optional[GridToolRegistry] = None) -> list[BaseT
             "required": ["device_id"],
         },
     )
-    registry.register(find_connected_devices, ToolDefinition(
-        name="find_connected_devices",
-        description="查找相连设备",
-        module="gmcp",
-        sub_module="topology",
-        category=ToolCategory.DATA_QUERY,
-        tags=["topology", "connection", "network"],
-    ))
+    registry.register(
+        find_connected_devices,
+        ToolDefinition(
+            name="find_connected_devices",
+            description="查找相连设备",
+            module="gmcp",
+            sub_module="topology",
+            category=ToolCategory.DATA_QUERY,
+            tags=["topology", "connection", "network"],
+        ),
+    )
     tools.append(find_connected_devices)
 
     # ============ Consistency Tools ============
@@ -594,14 +630,17 @@ def create_gmcp_tools(registry: Optional[GridToolRegistry] = None) -> list[BaseT
             "required": [],
         },
     )
-    registry.register(check_data_consistency, ToolDefinition(
-        name="check_data_consistency",
-        description="校验数据一致性",
-        module="gmcp",
-        sub_module="consistency",
-        category=ToolCategory.VALIDATION,
-        tags=["consistency", "validation", "quality"],
-    ))
+    registry.register(
+        check_data_consistency,
+        ToolDefinition(
+            name="check_data_consistency",
+            description="校验数据一致性",
+            module="gmcp",
+            sub_module="consistency",
+            category=ToolCategory.VALIDATION,
+            tags=["consistency", "validation", "quality"],
+        ),
+    )
     tools.append(check_data_consistency)
 
     # ============ Knowledge Tools ============
@@ -636,14 +675,17 @@ def create_gmcp_tools(registry: Optional[GridToolRegistry] = None) -> list[BaseT
             "required": ["query"],
         },
     )
-    registry.register(query_knowledge_graph, ToolDefinition(
-        name="query_knowledge_graph",
-        description="查询电网知识图谱",
-        module="gmcp",
-        sub_module="knowledge",
-        category=ToolCategory.DATA_QUERY,
-        tags=["knowledge", "graph", "semantic"],
-    ))
+    registry.register(
+        query_knowledge_graph,
+        ToolDefinition(
+            name="query_knowledge_graph",
+            description="查询电网知识图谱",
+            module="gmcp",
+            sub_module="knowledge",
+            category=ToolCategory.DATA_QUERY,
+            tags=["knowledge", "graph", "semantic"],
+        ),
+    )
     tools.append(query_knowledge_graph)
 
     # Search regulations
@@ -675,14 +717,17 @@ def create_gmcp_tools(registry: Optional[GridToolRegistry] = None) -> list[BaseT
             "required": ["keywords"],
         },
     )
-    registry.register(search_regulations, ToolDefinition(
-        name="search_regulations",
-        description="搜索规程规定",
-        module="gmcp",
-        sub_module="knowledge",
-        category=ToolCategory.DATA_QUERY,
-        tags=["knowledge", "regulation", "search"],
-    ))
+    registry.register(
+        search_regulations,
+        ToolDefinition(
+            name="search_regulations",
+            description="搜索规程规定",
+            module="gmcp",
+            sub_module="knowledge",
+            category=ToolCategory.DATA_QUERY,
+            tags=["knowledge", "regulation", "search"],
+        ),
+    )
     tools.append(search_regulations)
 
     # ============ Digital Twin Tools ============
@@ -710,14 +755,17 @@ def create_gmcp_tools(registry: Optional[GridToolRegistry] = None) -> list[BaseT
             "required": ["device_id"],
         },
     )
-    registry.register(get_twin_state, ToolDefinition(
-        name="get_twin_state",
-        description="获取数字孪生状态",
-        module="gmcp",
-        sub_module="digital-twin",
-        category=ToolCategory.DATA_QUERY,
-        tags=["twin", "state", "simulation"],
-    ))
+    registry.register(
+        get_twin_state,
+        ToolDefinition(
+            name="get_twin_state",
+            description="获取数字孪生状态",
+            module="gmcp",
+            sub_module="digital-twin",
+            category=ToolCategory.DATA_QUERY,
+            tags=["twin", "state", "simulation"],
+        ),
+    )
     tools.append(get_twin_state)
 
     # Run simulation
@@ -751,14 +799,17 @@ def create_gmcp_tools(registry: Optional[GridToolRegistry] = None) -> list[BaseT
             "required": ["scenario_id"],
         },
     )
-    registry.register(run_simulation, ToolDefinition(
-        name="run_simulation",
-        description="运行数字孪生仿真",
-        module="gmcp",
-        sub_module="digital-twin",
-        category=ToolCategory.ANALYSIS,
-        tags=["twin", "simulation", "scenario"],
-    ))
+    registry.register(
+        run_simulation,
+        ToolDefinition(
+            name="run_simulation",
+            description="运行数字孪生仿真",
+            module="gmcp",
+            sub_module="digital-twin",
+            category=ToolCategory.ANALYSIS,
+            tags=["twin", "simulation", "scenario"],
+        ),
+    )
     tools.append(run_simulation)
 
     return tools

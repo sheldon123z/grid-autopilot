@@ -49,7 +49,7 @@ class ValidationResult(BaseModel):
         message: str,
         severity: str = "high",
         action_id: str | None = None,
-        **details: Any
+        **details: Any,
     ) -> None:
         """Add a violation to the result."""
         self.violations.append(
@@ -59,7 +59,7 @@ class ValidationResult(BaseModel):
                 severity=severity,
                 message=message,
                 action_id=action_id,
-                details=details
+                details=details,
             )
         )
         self.valid = False
@@ -83,12 +83,7 @@ class ValidationRule(ABC):
         self.enabled = enabled
 
     @abstractmethod
-    def validate(
-        self,
-        actions: list[Action],
-        state: GridState,
-        result: ValidationResult
-    ) -> None:
+    def validate(self, actions: list[Action], state: GridState, result: ValidationResult) -> None:
         """Validate actions against this rule.
 
         Args:
@@ -102,12 +97,7 @@ class ValidationRule(ABC):
 class SafetyRule(ValidationRule):
     """Safety constraint validation rules."""
 
-    def validate(
-        self,
-        actions: list[Action],
-        state: GridState,
-        result: ValidationResult
-    ) -> None:
+    def validate(self, actions: list[Action], state: GridState, result: ValidationResult) -> None:
         """Validate safety constraints."""
         if not self.enabled:
             return
@@ -121,7 +111,7 @@ class SafetyRule(ValidationRule):
                         rule_name=f"{self.name}.fault_isolation",
                         message=f"Cannot close breaker {action.target_element} while fault at {state.fault_location} is not isolated",
                         action_id=action.target_element,
-                        fault_location=state.fault_location
+                        fault_location=state.fault_location,
                     )
 
         # Rule 2: Voltage limits
@@ -132,7 +122,7 @@ class SafetyRule(ValidationRule):
                     rule_name=f"{self.name}.voltage_limits",
                     message=f"Bus {i} voltage {voltage:.3f} p.u. exceeds safe limits [0.9, 1.1]",
                     bus_id=i,
-                    voltage=voltage
+                    voltage=voltage,
                 )
 
         # Rule 3: Cannot operate on faulty equipment
@@ -142,19 +132,14 @@ class SafetyRule(ValidationRule):
                     violation_type=ViolationType.SAFETY,
                     rule_name=f"{self.name}.faulty_equipment",
                     message=f"Cannot operate on faulty equipment {action.target_element}",
-                    action_id=action.target_element
+                    action_id=action.target_element,
                 )
 
 
 class SequenceRule(ValidationRule):
     """Operation sequence validation rules."""
 
-    def validate(
-        self,
-        actions: list[Action],
-        state: GridState,
-        result: ValidationResult
-    ) -> None:
+    def validate(self, actions: list[Action], state: GridState, result: ValidationResult) -> None:
         """Validate operation sequences."""
         if not self.enabled:
             return
@@ -168,7 +153,7 @@ class SequenceRule(ValidationRule):
                         violation_type=ViolationType.SEQUENCE,
                         rule_name=f"{self.name}.conflicting_operations",
                         message=f"Conflicting operations on breaker {action.target_element} in same step",
-                        action_id=action.target_element
+                        action_id=action.target_element,
                     )
                 breaker_ops[action.target_element] = action.operation_type
 
@@ -179,8 +164,8 @@ class SequenceRule(ValidationRule):
                     result.add_violation(
                         violation_type=ViolationType.SEQUENCE,
                         rule_name=f"{self.name}.load_transfer_target",
-                        message=f"Load transfer action missing target_bus parameter",
-                        action_id=action.target_element
+                        message="Load transfer action missing target_bus parameter",
+                        action_id=action.target_element,
                     )
 
         # Rule 3: Bus switching requires preparation
@@ -196,12 +181,7 @@ class SequenceRule(ValidationRule):
 class ResourceRule(ValidationRule):
     """Resource constraint validation rules."""
 
-    def __init__(
-        self,
-        name: str,
-        max_simultaneous_ops: int = 5,
-        enabled: bool = True
-    ):
+    def __init__(self, name: str, max_simultaneous_ops: int = 5, enabled: bool = True):
         """Initialize resource rule.
 
         Args:
@@ -212,12 +192,7 @@ class ResourceRule(ValidationRule):
         super().__init__(name, enabled)
         self.max_simultaneous_ops = max_simultaneous_ops
 
-    def validate(
-        self,
-        actions: list[Action],
-        state: GridState,
-        result: ValidationResult
-    ) -> None:
+    def validate(self, actions: list[Action], state: GridState, result: ValidationResult) -> None:
         """Validate resource constraints."""
         if not self.enabled:
             return
@@ -229,7 +204,7 @@ class ResourceRule(ValidationRule):
                 rule_name=f"{self.name}.max_operations",
                 message=f"Too many simultaneous operations ({len(actions)} > {self.max_simultaneous_ops})",
                 num_actions=len(actions),
-                max_allowed=self.max_simultaneous_ops
+                max_allowed=self.max_simultaneous_ops,
             )
 
         # Rule 2: Load transfer capacity limits
@@ -242,7 +217,7 @@ class ResourceRule(ValidationRule):
                         rule_name=f"{self.name}.load_transfer_capacity",
                         message=f"Load transfer amount {transfer_amount} MW exceeds capacity limit of 200 MW",
                         action_id=action.target_element,
-                        amount=transfer_amount
+                        amount=transfer_amount,
                     )
 
         # Rule 3: Generator adjustment limits
@@ -255,19 +230,14 @@ class ResourceRule(ValidationRule):
                         rule_name=f"{self.name}.generator_adjustment",
                         message=f"Generator adjustment {adjustment} MW exceeds limit of ±100 MW",
                         action_id=action.target_element,
-                        adjustment=adjustment
+                        adjustment=adjustment,
                     )
 
 
 class TopologyRule(ValidationRule):
     """Topology constraint validation rules."""
 
-    def validate(
-        self,
-        actions: list[Action],
-        state: GridState,
-        result: ValidationResult
-    ) -> None:
+    def validate(self, actions: list[Action], state: GridState, result: ValidationResult) -> None:
         """Validate topology constraints."""
         if not self.enabled:
             return
@@ -284,18 +254,14 @@ class TopologyRule(ValidationRule):
                 violation_type=ViolationType.TOPOLOGY,
                 rule_name=f"{self.name}.critical_substation_connectivity",
                 message="Actions would island critical substations",
-                critical_substations=critical_substations
+                critical_substations=critical_substations,
             )
 
         # Rule 2: Radial network constraints (if applicable)
         # Check for loops in radial sections
         # (Simplified - not implemented)
 
-    def _simulate_topology(
-        self,
-        state: GridState,
-        actions: list[Action]
-    ) -> GridState:
+    def _simulate_topology(self, state: GridState, actions: list[Action]) -> GridState:
         """Simulate topology after applying actions."""
         # Create a copy of state
         simulated = state.model_copy(deep=True)
@@ -317,11 +283,7 @@ class TopologyRule(ValidationRule):
 
         return simulated
 
-    def _check_connectivity(
-        self,
-        state: GridState,
-        critical_substations: list[int]
-    ) -> bool:
+    def _check_connectivity(self, state: GridState, critical_substations: list[int]) -> bool:
         """Check if critical substations remain connected."""
         # Simplified connectivity check
         # In reality, would use graph algorithms
@@ -362,11 +324,7 @@ class ActionValidator:
         self.rules = [r for r in self.rules if r.name != rule_name]
         return len(self.rules) < initial_count
 
-    def validate(
-        self,
-        actions: list[Action],
-        state: GridState
-    ) -> ValidationResult:
+    def validate(self, actions: list[Action], state: GridState) -> ValidationResult:
         """Validate actions against all rules.
 
         Args:
@@ -387,13 +345,9 @@ class ActionValidator:
         if not self.strict_mode:
             for violation in result.violations:
                 if violation.severity == "low":
-                    result.warnings.append(
-                        f"[{violation.rule_name}] {violation.message}"
-                    )
+                    result.warnings.append(f"[{violation.rule_name}] {violation.message}")
             # Remove low-severity violations
-            result.violations = [
-                v for v in result.violations if v.severity != "low"
-            ]
+            result.violations = [v for v in result.violations if v.severity != "low"]
             # Mark valid if only low-severity violations
             if not result.violations:
                 result.valid = True
@@ -407,11 +361,7 @@ class ActionValidator:
 
         return result
 
-    def validate_single_action(
-        self,
-        action: Action,
-        state: GridState
-    ) -> ValidationResult:
+    def validate_single_action(self, action: Action, state: GridState) -> ValidationResult:
         """Validate a single action.
 
         Args:

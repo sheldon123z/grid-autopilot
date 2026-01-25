@@ -13,6 +13,7 @@ from typing import Any, Optional, Union
 
 class EventType(str, Enum):
     """Agent event types for SSE streaming"""
+
     # Status events
     STATUS = "status"  # Agent status change
     PROGRESS = "progress"  # Progress update
@@ -35,6 +36,7 @@ class EventType(str, Enum):
 @dataclass
 class AgentEvent:
     """Base agent event"""
+
     event_type: EventType
     timestamp: str = field(default_factory=lambda: datetime.now().isoformat())
     execution_id: Optional[str] = None
@@ -58,22 +60,26 @@ class AgentEvent:
 @dataclass
 class StatusEvent(AgentEvent):
     """Agent status change event"""
+
     event_type: EventType = EventType.STATUS
     status: str = "idle"  # idle, routing, planning, executing, etc.
     message: str = ""
 
     def to_dict(self) -> dict:
         base = super().to_dict()
-        base.update({
-            "status": self.status,
-            "message": self.message,
-        })
+        base.update(
+            {
+                "status": self.status,
+                "message": self.message,
+            }
+        )
         return base
 
 
 @dataclass
 class ProgressEvent(AgentEvent):
     """Execution progress event"""
+
     event_type: EventType = EventType.PROGRESS
     current_step: int = 0
     total_steps: int = 0
@@ -82,18 +88,21 @@ class ProgressEvent(AgentEvent):
 
     def to_dict(self) -> dict:
         base = super().to_dict()
-        base.update({
-            "current_step": self.current_step,
-            "total_steps": self.total_steps,
-            "step_title": self.step_title,
-            "percentage": self.percentage,
-        })
+        base.update(
+            {
+                "current_step": self.current_step,
+                "total_steps": self.total_steps,
+                "step_title": self.step_title,
+                "percentage": self.percentage,
+            }
+        )
         return base
 
 
 @dataclass
 class ToolCallEvent(AgentEvent):
     """Tool call started event"""
+
     event_type: EventType = EventType.TOOL_CALL
     tool_name: str = ""
     tool_params: dict = field(default_factory=dict)
@@ -101,17 +110,20 @@ class ToolCallEvent(AgentEvent):
 
     def to_dict(self) -> dict:
         base = super().to_dict()
-        base.update({
-            "tool_name": self.tool_name,
-            "tool_params": self.tool_params,
-            "tool_call_id": self.tool_call_id,
-        })
+        base.update(
+            {
+                "tool_name": self.tool_name,
+                "tool_params": self.tool_params,
+                "tool_call_id": self.tool_call_id,
+            }
+        )
         return base
 
 
 @dataclass
 class ToolResultEvent(AgentEvent):
     """Tool execution result event"""
+
     event_type: EventType = EventType.TOOL_RESULT
     tool_call_id: str = ""
     tool_name: str = ""
@@ -122,20 +134,23 @@ class ToolResultEvent(AgentEvent):
 
     def to_dict(self) -> dict:
         base = super().to_dict()
-        base.update({
-            "tool_call_id": self.tool_call_id,
-            "tool_name": self.tool_name,
-            "success": self.success,
-            "result_summary": self.result_summary,
-            "duration_ms": self.duration_ms,
-            "data": self.data,
-        })
+        base.update(
+            {
+                "tool_call_id": self.tool_call_id,
+                "tool_name": self.tool_name,
+                "success": self.success,
+                "result_summary": self.result_summary,
+                "duration_ms": self.duration_ms,
+                "data": self.data,
+            }
+        )
         return base
 
 
 @dataclass
 class CardEvent(AgentEvent):
     """Card generated event"""
+
     event_type: EventType = EventType.CARD
     card_id: str = ""
     card_type: str = ""
@@ -145,19 +160,22 @@ class CardEvent(AgentEvent):
 
     def to_dict(self) -> dict:
         base = super().to_dict()
-        base.update({
-            "card_id": self.card_id,
-            "card_type": self.card_type,
-            "title": self.title,
-            "content": self.content,
-            "actions": self.actions,
-        })
+        base.update(
+            {
+                "card_id": self.card_id,
+                "card_type": self.card_type,
+                "title": self.title,
+                "content": self.content,
+                "actions": self.actions,
+            }
+        )
         return base
 
 
 @dataclass
 class MessageEvent(AgentEvent):
     """Text message event (for streaming)"""
+
     event_type: EventType = EventType.MESSAGE
     content: str = ""
     role: str = "assistant"
@@ -165,56 +183,67 @@ class MessageEvent(AgentEvent):
 
     def to_dict(self) -> dict:
         base = super().to_dict()
-        base.update({
-            "content": self.content,
-            "role": self.role,
-            "is_partial": self.is_partial,
-        })
+        base.update(
+            {
+                "content": self.content,
+                "role": self.role,
+                "is_partial": self.is_partial,
+            }
+        )
         return base
 
 
 @dataclass
 class ThinkingEvent(AgentEvent):
     """Agent thinking process event"""
+
     event_type: EventType = EventType.THINKING
     thought: str = ""
     phase: str = ""  # routing, planning, executing, observing
 
     def to_dict(self) -> dict:
         base = super().to_dict()
-        base.update({
-            "thought": self.thought,
-            "phase": self.phase,
-        })
+        base.update(
+            {
+                "thought": self.thought,
+                "phase": self.phase,
+            }
+        )
         return base
 
 
 @dataclass
 class ConfirmationRequiredEvent(AgentEvent):
     """User confirmation required event"""
+
     event_type: EventType = EventType.CONFIRMATION_REQUIRED
     confirmation_id: str = ""
     message: str = ""
     details: dict = field(default_factory=dict)
-    options: list = field(default_factory=lambda: [
-        {"id": "confirm", "label": "确认", "style": "primary"},
-        {"id": "cancel", "label": "取消", "style": "secondary"},
-    ])
+    options: list = field(
+        default_factory=lambda: [
+            {"id": "confirm", "label": "确认", "style": "primary"},
+            {"id": "cancel", "label": "取消", "style": "secondary"},
+        ]
+    )
 
     def to_dict(self) -> dict:
         base = super().to_dict()
-        base.update({
-            "confirmation_id": self.confirmation_id,
-            "message": self.message,
-            "details": self.details,
-            "options": self.options,
-        })
+        base.update(
+            {
+                "confirmation_id": self.confirmation_id,
+                "message": self.message,
+                "details": self.details,
+                "options": self.options,
+            }
+        )
         return base
 
 
 @dataclass
 class ErrorEvent(AgentEvent):
     """Error event"""
+
     event_type: EventType = EventType.ERROR
     error_code: str = "UNKNOWN_ERROR"
     error_message: str = ""
@@ -223,18 +252,21 @@ class ErrorEvent(AgentEvent):
 
     def to_dict(self) -> dict:
         base = super().to_dict()
-        base.update({
-            "error_code": self.error_code,
-            "error_message": self.error_message,
-            "recoverable": self.recoverable,
-            "retry_action": self.retry_action,
-        })
+        base.update(
+            {
+                "error_code": self.error_code,
+                "error_message": self.error_message,
+                "recoverable": self.recoverable,
+                "retry_action": self.retry_action,
+            }
+        )
         return base
 
 
 @dataclass
 class DoneEvent(AgentEvent):
     """Execution complete event"""
+
     event_type: EventType = EventType.DONE
     success: bool = True
     summary: str = ""
@@ -243,12 +275,14 @@ class DoneEvent(AgentEvent):
 
     def to_dict(self) -> dict:
         base = super().to_dict()
-        base.update({
-            "success": self.success,
-            "summary": self.summary,
-            "cards_count": self.cards_count,
-            "execution_time_ms": self.execution_time_ms,
-        })
+        base.update(
+            {
+                "success": self.success,
+                "summary": self.summary,
+                "cards_count": self.cards_count,
+                "execution_time_ms": self.execution_time_ms,
+            }
+        )
         return base
 
 

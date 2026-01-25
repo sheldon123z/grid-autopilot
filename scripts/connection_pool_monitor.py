@@ -31,14 +31,13 @@ import argparse
 import asyncio
 import json
 import logging
-import os
 import statistics
 import sys
 import time
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional
 
 # Configure logging
 logging.basicConfig(
@@ -86,10 +85,7 @@ class PoolSnapshot:
     @property
     def is_healthy(self) -> bool:
         """Check if pool is in healthy state."""
-        return (
-            self.utilization_percent < 90.0
-            and self.overflow_percent < 50.0
-        )
+        return self.utilization_percent < 90.0 and self.overflow_percent < 50.0
 
 
 @dataclass
@@ -286,7 +282,9 @@ class ConnectionPoolMonitor:
             )
 
         # Check max overflow ratio
-        overflow_ratio = self.config.max_overflow / self.config.pool_size if self.config.pool_size > 0 else 0
+        overflow_ratio = (
+            self.config.max_overflow / self.config.pool_size if self.config.pool_size > 0 else 0
+        )
         if overflow_ratio > rec["max_overflow_ratio"] * 2:
             issues.append(
                 f"Max overflow ratio ({overflow_ratio:.2f}) is too high. "
@@ -312,9 +310,7 @@ class ConnectionPoolMonitor:
 
         # Check pool_pre_ping
         if not self.config.pool_pre_ping:
-            issues.append(
-                "pool_pre_ping is disabled. Enable it to detect stale connections."
-            )
+            issues.append("pool_pre_ping is disabled. Enable it to detect stale connections.")
 
         # Calculate total max connections
         max_total = self.config.pool_size + self.config.max_overflow
@@ -340,7 +336,9 @@ class ConnectionPoolMonitor:
         iterations: int = 100,
     ) -> ConnectionMetrics:
         """Run benchmark to test pool under load."""
-        logger.info(f"Running benchmark: {concurrent_connections} concurrent, {iterations} iterations")
+        logger.info(
+            f"Running benchmark: {concurrent_connections} concurrent, {iterations} iterations"
+        )
 
         self.metrics = ConnectionMetrics()
 
@@ -357,10 +355,7 @@ class ConnectionPoolMonitor:
         per_worker = iterations // concurrent_connections
 
         # Run concurrent workers
-        tasks = [
-            checkout_worker(i, per_worker)
-            for i in range(concurrent_connections)
-        ]
+        tasks = [checkout_worker(i, per_worker) for i in range(concurrent_connections)]
 
         start_time = time.perf_counter()
         await asyncio.gather(*tasks)
@@ -381,7 +376,9 @@ class ConnectionPoolMonitor:
         """Stress test the pool by opening many connections."""
         from sqlalchemy import text
 
-        logger.info(f"Starting stress test: {target_connections} connections, hold time: {hold_time_seconds}s")
+        logger.info(
+            f"Starting stress test: {target_connections} connections, hold time: {hold_time_seconds}s"
+        )
 
         engine = await self.create_engine()
         snapshots: List[PoolSnapshot] = []
@@ -459,7 +456,9 @@ class ConnectionPoolMonitor:
         print("\n" + "=" * 80)
         print("CONNECTION POOL MONITOR - Real-time")
         print("=" * 80)
-        print(f"{'Time':<12} {'Size':<8} {'In':<8} {'Out':<8} {'Overflow':<10} {'Util%':<10} {'Status':<10}")
+        print(
+            f"{'Time':<12} {'Size':<8} {'In':<8} {'Out':<8} {'Overflow':<10} {'Util%':<10} {'Status':<10}"
+        )
         print("-" * 80)
 
         try:
@@ -541,8 +540,7 @@ class ConnectionPoolMonitor:
             "checkout_errors": self.metrics.checkout_errors,
             "timeout_errors": self.metrics.timeout_errors,
             "max_utilization_percent": max(
-                (s.utilization_percent for s in self.snapshots),
-                default=0.0
+                (s.utilization_percent for s in self.snapshots), default=0.0
             ),
         }
 
@@ -639,7 +637,10 @@ class ConnectionPoolMonitor:
         print("-" * 40)
         all_good = (
             v.is_valid
-            and (m.total_checkouts == 0 or m.p95_checkout_time <= self.RECOMMENDED_CONFIG["checkout_time_threshold_ms"])
+            and (
+                m.total_checkouts == 0
+                or m.p95_checkout_time <= self.RECOMMENDED_CONFIG["checkout_time_threshold_ms"]
+            )
             and m.checkout_errors == 0
             and m.timeout_errors == 0
         )
@@ -739,7 +740,9 @@ Examples:
     try:
         from sqlalchemy.ext.asyncio import create_async_engine
     except ImportError:
-        logger.error("SQLAlchemy async is required. Install with: pip install sqlalchemy[asyncio] asyncpg")
+        logger.error(
+            "SQLAlchemy async is required. Install with: pip install sqlalchemy[asyncio] asyncpg"
+        )
         return 1
 
     # Create config

@@ -2,18 +2,14 @@
 
 import asyncio
 import logging
-from datetime import datetime
-from unittest.mock import MagicMock, patch
 
 import pytest
 
 from shared.utils.logging import (
     JsonFormatter,
     RequestContext,
-    get_logger,
     log_execution,
     get_request_id,
-    set_request_id,
 )
 from shared.utils.metrics import (
     MetricsRegistry,
@@ -23,13 +19,9 @@ from shared.utils.metrics import (
     DefaultBuckets,
     counted,
     timed,
-    init_metrics,
-    get_registry,
 )
 from shared.utils.config import (
     ConfigLoader,
-    ConfigError,
-    ConfigValidationError,
     deep_merge,
 )
 
@@ -60,6 +52,7 @@ class TestJsonFormatter:
             raise ValueError("Test error")
         except ValueError:
             import sys
+
             record = logging.LogRecord(
                 name="test",
                 level=logging.ERROR,
@@ -101,6 +94,7 @@ class TestLogExecution:
 
     def test_sync_function_logging(self):
         """Test logging of sync function execution."""
+
         @log_execution(level=logging.INFO)
         def test_func(x, y):
             return x + y
@@ -111,6 +105,7 @@ class TestLogExecution:
     @pytest.mark.asyncio
     async def test_async_function_logging(self):
         """Test logging of async function execution."""
+
         @log_execution(level=logging.INFO)
         async def test_func(x, y):
             await asyncio.sleep(0.01)
@@ -217,6 +212,7 @@ class TestServiceMetrics:
         """Create metrics instance once per class."""
         if TestServiceMetrics._metrics_instance is None:
             import uuid
+
             unique_name = f"test-service-{uuid.uuid4().hex[:8]}"
             TestServiceMetrics._metrics_instance = ServiceMetrics(unique_name)
 
@@ -282,6 +278,7 @@ class TestTimedDecorator:
         @timed(histogram=histogram)
         def slow_func():
             import time
+
             time.sleep(0.01)
             return "done"
 

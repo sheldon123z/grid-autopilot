@@ -1,6 +1,7 @@
 """
 Audit log API routes.
 """
+
 from datetime import datetime
 from typing import Optional
 from uuid import UUID

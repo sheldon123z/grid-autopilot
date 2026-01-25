@@ -51,16 +51,19 @@ logger = logging.getLogger(__name__)
 
 class EncryptionError(Exception):
     """Base exception for encryption errors."""
+
     pass
 
 
 class DecryptionError(Exception):
     """Exception raised when decryption fails."""
+
     pass
 
 
 class KeyManagementError(Exception):
     """Exception raised for key management errors."""
+
     pass
 
 
@@ -167,10 +170,7 @@ class EncryptionManager:
 
     @classmethod
     def from_password(
-        cls,
-        password: str,
-        salt: Optional[bytes] = None,
-        iterations: int = 480000
+        cls, password: str, salt: Optional[bytes] = None, iterations: int = 480000
     ) -> "EncryptionManager":
         """
         Create encryption manager from password using PBKDF2 key derivation.
@@ -400,6 +400,7 @@ def init_encryption(config: EncryptionConfig):
 
 
 # Convenience functions
+
 
 def encrypt(plaintext: str) -> str:
     """

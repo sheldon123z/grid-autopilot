@@ -4,7 +4,6 @@ Tests for the Grid Tool Registry
 Tests cover tool registration, lookup, and execution.
 """
 
-
 import pytest
 
 from ..tools.base import (

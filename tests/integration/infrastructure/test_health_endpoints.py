@@ -6,15 +6,13 @@ Tests the health check infrastructure across all Grid AutoPilot services.
 
 import time
 import pytest
-from typing import Dict, Any
-from datetime import datetime
 import sys
 from pathlib import Path
 
 # Add shared modules to path
 sys.path.insert(0, str(Path(__file__).parent.parent.parent.parent / "shared"))
 
-from health.health_check import HealthChecker, CheckStatus
+from health.health_check import HealthChecker
 
 
 class TestHealthEndpoints:
@@ -22,10 +20,7 @@ class TestHealthEndpoints:
 
     def test_health_checker_initialization(self):
         """Test HealthChecker initialization."""
-        checker = HealthChecker(
-            service_name="test-service",
-            version="1.0.0"
-        )
+        checker = HealthChecker(service_name="test-service", version="1.0.0")
 
         assert checker.service_name == "test-service"
         assert checker.version == "1.0.0"
@@ -39,10 +34,7 @@ class TestHealthEndpoints:
             return True, "OK"
 
         checker.add_check(
-            name="test_component",
-            check_fn=test_check,
-            timeout=5.0,
-            required_for_readiness=True
+            name="test_component", check_fn=test_check, timeout=5.0, required_for_readiness=True
         )
 
         assert "test_component" in checker._checks
@@ -152,7 +144,10 @@ class TestHealthEndpoints:
 
         checks = {check["name"]: check for check in result["checks"]}
         assert checks["error_component"]["status"] == "fail"
-        assert "error" in checks["error_component"]["message"].lower() or "simulated" in checks["error_component"]["message"].lower()
+        assert (
+            "error" in checks["error_component"]["message"].lower()
+            or "simulated" in checks["error_component"]["message"].lower()
+        )
 
     def test_health_check_caching(self):
         """Test health check result caching."""
@@ -168,18 +163,18 @@ class TestHealthEndpoints:
         checker.add_check("cached_component", counting_check)
 
         # First call - should execute
-        result1 = checker.health(force_refresh=True, cache_ttl=5.0)
+        checker.health(force_refresh=True, cache_ttl=5.0)
         assert call_count == 1
 
         # Second call within TTL - should use cache
-        result2 = checker.health(force_refresh=False, cache_ttl=5.0)
+        checker.health(force_refresh=False, cache_ttl=5.0)
         assert call_count == 1  # Not incremented
 
         # Wait for cache to expire
         time.sleep(0.1)
 
         # Force refresh - should execute again
-        result3 = checker.health(force_refresh=True, cache_ttl=0.05)
+        checker.health(force_refresh=True, cache_ttl=0.05)
         assert call_count == 2
 
 
@@ -188,7 +183,11 @@ class TestHealthEndpointIntegration:
 
     # Service configurations for testing
     SERVICES = [
-        {"name": "isdp-llm-engine", "port": 8000, "checks": ["inference_service", "prompt_manager"]},
+        {
+            "name": "isdp-llm-engine",
+            "port": 8000,
+            "checks": ["inference_service", "prompt_manager"],
+        },
         {"name": "isdp-retrieval", "port": 8001, "checks": ["milvus", "embedding_generator"]},
         {"name": "gmcp-data-ingestion", "port": 9000, "checks": ["normalizer", "quality_checker"]},
         {"name": "fcds-alarm-fusion", "port": 7000, "checks": ["processor", "correlator"]},
@@ -273,17 +272,17 @@ class TestHealthEndpointIntegration:
             url = f"http://localhost:{service['port']}/health/live"
             try:
                 response = requests.get(url, timeout=2)
-                results.append({
-                    "service": service["name"],
-                    "alive": response.status_code == 200,
-                    "response": response.json() if response.status_code == 200 else None
-                })
+                results.append(
+                    {
+                        "service": service["name"],
+                        "alive": response.status_code == 200,
+                        "response": response.json() if response.status_code == 200 else None,
+                    }
+                )
             except requests.exceptions.RequestException:
-                results.append({
-                    "service": service["name"],
-                    "alive": False,
-                    "error": "Connection failed"
-                })
+                results.append(
+                    {"service": service["name"], "alive": False, "error": "Connection failed"}
+                )
 
         # At least log results even if services aren't running
         for result in results:

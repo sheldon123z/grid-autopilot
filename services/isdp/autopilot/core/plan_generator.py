@@ -194,13 +194,9 @@ class PlanGenerator:
             "current_step": plan.current_step,
             "steps": [s.model_dump() for s in plan.steps],
             "completed_steps": [
-                s.step_id
-                for s in plan.steps
-                if s.status == PlanStepStatus.COMPLETED
+                s.step_id for s in plan.steps if s.status == PlanStepStatus.COMPLETED
             ],
-            "failed_steps": [
-                s.step_id for s in plan.steps if s.status == PlanStepStatus.FAILED
-            ],
+            "failed_steps": [s.step_id for s in plan.steps if s.status == PlanStepStatus.FAILED],
         }
 
         messages = [
@@ -220,17 +216,13 @@ class PlanGenerator:
             steps, reasoning = self._parse_response(response.content)
 
             # Preserve completed steps
-            completed_steps = [
-                s for s in plan.steps if s.status == PlanStepStatus.COMPLETED
-            ]
+            completed_steps = [s for s in plan.steps if s.status == PlanStepStatus.COMPLETED]
             new_step_id = len(completed_steps) + 1
 
             # Renumber new steps
             for step in steps:
                 step.step_id = new_step_id
-                step.dependencies = [
-                    d + len(completed_steps) for d in step.dependencies
-                ]
+                step.dependencies = [d + len(completed_steps) for d in step.dependencies]
                 new_step_id += 1
 
             # Combine completed and new steps
@@ -281,7 +273,9 @@ class PlanGenerator:
         user_content = f"Generate an execution plan for this task:\n{json.dumps(task_info, indent=2, ensure_ascii=False)}"
 
         if context:
-            user_content += f"\n\nAdditional context:\n{json.dumps(context, indent=2, ensure_ascii=False)}"
+            user_content += (
+                f"\n\nAdditional context:\n{json.dumps(context, indent=2, ensure_ascii=False)}"
+            )
 
         return [
             Message(role=MessageRole.SYSTEM, content=PLAN_GENERATOR_SYSTEM_PROMPT),
@@ -719,16 +713,18 @@ class PlanGenerator:
         """
         steps_content = []
         for step in plan.steps:
-            steps_content.append({
-                "step_id": step.step_id,
-                "phase": step.phase.value,
-                "title": step.title,
-                "description": step.description,
-                "status": step.status.value,
-                "can_skip": step.can_skip,
-                "requires_confirmation": step.requires_confirmation,
-                "estimated_duration": f"{step.estimated_duration_seconds}s",
-            })
+            steps_content.append(
+                {
+                    "step_id": step.step_id,
+                    "phase": step.phase.value,
+                    "title": step.title,
+                    "description": step.description,
+                    "status": step.status.value,
+                    "can_skip": step.can_skip,
+                    "requires_confirmation": step.requires_confirmation,
+                    "estimated_duration": f"{step.estimated_duration_seconds}s",
+                }
+            )
 
         return CardData(
             card_id=f"card-{plan.plan_id}",

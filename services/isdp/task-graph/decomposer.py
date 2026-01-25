@@ -330,12 +330,8 @@ class TaskDecomposer:
 
         # Update predecessor/successor references
         for task in merged.tasks.values():
-            task.predecessors = [
-                id_mapping.get(pid, pid) for pid in task.predecessors
-            ]
-            task.successors = [
-                id_mapping.get(sid, sid) for sid in task.successors
-            ]
+            task.predecessors = [id_mapping.get(pid, pid) for pid in task.predecessors]
+            task.successors = [id_mapping.get(sid, sid) for sid in task.successors]
 
         return merged
 

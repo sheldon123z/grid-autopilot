@@ -11,9 +11,10 @@ OWASP References:
 - A05:2021 - Security Misconfiguration
 - A07:2021 - Identification and Authentication Failures
 """
+
 import os
 import pytest
-from unittest.mock import patch, MagicMock, AsyncMock
+from unittest.mock import patch, MagicMock
 from fastapi import HTTPException
 from fastapi.testclient import TestClient
 
@@ -29,10 +30,14 @@ class TestJWTSecretEnforcement:
         from config import Settings
 
         # Create settings with a strong key
-        with patch.dict(os.environ, {
-            "JWT_SECRET_KEY": "a" * 64,  # 64 character key
-            "DATABASE_URL": "sqlite+aiosqlite:///./test.db"
-        }, clear=False):
+        with patch.dict(
+            os.environ,
+            {
+                "JWT_SECRET_KEY": "a" * 64,  # 64 character key
+                "DATABASE_URL": "sqlite+aiosqlite:///./test.db",
+            },
+            clear=False,
+        ):
             test_settings = Settings()
             assert test_settings.is_jwt_secret_secure is True
 
@@ -40,10 +45,14 @@ class TestJWTSecretEnforcement:
         """Test that default JWT key is detected as insecure."""
         from config import Settings
 
-        with patch.dict(os.environ, {
-            "JWT_SECRET_KEY": "CHANGE_THIS_IN_PRODUCTION_GENERATE_SECURE_KEY",
-            "DATABASE_URL": "sqlite+aiosqlite:///./test.db"
-        }, clear=False):
+        with patch.dict(
+            os.environ,
+            {
+                "JWT_SECRET_KEY": "CHANGE_THIS_IN_PRODUCTION_GENERATE_SECURE_KEY",
+                "DATABASE_URL": "sqlite+aiosqlite:///./test.db",
+            },
+            clear=False,
+        ):
             test_settings = Settings()
             assert test_settings.is_jwt_secret_secure is False
 
@@ -51,10 +60,14 @@ class TestJWTSecretEnforcement:
         """Test that short JWT key (< 32 chars) is detected as insecure."""
         from config import Settings
 
-        with patch.dict(os.environ, {
-            "JWT_SECRET_KEY": "short_key",  # Less than 32 characters
-            "DATABASE_URL": "sqlite+aiosqlite:///./test.db"
-        }, clear=False):
+        with patch.dict(
+            os.environ,
+            {
+                "JWT_SECRET_KEY": "short_key",  # Less than 32 characters
+                "DATABASE_URL": "sqlite+aiosqlite:///./test.db",
+            },
+            clear=False,
+        ):
             test_settings = Settings()
             assert test_settings.is_jwt_secret_secure is False
 
@@ -65,19 +78,20 @@ class TestJWTSecretEnforcement:
         weak_keys = ["secret", "changeme", "your-secret-key-change-this-in-production"]
 
         for weak_key in weak_keys:
-            with patch.dict(os.environ, {
-                "JWT_SECRET_KEY": weak_key,
-                "DATABASE_URL": "sqlite+aiosqlite:///./test.db"
-            }, clear=False):
+            with patch.dict(
+                os.environ,
+                {"JWT_SECRET_KEY": weak_key, "DATABASE_URL": "sqlite+aiosqlite:///./test.db"},
+                clear=False,
+            ):
                 test_settings = Settings()
-                assert test_settings.is_jwt_secret_secure is False, f"Key '{weak_key}' should be insecure"
+                assert (
+                    test_settings.is_jwt_secret_secure is False
+                ), f"Key '{weak_key}' should be insecure"
 
     @pytest.mark.asyncio
     async def test_app_startup_fails_in_production_with_insecure_jwt(self):
         """Test that app startup fails in production with insecure JWT secret."""
         # This test verifies the RuntimeError is raised in the lifespan function
-        from contextlib import asynccontextmanager
-        from unittest.mock import MagicMock
 
         # Mock settings to simulate production with insecure key
         mock_settings = MagicMock()
@@ -86,7 +100,7 @@ class TestJWTSecretEnforcement:
         mock_settings.SERVICE_NAME = "test-service"
         mock_settings.VERSION = "0.0.1"
 
-        with patch('main.settings', mock_settings):
+        with patch("main.settings", mock_settings):
             from main import lifespan
 
             with pytest.raises(RuntimeError) as exc_info:
@@ -99,7 +113,6 @@ class TestJWTSecretEnforcement:
     @pytest.mark.asyncio
     async def test_app_startup_succeeds_in_debug_with_insecure_jwt(self):
         """Test that app startup succeeds in DEBUG mode with insecure JWT (with warning)."""
-        from unittest.mock import MagicMock
 
         # Mock settings to simulate debug mode with insecure key
         mock_settings = MagicMock()
@@ -108,7 +121,7 @@ class TestJWTSecretEnforcement:
         mock_settings.SERVICE_NAME = "test-service"
         mock_settings.VERSION = "0.0.1"
 
-        with patch('main.settings', mock_settings):
+        with patch("main.settings", mock_settings):
             from main import lifespan
 
             # Should not raise - just log warning
@@ -156,7 +169,7 @@ class TestOrderByWhitelist:
             sys.path.insert(0, service_path)
 
         # Create test client with mocked dependencies
-        with patch('main.settings') as mock_settings:
+        with patch("main.settings") as mock_settings:
             mock_settings.DEBUG = True
             mock_settings.is_jwt_secret_secure = True
             mock_settings.SERVICE_NAME = "test"
@@ -164,19 +177,22 @@ class TestOrderByWhitelist:
             mock_settings.CORS_ORIGINS = ["http://localhost:3000"]
 
             from main import app
+
             client = TestClient(app, raise_server_exceptions=False)
 
             # Test SQL injection attempt via order_by parameter
             # FastAPI should reject this with 422 because it's not a valid enum value
             response = client.get(
                 "/api/v1/users/cursor?order_by=id;DROP TABLE users",
-                headers={"Authorization": "Bearer fake_token"}
+                headers={"Authorization": "Bearer fake_token"},
             )
 
             # Should be 422 (validation error) or 401 (unauthorized)
             # The key point is it should NOT be 200 or 500
-            assert response.status_code in [401, 422], \
-                f"Expected 401 or 422, got {response.status_code}"
+            assert response.status_code in [
+                401,
+                422,
+            ], f"Expected 401 or 422, got {response.status_code}"
 
     def test_valid_order_by_accepted(self):
         """Test that valid order_by enum values are accepted."""
@@ -216,13 +232,17 @@ class TestRateLimitConfiguration:
         """Test that rate limit configuration can be customized via env vars."""
         from config import Settings
 
-        with patch.dict(os.environ, {
-            "RATE_LIMIT_LOGIN_MAX": "10",
-            "RATE_LIMIT_LOGIN_WINDOW": "120",
-            "RATE_LIMIT_API_MAX": "200",
-            "RATE_LIMIT_API_WINDOW": "30",
-            "DATABASE_URL": "sqlite+aiosqlite:///./test.db"
-        }, clear=False):
+        with patch.dict(
+            os.environ,
+            {
+                "RATE_LIMIT_LOGIN_MAX": "10",
+                "RATE_LIMIT_LOGIN_WINDOW": "120",
+                "RATE_LIMIT_API_MAX": "200",
+                "RATE_LIMIT_API_WINDOW": "30",
+                "DATABASE_URL": "sqlite+aiosqlite:///./test.db",
+            },
+            clear=False,
+        ):
             test_settings = Settings()
             assert test_settings.RATE_LIMIT_LOGIN_MAX == 10
             assert test_settings.RATE_LIMIT_LOGIN_WINDOW == 120
@@ -232,9 +252,8 @@ class TestRateLimitConfiguration:
     @pytest.mark.asyncio
     async def test_rate_limit_middleware_uses_config(self):
         """Test that rate limit middleware reads from configuration."""
-        from middleware.rate_limit import rate_limit_login, rate_limit_api
+        from middleware.rate_limit import rate_limit_login
         from config import settings
-        from unittest.mock import MagicMock, AsyncMock
 
         # Create mock request
         mock_request = MagicMock()
@@ -242,7 +261,7 @@ class TestRateLimitConfiguration:
         mock_request.headers = {}
 
         # Mock the rate_limiter
-        with patch('middleware.rate_limit.rate_limiter') as mock_limiter:
+        with patch("middleware.rate_limit.rate_limiter") as mock_limiter:
             mock_limiter.is_allowed.return_value = (True, 4)
 
             # Call login rate limiter
@@ -250,7 +269,7 @@ class TestRateLimitConfiguration:
 
             # Verify it uses config values
             mock_limiter.is_allowed.assert_called_with(
-                key=f"login:192.168.1.100",
+                key="login:192.168.1.100",
                 max_requests=settings.RATE_LIMIT_LOGIN_MAX,
                 window_minutes=max(1, settings.RATE_LIMIT_LOGIN_WINDOW // 60),
             )
@@ -259,19 +278,18 @@ class TestRateLimitConfiguration:
     async def test_trusted_ip_bypasses_rate_limit(self):
         """Test that trusted IPs bypass rate limiting."""
         from middleware.rate_limit import rate_limit_login
-        from unittest.mock import MagicMock
 
         mock_request = MagicMock()
         mock_request.client.host = "10.0.0.1"
         mock_request.headers = {}
 
         # Mock settings with trusted IP
-        with patch('middleware.rate_limit.settings') as mock_settings:
+        with patch("middleware.rate_limit.settings") as mock_settings:
             mock_settings.RATE_LIMIT_TRUSTED_IPS = ["10.0.0.1"]
             mock_settings.RATE_LIMIT_LOGIN_MAX = 5
             mock_settings.RATE_LIMIT_LOGIN_WINDOW = 60
 
-            with patch('middleware.rate_limit.rate_limiter') as mock_limiter:
+            with patch("middleware.rate_limit.rate_limiter") as mock_limiter:
                 result = await rate_limit_login(mock_request)
 
                 # Rate limiter should NOT be called for trusted IP
@@ -284,19 +302,18 @@ class TestRateLimitConfiguration:
     async def test_rate_limit_exceeded_returns_429(self):
         """Test that exceeding rate limit returns 429 status."""
         from middleware.rate_limit import rate_limit_login
-        from fastapi import HTTPException
         from unittest.mock import MagicMock
 
         mock_request = MagicMock()
         mock_request.client.host = "192.168.1.100"
         mock_request.headers = {}
 
-        with patch('middleware.rate_limit.settings') as mock_settings:
+        with patch("middleware.rate_limit.settings") as mock_settings:
             mock_settings.RATE_LIMIT_TRUSTED_IPS = []
             mock_settings.RATE_LIMIT_LOGIN_MAX = 5
             mock_settings.RATE_LIMIT_LOGIN_WINDOW = 60
 
-            with patch('middleware.rate_limit.rate_limiter') as mock_limiter:
+            with patch("middleware.rate_limit.rate_limiter") as mock_limiter:
                 mock_limiter.is_allowed.return_value = (False, 0)
 
                 with pytest.raises(HTTPException) as exc_info:
@@ -313,7 +330,6 @@ class TestClientIPExtraction:
     async def test_ip_extraction_from_x_forwarded_for(self):
         """Test IP extraction from X-Forwarded-For header."""
         from middleware.rate_limit import _get_client_ip
-        from unittest.mock import MagicMock
 
         mock_request = MagicMock()
         mock_request.headers = {"X-Forwarded-For": "203.0.113.1, 192.168.1.1"}
@@ -326,7 +342,6 @@ class TestClientIPExtraction:
     async def test_ip_extraction_from_x_real_ip(self):
         """Test IP extraction from X-Real-IP header."""
         from middleware.rate_limit import _get_client_ip
-        from unittest.mock import MagicMock
 
         mock_request = MagicMock()
         mock_request.headers = {"X-Real-IP": "203.0.113.2"}
@@ -339,7 +354,6 @@ class TestClientIPExtraction:
     async def test_ip_extraction_fallback_to_client_host(self):
         """Test IP extraction falls back to request.client.host."""
         from middleware.rate_limit import _get_client_ip
-        from unittest.mock import MagicMock
 
         mock_request = MagicMock()
         mock_request.headers = {}  # No proxy headers
@@ -357,19 +371,19 @@ class TestSecurityIntegration:
         from config import settings
 
         # JWT Security
-        assert hasattr(settings, 'JWT_SECRET_KEY')
-        assert hasattr(settings, 'is_jwt_secret_secure')
+        assert hasattr(settings, "JWT_SECRET_KEY")
+        assert hasattr(settings, "is_jwt_secret_secure")
 
         # Rate Limiting
-        assert hasattr(settings, 'RATE_LIMIT_LOGIN_MAX')
-        assert hasattr(settings, 'RATE_LIMIT_LOGIN_WINDOW')
-        assert hasattr(settings, 'RATE_LIMIT_API_MAX')
-        assert hasattr(settings, 'RATE_LIMIT_API_WINDOW')
-        assert hasattr(settings, 'RATE_LIMIT_TRUSTED_IPS')
+        assert hasattr(settings, "RATE_LIMIT_LOGIN_MAX")
+        assert hasattr(settings, "RATE_LIMIT_LOGIN_WINDOW")
+        assert hasattr(settings, "RATE_LIMIT_API_MAX")
+        assert hasattr(settings, "RATE_LIMIT_API_WINDOW")
+        assert hasattr(settings, "RATE_LIMIT_TRUSTED_IPS")
 
         # Password Security
-        assert hasattr(settings, 'PASSWORD_MIN_LENGTH')
-        assert hasattr(settings, 'PASSWORD_BCRYPT_ROUNDS')
+        assert hasattr(settings, "PASSWORD_MIN_LENGTH")
+        assert hasattr(settings, "PASSWORD_BCRYPT_ROUNDS")
 
     def test_user_sort_field_enum_exists(self):
         """Test that UserSortField enum is properly defined."""

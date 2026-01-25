@@ -40,16 +40,12 @@ import sys
 import time
 from dataclasses import dataclass, field, asdict
 from datetime import datetime
-from pathlib import Path
-from typing import Any, Callable, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 from uuid import uuid4
 import logging
 
 # Configure logging
-logging.basicConfig(
-    level=logging.INFO,
-    format='%(asctime)s - %(levelname)s - %(message)s'
-)
+logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s")
 logger = logging.getLogger(__name__)
 
 
@@ -100,6 +96,7 @@ PERFORMANCE_SLA = {
 # ============================================================================
 # Metrics Collection
 # ============================================================================
+
 
 @dataclass
 class LoadTestMetrics:
@@ -173,7 +170,9 @@ class LoadTestMetrics:
 
     @property
     def throughput_successful_rps(self) -> float:
-        return self.successful_requests / self.duration_seconds if self.duration_seconds > 0 else 0.0
+        return (
+            self.successful_requests / self.duration_seconds if self.duration_seconds > 0 else 0.0
+        )
 
     def _percentile(self, p: float) -> float:
         if not self.samples:
@@ -183,7 +182,9 @@ class LoadTestMetrics:
         idx = min(idx, len(sorted_samples) - 1)
         return sorted_samples[idx] * 1000
 
-    def add_sample(self, duration: float, status_code: int = 200, error: bool = False, error_msg: str = None):
+    def add_sample(
+        self, duration: float, status_code: int = 200, error: bool = False, error_msg: str = None
+    ):
         """Add a sample measurement."""
         self.total_requests += 1
         self.status_codes[status_code] = self.status_codes.get(status_code, 0) + 1
@@ -243,58 +244,68 @@ def check_sla(metrics: LoadTestMetrics, sla_key: str) -> List[SLACheckResult]:
 
     if "avg_ms" in sla:
         passed = metrics.avg_ms <= sla["avg_ms"]
-        results.append(SLACheckResult(
-            metric_name=metrics.name,
-            sla_name="Average Response Time",
-            expected=sla["avg_ms"],
-            actual=round(metrics.avg_ms, 2),
-            passed=passed,
-            message=f"{'PASS' if passed else 'FAIL'}: avg {metrics.avg_ms:.2f}ms {'<=' if passed else '>'} {sla['avg_ms']}ms"
-        ))
+        results.append(
+            SLACheckResult(
+                metric_name=metrics.name,
+                sla_name="Average Response Time",
+                expected=sla["avg_ms"],
+                actual=round(metrics.avg_ms, 2),
+                passed=passed,
+                message=f"{'PASS' if passed else 'FAIL'}: avg {metrics.avg_ms:.2f}ms {'<=' if passed else '>'} {sla['avg_ms']}ms",
+            )
+        )
 
     if "p95_ms" in sla:
         passed = metrics.p95_ms <= sla["p95_ms"]
-        results.append(SLACheckResult(
-            metric_name=metrics.name,
-            sla_name="P95 Response Time",
-            expected=sla["p95_ms"],
-            actual=round(metrics.p95_ms, 2),
-            passed=passed,
-            message=f"{'PASS' if passed else 'FAIL'}: P95 {metrics.p95_ms:.2f}ms {'<=' if passed else '>'} {sla['p95_ms']}ms"
-        ))
+        results.append(
+            SLACheckResult(
+                metric_name=metrics.name,
+                sla_name="P95 Response Time",
+                expected=sla["p95_ms"],
+                actual=round(metrics.p95_ms, 2),
+                passed=passed,
+                message=f"{'PASS' if passed else 'FAIL'}: P95 {metrics.p95_ms:.2f}ms {'<=' if passed else '>'} {sla['p95_ms']}ms",
+            )
+        )
 
     if "p99_ms" in sla:
         passed = metrics.p99_ms <= sla["p99_ms"]
-        results.append(SLACheckResult(
-            metric_name=metrics.name,
-            sla_name="P99 Response Time",
-            expected=sla["p99_ms"],
-            actual=round(metrics.p99_ms, 2),
-            passed=passed,
-            message=f"{'PASS' if passed else 'FAIL'}: P99 {metrics.p99_ms:.2f}ms {'<=' if passed else '>'} {sla['p99_ms']}ms"
-        ))
+        results.append(
+            SLACheckResult(
+                metric_name=metrics.name,
+                sla_name="P99 Response Time",
+                expected=sla["p99_ms"],
+                actual=round(metrics.p99_ms, 2),
+                passed=passed,
+                message=f"{'PASS' if passed else 'FAIL'}: P99 {metrics.p99_ms:.2f}ms {'<=' if passed else '>'} {sla['p99_ms']}ms",
+            )
+        )
 
     if "error_rate_percent" in sla:
         passed = metrics.error_rate_percent <= sla["error_rate_percent"]
-        results.append(SLACheckResult(
-            metric_name=metrics.name,
-            sla_name="Error Rate",
-            expected=sla["error_rate_percent"],
-            actual=round(metrics.error_rate_percent, 2),
-            passed=passed,
-            message=f"{'PASS' if passed else 'FAIL'}: error rate {metrics.error_rate_percent:.2f}% {'<=' if passed else '>'} {sla['error_rate_percent']}%"
-        ))
+        results.append(
+            SLACheckResult(
+                metric_name=metrics.name,
+                sla_name="Error Rate",
+                expected=sla["error_rate_percent"],
+                actual=round(metrics.error_rate_percent, 2),
+                passed=passed,
+                message=f"{'PASS' if passed else 'FAIL'}: error rate {metrics.error_rate_percent:.2f}% {'<=' if passed else '>'} {sla['error_rate_percent']}%",
+            )
+        )
 
     if "min_rps" in sla:
         passed = metrics.throughput_successful_rps >= sla["min_rps"]
-        results.append(SLACheckResult(
-            metric_name=metrics.name,
-            sla_name="Minimum Throughput",
-            expected=sla["min_rps"],
-            actual=round(metrics.throughput_successful_rps, 2),
-            passed=passed,
-            message=f"{'PASS' if passed else 'FAIL'}: throughput {metrics.throughput_successful_rps:.2f} RPS {'>=' if passed else '<'} {sla['min_rps']} RPS"
-        ))
+        results.append(
+            SLACheckResult(
+                metric_name=metrics.name,
+                sla_name="Minimum Throughput",
+                expected=sla["min_rps"],
+                actual=round(metrics.throughput_successful_rps, 2),
+                passed=passed,
+                message=f"{'PASS' if passed else 'FAIL'}: throughput {metrics.throughput_successful_rps:.2f} RPS {'>=' if passed else '<'} {sla['min_rps']} RPS",
+            )
+        )
 
     return results
 
@@ -302,6 +313,7 @@ def check_sla(metrics: LoadTestMetrics, sla_key: str) -> List[SLACheckResult]:
 # ============================================================================
 # Load Test Runner
 # ============================================================================
+
 
 class LoadTestRunner:
     """Load test runner with async HTTP client."""
@@ -325,10 +337,11 @@ class LoadTestRunner:
 
         try:
             import httpx
+
             async with httpx.AsyncClient(base_url=self.base_url, timeout=10.0) as client:
                 response = await client.post(
                     "/api/v1/auth/login",
-                    json={"username": "admin", "password": "AdminPassword123!"}
+                    json={"username": "admin", "password": "AdminPassword123!"},
                 )
                 if response.status_code == 200:
                     return response.json().get("access_token")
@@ -382,10 +395,10 @@ class LoadTestRunner:
         """
         metrics = LoadTestMetrics(
             name="login_performance",
-            description=f"Login API with {concurrent_users} concurrent users for {duration_seconds}s"
+            description=f"Login API with {concurrent_users} concurrent users for {duration_seconds}s",
         )
 
-        logger.info(f"Starting login performance test")
+        logger.info("Starting login performance test")
         logger.info(f"  Concurrent users: {concurrent_users}")
         logger.info(f"  Duration: {duration_seconds}s")
         logger.info(f"  Ramp-up: {ramp_up_seconds}s")
@@ -406,13 +419,13 @@ class LoadTestRunner:
                     return
 
                 import httpx
+
                 start = time.perf_counter()
                 try:
-                    async with httpx.AsyncClient(base_url=self.base_url, timeout=self.timeout) as client:
-                        response = await client.post(
-                            "/api/v1/auth/login",
-                            json=creds
-                        )
+                    async with httpx.AsyncClient(
+                        base_url=self.base_url, timeout=self.timeout
+                    ) as client:
+                        response = await client.post("/api/v1/auth/login", json=creds)
                         duration = time.perf_counter() - start
                         # 401 is expected for non-existent test users
                         error = response.status_code not in (200, 401)
@@ -438,10 +451,7 @@ class LoadTestRunner:
 
             # Create batch of requests
             batch_size = min(current_users, 50)
-            tasks = [
-                single_login(request_count + i, semaphore)
-                for i in range(batch_size)
-            ]
+            tasks = [single_login(request_count + i, semaphore) for i in range(batch_size)]
             request_count += batch_size
             await asyncio.gather(*tasks)
 
@@ -451,7 +461,7 @@ class LoadTestRunner:
         metrics.end_time = time.time()
         self.results["login"] = metrics
 
-        logger.info(f"Login test completed:")
+        logger.info("Login test completed:")
         logger.info(f"  Total requests: {metrics.total_requests}")
         logger.info(f"  Throughput: {metrics.requests_per_second:.2f} RPS")
         logger.info(f"  Avg response: {metrics.avg_ms:.2f}ms")
@@ -480,7 +490,7 @@ class LoadTestRunner:
         """
         metrics = LoadTestMetrics(
             name="user_list_performance",
-            description=f"User list with pagination (page size {page_size}, {total_pages} pages)"
+            description=f"User list with pagination (page size {page_size}, {total_pages} pages)",
         )
 
         logger.info("Starting user list performance test")
@@ -500,13 +510,16 @@ class LoadTestRunner:
                     return
 
                 import httpx
+
                 start = time.perf_counter()
                 try:
-                    async with httpx.AsyncClient(base_url=self.base_url, timeout=self.timeout) as client:
+                    async with httpx.AsyncClient(
+                        base_url=self.base_url, timeout=self.timeout
+                    ) as client:
                         response = await client.get(
                             "/api/v1/users",
                             params={"page": page, "size": page_size},
-                            headers=self._get_headers()
+                            headers=self._get_headers(),
                         )
                         duration = time.perf_counter() - start
                         error = response.status_code not in (200, 401, 403)
@@ -522,10 +535,7 @@ class LoadTestRunner:
         # Run multiple rounds
         rounds = 3
         for round_num in range(rounds):
-            tasks = [
-                single_query(page, semaphore)
-                for page in range(1, total_pages + 1)
-            ]
+            tasks = [single_query(page, semaphore) for page in range(1, total_pages + 1)]
             await asyncio.gather(*tasks)
             logger.info(f"  Round {round_num + 1}/{rounds} completed")
 
@@ -537,13 +547,16 @@ class LoadTestRunner:
                 metrics.add_sample(duration, status, error, msg)
             else:
                 import httpx
+
                 start = time.perf_counter()
                 try:
-                    async with httpx.AsyncClient(base_url=self.base_url, timeout=self.timeout) as client:
+                    async with httpx.AsyncClient(
+                        base_url=self.base_url, timeout=self.timeout
+                    ) as client:
                         response = await client.get(
                             "/api/v1/users",
                             params={"page": 1, "size": page_size, "search": term},
-                            headers=self._get_headers()
+                            headers=self._get_headers(),
                         )
                         duration = time.perf_counter() - start
                         error = response.status_code not in (200, 401, 403)
@@ -559,13 +572,16 @@ class LoadTestRunner:
                 metrics.add_sample(duration, status, error, msg)
             else:
                 import httpx
+
                 start = time.perf_counter()
                 try:
-                    async with httpx.AsyncClient(base_url=self.base_url, timeout=self.timeout) as client:
+                    async with httpx.AsyncClient(
+                        base_url=self.base_url, timeout=self.timeout
+                    ) as client:
                         response = await client.get(
                             "/api/v1/users",
                             params={"page": 1, "size": page_size, "is_active": is_active},
-                            headers=self._get_headers()
+                            headers=self._get_headers(),
                         )
                         duration = time.perf_counter() - start
                         error = response.status_code not in (200, 401, 403)
@@ -577,7 +593,7 @@ class LoadTestRunner:
         metrics.end_time = time.time()
         self.results["user_list"] = metrics
 
-        logger.info(f"User list test completed:")
+        logger.info("User list test completed:")
         logger.info(f"  Total requests: {metrics.total_requests}")
         logger.info(f"  Avg response: {metrics.avg_ms:.2f}ms")
         logger.info(f"  P99 response: {metrics.p99_ms:.2f}ms")
@@ -605,7 +621,7 @@ class LoadTestRunner:
         """
         metrics = LoadTestMetrics(
             name="role_permission_performance",
-            description=f"Role/permission loading ({iterations} iterations)"
+            description=f"Role/permission loading ({iterations} iterations)",
         )
 
         logger.info("Starting role/permission performance test")
@@ -624,13 +640,13 @@ class LoadTestRunner:
                     return
 
                 import httpx
+
                 start = time.perf_counter()
                 try:
-                    async with httpx.AsyncClient(base_url=self.base_url, timeout=self.timeout) as client:
-                        response = await client.get(
-                            "/api/v1/roles",
-                            headers=self._get_headers()
-                        )
+                    async with httpx.AsyncClient(
+                        base_url=self.base_url, timeout=self.timeout
+                    ) as client:
+                        response = await client.get("/api/v1/roles", headers=self._get_headers())
                         duration = time.perf_counter() - start
                         error = response.status_code not in (200, 401, 403)
                         metrics.add_sample(duration, response.status_code, error)
@@ -647,12 +663,14 @@ class LoadTestRunner:
                     return
 
                 import httpx
+
                 start = time.perf_counter()
                 try:
-                    async with httpx.AsyncClient(base_url=self.base_url, timeout=self.timeout) as client:
+                    async with httpx.AsyncClient(
+                        base_url=self.base_url, timeout=self.timeout
+                    ) as client:
                         response = await client.get(
-                            "/api/v1/permissions",
-                            headers=self._get_headers()
+                            "/api/v1/permissions", headers=self._get_headers()
                         )
                         duration = time.perf_counter() - start
                         error = response.status_code not in (200, 401, 403)
@@ -682,12 +700,14 @@ class LoadTestRunner:
                 metrics.add_sample(duration, status, error, msg)
             else:
                 import httpx
+
                 start = time.perf_counter()
                 try:
-                    async with httpx.AsyncClient(base_url=self.base_url, timeout=self.timeout) as client:
+                    async with httpx.AsyncClient(
+                        base_url=self.base_url, timeout=self.timeout
+                    ) as client:
                         response = await client.get(
-                            f"/api/v1/roles/{role_id}",
-                            headers=self._get_headers()
+                            f"/api/v1/roles/{role_id}", headers=self._get_headers()
                         )
                         duration = time.perf_counter() - start
                         error = response.status_code not in (200, 401, 403, 404)
@@ -699,7 +719,7 @@ class LoadTestRunner:
         metrics.end_time = time.time()
         self.results["role_permission"] = metrics
 
-        logger.info(f"Role/permission test completed:")
+        logger.info("Role/permission test completed:")
         logger.info(f"  Total requests: {metrics.total_requests}")
         logger.info(f"  Avg response: {metrics.avg_ms:.2f}ms")
         logger.info(f"  P99 response: {metrics.p99_ms:.2f}ms")
@@ -726,12 +746,11 @@ class LoadTestRunner:
         - P99 response time < 550ms
         """
         baseline_metrics = LoadTestMetrics(
-            name="multi_tenant_baseline",
-            description="Baseline queries without organization filter"
+            name="multi_tenant_baseline", description="Baseline queries without organization filter"
         )
         filtered_metrics = LoadTestMetrics(
             name="multi_tenant_filtered",
-            description=f"Queries with organization_id filter ({num_organizations} orgs)"
+            description=f"Queries with organization_id filter ({num_organizations} orgs)",
         )
 
         logger.info("Starting multi-tenant performance test")
@@ -751,13 +770,16 @@ class LoadTestRunner:
                     return
 
                 import httpx
+
                 start = time.perf_counter()
                 try:
-                    async with httpx.AsyncClient(base_url=self.base_url, timeout=self.timeout) as client:
+                    async with httpx.AsyncClient(
+                        base_url=self.base_url, timeout=self.timeout
+                    ) as client:
                         response = await client.get(
                             "/api/v1/users",
                             params={"page": 1, "size": 20},
-                            headers=self._get_headers()
+                            headers=self._get_headers(),
                         )
                         duration = time.perf_counter() - start
                         error = response.status_code not in (200, 401, 403)
@@ -776,15 +798,18 @@ class LoadTestRunner:
                     return
 
                 import httpx
+
                 start = time.perf_counter()
                 try:
-                    async with httpx.AsyncClient(base_url=self.base_url, timeout=self.timeout) as client:
+                    async with httpx.AsyncClient(
+                        base_url=self.base_url, timeout=self.timeout
+                    ) as client:
                         # Note: The API typically auto-filters by user's organization
                         # Here we simulate organization-scoped queries
                         response = await client.get(
                             "/api/v1/users",
                             params={"page": 1, "size": 20, "organization_id": org_id},
-                            headers=self._get_headers()
+                            headers=self._get_headers(),
                         )
                         duration = time.perf_counter() - start
                         error = response.status_code not in (200, 401, 403)
@@ -799,8 +824,7 @@ class LoadTestRunner:
         logger.info("  Running baseline queries...")
         baseline_metrics.start_time = time.time()
         baseline_tasks = [
-            baseline_query(semaphore)
-            for _ in range(num_organizations * queries_per_org)
+            baseline_query(semaphore) for _ in range(num_organizations * queries_per_org)
         ]
         await asyncio.gather(*baseline_tasks)
         baseline_metrics.end_time = time.time()
@@ -818,12 +842,14 @@ class LoadTestRunner:
         # Calculate overhead
         overhead_percent = 0.0
         if baseline_metrics.avg_ms > 0:
-            overhead_percent = ((filtered_metrics.avg_ms - baseline_metrics.avg_ms) / baseline_metrics.avg_ms) * 100
+            overhead_percent = (
+                (filtered_metrics.avg_ms - baseline_metrics.avg_ms) / baseline_metrics.avg_ms
+            ) * 100
 
         self.results["multi_tenant_baseline"] = baseline_metrics
         self.results["multi_tenant_filtered"] = filtered_metrics
 
-        logger.info(f"Multi-tenant test completed:")
+        logger.info("Multi-tenant test completed:")
         logger.info(f"  Baseline avg: {baseline_metrics.avg_ms:.2f}ms")
         logger.info(f"  Filtered avg: {filtered_metrics.avg_ms:.2f}ms")
         logger.info(f"  Overhead: {overhead_percent:.2f}%")
@@ -860,7 +886,9 @@ class LoadTestRunner:
             report["results"][name] = metrics.to_dict()
 
             # Run SLA checks
-            sla_key = name.replace("_performance", "").replace("_baseline", "").replace("_filtered", "")
+            sla_key = (
+                name.replace("_performance", "").replace("_baseline", "").replace("_filtered", "")
+            )
             if sla_key in PERFORMANCE_SLA:
                 checks = check_sla(metrics, sla_key)
                 report["sla_checks"][name] = [asdict(c) for c in checks]
@@ -887,7 +915,7 @@ class LoadTestRunner:
                     "expected": sla_overhead,
                     "actual": round(overhead, 2),
                     "passed": passed,
-                    "message": f"{'PASS' if passed else 'FAIL'}: overhead {overhead:.2f}% {'<=' if passed else '>'} {sla_overhead}%"
+                    "message": f"{'PASS' if passed else 'FAIL'}: overhead {overhead:.2f}% {'<=' if passed else '>'} {sla_overhead}%",
                 }
                 if passed:
                     report["summary"]["checks_passed"] += 1
@@ -899,9 +927,7 @@ class LoadTestRunner:
             report["recommendations"].append(
                 "Review and optimize slow queries using EXPLAIN ANALYZE"
             )
-            report["recommendations"].append(
-                "Consider adding or optimizing database indexes"
-            )
+            report["recommendations"].append("Consider adding or optimizing database indexes")
             report["recommendations"].append(
                 "Implement caching for frequently accessed data (roles, permissions)"
             )
@@ -930,7 +956,7 @@ class LoadTestRunner:
         summary = report["summary"]
         print(f"SLA Checks Passed: {summary['checks_passed']}")
         print(f"SLA Checks Failed: {summary['checks_failed']}")
-        status = "PASS" if summary['checks_failed'] == 0 else "FAIL"
+        status = "PASS" if summary["checks_failed"] == 0 else "FAIL"
         print(f"Overall Status: [{status}]")
         print()
 
@@ -944,7 +970,7 @@ class LoadTestRunner:
                 print(f"  Error rate: {result['error_rate_percent']:.2f}%")
                 print(f"  Throughput: {result['requests_per_second']:.2f} RPS")
                 rt = result["response_times_ms"]
-                print(f"  Response times:")
+                print("  Response times:")
                 print(f"    Avg: {rt['avg']:.2f}ms")
                 print(f"    P50: {rt['p50']:.2f}ms")
                 print(f"    P95: {rt['p95']:.2f}ms")
@@ -978,58 +1004,41 @@ class LoadTestRunner:
 # Main Entry Point
 # ============================================================================
 
+
 async def main():
     """Main entry point."""
     parser = argparse.ArgumentParser(
         description="Load testing script for User Management Service",
         formatter_class=argparse.RawDescriptionHelpFormatter,
-        epilog=__doc__
+        epilog=__doc__,
     )
 
     parser.add_argument(
         "--host",
         type=str,
         default="http://localhost:8001",
-        help="Target host URL (default: http://localhost:8001)"
+        help="Target host URL (default: http://localhost:8001)",
     )
-    parser.add_argument(
-        "--all",
-        action="store_true",
-        help="Run all load tests"
-    )
+    parser.add_argument("--all", action="store_true", help="Run all load tests")
     parser.add_argument(
         "--test",
         type=str,
         choices=["login", "user_list", "role_permission", "multi_tenant"],
-        help="Run specific test"
+        help="Run specific test",
     )
     parser.add_argument(
         "--users",
         type=int,
         default=100,
-        help="Number of concurrent users for login test (default: 100)"
+        help="Number of concurrent users for login test (default: 100)",
     )
     parser.add_argument(
-        "--duration",
-        type=int,
-        default=60,
-        help="Duration of login test in seconds (default: 60)"
+        "--duration", type=int, default=60, help="Duration of login test in seconds (default: 60)"
     )
+    parser.add_argument("--demo", action="store_true", help="Run in demo mode (no server required)")
+    parser.add_argument("--report", type=str, help="Output file for JSON report")
     parser.add_argument(
-        "--demo",
-        action="store_true",
-        help="Run in demo mode (no server required)"
-    )
-    parser.add_argument(
-        "--report",
-        type=str,
-        help="Output file for JSON report"
-    )
-    parser.add_argument(
-        "--timeout",
-        type=float,
-        default=30.0,
-        help="Request timeout in seconds (default: 30)"
+        "--timeout", type=float, default=30.0, help="Request timeout in seconds (default: 30)"
     )
 
     args = parser.parse_args()
@@ -1041,19 +1050,14 @@ async def main():
         return
 
     # Initialize runner
-    runner = LoadTestRunner(
-        base_url=args.host,
-        timeout=args.timeout,
-        demo_mode=args.demo
-    )
+    runner = LoadTestRunner(base_url=args.host, timeout=args.timeout, demo_mode=args.demo)
 
     try:
         # Run tests
         if args.all or args.test == "login":
             logger.info("\n[1/4] Login Performance Test")
             await runner.test_login_performance(
-                concurrent_users=args.users,
-                duration_seconds=args.duration
+                concurrent_users=args.users, duration_seconds=args.duration
             )
 
         if args.all or args.test == "user_list":
@@ -1074,7 +1078,7 @@ async def main():
 
         # Save report if requested
         if args.report:
-            with open(args.report, 'w') as f:
+            with open(args.report, "w") as f:
                 json.dump(report, f, indent=2)
             logger.info(f"\nReport saved to: {args.report}")
 

@@ -19,51 +19,30 @@ from pydantic import BaseModel, Field
 sys.path.insert(0, str((Path(__file__).parents[3] / "shared").resolve()))
 
 from errors import (
-    GridAutopilotError,
     ServiceUnavailableError,
-    NotFoundError,
-    ValidationError,
     setup_fastapi_error_handlers,
 )
 from health import HealthChecker
 from telemetry import (
     setup_tracing,
     setup_fastapi_tracing,
-    trace_async_function,
     add_span_attribute,
-    add_span_event,
 )
 from auth import (
     get_current_user_with_org,
-    require_permission,
     TokenData,
 )
 from auth.integration_template import setup_service_auth
 
 from .config import config
 from .stgnn import MockSTGNN
-from .situation_encoder import (
-    SituationEncoder,
-    GridSituation,
-    TopologyState,
-    MeasurementState,
-    AlarmState
-)
-from .situation_evaluator import (
-    SituationEvaluator,
-    SituationScore,
-    SituationLevel
-)
-from .risk_predictor import (
-    RiskPredictor,
-    RiskPrediction,
-    TimeHorizon
-)
+from .situation_encoder import SituationEncoder, GridSituation
+from .situation_evaluator import SituationEvaluator, SituationScore, SituationLevel
+from .risk_predictor import RiskPredictor, RiskPrediction, TimeHorizon
 
 # Configure logging
 logging.basicConfig(
-    level=config.log_level,
-    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
+    level=config.log_level, format="%(asctime)s - %(name)s - %(levelname)s - %(message)s"
 )
 logger = logging.getLogger(__name__)
 
@@ -83,7 +62,7 @@ async def lifespan(app: FastAPI):
     logger.info("=" * 60)
     logger.info("Starting FCDS Situation Awareness Service")
     logger.info("=" * 60)
-    logger.info(f"Configuration:")
+    logger.info("Configuration:")
     logger.info(f"  Host: {config.host}:{config.port}")
     logger.info(f"  ST-GNN hidden_dim: {config.stgnn.hidden_dim}")
     logger.info(f"  ST-GNN layers: {config.stgnn.num_layers}")
@@ -94,8 +73,12 @@ async def lifespan(app: FastAPI):
     # Initialize authentication
     setup_service_auth(
         app,
-        jwt_secret_key=config.jwt_secret_key if hasattr(config, 'jwt_secret_key') else "dev-secret-key-change-in-production",
-        service_name="fcds-situation"
+        jwt_secret_key=(
+            config.jwt_secret_key
+            if hasattr(config, "jwt_secret_key")
+            else "dev-secret-key-change-in-production"
+        ),
+        service_name="fcds-situation",
     )
 
     # Initialize distributed tracing
@@ -139,9 +122,15 @@ async def lifespan(app: FastAPI):
         return True, "Risk predictor ready"
 
     _health_checker.add_check("stgnn_model", check_stgnn, timeout=2.0, required_for_readiness=True)
-    _health_checker.add_check("situation_encoder", check_encoder, timeout=2.0, required_for_readiness=True)
-    _health_checker.add_check("situation_evaluator", check_evaluator, timeout=2.0, required_for_readiness=True)
-    _health_checker.add_check("risk_predictor", check_predictor, timeout=2.0, required_for_readiness=True)
+    _health_checker.add_check(
+        "situation_encoder", check_encoder, timeout=2.0, required_for_readiness=True
+    )
+    _health_checker.add_check(
+        "situation_evaluator", check_evaluator, timeout=2.0, required_for_readiness=True
+    )
+    _health_checker.add_check(
+        "risk_predictor", check_predictor, timeout=2.0, required_for_readiness=True
+    )
 
     logger.info("Situation Awareness Service initialized successfully")
 
@@ -155,7 +144,7 @@ app = FastAPI(
     title="FCDS Situation Awareness Service",
     description="Real-time grid situation assessment using spatio-temporal analysis",
     version="0.1.0",
-    lifespan=lifespan
+    lifespan=lifespan,
 )
 
 # Add CORS middleware
@@ -177,24 +166,23 @@ setup_fastapi_tracing(app, service_name="fcds-situation")
 # Request/Response Models
 class EvaluateRequest(BaseModel):
     """Request for situation evaluation"""
+
     situation: GridSituation = Field(..., description="Current grid situation snapshot")
-    include_predictions: bool = Field(
-        default=False,
-        description="Include future risk predictions"
-    )
+    include_predictions: bool = Field(default=False, description="Include future risk predictions")
 
 
 class EvaluateResponse(BaseModel):
     """Response for situation evaluation"""
+
     score: SituationScore = Field(..., description="Situation assessment score")
     predictions: Optional[Dict[str, RiskPrediction]] = Field(
-        default=None,
-        description="Future risk predictions (if requested)"
+        default=None, description="Future risk predictions (if requested)"
     )
 
 
 class StatusResponse(BaseModel):
     """Grid situation status response"""
+
     timestamp: datetime
     situation_level: SituationLevel
     overall_score: float
@@ -205,22 +193,19 @@ class StatusResponse(BaseModel):
 
 class PredictRequest(BaseModel):
     """Request for risk prediction"""
+
     situation: GridSituation = Field(..., description="Current grid situation")
     time_horizon: TimeHorizon = Field(
-        default=TimeHorizon.SHORT_TERM,
-        description="Prediction time horizon"
+        default=TimeHorizon.SHORT_TERM, description="Prediction time horizon"
     )
-    all_horizons: bool = Field(
-        default=False,
-        description="Predict for all time horizons"
-    )
+    all_horizons: bool = Field(default=False, description="Predict for all time horizons")
 
 
 class PredictResponse(BaseModel):
     """Response for risk prediction"""
+
     predictions: Dict[str, RiskPrediction] = Field(
-        ...,
-        description="Risk predictions by time horizon"
+        ..., description="Risk predictions by time horizon"
     )
 
 
@@ -296,26 +281,15 @@ async def evaluate_situation(
         if request.include_predictions:
             logger.info("Generating risk predictions")
             pred_results = risk_predictor.predict_multiple_horizons(
-                request.situation,
-                graph_data,
-                current_risk=score.overall_score
+                request.situation, graph_data, current_risk=score.overall_score
             )
-            predictions = {
-                horizon.value: pred
-                for horizon, pred in pred_results.items()
-            }
+            predictions = {horizon.value: pred for horizon, pred in pred_results.items()}
 
-        return EvaluateResponse(
-            score=score,
-            predictions=predictions
-        )
+        return EvaluateResponse(score=score, predictions=predictions)
 
     except Exception as e:
         logger.error(f"Error evaluating situation: {str(e)}", exc_info=True)
-        raise HTTPException(
-            status_code=500,
-            detail=f"Situation evaluation failed: {str(e)}"
-        )
+        raise HTTPException(status_code=500, detail=f"Situation evaluation failed: {str(e)}")
 
 
 @app.get("/v1/status", response_model=StatusResponse)
@@ -343,7 +317,7 @@ async def get_status(
         overall_score=0.2,
         confidence=0.85,
         high_risk_nodes=[],
-        recommendations=["Grid operating normally", "Continue routine monitoring"]
+        recommendations=["Grid operating normally", "Continue routine monitoring"],
     )
 
 
@@ -380,20 +354,10 @@ async def predict_risk(
         # Generate predictions
         if request.all_horizons:
             logger.info("Generating predictions for all time horizons")
-            pred_results = risk_predictor.predict_multiple_horizons(
-                request.situation,
-                graph_data
-            )
-            predictions = {
-                horizon.value: pred
-                for horizon, pred in pred_results.items()
-            }
+            pred_results = risk_predictor.predict_multiple_horizons(request.situation, graph_data)
+            predictions = {horizon.value: pred for horizon, pred in pred_results.items()}
         else:
-            prediction = risk_predictor.predict(
-                request.situation,
-                graph_data,
-                request.time_horizon
-            )
+            prediction = risk_predictor.predict(request.situation, graph_data, request.time_horizon)
             predictions = {request.time_horizon.value: prediction}
 
         logger.info(f"Generated {len(predictions)} predictions")
@@ -402,18 +366,10 @@ async def predict_risk(
 
     except Exception as e:
         logger.error(f"Error predicting risk: {str(e)}", exc_info=True)
-        raise HTTPException(
-            status_code=500,
-            detail=f"Risk prediction failed: {str(e)}"
-        )
+        raise HTTPException(status_code=500, detail=f"Risk prediction failed: {str(e)}")
 
 
 if __name__ == "__main__":
     import uvicorn
 
-    uvicorn.run(
-        app,
-        host=config.host,
-        port=config.port,
-        log_level=config.log_level.lower()
-    )
+    uvicorn.run(app, host=config.host, port=config.port, log_level=config.log_level.lower())

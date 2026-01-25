@@ -158,9 +158,7 @@ class TestMockFaultLocator:
         topology = {}
         alarm_devices = []
 
-        result = locator.locate(
-            "short_circuit", measurements, topology, alarm_devices
-        )
+        result = locator.locate("short_circuit", measurements, topology, alarm_devices)
         assert isinstance(result, list)
 
     def test_locate_with_measurements(self, locator):
@@ -184,9 +182,7 @@ class TestMockFaultLocator:
         topology = {}
         alarm_devices = ["DEVICE_001"]
 
-        result = locator.locate(
-            "short_circuit", measurements, topology, alarm_devices
-        )
+        result = locator.locate("short_circuit", measurements, topology, alarm_devices)
         assert len(result) > 0
         # Results should be sorted by probability
         if len(result) > 1:
@@ -216,9 +212,7 @@ class TestMockFaultLocator:
         }
         alarm_devices = ["DEV001"]
 
-        result = locator.locate(
-            "short_circuit", measurements, topology, alarm_devices
-        )
+        result = locator.locate("short_circuit", measurements, topology, alarm_devices)
         assert len(result) > 0
 
     def test_locate_max_results(self, locator):
@@ -234,9 +228,7 @@ class TestMockFaultLocator:
         topology = {}
         alarm_devices = []
 
-        result = locator.locate(
-            "short_circuit", measurements, topology, alarm_devices
-        )
+        result = locator.locate("short_circuit", measurements, topology, alarm_devices)
         assert len(result) <= 10
 
     def test_impedance_based_location(self, locator):

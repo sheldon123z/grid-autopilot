@@ -52,12 +52,7 @@ class FastAPIConfigIntegration:
         ```
     """
 
-    def __init__(
-        self,
-        app: FastAPI,
-        config_manager: Optional[Any] = None,
-        auto_watch: bool = True
-    ):
+    def __init__(self, app: FastAPI, config_manager: Optional[Any] = None, auto_watch: bool = True):
         """
         Initialize FastAPI config integration.
 
@@ -77,10 +72,7 @@ class FastAPIConfigIntegration:
         self._add_reload_endpoint()
 
     def load_config(
-        self,
-        config_path: str,
-        config_name: Optional[str] = None,
-        watch: bool = True
+        self, config_path: str, config_name: Optional[str] = None, watch: bool = True
     ) -> Dict[str, Any]:
         """
         Load configuration file.
@@ -116,11 +108,7 @@ class FastAPIConfigIntegration:
         """
         self.config_manager.subscribe(callback)
 
-    def add_validator(
-        self,
-        config_name: str,
-        validator: Callable[[Dict[str, Any]], bool]
-    ):
+    def add_validator(self, config_name: str, validator: Callable[[Dict[str, Any]], bool]):
         """
         Add configuration validator.
 
@@ -182,18 +170,20 @@ class FastAPIConfigIntegration:
                 # Reload specific config
                 success = self.config_manager.reload_config(config_name)
                 if success:
-                    return JSONResponse({
-                        "status": "success",
-                        "message": f"Configuration '{config_name}' reloaded",
-                        "config": self.config_manager.get_config(config_name)
-                    })
+                    return JSONResponse(
+                        {
+                            "status": "success",
+                            "message": f"Configuration '{config_name}' reloaded",
+                            "config": self.config_manager.get_config(config_name),
+                        }
+                    )
                 else:
                     return JSONResponse(
                         status_code=500,
                         content={
                             "status": "error",
-                            "message": f"Failed to reload configuration '{config_name}'"
-                        }
+                            "message": f"Failed to reload configuration '{config_name}'",
+                        },
                     )
             else:
                 # Reload all configs
@@ -203,11 +193,13 @@ class FastAPIConfigIntegration:
                     results[name] = self.config_manager.reload_config(name)
 
                 success_count = sum(results.values())
-                return JSONResponse({
-                    "status": "success" if success_count == len(configs) else "partial",
-                    "message": f"Reloaded {success_count}/{len(configs)} configurations",
-                    "results": results
-                })
+                return JSONResponse(
+                    {
+                        "status": "success" if success_count == len(configs) else "partial",
+                        "message": f"Reloaded {success_count}/{len(configs)} configurations",
+                        "results": results,
+                    }
+                )
 
         @self.app.get("/api/admin/config/{config_name}")
         async def get_config_endpoint(config_name: str):
@@ -219,18 +211,16 @@ class FastAPIConfigIntegration:
             """
             try:
                 config = self.config_manager.get_config(config_name)
-                return JSONResponse({
-                    "status": "success",
-                    "config_name": config_name,
-                    "config": config
-                })
+                return JSONResponse(
+                    {"status": "success", "config_name": config_name, "config": config}
+                )
             except KeyError:
                 return JSONResponse(
                     status_code=404,
                     content={
                         "status": "error",
-                        "message": f"Configuration '{config_name}' not found"
-                    }
+                        "message": f"Configuration '{config_name}' not found",
+                    },
                 )
 
         @self.app.get("/api/admin/config")
@@ -243,16 +233,17 @@ class FastAPIConfigIntegration:
             """
             config_names = list(self.config_manager._configs.keys())
             watched_files = {
-                name: path
-                for path, name in self.config_manager._watched_files.items()
+                name: path for path, name in self.config_manager._watched_files.items()
             }
 
-            return JSONResponse({
-                "status": "success",
-                "configs": config_names,
-                "watched_files": watched_files,
-                "watching": self.config_manager._watching
-            })
+            return JSONResponse(
+                {
+                    "status": "success",
+                    "configs": config_names,
+                    "watched_files": watched_files,
+                    "watching": self.config_manager._watching,
+                }
+            )
 
 
 def create_app_with_hot_reload(
@@ -260,7 +251,7 @@ def create_app_with_hot_reload(
     config_name: str = "service_config",
     validator: Optional[Callable[[Dict[str, Any]], bool]] = None,
     on_reload: Optional[Callable[[ConfigChangeEvent], None]] = None,
-    **fastapi_kwargs
+    **fastapi_kwargs,
 ) -> tuple[FastAPI, FastAPIConfigIntegration, Dict[str, Any]]:
     """
     Create FastAPI app with configuration hot reload enabled.
@@ -329,7 +320,6 @@ def example_service_with_hot_reload():
 
     This demonstrates best practices for integrating hot reload.
     """
-    from fastapi import FastAPI
     import uvicorn
 
     # Define config validator
@@ -361,7 +351,7 @@ def example_service_with_hot_reload():
         validator=validate_config,
         on_reload=handle_config_reload,
         title="Example Service",
-        version="1.0.0"
+        version="1.0.0",
     )
 
     # Add service endpoints
@@ -372,7 +362,9 @@ def example_service_with_hot_reload():
         return {
             "service": current_config["service_name"],
             "status": "running",
-            "last_config_reload": service_state["last_reload"].isoformat() if service_state["last_reload"] else None
+            "last_config_reload": (
+                service_state["last_reload"].isoformat() if service_state["last_reload"] else None
+            ),
         }
 
     @app.get("/health")
@@ -382,10 +374,6 @@ def example_service_with_hot_reload():
 
     # Run service
     if __name__ == "__main__":
-        uvicorn.run(
-            app,
-            host="0.0.0.0",
-            port=config["port"]
-        )
+        uvicorn.run(app, host="0.0.0.0", port=config["port"])
 
     return app

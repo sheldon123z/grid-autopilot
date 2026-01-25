@@ -13,6 +13,7 @@ from typing import Optional
 @dataclass
 class PromptTemplate:
     """A prompt template with metadata"""
+
     name: str
     content: str
     description: str = ""
@@ -79,40 +80,55 @@ class PromptManager:
             ROUTER_PROMPT,
         )
 
-        self.register("router", PromptTemplate(
-            name="router",
-            content=ROUTER_PROMPT,
-            description="Intent classification and module routing",
-            variables=["user_message", "context", "available_modules"],
-        ))
+        self.register(
+            "router",
+            PromptTemplate(
+                name="router",
+                content=ROUTER_PROMPT,
+                description="Intent classification and module routing",
+                variables=["user_message", "context", "available_modules"],
+            ),
+        )
 
-        self.register("planner", PromptTemplate(
-            name="planner",
-            content=PLANNER_PROMPT,
-            description="Execution plan generation",
-            variables=["task", "available_tools", "context", "constraints"],
-        ))
+        self.register(
+            "planner",
+            PromptTemplate(
+                name="planner",
+                content=PLANNER_PROMPT,
+                description="Execution plan generation",
+                variables=["task", "available_tools", "context", "constraints"],
+            ),
+        )
 
-        self.register("executor", PromptTemplate(
-            name="executor",
-            content=EXECUTOR_PROMPT,
-            description="Tool execution guidance",
-            variables=["step", "tools", "context"],
-        ))
+        self.register(
+            "executor",
+            PromptTemplate(
+                name="executor",
+                content=EXECUTOR_PROMPT,
+                description="Tool execution guidance",
+                variables=["step", "tools", "context"],
+            ),
+        )
 
-        self.register("observer", PromptTemplate(
-            name="observer",
-            content=OBSERVER_PROMPT,
-            description="Execution result observation",
-            variables=["step", "result", "expected_outcome"],
-        ))
+        self.register(
+            "observer",
+            PromptTemplate(
+                name="observer",
+                content=OBSERVER_PROMPT,
+                description="Execution result observation",
+                variables=["step", "result", "expected_outcome"],
+            ),
+        )
 
-        self.register("formatter", PromptTemplate(
-            name="formatter",
-            content=FORMATTER_PROMPT,
-            description="Response formatting",
-            variables=["results", "task", "cards"],
-        ))
+        self.register(
+            "formatter",
+            PromptTemplate(
+                name="formatter",
+                content=FORMATTER_PROMPT,
+                description="Response formatting",
+                variables=["results", "task", "cards"],
+            ),
+        )
 
     def register(self, name: str, template: PromptTemplate) -> None:
         """Register a prompt template"""
@@ -211,9 +227,9 @@ class PromptManager:
             parts.append("\n## Examples\n")
             for ex in examples:
                 parts.append(f"### {ex.get('title', 'Example')}")
-                if ex.get('input'):
+                if ex.get("input"):
                     parts.append(f"**Input:** {ex['input']}")
-                if ex.get('output'):
+                if ex.get("output"):
                     parts.append(f"**Output:** {ex['output']}")
 
         return "\n".join(parts)

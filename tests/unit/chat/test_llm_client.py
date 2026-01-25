@@ -1,6 +1,5 @@
 """Tests for LLM engine client."""
 
-import json
 import pytest
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -65,11 +64,7 @@ class TestLLMEngineClient:
 
     def test_extract_content_no_content_field(self, client):
         """Test extracting content when content field is missing."""
-        chunk = {
-            "choices": [
-                {"delta": {"role": "assistant"}}
-            ]
-        }
+        chunk = {"choices": [{"delta": {"role": "assistant"}}]}
 
         content = client.extract_content(chunk)
         assert content is None

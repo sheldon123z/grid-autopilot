@@ -97,28 +97,28 @@ Output in JSON format:
             description="Purpose of the switching operation",
             var_type=VariableType.STRING,
             required=True,
-            examples=["Maintenance isolation", "Restoration after maintenance", "Load transfer"]
+            examples=["Maintenance isolation", "Restoration after maintenance", "Load transfer"],
         ),
         PromptVariable(
             name="equipment_id",
             description="Primary equipment identifier",
             var_type=VariableType.STRING,
             required=True,
-            examples=["CB-220kV-Bay3", "DS-110kV-Section2"]
+            examples=["CB-220kV-Bay3", "DS-110kV-Section2"],
         ),
         PromptVariable(
             name="target_state",
             description="Target state after operation",
             var_type=VariableType.STRING,
             required=True,
-            examples=["Open", "Closed", "Isolated", "Energized"]
+            examples=["Open", "Closed", "Isolated", "Energized"],
         ),
         PromptVariable(
             name="scheduled_time",
             description="Scheduled execution time",
             var_type=VariableType.STRING,
             required=True,
-            examples=["2024-01-15 08:00"]
+            examples=["2024-01-15 08:00"],
         ),
         PromptVariable(
             name="equipment_info",
@@ -250,7 +250,7 @@ Output in JSON format:
             description="Description of the work to be performed",
             var_type=VariableType.STRING,
             required=True,
-            examples=["Transformer oil sampling", "Circuit breaker maintenance"]
+            examples=["Transformer oil sampling", "Circuit breaker maintenance"],
         ),
         PromptVariable(
             name="equipment_id",
@@ -263,14 +263,14 @@ Output in JSON format:
             description="Type of work activity",
             var_type=VariableType.STRING,
             required=True,
-            examples=["Electrical work", "Mechanical work", "Testing", "Inspection"]
+            examples=["Electrical work", "Mechanical work", "Testing", "Inspection"],
         ),
         PromptVariable(
             name="work_duration",
             description="Expected work duration",
             var_type=VariableType.STRING,
             required=True,
-            examples=["4 hours", "2 days"]
+            examples=["4 hours", "2 days"],
         ),
         PromptVariable(
             name="requester",
@@ -397,7 +397,7 @@ Output in JSON format:
             description="Type of operation",
             var_type=VariableType.STRING,
             required=True,
-            examples=["Start", "Stop", "Adjust", "Test", "Reset"]
+            examples=["Start", "Stop", "Adjust", "Test", "Reset"],
         ),
         PromptVariable(
             name="equipment_id",
@@ -410,7 +410,7 @@ Output in JSON format:
             description="Type of equipment",
             var_type=VariableType.STRING,
             required=True,
-            examples=["Generator", "Transformer", "Reactor", "Capacitor Bank"]
+            examples=["Generator", "Transformer", "Reactor", "Capacitor Bank"],
         ),
         PromptVariable(
             name="operation_parameters",
@@ -544,14 +544,14 @@ Output in JSON format:
             description="Protection device identifier",
             var_type=VariableType.STRING,
             required=True,
-            examples=["Relay-87T-1", "Relay-21-Line1"]
+            examples=["Relay-87T-1", "Relay-21-Line1"],
         ),
         PromptVariable(
             name="change_type",
             description="Type of setting change",
             var_type=VariableType.STRING,
             required=True,
-            examples=["Pickup adjustment", "Time delay change", "Zone extension"]
+            examples=["Pickup adjustment", "Time delay change", "Zone extension"],
         ),
         PromptVariable(
             name="change_reason",

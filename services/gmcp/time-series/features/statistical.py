@@ -17,15 +17,12 @@ class StatisticalFeatures:
     """Container for extracted statistical features."""
 
     features: NDArray[np.float64]  # Feature matrix [n_windows, n_features]
-    feature_names: List[str]       # List of feature names
+    feature_names: List[str]  # List of feature names
     window_timestamps: Optional[NDArray[np.datetime64]] = None  # Window start timestamps
 
     def to_dict(self) -> Dict:
         """Convert to dictionary format."""
-        return {
-            name: self.features[:, i].tolist()
-            for i, name in enumerate(self.feature_names)
-        }
+        return {name: self.features[:, i].tolist() for i, name in enumerate(self.feature_names)}
 
 
 class StatisticalFeatureExtractor:
@@ -52,15 +49,16 @@ class StatisticalFeatureExtractor:
         "iqr": lambda x: np.nanpercentile(x, 75) - np.nanpercentile(x, 25),
         "skewness": lambda x: StatisticalFeatureExtractor._skewness(x),
         "kurtosis": lambda x: StatisticalFeatureExtractor._kurtosis(x),
-        "rms": lambda x: np.sqrt(np.nanmean(x ** 2)),
+        "rms": lambda x: np.sqrt(np.nanmean(x**2)),
         "peak_to_peak": lambda x: np.nanmax(x) - np.nanmin(x),
-        "crest_factor": lambda x: np.nanmax(np.abs(x)) / (np.sqrt(np.nanmean(x ** 2)) + 1e-10),
-        "form_factor": lambda x: (np.sqrt(np.nanmean(x ** 2)) + 1e-10) / (np.nanmean(np.abs(x)) + 1e-10),
+        "crest_factor": lambda x: np.nanmax(np.abs(x)) / (np.sqrt(np.nanmean(x**2)) + 1e-10),
+        "form_factor": lambda x: (np.sqrt(np.nanmean(x**2)) + 1e-10)
+        / (np.nanmean(np.abs(x)) + 1e-10),
         "pulse_indicator": lambda x: np.nanmax(np.abs(x)) / (np.nanmean(np.abs(x)) + 1e-10),
         "entropy": lambda x: StatisticalFeatureExtractor._entropy(x),
         "zero_crossing_rate": lambda x: StatisticalFeatureExtractor._zero_crossing_rate(x),
         "mean_crossing_rate": lambda x: StatisticalFeatureExtractor._mean_crossing_rate(x),
-        "abs_energy": lambda x: np.nansum(x ** 2),
+        "abs_energy": lambda x: np.nansum(x**2),
         "abs_sum_of_changes": lambda x: np.nansum(np.abs(np.diff(x))),
         "mean_abs_change": lambda x: np.nanmean(np.abs(np.diff(x))),
         "mean_change": lambda x: np.nanmean(np.diff(x)),
@@ -68,9 +66,13 @@ class StatisticalFeatureExtractor:
         "count_above_mean": lambda x: np.sum(x > np.nanmean(x)),
         "count_below_mean": lambda x: np.sum(x < np.nanmean(x)),
         "first_location_of_maximum": lambda x: np.argmax(x) / len(x) if len(x) > 0 else 0,
-        "last_location_of_maximum": lambda x: (len(x) - 1 - np.argmax(x[::-1])) / len(x) if len(x) > 0 else 0,
+        "last_location_of_maximum": lambda x: (
+            (len(x) - 1 - np.argmax(x[::-1])) / len(x) if len(x) > 0 else 0
+        ),
         "first_location_of_minimum": lambda x: np.argmin(x) / len(x) if len(x) > 0 else 0,
-        "last_location_of_minimum": lambda x: (len(x) - 1 - np.argmin(x[::-1])) / len(x) if len(x) > 0 else 0,
+        "last_location_of_minimum": lambda x: (
+            (len(x) - 1 - np.argmin(x[::-1])) / len(x) if len(x) > 0 else 0
+        ),
     }
 
     def __init__(
@@ -91,8 +93,16 @@ class StatisticalFeatureExtractor:
             normalize: Whether to normalize features using z-score.
         """
         self.features = features or [
-            "mean", "std", "min", "max", "median",
-            "skewness", "kurtosis", "q25", "q75", "iqr"
+            "mean",
+            "std",
+            "min",
+            "max",
+            "median",
+            "skewness",
+            "kurtosis",
+            "q25",
+            "q75",
+            "iqr",
         ]
         self.window_sizes = window_sizes
         self.step_size = step_size
@@ -391,7 +401,7 @@ def extract_rolling_statistics(
 
         for i in range(n):
             start_idx = max(0, i - window_size + 1)
-            window = x[start_idx:i + 1]
+            window = x[start_idx : i + 1]
             valid_count = np.sum(~np.isnan(window))
 
             if valid_count >= min_periods:

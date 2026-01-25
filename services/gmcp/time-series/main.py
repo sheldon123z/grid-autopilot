@@ -55,6 +55,7 @@ _health_checker: HealthChecker | None = None
 
 class HealthResponse(BaseModel):
     """Health check response."""
+
     status: str
     timestamp: str
     version: str
@@ -64,6 +65,7 @@ class HealthResponse(BaseModel):
 
 class TimeSeriesRequest(BaseModel):
     """Request for time-series analysis."""
+
     data: list[float] = Field(..., description="Time series data points")
     timestamps: list[str] | None = Field(None, description="Optional timestamps")
     measurement_type: str = Field(default="unknown", description="Type of measurement")
@@ -73,6 +75,7 @@ class TimeSeriesRequest(BaseModel):
 
 class FeatureResponse(BaseModel):
     """Feature extraction response."""
+
     statistical_features: dict[str, float]
     spectral_features: dict[str, float] | None = None
     deep_features: list[float] | None = None
@@ -80,6 +83,7 @@ class FeatureResponse(BaseModel):
 
 class AnomalyResponse(BaseModel):
     """Anomaly detection response."""
+
     anomalies: list[dict[str, Any]]
     total_anomalies: int
     anomaly_ratio: float
@@ -87,6 +91,7 @@ class AnomalyResponse(BaseModel):
 
 class TimeSeriesResponse(BaseModel):
     """Combined time-series analysis response."""
+
     features: FeatureResponse | None = None
     anomalies: AnomalyResponse | None = None
     processing_time_ms: float
@@ -101,11 +106,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     _config = get_config()
 
     # Initialize authentication
-    setup_service_auth(
-        app,
-        jwt_secret_key=_config.jwt_secret_key,
-        service_name="gmcp-time-series"
-    )
+    setup_service_auth(app, jwt_secret_key=_config.jwt_secret_key, service_name="gmcp-time-series")
 
     # Initialize distributed tracing
     setup_tracing(
@@ -232,21 +233,22 @@ def detect_anomalies_simple(data: list[float], threshold: float = 3.0) -> list[d
     for i, value in enumerate(data):
         z_score = abs(value - mean) / std if std > 0 else 0.0
         if z_score > threshold:
-            anomalies.append({
-                "index": i,
-                "value": value,
-                "z_score": z_score,
-                "is_anomaly": True,
-                "type": "point",
-            })
+            anomalies.append(
+                {
+                    "index": i,
+                    "value": value,
+                    "z_score": z_score,
+                    "is_anomaly": True,
+                    "type": "point",
+                }
+            )
 
     return anomalies
 
 
 @app.post("/api/v1/analyze", response_model=TimeSeriesResponse)
 async def analyze_time_series(
-    request: TimeSeriesRequest,
-    current_user: TokenData = Depends(get_current_user_with_org)
+    request: TimeSeriesRequest, current_user: TokenData = Depends(get_current_user_with_org)
 ) -> TimeSeriesResponse:
     """
     Analyze time series data.
@@ -288,8 +290,7 @@ async def analyze_time_series(
 
 @app.post("/api/v1/features", response_model=FeatureResponse)
 async def extract_features(
-    request: TimeSeriesRequest,
-    current_user: TokenData = Depends(get_current_user_with_org)
+    request: TimeSeriesRequest, current_user: TokenData = Depends(get_current_user_with_org)
 ) -> FeatureResponse:
     """Extract features from time series data. Requires authentication."""
     add_span_attribute("user_id", current_user.user_id)
@@ -304,8 +305,7 @@ async def extract_features(
 
 @app.post("/api/v1/anomalies", response_model=AnomalyResponse)
 async def detect_anomalies(
-    request: TimeSeriesRequest,
-    current_user: TokenData = Depends(get_current_user_with_org)
+    request: TimeSeriesRequest, current_user: TokenData = Depends(get_current_user_with_org)
 ) -> AnomalyResponse:
     """Detect anomalies in time series data. Requires authentication."""
     add_span_attribute("user_id", current_user.user_id)
@@ -319,9 +319,7 @@ async def detect_anomalies(
 
 
 @app.get("/api/v1/config")
-async def get_service_config(
-    current_user: TokenData = Depends(get_current_user_with_org)
-) -> dict:
+async def get_service_config(current_user: TokenData = Depends(get_current_user_with_org)) -> dict:
     """Get current service configuration. Requires authentication."""
     add_span_attribute("user_id", current_user.user_id)
     add_span_attribute("organization_id", str(current_user.organization_id))

@@ -1,20 +1,16 @@
 """Unit tests for governance components."""
 
 import pytest
-from datetime import datetime, timedelta
 
 from shared.feedback.governance.approval import (
     ApprovalWorkflow,
     ApprovalConfig,
-    ApprovalRequest,
     ApprovalStatus,
     UpdateType,
     RequiredReviewer,
 )
 from shared.feedback.governance.audit import (
     LearningAudit,
-    AuditConfig,
-    AuditEntry,
     AuditAction,
 )
 

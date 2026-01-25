@@ -1,6 +1,5 @@
 """Tests for GMCP Data Ingestion Service - Standalone Tests."""
 
-import pytest
 from datetime import datetime
 from typing import List, Dict, Any, Optional
 from enum import Enum
@@ -10,6 +9,7 @@ from pydantic import BaseModel
 # Inline model definitions for testing
 class PointType(Enum):
     """Data point types."""
+
     ANALOG = "analog"
     DIGITAL = "digital"
     COUNTER = "counter"
@@ -19,6 +19,7 @@ class PointType(Enum):
 
 class QualityFlag(Enum):
     """Quality flags."""
+
     GOOD = "good"
     BAD = "bad"
     QUESTIONABLE = "questionable"
@@ -26,6 +27,7 @@ class QualityFlag(Enum):
 
 class AdapterState(Enum):
     """Adapter states."""
+
     UNKNOWN = "unknown"
     CONNECTED = "connected"
     DISCONNECTED = "disconnected"
@@ -34,6 +36,7 @@ class AdapterState(Enum):
 
 class RawDataPoint(BaseModel):
     """Raw data point from source."""
+
     source_id: str
     point_id: str
     value: float
@@ -61,6 +64,7 @@ class RawDataPoint(BaseModel):
 
 class NormalizedMeasurementType(Enum):
     """Normalized measurement types."""
+
     VOLTAGE = "voltage"
     CURRENT = "current"
     POWER = "power"
@@ -69,6 +73,7 @@ class NormalizedMeasurementType(Enum):
 
 class NormalizedDataPoint(BaseModel):
     """Normalized data point."""
+
     source_id: str
     point_id: str
     measurement_type: NormalizedMeasurementType
@@ -132,6 +137,7 @@ class DataNormalizer:
 
 class QualityCheckResult(Enum):
     """Quality check result."""
+
     PASSED = "passed"
     FAILED = "failed"
     WARNING = "warning"
@@ -139,6 +145,7 @@ class QualityCheckResult(Enum):
 
 class QualityCheckReport(BaseModel):
     """Quality check report."""
+
     result: QualityCheckResult
     issues: List[str] = []
 
@@ -172,6 +179,7 @@ class QualityChecker:
 
 class AdapterMetrics(BaseModel):
     """Metrics for data adapters."""
+
     source_id: str
     state: AdapterState = AdapterState.UNKNOWN
     points_received: int = 0
@@ -247,8 +255,7 @@ class TestDataNormalizer:
         """Test batch normalization."""
         normalizer = DataNormalizer()
         raw_points = [
-            RawDataPoint(source_id="test", point_id=f"p{i}", value=i * 10)
-            for i in range(5)
+            RawDataPoint(source_id="test", point_id=f"p{i}", value=i * 10) for i in range(5)
         ]
 
         normalized = normalizer.normalize_batch(raw_points)

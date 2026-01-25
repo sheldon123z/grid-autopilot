@@ -13,6 +13,7 @@ try:
     from stable_baselines3 import PPO
     from stable_baselines3.common.callbacks import BaseCallback
     from stable_baselines3.common.vec_env import DummyVecEnv
+
     SB3_AVAILABLE = True
 except ImportError:
     SB3_AVAILABLE = False
@@ -29,6 +30,7 @@ from ..framework.base import (
 # =============================================================================
 # PPO Policy Implementation
 # =============================================================================
+
 
 class PPOPolicy:
     """
@@ -51,8 +53,7 @@ class PPOPolicy:
     ):
         if not SB3_AVAILABLE:
             raise ImportError(
-                "Stable-Baselines3 not installed. "
-                "Install with: pip install stable-baselines3"
+                "Stable-Baselines3 not installed. " "Install with: pip install stable-baselines3"
             )
 
         self.config = config or PolicyConfig()
@@ -157,7 +158,7 @@ class PPOPolicy:
                 "policy": self.name,
                 "deterministic": deterministic,
                 "observation_shape": obs.shape,
-            }
+            },
         )
 
     def update(
@@ -197,7 +198,7 @@ class PPOPolicy:
             extra={
                 "total_timesteps": self.total_timesteps,
                 "num_updates": self.num_updates,
-            }
+            },
         )
 
         return metrics
@@ -229,6 +230,7 @@ class PPOPolicy:
 # Training Callback for Metrics
 # =============================================================================
 
+
 class MetricsCallback(BaseCallback):
     """
     Callback to extract training metrics from SB3.
@@ -251,7 +253,7 @@ class MetricsCallback(BaseCallback):
                 extra={
                     "clip_fraction": metrics.get("train/clip_fraction", 0.0),
                     "approx_kl": metrics.get("train/approx_kl", 0.0),
-                }
+                },
             )
 
         return True
@@ -263,6 +265,7 @@ class MetricsCallback(BaseCallback):
 # =============================================================================
 # Factory Function
 # =============================================================================
+
 
 def create_ppo_policy(
     config: Optional[PolicyConfig] = None,

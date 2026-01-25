@@ -23,6 +23,7 @@ from power_flow import PowerFlowResult
 
 class RiskLevel(str, Enum):
     """Risk level enumeration for overall system risk."""
+
     LOW = "low"  # Normal operation, no concerns
     MEDIUM = "medium"  # Some concerns, monitoring recommended
     HIGH = "high"  # Significant concerns, action recommended
@@ -31,6 +32,7 @@ class RiskLevel(str, Enum):
 
 class RiskCategory(str, Enum):
     """Category of risk factor."""
+
     VOLTAGE = "voltage"
     LOADING = "loading"
     STABILITY = "stability"
@@ -311,9 +313,7 @@ class RiskEvaluator:
         # Check power flow convergence
         if not power_flow_result.converged:
             warnings.append("Base case power flow did not converge")
-            return self._create_non_converged_result(
-                assessment_id, power_flow_result, start_time
-            )
+            return self._create_non_converged_result(assessment_id, power_flow_result, start_time)
 
         # Evaluate voltage risks
         voltage_factors = self._evaluate_voltage_risks(power_flow_result)
@@ -351,10 +351,10 @@ class RiskEvaluator:
 
         # Calculate overall score
         overall_score = (
-            voltage_score * self.config.voltage_weight +
-            loading_score * self.config.loading_weight +
-            stability_score * self.config.stability_weight +
-            contingency_score * self.config.contingency_weight
+            voltage_score * self.config.voltage_weight
+            + loading_score * self.config.loading_weight
+            + stability_score * self.config.stability_weight
+            + contingency_score * self.config.contingency_weight
         )
 
         # Determine overall risk level
@@ -396,89 +396,95 @@ class RiskEvaluator:
 
         # Low voltage risk
         low_voltage_buses = [
-            bus for bus in pf_result.bus_results
-            if bus.voltage_pu < thresholds.min_voltage_pu
+            bus for bus in pf_result.bus_results if bus.voltage_pu < thresholds.min_voltage_pu
         ]
         if low_voltage_buses:
             worst_bus = min(low_voltage_buses, key=lambda b: b.voltage_pu)
             severity = self._voltage_severity(worst_bus.voltage_pu, "low")
             score = self._voltage_score(worst_bus.voltage_pu, "low")
 
-            factors.append(RiskFactor(
-                factor_id="voltage_low",
-                name="Low Voltage Condition",
-                category=RiskCategory.VOLTAGE,
-                description=f"Voltage below {thresholds.min_voltage_pu} pu at {len(low_voltage_buses)} bus(es)",
-                risk_level=severity,
-                score=score,
-                weight=self.config.voltage_weight,
-                current_value=worst_bus.voltage_pu,
-                threshold_warning=thresholds.min_voltage_pu,
-                threshold_critical=thresholds.critical_low_voltage_pu,
-                unit="pu",
-                affected_elements=[bus.bus_id for bus in low_voltage_buses],
-                recommendations=[
-                    "Increase reactive power support",
-                    "Reduce load in affected area",
-                    "Check transformer tap positions",
-                ],
-            ))
+            factors.append(
+                RiskFactor(
+                    factor_id="voltage_low",
+                    name="Low Voltage Condition",
+                    category=RiskCategory.VOLTAGE,
+                    description=f"Voltage below {thresholds.min_voltage_pu} pu at {len(low_voltage_buses)} bus(es)",
+                    risk_level=severity,
+                    score=score,
+                    weight=self.config.voltage_weight,
+                    current_value=worst_bus.voltage_pu,
+                    threshold_warning=thresholds.min_voltage_pu,
+                    threshold_critical=thresholds.critical_low_voltage_pu,
+                    unit="pu",
+                    affected_elements=[bus.bus_id for bus in low_voltage_buses],
+                    recommendations=[
+                        "Increase reactive power support",
+                        "Reduce load in affected area",
+                        "Check transformer tap positions",
+                    ],
+                )
+            )
 
         # High voltage risk
         high_voltage_buses = [
-            bus for bus in pf_result.bus_results
-            if bus.voltage_pu > thresholds.max_voltage_pu
+            bus for bus in pf_result.bus_results if bus.voltage_pu > thresholds.max_voltage_pu
         ]
         if high_voltage_buses:
             worst_bus = max(high_voltage_buses, key=lambda b: b.voltage_pu)
             severity = self._voltage_severity(worst_bus.voltage_pu, "high")
             score = self._voltage_score(worst_bus.voltage_pu, "high")
 
-            factors.append(RiskFactor(
-                factor_id="voltage_high",
-                name="High Voltage Condition",
-                category=RiskCategory.VOLTAGE,
-                description=f"Voltage above {thresholds.max_voltage_pu} pu at {len(high_voltage_buses)} bus(es)",
-                risk_level=severity,
-                score=score,
-                weight=self.config.voltage_weight,
-                current_value=worst_bus.voltage_pu,
-                threshold_warning=thresholds.max_voltage_pu,
-                threshold_critical=thresholds.critical_high_voltage_pu,
-                unit="pu",
-                affected_elements=[bus.bus_id for bus in high_voltage_buses],
-                recommendations=[
-                    "Reduce reactive power generation",
-                    "Switch in shunt reactors",
-                    "Reduce generator voltage setpoints",
-                ],
-            ))
+            factors.append(
+                RiskFactor(
+                    factor_id="voltage_high",
+                    name="High Voltage Condition",
+                    category=RiskCategory.VOLTAGE,
+                    description=f"Voltage above {thresholds.max_voltage_pu} pu at {len(high_voltage_buses)} bus(es)",
+                    risk_level=severity,
+                    score=score,
+                    weight=self.config.voltage_weight,
+                    current_value=worst_bus.voltage_pu,
+                    threshold_warning=thresholds.max_voltage_pu,
+                    threshold_critical=thresholds.critical_high_voltage_pu,
+                    unit="pu",
+                    affected_elements=[bus.bus_id for bus in high_voltage_buses],
+                    recommendations=[
+                        "Reduce reactive power generation",
+                        "Switch in shunt reactors",
+                        "Reduce generator voltage setpoints",
+                    ],
+                )
+            )
 
         # Voltage deviation (even if within limits, large deviation is a concern)
-        max_deviation = max(
-            abs(bus.voltage_pu - 1.0) for bus in pf_result.bus_results
-        ) if pf_result.bus_results else 0
+        max_deviation = (
+            max(abs(bus.voltage_pu - 1.0) for bus in pf_result.bus_results)
+            if pf_result.bus_results
+            else 0
+        )
 
         if max_deviation > 0.03:  # More than 3% deviation
             deviation_score = min(max_deviation * 500, 50)  # Scale to max 50
             deviation_level = (
-                RiskLevel.HIGH if max_deviation > 0.07 else
-                RiskLevel.MEDIUM if max_deviation > 0.05 else
-                RiskLevel.LOW
+                RiskLevel.HIGH
+                if max_deviation > 0.07
+                else RiskLevel.MEDIUM if max_deviation > 0.05 else RiskLevel.LOW
             )
-            factors.append(RiskFactor(
-                factor_id="voltage_deviation",
-                name="Voltage Profile Deviation",
-                category=RiskCategory.VOLTAGE,
-                description=f"Maximum voltage deviation from nominal: {max_deviation*100:.1f}%",
-                risk_level=deviation_level,
-                score=deviation_score,
-                weight=self.config.voltage_weight * 0.5,
-                current_value=max_deviation,
-                threshold_warning=0.05,
-                threshold_critical=0.10,
-                unit="pu",
-            ))
+            factors.append(
+                RiskFactor(
+                    factor_id="voltage_deviation",
+                    name="Voltage Profile Deviation",
+                    category=RiskCategory.VOLTAGE,
+                    description=f"Maximum voltage deviation from nominal: {max_deviation*100:.1f}%",
+                    risk_level=deviation_level,
+                    score=deviation_score,
+                    weight=self.config.voltage_weight * 0.5,
+                    current_value=max_deviation,
+                    threshold_warning=0.05,
+                    threshold_critical=0.10,
+                    unit="pu",
+                )
+            )
 
         return factors
 
@@ -489,7 +495,8 @@ class RiskEvaluator:
 
         # Overloaded lines
         overloaded_lines = [
-            line for line in pf_result.line_results
+            line
+            for line in pf_result.line_results
             if line.loading_pct > thresholds.warning_loading_pct
         ]
 
@@ -498,30 +505,33 @@ class RiskEvaluator:
             severity = self._loading_severity(worst_line.loading_pct)
             score = self._loading_score(worst_line.loading_pct)
 
-            factors.append(RiskFactor(
-                factor_id="loading_overload",
-                name="Equipment Overload",
-                category=RiskCategory.LOADING,
-                description=f"Loading exceeds {thresholds.warning_loading_pct}% on {len(overloaded_lines)} line(s)",
-                risk_level=severity,
-                score=score,
-                weight=self.config.loading_weight,
-                current_value=worst_line.loading_pct,
-                threshold_warning=thresholds.warning_loading_pct,
-                threshold_critical=thresholds.critical_loading_pct,
-                unit="%",
-                affected_elements=[line.line_id for line in overloaded_lines],
-                recommendations=[
-                    "Reduce power transfer on affected lines",
-                    "Redispatch generation",
-                    "Switch in parallel lines if available",
-                    "Consider load shedding if critical",
-                ],
-            ))
+            factors.append(
+                RiskFactor(
+                    factor_id="loading_overload",
+                    name="Equipment Overload",
+                    category=RiskCategory.LOADING,
+                    description=f"Loading exceeds {thresholds.warning_loading_pct}% on {len(overloaded_lines)} line(s)",
+                    risk_level=severity,
+                    score=score,
+                    weight=self.config.loading_weight,
+                    current_value=worst_line.loading_pct,
+                    threshold_warning=thresholds.warning_loading_pct,
+                    threshold_critical=thresholds.critical_loading_pct,
+                    unit="%",
+                    affected_elements=[line.line_id for line in overloaded_lines],
+                    recommendations=[
+                        "Reduce power transfer on affected lines",
+                        "Redispatch generation",
+                        "Switch in parallel lines if available",
+                        "Consider load shedding if critical",
+                    ],
+                )
+            )
 
         # High loading (not overloaded but close)
         high_loading_lines = [
-            line for line in pf_result.line_results
+            line
+            for line in pf_result.line_results
             if thresholds.normal_loading_pct < line.loading_pct <= thresholds.warning_loading_pct
         ]
 
@@ -529,55 +539,60 @@ class RiskEvaluator:
             worst_line = max(high_loading_lines, key=lambda ln: ln.loading_pct)
             score = (worst_line.loading_pct - thresholds.normal_loading_pct) / 10 * 20
 
-            factors.append(RiskFactor(
-                factor_id="loading_high",
-                name="High Equipment Loading",
-                category=RiskCategory.LOADING,
-                description=f"{len(high_loading_lines)} line(s) above {thresholds.normal_loading_pct}% loading",
-                risk_level=RiskLevel.MEDIUM,
-                score=score,
-                weight=self.config.loading_weight * 0.5,
-                current_value=worst_line.loading_pct,
-                threshold_warning=thresholds.normal_loading_pct,
-                threshold_critical=thresholds.warning_loading_pct,
-                unit="%",
-                affected_elements=[line.line_id for line in high_loading_lines],
-                recommendations=[
-                    "Monitor loading trends",
-                    "Prepare contingency actions",
-                ],
-            ))
+            factors.append(
+                RiskFactor(
+                    factor_id="loading_high",
+                    name="High Equipment Loading",
+                    category=RiskCategory.LOADING,
+                    description=f"{len(high_loading_lines)} line(s) above {thresholds.normal_loading_pct}% loading",
+                    risk_level=RiskLevel.MEDIUM,
+                    score=score,
+                    weight=self.config.loading_weight * 0.5,
+                    current_value=worst_line.loading_pct,
+                    threshold_warning=thresholds.normal_loading_pct,
+                    threshold_critical=thresholds.warning_loading_pct,
+                    unit="%",
+                    affected_elements=[line.line_id for line in high_loading_lines],
+                    recommendations=[
+                        "Monitor loading trends",
+                        "Prepare contingency actions",
+                    ],
+                )
+            )
 
         # Losses (high losses indicate stressed system)
         loss_percentage = (
             pf_result.total_losses_mw / pf_result.total_generation_mw * 100
-            if pf_result.total_generation_mw > 0 else 0
+            if pf_result.total_generation_mw > 0
+            else 0
         )
 
         if loss_percentage > 3:  # More than 3% losses
             loss_score = min((loss_percentage - 3) * 10, 40)
             loss_level = (
-                RiskLevel.HIGH if loss_percentage > 6 else
-                RiskLevel.MEDIUM if loss_percentage > 4 else
-                RiskLevel.LOW
+                RiskLevel.HIGH
+                if loss_percentage > 6
+                else RiskLevel.MEDIUM if loss_percentage > 4 else RiskLevel.LOW
             )
-            factors.append(RiskFactor(
-                factor_id="loading_losses",
-                name="High System Losses",
-                category=RiskCategory.LOADING,
-                description=f"System losses at {loss_percentage:.1f}% of generation",
-                risk_level=loss_level,
-                score=loss_score,
-                weight=self.config.loading_weight * 0.3,
-                current_value=loss_percentage,
-                threshold_warning=3.0,
-                threshold_critical=5.0,
-                unit="%",
-                recommendations=[
-                    "Review power flow patterns",
-                    "Optimize generation dispatch",
-                ],
-            ))
+            factors.append(
+                RiskFactor(
+                    factor_id="loading_losses",
+                    name="High System Losses",
+                    category=RiskCategory.LOADING,
+                    description=f"System losses at {loss_percentage:.1f}% of generation",
+                    risk_level=loss_level,
+                    score=loss_score,
+                    weight=self.config.loading_weight * 0.3,
+                    current_value=loss_percentage,
+                    threshold_warning=3.0,
+                    threshold_critical=5.0,
+                    unit="%",
+                    recommendations=[
+                        "Review power flow patterns",
+                        "Optimize generation dispatch",
+                    ],
+                )
+            )
 
         return factors
 
@@ -593,63 +608,69 @@ class RiskEvaluator:
             if max_angle_diff > 20:  # More than 20 degrees
                 angle_score = min((max_angle_diff - 20) * 3, 60)
                 angle_level = (
-                    RiskLevel.CRITICAL if max_angle_diff > 45 else
-                    RiskLevel.HIGH if max_angle_diff > 35 else
-                    RiskLevel.MEDIUM if max_angle_diff > 25 else
-                    RiskLevel.LOW
+                    RiskLevel.CRITICAL
+                    if max_angle_diff > 45
+                    else (
+                        RiskLevel.HIGH
+                        if max_angle_diff > 35
+                        else RiskLevel.MEDIUM if max_angle_diff > 25 else RiskLevel.LOW
+                    )
                 )
-                factors.append(RiskFactor(
-                    factor_id="stability_angle",
-                    name="Large Angle Differences",
-                    category=RiskCategory.STABILITY,
-                    description=f"Maximum voltage angle difference: {max_angle_diff:.1f} degrees",
-                    risk_level=angle_level,
-                    score=angle_score,
-                    weight=self.config.stability_weight,
-                    current_value=max_angle_diff,
-                    threshold_warning=25.0,
-                    threshold_critical=40.0,
-                    unit="degrees",
-                    recommendations=[
-                        "Review power transfer levels",
-                        "Consider generation redispatch",
-                        "Monitor for oscillations",
-                    ],
-                ))
+                factors.append(
+                    RiskFactor(
+                        factor_id="stability_angle",
+                        name="Large Angle Differences",
+                        category=RiskCategory.STABILITY,
+                        description=f"Maximum voltage angle difference: {max_angle_diff:.1f} degrees",
+                        risk_level=angle_level,
+                        score=angle_score,
+                        weight=self.config.stability_weight,
+                        current_value=max_angle_diff,
+                        threshold_warning=25.0,
+                        threshold_critical=40.0,
+                        unit="degrees",
+                        recommendations=[
+                            "Review power transfer levels",
+                            "Consider generation redispatch",
+                            "Monitor for oscillations",
+                        ],
+                    )
+                )
 
         # Generator reactive power limits
         gens_at_limit = [
-            gen for gen in pf_result.generator_results
-            if gen.at_q_limit and gen.in_service
+            gen for gen in pf_result.generator_results if gen.at_q_limit and gen.in_service
         ]
 
         if gens_at_limit:
             limit_ratio = len(gens_at_limit) / len(pf_result.generator_results) * 100
             limit_score = min(limit_ratio * 0.5, 50)
             limit_level = (
-                RiskLevel.HIGH if limit_ratio > 50 else
-                RiskLevel.MEDIUM if limit_ratio > 25 else
-                RiskLevel.LOW
+                RiskLevel.HIGH
+                if limit_ratio > 50
+                else RiskLevel.MEDIUM if limit_ratio > 25 else RiskLevel.LOW
             )
-            factors.append(RiskFactor(
-                factor_id="stability_q_limits",
-                name="Generators at Q Limits",
-                category=RiskCategory.STABILITY,
-                description=f"{len(gens_at_limit)} generator(s) at reactive power limits",
-                risk_level=limit_level,
-                score=limit_score,
-                weight=self.config.stability_weight * 0.7,
-                current_value=len(gens_at_limit),
-                threshold_warning=1,
-                threshold_critical=3,
-                unit="count",
-                affected_elements=[gen.gen_id for gen in gens_at_limit],
-                recommendations=[
-                    "Review voltage setpoints",
-                    "Consider bringing online additional reactive support",
-                    "Monitor voltage stability margin",
-                ],
-            ))
+            factors.append(
+                RiskFactor(
+                    factor_id="stability_q_limits",
+                    name="Generators at Q Limits",
+                    category=RiskCategory.STABILITY,
+                    description=f"{len(gens_at_limit)} generator(s) at reactive power limits",
+                    risk_level=limit_level,
+                    score=limit_score,
+                    weight=self.config.stability_weight * 0.7,
+                    current_value=len(gens_at_limit),
+                    threshold_warning=1,
+                    threshold_critical=3,
+                    unit="count",
+                    affected_elements=[gen.gen_id for gen in gens_at_limit],
+                    recommendations=[
+                        "Review voltage setpoints",
+                        "Consider bringing online additional reactive support",
+                        "Monitor voltage stability margin",
+                    ],
+                )
+            )
 
         return factors
 
@@ -662,88 +683,96 @@ class RiskEvaluator:
         # Non-convergent cases
         if ctg_result.non_convergent_cases:
             nc_score = min(len(ctg_result.non_convergent_cases) * 20, 80)
-            factors.append(RiskFactor(
-                factor_id="contingency_non_convergent",
-                name="Non-Convergent Contingencies",
-                category=RiskCategory.CONTINGENCY,
-                description=f"{len(ctg_result.non_convergent_cases)} contingencies did not converge",
-                risk_level=RiskLevel.CRITICAL,
-                score=nc_score,
-                weight=self.config.contingency_weight,
-                current_value=len(ctg_result.non_convergent_cases),
-                threshold_warning=1,
-                threshold_critical=1,
-                unit="count",
-                affected_elements=ctg_result.non_convergent_cases,
-                recommendations=[
-                    "Investigate non-convergent contingencies",
-                    "Strengthen system in affected areas",
-                    "Consider preventive actions",
-                ],
-            ))
+            factors.append(
+                RiskFactor(
+                    factor_id="contingency_non_convergent",
+                    name="Non-Convergent Contingencies",
+                    category=RiskCategory.CONTINGENCY,
+                    description=f"{len(ctg_result.non_convergent_cases)} contingencies did not converge",
+                    risk_level=RiskLevel.CRITICAL,
+                    score=nc_score,
+                    weight=self.config.contingency_weight,
+                    current_value=len(ctg_result.non_convergent_cases),
+                    threshold_warning=1,
+                    threshold_critical=1,
+                    unit="count",
+                    affected_elements=ctg_result.non_convergent_cases,
+                    recommendations=[
+                        "Investigate non-convergent contingencies",
+                        "Strengthen system in affected areas",
+                        "Consider preventive actions",
+                    ],
+                )
+            )
 
         # Critical and severe cases
         if ctg_result.critical_cases > 0:
             critical_score = min(ctg_result.critical_cases * 30, 100)
-            factors.append(RiskFactor(
-                factor_id="contingency_critical",
-                name="Critical Contingency Outcomes",
-                category=RiskCategory.CONTINGENCY,
-                description=f"{ctg_result.critical_cases} contingencies with critical violations",
-                risk_level=RiskLevel.CRITICAL,
-                score=critical_score,
-                weight=self.config.contingency_weight,
-                current_value=ctg_result.critical_cases,
-                threshold_warning=1,
-                threshold_critical=1,
-                unit="count",
-                recommendations=[
-                    "Take immediate preventive actions",
-                    "Increase operating margins",
-                    "Consider load reduction",
-                ],
-            ))
+            factors.append(
+                RiskFactor(
+                    factor_id="contingency_critical",
+                    name="Critical Contingency Outcomes",
+                    category=RiskCategory.CONTINGENCY,
+                    description=f"{ctg_result.critical_cases} contingencies with critical violations",
+                    risk_level=RiskLevel.CRITICAL,
+                    score=critical_score,
+                    weight=self.config.contingency_weight,
+                    current_value=ctg_result.critical_cases,
+                    threshold_warning=1,
+                    threshold_critical=1,
+                    unit="count",
+                    recommendations=[
+                        "Take immediate preventive actions",
+                        "Increase operating margins",
+                        "Consider load reduction",
+                    ],
+                )
+            )
 
         if ctg_result.severe_cases > 0:
             severe_score = min(ctg_result.severe_cases * 15, 70)
-            factors.append(RiskFactor(
-                factor_id="contingency_severe",
-                name="Severe Contingency Outcomes",
-                category=RiskCategory.CONTINGENCY,
-                description=f"{ctg_result.severe_cases} contingencies with severe violations",
-                risk_level=RiskLevel.HIGH,
-                score=severe_score,
-                weight=self.config.contingency_weight * 0.8,
-                current_value=ctg_result.severe_cases,
-                threshold_warning=1,
-                threshold_critical=3,
-                unit="count",
-                recommendations=[
-                    "Review contingency mitigation plans",
-                    "Increase operating reserves",
-                ],
-            ))
+            factors.append(
+                RiskFactor(
+                    factor_id="contingency_severe",
+                    name="Severe Contingency Outcomes",
+                    category=RiskCategory.CONTINGENCY,
+                    description=f"{ctg_result.severe_cases} contingencies with severe violations",
+                    risk_level=RiskLevel.HIGH,
+                    score=severe_score,
+                    weight=self.config.contingency_weight * 0.8,
+                    current_value=ctg_result.severe_cases,
+                    threshold_warning=1,
+                    threshold_critical=3,
+                    unit="count",
+                    recommendations=[
+                        "Review contingency mitigation plans",
+                        "Increase operating reserves",
+                    ],
+                )
+            )
 
         # N-1 security status
         if not ctg_result.is_n1_secure:
-            factors.append(RiskFactor(
-                factor_id="contingency_n1_insecure",
-                name="N-1 Security Violation",
-                category=RiskCategory.CONTINGENCY,
-                description="System is not N-1 secure",
-                risk_level=RiskLevel.CRITICAL,
-                score=90,
-                weight=self.config.contingency_weight,
-                current_value=0,
-                threshold_warning=0,
-                threshold_critical=0,
-                unit="",
-                recommendations=[
-                    "Immediate action required to restore N-1 security",
-                    "Reduce power transfers",
-                    "Increase generation margin",
-                ],
-            ))
+            factors.append(
+                RiskFactor(
+                    factor_id="contingency_n1_insecure",
+                    name="N-1 Security Violation",
+                    category=RiskCategory.CONTINGENCY,
+                    description="System is not N-1 secure",
+                    risk_level=RiskLevel.CRITICAL,
+                    score=90,
+                    weight=self.config.contingency_weight,
+                    current_value=0,
+                    threshold_warning=0,
+                    threshold_critical=0,
+                    unit="",
+                    recommendations=[
+                        "Immediate action required to restore N-1 security",
+                        "Reduce power transfers",
+                        "Increase generation margin",
+                    ],
+                )
+            )
 
         return factors
 
@@ -847,32 +876,36 @@ class RiskEvaluator:
         for factor in critical_factors:
             for rec in factor.recommendations[:2]:  # Top 2 recommendations
                 mitigation_id += 1
-                mitigations.append(RiskMitigation(
-                    mitigation_id=f"mit_{mitigation_id:03d}",
-                    title=rec,
-                    description=f"Addresses {factor.name}",
-                    category=factor.category,
-                    priority=1,
-                    estimated_risk_reduction=factor.score * 0.5,
-                    implementation_time="immediate",
-                    related_factors=[factor.factor_id],
-                ))
+                mitigations.append(
+                    RiskMitigation(
+                        mitigation_id=f"mit_{mitigation_id:03d}",
+                        title=rec,
+                        description=f"Addresses {factor.name}",
+                        category=factor.category,
+                        priority=1,
+                        estimated_risk_reduction=factor.score * 0.5,
+                        implementation_time="immediate",
+                        related_factors=[factor.factor_id],
+                    )
+                )
 
         # Priority 2: High factors
         high_factors = [f for f in factors if f.risk_level == RiskLevel.HIGH]
         for factor in high_factors:
             for rec in factor.recommendations[:1]:  # Top 1 recommendation
                 mitigation_id += 1
-                mitigations.append(RiskMitigation(
-                    mitigation_id=f"mit_{mitigation_id:03d}",
-                    title=rec,
-                    description=f"Addresses {factor.name}",
-                    category=factor.category,
-                    priority=2,
-                    estimated_risk_reduction=factor.score * 0.4,
-                    implementation_time="short_term",
-                    related_factors=[factor.factor_id],
-                ))
+                mitigations.append(
+                    RiskMitigation(
+                        mitigation_id=f"mit_{mitigation_id:03d}",
+                        title=rec,
+                        description=f"Addresses {factor.name}",
+                        category=factor.category,
+                        priority=2,
+                        estimated_risk_reduction=factor.score * 0.4,
+                        implementation_time="short_term",
+                        related_factors=[factor.factor_id],
+                    )
+                )
 
         return mitigations
 

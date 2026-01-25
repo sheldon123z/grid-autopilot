@@ -3,7 +3,6 @@ Tests for risk controller module.
 """
 
 import pytest
-from datetime import datetime
 
 from shared.security.risk import (
     RiskLevel,
@@ -228,36 +227,28 @@ class TestRiskControllerContentAssessment:
 
     def test_assess_content_with_email(self, controller):
         """Test detecting email in content."""
-        assessment = controller.assess_content(
-            "Contact user@example.com for support"
-        )
+        assessment = controller.assess_content("Contact user@example.com for support")
 
         assert assessment.sensitive_data_detected is True
         assert "[EMAIL]" in assessment.masked_content
 
     def test_assess_content_with_phone(self, controller):
         """Test detecting phone number in content."""
-        assessment = controller.assess_content(
-            "Call 13812345678 for assistance"
-        )
+        assessment = controller.assess_content("Call 13812345678 for assistance")
 
         assert assessment.sensitive_data_detected is True
         assert "[PHONE]" in assessment.masked_content
 
     def test_assess_content_with_credential(self, controller):
         """Test detecting credential in content."""
-        assessment = controller.assess_content(
-            "Use api_key: sk-1234567890abcdef"
-        )
+        assessment = controller.assess_content("Use api_key: sk-1234567890abcdef")
 
         assert assessment.sensitive_data_detected is True
         assert "[CREDENTIAL]" in assessment.masked_content
 
     def test_assess_clean_content(self, controller):
         """Test assessing content without sensitive data."""
-        assessment = controller.assess_content(
-            "The transformer TX-001 is operating normally"
-        )
+        assessment = controller.assess_content("The transformer TX-001 is operating normally")
 
         assert assessment.sensitive_data_detected is False
         assert assessment.risk_level == RiskLevel.LOW

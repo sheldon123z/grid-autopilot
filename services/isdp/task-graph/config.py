@@ -47,9 +47,6 @@ def get_config() -> ServiceConfig:
         max_task_depth=int(os.getenv("TASK_GRAPH_MAX_DEPTH", "10")),
         max_concurrent_tasks=int(os.getenv("TASK_GRAPH_MAX_CONCURRENT", "50")),
         task_timeout_seconds=int(os.getenv("TASK_GRAPH_TIMEOUT", "3600")),
-        db_url=os.getenv(
-            "TASK_GRAPH_DB_URL",
-            "postgresql://localhost:5432/task_graph"
-        ),
+        db_url=os.getenv("TASK_GRAPH_DB_URL", "postgresql://localhost:5432/task_graph"),
         jwt_secret_key=os.getenv("JWT_SECRET_KEY", "dev-secret-key-change-in-production"),
     )

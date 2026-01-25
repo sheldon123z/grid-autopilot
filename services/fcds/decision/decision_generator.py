@@ -35,18 +35,14 @@ class DecisionStep(BaseModel):
     actions: list[Action] = Field(description="Actions to execute")
     expected_outcome: str = Field(description="Expected outcome of this step")
     preconditions: list[str] = Field(
-        default_factory=list,
-        description="Conditions that must be met before execution"
+        default_factory=list, description="Conditions that must be met before execution"
     )
     estimated_duration: float = Field(
-        default=5.0,
-        ge=0.0,
-        description="Estimated execution time (seconds)"
+        default=5.0, ge=0.0, description="Estimated execution time (seconds)"
     )
     priority: int = Field(default=5, ge=1, le=10, description="Priority (1=lowest, 10=highest)")
     validation_result: ValidationResult | None = Field(
-        default=None,
-        description="Validation result for this step"
+        default=None, description="Validation result for this step"
     )
 
     class Config:
@@ -64,18 +60,23 @@ class Decision(BaseModel):
     # Metadata
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     confidence_score: float = Field(default=0.0, ge=0.0, le=1.0, description="Decision confidence")
-    estimated_total_duration: float = Field(default=0.0, ge=0.0, description="Total estimated time (seconds)")
+    estimated_total_duration: float = Field(
+        default=0.0, ge=0.0, description="Total estimated time (seconds)"
+    )
 
     # Evaluation metrics
-    expected_load_restored: float = Field(default=0.0, ge=0.0, description="Expected load restored (MW)")
-    expected_cost: float = Field(default=0.0, ge=0.0, description="Expected operational cost (yuan)")
+    expected_load_restored: float = Field(
+        default=0.0, ge=0.0, description="Expected load restored (MW)"
+    )
+    expected_cost: float = Field(
+        default=0.0, ge=0.0, description="Expected operational cost (yuan)"
+    )
     risk_score: float = Field(default=0.0, ge=0.0, le=1.0, description="Risk score")
 
     # Validation
     is_valid: bool = Field(default=True, description="Whether all steps are valid")
     validation_summary: dict[str, Any] = Field(
-        default_factory=dict,
-        description="Summary of validation results"
+        default_factory=dict, description="Summary of validation results"
     )
 
     class Config:
@@ -87,22 +88,18 @@ class Decision(BaseModel):
 
         # Check overall validity
         self.is_valid = all(
-            step.validation_result is None or step.validation_result.valid
-            for step in self.steps
+            step.validation_result is None or step.validation_result.valid for step in self.steps
         )
 
         # Count violations
         total_violations = sum(
-            len(step.validation_result.violations)
-            for step in self.steps
-            if step.validation_result
+            len(step.validation_result.violations) for step in self.steps if step.validation_result
         )
 
         self.validation_summary = {
             "total_steps": len(self.steps),
             "valid_steps": sum(
-                1 for step in self.steps
-                if step.validation_result and step.validation_result.valid
+                1 for step in self.steps if step.validation_result and step.validation_result.valid
             ),
             "total_violations": total_violations,
         }
@@ -126,7 +123,7 @@ class DecisionGenerator:
         config: ServiceConfig | None = None,
         environment: MockGridEnvironment | None = None,
         coordinator: MAPPOCoordinator | None = None,
-        validator: ActionValidator | None = None
+        validator: ActionValidator | None = None,
     ):
         """Initialize decision generator.
 
@@ -139,29 +136,22 @@ class DecisionGenerator:
         self.config = config or ServiceConfig()
 
         # Initialize components
-        self.environment = environment or MockGridEnvironment(
-            config=self.config.environment
-        )
+        self.environment = environment or MockGridEnvironment(config=self.config.environment)
 
         self.coordinator = coordinator or MAPPOCoordinator(
             num_agents=self.config.mappo.num_agents,
             observation_dim=self.config.environment.observation_dim,
             action_dim=self.config.environment.action_dim,
-            config=self.config.mappo
+            config=self.config.mappo,
         )
 
-        self.validator = validator or ActionValidator(
-            strict_mode=self.config.strict_mode
-        )
+        self.validator = validator or ActionValidator(strict_mode=self.config.strict_mode)
 
         # Statistics
         self.decisions_generated = 0
         self.successful_decisions = 0
 
-    def generate(
-        self,
-        request: DecisionRequest
-    ) -> Decision:
+    def generate(self, request: DecisionRequest) -> Decision:
         """Generate decision plan for fault handling.
 
         Args:
@@ -179,7 +169,7 @@ class DecisionGenerator:
             decision_id=decision_id,
             fault_id=request.fault_id,
             decision_type=self._determine_decision_type(request.fault_scenario),
-            steps=[]
+            steps=[],
         )
 
         # Generate steps using MAPPO
@@ -192,16 +182,10 @@ class DecisionGenerator:
             observations = [current_obs] * self.coordinator.num_agents
 
             # Select actions
-            actions, infos = self.coordinator.select_actions(
-                observations,
-                deterministic=False
-            )
+            actions, infos = self.coordinator.select_actions(observations, deterministic=False)
 
             # Filter out NO_OP actions
-            active_actions = [
-                a for a in actions
-                if a.operation_type != OperationType.NO_OP
-            ]
+            active_actions = [a for a in actions if a.operation_type != OperationType.NO_OP]
 
             if not active_actions:
                 # No more actions needed
@@ -209,8 +193,7 @@ class DecisionGenerator:
 
             # Validate actions
             validation_result = self.validator.validate(
-                actions=active_actions,
-                state=self.environment.state
+                actions=active_actions, state=self.environment.state
             )
 
             # Create decision step
@@ -222,7 +205,7 @@ class DecisionGenerator:
                 preconditions=self._generate_preconditions(step_number, active_actions),
                 estimated_duration=len(active_actions) * 5.0,  # 5 seconds per action
                 priority=self._calculate_priority(step_number, active_actions),
-                validation_result=validation_result
+                validation_result=validation_result,
             )
 
             decision.steps.append(step)
@@ -247,8 +230,7 @@ class DecisionGenerator:
         decision.calculate_metrics()
         decision.confidence_score = self._calculate_confidence(decision)
         decision.expected_cost = sum(
-            len(step.actions) * 1500.0  # 1500 yuan per action
-            for step in decision.steps
+            len(step.actions) * 1500.0 for step in decision.steps  # 1500 yuan per action
         )
         decision.risk_score = self._calculate_risk(decision)
 
@@ -303,11 +285,7 @@ class DecisionGenerator:
 
         return f"Execute {', '.join(parts)}"
 
-    def _generate_preconditions(
-        self,
-        step_number: int,
-        actions: list[Action]
-    ) -> list[str]:
+    def _generate_preconditions(self, step_number: int, actions: list[Action]) -> list[str]:
         """Generate preconditions for step."""
         preconditions = []
 
@@ -319,26 +297,17 @@ class DecisionGenerator:
                 preconditions.append(f"Fault on {action.target_element} is isolated")
 
             elif action.operation_type == OperationType.TRANSFER_LOAD:
-                preconditions.append(
-                    f"Target bus has sufficient capacity for load transfer"
-                )
+                preconditions.append("Target bus has sufficient capacity for load transfer")
 
         return preconditions
 
-    def _calculate_priority(
-        self,
-        step_number: int,
-        actions: list[Action]
-    ) -> int:
+    def _calculate_priority(self, step_number: int, actions: list[Action]) -> int:
         """Calculate step priority (1-10)."""
         # Earlier steps have higher priority
         base_priority = max(1, 10 - step_number)
 
         # Isolation and safety actions have highest priority
-        has_isolation = any(
-            a.operation_type == OperationType.OPEN_BREAKER
-            for a in actions
-        )
+        has_isolation = any(a.operation_type == OperationType.OPEN_BREAKER for a in actions)
 
         if has_isolation:
             base_priority = min(10, base_priority + 2)

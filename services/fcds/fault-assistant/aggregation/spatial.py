@@ -18,7 +18,9 @@ class SpatialConfig(BaseModel):
     """Configuration for spatial correlation."""
 
     use_topology: bool = Field(True, description="Use electrical topology for correlation")
-    max_electrical_distance: int = Field(3, description="Maximum electrical distance for correlation")
+    max_electrical_distance: int = Field(
+        3, description="Maximum electrical distance for correlation"
+    )
     same_substation_bonus: float = Field(0.2, description="Confidence bonus for same substation")
 
 
@@ -56,10 +58,8 @@ class SpatialCorrelator:
         correlations = []
 
         for i, alarm1 in enumerate(alarms):
-            for alarm2 in alarms[i + 1:]:
-                correlation = await self._check_correlation(
-                    alarm1, alarm2, topology_context
-                )
+            for alarm2 in alarms[i + 1 :]:
+                correlation = await self._check_correlation(alarm1, alarm2, topology_context)
                 if correlation:
                     correlations.append(correlation)
 
@@ -97,9 +97,7 @@ class SpatialCorrelator:
                     explanation_parts.append(f"Electrical distance: {distance}")
 
         # Check for common bus/line
-        common_element = self._find_common_element(
-            alarm1.device_id, alarm2.device_id
-        )
+        common_element = self._find_common_element(alarm1.device_id, alarm2.device_id)
         if common_element:
             confidence += 0.3
             explanation_parts.append(f"Connected via {common_element}")
@@ -210,6 +208,7 @@ class SpatialCorrelator:
         # Extract voltage level from device name or context
         if "kV" in alarm.device_id or "kv" in alarm.device_id.lower():
             import re
+
             match = re.search(r"(\d+)\s*kV", alarm.device_id, re.IGNORECASE)
             if match:
                 zone["voltage_level"] = f"{match.group(1)}kV"
@@ -217,9 +216,7 @@ class SpatialCorrelator:
         # Query topology for connected devices
         if self._topology_service:
             try:
-                connected = await self._topology_service.get_connected_devices(
-                    alarm.device_id
-                )
+                connected = await self._topology_service.get_connected_devices(alarm.device_id)
                 zone["connected_devices"] = connected
             except Exception as e:
                 logger.debug(f"Could not get connected devices: {e}")

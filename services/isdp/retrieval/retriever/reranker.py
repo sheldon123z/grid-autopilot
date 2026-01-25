@@ -196,6 +196,7 @@ class Reranker:
             RerankResponse with reranked results.
         """
         import time
+
         start_time = time.time()
 
         if not self._initialized:
@@ -221,15 +222,17 @@ class Reranker:
             if rerank_score < score_threshold:
                 continue
 
-            rerank_results.append(RerankResult(
-                id=result.id,
-                content=result.content,
-                original_score=result.score,
-                rerank_score=rerank_score,
-                final_score=rerank_score,  # Use rerank score as final
-                source=result.source,
-                metadata=result.metadata,
-            ))
+            rerank_results.append(
+                RerankResult(
+                    id=result.id,
+                    content=result.content,
+                    original_score=result.score,
+                    rerank_score=rerank_score,
+                    final_score=rerank_score,  # Use rerank score as final
+                    source=result.source,
+                    metadata=result.metadata,
+                )
+            )
 
         # Sort by rerank score
         rerank_results.sort(key=lambda x: x.rerank_score, reverse=True)
@@ -269,7 +272,7 @@ class Reranker:
         all_scores = []
 
         for i in range(0, len(documents), batch_size):
-            batch = documents[i:i + batch_size]
+            batch = documents[i : i + batch_size]
             scores = self._model.compute_score(query, batch)
             all_scores.extend(scores)
 

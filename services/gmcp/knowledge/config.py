@@ -123,7 +123,7 @@ class ServiceSettings(BaseSettings):
     jwt_secret_key: str = Field(
         default="dev-secret-key-change-in-production",
         env="JWT_SECRET_KEY",
-        description="JWT secret key for token verification"
+        description="JWT secret key for token verification",
     )
     log_level: str = Field(
         default="INFO",

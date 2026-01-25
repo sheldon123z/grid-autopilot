@@ -29,9 +29,6 @@ from models.database import (
     Role,
     Permission,
     Organization,
-    Base,
-    user_roles,
-    role_permissions,
 )
 from utils.password import hash_password
 from config import settings
@@ -39,9 +36,24 @@ from config import settings
 
 # Test data matching frontend/e2e/auth-fixtures.ts
 TEST_ORGANIZATIONS = [
-    {"id": 1, "name": "System Organization", "slug": "system", "description": "System organization for E2E tests"},
-    {"id": 2, "name": "Test Organization", "slug": "test-org", "description": "Test organization for E2E tests"},
-    {"id": 3, "name": "Another Organization", "slug": "another-org", "description": "Another organization for E2E tests"},
+    {
+        "id": 1,
+        "name": "System Organization",
+        "slug": "system",
+        "description": "System organization for E2E tests",
+    },
+    {
+        "id": 2,
+        "name": "Test Organization",
+        "slug": "test-org",
+        "description": "Test organization for E2E tests",
+    },
+    {
+        "id": 3,
+        "name": "Another Organization",
+        "slug": "another-org",
+        "description": "Another organization for E2E tests",
+    },
 ]
 
 TEST_PERMISSIONS = [
@@ -51,9 +63,24 @@ TEST_PERMISSIONS = [
     {"name": "role:read", "description": "Read roles", "resource": "role", "action": "read"},
     {"name": "role:write", "description": "Write roles", "resource": "role", "action": "write"},
     {"name": "role:delete", "description": "Delete roles", "resource": "role", "action": "delete"},
-    {"name": "org:read", "description": "Read organizations", "resource": "organization", "action": "read"},
-    {"name": "org:write", "description": "Write organizations", "resource": "organization", "action": "write"},
-    {"name": "org:delete", "description": "Delete organizations", "resource": "organization", "action": "delete"},
+    {
+        "name": "org:read",
+        "description": "Read organizations",
+        "resource": "organization",
+        "action": "read",
+    },
+    {
+        "name": "org:write",
+        "description": "Write organizations",
+        "resource": "organization",
+        "action": "write",
+    },
+    {
+        "name": "org:delete",
+        "description": "Delete organizations",
+        "resource": "organization",
+        "action": "delete",
+    },
     {"name": "audit:read", "description": "Read audit logs", "resource": "audit", "action": "read"},
 ]
 
@@ -63,9 +90,15 @@ TEST_ROLES = [
         "description": "Administrator role with all permissions",
         "is_system": True,
         "permissions": [
-            "user:read", "user:write", "user:delete",
-            "role:read", "role:write", "role:delete",
-            "org:read", "org:write", "org:delete",
+            "user:read",
+            "user:write",
+            "user:delete",
+            "role:read",
+            "role:write",
+            "role:delete",
+            "org:read",
+            "org:write",
+            "org:delete",
             "audit:read",
         ],
     },
@@ -80,7 +113,8 @@ TEST_ROLES = [
         "description": "Organization admin role",
         "is_system": False,
         "permissions": [
-            "user:read", "user:write",
+            "user:read",
+            "user:write",
             "role:read",
             "org:read",
             "audit:read",
@@ -201,16 +235,16 @@ async def create_permissions(session: AsyncSession) -> dict[str, Permission]:
     return perms
 
 
-async def create_roles(session: AsyncSession, permissions: dict[str, Permission]) -> dict[str, Role]:
+async def create_roles(
+    session: AsyncSession, permissions: dict[str, Permission]
+) -> dict[str, Role]:
     """Create test roles with permissions."""
     print("\n👥 Creating roles...")
     roles = {}
 
     for role_data in TEST_ROLES:
         # Check if role already exists
-        result = await session.execute(
-            select(Role).where(Role.name == role_data["name"])
-        )
+        result = await session.execute(select(Role).where(Role.name == role_data["name"]))
         existing_role = result.scalar_one_or_none()
 
         if existing_role:
@@ -232,7 +266,9 @@ async def create_roles(session: AsyncSession, permissions: dict[str, Permission]
 
             session.add(role)
             await session.flush()
-            print(f"  ✓ Created role '{role_data['name']}' with {len(role_data['permissions'])} permissions")
+            print(
+                f"  ✓ Created role '{role_data['name']}' with {len(role_data['permissions'])} permissions"
+            )
             roles[role_data["name"]] = role
 
     await session.commit()
@@ -246,9 +282,7 @@ async def create_users(session: AsyncSession, roles: dict[str, Role]) -> list[Us
 
     for user_data in TEST_USERS:
         # Check if user already exists
-        result = await session.execute(
-            select(User).where(User.username == user_data["username"])
-        )
+        result = await session.execute(select(User).where(User.username == user_data["username"]))
         existing_user = result.scalar_one_or_none()
 
         if existing_user:
@@ -308,7 +342,9 @@ async def verify_data(session: AsyncSession):
     # Verify specific test users
     print("\n📝 Test user credentials:")
     for user_data in TEST_USERS:
-        print(f"  - {user_data['username']} / {user_data['password']} (org_id={user_data['organization_id']}, active={user_data['is_active']})")
+        print(
+            f"  - {user_data['username']} / {user_data['password']} (org_id={user_data['organization_id']}, active={user_data['is_active']})"
+        )
 
 
 async def main():
@@ -335,10 +371,10 @@ async def main():
     try:
         async with async_session_factory() as session:
             # Create test data in order
-            orgs = await create_organizations(session)
+            await create_organizations(session)
             perms = await create_permissions(session)
             roles = await create_roles(session, perms)
-            users = await create_users(session, roles)
+            await create_users(session, roles)
 
             # Verify data
             await verify_data(session)
@@ -353,6 +389,7 @@ async def main():
     except Exception as e:
         print(f"\n❌ Error creating test data: {e}")
         import traceback
+
         traceback.print_exc()
         sys.exit(1)
 

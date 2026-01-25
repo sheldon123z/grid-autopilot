@@ -459,16 +459,20 @@ class SwitchingOrderTemplate(BaseTemplate):
         lines.append(f"调度中心: {data.get('dispatch_center', '_______________')}")
         lines.append(f"值班调度员: {data.get('dispatcher_on_duty', '________')}")
         lines.append(f"接令时间: {data.get('order_receive_time', '____年__月__日 __:__')}")
-        lines.append(f"调度命令内容:")
+        lines.append("调度命令内容:")
         lines.append(f"  {data.get('order_content', '_______________')}")
         lines.append("-" * 80)
 
         # Personnel
         lines.append("[人员信息]")
-        lines.append(f"操作人: {data.get('operator_name', '________')} "
-                     f"工号: {data.get('operator_id', '________')}")
-        lines.append(f"监护人: {data.get('supervisor_name', '________')} "
-                     f"工号: {data.get('supervisor_id', '________')}")
+        lines.append(
+            f"操作人: {data.get('operator_name', '________')} "
+            f"工号: {data.get('operator_id', '________')}"
+        )
+        lines.append(
+            f"监护人: {data.get('supervisor_name', '________')} "
+            f"工号: {data.get('supervisor_id', '________')}"
+        )
         lines.append("-" * 80)
 
         # Equipment
@@ -477,7 +481,7 @@ class SwitchingOrderTemplate(BaseTemplate):
         lines.append(f"设备编号: {data.get('equipment_id', '________')}")
         lines.append(f"电压等级: {data.get('voltage_level', '______')}")
         lines.append(f"变电站: {data.get('substation', '________________')}")
-        if data.get('bay'):
+        if data.get("bay"):
             lines.append(f"间隔: {data.get('bay')}")
         lines.append("-" * 80)
 
@@ -486,7 +490,7 @@ class SwitchingOrderTemplate(BaseTemplate):
         lines.append(f"倒闸类型: {data.get('switching_type', '________')}")
         lines.append(f"操作任务: {data.get('operation_task', '________________')}")
         lines.append(f"目标状态: {data.get('target_state', '________________')}")
-        if data.get('related_work_ticket'):
+        if data.get("related_work_ticket"):
             lines.append(f"关联工作票: {data.get('related_work_ticket')}")
         lines.append("-" * 80)
 
@@ -494,26 +498,26 @@ class SwitchingOrderTemplate(BaseTemplate):
         lines.append("[操作项目]")
         lines.append(f"总步骤数: {data.get('total_steps', '__')} 步")
         lines.append(f"预计耗时: {data.get('estimated_duration', '__')} 分钟")
-        if data.get('key_steps'):
+        if data.get("key_steps"):
             lines.append(f"关键步骤: {data.get('key_steps')}")
-        if data.get('verification_points'):
+        if data.get("verification_points"):
             lines.append(f"核相点: {data.get('verification_points')}")
         lines.append("")
         lines.append("-" * 80)
         lines.append(f"{'序号':<6}{'操作内容':<40}{'执行时间':<16}{'确认':<10}")
         lines.append("-" * 80)
 
-        steps = data.get('steps', '')
+        steps = data.get("steps", "")
         if isinstance(steps, str):
-            for line in steps.split('\n'):
+            for line in steps.split("\n"):
                 if line.strip():
                     lines.append(f"  {line.strip()}")
         elif isinstance(steps, list):
             for i, step in enumerate(steps, 1):
                 if isinstance(step, dict):
-                    content = step.get('content', '')
-                    exec_time = step.get('execution_time', '')
-                    confirmed = '[V]' if step.get('confirmed') else '[ ]'
+                    content = step.get("content", "")
+                    exec_time = step.get("execution_time", "")
+                    confirmed = "[V]" if step.get("confirmed") else "[ ]"
                     lines.append(f"{i:<6}{content:<40}{exec_time:<16}{confirmed:<10}")
                 else:
                     lines.append(f"{i:<6}{step:<40}{'________':<16}{'[ ]':<10}")
@@ -522,12 +526,12 @@ class SwitchingOrderTemplate(BaseTemplate):
 
         # Protection and automation
         lines.append("[保护与自动装置]")
-        if data.get('protection_actions'):
+        if data.get("protection_actions"):
             lines.append(f"保护操作: {data.get('protection_actions')}")
-        if data.get('auto_device_actions'):
+        if data.get("auto_device_actions"):
             lines.append(f"自动装置操作: {data.get('auto_device_actions')}")
         lines.append(f"[{'V' if data.get('interlocking_check') else ' '}] 联锁装置状态正确")
-        if data.get('interlocking_notes'):
+        if data.get("interlocking_notes"):
             lines.append(f"联锁注意事项: {data.get('interlocking_notes')}")
         lines.append("-" * 80)
 
@@ -547,21 +551,23 @@ class SwitchingOrderTemplate(BaseTemplate):
         lines.append(f"开始时间: {data.get('start_time', '____年__月__日 __:__')}")
         lines.append(f"结束时间: {data.get('end_time', '____年__月__日 __:__')}")
         lines.append(f"执行状态: {data.get('execution_status', '________')}")
-        if data.get('completed_steps'):
-            lines.append(f"已完成步骤: {data.get('completed_steps')}/{data.get('total_steps', '__')}")
-        if data.get('issues_encountered'):
+        if data.get("completed_steps"):
+            lines.append(
+                f"已完成步骤: {data.get('completed_steps')}/{data.get('total_steps', '__')}"
+            )
+        if data.get("issues_encountered"):
             lines.append(f"执行中问题: {data.get('issues_encountered')}")
-        if data.get('report_to_dispatch_time'):
+        if data.get("report_to_dispatch_time"):
             lines.append(f"向调度汇报时间: {data.get('report_to_dispatch_time')}")
-        if data.get('report_content'):
+        if data.get("report_content"):
             lines.append(f"汇报内容: {data.get('report_content')}")
         lines.append("-" * 80)
 
         # Signatures
         lines.append("[签名确认]")
-        lines.append(f"操作人签名: ______________ 时间: ______________")
-        lines.append(f"监护人签名: ______________ 时间: ______________")
-        lines.append(f"值班调度员签名: ______________ 时间: ______________")
+        lines.append("操作人签名: ______________ 时间: ______________")
+        lines.append("监护人签名: ______________ 时间: ______________")
+        lines.append("值班调度员签名: ______________ 时间: ______________")
         lines.append("=" * 80)
 
         # Regulations

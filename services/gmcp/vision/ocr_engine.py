@@ -20,6 +20,7 @@ logger = logging.getLogger(__name__)
 _PADDLEOCR_AVAILABLE = False
 try:
     from paddleocr import PaddleOCR
+
     _PADDLEOCR_AVAILABLE = True
     logger.info("PaddleOCR loaded successfully")
 except ImportError:
@@ -30,6 +31,7 @@ except ImportError:
 _PIL_AVAILABLE = False
 try:
     from PIL import Image
+
     _PIL_AVAILABLE = True
 except ImportError:
     logger.warning("PIL not available, limited image processing")
@@ -38,6 +40,7 @@ except ImportError:
 # Try to import numpy
 try:
     import numpy as np
+
     _NUMPY_AVAILABLE = True
 except ImportError:
     np = None
@@ -47,6 +50,7 @@ except ImportError:
 @dataclass
 class BoundingBox:
     """Bounding box coordinates."""
+
     x1: float
     y1: float
     x2: float
@@ -56,6 +60,7 @@ class BoundingBox:
 @dataclass
 class TextBlock:
     """Recognized text block."""
+
     text: str
     confidence: float
     bbox: BoundingBox
@@ -119,6 +124,7 @@ class RealOCREngine:
 
         # Convert bytes to numpy array
         from io import BytesIO
+
         image = Image.open(BytesIO(image_bytes))
 
         # Convert to RGB if needed
@@ -168,20 +174,22 @@ class RealOCREngine:
                 # Detect language (simple heuristic)
                 language = self._detect_language(text)
 
-                text_blocks.append(TextBlock(
-                    text=text,
-                    confidence=confidence,
-                    bbox=bbox,
-                    language=language,
-                    polygon=[(float(p[0]), float(p[1])) for p in polygon],
-                ))
+                text_blocks.append(
+                    TextBlock(
+                        text=text,
+                        confidence=confidence,
+                        bbox=bbox,
+                        language=language,
+                        polygon=[(float(p[0]), float(p[1])) for p in polygon],
+                    )
+                )
 
         return text_blocks
 
     def _detect_language(self, text: str) -> str:
         """Simple language detection."""
         # Count Chinese characters
-        chinese_count = sum(1 for c in text if '\u4e00' <= c <= '\u9fff')
+        chinese_count = sum(1 for c in text if "\u4e00" <= c <= "\u9fff")
         total_alpha = sum(1 for c in text if c.isalpha())
 
         if total_alpha == 0:
@@ -271,6 +279,7 @@ class MockOCREngine:
         if _PIL_AVAILABLE:
             try:
                 from io import BytesIO
+
                 img = Image.open(BytesIO(image_bytes))
                 width, height = img.size
             except Exception:
@@ -316,12 +325,14 @@ class MockOCREngine:
             # Map language category to code
             language = "zh" if lang_cat == "zh" else ("en" if lang_cat == "en" else "num")
 
-            text_blocks.append(TextBlock(
-                text=text,
-                confidence=confidence,
-                bbox=bbox,
-                language=language,
-            ))
+            text_blocks.append(
+                TextBlock(
+                    text=text,
+                    confidence=confidence,
+                    bbox=bbox,
+                    language=language,
+                )
+            )
 
         # Sort by y position (top to bottom)
         text_blocks.sort(key=lambda tb: tb.bbox.y1)
@@ -374,7 +385,6 @@ class OCREngine:
         """Combine all text blocks into a single string."""
         # Sort by position (top-left to bottom-right)
         sorted_blocks = sorted(
-            text_blocks,
-            key=lambda tb: (tb.bbox.y1 // 50, tb.bbox.x1)  # Group by rows
+            text_blocks, key=lambda tb: (tb.bbox.y1 // 50, tb.bbox.x1)  # Group by rows
         )
         return " ".join(tb.text for tb in sorted_blocks)

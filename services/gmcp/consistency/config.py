@@ -14,27 +14,15 @@ class ValidationConfig(BaseSettings):
     """Validation configuration."""
 
     node_match_threshold: float = Field(
-        default=0.85,
-        ge=0.0,
-        le=1.0,
-        description="Threshold for node matching"
+        default=0.85, ge=0.0, le=1.0, description="Threshold for node matching"
     )
     edge_match_threshold: float = Field(
-        default=0.80,
-        ge=0.0,
-        le=1.0,
-        description="Threshold for edge matching"
+        default=0.80, ge=0.0, le=1.0, description="Threshold for edge matching"
     )
     label_similarity_threshold: float = Field(
-        default=0.90,
-        ge=0.0,
-        le=1.0,
-        description="Threshold for label similarity"
+        default=0.90, ge=0.0, le=1.0, description="Threshold for label similarity"
     )
-    max_validation_time_seconds: float = Field(
-        default=30.0,
-        description="Maximum validation time"
-    )
+    max_validation_time_seconds: float = Field(default=30.0, description="Maximum validation time")
 
     class Config:
         env_prefix = "CONSISTENCY_VALIDATION_"
@@ -43,17 +31,10 @@ class ValidationConfig(BaseSettings):
 class MatchingConfig(BaseSettings):
     """Entity matching configuration."""
 
-    use_embeddings: bool = Field(
-        default=True,
-        description="Use embeddings for matching"
-    )
-    embedding_dim: int = Field(
-        default=128,
-        description="Embedding dimension"
-    )
+    use_embeddings: bool = Field(default=True, description="Use embeddings for matching")
+    embedding_dim: int = Field(default=128, description="Embedding dimension")
     similarity_metric: str = Field(
-        default="cosine",
-        description="Similarity metric (cosine, euclidean)"
+        default="cosine", description="Similarity metric (cosine, euclidean)"
     )
 
     class Config:
@@ -74,18 +55,12 @@ class ServiceConfig(BaseSettings):
     jwt_secret_key: str = Field(
         default="dev-secret-key-change-in-production",
         env="JWT_SECRET_KEY",
-        description="JWT secret key for token verification"
+        description="JWT secret key for token verification",
     )
 
     # Performance targets
-    target_accuracy: float = Field(
-        default=0.95,
-        description="Target validation accuracy"
-    )
-    target_p99_latency_ms: float = Field(
-        default=500.0,
-        description="Target P99 latency in ms"
-    )
+    target_accuracy: float = Field(default=0.95, description="Target validation accuracy")
+    target_p99_latency_ms: float = Field(default=500.0, description="Target P99 latency in ms")
 
     # Sub-configurations
     validation: ValidationConfig = Field(default_factory=ValidationConfig)

@@ -42,12 +42,8 @@ class FileInfoResponse(BaseModel):
 class ImageProcessRequest(BaseModel):
     """Image processing request."""
 
-    operation: str = Field(
-        ..., description="Operation to perform: describe, ocr, extract"
-    )
-    prompt: Optional[str] = Field(
-        None, description="Optional prompt for image processing"
-    )
+    operation: str = Field(..., description="Operation to perform: describe, ocr, extract")
+    prompt: Optional[str] = Field(None, description="Optional prompt for image processing")
 
 
 class ImageProcessResponse(BaseModel):
@@ -270,9 +266,7 @@ async def process_image(file_id: str, request: ImageProcessRequest):
         elif request.operation == "ocr":
             result = await _ocr_image(content, metadata.content_type)
         elif request.operation == "extract":
-            result = await _extract_from_image(
-                content, metadata.content_type, request.prompt
-            )
+            result = await _extract_from_image(content, metadata.content_type, request.prompt)
         else:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
@@ -331,9 +325,7 @@ async def delete_file(file_id: str):
 # ============================================
 
 
-async def _describe_image(
-    content: bytes, content_type: str, prompt: Optional[str]
-) -> str:
+async def _describe_image(content: bytes, content_type: str, prompt: Optional[str]) -> str:
     """Generate image description using multimodal LLM."""
     # TODO: Integrate with multimodal LLM
     # For now, return placeholder
@@ -380,9 +372,7 @@ async def _ocr_image(content: bytes, content_type: str) -> str:
         return f"[OCR failed: {str(e)}]"
 
 
-async def _extract_from_image(
-    content: bytes, content_type: str, prompt: Optional[str]
-) -> str:
+async def _extract_from_image(content: bytes, content_type: str, prompt: Optional[str]) -> str:
     """Extract structured data from image using multimodal LLM."""
     # TODO: Integrate with multimodal LLM
     logger.warning("Multimodal LLM not configured, returning placeholder")

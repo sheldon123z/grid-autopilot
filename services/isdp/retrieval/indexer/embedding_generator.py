@@ -320,14 +320,14 @@ class EmbeddingGenerator:
         all_embeddings = []
 
         for i in range(0, len(texts), batch_size):
-            batch = texts[i:i + batch_size]
+            batch = texts[i : i + batch_size]
 
-            if hasattr(self._provider, 'encode'):
+            if hasattr(self._provider, "encode"):
                 # Handle BGEM3FlagModel which returns dict
                 result = self._provider.encode(batch)
                 if isinstance(result, dict):
                     # BGE-M3 returns dict with 'dense_vecs'
-                    batch_embeddings = result.get('dense_vecs', result)
+                    batch_embeddings = result.get("dense_vecs", result)
                 else:
                     batch_embeddings = result
 

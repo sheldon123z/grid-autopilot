@@ -164,9 +164,9 @@ class MemoryManager:
             source="user",
             session_id=session_id,
             user_id=user_id,
-            expires_at=datetime.utcnow() + timedelta(hours=expires_in_hours)
-            if expires_in_hours
-            else None,
+            expires_at=(
+                datetime.utcnow() + timedelta(hours=expires_in_hours) if expires_in_hours else None
+            ),
         )
 
         # Store in cache
@@ -421,9 +421,7 @@ class MemoryManager:
                 )
                 score = self._calculate_relevance(entry, query_lower, query_words)
                 if score > 0.1:
-                    results.append(
-                        MemorySearchResult(entry=entry, score=score, source="project")
-                    )
+                    results.append(MemorySearchResult(entry=entry, score=score, source="project"))
 
             # Search fault patterns
             for pattern in project.fault_patterns:
@@ -437,9 +435,7 @@ class MemoryManager:
                 )
                 score = self._calculate_relevance(entry, query_lower, query_words)
                 if score > 0.1:
-                    results.append(
-                        MemorySearchResult(entry=entry, score=score, source="project")
-                    )
+                    results.append(MemorySearchResult(entry=entry, score=score, source="project"))
 
         # Sort by score and limit
         results.sort(key=lambda x: x.score, reverse=True)
@@ -507,9 +503,7 @@ class MemoryManager:
         # Remove from containers
         if entry.session_id and entry.session_id in self._session_cache:
             session = self._session_cache[entry.session_id]
-            session.context_entries = [
-                e for e in session.context_entries if e.id != memory_id
-            ]
+            session.context_entries = [e for e in session.context_entries if e.id != memory_id]
 
         self._log_operation(
             operation="delete",
@@ -598,8 +592,7 @@ class MemoryManager:
         for session_id, session in list(self._session_cache.items()):
             original_count = len(session.context_entries)
             session.context_entries = [
-                e for e in session.context_entries
-                if e.expires_at is None or e.expires_at > now
+                e for e in session.context_entries if e.expires_at is None or e.expires_at > now
             ]
             cleaned += original_count - len(session.context_entries)
 

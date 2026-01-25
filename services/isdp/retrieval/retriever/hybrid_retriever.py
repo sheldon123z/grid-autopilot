@@ -106,13 +106,9 @@ class BM25Retriever:
 
             # Update document frequencies
             for term in set(tokens):
-                self._index.term_doc_freqs[term] = (
-                    self._index.term_doc_freqs.get(term, 0) + 1
-                )
+                self._index.term_doc_freqs[term] = self._index.term_doc_freqs.get(term, 0) + 1
 
-        self._index.avg_doc_length = (
-            total_length / len(documents) if documents else 0
-        )
+        self._index.avg_doc_length = total_length / len(documents) if documents else 0
 
     def search(
         self,
@@ -206,7 +202,7 @@ class BM25Retriever:
         """
         # Lowercase and split on non-alphanumeric
         text = text.lower()
-        tokens = re.findall(r'\b\w+\b', text)
+        tokens = re.findall(r"\b\w+\b", text)
 
         # Filter short tokens
         tokens = [t for t in tokens if len(t) > 1]
@@ -281,6 +277,7 @@ class HybridRetriever:
             RetrievalResponse with fused results.
         """
         import time
+
         start_time = time.time()
 
         top_k = top_k or self.config.top_k
@@ -320,17 +317,19 @@ class HybridRetriever:
         results = []
         for doc_id, data in sorted_scores:
             content = data.get("content", self._document_store.get(doc_id, ""))
-            results.append(RetrievalResult(
-                id=doc_id,
-                content=content,
-                score=data["score"],
-                source=data.get("source", ""),
-                metadata={
-                    "dense_score": data.get("dense_score", 0.0),
-                    "sparse_score": data.get("sparse_score", 0.0),
-                    **data.get("metadata", {}),
-                },
-            ))
+            results.append(
+                RetrievalResult(
+                    id=doc_id,
+                    content=content,
+                    score=data["score"],
+                    source=data.get("source", ""),
+                    metadata={
+                        "dense_score": data.get("dense_score", 0.0),
+                        "sparse_score": data.get("sparse_score", 0.0),
+                        **data.get("metadata", {}),
+                    },
+                )
+            )
 
         took_ms = (time.time() - start_time) * 1000
 

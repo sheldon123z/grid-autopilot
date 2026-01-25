@@ -10,8 +10,6 @@ Tests cover:
 
 import os
 import pytest
-from unittest.mock import AsyncMock, MagicMock, patch
-from datetime import datetime
 
 from shared.llm.provider import (
     GenerationConfig,
@@ -28,7 +26,6 @@ from shared.llm.provider import (
 )
 from shared.llm.config import (
     AnthropicConfig,
-    AzureOpenAIConfig,
     LLMConfig,
     OpenAICompatibleConfig,
     OpenAIConfig,

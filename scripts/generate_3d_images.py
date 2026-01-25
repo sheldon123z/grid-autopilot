@@ -5,7 +5,6 @@
 基于 prompts/3d-models/ 目录下的提示词模板生成高质量设备图像
 """
 
-import os
 import base64
 import json
 from pathlib import Path
@@ -15,7 +14,9 @@ from google.genai import types
 
 # API 配置
 API_KEY = "AIzaSyBTIQLM1WClyvwCTRwvgjrGNa81HHdDBtQ"
-MODEL_NAME = "gemini-2.0-flash-exp-image-generation"  # 图像生成模型 (备选: gemini-3-pro-image-preview)
+MODEL_NAME = (
+    "gemini-2.0-flash-exp-image-generation"  # 图像生成模型 (备选: gemini-3-pro-image-preview)
+)
 
 # 输出目录
 OUTPUT_DIR = Path(__file__).parent.parent / "data" / "generated_images"
@@ -47,9 +48,8 @@ Camera angle: three-quarter front view, 30 degrees from front
 Lighting: soft studio lighting, highlight metallic surfaces
 Background: clean gradient gray
 Style: photorealistic industrial equipment photography""",
-        "negative_prompt": "cartoon, anime, stylized, fantasy, rusty, damaged, dirty, low quality, blurry, deformed, humans, vehicles"
+        "negative_prompt": "cartoon, anime, stylized, fantasy, rusty, damaged, dirty, low quality, blurry, deformed, humans, vehicles",
     },
-
     "breaker_sf6_220kv": {
         "name": "220kV SF6断路器",
         "prompt": """A 220kV/3150A SF6 gas-insulated circuit breaker,
@@ -80,9 +80,8 @@ Outdoor industrial environment, clear sky background.
 Camera: wide three-quarter view showing all three poles
 Lighting: bright daylight, soft shadows
 Style: photorealistic industrial photography""",
-        "negative_prompt": "cartoon, anime, stylized, fantasy, rusty, damaged, low quality, blurry"
+        "negative_prompt": "cartoon, anime, stylized, fantasy, rusty, damaged, low quality, blurry",
     },
-
     "generator_600mw": {
         "name": "600MW汽轮发电机",
         "prompt": """A 600MW two-pole turbo-generator, hydrogen-cooled design,
@@ -115,9 +114,8 @@ ENVIRONMENT:
 Camera: three-quarter side view, showing full length
 Lighting: industrial high-bay lighting
 Style: industrial infrastructure photography, dramatic scale""",
-        "negative_prompt": "cartoon, stylized, fantasy, damaged, low quality, blurry"
+        "negative_prompt": "cartoon, stylized, fantasy, damaged, low quality, blurry",
     },
-
     "busbar_220kv": {
         "name": "220kV管型母线",
         "prompt": """A 220kV tubular aluminum busbar system, outdoor substation installation,
@@ -144,9 +142,8 @@ Span length showing multiple support points.
 Outdoor substation environment, clear sky.
 Camera: wide shot showing full span
 Style: infrastructure photography, industrial aesthetic""",
-        "negative_prompt": "cartoon, anime, rusty, damaged, low quality, blurry, humans"
+        "negative_prompt": "cartoon, anime, rusty, damaged, low quality, blurry, humans",
     },
-
     "insulator_post_220kv": {
         "name": "220kV支柱绝缘子",
         "prompt": """A 220kV high-voltage porcelain post insulator,
@@ -173,9 +170,8 @@ White/gray background, clean composition.
 Soft diffused lighting to show ceramic texture.
 Camera: three-quarter front view
 Style: product photography, technical illustration""",
-        "negative_prompt": "cartoon, damaged, dirty, cracked, low quality, blurry"
+        "negative_prompt": "cartoon, damaged, dirty, cracked, low quality, blurry",
     },
-
     "ct_220kv": {
         "name": "220kV电流互感器",
         "prompt": """A 220kV outdoor current transformer (CT),
@@ -207,9 +203,8 @@ Blue sky background.
 Camera: three-quarter view, emphasizing height
 Lighting: daylight, soft shadows
 Style: industrial equipment photography""",
-        "negative_prompt": "cartoon, stylized, damaged, cracked, low quality"
+        "negative_prompt": "cartoon, stylized, damaged, cracked, low quality",
     },
-
     "arrester_220kv": {
         "name": "220kV避雷器",
         "prompt": """A 220kV metal oxide surge arrester (MOA),
@@ -239,9 +234,8 @@ Outdoor substation environment.
 Camera: front view, slight angle
 Lighting: bright daylight
 Style: industrial photography""",
-        "negative_prompt": "cartoon, damaged, rusty, low quality, blurry"
+        "negative_prompt": "cartoon, damaged, rusty, low quality, blurry",
     },
-
     "tower_500kv": {
         "name": "500kV输电杆塔",
         "prompt": """A 500kV high-voltage transmission tower,
@@ -277,8 +271,8 @@ Rural landscape setting.
 Clear blue sky background.
 Camera: wide angle, low perspective looking up
 Style: infrastructure photography, dramatic scale""",
-        "negative_prompt": "cartoon, damaged, rusty beyond normal, blurry, low quality"
-    }
+        "negative_prompt": "cartoon, damaged, rusty beyond normal, blurry, low quality",
+    },
 }
 
 
@@ -314,13 +308,13 @@ def generate_image(client, equipment_id: str, config: dict) -> Path | None:
             contents=full_prompt,
             config=types.GenerateContentConfig(
                 response_modalities=["IMAGE", "TEXT"],
-            )
+            ),
         )
 
         # 处理响应
         if response.candidates and response.candidates[0].content.parts:
             for part in response.candidates[0].content.parts:
-                if hasattr(part, 'inline_data') and part.inline_data:
+                if hasattr(part, "inline_data") and part.inline_data:
                     # 获取图像数据 (已经是 bytes)
                     image_data = part.inline_data.data
                     if isinstance(image_data, str):
@@ -343,7 +337,7 @@ def generate_image(client, equipment_id: str, config: dict) -> Path | None:
                     print(f"✅ 图像已保存: {output_path}")
                     return output_path
 
-        print(f"❌ 未能生成图像: 响应中没有图像数据")
+        print("❌ 未能生成图像: 响应中没有图像数据")
         if response.text:
             print(f"   响应文本: {response.text[:200]}...")
         return None
@@ -400,24 +394,16 @@ def main():
     client = init_client()
 
     # 生成图像
-    results = {
-        "success": [],
-        "failed": []
-    }
+    results = {"success": [], "failed": []}
 
     for equipment_id, config in EQUIPMENT_PROMPTS.items():
         path = generate_image(client, equipment_id, config)
         if path:
-            results["success"].append({
-                "equipment_id": equipment_id,
-                "name": config["name"],
-                "path": str(path)
-            })
+            results["success"].append(
+                {"equipment_id": equipment_id, "name": config["name"], "path": str(path)}
+            )
         else:
-            results["failed"].append({
-                "equipment_id": equipment_id,
-                "name": config["name"]
-            })
+            results["failed"].append({"equipment_id": equipment_id, "name": config["name"]})
 
     # 输出结果摘要
     print("\n" + "=" * 60)
@@ -440,11 +426,12 @@ def main():
     log_path = OUTPUT_DIR / "generation_log.json"
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
     with open(log_path, "w", encoding="utf-8") as f:
-        json.dump({
-            "timestamp": datetime.now().isoformat(),
-            "model": MODEL_NAME,
-            "results": results
-        }, f, ensure_ascii=False, indent=2)
+        json.dump(
+            {"timestamp": datetime.now().isoformat(), "model": MODEL_NAME, "results": results},
+            f,
+            ensure_ascii=False,
+            indent=2,
+        )
 
     print(f"\n📝 日志已保存: {log_path}")
 

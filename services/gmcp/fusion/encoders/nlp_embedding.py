@@ -48,6 +48,7 @@ logger = logging.getLogger(__name__)
 try:
     import torch
     from transformers import AutoModel, AutoTokenizer
+
     TRANSFORMERS_AVAILABLE = True
 except ImportError:
     TRANSFORMERS_AVAILABLE = False

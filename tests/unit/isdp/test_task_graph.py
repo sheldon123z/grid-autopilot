@@ -10,9 +10,9 @@ Tests cover:
 
 import pytest
 from datetime import datetime, timedelta
-from typing import Any
 import sys
 import importlib.util
+
 
 # Load modules with dynamic imports to handle relative imports
 def _load_module(name: str, path: str):
@@ -26,22 +26,23 @@ def _load_module(name: str, path: str):
         content = f.read()
 
     # Replace relative imports
-    content = content.replace('from .models import', 'from models import')
-    content = content.replace('from .config import', 'from config import')
+    content = content.replace("from .models import", "from models import")
+    content = content.replace("from .config import", "from config import")
 
-    exec(compile(content, path, 'exec'), module.__dict__)
+    exec(compile(content, path, "exec"), module.__dict__)
     return module
 
 
 # Load modules
 import os
+
 _test_file_path = os.path.abspath(__file__)
 _base_path = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(_test_file_path))))
-_task_graph_path = os.path.join(_base_path, 'services', 'isdp', 'task-graph')
+_task_graph_path = os.path.join(_base_path, "services", "isdp", "task-graph")
 
 # Load models first
-_models_path = os.path.join(_task_graph_path, 'models.py')
-models = _load_module('models', _models_path)
+_models_path = os.path.join(_task_graph_path, "models.py")
+models = _load_module("models", _models_path)
 
 # Import classes from models
 TaskGraph = models.TaskGraph
@@ -54,14 +55,14 @@ Resource = models.Resource
 ResourceType = models.ResourceType
 
 # Load scheduler
-_scheduler_path = os.path.join(_task_graph_path, 'scheduler.py')
-scheduler_module = _load_module('scheduler', _scheduler_path)
+_scheduler_path = os.path.join(_task_graph_path, "scheduler.py")
+scheduler_module = _load_module("scheduler", _scheduler_path)
 DAGScheduler = scheduler_module.DAGScheduler
 CycleDetectedError = scheduler_module.CycleDetectedError
 
 # Load decomposer
-_decomposer_path = os.path.join(_task_graph_path, 'decomposer.py')
-decomposer_module = _load_module('decomposer', _decomposer_path)
+_decomposer_path = os.path.join(_task_graph_path, "decomposer.py")
+decomposer_module = _load_module("decomposer", _decomposer_path)
 TaskDecomposer = decomposer_module.TaskDecomposer
 TASK_TEMPLATES = decomposer_module.TASK_TEMPLATES
 
@@ -70,16 +71,13 @@ TASK_TEMPLATES = decomposer_module.TASK_TEMPLATES
 # Model Tests
 # ============================================
 
+
 class TestTaskNode:
     """Tests for TaskNode model."""
 
     def test_create_task_node(self):
         """Test creating a basic task node."""
-        task = TaskNode(
-            name="Test Task",
-            description="A test task",
-            task_type="inspection"
-        )
+        task = TaskNode(name="Test Task", description="A test task", task_type="inspection")
 
         assert task.name == "Test Task"
         assert task.description == "A test task"
@@ -140,11 +138,7 @@ class TestTaskNode:
 
     def test_task_to_dict(self):
         """Test task serialization to dictionary."""
-        task = TaskNode(
-            name="Test",
-            task_type="maintenance",
-            priority=TaskPriority.HIGH
-        )
+        task = TaskNode(name="Test", task_type="maintenance", priority=TaskPriority.HIGH)
 
         data = task.to_dict()
         assert data["name"] == "Test"
@@ -193,7 +187,7 @@ class TestTaskGraph:
         dep = Dependency(
             from_task_id=task1.id,
             to_task_id=task2.id,
-            dependency_type=DependencyType.FINISH_TO_START
+            dependency_type=DependencyType.FINISH_TO_START,
         )
 
         success = graph.add_dependency(dep)
@@ -271,6 +265,7 @@ class TestTaskGraph:
 # Decomposer Tests
 # ============================================
 
+
 class TestTaskDecomposer:
     """Tests for TaskDecomposer."""
 
@@ -286,11 +281,7 @@ class TestTaskDecomposer:
         """Test decomposing a maintenance task."""
         decomposer = TaskDecomposer()
 
-        graph = decomposer.decompose(
-            task_type="maintenance",
-            equipment_ids=["TR-001"],
-            priority=2
-        )
+        graph = decomposer.decompose(task_type="maintenance", equipment_ids=["TR-001"], priority=2)
 
         assert graph is not None
         assert len(graph.tasks) > 1  # Root + subtasks
@@ -310,9 +301,7 @@ class TestTaskDecomposer:
         ]
 
         graph = decomposer.decompose(
-            task_type="custom",
-            equipment_ids=["EQ-001"],
-            custom_subtasks=custom_subtasks
+            task_type="custom", equipment_ids=["EQ-001"], custom_subtasks=custom_subtasks
         )
 
         assert graph is not None
@@ -323,20 +312,19 @@ class TestTaskDecomposer:
         """Test decomposing from Chinese text - maintenance."""
         decomposer = TaskDecomposer()
 
-        graph = decomposer.decompose_from_text(
-            "对主变TR-001进行检修维护作业"
-        )
+        graph = decomposer.decompose_from_text("对主变TR-001进行检修维护作业")
 
         assert graph is not None
-        assert "maintenance" in graph.tasks[list(graph.tasks.keys())[0]].task_type or len(graph.tasks) > 1
+        assert (
+            "maintenance" in graph.tasks[list(graph.tasks.keys())[0]].task_type
+            or len(graph.tasks) > 1
+        )
 
     def test_decompose_from_text_inspection(self):
         """Test decomposing from Chinese text - inspection."""
         decomposer = TaskDecomposer()
 
-        graph = decomposer.decompose_from_text(
-            "对断路器BR-001进行巡检"
-        )
+        graph = decomposer.decompose_from_text("对断路器BR-001进行巡检")
 
         assert graph is not None
         assert len(graph.tasks) > 0
@@ -345,9 +333,7 @@ class TestTaskDecomposer:
         """Test decomposing from Chinese text - emergency."""
         decomposer = TaskDecomposer()
 
-        graph = decomposer.decompose_from_text(
-            "紧急处理线路L-001故障"
-        )
+        graph = decomposer.decompose_from_text("紧急处理线路L-001故障")
 
         assert graph is not None
         # Emergency should have higher priority
@@ -358,14 +344,8 @@ class TestTaskDecomposer:
         """Test merging multiple graphs."""
         decomposer = TaskDecomposer()
 
-        graph1 = decomposer.decompose(
-            task_type="inspection",
-            equipment_ids=["EQ-001"]
-        )
-        graph2 = decomposer.decompose(
-            task_type="inspection",
-            equipment_ids=["EQ-002"]
-        )
+        graph1 = decomposer.decompose(task_type="inspection", equipment_ids=["EQ-001"])
+        graph2 = decomposer.decompose(task_type="inspection", equipment_ids=["EQ-002"])
 
         merged = decomposer.merge_graphs([graph1, graph2], name="Merged")
 
@@ -377,6 +357,7 @@ class TestTaskDecomposer:
 # ============================================
 # Scheduler Tests
 # ============================================
+
 
 class TestDAGScheduler:
     """Tests for DAGScheduler."""
@@ -528,16 +509,8 @@ class TestDAGScheduler:
         resource = Resource(name="Crew", resource_type=ResourceType.PERSONNEL, capacity=1)
         graph.resources[resource.id] = resource
 
-        task1 = TaskNode(
-            name="Task 1",
-            estimated_duration_seconds=3600,
-            resources=[resource.id]
-        )
-        task2 = TaskNode(
-            name="Task 2",
-            estimated_duration_seconds=3600,
-            resources=[resource.id]
-        )
+        task1 = TaskNode(name="Task 1", estimated_duration_seconds=3600, resources=[resource.id])
+        task2 = TaskNode(name="Task 2", estimated_duration_seconds=3600, resources=[resource.id])
         graph.add_task(task1)
         graph.add_task(task2)
 
@@ -599,6 +572,7 @@ class TestDAGScheduler:
 # Integration Tests
 # ============================================
 
+
 class TestIntegration:
     """Integration tests combining multiple components."""
 
@@ -608,11 +582,7 @@ class TestIntegration:
         scheduler = DAGScheduler()
 
         # Decompose
-        graph = decomposer.decompose(
-            task_type="inspection",
-            equipment_ids=["EQ-001"],
-            priority=3
-        )
+        graph = decomposer.decompose(task_type="inspection", equipment_ids=["EQ-001"], priority=3)
 
         # Schedule
         start_time = datetime.now()

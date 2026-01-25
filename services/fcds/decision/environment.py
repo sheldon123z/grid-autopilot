@@ -84,12 +84,14 @@ class GridState(BaseModel):
             obs.extend([0.0] * (20 - len(self.bus_loads)))
 
         # Scalar features
-        obs.extend([
-            self.total_load_served / 1000.0,  # Normalize by expected total
-            self.total_load_shed / 100.0,
-            self.num_operations / 10.0,
-            self.current_step / 50.0,
-        ])
+        obs.extend(
+            [
+                self.total_load_served / 1000.0,  # Normalize by expected total
+                self.total_load_shed / 100.0,
+                self.num_operations / 10.0,
+                self.current_step / 50.0,
+            ]
+        )
 
         return np.array(obs, dtype=np.float32)
 
@@ -129,7 +131,7 @@ class MockGridEnvironment:
     def __init__(
         self,
         config: EnvironmentConfig | None = None,
-        reward_calculator: RewardCalculator | None = None
+        reward_calculator: RewardCalculator | None = None,
     ):
         """Initialize environment.
 
@@ -154,8 +156,7 @@ class MockGridEnvironment:
         self.total_steps = 0
 
     def reset(
-        self,
-        fault_scenario: dict[str, Any] | None = None
+        self, fault_scenario: dict[str, Any] | None = None
     ) -> tuple[np.ndarray, dict[str, Any]]:
         """Reset environment to initial state.
 
@@ -179,10 +180,7 @@ class MockGridEnvironment:
 
         return obs, info
 
-    def step(
-        self,
-        actions: list[Action]
-    ) -> StepResult:
+    def step(self, actions: list[Action]) -> StepResult:
         """Execute actions and return next state.
 
         Args:
@@ -211,9 +209,7 @@ class MockGridEnvironment:
 
         # Calculate reward
         reward_breakdown = self.reward_calculator.calculate(
-            metrics=metrics,
-            done=done,
-            info={"timeout": truncated}
+            metrics=metrics, done=done, info={"timeout": truncated}
         )
 
         # Build info
@@ -230,13 +226,10 @@ class MockGridEnvironment:
             reward=reward_breakdown.total_reward,
             done=done or truncated,
             truncated=truncated,
-            info=info
+            info=info,
         )
 
-    def _create_initial_state(
-        self,
-        fault_scenario: dict[str, Any] | None = None
-    ) -> GridState:
+    def _create_initial_state(self, fault_scenario: dict[str, Any] | None = None) -> GridState:
         """Create initial grid state with fault."""
         fault_scenario = fault_scenario or {}
 
@@ -268,7 +261,9 @@ class MockGridEnvironment:
         # Simulate fault isolation (open breakers near fault)
         if state.fault_location:
             # Open breakers for faulted line
-            fault_line_idx = int(state.fault_location.split("_")[-1]) if "_" in state.fault_location else 5
+            fault_line_idx = (
+                int(state.fault_location.split("_")[-1]) if "_" in state.fault_location else 5
+            )
             if fault_line_idx * 2 < len(state.breaker_states):
                 state.breaker_states[fault_line_idx * 2] = 0
                 state.breaker_states[fault_line_idx * 2 + 1] = 0
@@ -306,7 +301,9 @@ class MockGridEnvironment:
                 # Simulate load transfer
                 if element_idx < len(self.state.bus_loads):
                     transfer_amount = action.parameters.get("amount", 10.0)
-                    target_bus = action.parameters.get("target_bus", (element_idx + 1) % len(self.state.bus_loads))
+                    target_bus = action.parameters.get(
+                        "target_bus", (element_idx + 1) % len(self.state.bus_loads)
+                    )
 
                     self.state.bus_loads[element_idx] -= transfer_amount
                     self.state.bus_loads[target_bus] += transfer_amount
@@ -324,7 +321,10 @@ class MockGridEnvironment:
         # In reality, this would solve AC/DC power flow equations
         for i in range(len(self.state.line_power_flow)):
             if i * 2 < len(self.state.breaker_states):
-                if self.state.breaker_states[i * 2] == 1 and self.state.breaker_states[i * 2 + 1] == 1:
+                if (
+                    self.state.breaker_states[i * 2] == 1
+                    and self.state.breaker_states[i * 2 + 1] == 1
+                ):
                     # Line is energized
                     self.state.line_power_flow[i] = np.random.uniform(10, 100)
                 else:
@@ -393,14 +393,9 @@ class MockGridEnvironment:
 
         # Success if most load is restored and no major violations
         metrics = self._calculate_metrics()
-        load_restored_ratio = self.state.total_load_served / max(
-            sum(self.state.bus_loads), 1.0
-        )
+        load_restored_ratio = self.state.total_load_served / max(sum(self.state.bus_loads), 1.0)
 
-        return (
-            load_restored_ratio >= 0.95 and
-            metrics.safety_violations == 0
-        )
+        return load_restored_ratio >= 0.95 and metrics.safety_violations == 0
 
     def render(self) -> str:
         """Render current state as string."""

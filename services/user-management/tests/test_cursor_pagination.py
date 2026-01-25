@@ -4,7 +4,7 @@ Tests for cursor-based pagination.
 
 import pytest
 from datetime import datetime
-from uuid import uuid4, UUID
+from uuid import uuid4
 
 from utils.cursor import (
     encode_cursor,

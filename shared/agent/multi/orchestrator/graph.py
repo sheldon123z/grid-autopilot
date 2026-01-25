@@ -237,18 +237,22 @@ class MultiAgentOrchestrator:
         """Update state based on role output."""
         # Add actions and results
         for action in output.actions:
-            state["previous_actions"].append({
-                **action,
-                "role": output.role.value,
-                "timestamp": datetime.utcnow().isoformat(),
-            })
+            state["previous_actions"].append(
+                {
+                    **action,
+                    "role": output.role.value,
+                    "timestamp": datetime.utcnow().isoformat(),
+                }
+            )
 
         for result in output.results:
-            state["previous_results"].append({
-                **result,
-                "role": output.role.value,
-                "timestamp": datetime.utcnow().isoformat(),
-            })
+            state["previous_results"].append(
+                {
+                    **result,
+                    "role": output.role.value,
+                    "timestamp": datetime.utcnow().isoformat(),
+                }
+            )
 
         # Update accumulated context
         state["accumulated_context"].update(output.context_updates)
@@ -395,12 +399,14 @@ class MultiAgentOrchestrator:
         """
         trace = []
         for action in state["previous_actions"]:
-            trace.append({
-                "type": "action",
-                "role": action.get("role"),
-                "action": action.get("type"),
-                "timestamp": action.get("timestamp"),
-            })
+            trace.append(
+                {
+                    "type": "action",
+                    "role": action.get("role"),
+                    "action": action.get("type"),
+                    "timestamp": action.get("timestamp"),
+                }
+            )
         return trace
 
     def _save_checkpoint(self, state: OrchestrationState) -> Optional[str]:
@@ -439,19 +445,23 @@ class MultiAgentOrchestrator:
         """Construct a decision replay timeline from orchestration state."""
         timeline = []
         for action in state.get("previous_actions", []):
-            timeline.append({
-                "type": "action",
-                "role": action.get("role"),
-                "detail": action,
-                "timestamp": action.get("timestamp"),
-            })
+            timeline.append(
+                {
+                    "type": "action",
+                    "role": action.get("role"),
+                    "detail": action,
+                    "timestamp": action.get("timestamp"),
+                }
+            )
         for result in state.get("previous_results", []):
-            timeline.append({
-                "type": "result",
-                "role": result.get("role"),
-                "detail": result,
-                "timestamp": result.get("timestamp"),
-            })
+            timeline.append(
+                {
+                    "type": "result",
+                    "role": result.get("role"),
+                    "detail": result,
+                    "timestamp": result.get("timestamp"),
+                }
+            )
 
         timeline.sort(key=lambda item: item.get("timestamp") or "")
 

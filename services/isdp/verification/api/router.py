@@ -366,6 +366,7 @@ async def list_rules(
 
     if rule_type:
         from ..models.rule import RuleType
+
         try:
             type_enum = RuleType(rule_type)
             rules = [r for r in rules if r.type == type_enum]

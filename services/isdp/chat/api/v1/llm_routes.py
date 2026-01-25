@@ -25,6 +25,7 @@ router = APIRouter(prefix="/api/v1/llm", tags=["llm"])
 # Dynamic Model Discovery
 # ============================================
 
+
 async def _get_ollama_models(base_url: Optional[str] = None) -> list[dict]:
     """Dynamically fetch available models from Ollama server."""
     if base_url is None:
@@ -52,12 +53,14 @@ async def _get_ollama_models(base_url: Optional[str] = None) -> list[dict]:
                     if param_size:
                         display_name = f"{display_name} {param_size}"
 
-                    models.append({
-                        "id": name,
-                        "name": display_name,
-                        "context_length": 32768,  # Default, actual varies by model
-                        "capabilities": ["chat", "streaming"],
-                    })
+                    models.append(
+                        {
+                            "id": name,
+                            "name": display_name,
+                            "context_length": 32768,  # Default, actual varies by model
+                            "capabilities": ["chat", "streaming"],
+                        }
+                    )
                 return models
     except Exception:
         pass  # Fall back to default models
@@ -71,7 +74,7 @@ async def _get_openrouter_models(api_key: str) -> list[dict]:
         async with httpx.AsyncClient(timeout=10.0) as client:
             response = await client.get(
                 "https://openrouter.ai/api/v1/models",
-                headers={"Authorization": f"Bearer {api_key}"}
+                headers={"Authorization": f"Bearer {api_key}"},
             )
             if response.status_code == 200:
                 data = response.json()
@@ -97,12 +100,14 @@ async def _get_openrouter_models(api_key: str) -> list[dict]:
                     pricing_info = None
                     if pricing:
                         try:
-                            prompt_price = float(pricing.get("prompt", "0")) * 1000000  # per 1M tokens
+                            prompt_price = (
+                                float(pricing.get("prompt", "0")) * 1000000
+                            )  # per 1M tokens
                             completion_price = float(pricing.get("completion", "0")) * 1000000
                             pricing_info = {
                                 "input": prompt_price,
                                 "output": completion_price,
-                                "currency": "USD"
+                                "currency": "USD",
                             }
                         except (ValueError, TypeError):
                             pass
@@ -138,12 +143,14 @@ async def _get_vllm_models(base_url: str, api_key: Optional[str] = None) -> list
                 models = []
                 for model in data.get("data", []):
                     model_id = model.get("id", "")
-                    models.append({
-                        "id": model_id,
-                        "name": model_id,
-                        "context_length": 8192,  # Default, vLLM doesn't report this
-                        "capabilities": ["chat", "streaming"],
-                    })
+                    models.append(
+                        {
+                            "id": model_id,
+                            "name": model_id,
+                            "context_length": 8192,  # Default, vLLM doesn't report this
+                            "capabilities": ["chat", "streaming"],
+                        }
+                    )
                 return models
     except Exception as e:
         print(f"Error fetching vLLM models: {e}")
@@ -158,12 +165,14 @@ async def _get_vllm_models(base_url: str, api_key: Optional[str] = None) -> list
 
 class ChatMessage(BaseModel):
     """Chat message."""
+
     role: str = Field(..., description="Message role (system, user, assistant)")
     content: str = Field(..., description="Message content")
 
 
 class ChatCompletionRequest(BaseModel):
     """Chat completion request (OpenAI-compatible)."""
+
     messages: list[ChatMessage] = Field(..., min_length=1, description="Chat messages")
     model: Optional[str] = Field(default=None, description="Model to use")
     provider: Optional[str] = Field(default=None, description="LLM provider")
@@ -174,6 +183,7 @@ class ChatCompletionRequest(BaseModel):
 
 class ModelInfo(BaseModel):
     """Model information."""
+
     id: str
     name: str
     context_length: Optional[int] = None
@@ -181,6 +191,7 @@ class ModelInfo(BaseModel):
 
 class ProviderInfo(BaseModel):
     """Provider information."""
+
     id: str
     name: str
     description: str
@@ -193,6 +204,7 @@ class ProviderInfo(BaseModel):
 
 class LLMConfig(BaseModel):
     """Current LLM configuration."""
+
     provider: str
     model: str
     temperature: Optional[float] = None
@@ -227,7 +239,11 @@ PROVIDER_DEFINITIONS = {
         "name": "Anthropic",
         "description": "Anthropic Claude API",
         "models": [
-            {"id": "claude-3-5-sonnet-20241022", "name": "Claude 3.5 Sonnet", "context_length": 200000},
+            {
+                "id": "claude-3-5-sonnet-20241022",
+                "name": "Claude 3.5 Sonnet",
+                "context_length": 200000,
+            },
             {"id": "claude-3-opus-20240229", "name": "Claude 3 Opus", "context_length": 200000},
             {"id": "claude-3-haiku-20240307", "name": "Claude 3 Haiku", "context_length": 200000},
         ],
@@ -244,8 +260,16 @@ PROVIDER_DEFINITIONS = {
         "description": "100+ models via unified API",
         "models": [
             {"id": "openai/gpt-4o", "name": "GPT-4o", "context_length": 128000},
-            {"id": "anthropic/claude-3.5-sonnet", "name": "Claude 3.5 Sonnet", "context_length": 200000},
-            {"id": "meta-llama/llama-3.1-405b-instruct", "name": "Llama 3.1 405B", "context_length": 128000},
+            {
+                "id": "anthropic/claude-3.5-sonnet",
+                "name": "Claude 3.5 Sonnet",
+                "context_length": 200000,
+            },
+            {
+                "id": "meta-llama/llama-3.1-405b-instruct",
+                "name": "Llama 3.1 405B",
+                "context_length": 128000,
+            },
             {"id": "deepseek/deepseek-chat", "name": "DeepSeek Chat", "context_length": 64000},
             {"id": "google/gemini-pro-1.5", "name": "Gemini Pro 1.5", "context_length": 2000000},
         ],
@@ -316,8 +340,14 @@ def _check_provider_configured(provider_type: str) -> bool:
         "openai_compatible": bool(llm_config.compatible_api_key and llm_config.compatible_base_url),
         "ollama": True,  # Ollama is local, assume available
         "deepseek": bool(getattr(llm_config, "deepseek_api_key", None)),
-        "kimi": bool(getattr(llm_config, "kimi_api_key", None) or getattr(llm_config, "moonshot_api_key", None)),
-        "minimax": bool(getattr(llm_config, "minimax_api_key", None) and getattr(llm_config, "minimax_group_id", None)),
+        "kimi": bool(
+            getattr(llm_config, "kimi_api_key", None)
+            or getattr(llm_config, "moonshot_api_key", None)
+        ),
+        "minimax": bool(
+            getattr(llm_config, "minimax_api_key", None)
+            and getattr(llm_config, "minimax_group_id", None)
+        ),
     }
     return checks.get(provider_type, False)
 
@@ -346,13 +376,15 @@ async def list_providers(
             if ollama_models:
                 models = ollama_models  # Use discovered models
 
-        providers.append(ProviderInfo(
-            id=provider_id,
-            name=info["name"],
-            description=info["description"],
-            models=[ModelInfo(**m) for m in models],
-            isConfigured=_check_provider_configured(provider_id),
-        ))
+        providers.append(
+            ProviderInfo(
+                id=provider_id,
+                name=info["name"],
+                description=info["description"],
+                models=[ModelInfo(**m) for m in models],
+                isConfigured=_check_provider_configured(provider_id),
+            )
+        )
 
     return {"providers": providers}
 
@@ -384,6 +416,7 @@ async def list_models(
 
 class OllamaPullRequest(BaseModel):
     """Request to pull an Ollama model."""
+
     model: str = Field(..., description="Model name to pull (e.g., 'llama3.3', 'deepseek-r1')")
 
 
@@ -446,7 +479,9 @@ async def ollama_status(
             # Check for running models
             try:
                 ps_response = await client.get(f"{base_url}/api/ps")
-                running = ps_response.json().get("models", []) if ps_response.status_code == 200 else []
+                running = (
+                    ps_response.json().get("models", []) if ps_response.status_code == 200 else []
+                )
             except Exception:
                 running = []
 
@@ -464,12 +499,14 @@ async def ollama_status(
 
 class FetchModelsRequest(BaseModel):
     """Request to fetch models from a provider."""
+
     api_key: Optional[str] = Field(default=None, description="API key for the provider")
     base_url: Optional[str] = Field(default=None, description="Base URL for local providers")
 
 
 class FetchedModel(BaseModel):
     """Fetched model information with capabilities."""
+
     id: str
     name: str
     context_length: int = 8192
@@ -500,7 +537,7 @@ async def fetch_provider_models(
         raise HTTPException(
             status_code=400,
             detail=f"Provider '{provider_id}' does not support dynamic model fetching. "
-                   f"Supported providers: {', '.join(supported_providers)}"
+            f"Supported providers: {', '.join(supported_providers)}",
         )
 
     models = []
@@ -597,6 +634,7 @@ async def chat_completions(
             gen_kwargs["max_tokens"] = request.max_tokens
 
     if request.stream:
+
         async def stream_generator() -> Any:
             try:
                 if is_unified:
@@ -611,10 +649,12 @@ async def chat_completions(
                         # OpenAI-compatible streaming format
                         # EventSourceResponse adds "data: " prefix automatically for dict
                         data: dict[str, Any] = {
-                            "choices": [{
-                                "delta": {"content": content},
-                                "index": 0,
-                            }]
+                            "choices": [
+                                {
+                                    "delta": {"content": content},
+                                    "index": 0,
+                                }
+                            ]
                         }
                         # Include usage stats if present (typically in final chunks)
                         if "usage" in chunk:
@@ -635,11 +675,13 @@ async def chat_completions(
         content = llm_client.extract_content(response) or ""
 
         return {
-            "choices": [{
-                "message": {"role": "assistant", "content": content},
-                "index": 0,
-                "finish_reason": "stop",
-            }],
+            "choices": [
+                {
+                    "message": {"role": "assistant", "content": content},
+                    "index": 0,
+                    "finish_reason": "stop",
+                }
+            ],
             "model": request.model or "default",
         }
     except Exception as e:

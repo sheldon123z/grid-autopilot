@@ -101,6 +101,7 @@ class AppException(Exception):
 
 # Asset Exceptions
 
+
 class AssetNotFoundException(AppException):
     """Raised when an asset is not found."""
 
@@ -136,6 +137,7 @@ class AssetTooLargeException(AppException):
 
 # Scene Exceptions
 
+
 class SceneNotFoundException(AppException):
     """Raised when a scene is not found."""
 
@@ -148,6 +150,7 @@ class SceneNotFoundException(AppException):
 
 
 # Simulation Exceptions
+
 
 class ScenarioNotFoundException(AppException):
     """Raised when a scenario is not found."""
@@ -183,6 +186,7 @@ class SimulationLimitReachedException(AppException):
 
 
 # External Service Exceptions
+
 
 class ExternalServiceException(AppException):
     """Raised when an external service call fails."""
@@ -235,6 +239,7 @@ class RiskCheckServiceException(ExternalServiceException):
 
 
 # WebSocket Exceptions
+
 
 class WebSocketConnectionLimitException(AppException):
     """Raised when WebSocket connection limit is reached."""

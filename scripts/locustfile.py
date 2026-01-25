@@ -510,6 +510,7 @@ class SpikeLoadShape(LoadTestShape):
 
 # ==================== Event Handlers ====================
 
+
 @events.request.add_listener
 def on_request(request_type, name, response_time, response_length, exception, **kwargs):
     """Log requests that exceed thresholds."""
@@ -517,8 +518,7 @@ def on_request(request_type, name, response_time, response_length, exception, **
         threshold = THRESHOLDS[name]["avg"]
         if response_time > threshold:
             logger.warning(
-                f"Slow request: {name} took {response_time:.2f}ms "
-                f"(threshold: {threshold}ms)"
+                f"Slow request: {name} took {response_time:.2f}ms " f"(threshold: {threshold}ms)"
             )
 
 
@@ -563,8 +563,7 @@ def on_test_stop(environment, **kwargs):
                 p99_status = "PASS" if p99 <= threshold["p99"] else "FAIL"
 
                 logger.info(
-                    f"  {name}: avg={avg:.2f}ms [{avg_status}], "
-                    f"p99={p99:.2f}ms [{p99_status}]"
+                    f"  {name}: avg={avg:.2f}ms [{avg_status}], " f"p99={p99:.2f}ms [{p99_status}]"
                 )
 
     logger.info("=" * 60)

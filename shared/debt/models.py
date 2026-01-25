@@ -174,7 +174,7 @@ class DebtItem(GridBaseModel):
     def get_location_key(self) -> str:
         """Get a unique key based on location for deduplication."""
         # Handle both enum and string values (due to use_enum_values=True)
-        cat = self.category.value if hasattr(self.category, 'value') else self.category
+        cat = self.category.value if hasattr(self.category, "value") else self.category
         return f"{self.file_path}:{self.line_start}:{cat}"
 
 
@@ -246,13 +246,13 @@ class DebtSnapshot(GridBaseModel):
         # Count by severity (handle both enum and string values)
         self.items_by_severity = {}
         for item in self.items:
-            sev = item.severity.value if hasattr(item.severity, 'value') else item.severity
+            sev = item.severity.value if hasattr(item.severity, "value") else item.severity
             self.items_by_severity[sev] = self.items_by_severity.get(sev, 0) + 1
 
         # Count by category (handle both enum and string values)
         self.items_by_category = {}
         for item in self.items:
-            cat = item.category.value if hasattr(item.category, 'value') else item.category
+            cat = item.category.value if hasattr(item.category, "value") else item.category
             self.items_by_category[cat] = self.items_by_category.get(cat, 0) + 1
 
         # Calculate health score
@@ -278,11 +278,9 @@ class DebtSnapshot(GridBaseModel):
         }
 
         def get_sev(item):
-            return item.severity.value if hasattr(item.severity, 'value') else item.severity
+            return item.severity.value if hasattr(item.severity, "value") else item.severity
 
-        total_weight = sum(
-            severity_weights.get(get_sev(item), 1) for item in self.items
-        )
+        total_weight = sum(severity_weights.get(get_sev(item), 1) for item in self.items)
 
         # Calculate average weight per item
         avg_weight = total_weight / len(self.items)

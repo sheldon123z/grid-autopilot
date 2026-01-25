@@ -22,8 +22,10 @@ import numpy as np
 # Enums and Types (Compatible with existing decision module)
 # =============================================================================
 
+
 class PolicyType(str, Enum):
     """Types of decision policies."""
+
     MOCK = "mock"
     RULE_BASED = "rule-based"
     PPO = "ppo"
@@ -75,6 +77,7 @@ class PolicyConfig:
 # =============================================================================
 # Action and Result Types
 # =============================================================================
+
 
 @dataclass
 class ActionResult:
@@ -129,6 +132,7 @@ class Trajectory:
 # =============================================================================
 # Protocol Definition
 # =============================================================================
+
 
 @runtime_checkable
 class DecisionPolicy(Protocol):
@@ -243,6 +247,7 @@ class DecisionPolicy(Protocol):
 # Base Implementation Helper
 # =============================================================================
 
+
 class BaseDecisionPolicy:
     """
     Optional base class providing common functionality.
@@ -291,6 +296,7 @@ class BaseDecisionPolicy:
     def save(self, path: str) -> None:
         """Save policy - override in subclass if needed."""
         import json
+
         config_path = f"{path}.config.json"
         with open(config_path, "w") as f:
             json.dump(self.get_config(), f)

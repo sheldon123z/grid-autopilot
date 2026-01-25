@@ -44,7 +44,9 @@ class EvidenceItem(BaseModel):
     value: Optional[Any] = Field(None, description="Evidence value or data")
     timestamp: Optional[datetime] = Field(None, description="When evidence was collected")
     supports_hypothesis: str = Field("", description="Which hypothesis this supports")
-    contradicts_hypothesis: Optional[str] = Field(None, description="Which hypothesis this contradicts")
+    contradicts_hypothesis: Optional[str] = Field(
+        None, description="Which hypothesis this contradicts"
+    )
     confidence: float = Field(0.8, ge=0.0, le=1.0, description="Confidence in evidence validity")
     metadata: dict[str, Any] = Field(default_factory=dict, description="Additional metadata")
 
@@ -80,23 +82,31 @@ class EvidenceChain(BaseModel):
 
         # Add evidence items as nodes
         for item in self.evidence_items:
-            nodes.append({
-                "id": item.id,
-                "label": item.description[:50] + "..." if len(item.description) > 50 else item.description,
-                "type": item.type.value,
-                "strength": item.strength.value,
-                "confidence": item.confidence,
-                "group": item.type.value,
-            })
+            nodes.append(
+                {
+                    "id": item.id,
+                    "label": (
+                        item.description[:50] + "..."
+                        if len(item.description) > 50
+                        else item.description
+                    ),
+                    "type": item.type.value,
+                    "strength": item.strength.value,
+                    "confidence": item.confidence,
+                    "group": item.type.value,
+                }
+            )
 
         # Add links as edges
         for link in self.links:
-            edges.append({
-                "source": link.source_id,
-                "target": link.target_id,
-                "relationship": link.relationship,
-                "label": link.relationship,
-            })
+            edges.append(
+                {
+                    "source": link.source_id,
+                    "target": link.target_id,
+                    "relationship": link.relationship,
+                    "label": link.relationship,
+                }
+            )
 
         return {
             "hypothesis": self.hypothesis,

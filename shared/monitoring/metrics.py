@@ -8,6 +8,7 @@ Provides instrumentation for:
 - Authentication metrics
 - Multi-tenant query performance
 """
+
 from functools import wraps
 import time
 from typing import Callable, Optional
@@ -20,95 +21,74 @@ from prometheus_client import (
     generate_latest,
     REGISTRY,
 )
-from fastapi import Request, Response
+from fastapi import Request
 from starlette.middleware.base import BaseHTTPMiddleware
 
 
 # API Metrics
 http_requests_total = Counter(
-    'http_requests_total',
-    'Total HTTP requests',
-    ['method', 'endpoint', 'status', 'organization_id']
+    "http_requests_total",
+    "Total HTTP requests",
+    ["method", "endpoint", "status", "organization_id"],
 )
 
 http_request_duration_seconds = Histogram(
-    'http_request_duration_seconds',
-    'HTTP request duration in seconds',
-    ['method', 'endpoint', 'organization_id'],
-    buckets=(0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1.0, 2.5, 5.0, 10.0)
+    "http_request_duration_seconds",
+    "HTTP request duration in seconds",
+    ["method", "endpoint", "organization_id"],
+    buckets=(0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1.0, 2.5, 5.0, 10.0),
 )
 
 # Database Metrics
-db_connection_pool_size = Gauge(
-    'db_connection_pool_size',
-    'Database connection pool size'
-)
+db_connection_pool_size = Gauge("db_connection_pool_size", "Database connection pool size")
 
 db_connection_pool_checked_out = Gauge(
-    'db_connection_pool_checked_out',
-    'Number of connections checked out from pool'
+    "db_connection_pool_checked_out", "Number of connections checked out from pool"
 )
 
-db_connection_pool_overflow = Gauge(
-    'db_connection_pool_overflow',
-    'Number of overflow connections'
-)
+db_connection_pool_overflow = Gauge("db_connection_pool_overflow", "Number of overflow connections")
 
 db_query_duration_seconds = Histogram(
-    'db_query_duration_seconds',
-    'Database query duration in seconds',
-    ['query_type', 'organization_id'],
-    buckets=(0.001, 0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1.0, 2.5)
+    "db_query_duration_seconds",
+    "Database query duration in seconds",
+    ["query_type", "organization_id"],
+    buckets=(0.001, 0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1.0, 2.5),
 )
 
 db_connection_errors_total = Counter(
-    'db_connection_errors_total',
-    'Total database connection errors',
-    ['error_type']
+    "db_connection_errors_total", "Total database connection errors", ["error_type"]
 )
 
 # Cache Metrics
 cache_operations_total = Counter(
-    'cache_operations_total',
-    'Total cache operations',
-    ['operation', 'result']  # result: hit, miss, error
+    "cache_operations_total",
+    "Total cache operations",
+    ["operation", "result"],  # result: hit, miss, error
 )
 
-cache_hit_rate = Gauge(
-    'cache_hit_rate',
-    'Cache hit rate percentage'
-)
+cache_hit_rate = Gauge("cache_hit_rate", "Cache hit rate percentage")
 
 redis_connection_errors_total = Counter(
-    'redis_connection_errors_total',
-    'Total Redis connection errors',
-    ['error_type']
+    "redis_connection_errors_total", "Total Redis connection errors", ["error_type"]
 )
 
 # Authentication Metrics
 auth_login_attempts_total = Counter(
-    'auth_login_attempts_total',
-    'Total login attempts',
-    ['status', 'organization_id']  # status: success, failed
+    "auth_login_attempts_total",
+    "Total login attempts",
+    ["status", "organization_id"],  # status: success, failed
 )
 
 auth_account_lockouts_total = Counter(
-    'auth_account_lockouts_total',
-    'Total account lockouts',
-    ['organization_id']
+    "auth_account_lockouts_total", "Total account lockouts", ["organization_id"]
 )
 
 auth_token_refreshes_total = Counter(
-    'auth_token_refreshes_total',
-    'Total token refreshes',
-    ['status']  # status: success, failed
+    "auth_token_refreshes_total", "Total token refreshes", ["status"]  # status: success, failed
 )
 
 # System Info
-system_info = Info(
-    'user_management_system',
-    'User management system information'
-)
+system_info = Info("user_management_system", "User management system information")
 
 
 class MetricsMiddleware(BaseHTTPMiddleware):
@@ -138,7 +118,7 @@ class MetricsMiddleware(BaseHTTPMiddleware):
         try:
             response = await call_next(request)
             status = response.status_code
-        except Exception as e:
+        except Exception:
             status = 500
             raise
         finally:
@@ -149,13 +129,11 @@ class MetricsMiddleware(BaseHTTPMiddleware):
                 method=request.method,
                 endpoint=request.url.path,
                 status=status,
-                organization_id=org_id
+                organization_id=org_id,
             ).inc()
 
             http_request_duration_seconds.labels(
-                method=request.method,
-                endpoint=request.url.path,
-                organization_id=org_id
+                method=request.method, endpoint=request.url.path, organization_id=org_id
             ).observe(duration)
 
         return response
@@ -170,6 +148,7 @@ def track_db_query(query_type: str, organization_id: Optional[int] = None):
         def get_users_by_org(org_id):
             return session.query(User).filter_by(organization_id=org_id).all()
     """
+
     def decorator(func: Callable):
         @wraps(func)
         def wrapper(*args, **kwargs):
@@ -180,18 +159,16 @@ def track_db_query(query_type: str, organization_id: Optional[int] = None):
                 result = func(*args, **kwargs)
                 return result
             except Exception as e:
-                db_connection_errors_total.labels(
-                    error_type=type(e).__name__
-                ).inc()
+                db_connection_errors_total.labels(error_type=type(e).__name__).inc()
                 raise
             finally:
                 duration = time.time() - start_time
                 db_query_duration_seconds.labels(
-                    query_type=query_type,
-                    organization_id=str(org_id)
+                    query_type=query_type, organization_id=str(org_id)
                 ).observe(duration)
 
         return wrapper
+
     return decorator
 
 
@@ -204,6 +181,7 @@ def track_cache_operation(operation: str):
         def get_from_cache(key):
             return redis.get(key)
     """
+
     def decorator(func: Callable):
         @wraps(func)
         def wrapper(*args, **kwargs):
@@ -212,28 +190,18 @@ def track_cache_operation(operation: str):
 
                 # Determine result type
                 if result is not None:
-                    cache_operations_total.labels(
-                        operation=operation,
-                        result="hit"
-                    ).inc()
+                    cache_operations_total.labels(operation=operation, result="hit").inc()
                 else:
-                    cache_operations_total.labels(
-                        operation=operation,
-                        result="miss"
-                    ).inc()
+                    cache_operations_total.labels(operation=operation, result="miss").inc()
 
                 return result
             except Exception as e:
-                cache_operations_total.labels(
-                    operation=operation,
-                    result="error"
-                ).inc()
-                redis_connection_errors_total.labels(
-                    error_type=type(e).__name__
-                ).inc()
+                cache_operations_total.labels(operation=operation, result="error").inc()
+                redis_connection_errors_total.labels(error_type=type(e).__name__).inc()
                 raise
 
         return wrapper
+
     return decorator
 
 
@@ -272,10 +240,7 @@ def track_login_attempt(success: bool, organization_id: int):
         organization_id: Organization ID
     """
     status = "success" if success else "failed"
-    auth_login_attempts_total.labels(
-        status=status,
-        organization_id=str(organization_id)
-    ).inc()
+    auth_login_attempts_total.labels(status=status, organization_id=str(organization_id)).inc()
 
 
 def track_account_lockout(organization_id: int):
@@ -285,9 +250,7 @@ def track_account_lockout(organization_id: int):
     Args:
         organization_id: Organization ID
     """
-    auth_account_lockouts_total.labels(
-        organization_id=str(organization_id)
-    ).inc()
+    auth_account_lockouts_total.labels(organization_id=str(organization_id)).inc()
 
 
 def track_token_refresh(success: bool):
@@ -319,11 +282,9 @@ def setup_system_info(version: str, environment: str):
         version: Application version
         environment: Deployment environment
     """
-    system_info.info({
-        "version": version,
-        "environment": environment,
-        "component": "user-management"
-    })
+    system_info.info(
+        {"version": version, "environment": environment, "component": "user-management"}
+    )
 
 
 # Example usage
@@ -337,4 +298,4 @@ if __name__ == "__main__":
     track_account_lockout(organization_id=1)
 
     # Print metrics
-    print(get_metrics().decode('utf-8'))
+    print(get_metrics().decode("utf-8"))

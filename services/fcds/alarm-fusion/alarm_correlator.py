@@ -23,6 +23,7 @@ from shared.models import generate_uuid
 
 class CorrelationType(str, Enum):
     """Types of alarm correlation."""
+
     TEMPORAL = "temporal"
     SPATIAL = "spatial"
     CAUSAL = "causal"
@@ -31,6 +32,7 @@ class CorrelationType(str, Enum):
 
 class CorrelationConfidence(str, Enum):
     """Correlation confidence levels."""
+
     HIGH = "high"
     MEDIUM = "medium"
     LOW = "low"
@@ -40,66 +42,39 @@ class CorrelationResult(BaseModel):
     """Result of alarm correlation analysis."""
 
     correlation_id: str = Field(
-        default_factory=generate_uuid,
-        description="Unique correlation group ID"
+        default_factory=generate_uuid, description="Unique correlation group ID"
     )
-    correlation_type: CorrelationType = Field(
-        ...,
-        description="Type of correlation identified"
-    )
+    correlation_type: CorrelationType = Field(..., description="Type of correlation identified")
     confidence: CorrelationConfidence = Field(
-        default=CorrelationConfidence.MEDIUM,
-        description="Confidence level of the correlation"
+        default=CorrelationConfidence.MEDIUM, description="Confidence level of the correlation"
     )
     confidence_score: float = Field(
-        default=0.5,
-        ge=0.0,
-        le=1.0,
-        description="Numeric confidence score"
+        default=0.5, ge=0.0, le=1.0, description="Numeric confidence score"
     )
 
     # Alarm references
-    alarm_ids: list[str] = Field(
-        default_factory=list,
-        description="IDs of correlated alarms"
-    )
+    alarm_ids: list[str] = Field(default_factory=list, description="IDs of correlated alarms")
     root_cause_alarm_id: Optional[str] = Field(
-        default=None,
-        description="ID of the identified root cause alarm"
+        default=None, description="ID of the identified root cause alarm"
     )
-    symptom_alarm_ids: list[str] = Field(
-        default_factory=list,
-        description="IDs of symptom alarms"
-    )
+    symptom_alarm_ids: list[str] = Field(default_factory=list, description="IDs of symptom alarms")
 
     # Timing
     created_at: datetime = Field(
-        default_factory=datetime.now,
-        description="When the correlation was identified"
+        default_factory=datetime.now, description="When the correlation was identified"
     )
-    time_span_seconds: float = Field(
-        default=0.0,
-        description="Time span of correlated alarms"
-    )
+    time_span_seconds: float = Field(default=0.0, description="Time span of correlated alarms")
 
     # Context
-    rule_id: Optional[str] = Field(
-        default=None,
-        description="ID of the rule that matched"
-    )
-    rule_name: Optional[str] = Field(
-        default=None,
-        description="Name of the rule that matched"
-    )
+    rule_id: Optional[str] = Field(default=None, description="ID of the rule that matched")
+    rule_name: Optional[str] = Field(default=None, description="Name of the rule that matched")
     explanation: str = Field(
-        default="",
-        description="Human-readable explanation of the correlation"
+        default="", description="Human-readable explanation of the correlation"
     )
 
     # Additional data
     properties: dict[str, Any] = Field(
-        default_factory=dict,
-        description="Additional correlation properties"
+        default_factory=dict, description="Additional correlation properties"
     )
 
 
@@ -154,8 +129,7 @@ class CorrelationRule(ABC):
         """Filter historical alarms to those within the time window."""
         cutoff = alarm.timestamp - timedelta(seconds=self.time_window_seconds)
         return [
-            a for a in historical_alarms
-            if a.timestamp >= cutoff and a.alarm_id != alarm.alarm_id
+            a for a in historical_alarms if a.timestamp >= cutoff and a.alarm_id != alarm.alarm_id
         ]
 
 
@@ -227,9 +201,7 @@ class TemporalRule(CorrelationRule):
         symptoms = matching_alarms[1:]
 
         # Calculate confidence based on time clustering
-        time_span = (
-            matching_alarms[-1].timestamp - matching_alarms[0].timestamp
-        ).total_seconds()
+        time_span = (matching_alarms[-1].timestamp - matching_alarms[0].timestamp).total_seconds()
         confidence_score = self._calculate_confidence(matching_alarms, time_span)
 
         return CorrelationResult(
@@ -243,12 +215,10 @@ class TemporalRule(CorrelationRule):
             rule_id=self.rule_id,
             rule_name=self.name,
             explanation=f"Temporal correlation: {len(matching_alarms)} alarms "
-                       f"within {time_span:.1f}s matching on {self.match_fields}",
+            f"within {time_span:.1f}s matching on {self.match_fields}",
         )
 
-    def _matches_criteria(
-        self, alarm1: AlarmEvent, alarm2: AlarmEvent
-    ) -> bool:
+    def _matches_criteria(self, alarm1: AlarmEvent, alarm2: AlarmEvent) -> bool:
         """Check if two alarms match the correlation criteria."""
         for field in self.match_fields:
             val1 = getattr(alarm1, field, None)
@@ -257,18 +227,14 @@ class TemporalRule(CorrelationRule):
                 return False
         return True
 
-    def _calculate_confidence(
-        self, alarms: list[AlarmEvent], time_span: float
-    ) -> float:
+    def _calculate_confidence(self, alarms: list[AlarmEvent], time_span: float) -> float:
         """Calculate confidence score based on alarm clustering."""
         # More alarms in a shorter time = higher confidence
         alarm_density = len(alarms) / max(time_span, 1.0)
         base_confidence = min(0.5 + (alarm_density * 0.1), 0.95)
 
         # Adjust for severity - if multiple critical alarms, higher confidence
-        critical_count = sum(
-            1 for a in alarms if a.severity_value() <= 2
-        )
+        critical_count = sum(1 for a in alarms if a.severity_value() <= 2)
         if critical_count > 1:
             base_confidence = min(base_confidence + 0.1, 0.98)
 
@@ -360,14 +326,10 @@ class SpatialRule(CorrelationRule):
         root_cause = await self._identify_root_cause(spatial_alarms)
         root_cause_id = root_cause.alarm_id if root_cause else spatial_alarms[0].alarm_id
 
-        time_span = (
-            spatial_alarms[-1].timestamp - spatial_alarms[0].timestamp
-        ).total_seconds()
+        time_span = (spatial_alarms[-1].timestamp - spatial_alarms[0].timestamp).total_seconds()
 
         # Calculate confidence
-        confidence_score = self._calculate_spatial_confidence(
-            spatial_alarms, neighbors
-        )
+        confidence_score = self._calculate_spatial_confidence(spatial_alarms, neighbors)
 
         return CorrelationResult(
             correlation_type=CorrelationType.SPATIAL,
@@ -375,19 +337,16 @@ class SpatialRule(CorrelationRule):
             confidence_score=confidence_score,
             alarm_ids=[a.alarm_id for a in spatial_alarms],
             root_cause_alarm_id=root_cause_id,
-            symptom_alarm_ids=[
-                a.alarm_id for a in spatial_alarms
-                if a.alarm_id != root_cause_id
-            ],
+            symptom_alarm_ids=[a.alarm_id for a in spatial_alarms if a.alarm_id != root_cause_id],
             time_span_seconds=time_span,
             rule_id=self.rule_id,
             rule_name=self.name,
             explanation=f"Spatial correlation: {len(spatial_alarms)} alarms "
-                       f"from topologically connected devices",
+            f"from topologically connected devices",
             properties={
                 "device_ids": [a.device_id for a in spatial_alarms],
                 "max_hop_distance": self.max_hop_distance,
-            }
+            },
         )
 
     async def _get_neighboring_devices(self, device_id: str) -> set[str]:
@@ -428,9 +387,7 @@ class SpatialRule(CorrelationRule):
             return {f"{prefix}-{i}" for i in range(1, 10)}
         return set()
 
-    async def _identify_root_cause(
-        self, alarms: list[AlarmEvent]
-    ) -> Optional[AlarmEvent]:
+    async def _identify_root_cause(self, alarms: list[AlarmEvent]) -> Optional[AlarmEvent]:
         """
         Identify the root cause alarm from spatially correlated alarms.
 
@@ -438,15 +395,10 @@ class SpatialRule(CorrelationRule):
         """
         # Simple heuristic: earliest alarm with highest severity
         # In production, would use topology analysis
-        sorted_alarms = sorted(
-            alarms,
-            key=lambda a: (a.timestamp, a.severity_value())
-        )
+        sorted_alarms = sorted(alarms, key=lambda a: (a.timestamp, a.severity_value()))
         return sorted_alarms[0] if sorted_alarms else None
 
-    def _calculate_spatial_confidence(
-        self, alarms: list[AlarmEvent], neighbors: set[str]
-    ) -> float:
+    def _calculate_spatial_confidence(self, alarms: list[AlarmEvent], neighbors: set[str]) -> float:
         """Calculate confidence for spatial correlation."""
         # More devices involved = higher confidence
         unique_devices = len(set(a.device_id for a in alarms))
@@ -553,9 +505,7 @@ class AlarmCorrelator:
                         results.append(result)
                         self._correlation_groups[result.correlation_id] = result
                         self._metrics["correlations_found"] += 1
-                        self._metrics["correlations_by_type"][
-                            result.correlation_type.value
-                        ] += 1
+                        self._metrics["correlations_by_type"][result.correlation_type.value] += 1
 
                         # Update alarm with correlation info
                         alarm.correlation_id = result.correlation_id
@@ -572,9 +522,7 @@ class AlarmCorrelator:
 
         return results
 
-    async def correlate_batch(
-        self, alarms: list[AlarmEvent]
-    ) -> dict[str, list[CorrelationResult]]:
+    async def correlate_batch(self, alarms: list[AlarmEvent]) -> dict[str, list[CorrelationResult]]:
         """
         Correlate a batch of alarms.
 
@@ -592,26 +540,20 @@ class AlarmCorrelator:
     async def _clean_history(self) -> None:
         """Remove old alarms from history."""
         cutoff = datetime.now() - timedelta(seconds=self.history_window_seconds)
-        self._alarm_history = [
-            a for a in self._alarm_history
-            if a.timestamp >= cutoff
-        ]
+        self._alarm_history = [a for a in self._alarm_history if a.timestamp >= cutoff]
 
         # Trim if exceeding max size
         if len(self._alarm_history) > self.max_history_size:
-            self._alarm_history = self._alarm_history[-self.max_history_size:]
+            self._alarm_history = self._alarm_history[-self.max_history_size :]
 
     def get_correlation(self, correlation_id: str) -> Optional[CorrelationResult]:
         """Get a correlation result by ID."""
         return self._correlation_groups.get(correlation_id)
 
-    def get_correlations_for_alarm(
-        self, alarm_id: str
-    ) -> list[CorrelationResult]:
+    def get_correlations_for_alarm(self, alarm_id: str) -> list[CorrelationResult]:
         """Get all correlations involving a specific alarm."""
         return [
-            result for result in self._correlation_groups.values()
-            if alarm_id in result.alarm_ids
+            result for result in self._correlation_groups.values() if alarm_id in result.alarm_ids
         ]
 
     def get_metrics(self) -> dict[str, Any]:

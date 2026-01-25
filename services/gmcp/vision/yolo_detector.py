@@ -21,6 +21,7 @@ logger = logging.getLogger(__name__)
 _YOLO_AVAILABLE = False
 try:
     from ultralytics import YOLO
+
     _YOLO_AVAILABLE = True
     logger.info("ultralytics YOLO loaded successfully")
 except ImportError:
@@ -31,6 +32,7 @@ except ImportError:
 _PIL_AVAILABLE = False
 try:
     from PIL import Image
+
     _PIL_AVAILABLE = True
 except ImportError:
     logger.warning("PIL not available, limited image processing")
@@ -40,6 +42,7 @@ except ImportError:
 @dataclass
 class BoundingBox:
     """Bounding box coordinates."""
+
     x1: float
     y1: float
     x2: float
@@ -61,6 +64,7 @@ class BoundingBox:
 @dataclass
 class Detection:
     """Single detection result."""
+
     class_name: str
     confidence: float
     bbox: BoundingBox
@@ -110,6 +114,7 @@ class RealYOLODetector:
 
         try:
             import os
+
             model_path = self.config.model_path
 
             # Check if custom model exists
@@ -152,6 +157,7 @@ class RealYOLODetector:
 
         # Convert bytes to PIL Image
         from io import BytesIO
+
         image = Image.open(BytesIO(image_bytes))
 
         # Convert to RGB if needed
@@ -186,7 +192,7 @@ class RealYOLODetector:
                 # Map class ID to name
                 if cls_id < len(self.class_names):
                     class_name = self.class_names[cls_id]
-                elif hasattr(self.model, 'names') and cls_id in self.model.names:
+                elif hasattr(self.model, "names") and cls_id in self.model.names:
                     class_name = self.model.names[cls_id]
                 else:
                     class_name = f"class_{cls_id}"
@@ -266,6 +272,7 @@ class MockYOLODetector:
         if _PIL_AVAILABLE:
             try:
                 from io import BytesIO
+
                 img = Image.open(BytesIO(image_bytes))
                 width, height = img.size
             except Exception:
@@ -308,10 +315,10 @@ class MockYOLODetector:
                 h = rng.uniform(30, 60)
 
             bbox = BoundingBox(
-                x1=max(0, cx - w/2),
-                y1=max(0, cy - h/2),
-                x2=min(width, cx + w/2),
-                y2=min(height, cy + h/2),
+                x1=max(0, cx - w / 2),
+                y1=max(0, cy - h / 2),
+                x2=min(width, cx + w / 2),
+                y2=min(height, cy + h / 2),
             )
 
             # Higher confidence for common symbols
@@ -320,12 +327,14 @@ class MockYOLODetector:
 
             # Filter by confidence threshold
             if confidence >= self.config.confidence_threshold:
-                detections.append(Detection(
-                    class_name=class_name,
-                    confidence=confidence,
-                    bbox=bbox,
-                    class_id=class_idx,
-                ))
+                detections.append(
+                    Detection(
+                        class_name=class_name,
+                        confidence=confidence,
+                        bbox=bbox,
+                        class_id=class_idx,
+                    )
+                )
 
         return detections
 

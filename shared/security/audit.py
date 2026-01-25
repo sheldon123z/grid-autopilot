@@ -173,7 +173,7 @@ class AuditLogger:
             logger.log(
                 log_level,
                 f"AUDIT: {action.value} | user={user_id} | "
-                f"resource={resource_type}/{resource_id} | success={success}"
+                f"resource={resource_type}/{resource_id} | success={success}",
             )
 
         # Persistent storage

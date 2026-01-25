@@ -6,7 +6,7 @@ resource exhaustion from unbounded queries.
 """
 
 import pytest
-from unittest.mock import Mock, AsyncMock
+from unittest.mock import Mock
 from sqlalchemy import Column, Integer, String
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import DeclarativeBase
@@ -16,11 +16,13 @@ from repositories.base_repository import BaseRepository
 
 class Base(DeclarativeBase):
     """Base class for test models."""
+
     pass
 
 
 class _TestModel(Base):
     """Test model for repository testing (prefixed with _ to avoid pytest collection)."""
+
     __tablename__ = "test_models"
 
     id = Column(Integer, primary_key=True)

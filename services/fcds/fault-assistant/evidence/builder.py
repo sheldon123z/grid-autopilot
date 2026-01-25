@@ -163,30 +163,34 @@ class EvidenceChainBuilder:
             params = alarm.parameters
 
             if "fault_current" in params:
-                chain.add_evidence(EvidenceItem(
-                    id=f"measurement_current_{alarm.id}",
-                    type=EvidenceType.MEASUREMENT,
-                    strength=EvidenceStrength.STRONG,
-                    source=alarm.device_id,
-                    description=f"Fault current: {params['fault_current']}A",
-                    value={"fault_current": params["fault_current"]},
-                    timestamp=alarm.timestamp,
-                    supports_hypothesis=aggregated.probable_cause,
-                    confidence=0.95,
-                ))
+                chain.add_evidence(
+                    EvidenceItem(
+                        id=f"measurement_current_{alarm.id}",
+                        type=EvidenceType.MEASUREMENT,
+                        strength=EvidenceStrength.STRONG,
+                        source=alarm.device_id,
+                        description=f"Fault current: {params['fault_current']}A",
+                        value={"fault_current": params["fault_current"]},
+                        timestamp=alarm.timestamp,
+                        supports_hypothesis=aggregated.probable_cause,
+                        confidence=0.95,
+                    )
+                )
 
             if "fault_distance" in params:
-                chain.add_evidence(EvidenceItem(
-                    id=f"measurement_distance_{alarm.id}",
-                    type=EvidenceType.MEASUREMENT,
-                    strength=EvidenceStrength.STRONG,
-                    source=alarm.device_id,
-                    description=f"Fault distance: {params['fault_distance']}km",
-                    value={"fault_distance": params["fault_distance"]},
-                    timestamp=alarm.timestamp,
-                    supports_hypothesis=aggregated.probable_cause,
-                    confidence=0.9,
-                ))
+                chain.add_evidence(
+                    EvidenceItem(
+                        id=f"measurement_distance_{alarm.id}",
+                        type=EvidenceType.MEASUREMENT,
+                        strength=EvidenceStrength.STRONG,
+                        source=alarm.device_id,
+                        description=f"Fault distance: {params['fault_distance']}km",
+                        value={"fault_distance": params["fault_distance"]},
+                        timestamp=alarm.timestamp,
+                        supports_hypothesis=aggregated.probable_cause,
+                        confidence=0.9,
+                    )
+                )
 
         # Query measurement service if available
         if self._measurement_service:
@@ -198,15 +202,17 @@ class EvidenceChainBuilder:
                         end_time=aggregated.group.time_span_end,
                     )
                     for m in measurements:
-                        chain.add_evidence(EvidenceItem(
-                            id=f"measurement_{device}_{m['type']}",
-                            type=EvidenceType.MEASUREMENT,
-                            strength=EvidenceStrength.MODERATE,
-                            source=device,
-                            description=f"{m['type']}: {m['value']} {m.get('unit', '')}",
-                            value=m,
-                            supports_hypothesis=aggregated.probable_cause,
-                        ))
+                        chain.add_evidence(
+                            EvidenceItem(
+                                id=f"measurement_{device}_{m['type']}",
+                                type=EvidenceType.MEASUREMENT,
+                                strength=EvidenceStrength.MODERATE,
+                                source=device,
+                                description=f"{m['type']}: {m['value']} {m.get('unit', '')}",
+                                value=m,
+                                supports_hypothesis=aggregated.probable_cause,
+                            )
+                        )
             except Exception as e:
                 logger.warning(f"Could not fetch measurements: {e}")
 
@@ -218,17 +224,19 @@ class EvidenceChainBuilder:
         """Add historical case evidence."""
         if not self._case_db:
             # Add mock historical evidence for demonstration
-            chain.add_evidence(EvidenceItem(
-                id="case_similar_001",
-                type=EvidenceType.HISTORICAL_CASE,
-                strength=EvidenceStrength.SUPPORTING,
-                source="case_database",
-                description="Similar fault pattern observed in Case #2024-0532",
-                value={"case_id": "2024-0532", "similarity": 0.85},
-                supports_hypothesis=hypothesis,
-                confidence=0.75,
-                metadata={"resolution": "Line inspection revealed insulator damage"},
-            ))
+            chain.add_evidence(
+                EvidenceItem(
+                    id="case_similar_001",
+                    type=EvidenceType.HISTORICAL_CASE,
+                    strength=EvidenceStrength.SUPPORTING,
+                    source="case_database",
+                    description="Similar fault pattern observed in Case #2024-0532",
+                    value={"case_id": "2024-0532", "similarity": 0.85},
+                    supports_hypothesis=hypothesis,
+                    confidence=0.75,
+                    metadata={"resolution": "Line inspection revealed insulator damage"},
+                )
+            )
             return
 
         try:
@@ -238,17 +246,19 @@ class EvidenceChainBuilder:
             )
 
             for case in similar_cases:
-                chain.add_evidence(EvidenceItem(
-                    id=f"case_{case['id']}",
-                    type=EvidenceType.HISTORICAL_CASE,
-                    strength=EvidenceStrength.SUPPORTING,
-                    source="case_database",
-                    description=f"Similar case: {case['summary'][:100]}",
-                    value=case,
-                    supports_hypothesis=hypothesis,
-                    confidence=case.get("similarity", 0.5),
-                    metadata={"resolution": case.get("resolution", "")},
-                ))
+                chain.add_evidence(
+                    EvidenceItem(
+                        id=f"case_{case['id']}",
+                        type=EvidenceType.HISTORICAL_CASE,
+                        strength=EvidenceStrength.SUPPORTING,
+                        source="case_database",
+                        description=f"Similar case: {case['summary'][:100]}",
+                        value=case,
+                        supports_hypothesis=hypothesis,
+                        confidence=case.get("similarity", 0.5),
+                        metadata={"resolution": case.get("resolution", "")},
+                    )
+                )
         except Exception as e:
             logger.warning(f"Could not fetch historical cases: {e}")
 
@@ -262,33 +272,39 @@ class EvidenceChainBuilder:
         equipment = aggregated.group.affected_equipment
 
         if len(equipment) > 1:
-            chain.add_evidence(EvidenceItem(
-                id="topology_affected_zone",
-                type=EvidenceType.TOPOLOGY,
-                strength=EvidenceStrength.MODERATE,
-                source="topology_analysis",
-                description=f"Fault zone includes {len(equipment)} connected devices",
-                value={"devices": equipment},
-                supports_hypothesis=aggregated.probable_cause,
-                confidence=0.8,
-            ))
+            chain.add_evidence(
+                EvidenceItem(
+                    id="topology_affected_zone",
+                    type=EvidenceType.TOPOLOGY,
+                    strength=EvidenceStrength.MODERATE,
+                    source="topology_analysis",
+                    description=f"Fault zone includes {len(equipment)} connected devices",
+                    value={"devices": equipment},
+                    supports_hypothesis=aggregated.probable_cause,
+                    confidence=0.8,
+                )
+            )
 
         if aggregated.group.affected_substations:
-            chain.add_evidence(EvidenceItem(
-                id="topology_substations",
-                type=EvidenceType.TOPOLOGY,
-                strength=EvidenceStrength.SUPPORTING,
-                source="topology_analysis",
-                description=f"Affected substations: {', '.join(aggregated.group.affected_substations)}",
-                value={"substations": aggregated.group.affected_substations},
-                supports_hypothesis=aggregated.probable_cause,
-                confidence=0.9,
-            ))
+            chain.add_evidence(
+                EvidenceItem(
+                    id="topology_substations",
+                    type=EvidenceType.TOPOLOGY,
+                    strength=EvidenceStrength.SUPPORTING,
+                    source="topology_analysis",
+                    description=f"Affected substations: {', '.join(aggregated.group.affected_substations)}",
+                    value={"substations": aggregated.group.affected_substations},
+                    supports_hypothesis=aggregated.probable_cause,
+                    confidence=0.9,
+                )
+            )
 
     def _create_evidence_links(self, chain: EvidenceChain) -> None:
         """Create links between evidence items."""
         alarm_evidence = [e for e in chain.evidence_items if e.type == EvidenceType.ALARM]
-        measurement_evidence = [e for e in chain.evidence_items if e.type == EvidenceType.MEASUREMENT]
+        measurement_evidence = [
+            e for e in chain.evidence_items if e.type == EvidenceType.MEASUREMENT
+        ]
 
         # Link alarms to related measurements
         for alarm in alarm_evidence:

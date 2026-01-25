@@ -148,7 +148,7 @@ class TemporalGrouper:
         correlations = []
 
         for i, alarm1 in enumerate(alarms):
-            for alarm2 in alarms[i + 1:]:
+            for alarm2 in alarms[i + 1 :]:
                 time_diff = (alarm2.timestamp - alarm1.timestamp).total_seconds() * 1000
 
                 # Only correlate alarms within the window
@@ -201,7 +201,12 @@ class TemporalGrouper:
             },
             {
                 "name": "auto_reclose_failure",
-                "pattern": ["protection_action", "breaker_trip", "auto_reclose", "protection_action"],
+                "pattern": [
+                    "protection_action",
+                    "breaker_trip",
+                    "auto_reclose",
+                    "protection_action",
+                ],
                 "description": "Failed auto-reclose sequence",
             },
         ]
@@ -209,12 +214,14 @@ class TemporalGrouper:
         for pattern in patterns:
             match = self._find_pattern(sorted_alarms, pattern["pattern"])
             if match:
-                sequences.append({
-                    "pattern_name": pattern["name"],
-                    "description": pattern["description"],
-                    "matched_alarms": match,
-                    "confidence": 0.9,
-                })
+                sequences.append(
+                    {
+                        "pattern_name": pattern["name"],
+                        "description": pattern["description"],
+                        "matched_alarms": match,
+                        "confidence": 0.9,
+                    }
+                )
 
         return sequences
 
@@ -228,7 +235,7 @@ class TemporalGrouper:
 
         # Simple substring matching
         for i in range(len(alarm_types) - len(pattern) + 1):
-            if alarm_types[i:i + len(pattern)] == pattern:
+            if alarm_types[i : i + len(pattern)] == pattern:
                 return [alarms[j].id for j in range(i, i + len(pattern))]
 
         return None

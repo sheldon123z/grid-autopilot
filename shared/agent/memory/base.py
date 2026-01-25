@@ -26,22 +26,10 @@ class MemoryItem(BaseModel):
 
     key: str = Field(description="Unique identifier")
     value: Any = Field(description="Stored value")
-    created_at: datetime = Field(
-        default_factory=datetime.now,
-        description="Creation timestamp"
-    )
-    accessed_at: datetime = Field(
-        default_factory=datetime.now,
-        description="Last access timestamp"
-    )
-    access_count: int = Field(
-        default=0,
-        description="Access count"
-    )
-    metadata: dict[str, Any] = Field(
-        default_factory=dict,
-        description="Additional metadata"
-    )
+    created_at: datetime = Field(default_factory=datetime.now, description="Creation timestamp")
+    accessed_at: datetime = Field(default_factory=datetime.now, description="Last access timestamp")
+    access_count: int = Field(default=0, description="Access count")
+    metadata: dict[str, Any] = Field(default_factory=dict, description="Additional metadata")
 
     def touch(self) -> None:
         """Update access timestamp and count."""
@@ -81,12 +69,7 @@ class Memory(ABC, Generic[T]):
         self._created_at = datetime.now()
 
     @abstractmethod
-    def store(
-        self,
-        key: str,
-        value: T,
-        metadata: Optional[dict[str, Any]] = None
-    ) -> None:
+    def store(self, key: str, value: T, metadata: Optional[dict[str, Any]] = None) -> None:
         """Store a value in memory.
 
         Args:
@@ -135,11 +118,7 @@ class Memory(ABC, Generic[T]):
         """
         return self.retrieve(key) is not None
 
-    def search(
-        self,
-        query: str,
-        limit: int = 10
-    ) -> list[T]:
+    def search(self, query: str, limit: int = 10) -> list[T]:
         """Search for items in memory.
 
         Default implementation returns empty list.

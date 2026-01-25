@@ -1,9 +1,9 @@
 """
 Tests for rate limiting middleware.
 """
+
 import pytest
-import time
-from unittest.mock import Mock, patch, MagicMock
+from unittest.mock import Mock, patch
 from fastapi import HTTPException, Request
 
 from middleware.rate_limit import rate_limit_login, rate_limit_api
@@ -31,10 +31,11 @@ def mock_request_no_client():
 def reset_rate_limiter():
     """Reset rate limiter before each test."""
     from utils.rate_limit import rate_limiter
-    if hasattr(rate_limiter, '_requests'):
+
+    if hasattr(rate_limiter, "_requests"):
         rate_limiter._requests.clear()
     yield
-    if hasattr(rate_limiter, '_requests'):
+    if hasattr(rate_limiter, "_requests"):
         rate_limiter._requests.clear()
 
 
@@ -290,10 +291,11 @@ async def test_rate_limit_empty_requests():
 @pytest.mark.asyncio
 async def test_rate_limit_redis_fallback():
     """Test fallback to in-memory when Redis fails."""
-    with patch('utils.rate_limit.RedisRateLimiter') as mock_redis:
+    with patch("utils.rate_limit.RedisRateLimiter") as mock_redis:
         mock_redis.side_effect = Exception("Redis connection failed")
 
         from utils.rate_limit import create_rate_limiter
+
         rate_limiter = create_rate_limiter()
 
         # Should fall back to in-memory

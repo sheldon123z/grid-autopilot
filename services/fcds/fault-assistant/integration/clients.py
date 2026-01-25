@@ -73,7 +73,9 @@ class AlarmStreamClient:
     def __init__(self, ws_url: str = "ws://localhost:8030/ws/alarms"):
         self.ws_url = ws_url
 
-    async def stream(self, topics: Optional[list[str]] = None) -> AsyncGenerator[dict[str, Any], None]:
+    async def stream(
+        self, topics: Optional[list[str]] = None
+    ) -> AsyncGenerator[dict[str, Any], None]:
         if websockets is None:
             raise RuntimeError("websockets package is required for alarm streaming")
 

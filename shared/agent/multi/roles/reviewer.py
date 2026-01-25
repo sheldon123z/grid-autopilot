@@ -187,6 +187,7 @@ class ReviewerRole(BaseRole):
         if self._llm_client is None:
             try:
                 from shared.llm import get_llm_client
+
                 self._llm_client = await get_llm_client(self.reviewer_config.model_name)
             except ImportError:
                 self._llm_client = MockReviewerLLMClient()
@@ -240,11 +241,13 @@ class ReviewerRole(BaseRole):
         execution_trace = []
         if self.reviewer_config.include_trace:
             for action in context.previous_actions:
-                execution_trace.append({
-                    "role": action.get("role", "unknown"),
-                    "action": action.get("type", "unknown"),
-                    "timestamp": action.get("timestamp"),
-                })
+                execution_trace.append(
+                    {
+                        "role": action.get("role", "unknown"),
+                        "action": action.get("type", "unknown"),
+                        "timestamp": action.get("timestamp"),
+                    }
+                )
 
         return FinalOutput(
             output_id=f"output_{uuid.uuid4().hex[:8]}",
@@ -270,25 +273,29 @@ class ReviewerRole(BaseRole):
         artifacts = []
 
         # Generate report artifact
-        artifacts.append({
-            "type": "report",
-            "name": f"execution_report_{context.task_id}",
-            "content": {
-                "intent": context.user_intent,
-                "completion": summary.completion_percentage,
-                "findings": summary.key_findings,
-                "actions": summary.actions_taken,
-            },
-        })
+        artifacts.append(
+            {
+                "type": "report",
+                "name": f"execution_report_{context.task_id}",
+                "content": {
+                    "intent": context.user_intent,
+                    "completion": summary.completion_percentage,
+                    "findings": summary.key_findings,
+                    "actions": summary.actions_taken,
+                },
+            }
+        )
 
         # Extract any outputs from results
         for result in results:
             if "output" in result:
-                artifacts.append({
-                    "type": "output",
-                    "step_id": result.get("step_id"),
-                    "content": result["output"],
-                })
+                artifacts.append(
+                    {
+                        "type": "output",
+                        "step_id": result.get("step_id"),
+                        "content": result["output"],
+                    }
+                )
 
         return artifacts
 
@@ -297,22 +304,24 @@ class MockReviewerLLMClient:
     """Mock LLM client for testing."""
 
     async def generate(self, prompt: str, temperature: float = 0.3, max_tokens: int = 2048) -> str:
-        return json.dumps({
-            "task_completed": True,
-            "completion_percentage": 100.0,
-            "key_findings": [
-                "Task executed successfully",
-                "All steps completed without errors",
-            ],
-            "actions_taken": [
-                "Gathered required information",
-                "Executed planned operations",
-                "Validated results",
-            ],
-            "recommendations": [
-                "Monitor results for any follow-up actions",
-                "Consider scheduling periodic reviews",
-            ],
-            "detailed_summary": "The task was completed successfully with all steps executed as planned.",
-            "confidence": 0.9,
-        })
+        return json.dumps(
+            {
+                "task_completed": True,
+                "completion_percentage": 100.0,
+                "key_findings": [
+                    "Task executed successfully",
+                    "All steps completed without errors",
+                ],
+                "actions_taken": [
+                    "Gathered required information",
+                    "Executed planned operations",
+                    "Validated results",
+                ],
+                "recommendations": [
+                    "Monitor results for any follow-up actions",
+                    "Consider scheduling periodic reviews",
+                ],
+                "detailed_summary": "The task was completed successfully with all steps executed as planned.",
+                "confidence": 0.9,
+            }
+        )

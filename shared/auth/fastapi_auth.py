@@ -103,7 +103,7 @@ class FastAPIAuthIntegration:
         config: JWTConfig,
         user_store: Optional[UserStore] = None,
         enable_registration: bool = True,
-        custom_user_validator: Optional[Callable[[str, str], Optional[User]]] = None
+        custom_user_validator: Optional[Callable[[str, str], Optional[User]]] = None,
     ):
         """
         Initialize FastAPI authentication integration.
@@ -141,7 +141,7 @@ class FastAPIAuthIntegration:
                 full_name="Administrator",
                 roles=["admin", "operator"],
                 permissions=["read:*", "write:*", "delete:*"],
-                hashed_password=self.jwt_auth.hash_password("admin123")
+                hashed_password=self.jwt_auth.hash_password("admin123"),
             ),
             "operator": User(
                 user_id="user-operator",
@@ -150,7 +150,7 @@ class FastAPIAuthIntegration:
                 full_name="Operator User",
                 roles=["operator"],
                 permissions=["read:*", "write:data", "write:reports"],
-                hashed_password=self.jwt_auth.hash_password("operator123")
+                hashed_password=self.jwt_auth.hash_password("operator123"),
             ),
             "viewer": User(
                 user_id="user-viewer",
@@ -159,8 +159,8 @@ class FastAPIAuthIntegration:
                 full_name="Viewer User",
                 roles=["viewer"],
                 permissions=["read:*"],
-                hashed_password=self.jwt_auth.hash_password("viewer123")
-            )
+                hashed_password=self.jwt_auth.hash_password("viewer123"),
+            ),
         }
 
         logger.warning("Using demo user store. Replace with real database in production!")
@@ -198,8 +198,7 @@ class FastAPIAuthIntegration:
 
             if user.disabled:
                 raise HTTPException(
-                    status_code=status.HTTP_403_FORBIDDEN,
-                    detail="User account is disabled"
+                    status_code=status.HTTP_403_FORBIDDEN, detail="User account is disabled"
                 )
 
             # Create token pair
@@ -207,7 +206,7 @@ class FastAPIAuthIntegration:
                 user_id=user.user_id,
                 username=user.username,
                 roles=user.roles,
-                permissions=user.permissions
+                permissions=user.permissions,
             )
 
             logger.info(f"User logged in: {user.username}")
@@ -233,20 +232,19 @@ class FastAPIAuthIntegration:
             if not user:
                 raise HTTPException(
                     status_code=status.HTTP_401_UNAUTHORIZED,
-                    detail="Incorrect username or password"
+                    detail="Incorrect username or password",
                 )
 
             if user.disabled:
                 raise HTTPException(
-                    status_code=status.HTTP_403_FORBIDDEN,
-                    detail="User account is disabled"
+                    status_code=status.HTTP_403_FORBIDDEN, detail="User account is disabled"
                 )
 
             token_pair = self.jwt_auth.create_token_pair(
                 user_id=user.user_id,
                 username=user.username,
                 roles=user.roles,
-                permissions=user.permissions
+                permissions=user.permissions,
             )
 
             logger.info(f"User logged in: {user.username}")
@@ -275,8 +273,7 @@ class FastAPIAuthIntegration:
             except Exception as e:
                 logger.error(f"Token refresh failed: {e}")
                 raise HTTPException(
-                    status_code=status.HTTP_401_UNAUTHORIZED,
-                    detail="Invalid refresh token"
+                    status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid refresh token"
                 )
 
         @self.router.get("/me", response_model=UserResponse)
@@ -300,10 +297,7 @@ class FastAPIAuthIntegration:
             # Fetch full user data
             user = self.user_store.get(current_user.username)
             if not user:
-                raise HTTPException(
-                    status_code=status.HTTP_404_NOT_FOUND,
-                    detail="User not found"
-                )
+                raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
 
             return UserResponse(
                 user_id=user.user_id,
@@ -312,10 +306,11 @@ class FastAPIAuthIntegration:
                 full_name=user.full_name,
                 roles=user.roles,
                 permissions=user.permissions,
-                disabled=user.disabled
+                disabled=user.disabled,
             )
 
         if self.enable_registration:
+
             @self.router.post("/register", response_model=UserResponse)
             async def register_user(request: RegisterRequest):
                 """
@@ -337,7 +332,7 @@ class FastAPIAuthIntegration:
                 if request.username in self.user_store:
                     raise HTTPException(
                         status_code=status.HTTP_400_BAD_REQUEST,
-                        detail="Username already registered"
+                        detail="Username already registered",
                     )
 
                 # Create new user
@@ -348,7 +343,7 @@ class FastAPIAuthIntegration:
                     full_name=request.full_name,
                     roles=["viewer"],  # Default role
                     permissions=["read:*"],  # Default permissions
-                    hashed_password=self.jwt_auth.hash_password(request.password)
+                    hashed_password=self.jwt_auth.hash_password(request.password),
                 )
 
                 # Save user
@@ -362,13 +357,12 @@ class FastAPIAuthIntegration:
                     email=new_user.email,
                     full_name=new_user.full_name,
                     roles=new_user.roles,
-                    permissions=new_user.permissions
+                    permissions=new_user.permissions,
                 )
 
         @self.router.post("/change-password")
         async def change_password(
-            request: PasswordChangeRequest,
-            current_user: TokenData = Depends(get_current_user)
+            request: PasswordChangeRequest, current_user: TokenData = Depends(get_current_user)
         ):
             """
             Change user password.
@@ -385,16 +379,12 @@ class FastAPIAuthIntegration:
             """
             user = self.user_store.get(current_user.username)
             if not user:
-                raise HTTPException(
-                    status_code=status.HTTP_404_NOT_FOUND,
-                    detail="User not found"
-                )
+                raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
 
             # Verify old password
             if not self.jwt_auth.verify_password(request.old_password, user.hashed_password):
                 raise HTTPException(
-                    status_code=status.HTTP_401_UNAUTHORIZED,
-                    detail="Incorrect password"
+                    status_code=status.HTTP_401_UNAUTHORIZED, detail="Incorrect password"
                 )
 
             # Update password
@@ -451,22 +441,25 @@ class FastAPIAuthIntegration:
     def require_roles(self, *roles: str):
         """Get FastAPI dependency for role requirement."""
         from .jwt_auth import require_roles
+
         return require_roles(*roles)
 
     def require_permissions(self, *permissions: str):
         """Get FastAPI dependency for permission requirement."""
         from .jwt_auth import require_permissions
+
         return require_permissions(*permissions)
 
 
 # Convenience function
+
 
 def setup_authentication(
     app: FastAPI,
     secret_key: str,
     access_token_expire_minutes: int = 30,
     refresh_token_expire_days: int = 7,
-    enable_registration: bool = True
+    enable_registration: bool = True,
 ) -> FastAPIAuthIntegration:
     """
     Quick setup authentication for FastAPI app.
@@ -501,11 +494,7 @@ def setup_authentication(
     config = JWTConfig(
         secret_key=secret_key,
         access_token_expire_minutes=access_token_expire_minutes,
-        refresh_token_expire_days=refresh_token_expire_days
+        refresh_token_expire_days=refresh_token_expire_days,
     )
 
-    return FastAPIAuthIntegration(
-        app,
-        config,
-        enable_registration=enable_registration
-    )
+    return FastAPIAuthIntegration(app, config, enable_registration=enable_registration)

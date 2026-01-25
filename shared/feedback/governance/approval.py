@@ -66,6 +66,7 @@ class ApprovalRequest(BaseModel):
     def is_expired(self) -> bool:
         """Check if request is expired."""
         from datetime import timedelta
+
         expiration = self.requested_at + timedelta(hours=self.expiration_hours)
         return datetime.utcnow() > expiration
 
@@ -75,8 +76,12 @@ class ApprovalConfig(BaseModel):
 
     enable_auto_approval: bool = Field(True, description="Enable auto-approval for minor changes")
     auto_approve_case_additions: bool = Field(True, description="Auto-approve case additions")
-    require_domain_expert_for_regulations: bool = Field(True, description="Require domain expert for regulations")
-    require_ai_engineer_for_prompts: bool = Field(True, description="Require AI engineer for prompts")
+    require_domain_expert_for_regulations: bool = Field(
+        True, description="Require domain expert for regulations"
+    )
+    require_ai_engineer_for_prompts: bool = Field(
+        True, description="Require AI engineer for prompts"
+    )
     expiration_hours: int = Field(168, description="Hours until request expires")
     reminder_hours: int = Field(24, description="Hours before sending reminder")
 
@@ -246,10 +251,7 @@ class ApprovalWorkflow:
         Returns:
             List of pending requests
         """
-        pending = [
-            r for r in self._requests.values()
-            if r.status == ApprovalStatus.PENDING
-        ]
+        pending = [r for r in self._requests.values() if r.status == ApprovalStatus.PENDING]
 
         # Check for expired requests
         for request in pending:
@@ -351,7 +353,11 @@ class ApprovalWorkflow:
         if required == RequiredReviewer.AI_ENGINEER:
             return "ai_engineer" in reviewer.lower() or "admin" in reviewer.lower()
         if required == RequiredReviewer.DOMAIN_EXPERT:
-            return "domain_expert" in reviewer.lower() or "expert" in reviewer.lower() or "admin" in reviewer.lower()
+            return (
+                "domain_expert" in reviewer.lower()
+                or "expert" in reviewer.lower()
+                or "admin" in reviewer.lower()
+            )
         if required == RequiredReviewer.OPERATIONS_MANAGER:
             return "manager" in reviewer.lower() or "admin" in reviewer.lower()
 
@@ -360,7 +366,9 @@ class ApprovalWorkflow:
     def _notify_reviewers(self, request: ApprovalRequest) -> None:
         """Notify appropriate reviewers of pending request."""
         # In production, this would send notifications
-        logger.info(f"Notification: Request {request.request_id} pending for {request.required_reviewer}")
+        logger.info(
+            f"Notification: Request {request.request_id} pending for {request.required_reviewer}"
+        )
 
     def _trigger_callbacks(self, request: ApprovalRequest, event_type: str) -> None:
         """Trigger registered callbacks."""

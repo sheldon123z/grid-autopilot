@@ -20,12 +20,12 @@ T = TypeVar("T")
 class FallbackStrategy(str, Enum):
     """Available fallback strategies."""
 
-    RETRY = "retry"           # Retry the operation
-    SKIP = "skip"             # Skip and continue
+    RETRY = "retry"  # Retry the operation
+    SKIP = "skip"  # Skip and continue
     SUBSTITUTE = "substitute"  # Use alternative tool
-    FAIL = "fail"             # Fail immediately
-    CACHE = "cache"           # Return cached result
-    DEFAULT = "default"       # Return default value
+    FAIL = "fail"  # Fail immediately
+    CACHE = "cache"  # Return cached result
+    DEFAULT = "default"  # Return default value
 
 
 class ToolHealth(str, Enum):
@@ -288,9 +288,7 @@ class FallbackHandler:
             logger.warning(f"Tool {tool_name} is unhealthy, checking fallback strategy")
 
             if config.strategy == FallbackStrategy.SUBSTITUTE:
-                substitute = self._substitutions.get(
-                    tool_name, config.substitute_tool
-                )
+                substitute = self._substitutions.get(tool_name, config.substitute_tool)
                 if substitute:
                     return await self._try_substitute(
                         tool_name, substitute, tool_func, args, kwargs, config
@@ -345,7 +343,9 @@ class FallbackHandler:
                 return FallbackResult(
                     success=True,
                     result=result,
-                    strategy_used=FallbackStrategy.RETRY if attempts > 1 else FallbackStrategy.RETRY,
+                    strategy_used=(
+                        FallbackStrategy.RETRY if attempts > 1 else FallbackStrategy.RETRY
+                    ),
                     attempts=attempts,
                     original_tool=tool_name,
                 )
@@ -362,9 +362,7 @@ class FallbackHandler:
 
             # Wait before retry
             if attempts < config.max_retries:
-                delay = config.retry_delay_seconds * (
-                    config.retry_backoff_factor ** (attempts - 1)
-                )
+                delay = config.retry_delay_seconds * (config.retry_backoff_factor ** (attempts - 1))
                 await asyncio.sleep(delay)
 
         # All retries failed, try fallback strategies
@@ -524,12 +522,14 @@ class FallbackHandler:
         level: str = "info",
     ) -> None:
         """Add a user notification."""
-        self._notifications.append({
-            "tool": tool_name,
-            "message": message,
-            "level": level,
-            "timestamp": datetime.utcnow().isoformat(),
-        })
+        self._notifications.append(
+            {
+                "tool": tool_name,
+                "message": message,
+                "level": level,
+                "timestamp": datetime.utcnow().isoformat(),
+            }
+        )
 
     def get_notifications(self, clear: bool = True) -> List[Dict[str, Any]]:
         """Get pending notifications."""

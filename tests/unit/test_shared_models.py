@@ -24,7 +24,6 @@ from shared.models.equipment import (
 )
 from shared.models.measurement import (
     Measurement,
-    MeasurementSeries,
     SwitchStatus,
 )
 from shared.models.event import (

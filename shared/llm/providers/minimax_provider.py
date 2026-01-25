@@ -137,11 +137,13 @@ class MiniMaxProvider(LLMProvider):
             elif role == "system":
                 role = "USER"  # System messages as user in MiniMax
 
-            result.append({
-                "sender_type": role,
-                "sender_name": role,
-                "text": msg.content,
-            })
+            result.append(
+                {
+                    "sender_type": role,
+                    "sender_name": role,
+                    "text": msg.content,
+                }
+            )
         return result
 
     def _build_request_body(
@@ -226,9 +228,7 @@ class MiniMaxProvider(LLMProvider):
                 status_code=status_code,
             )
 
-    def _parse_response(
-        self, response_data: Dict[str, Any], latency_ms: float
-    ) -> LLMResponse:
+    def _parse_response(self, response_data: Dict[str, Any], latency_ms: float) -> LLMResponse:
         """Parse MiniMax API response."""
         self._check_api_error(response_data)
 
@@ -287,10 +287,7 @@ class MiniMaxProvider(LLMProvider):
         client = self._get_sync_client()
         start_time = time.perf_counter()
 
-        response = client.post(
-            f"/text/chatcompletion_v2?GroupId={self._group_id}",
-            json=body
-        )
+        response = client.post(f"/text/chatcompletion_v2?GroupId={self._group_id}", json=body)
         latency_ms = (time.perf_counter() - start_time) * 1000
 
         self._handle_error(response)
@@ -320,9 +317,7 @@ class MiniMaxProvider(LLMProvider):
         client = self._get_sync_client()
 
         with client.stream(
-            "POST",
-            f"/text/chatcompletion_v2?GroupId={self._group_id}",
-            json=body
+            "POST", f"/text/chatcompletion_v2?GroupId={self._group_id}", json=body
         ) as response:
             self._handle_error(response)
 
@@ -392,10 +387,7 @@ class MiniMaxProvider(LLMProvider):
         client = self._get_async_client()
         start_time = time.perf_counter()
 
-        response = await client.post(
-            f"/text/chatcompletion_v2?GroupId={self._group_id}",
-            json=body
-        )
+        response = await client.post(f"/text/chatcompletion_v2?GroupId={self._group_id}", json=body)
         latency_ms = (time.perf_counter() - start_time) * 1000
 
         self._handle_error(response)
@@ -426,9 +418,7 @@ class MiniMaxProvider(LLMProvider):
         client = self._get_async_client()
 
         async with client.stream(
-            "POST",
-            f"/text/chatcompletion_v2?GroupId={self._group_id}",
-            json=body
+            "POST", f"/text/chatcompletion_v2?GroupId={self._group_id}", json=body
         ) as response:
             self._handle_error(response)
 

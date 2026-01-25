@@ -103,18 +103,22 @@ class ExecutorRole(BaseRole):
                     context,
                     step,
                 )
-                actions.append({
-                    "type": "tool_call",
-                    "step_id": step_id,
-                    "tool": tool_name,
-                    "success": tool_result.success,
-                })
-                results.append({
-                    "step_id": step_id,
-                    "tool": tool_name,
-                    "result": tool_result.result,
-                    "success": tool_result.success,
-                })
+                actions.append(
+                    {
+                        "type": "tool_call",
+                        "step_id": step_id,
+                        "tool": tool_name,
+                        "success": tool_result.success,
+                    }
+                )
+                results.append(
+                    {
+                        "step_id": step_id,
+                        "tool": tool_name,
+                        "result": tool_result.result,
+                        "success": tool_result.success,
+                    }
+                )
 
                 if not tool_result.success:
                     issues.append(f"Step {step_id} failed: {tool_result.error}")
@@ -123,24 +127,30 @@ class ExecutorRole(BaseRole):
             elif tool_name:
                 # Tool not registered - simulate execution
                 logger.warning(f"Tool {tool_name} not registered, simulating")
-                actions.append({
-                    "type": "simulated_call",
-                    "step_id": step_id,
-                    "tool": tool_name,
-                })
-                results.append({
-                    "step_id": step_id,
-                    "tool": tool_name,
-                    "result": {"simulated": True},
-                    "success": True,
-                })
+                actions.append(
+                    {
+                        "type": "simulated_call",
+                        "step_id": step_id,
+                        "tool": tool_name,
+                    }
+                )
+                results.append(
+                    {
+                        "step_id": step_id,
+                        "tool": tool_name,
+                        "result": {"simulated": True},
+                        "success": True,
+                    }
+                )
             else:
                 # No tool specified - log and continue
-                actions.append({
-                    "type": "no_tool",
-                    "step_id": step_id,
-                    "description": description,
-                })
+                actions.append(
+                    {
+                        "type": "no_tool",
+                        "step_id": step_id,
+                        "description": description,
+                    }
+                )
 
         output = RoleOutput(
             role=self.role_type,

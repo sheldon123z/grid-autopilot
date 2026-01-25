@@ -20,7 +20,7 @@ from pydantic import BaseModel, Field
 # Add shared module paths
 sys.path.insert(0, str((Path(__file__).parents[3] / "shared").resolve()))
 
-from .config import get_config, ServiceConfig
+from .config import get_config
 from .agent import SchedulingAgent, PlanState, PlanningPhase
 from .plan_generator import (
     PlanGenerator,
@@ -29,7 +29,6 @@ from .plan_generator import (
     SchedulingTask,
 )
 from .constraint_checker import ConstraintChecker
-from .optimizer import MockOptimizer, OptimizationConfig
 
 # Shared infrastructure modules
 from errors import (
@@ -51,7 +50,6 @@ from telemetry import (
 )
 from auth import (
     get_current_user_with_org,
-    require_permission,
     TokenData,
 )
 from auth.integration_template import setup_service_auth
@@ -59,8 +57,7 @@ from auth.integration_template import setup_service_auth
 
 # Configure logging
 logging.basicConfig(
-    level=logging.INFO,
-    format="%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+    level=logging.INFO, format="%(asctime)s - %(name)s - %(levelname)s - %(message)s"
 )
 logger = logging.getLogger(__name__)
 
@@ -89,42 +86,18 @@ class ScheduleRequest(BaseModel):
 
     operation_type: str = Field(
         description="Type of operation",
-        examples=["maintenance", "inspection", "switching", "repair"]
+        examples=["maintenance", "inspection", "switching", "repair"],
     )
     equipment_ids: list[str] = Field(
-        description="Equipment IDs to work on",
-        examples=[["T1-220kV", "CB1-220kV"]]
+        description="Equipment IDs to work on", examples=[["T1-220kV", "CB1-220kV"]]
     )
-    start_time: Optional[datetime] = Field(
-        default=None,
-        description="Requested start time"
-    )
-    end_time: Optional[datetime] = Field(
-        default=None,
-        description="Requested end/deadline time"
-    )
-    priority: int = Field(
-        default=5,
-        ge=1,
-        le=10,
-        description="Operation priority"
-    )
-    resources: list[str] = Field(
-        default_factory=list,
-        description="Available resources"
-    )
-    personnel: list[str] = Field(
-        default_factory=list,
-        description="Available personnel"
-    )
-    use_agent: bool = Field(
-        default=False,
-        description="Use AI agent for planning"
-    )
-    constraints: dict[str, Any] = Field(
-        default_factory=dict,
-        description="Additional constraints"
-    )
+    start_time: Optional[datetime] = Field(default=None, description="Requested start time")
+    end_time: Optional[datetime] = Field(default=None, description="Requested end/deadline time")
+    priority: int = Field(default=5, ge=1, le=10, description="Operation priority")
+    resources: list[str] = Field(default_factory=list, description="Available resources")
+    personnel: list[str] = Field(default_factory=list, description="Available personnel")
+    use_agent: bool = Field(default=False, description="Use AI agent for planning")
+    constraints: dict[str, Any] = Field(default_factory=dict, description="Additional constraints")
 
 
 class ScheduleResponse(BaseModel):
@@ -141,14 +114,8 @@ class ScheduleResponse(BaseModel):
     plan_id: str = Field(description="Generated plan ID")
     status: str = Field(description="Plan status")
     message: str = Field(description="Status message")
-    plan: Optional[SchedulingPlan] = Field(
-        default=None,
-        description="Full plan"
-    )
-    agent_session_id: Optional[str] = Field(
-        default=None,
-        description="Agent session ID"
-    )
+    plan: Optional[SchedulingPlan] = Field(default=None, description="Full plan")
+    agent_session_id: Optional[str] = Field(default=None, description="Agent session ID")
 
 
 class ValidateRequest(BaseModel):
@@ -160,17 +127,11 @@ class ValidateRequest(BaseModel):
         check_types: Types of checks to perform.
     """
 
-    plan_id: Optional[str] = Field(
-        default=None,
-        description="Plan ID to validate"
-    )
-    plan: Optional[SchedulingPlan] = Field(
-        default=None,
-        description="Inline plan to validate"
-    )
+    plan_id: Optional[str] = Field(default=None, description="Plan ID to validate")
+    plan: Optional[SchedulingPlan] = Field(default=None, description="Inline plan to validate")
     check_types: list[str] = Field(
         default_factory=lambda: ["time", "resource", "safety", "sequence"],
-        description="Types of checks to perform"
+        description="Types of checks to perform",
     )
 
 
@@ -186,16 +147,10 @@ class ValidateResponse(BaseModel):
     """
 
     is_valid: bool = Field(description="Plan is valid")
-    has_warnings: bool = Field(
-        default=False,
-        description="Has warnings"
-    )
+    has_warnings: bool = Field(default=False, description="Has warnings")
     total_checks: int = Field(description="Total checks")
     passed_checks: int = Field(description="Passed checks")
-    results: list[dict[str, Any]] = Field(
-        default_factory=list,
-        description="Check results"
-    )
+    results: list[dict[str, Any]] = Field(default_factory=list, description="Check results")
 
 
 class HealthResponse(BaseModel):
@@ -213,10 +168,7 @@ class HealthResponse(BaseModel):
     service: str = Field(description="Service name")
     version: str = Field(description="Service version")
     timestamp: datetime = Field(description="Current timestamp")
-    checks: dict[str, str] = Field(
-        default_factory=dict,
-        description="Health checks"
-    )
+    checks: dict[str, str] = Field(default_factory=dict, description="Health checks")
 
 
 class PlanListResponse(BaseModel):
@@ -246,8 +198,12 @@ async def lifespan(app: FastAPI):
     # Initialize authentication
     setup_service_auth(
         app,
-        jwt_secret_key=config.jwt_secret_key if hasattr(config, 'jwt_secret_key') else "dev-secret-key-change-in-production",
-        service_name="isdp-scheduling"
+        jwt_secret_key=(
+            config.jwt_secret_key
+            if hasattr(config, "jwt_secret_key")
+            else "dev-secret-key-change-in-production"
+        ),
+        service_name="isdp-scheduling",
     )
 
     # Initialize distributed tracing
@@ -313,11 +269,7 @@ async def lifespan(app: FastAPI):
         required_for_readiness=True,
     )
 
-    logger.info(
-        "Starting ISDP Scheduling Service on %s:%d",
-        config.host,
-        config.port
-    )
+    logger.info("Starting ISDP Scheduling Service on %s:%d", config.host, config.port)
     yield
     logger.info("Shutting down ISDP Scheduling Service")
 
@@ -331,7 +283,7 @@ app = FastAPI(
         "constraint validation and optimization."
     ),
     version="0.1.0",
-    lifespan=lifespan
+    lifespan=lifespan,
 )
 
 # Add CORS middleware
@@ -397,11 +349,7 @@ async def readiness_check() -> dict:
 
 
 # Schedule endpoints
-@app.post(
-    "/v1/schedule",
-    response_model=ScheduleResponse,
-    tags=["Scheduling"]
-)
+@app.post("/v1/schedule", response_model=ScheduleResponse, tags=["Scheduling"])
 @trace_async_function(span_name="create_schedule")
 async def create_schedule(
     request: ScheduleRequest,
@@ -440,7 +388,7 @@ async def create_schedule(
         "Creating schedule: request_id=%s, operation=%s, equipment=%s",
         request_id,
         request.operation_type,
-        request.equipment_ids
+        request.equipment_ids,
     )
 
     try:
@@ -454,7 +402,7 @@ async def create_schedule(
                 "priority": request.priority,
                 "resources": request.resources,
                 "personnel": request.personnel,
-                **request.constraints
+                **request.constraints,
             }
 
             state = await scheduling_agent.run(request_id, agent_request)
@@ -470,14 +418,14 @@ async def create_schedule(
                     status="completed",
                     message="Plan generated successfully using AI agent",
                     plan=plan,
-                    agent_session_id=state.session_id
+                    agent_session_id=state.session_id,
                 )
             else:
                 return ScheduleResponse(
                     plan_id=request_id,
                     status=state.phase.value,
                     message=f"Agent planning: {state.errors[-1] if state.errors else 'in progress'}",
-                    agent_session_id=state.session_id
+                    agent_session_id=state.session_id,
                 )
 
         else:
@@ -490,7 +438,7 @@ async def create_schedule(
                 priority=request.priority,
                 resources=request.resources,
                 personnel=request.personnel,
-                constraints=request.constraints
+                constraints=request.constraints,
             )
 
             plan = await plan_generator.generate(gen_request)
@@ -500,7 +448,7 @@ async def create_schedule(
                 plan_id=plan.id,
                 status=plan.status,
                 message="Plan generated successfully",
-                plan=plan
+                plan=plan,
             )
 
     except Exception as e:
@@ -509,11 +457,7 @@ async def create_schedule(
         raise GridAutopilotError(f"Failed to create schedule: {str(e)}", status_code=500)
 
 
-@app.post(
-    "/v1/validate",
-    response_model=ValidateResponse,
-    tags=["Scheduling"]
-)
+@app.post("/v1/validate", response_model=ValidateResponse, tags=["Scheduling"])
 @trace_async_function(span_name="validate_plan")
 async def validate_plan(
     request: ValidateRequest,
@@ -560,17 +504,20 @@ async def validate_plan(
         add_span_attribute("validation.is_valid", result["is_valid"])
         add_span_attribute("validation.total_checks", result.get("total_constraints", 0))
         add_span_attribute("validation.passed_checks", result.get("satisfied_count", 0))
-        add_span_event("validation_completed", {
-            "is_valid": result["is_valid"],
-            "passed_checks": result.get("satisfied_count", 0),
-        })
+        add_span_event(
+            "validation_completed",
+            {
+                "is_valid": result["is_valid"],
+                "passed_checks": result.get("satisfied_count", 0),
+            },
+        )
 
         return ValidateResponse(
             is_valid=result["is_valid"],
             has_warnings=result.get("has_warnings", False),
             total_checks=result.get("total_constraints", 0),
             passed_checks=result.get("satisfied_count", 0),
-            results=result.get("results", [])
+            results=result.get("results", []),
         )
 
     except Exception as e:
@@ -579,11 +526,7 @@ async def validate_plan(
         raise GridAutopilotError(f"Validation failed: {str(e)}", status_code=500)
 
 
-@app.get(
-    "/v1/plans/{plan_id}",
-    response_model=SchedulingPlan,
-    tags=["Scheduling"]
-)
+@app.get("/v1/plans/{plan_id}", response_model=SchedulingPlan, tags=["Scheduling"])
 @trace_async_function(span_name="get_plan")
 async def get_plan(
     plan_id: str = Path(description="Plan ID to retrieve"),
@@ -618,24 +561,12 @@ async def get_plan(
     return plan
 
 
-@app.get(
-    "/v1/plans",
-    response_model=PlanListResponse,
-    tags=["Scheduling"]
-)
+@app.get("/v1/plans", response_model=PlanListResponse, tags=["Scheduling"])
 async def list_plans(
     current_user: TokenData = Depends(get_current_user_with_org),
-    status: Optional[str] = Query(
-        default=None,
-        description="Filter by status"
-    ),
+    status: Optional[str] = Query(default=None, description="Filter by status"),
     page: int = Query(default=1, ge=1, description="Page number"),
-    page_size: int = Query(
-        default=20,
-        ge=1,
-        le=100,
-        description="Page size"
-    )
+    page_size: int = Query(default=20, ge=1, le=100, description="Page size"),
 ) -> PlanListResponse:
     """List scheduling plans.
 
@@ -677,23 +608,15 @@ async def list_plans(
             "task_count": len(p.tasks),
             "start_time": p.start_time.isoformat() if p.start_time else None,
             "end_time": p.end_time.isoformat() if p.end_time else None,
-            "created_at": p.created_at.isoformat()
+            "created_at": p.created_at.isoformat(),
         }
         for p in page_plans
     ]
 
-    return PlanListResponse(
-        plans=summaries,
-        total=total,
-        page=page,
-        page_size=page_size
-    )
+    return PlanListResponse(plans=summaries, total=total, page=page, page_size=page_size)
 
 
-@app.delete(
-    "/v1/plans/{plan_id}",
-    tags=["Scheduling"]
-)
+@app.delete("/v1/plans/{plan_id}", tags=["Scheduling"])
 async def delete_plan(
     plan_id: str = Path(description="Plan ID to delete"),
     current_user: TokenData = Depends(get_current_user_with_org),
@@ -713,10 +636,7 @@ async def delete_plan(
     add_span_attribute("organization_id", str(current_user.organization_id))
 
     if plan_id not in _plans_store:
-        raise HTTPException(
-            status_code=404,
-            detail=f"Plan not found: {plan_id}"
-        )
+        raise HTTPException(status_code=404, detail=f"Plan not found: {plan_id}")
 
     del _plans_store[plan_id]
     logger.info("Deleted plan: %s", plan_id)
@@ -732,21 +652,11 @@ class ApproveRejectRequest(BaseModel):
         approved_by: User who approved/rejected.
     """
 
-    reason: Optional[str] = Field(
-        default=None,
-        description="Reason for the action"
-    )
-    approved_by: Optional[str] = Field(
-        default=None,
-        description="User who performed the action"
-    )
+    reason: Optional[str] = Field(default=None, description="Reason for the action")
+    approved_by: Optional[str] = Field(default=None, description="User who performed the action")
 
 
-@app.post(
-    "/v1/plans/{plan_id}/approve",
-    response_model=SchedulingPlan,
-    tags=["Scheduling"]
-)
+@app.post("/v1/plans/{plan_id}/approve", response_model=SchedulingPlan, tags=["Scheduling"])
 async def approve_plan(
     plan_id: str = Path(description="Plan ID to approve"),
     request: Optional[ApproveRejectRequest] = None,
@@ -772,21 +682,14 @@ async def approve_plan(
     plan = _plans_store.get(plan_id)
 
     if not plan:
-        raise HTTPException(
-            status_code=404,
-            detail=f"Plan not found: {plan_id}"
-        )
+        raise HTTPException(status_code=404, detail=f"Plan not found: {plan_id}")
 
     if plan.status == "approved":
-        raise HTTPException(
-            status_code=400,
-            detail="Plan is already approved"
-        )
+        raise HTTPException(status_code=400, detail="Plan is already approved")
 
     if plan.status not in ("ready", "requires_review", "draft"):
         raise HTTPException(
-            status_code=400,
-            detail=f"Plan cannot be approved in current status: {plan.status}"
+            status_code=400, detail=f"Plan cannot be approved in current status: {plan.status}"
         )
 
     # Update plan status
@@ -808,11 +711,7 @@ async def approve_plan(
     return plan
 
 
-@app.post(
-    "/v1/plans/{plan_id}/reject",
-    response_model=SchedulingPlan,
-    tags=["Scheduling"]
-)
+@app.post("/v1/plans/{plan_id}/reject", response_model=SchedulingPlan, tags=["Scheduling"])
 async def reject_plan(
     plan_id: str = Path(description="Plan ID to reject"),
     request: Optional[ApproveRejectRequest] = None,
@@ -838,21 +737,14 @@ async def reject_plan(
     plan = _plans_store.get(plan_id)
 
     if not plan:
-        raise HTTPException(
-            status_code=404,
-            detail=f"Plan not found: {plan_id}"
-        )
+        raise HTTPException(status_code=404, detail=f"Plan not found: {plan_id}")
 
     if plan.status == "cancelled":
-        raise HTTPException(
-            status_code=400,
-            detail="Plan is already cancelled"
-        )
+        raise HTTPException(status_code=400, detail="Plan is already cancelled")
 
     if plan.status in ("completed", "executing"):
         raise HTTPException(
-            status_code=400,
-            detail=f"Plan cannot be rejected in current status: {plan.status}"
+            status_code=400, detail=f"Plan cannot be rejected in current status: {plan.status}"
         )
 
     # Update plan status
@@ -874,10 +766,7 @@ async def reject_plan(
     return plan
 
 
-@app.get(
-    "/v1/operations",
-    tags=["Scheduling"]
-)
+@app.get("/v1/operations", tags=["Scheduling"])
 async def list_operations(
     current_user: TokenData = Depends(get_current_user_with_org),
 ) -> dict[str, list[str]]:
@@ -889,15 +778,10 @@ async def list_operations(
     add_span_attribute("user_id", current_user.user_id)
     add_span_attribute("organization_id", str(current_user.organization_id))
 
-    return {
-        "operations": plan_generator.get_supported_operations()
-    }
+    return {"operations": plan_generator.get_supported_operations()}
 
 
-@app.get(
-    "/v1/constraints",
-    tags=["Scheduling"]
-)
+@app.get("/v1/constraints", tags=["Scheduling"])
 async def list_constraints(
     current_user: TokenData = Depends(get_current_user_with_org),
 ) -> dict[str, list[dict[str, Any]]]:
@@ -909,16 +793,11 @@ async def list_constraints(
     add_span_attribute("user_id", current_user.user_id)
     add_span_attribute("organization_id", str(current_user.organization_id))
 
-    return {
-        "constraints": constraint_checker.list_constraints()
-    }
+    return {"constraints": constraint_checker.list_constraints()}
 
 
 # Agent session endpoints
-@app.get(
-    "/v1/agent/sessions/{session_id}",
-    tags=["Agent"]
-)
+@app.get("/v1/agent/sessions/{session_id}", tags=["Agent"])
 async def get_agent_session(
     session_id: str = Path(description="Agent session ID"),
     current_user: TokenData = Depends(get_current_user_with_org),
@@ -942,10 +821,7 @@ async def get_agent_session(
     state = _agent_sessions.get(session_id)
 
     if not state:
-        raise HTTPException(
-            status_code=404,
-            detail=f"Session not found: {session_id}"
-        )
+        raise HTTPException(status_code=404, detail=f"Session not found: {session_id}")
 
     return {
         "session_id": state.session_id,
@@ -958,15 +834,12 @@ async def get_agent_session(
         "is_complete": state.is_complete,
         "messages": state.messages[-5:],  # Last 5 messages
         "created_at": state.created_at.isoformat(),
-        "updated_at": state.updated_at.isoformat()
+        "updated_at": state.updated_at.isoformat(),
     }
 
 
 # Helper functions
-def _convert_agent_state_to_plan(
-    state: PlanState,
-    request: ScheduleRequest
-) -> SchedulingPlan:
+def _convert_agent_state_to_plan(state: PlanState, request: ScheduleRequest) -> SchedulingPlan:
     """Convert agent state to a scheduling plan.
 
     Args:
@@ -986,8 +859,8 @@ def _convert_agent_state_to_plan(
         metadata={
             "agent_session_id": state.session_id,
             "iterations": state.iteration,
-            "risk_assessment": state.risk_assessment
-        }
+            "risk_assessment": state.risk_assessment,
+        },
     )
 
     # Convert agent tasks to scheduling tasks
@@ -1001,7 +874,7 @@ def _convert_agent_state_to_plan(
             start_time=agent_task.start_time,
             end_time=agent_task.end_time,
             resources=agent_task.resources,
-            predecessors=agent_task.predecessors
+            predecessors=agent_task.predecessors,
         )
         plan.add_task(task)
 
@@ -1019,9 +892,4 @@ if __name__ == "__main__":
     import uvicorn
 
     config = get_config()
-    uvicorn.run(
-        "main:app",
-        host=config.host,
-        port=config.port,
-        reload=config.debug
-    )
+    uvicorn.run("main:app", host=config.host, port=config.port, reload=config.debug)

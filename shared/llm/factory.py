@@ -295,9 +295,7 @@ class ProviderManager:
                 last_error = e
                 continue
 
-        raise LLMProviderError(
-            f"All providers failed. Last error: {last_error}"
-        )
+        raise LLMProviderError(f"All providers failed. Last error: {last_error}")
 
     async def agenerate(
         self,
@@ -329,9 +327,7 @@ class ProviderManager:
                 last_error = e
                 continue
 
-        raise LLMProviderError(
-            f"All providers failed. Last error: {last_error}"
-        )
+        raise LLMProviderError(f"All providers failed. Last error: {last_error}")
 
     def chat(
         self,
@@ -362,9 +358,7 @@ class ProviderManager:
                 last_error = e
                 continue
 
-        raise LLMProviderError(
-            f"All providers failed. Last error: {last_error}"
-        )
+        raise LLMProviderError(f"All providers failed. Last error: {last_error}")
 
     async def achat(
         self,
@@ -396,9 +390,7 @@ class ProviderManager:
                 last_error = e
                 continue
 
-        raise LLMProviderError(
-            f"All providers failed. Last error: {last_error}"
-        )
+        raise LLMProviderError(f"All providers failed. Last error: {last_error}")
 
     def close(self) -> None:
         """Close all providers."""

@@ -55,7 +55,7 @@ def generate_fix_summary():
     print("API CONSISTENCY FIX SUMMARY")
     print("=" * 70)
 
-    print(f"\n📊 Overview:")
+    print("\n📊 Overview:")
     print(f"  Matched endpoints: {report['summary']['matched_count']}")
     print(f"  Missing backend: {report['summary']['frontend_only_count']}")
     print(f"  Unused backend: {report['summary']['backend_only_count']}")
@@ -86,7 +86,7 @@ def generate_fix_summary():
 
     print(f"\n🟢 P3 LOW Priority: {len(issues['P3_LOW'])}")
 
-    print(f"\n" + "=" * 70)
+    print("\n" + "=" * 70)
     print("RECOMMENDATIONS")
     print("=" * 70)
 

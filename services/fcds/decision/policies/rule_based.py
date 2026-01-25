@@ -40,17 +40,20 @@ logger = logging.getLogger(__name__)
 # Rule Definitions
 # =============================================================================
 
+
 class RulePriority(Enum):
     """Priority levels for operation rules."""
+
     CRITICAL = auto()  # Safety-critical, must execute first
-    HIGH = auto()      # Important for fault isolation
-    MEDIUM = auto()    # Service restoration
-    LOW = auto()       # Optimization
+    HIGH = auto()  # Important for fault isolation
+    MEDIUM = auto()  # Service restoration
+    LOW = auto()  # Optimization
 
 
 @dataclass
 class RuleCondition:
     """Condition that must be met for a rule to apply."""
+
     name: str
     check: callable  # Function: (state_dict) -> bool
     description: str = ""
@@ -59,6 +62,7 @@ class RuleCondition:
 @dataclass
 class RuleAction:
     """Action to take when rule conditions are met."""
+
     operation_type: str
     target_selector: callable  # Function: (state_dict) -> str (target element)
     parameters_builder: callable = None  # Function: (state_dict) -> dict
@@ -72,12 +76,13 @@ class OperationRule:
 
     Combines conditions with actions using priority-based execution.
     """
+
     name: str
     priority: RulePriority
     conditions: List[RuleCondition]
     actions: List[RuleAction]
     max_applications: int = 1  # Max times this rule can fire per step
-    cooldown_steps: int = 0    # Steps to wait before re-applying
+    cooldown_steps: int = 0  # Steps to wait before re-applying
     enabled: bool = True
 
     # Runtime state
@@ -102,12 +107,14 @@ class OperationRule:
             if action.parameters_builder:
                 params = action.parameters_builder(state_dict)
 
-            result.append({
-                "agent_id": agent_id,
-                "operation_type": action.operation_type,
-                "target_element": target,
-                "parameters": params,
-            })
+            result.append(
+                {
+                    "agent_id": agent_id,
+                    "operation_type": action.operation_type,
+                    "target_element": target,
+                    "parameters": params,
+                }
+            )
         return result
 
     def reset(self) -> None:
@@ -119,6 +126,7 @@ class OperationRule:
 # =============================================================================
 # Rule Factory - Standard Grid Operation Rules
 # =============================================================================
+
 
 class RuleFactory:
     """Factory for creating standard grid operation rules."""
@@ -133,24 +141,24 @@ class RuleFactory:
                 RuleCondition(
                     name="has_fault",
                     check=lambda s: s.get("fault_location") is not None,
-                    description="Active fault exists"
+                    description="Active fault exists",
                 ),
                 RuleCondition(
                     name="not_isolated",
                     check=lambda s: s.get("fault_location") not in s.get("isolated_elements", []),
-                    description="Fault not yet isolated"
+                    description="Fault not yet isolated",
                 ),
             ],
             actions=[
                 RuleAction(
                     operation_type="open_breaker",
                     target_selector=lambda s: RuleFactory._get_upstream_breaker(s),
-                    description="Open upstream breaker to isolate fault"
+                    description="Open upstream breaker to isolate fault",
                 ),
                 RuleAction(
                     operation_type="open_breaker",
                     target_selector=lambda s: RuleFactory._get_downstream_breaker(s),
-                    description="Open downstream breaker to isolate fault"
+                    description="Open downstream breaker to isolate fault",
                 ),
             ],
             max_applications=1,
@@ -165,19 +173,19 @@ class RuleFactory:
             conditions=[
                 RuleCondition(
                     name="voltage_violation",
-                    check=lambda s: any(
-                        v < 0.9 or v > 1.1
-                        for v in s.get("bus_voltages", [1.0])
-                    ),
-                    description="Voltage outside safe limits"
+                    check=lambda s: any(v < 0.9 or v > 1.1 for v in s.get("bus_voltages", [1.0])),
+                    description="Voltage outside safe limits",
                 ),
             ],
             actions=[
                 RuleAction(
                     operation_type="transfer_load",
                     target_selector=lambda s: RuleFactory._get_voltage_violation_bus(s),
-                    parameters_builder=lambda s: {"amount": 20.0, "target_bus": RuleFactory._get_low_load_bus(s)},
-                    description="Transfer load from high-voltage bus"
+                    parameters_builder=lambda s: {
+                        "amount": 20.0,
+                        "target_bus": RuleFactory._get_low_load_bus(s),
+                    },
+                    description="Transfer load from high-voltage bus",
                 ),
             ],
             max_applications=3,
@@ -194,22 +202,22 @@ class RuleFactory:
                 RuleCondition(
                     name="fault_isolated",
                     check=lambda s: (
-                        s.get("fault_location") is None or
-                        s.get("fault_location") in s.get("isolated_elements", [])
+                        s.get("fault_location") is None
+                        or s.get("fault_location") in s.get("isolated_elements", [])
                     ),
-                    description="No active fault or fault is isolated"
+                    description="No active fault or fault is isolated",
                 ),
                 RuleCondition(
                     name="load_shed_exists",
                     check=lambda s: s.get("total_load_shed", 0) > 0,
-                    description="Some load is not served"
+                    description="Some load is not served",
                 ),
             ],
             actions=[
                 RuleAction(
                     operation_type="close_breaker",
                     target_selector=lambda s: RuleFactory._get_restoration_breaker(s),
-                    description="Close breaker to restore service"
+                    description="Close breaker to restore service",
                 ),
             ],
             max_applications=5,
@@ -226,18 +234,20 @@ class RuleFactory:
                 RuleCondition(
                     name="has_overload",
                     check=lambda s: any(
-                        p > 120.0  # 120 MW threshold
-                        for p in s.get("line_power_flow", [])
+                        p > 120.0 for p in s.get("line_power_flow", [])  # 120 MW threshold
                     ),
-                    description="Line overload detected"
+                    description="Line overload detected",
                 ),
             ],
             actions=[
                 RuleAction(
                     operation_type="transfer_load",
                     target_selector=lambda s: RuleFactory._get_overloaded_line_bus(s),
-                    parameters_builder=lambda s: {"amount": 30.0, "target_bus": RuleFactory._get_available_capacity_bus(s)},
-                    description="Transfer load from overloaded path"
+                    parameters_builder=lambda s: {
+                        "amount": 30.0,
+                        "target_bus": RuleFactory._get_available_capacity_bus(s),
+                    },
+                    description="Transfer load from overloaded path",
                 ),
             ],
             max_applications=2,
@@ -254,25 +264,26 @@ class RuleFactory:
                 RuleCondition(
                     name="no_violations",
                     check=lambda s: (
-                        all(0.9 <= v <= 1.1 for v in s.get("bus_voltages", [1.0])) and
-                        all(p <= 120.0 for p in s.get("line_power_flow", []))
+                        all(0.9 <= v <= 1.1 for v in s.get("bus_voltages", [1.0]))
+                        and all(p <= 120.0 for p in s.get("line_power_flow", []))
                     ),
-                    description="No safety violations"
+                    description="No safety violations",
                 ),
                 RuleCondition(
                     name="load_imbalance",
-                    check=lambda s: (
-                        np.std(s.get("bus_loads", [0])) > 50.0  # High load variance
-                    ),
-                    description="Significant load imbalance"
+                    check=lambda s: (np.std(s.get("bus_loads", [0])) > 50.0),  # High load variance
+                    description="Significant load imbalance",
                 ),
             ],
             actions=[
                 RuleAction(
                     operation_type="transfer_load",
                     target_selector=lambda s: RuleFactory._get_high_load_bus(s),
-                    parameters_builder=lambda s: {"amount": 15.0, "target_bus": RuleFactory._get_low_load_bus(s)},
-                    description="Balance load distribution"
+                    parameters_builder=lambda s: {
+                        "amount": 15.0,
+                        "target_bus": RuleFactory._get_low_load_bus(s),
+                    },
+                    description="Balance load distribution",
                 ),
             ],
             max_applications=2,
@@ -383,6 +394,7 @@ class RuleFactory:
 # Rule-Based Policy Implementation
 # =============================================================================
 
+
 class RuleBasedPolicy:
     """
     Rule-Based Decision Policy for Grid Operations.
@@ -418,9 +430,7 @@ class RuleBasedPolicy:
         # Sort rules by priority
         self._rules.sort(key=lambda r: r.priority.value)
 
-        logger.info(
-            f"RuleBasedPolicy initialized with {len(self._rules)} rules"
-        )
+        logger.info(f"RuleBasedPolicy initialized with {len(self._rules)} rules")
 
     def _create_default_rules(self) -> List[OperationRule]:
         """Create default set of grid operation rules."""
@@ -452,7 +462,7 @@ class RuleBasedPolicy:
         self,
         observations: List[np.ndarray],
         deterministic: bool = True,  # Always deterministic for rule-based
-        **kwargs
+        **kwargs,
     ) -> ActionResult:
         """
         Select actions based on expert rules.
@@ -469,7 +479,9 @@ class RuleBasedPolicy:
         grid_state = kwargs.get("grid_state") or kwargs.get("state")
         if grid_state is None:
             # Decode state from observation if not provided
-            state_dict = self._decode_observation(observations[0] if observations else np.zeros(100))
+            state_dict = self._decode_observation(
+                observations[0] if observations else np.zeros(100)
+            )
         elif hasattr(grid_state, "model_dump"):
             state_dict = grid_state.model_dump()
         elif isinstance(grid_state, dict):
@@ -507,12 +519,14 @@ class RuleBasedPolicy:
 
         # If no rules fired, return NO_OP
         if not all_actions:
-            all_actions.append({
-                "agent_id": 0,
-                "operation_type": "no_op",
-                "target_element": "none",
-                "parameters": {},
-            })
+            all_actions.append(
+                {
+                    "agent_id": 0,
+                    "operation_type": "no_op",
+                    "target_element": "none",
+                    "parameters": {},
+                }
+            )
             applied_rules.append("no_action")
 
         return ActionResult(
@@ -583,7 +597,7 @@ class RuleBasedPolicy:
         fault_location = None
         isolated_elements = []
         for i in range(0, len(breaker_states) - 1, 2):
-            if breaker_states[i] == 0 and breaker_states[i+1] == 0:
+            if breaker_states[i] == 0 and breaker_states[i + 1] == 0:
                 fault_location = f"Line_{i // 2}"
                 isolated_elements.append(fault_location)
                 break

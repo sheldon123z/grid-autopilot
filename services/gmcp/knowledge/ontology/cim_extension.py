@@ -49,10 +49,7 @@ class CIMProperty:
     def to_neo4j_index(self, label: str) -> Optional[str]:
         """Generate Neo4j index for this property."""
         if self.indexed and not self.unique:
-            return (
-                f"CREATE INDEX IF NOT EXISTS FOR (n:{label}) "
-                f"ON (n.{self.name})"
-            )
+            return f"CREATE INDEX IF NOT EXISTS FOR (n:{label}) " f"ON (n.{self.name})"
         return None
 
 

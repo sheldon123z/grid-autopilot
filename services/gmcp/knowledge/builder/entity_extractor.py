@@ -81,18 +81,12 @@ class EntityExtractor:
             NodeLabel.TRANSFORMER.value: re.compile(
                 r"(变压器|主变|transformer|trans|xfmr|tr)", re.IGNORECASE
             ),
-            NodeLabel.LINE.value: re.compile(
-                r"(线路|输电线|line|feeder|cable)", re.IGNORECASE
-            ),
-            NodeLabel.BUSBAR.value: re.compile(
-                r"(母线|busbar|bus|bb)", re.IGNORECASE
-            ),
+            NodeLabel.LINE.value: re.compile(r"(线路|输电线|line|feeder|cable)", re.IGNORECASE),
+            NodeLabel.BUSBAR.value: re.compile(r"(母线|busbar|bus|bb)", re.IGNORECASE),
             NodeLabel.SWITCH.value: re.compile(
                 r"(开关|断路器|隔离开关|switch|breaker|cb|ds|sw)", re.IGNORECASE
             ),
-            NodeLabel.LOAD.value: re.compile(
-                r"(负荷|load|consumer)", re.IGNORECASE
-            ),
+            NodeLabel.LOAD.value: re.compile(r"(负荷|load|consumer)", re.IGNORECASE),
             NodeLabel.PROTECTION.value: re.compile(
                 r"(保护|继电器|protection|relay|prot)", re.IGNORECASE
             ),
@@ -201,10 +195,7 @@ class EntityExtractor:
         """Determine entity label from data."""
         # Check explicit type field
         explicit_type = (
-            data.get("type")
-            or data.get("equipment_type")
-            or data.get("class")
-            or data.get("label")
+            data.get("type") or data.get("equipment_type") or data.get("class") or data.get("label")
         )
 
         if explicit_type:
@@ -283,9 +274,7 @@ class EntityExtractor:
 
         return properties
 
-    def _extract_substation_props(
-        self, data: Dict[str, Any], props: Dict[str, Any]
-    ) -> None:
+    def _extract_substation_props(self, data: Dict[str, Any], props: Dict[str, Any]) -> None:
         """Extract substation-specific properties."""
         keys = [
             "voltage_levels",
@@ -298,9 +287,7 @@ class EntityExtractor:
             if key in data and data[key] is not None:
                 props[key] = data[key]
 
-    def _extract_transformer_props(
-        self, data: Dict[str, Any], props: Dict[str, Any]
-    ) -> None:
+    def _extract_transformer_props(self, data: Dict[str, Any], props: Dict[str, Any]) -> None:
         """Extract transformer-specific properties."""
         keys = [
             "rated_capacity_mva",
@@ -314,9 +301,7 @@ class EntityExtractor:
             if key in data and data[key] is not None:
                 props[key] = data[key]
 
-    def _extract_line_props(
-        self, data: Dict[str, Any], props: Dict[str, Any]
-    ) -> None:
+    def _extract_line_props(self, data: Dict[str, Any], props: Dict[str, Any]) -> None:
         """Extract line-specific properties."""
         keys = [
             "voltage_level",
@@ -331,18 +316,14 @@ class EntityExtractor:
             if key in data and data[key] is not None:
                 props[key] = data[key]
 
-    def _extract_busbar_props(
-        self, data: Dict[str, Any], props: Dict[str, Any]
-    ) -> None:
+    def _extract_busbar_props(self, data: Dict[str, Any], props: Dict[str, Any]) -> None:
         """Extract busbar-specific properties."""
         keys = ["voltage_level", "busbar_type"]
         for key in keys:
             if key in data and data[key] is not None:
                 props[key] = data[key]
 
-    def _extract_switch_props(
-        self, data: Dict[str, Any], props: Dict[str, Any]
-    ) -> None:
+    def _extract_switch_props(self, data: Dict[str, Any], props: Dict[str, Any]) -> None:
         """Extract switch-specific properties."""
         keys = [
             "switch_type",
@@ -355,18 +336,14 @@ class EntityExtractor:
             if key in data and data[key] is not None:
                 props[key] = data[key]
 
-    def _extract_load_props(
-        self, data: Dict[str, Any], props: Dict[str, Any]
-    ) -> None:
+    def _extract_load_props(self, data: Dict[str, Any], props: Dict[str, Any]) -> None:
         """Extract load-specific properties."""
         keys = ["load_type", "rated_power_kw", "priority", "area"]
         for key in keys:
             if key in data and data[key] is not None:
                 props[key] = data[key]
 
-    def _extract_protection_props(
-        self, data: Dict[str, Any], props: Dict[str, Any]
-    ) -> None:
+    def _extract_protection_props(self, data: Dict[str, Any], props: Dict[str, Any]) -> None:
         """Extract protection-specific properties."""
         keys = ["protection_type", "zone", "setting_value", "time_delay_ms"]
         for key in keys:

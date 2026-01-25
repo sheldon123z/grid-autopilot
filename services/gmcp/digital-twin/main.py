@@ -31,23 +31,18 @@ from pydantic import BaseModel, Field
 sys.path.insert(0, str((Path(__file__).parents[3] / "shared").resolve()))
 
 from errors import (
-    GridAutopilotError,
     ServiceUnavailableError,
     NotFoundError,
-    ValidationError,
     setup_fastapi_error_handlers,
 )
 from health import HealthChecker
 from telemetry import (
     setup_tracing,
     setup_fastapi_tracing,
-    trace_async_function,
     add_span_attribute,
-    add_span_event,
 )
 from auth import (
     get_current_user_with_org,
-    require_permission,
     TokenData,
 )
 from auth.integration_template import setup_service_auth
@@ -153,8 +148,12 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     # Initialize authentication
     setup_service_auth(
         app,
-        jwt_secret_key=_config.jwt_secret_key if hasattr(_config, 'jwt_secret_key') else "dev-secret-key-change-in-production",
-        service_name="gmcp-digital-twin"
+        jwt_secret_key=(
+            _config.jwt_secret_key
+            if hasattr(_config, "jwt_secret_key")
+            else "dev-secret-key-change-in-production"
+        ),
+        service_name="gmcp-digital-twin",
     )
 
     # Initialize distributed tracing
@@ -591,13 +590,15 @@ async def websocket_state_endpoint(websocket: WebSocket, scene_id: str):
     await websocket.accept()
 
     # Send connection acknowledgment
-    await websocket.send_json({
-        "type": "connected",
-        "payload": {
-            "scene_id": scene_id,
-            "server_time": datetime.now().isoformat(),
-        },
-    })
+    await websocket.send_json(
+        {
+            "type": "connected",
+            "payload": {
+                "scene_id": scene_id,
+                "server_time": datetime.now().isoformat(),
+            },
+        }
+    )
 
     try:
         while True:
@@ -606,42 +607,48 @@ async def websocket_state_endpoint(websocket: WebSocket, scene_id: str):
             message_type = data.get("type")
 
             if message_type == "ping":
-                await websocket.send_json({
-                    "type": "pong",
-                    "payload": {
-                        "client_timestamp": data.get("payload", {}).get("timestamp"),
-                        "server_timestamp": int(datetime.now().timestamp() * 1000),
-                    },
-                })
+                await websocket.send_json(
+                    {
+                        "type": "pong",
+                        "payload": {
+                            "client_timestamp": data.get("payload", {}).get("timestamp"),
+                            "server_timestamp": int(datetime.now().timestamp() * 1000),
+                        },
+                    }
+                )
 
             elif message_type == "subscribe":
                 equipment_ids = data.get("payload", {}).get("equipment_ids", [])
-                await websocket.send_json({
-                    "type": "subscription_confirmed",
-                    "payload": {
-                        "subscribed_equipment": equipment_ids,
-                    },
-                })
+                await websocket.send_json(
+                    {
+                        "type": "subscription_confirmed",
+                        "payload": {
+                            "subscribed_equipment": equipment_ids,
+                        },
+                    }
+                )
 
             elif message_type == "snapshot_request":
                 # Send current state snapshot
-                await websocket.send_json({
-                    "type": "state_snapshot",
-                    "payload": {
-                        "scene_id": scene_id,
-                        "timestamp": datetime.now().isoformat(),
-                        "equipment_states": {
-                            k: v.model_dump() for k, v in _mock_states.items()
+                await websocket.send_json(
+                    {
+                        "type": "state_snapshot",
+                        "payload": {
+                            "scene_id": scene_id,
+                            "timestamp": datetime.now().isoformat(),
+                            "equipment_states": {
+                                k: v.model_dump() for k, v in _mock_states.items()
+                            },
+                            "summary": {
+                                "total_equipment": len(_mock_states),
+                                "normal_count": len(_mock_states),
+                                "warning_count": 0,
+                                "alarm_count": 0,
+                                "fault_count": 0,
+                            },
                         },
-                        "summary": {
-                            "total_equipment": len(_mock_states),
-                            "normal_count": len(_mock_states),
-                            "warning_count": 0,
-                            "alarm_count": 0,
-                            "fault_count": 0,
-                        },
-                    },
-                })
+                    }
+                )
 
     except WebSocketDisconnect:
         pass  # Client disconnected
@@ -653,13 +660,15 @@ async def websocket_simulation_endpoint(websocket: WebSocket, simulation_id: str
     await websocket.accept()
 
     # Send connection acknowledgment
-    await websocket.send_json({
-        "type": "connected",
-        "payload": {
-            "simulation_id": simulation_id,
-            "server_time": datetime.now().isoformat(),
-        },
-    })
+    await websocket.send_json(
+        {
+            "type": "connected",
+            "payload": {
+                "simulation_id": simulation_id,
+                "server_time": datetime.now().isoformat(),
+            },
+        }
+    )
 
     try:
         while True:
@@ -668,23 +677,27 @@ async def websocket_simulation_endpoint(websocket: WebSocket, simulation_id: str
 
             if message_type == "simulation_control":
                 action = data.get("payload", {}).get("action")
-                await websocket.send_json({
-                    "type": "simulation_status",
-                    "payload": {
-                        "simulation_id": simulation_id,
-                        "status": "paused" if action == "pause" else "running",
-                        "current_time_ms": 0,
-                        "playback_speed": 1.0,
-                    },
-                })
+                await websocket.send_json(
+                    {
+                        "type": "simulation_status",
+                        "payload": {
+                            "simulation_id": simulation_id,
+                            "status": "paused" if action == "pause" else "running",
+                            "current_time_ms": 0,
+                            "playback_speed": 1.0,
+                        },
+                    }
+                )
 
             elif message_type == "ping":
-                await websocket.send_json({
-                    "type": "pong",
-                    "payload": {
-                        "server_timestamp": int(datetime.now().timestamp() * 1000),
-                    },
-                })
+                await websocket.send_json(
+                    {
+                        "type": "pong",
+                        "payload": {
+                            "server_timestamp": int(datetime.now().timestamp() * 1000),
+                        },
+                    }
+                )
 
     except WebSocketDisconnect:
         pass

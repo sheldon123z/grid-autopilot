@@ -10,13 +10,7 @@ from ..stgnn import GraphData, MockSTGNN
 @pytest.fixture
 def stgnn_config():
     """Create test ST-GNN configuration"""
-    return STGNNConfig(
-        hidden_dim=64,
-        num_layers=2,
-        temporal_window=6,
-        num_heads=4,
-        dropout=0.1
-    )
+    return STGNNConfig(hidden_dim=64, num_layers=2, temporal_window=6, num_heads=4, dropout=0.1)
 
 
 @pytest.fixture
@@ -32,15 +26,9 @@ def sample_graph_data():
     feature_dim = 10
 
     node_features = np.random.randn(num_nodes, feature_dim)
-    edge_index = np.array([
-        [0, 1, 1, 2, 2, 3, 3, 4],
-        [1, 0, 2, 1, 3, 2, 4, 3]
-    ])
+    edge_index = np.array([[0, 1, 1, 2, 2, 3, 3, 4], [1, 0, 2, 1, 3, 2, 4, 3]])
 
-    return GraphData(
-        node_features=node_features,
-        edge_index=edge_index
-    )
+    return GraphData(node_features=node_features, edge_index=edge_index)
 
 
 @pytest.fixture
@@ -55,7 +43,7 @@ def temporal_graph_data(sample_graph_data):
     return GraphData(
         node_features=sample_graph_data.node_features,
         edge_index=sample_graph_data.edge_index,
-        temporal_features=temporal_features
+        temporal_features=temporal_features,
     )
 
 
@@ -129,10 +117,7 @@ class TestMockSTGNN:
         """Test future risk prediction"""
         steps_ahead = 3
 
-        future_risks = stgnn_model.predict_future(
-            temporal_graph_data,
-            steps_ahead
-        )
+        future_risks = stgnn_model.predict_future(temporal_graph_data, steps_ahead)
 
         # Check output shape
         num_nodes = temporal_graph_data.node_features.shape[0]
@@ -146,8 +131,7 @@ class TestMockSTGNN:
         """Test handling of empty graph"""
         # Create graph with no edges
         graph_data = GraphData(
-            node_features=np.random.randn(3, 10),
-            edge_index=np.zeros((2, 0), dtype=np.int64)
+            node_features=np.random.randn(3, 10), edge_index=np.zeros((2, 0), dtype=np.int64)
         )
 
         result = stgnn_model.forward(graph_data)
@@ -159,8 +143,7 @@ class TestMockSTGNN:
     def test_single_node_graph(self, stgnn_model):
         """Test handling of single node graph"""
         graph_data = GraphData(
-            node_features=np.random.randn(1, 10),
-            edge_index=np.zeros((2, 0), dtype=np.int64)
+            node_features=np.random.randn(1, 10), edge_index=np.zeros((2, 0), dtype=np.int64)
         )
 
         result = stgnn_model.forward(graph_data)
@@ -179,9 +162,7 @@ class TestMockSTGNN:
 
         # Results should be identical with same seed
         np.testing.assert_array_almost_equal(
-            result1["node_embeddings"],
-            result2["node_embeddings"],
-            decimal=5
+            result1["node_embeddings"], result2["node_embeddings"], decimal=5
         )
 
     def test_temporal_attention_mechanism(self, stgnn_model, temporal_graph_data):
@@ -195,7 +176,9 @@ class TestMockSTGNN:
         # Check attention weights sum to 1 (softmax normalized)
         for i in range(num_nodes):
             attention_sum = np.sum(temporal_attention[i])
-            assert abs(attention_sum - 1.0) < 1e-5, f"Attention weights don't sum to 1: {attention_sum}"
+            assert (
+                abs(attention_sum - 1.0) < 1e-5
+            ), f"Attention weights don't sum to 1: {attention_sum}"
 
         # Check all attention weights are non-negative
         assert np.all(temporal_attention >= 0.0)
@@ -222,8 +205,7 @@ class TestMockSTGNN:
         # Test with different feature dimensions
         for feature_dim in [5, 10, 20, 50]:
             graph_data = GraphData(
-                node_features=np.random.randn(4, feature_dim),
-                edge_index=np.array([[0, 1], [1, 0]])
+                node_features=np.random.randn(4, feature_dim), edge_index=np.array([[0, 1], [1, 0]])
             )
 
             result = model.forward(graph_data)
@@ -240,10 +222,7 @@ class TestGraphData:
         node_features = np.random.randn(5, 10)
         edge_index = np.array([[0, 1], [1, 0]])
 
-        graph_data = GraphData(
-            node_features=node_features,
-            edge_index=edge_index
-        )
+        graph_data = GraphData(node_features=node_features, edge_index=edge_index)
 
         assert graph_data.node_features.shape == (5, 10)
         assert graph_data.edge_index.shape == (2, 2)
@@ -257,9 +236,7 @@ class TestGraphData:
         edge_features = np.random.randn(3, 5)
 
         graph_data = GraphData(
-            node_features=node_features,
-            edge_index=edge_index,
-            edge_features=edge_features
+            node_features=node_features, edge_index=edge_index, edge_features=edge_features
         )
 
         assert graph_data.edge_features.shape == (3, 5)
@@ -275,9 +252,7 @@ class TestGraphData:
         temporal_features = np.random.randn(num_nodes, temporal_window, feature_dim)
 
         graph_data = GraphData(
-            node_features=node_features,
-            edge_index=edge_index,
-            temporal_features=temporal_features
+            node_features=node_features, edge_index=edge_index, temporal_features=temporal_features
         )
 
         assert graph_data.temporal_features.shape == (num_nodes, temporal_window, feature_dim)

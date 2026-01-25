@@ -306,15 +306,17 @@ class TopologyEmbeddingEncoder(BaseModalityEncoder):
         isolated_nodes = np.sum(degrees == 0)
         connected_ratio = 1 - (isolated_nodes / num_nodes) if num_nodes > 0 else 0
 
-        return np.array([
-            density,
-            avg_degree,
-            std_degree,
-            diameter,
-            connected_ratio,
-            num_nodes,
-            num_edges,
-        ])
+        return np.array(
+            [
+                density,
+                avg_degree,
+                std_degree,
+                diameter,
+                connected_ratio,
+                num_nodes,
+                num_edges,
+            ]
+        )
 
     def _spectral_encode(self, graph_data: Dict) -> np.ndarray:
         """
@@ -405,7 +407,7 @@ class TopologyEmbeddingEncoder(BaseModalityEncoder):
         degrees = np.sum(adjacency, axis=1) + np.sum(adjacency, axis=0)
         isolated_nodes = np.sum(degrees == 0)
         if isolated_nodes > 0:
-            confidence *= (1 - isolated_nodes / num_nodes)
+            confidence *= 1 - isolated_nodes / num_nodes
 
         # Density
         max_edges = num_nodes * (num_nodes - 1)

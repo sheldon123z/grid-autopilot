@@ -40,11 +40,7 @@ class PerformanceMetrics:
     def get_stats(self) -> Dict[str, Any]:
         """Calculate performance statistics."""
         if not self.latencies:
-            return {
-                "error": "No data collected",
-                "success": self.success,
-                "errors": self.errors
-            }
+            return {"error": "No data collected", "success": self.success, "errors": self.errors}
 
         duration = self.end_time - self.start_time
         throughput = (self.success + self.errors) / duration if duration > 0 else 0
@@ -53,7 +49,11 @@ class PerformanceMetrics:
             "total_requests": self.success + self.errors,
             "successful": self.success,
             "failed": self.errors,
-            "success_rate": self.success / (self.success + self.errors) if (self.success + self.errors) > 0 else 0,
+            "success_rate": (
+                self.success / (self.success + self.errors)
+                if (self.success + self.errors) > 0
+                else 0
+            ),
             "duration_seconds": duration,
             "throughput_rps": throughput,
             "latency_ms": {
@@ -63,8 +63,8 @@ class PerformanceMetrics:
                 "median": statistics.median(self.latencies),
                 "p95": self.percentile(self.latencies, 95),
                 "p99": self.percentile(self.latencies, 99),
-                "stddev": statistics.stdev(self.latencies) if len(self.latencies) > 1 else 0
-            }
+                "stddev": statistics.stdev(self.latencies) if len(self.latencies) > 1 else 0,
+            },
         }
 
     @staticmethod
@@ -93,7 +93,7 @@ class TestServiceLatencyBenchmarks:
 
     LATENCY_TARGETS = {
         "health_check": 50,  # Health checks should be < 50ms
-        "simple_api": 200,   # Simple API calls < 200ms
+        "simple_api": 200,  # Simple API calls < 200ms
         "data_processing": 500,  # Data processing < 500ms
         "ml_inference": 1000,  # ML inference < 1s
         "complex_analysis": 3000,  # Complex analysis < 3s
@@ -135,7 +135,7 @@ class TestServiceLatencyBenchmarks:
         print(f"Requests:       {stats['total_requests']}")
         print(f"Success Rate:   {stats['success_rate']:.2%}")
         print(f"Throughput:     {stats['throughput_rps']:.2f} req/s")
-        print(f"Latency (ms):")
+        print("Latency (ms):")
         print(f"  Min:          {stats['latency_ms']['min']:.2f}")
         print(f"  Mean:         {stats['latency_ms']['mean']:.2f}")
         print(f"  Median:       {stats['latency_ms']['median']:.2f}")
@@ -145,8 +145,9 @@ class TestServiceLatencyBenchmarks:
         print("=" * 60)
 
         # Assert performance target
-        assert stats['latency_ms']['mean'] < self.LATENCY_TARGETS['health_check'], \
-            f"Health check latency {stats['latency_ms']['mean']:.2f}ms exceeds target {self.LATENCY_TARGETS['health_check']}ms"
+        assert (
+            stats["latency_ms"]["mean"] < self.LATENCY_TARGETS["health_check"]
+        ), f"Health check latency {stats['latency_ms']['mean']:.2f}ms exceeds target {self.LATENCY_TARGETS['health_check']}ms"
 
     @pytest.mark.asyncio
     @pytest.mark.skip(reason="Requires services running")
@@ -167,11 +168,7 @@ class TestServiceLatencyBenchmarks:
                 try:
                     response = await client.post(
                         f"{self.SERVICES['isdp-llm-engine']}/v1/completions",
-                        json={
-                            "prompt": test_prompt,
-                            "max_tokens": 100,
-                            "temperature": 0.1
-                        }
+                        json={"prompt": test_prompt, "max_tokens": 100, "temperature": 0.1},
                     )
                     latency_ms = (time.time() - start) * 1000
                     metrics.add_latency(latency_ms)
@@ -192,14 +189,15 @@ class TestServiceLatencyBenchmarks:
         print(f"Requests:       {stats['total_requests']}")
         print(f"Success Rate:   {stats['success_rate']:.2%}")
         print(f"Throughput:     {stats['throughput_rps']:.2f} req/s")
-        print(f"Latency (ms):")
+        print("Latency (ms):")
         print(f"  Mean:         {stats['latency_ms']['mean']:.2f}")
         print(f"  P95:          {stats['latency_ms']['p95']:.2f}")
         print(f"  P99:          {stats['latency_ms']['p99']:.2f}")
         print("=" * 60)
 
-        assert stats['latency_ms']['p95'] < self.LATENCY_TARGETS['ml_inference'], \
-            f"LLM P95 latency {stats['latency_ms']['p95']:.2f}ms exceeds target {self.LATENCY_TARGETS['ml_inference']}ms"
+        assert (
+            stats["latency_ms"]["p95"] < self.LATENCY_TARGETS["ml_inference"]
+        ), f"LLM P95 latency {stats['latency_ms']['p95']:.2f}ms exceeds target {self.LATENCY_TARGETS['ml_inference']}ms"
 
     @pytest.mark.asyncio
     @pytest.mark.skip(reason="Requires services running")
@@ -223,8 +221,8 @@ class TestServiceLatencyBenchmarks:
                         json={
                             "source": "test",
                             "timestamp": datetime.now().isoformat(),
-                            "image": test_image
-                        }
+                            "image": test_image,
+                        },
                     )
                     latency_ms = (time.time() - start) * 1000
                     metrics.add_latency(latency_ms)
@@ -244,12 +242,12 @@ class TestServiceLatencyBenchmarks:
         print("=" * 60)
         print(f"Requests:       {stats['total_requests']}")
         print(f"Success Rate:   {stats['success_rate']:.2%}")
-        print(f"Latency (ms):")
+        print("Latency (ms):")
         print(f"  Mean:         {stats['latency_ms']['mean']:.2f}")
         print(f"  P95:          {stats['latency_ms']['p95']:.2f}")
         print("=" * 60)
 
-        assert stats['latency_ms']['p95'] < self.LATENCY_TARGETS['ml_inference']
+        assert stats["latency_ms"]["p95"] < self.LATENCY_TARGETS["ml_inference"]
 
     @pytest.mark.asyncio
     @pytest.mark.skip(reason="Requires services running")
@@ -268,7 +266,7 @@ class TestServiceLatencyBenchmarks:
                 "timestamp": datetime.now().isoformat(),
                 "type": "breaker_trip",
                 "device": f"DEVICE-{i}",
-                "severity": "high"
+                "severity": "high",
             }
             for i in range(10)
         ]
@@ -279,7 +277,7 @@ class TestServiceLatencyBenchmarks:
                 try:
                     response = await client.post(
                         f"{self.SERVICES['fcds-alarm-fusion']}/api/v1/fuse",
-                        json={"alarms": test_alarms}
+                        json={"alarms": test_alarms},
                     )
                     latency_ms = (time.time() - start) * 1000
                     metrics.add_latency(latency_ms)
@@ -299,12 +297,12 @@ class TestServiceLatencyBenchmarks:
         print("=" * 60)
         print(f"Requests:       {stats['total_requests']}")
         print(f"Success Rate:   {stats['success_rate']:.2%}")
-        print(f"Latency (ms):")
+        print("Latency (ms):")
         print(f"  Mean:         {stats['latency_ms']['mean']:.2f}")
         print(f"  P95:          {stats['latency_ms']['p95']:.2f}")
         print("=" * 60)
 
-        assert stats['latency_ms']['p95'] < self.LATENCY_TARGETS['data_processing']
+        assert stats["latency_ms"]["p95"] < self.LATENCY_TARGETS["data_processing"]
 
 
 class TestThroughputBenchmarks:
@@ -384,16 +382,18 @@ class TestResourceUsageBenchmarks:
         # System-wide metrics
         cpu_percent = psutil.cpu_percent(interval=1)
         memory = psutil.virtual_memory()
-        disk = psutil.disk_usage('/')
+        disk = psutil.disk_usage("/")
 
-        print(f"\nSystem Resources:")
+        print("\nSystem Resources:")
         print(f"  CPU Usage:      {cpu_percent:.1f}%")
         print(f"  Memory Total:   {memory.total / (1024**3):.2f} GB")
         print(f"  Memory Used:    {memory.used / (1024**3):.2f} GB ({memory.percent:.1f}%)")
         print(f"  Memory Avail:   {memory.available / (1024**3):.2f} GB")
-        print(f"  Disk Usage:     {disk.used / (1024**3):.2f} GB / {disk.total / (1024**3):.2f} GB ({disk.percent:.1f}%)")
+        print(
+            f"  Disk Usage:     {disk.used / (1024**3):.2f} GB / {disk.total / (1024**3):.2f} GB ({disk.percent:.1f}%)"
+        )
 
-        print(f"\nTest Process Resources:")
+        print("\nTest Process Resources:")
         print(f"  PID:            {process.pid}")
         print(f"  CPU Percent:    {process.cpu_percent(interval=0.1):.1f}%")
         print(f"  Memory RSS:     {process.memory_info().rss / (1024**2):.2f} MB")
@@ -518,7 +518,9 @@ class TestScalabilityBenchmarks:
         print("=" * 60)
 
     @staticmethod
-    async def _make_request_with_metrics(client: httpx.AsyncClient, url: str, metrics: PerformanceMetrics):
+    async def _make_request_with_metrics(
+        client: httpx.AsyncClient, url: str, metrics: PerformanceMetrics
+    ):
         """Make request and record metrics."""
         start = time.time()
         try:

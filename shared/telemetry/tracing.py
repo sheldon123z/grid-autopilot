@@ -73,6 +73,7 @@ tracer: Optional[Any] = None
 # Setup Functions
 # =============================================================================
 
+
 def setup_tracing(
     service_name: str,
     jaeger_endpoint: Optional[str] = None,
@@ -96,14 +97,14 @@ def setup_tracing(
 
     try:
         # Create resource with service name
-        resource = Resource(attributes={
-            SERVICE_NAME: service_name,
-        })
+        resource = Resource(
+            attributes={
+                SERVICE_NAME: service_name,
+            }
+        )
 
         # Configure sampling
-        sampler = ParentBasedTraceIdRatioBased(
-            root=TraceIdRatioBased(sampling_rate)
-        )
+        sampler = ParentBasedTraceIdRatioBased(root=TraceIdRatioBased(sampling_rate))
 
         # Create tracer provider
         provider = TracerProvider(
@@ -133,10 +134,7 @@ def setup_tracing(
         # Auto-instrument common libraries
         RequestsInstrumentor().instrument()
 
-        logger.info(
-            f"[{service_name}] Tracing initialized "
-            f"(sampling_rate={sampling_rate:.2f})"
-        )
+        logger.info(f"[{service_name}] Tracing initialized " f"(sampling_rate={sampling_rate:.2f})")
 
     except Exception as e:
         logger.error(f"[{service_name}] Failed to setup tracing: {e}")
@@ -151,7 +149,9 @@ def setup_fastapi_tracing(app, service_name: str) -> None:
         service_name: Name of the service
     """
     if not OTEL_AVAILABLE:
-        logger.warning(f"[{service_name}] OpenTelemetry not available, skipping FastAPI instrumentation")
+        logger.warning(
+            f"[{service_name}] OpenTelemetry not available, skipping FastAPI instrumentation"
+        )
         return
 
     try:
@@ -164,6 +164,7 @@ def setup_fastapi_tracing(app, service_name: str) -> None:
 # =============================================================================
 # Decorators for Tracing
 # =============================================================================
+
 
 def trace_function(
     span_name: Optional[str] = None,
@@ -270,6 +271,7 @@ def trace_async_function(
 # Manual Span Creation
 # =============================================================================
 
+
 def create_span(
     name: str,
     attributes: Optional[Dict[str, Any]] = None,
@@ -289,6 +291,7 @@ def create_span(
     if not OTEL_AVAILABLE or tracer is None:
         # Return a dummy context manager
         from contextlib import nullcontext
+
         return nullcontext()
 
     span = tracer.start_as_current_span(name)
@@ -303,6 +306,7 @@ def create_span(
 # =============================================================================
 # Utility Functions
 # =============================================================================
+
 
 def add_span_attribute(key: str, value: Any) -> None:
     """
@@ -356,7 +360,7 @@ def get_trace_id() -> Optional[str]:
         current_span = trace.get_current_span()
         if current_span:
             trace_id = current_span.get_span_context().trace_id
-            return format(trace_id, '032x')
+            return format(trace_id, "032x")
         return None
     except Exception:
         return None

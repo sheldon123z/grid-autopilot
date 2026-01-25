@@ -125,9 +125,7 @@ class Scene(BaseModel):
     name: str = Field(..., description="Scene name")
     description: str = Field(default="")
     region: str | None = Field(None, description="Grid region this scene covers")
-    voltage_levels: list[str] = Field(
-        default_factory=list, description="Voltage levels included"
-    )
+    voltage_levels: list[str] = Field(default_factory=list, description="Voltage levels included")
     config: SceneConfig = Field(default_factory=SceneConfig)
     root_objects: list[SceneObject] = Field(default_factory=list)
     created_at: datetime = Field(default_factory=datetime.now)

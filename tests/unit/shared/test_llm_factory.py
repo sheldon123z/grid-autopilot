@@ -1,7 +1,7 @@
 """Tests for shared/llm/factory.py - LLM Provider Factory."""
 
 import pytest
-from unittest.mock import Mock, patch, MagicMock
+from unittest.mock import Mock, patch
 
 from shared.llm.config import (
     AnthropicConfig,
@@ -223,9 +223,7 @@ class TestGetDefaultProvider:
 
     @patch("shared.llm.factory.get_llm_config")
     @patch("shared.llm.factory.create_provider")
-    def test_get_default_provider_calls_create(
-        self, mock_create, mock_get_config
-    ):
+    def test_get_default_provider_calls_create(self, mock_create, mock_get_config):
         """Test get_default_provider creates provider from config."""
         mock_config = LLMConfig()
         mock_get_config.return_value = mock_config
@@ -432,9 +430,7 @@ class TestProviderManager:
         primary.agenerate = Mock(side_effect=Exception("Primary failed"))
 
         fallback = Mock(spec=LLMProvider)
-        fallback.agenerate = Mock(
-            return_value=LLMResponse(content="Async fallback")
-        )
+        fallback.agenerate = Mock(return_value=LLMResponse(content="Async fallback"))
 
         mock_create.side_effect = [primary, fallback]
 
@@ -457,9 +453,7 @@ class TestProviderManager:
         primary.achat = Mock(side_effect=Exception("Failed"))
 
         fallback = Mock(spec=LLMProvider)
-        fallback.achat = Mock(
-            return_value=LLMResponse(content="Async chat fallback")
-        )
+        fallback.achat = Mock(return_value=LLMResponse(content="Async chat fallback"))
 
         mock_create.side_effect = [primary, fallback]
 

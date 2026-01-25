@@ -1,6 +1,5 @@
 """Tests for chat service configuration."""
 
-import pytest
 from services.isdp.chat.config import (
     ServiceSettings,
     DatabaseConfig,

@@ -1,4 +1,5 @@
 """Models package."""
+
 from .database import (
     Organization,
     User,

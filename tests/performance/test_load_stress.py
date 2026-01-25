@@ -8,7 +8,6 @@ import pytest
 import asyncio
 import time
 from typing import Dict, Any, List
-from datetime import datetime, timedelta
 import httpx
 import random
 
@@ -47,14 +46,16 @@ class LoadTestResults:
             "requests_sent": self.requests_sent,
             "requests_success": self.requests_success,
             "requests_failed": self.requests_failed,
-            "success_rate": self.requests_success / self.requests_sent if self.requests_sent > 0 else 0,
+            "success_rate": (
+                self.requests_success / self.requests_sent if self.requests_sent > 0 else 0
+            ),
             "throughput_rps": throughput,
             "errors": self.errors,
             "latency_stats": {
                 "min": min(self.latencies) if self.latencies else 0,
                 "max": max(self.latencies) if self.latencies else 0,
                 "mean": sum(self.latencies) / len(self.latencies) if self.latencies else 0,
-            }
+            },
         }
 
 
@@ -75,7 +76,9 @@ class TestSustainedLoadTests:
         delay_between_requests = 1.0 / target_rps
 
         print("\n" + "=" * 70)
-        print(f"LOAD TEST: Sustained Load - {target_rps} req/s for {duration_seconds/3600:.1f} hour")
+        print(
+            f"LOAD TEST: Sustained Load - {target_rps} req/s for {duration_seconds/3600:.1f} hour"
+        )
         print("=" * 70)
 
         results = LoadTestResults()
@@ -92,7 +95,9 @@ class TestSustainedLoadTests:
                     response = await client.get(f"{base_url}/health/live")
                     latency_ms = (time.time() - req_start) * 1000
                     success = response.status_code == 200
-                    results.record_request(latency_ms, success, None if success else f"status_{response.status_code}")
+                    results.record_request(
+                        latency_ms, success, None if success else f"status_{response.status_code}"
+                    )
                 except Exception as e:
                     latency_ms = (time.time() - req_start) * 1000
                     results.record_request(latency_ms, False, type(e).__name__)
@@ -103,7 +108,9 @@ class TestSustainedLoadTests:
                 if request_count % 1000 == 0:
                     elapsed = time.time() - start
                     actual_rps = request_count / elapsed
-                    print(f"  Progress: {request_count:6d} requests ({elapsed/60:.1f}m elapsed, {actual_rps:.1f} req/s)")
+                    print(
+                        f"  Progress: {request_count:6d} requests ({elapsed/60:.1f}m elapsed, {actual_rps:.1f} req/s)"
+                    )
 
                 # Rate limiting
                 await asyncio.sleep(delay_between_requests)
@@ -118,19 +125,23 @@ class TestSustainedLoadTests:
         print(f"  Success:        {summary['requests_success']:,} ({summary['success_rate']:.2%})")
         print(f"  Failed:         {summary['requests_failed']:,}")
         print(f"  Throughput:     {summary['throughput_rps']:.2f} req/s")
-        print(f"  Latency (ms):")
+        print("  Latency (ms):")
         print(f"    Min:          {summary['latency_stats']['min']:.2f}")
         print(f"    Mean:         {summary['latency_stats']['mean']:.2f}")
         print(f"    Max:          {summary['latency_stats']['max']:.2f}")
-        if summary['errors']:
-            print(f"  Errors:")
-            for error_type, count in summary['errors'].items():
+        if summary["errors"]:
+            print("  Errors:")
+            for error_type, count in summary["errors"].items():
                 print(f"    {error_type}: {count}")
         print("=" * 70)
 
         # Assert acceptable performance
-        assert summary['success_rate'] > 0.99, f"Success rate {summary['success_rate']:.2%} below 99% threshold"
-        assert summary['latency_stats']['mean'] < 200, f"Mean latency {summary['latency_stats']['mean']:.2f}ms exceeds 200ms"
+        assert (
+            summary["success_rate"] > 0.99
+        ), f"Success rate {summary['success_rate']:.2%} below 99% threshold"
+        assert (
+            summary["latency_stats"]["mean"] < 200
+        ), f"Mean latency {summary['latency_stats']['mean']:.2f}ms exceeds 200ms"
 
     @pytest.mark.asyncio
     @pytest.mark.skip(reason="Requires services running")
@@ -185,7 +196,9 @@ class TestSustainedLoadTests:
                 # Progress report
                 if request_count % 500 == 0:
                     actual_rps = request_count / (time.time() - start)
-                    print(f"  {elapsed_minutes:4.1f}m: {request_count:5d} requests ({actual_rps:5.1f} req/s, target: {target_rps} req/s)")
+                    print(
+                        f"  {elapsed_minutes:4.1f}m: {request_count:5d} requests ({actual_rps:5.1f} req/s, target: {target_rps} req/s)"
+                    )
 
                 # Rate control
                 await asyncio.sleep(batch_size / target_rps)
@@ -202,7 +215,7 @@ class TestSustainedLoadTests:
         print(f"  Mean Latency:   {summary['latency_stats']['mean']:.2f}ms")
         print("=" * 70)
 
-        assert summary['success_rate'] > 0.98
+        assert summary["success_rate"] > 0.98
 
     @staticmethod
     async def _make_request(client: httpx.AsyncClient, url: str, results: LoadTestResults):
@@ -212,7 +225,9 @@ class TestSustainedLoadTests:
             response = await client.get(url)
             latency_ms = (time.time() - req_start) * 1000
             success = response.status_code == 200
-            results.record_request(latency_ms, success, None if success else f"status_{response.status_code}")
+            results.record_request(
+                latency_ms, success, None if success else f"status_{response.status_code}"
+            )
         except Exception as e:
             latency_ms = (time.time() - req_start) * 1000
             results.record_request(latency_ms, False, type(e).__name__)
@@ -241,21 +256,27 @@ class TestStressTests:
         async with httpx.AsyncClient(timeout=30.0) as client:
             # Phase 1: Normal load (10 concurrent)
             print("\nPhase 1: Normal load (10 concurrent)")
-            tasks = [self._make_request(client, f"{base_url}/health/live", results) for _ in range(10)]
+            tasks = [
+                self._make_request(client, f"{base_url}/health/live", results) for _ in range(10)
+            ]
             await asyncio.gather(*tasks, return_exceptions=True)
             await asyncio.sleep(2)
 
             # Phase 2: Spike (500 concurrent)
             print("Phase 2: Spike (500 concurrent)")
             spike_start = time.time()
-            tasks = [self._make_request(client, f"{base_url}/health/live", results) for _ in range(500)]
+            tasks = [
+                self._make_request(client, f"{base_url}/health/live", results) for _ in range(500)
+            ]
             await asyncio.gather(*tasks, return_exceptions=True)
             spike_duration = time.time() - spike_start
 
             # Phase 3: Recovery (10 concurrent)
             print("Phase 3: Recovery (10 concurrent)")
             await asyncio.sleep(5)
-            tasks = [self._make_request(client, f"{base_url}/health/live", results) for _ in range(10)]
+            tasks = [
+                self._make_request(client, f"{base_url}/health/live", results) for _ in range(10)
+            ]
             await asyncio.gather(*tasks, return_exceptions=True)
 
         results.end_time = time.time()
@@ -268,14 +289,14 @@ class TestStressTests:
         print(f"  Success Rate:   {summary['success_rate']:.2%}")
         print(f"  Peak Latency:   {summary['latency_stats']['max']:.2f}ms")
         print(f"  Mean Latency:   {summary['latency_stats']['mean']:.2f}ms")
-        if summary['errors']:
-            print(f"  Errors:")
-            for error_type, count in summary['errors'].items():
+        if summary["errors"]:
+            print("  Errors:")
+            for error_type, count in summary["errors"].items():
                 print(f"    {error_type}: {count}")
         print("=" * 70)
 
         # System should handle spike with degraded performance but no failures
-        assert summary['success_rate'] > 0.90, "Success rate dropped below 90% during spike"
+        assert summary["success_rate"] > 0.90, "Success rate dropped below 90% during spike"
 
     @pytest.mark.asyncio
     @pytest.mark.skip(reason="Requires services running")
@@ -303,7 +324,10 @@ class TestStressTests:
             while (time.time() - start) < duration_seconds:
                 # Send batch of requests
                 batch_size = 50
-                tasks = [self._make_request(client, f"{base_url}/health/live", results) for _ in range(batch_size)]
+                tasks = [
+                    self._make_request(client, f"{base_url}/health/live", results)
+                    for _ in range(batch_size)
+                ]
                 await asyncio.gather(*tasks, return_exceptions=True)
                 request_count += batch_size
 
@@ -311,7 +335,9 @@ class TestStressTests:
                 if request_count % 10000 == 0:
                     elapsed = time.time() - start
                     actual_rps = request_count / elapsed
-                    print(f"  {request_count:7d} requests ({elapsed/60:.1f}m elapsed, {actual_rps:.1f} req/s)")
+                    print(
+                        f"  {request_count:7d} requests ({elapsed/60:.1f}m elapsed, {actual_rps:.1f} req/s)"
+                    )
 
                 # Rate control
                 await asyncio.sleep(batch_size / target_rps)
@@ -329,7 +355,7 @@ class TestStressTests:
         print("=" * 70)
 
         # Should maintain high success rate under sustained load
-        assert summary['success_rate'] > 0.95, "Success rate dropped below 95% under sustained load"
+        assert summary["success_rate"] > 0.95, "Success rate dropped below 95% under sustained load"
 
     @pytest.mark.asyncio
     @pytest.mark.skip(reason="Requires services running")
@@ -375,7 +401,9 @@ class TestStressTests:
                 iteration += 1
                 if iteration % 20 == 0:
                     elapsed = time.time() - start
-                    print(f"  {elapsed/60:.1f}m: {results.requests_sent} requests ({results.requests_success} success, {results.requests_failed} failed)")
+                    print(
+                        f"  {elapsed/60:.1f}m: {results.requests_sent} requests ({results.requests_success} success, {results.requests_failed} failed)"
+                    )
 
         results.end_time = time.time()
         summary = results.get_summary()
@@ -386,14 +414,14 @@ class TestStressTests:
         print(f"  Total Requests: {summary['requests_sent']:,}")
         print(f"  Success Rate:   {summary['success_rate']:.2%}")
         print(f"  Avg Throughput: {summary['throughput_rps']:.2f} req/s")
-        print(f"  Latency (ms):")
+        print("  Latency (ms):")
         print(f"    Min:          {summary['latency_stats']['min']:.2f}")
         print(f"    Mean:         {summary['latency_stats']['mean']:.2f}")
         print(f"    Max:          {summary['latency_stats']['max']:.2f}")
         print("=" * 70)
 
         # System should handle chaos with reasonable success rate
-        assert summary['success_rate'] > 0.85, "Success rate dropped below 85% under chaotic load"
+        assert summary["success_rate"] > 0.85, "Success rate dropped below 85% under chaotic load"
 
     @staticmethod
     async def _make_request(client: httpx.AsyncClient, url: str, results: LoadTestResults):
@@ -403,7 +431,9 @@ class TestStressTests:
             response = await client.get(url)
             latency_ms = (time.time() - req_start) * 1000
             success = response.status_code == 200
-            results.record_request(latency_ms, success, None if success else f"status_{response.status_code}")
+            results.record_request(
+                latency_ms, success, None if success else f"status_{response.status_code}"
+            )
         except Exception as e:
             latency_ms = (time.time() - req_start) * 1000
             results.record_request(latency_ms, False, type(e).__name__)
@@ -464,7 +494,9 @@ class TestFailureRecoveryTests:
                 request_count += 1
 
                 if request_count % 50 == 0:
-                    print(f"  {elapsed:.1f}s: {request_count} requests ({results.requests_success} success, {results.requests_failed} failed)")
+                    print(
+                        f"  {elapsed:.1f}s: {request_count} requests ({results.requests_success} success, {results.requests_failed} failed)"
+                    )
 
                 await asyncio.sleep(0.1)  # 10 req/s
 
@@ -476,9 +508,9 @@ class TestFailureRecoveryTests:
         print(f"  Total Requests: {summary['requests_sent']}")
         print(f"  Success Rate:   {summary['success_rate']:.2%}")
         print(f"  Failed Requests: {summary['requests_failed']}")
-        if summary['errors']:
-            print(f"  Error Types:")
-            for error_type, count in summary['errors'].items():
+        if summary["errors"]:
+            print("  Error Types:")
+            for error_type, count in summary["errors"].items():
                 print(f"    {error_type}: {count}")
         print("\nExpected: Temporary failures during restart, then recovery")
         print("=" * 70)

@@ -1,11 +1,12 @@
 """
 Tests for database migrations.
 """
+
 import pytest
-from sqlalchemy import inspect, select, text
+from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from models import Organization, User, Role, Permission, AuditLog
+from models import Organization, User, Role, Permission
 
 
 @pytest.mark.asyncio
@@ -16,18 +17,22 @@ class TestDatabaseMigrations:
         """Test organizations table exists with correct schema."""
         # Check table exists
         result = await db_session.execute(
-            text("SELECT EXISTS (SELECT FROM information_schema.tables WHERE table_name = 'organizations')")
+            text(
+                "SELECT EXISTS (SELECT FROM information_schema.tables WHERE table_name = 'organizations')"
+            )
         )
         assert result.scalar() is True
 
         # Check columns
         result = await db_session.execute(
-            text("""
+            text(
+                """
                 SELECT column_name, data_type, is_nullable
                 FROM information_schema.columns
                 WHERE table_name = 'organizations'
                 ORDER BY ordinal_position
-            """)
+            """
+            )
         )
         columns = {row[0]: {"type": row[1], "nullable": row[2]} for row in result}
 
@@ -56,21 +61,25 @@ class TestDatabaseMigrations:
 
         # Check UUID column type
         result = await db_session.execute(
-            text("""
+            text(
+                """
                 SELECT data_type
                 FROM information_schema.columns
                 WHERE table_name = 'users' AND column_name = 'id'
-            """)
+            """
+            )
         )
         assert result.scalar() == "uuid"
 
         # Check foreign key constraint
         result = await db_session.execute(
-            text("""
+            text(
+                """
                 SELECT constraint_name
                 FROM information_schema.table_constraints
                 WHERE table_name = 'users' AND constraint_type = 'FOREIGN KEY'
-            """)
+            """
+            )
         )
         assert result.first() is not None
 
@@ -83,56 +92,70 @@ class TestDatabaseMigrations:
 
         # Check unique constraint
         result = await db_session.execute(
-            text("""
+            text(
+                """
                 SELECT constraint_name
                 FROM information_schema.table_constraints
                 WHERE table_name = 'roles' AND constraint_name = 'roles_slug_org_unique'
-            """)
+            """
+            )
         )
         assert result.first() is not None
 
     async def test_permissions_table_exists(self, db_session: AsyncSession):
         """Test permissions table exists with correct schema."""
         result = await db_session.execute(
-            text("SELECT EXISTS (SELECT FROM information_schema.tables WHERE table_name = 'permissions')")
+            text(
+                "SELECT EXISTS (SELECT FROM information_schema.tables WHERE table_name = 'permissions')"
+            )
         )
         assert result.scalar() is True
 
     async def test_role_permissions_table_exists(self, db_session: AsyncSession):
         """Test role_permissions association table exists."""
         result = await db_session.execute(
-            text("SELECT EXISTS (SELECT FROM information_schema.tables WHERE table_name = 'role_permissions')")
+            text(
+                "SELECT EXISTS (SELECT FROM information_schema.tables WHERE table_name = 'role_permissions')"
+            )
         )
         assert result.scalar() is True
 
     async def test_user_roles_table_exists(self, db_session: AsyncSession):
         """Test user_roles association table exists."""
         result = await db_session.execute(
-            text("SELECT EXISTS (SELECT FROM information_schema.tables WHERE table_name = 'user_roles')")
+            text(
+                "SELECT EXISTS (SELECT FROM information_schema.tables WHERE table_name = 'user_roles')"
+            )
         )
         assert result.scalar() is True
 
     async def test_audit_logs_table_exists(self, db_session: AsyncSession):
         """Test audit_logs table exists."""
         result = await db_session.execute(
-            text("SELECT EXISTS (SELECT FROM information_schema.tables WHERE table_name = 'audit_logs')")
+            text(
+                "SELECT EXISTS (SELECT FROM information_schema.tables WHERE table_name = 'audit_logs')"
+            )
         )
         assert result.scalar() is True
 
         # Check INET column type for ip_address
         result = await db_session.execute(
-            text("""
+            text(
+                """
                 SELECT data_type
                 FROM information_schema.columns
                 WHERE table_name = 'audit_logs' AND column_name = 'ip_address'
-            """)
+            """
+            )
         )
         assert result.scalar() == "inet"
 
     async def test_password_reset_tokens_table_exists(self, db_session: AsyncSession):
         """Test password_reset_tokens table exists."""
         result = await db_session.execute(
-            text("SELECT EXISTS (SELECT FROM information_schema.tables WHERE table_name = 'password_reset_tokens')")
+            text(
+                "SELECT EXISTS (SELECT FROM information_schema.tables WHERE table_name = 'password_reset_tokens')"
+            )
         )
         assert result.scalar() is True
 
@@ -140,12 +163,14 @@ class TestDatabaseMigrations:
         """Test all required indexes are created."""
         # Check users indexes
         result = await db_session.execute(
-            text("""
+            text(
+                """
                 SELECT indexname
                 FROM pg_indexes
                 WHERE tablename = 'users'
                 ORDER BY indexname
-            """)
+            """
+            )
         )
         indexes = [row[0] for row in result]
         assert "idx_users_username" in indexes
@@ -154,12 +179,14 @@ class TestDatabaseMigrations:
 
         # Check audit_logs indexes
         result = await db_session.execute(
-            text("""
+            text(
+                """
                 SELECT indexname
                 FROM pg_indexes
                 WHERE tablename = 'audit_logs'
                 ORDER BY indexname
-            """)
+            """
+            )
         )
         indexes = [row[0] for row in result]
         assert "idx_audit_logs_user" in indexes
@@ -178,9 +205,7 @@ class TestDatabaseMigrations:
 
     async def test_system_roles_created(self, db_session: AsyncSession):
         """Test system roles are created by migration."""
-        result = await db_session.execute(
-            select(Role).where(Role.is_system == True)
-        )
+        result = await db_session.execute(select(Role).where(Role.is_system is True))
         roles = result.scalars().all()
         assert len(roles) >= 3
 
@@ -191,26 +216,18 @@ class TestDatabaseMigrations:
 
     async def test_system_permissions_created(self, db_session: AsyncSession):
         """Test system permissions are created by migration."""
-        result = await db_session.execute(
-            select(Permission).where(Permission.is_system == True)
-        )
+        result = await db_session.execute(select(Permission).where(Permission.is_system is True))
         permissions = result.scalars().all()
         assert len(permissions) >= 20
 
         # Check specific permissions exist
         result = await db_session.execute(
-            select(Permission).where(
-                Permission.resource == "data",
-                Permission.action == "read"
-            )
+            select(Permission).where(Permission.resource == "data", Permission.action == "read")
         )
         assert result.scalar_one_or_none() is not None
 
         result = await db_session.execute(
-            select(Permission).where(
-                Permission.resource == "users",
-                Permission.action == "create"
-            )
+            select(Permission).where(Permission.resource == "users", Permission.action == "create")
         )
         assert result.scalar_one_or_none() is not None
 
@@ -242,9 +259,7 @@ class TestDatabaseMigrations:
         await db_session.commit()
 
         # Verify role is deleted
-        result = await db_session.execute(
-            select(Role).where(Role.slug == "test-role")
-        )
+        result = await db_session.execute(select(Role).where(Role.slug == "test-role"))
         assert result.scalar_one_or_none() is None
 
     async def test_jsonb_default_values(self, db_session: AsyncSession):
@@ -301,6 +316,7 @@ class TestDatabaseMigrations:
 
         # Test query performance with organization_id filter
         import time
+
         start = time.time()
 
         result = await db_session.execute(

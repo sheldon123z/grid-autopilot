@@ -25,6 +25,7 @@ try:
         AutoTokenizer,
         pipeline,
     )
+
     _TRANSFORMERS_AVAILABLE = True
     logger.info("transformers loaded successfully for intent classification")
 except ImportError:
@@ -37,6 +38,7 @@ except ImportError:
 _TORCH_AVAILABLE = False
 try:
     import torch
+
     _TORCH_AVAILABLE = True
 except ImportError:
     torch = None
@@ -45,6 +47,7 @@ except ImportError:
 @dataclass
 class IntentResult:
     """Intent classification result."""
+
     intent: str
     confidence: float
     slots: dict[str, Any] = field(default_factory=dict)
@@ -136,7 +139,9 @@ class RealIntentClassifier:
 
         try:
             # Check pipeline type
-            if hasattr(self.classifier_pipeline, "task") and "zero-shot" in str(self.classifier_pipeline.task):
+            if hasattr(self.classifier_pipeline, "task") and "zero-shot" in str(
+                self.classifier_pipeline.task
+            ):
                 # Zero-shot classification
                 result = self.classifier_pipeline(
                     text,
@@ -227,20 +232,30 @@ class MockIntentClassifier:
         # Intent keywords mapping
         self.intent_keywords = {
             "REPORT_FAULT": [
-                "故障", "报警", "异常", "跳闸", "停电", "失压", "过载", "短路", "接地"
+                "故障",
+                "报警",
+                "异常",
+                "跳闸",
+                "停电",
+                "失压",
+                "过载",
+                "短路",
+                "接地",
             ],
             "REQUEST_OPERATION": [
-                "操作", "合闸", "分闸", "调整", "切换", "投入", "退出", "启动", "停止"
+                "操作",
+                "合闸",
+                "分闸",
+                "调整",
+                "切换",
+                "投入",
+                "退出",
+                "启动",
+                "停止",
             ],
-            "QUERY_STATUS": [
-                "状态", "运行", "当前", "负荷", "电压", "电流", "功率", "温度"
-            ],
-            "QUERY_HISTORY": [
-                "历史", "记录", "曾经", "过去", "之前", "上次", "昨天", "上周"
-            ],
-            "GENERAL_INQUIRY": [
-                "什么", "如何", "怎么", "为什么", "是否", "能否", "请问"
-            ],
+            "QUERY_STATUS": ["状态", "运行", "当前", "负荷", "电压", "电流", "功率", "温度"],
+            "QUERY_HISTORY": ["历史", "记录", "曾经", "过去", "之前", "上次", "昨天", "上周"],
+            "GENERAL_INQUIRY": ["什么", "如何", "怎么", "为什么", "是否", "能否", "请问"],
         }
 
         # Intent confidence weights
@@ -274,20 +289,30 @@ class MockIntentClassifier:
         # Intent keywords
         intent_keywords = {
             "REPORT_FAULT": [
-                "故障", "报警", "异常", "跳闸", "停电", "失压", "过载", "短路", "接地"
+                "故障",
+                "报警",
+                "异常",
+                "跳闸",
+                "停电",
+                "失压",
+                "过载",
+                "短路",
+                "接地",
             ],
             "REQUEST_OPERATION": [
-                "操作", "合闸", "分闸", "调整", "切换", "投入", "退出", "启动", "停止"
+                "操作",
+                "合闸",
+                "分闸",
+                "调整",
+                "切换",
+                "投入",
+                "退出",
+                "启动",
+                "停止",
             ],
-            "QUERY_STATUS": [
-                "状态", "运行", "当前", "负荷", "电压", "电流", "功率", "温度"
-            ],
-            "QUERY_HISTORY": [
-                "历史", "记录", "曾经", "过去", "之前", "上次", "昨天", "上周"
-            ],
-            "GENERAL_INQUIRY": [
-                "什么", "如何", "怎么", "为什么", "是否", "能否", "请问"
-            ],
+            "QUERY_STATUS": ["状态", "运行", "当前", "负荷", "电压", "电流", "功率", "温度"],
+            "QUERY_HISTORY": ["历史", "记录", "曾经", "过去", "之前", "上次", "昨天", "上周"],
+            "GENERAL_INQUIRY": ["什么", "如何", "怎么", "为什么", "是否", "能否", "请问"],
         }
 
         # Base weights for each intent

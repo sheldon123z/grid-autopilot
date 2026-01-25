@@ -23,8 +23,10 @@ import numpy as np
 # Enums and Types
 # =============================================================================
 
+
 class ModalityType(str, Enum):
     """Supported modality types."""
+
     VISION = "vision"
     NLP = "nlp"
     TIME_SERIES = "time_series"
@@ -34,6 +36,7 @@ class ModalityType(str, Enum):
 
 class FusionType(str, Enum):
     """Available fusion strategies."""
+
     CONCAT = "concat"
     ATTENTION = "attention"
     GATED = "gated"
@@ -69,6 +72,7 @@ class FusionConfig:
 # =============================================================================
 # Data Types
 # =============================================================================
+
 
 @dataclass
 class ModalityEmbedding:
@@ -133,6 +137,7 @@ class FusedEmbedding:
 # =============================================================================
 # Protocol: ModalityEncoder
 # =============================================================================
+
 
 @runtime_checkable
 class ModalityEncoder(Protocol):
@@ -213,6 +218,7 @@ class ModalityEncoder(Protocol):
 # Protocol: FusionStrategy
 # =============================================================================
 
+
 @runtime_checkable
 class FusionStrategy(Protocol):
     """
@@ -287,15 +293,13 @@ class FusionStrategy(Protocol):
             # Equal weights
             n = len(embeddings)
             return {m: 1.0 / n for m in embeddings}
-        return {
-            m: e.confidence / total_confidence
-            for m, e in embeddings.items()
-        }
+        return {m: e.confidence / total_confidence for m, e in embeddings.items()}
 
 
 # =============================================================================
 # Base Implementation Helpers
 # =============================================================================
+
 
 class BaseModalityEncoder:
     """
@@ -393,10 +397,7 @@ class BaseFusionStrategy:
             n = len(embeddings)
             return {m: 1.0 / n for m in embeddings}
 
-        return {
-            m: e.confidence / total_confidence
-            for m, e in embeddings.items()
-        }
+        return {m: e.confidence / total_confidence for m, e in embeddings.items()}
 
     def _aggregate_confidence(
         self,
@@ -404,8 +405,4 @@ class BaseFusionStrategy:
         weights: Dict[ModalityType, float],
     ) -> float:
         """Compute overall confidence from weighted modality confidences."""
-        return sum(
-            embeddings[m].confidence * w
-            for m, w in weights.items()
-            if m in embeddings
-        )
+        return sum(embeddings[m].confidence * w for m, w in weights.items() if m in embeddings)

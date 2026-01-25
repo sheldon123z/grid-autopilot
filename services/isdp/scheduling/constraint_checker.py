@@ -16,9 +16,9 @@ class ConstraintPriority(str, Enum):
     """Priority levels for constraints."""
 
     MANDATORY = "mandatory"  # Must be satisfied
-    HIGH = "high"           # Should be satisfied
-    MEDIUM = "medium"       # Preferred to satisfy
-    LOW = "low"             # Nice to have
+    HIGH = "high"  # Should be satisfied
+    MEDIUM = "medium"  # Preferred to satisfy
+    LOW = "low"  # Nice to have
 
 
 class ConstraintResult(BaseModel):
@@ -38,10 +38,7 @@ class ConstraintResult(BaseModel):
     is_satisfied: bool = Field(description="Is satisfied")
     priority: ConstraintPriority = Field(description="Priority")
     message: str = Field(description="Result message")
-    details: dict[str, Any] = Field(
-        default_factory=dict,
-        description="Additional details"
-    )
+    details: dict[str, Any] = Field(default_factory=dict, description="Additional details")
 
 
 class BaseConstraint(ABC):
@@ -52,10 +49,7 @@ class BaseConstraint(ABC):
     """
 
     def __init__(
-        self,
-        constraint_id: str,
-        name: str,
-        priority: ConstraintPriority = ConstraintPriority.HIGH
+        self, constraint_id: str, name: str, priority: ConstraintPriority = ConstraintPriority.HIGH
     ):
         """Initialize the constraint.
 
@@ -103,7 +97,7 @@ class TimeConstraint(BaseConstraint):
         blocked_periods: Optional[list[tuple[time, time]]] = None,
         min_duration: Optional[timedelta] = None,
         max_duration: Optional[timedelta] = None,
-        priority: ConstraintPriority = ConstraintPriority.MANDATORY
+        priority: ConstraintPriority = ConstraintPriority.MANDATORY,
     ):
         """Initialize the time constraint.
 
@@ -143,7 +137,7 @@ class TimeConstraint(BaseConstraint):
                 is_satisfied=False,
                 priority=self.priority,
                 message="Start time and end time are required",
-                details={"missing": ["start_time", "end_time"]}
+                details={"missing": ["start_time", "end_time"]},
             )
 
         violations = []
@@ -155,38 +149,28 @@ class TimeConstraint(BaseConstraint):
         # Check within allowed window
         if start_time.time() < self.allowed_start:
             violations.append(
-                f"Start time {start_time.time()} is before allowed "
-                f"start {self.allowed_start}"
+                f"Start time {start_time.time()} is before allowed " f"start {self.allowed_start}"
             )
 
         if end_time.time() > self.allowed_end:
             violations.append(
-                f"End time {end_time.time()} is after allowed "
-                f"end {self.allowed_end}"
+                f"End time {end_time.time()} is after allowed " f"end {self.allowed_end}"
             )
 
         # Check blocked periods
         for block_start, block_end in self.blocked_periods:
-            if (start_time.time() < block_end and
-                end_time.time() > block_start):
-                violations.append(
-                    f"Overlaps with blocked period {block_start}-{block_end}"
-                )
+            if start_time.time() < block_end and end_time.time() > block_start:
+                violations.append(f"Overlaps with blocked period {block_start}-{block_end}")
 
         # Check duration constraints
         duration = end_time - start_time
         if self.min_duration and duration < self.min_duration:
-            violations.append(
-                f"Duration {duration} is less than minimum {self.min_duration}"
-            )
+            violations.append(f"Duration {duration} is less than minimum {self.min_duration}")
         if self.max_duration and duration > self.max_duration:
-            violations.append(
-                f"Duration {duration} exceeds maximum {self.max_duration}"
-            )
+            violations.append(f"Duration {duration} exceeds maximum {self.max_duration}")
 
         is_satisfied = len(violations) == 0
-        message = "Time constraints satisfied" if is_satisfied else \
-                  "; ".join(violations)
+        message = "Time constraints satisfied" if is_satisfied else "; ".join(violations)
 
         return ConstraintResult(
             constraint_id=self.constraint_id,
@@ -196,8 +180,8 @@ class TimeConstraint(BaseConstraint):
             message=message,
             details={
                 "violations": violations,
-                "allowed_window": f"{self.allowed_start}-{self.allowed_end}"
-            }
+                "allowed_window": f"{self.allowed_start}-{self.allowed_end}",
+            },
         )
 
 
@@ -217,7 +201,7 @@ class ResourceConstraint(BaseConstraint):
         name: str,
         available_resources: Optional[set[str]] = None,
         resource_limits: Optional[dict[str, int]] = None,
-        priority: ConstraintPriority = ConstraintPriority.HIGH
+        priority: ConstraintPriority = ConstraintPriority.HIGH,
     ):
         """Initialize the resource constraint.
 
@@ -230,14 +214,15 @@ class ResourceConstraint(BaseConstraint):
         """
         super().__init__(constraint_id, name, priority)
         self.available_resources = available_resources or {
-            "crew", "tools", "safety_equipment", "test_equipment",
-            "vehicle", "crane", "generator"
+            "crew",
+            "tools",
+            "safety_equipment",
+            "test_equipment",
+            "vehicle",
+            "crane",
+            "generator",
         }
-        self.resource_limits = resource_limits or {
-            "crew": 5,
-            "crane": 2,
-            "generator": 3
-        }
+        self.resource_limits = resource_limits or {"crew": 5, "crane": 2, "generator": 3}
 
     def check(self, context: dict[str, Any]) -> ConstraintResult:
         """Check if resource constraints are satisfied.
@@ -265,17 +250,12 @@ class ResourceConstraint(BaseConstraint):
             if limit:
                 current = current_usage.get(resource, 0)
                 if current >= limit:
-                    violations.append(
-                        f"Resource '{resource}' at capacity ({current}/{limit})"
-                    )
+                    violations.append(f"Resource '{resource}' at capacity ({current}/{limit})")
                 elif current >= limit * 0.8:
-                    warnings.append(
-                        f"Resource '{resource}' near capacity ({current}/{limit})"
-                    )
+                    warnings.append(f"Resource '{resource}' near capacity ({current}/{limit})")
 
         is_satisfied = len(violations) == 0
-        message = "Resource constraints satisfied" if is_satisfied else \
-                  "; ".join(violations)
+        message = "Resource constraints satisfied" if is_satisfied else "; ".join(violations)
 
         return ConstraintResult(
             constraint_id=self.constraint_id,
@@ -283,11 +263,7 @@ class ResourceConstraint(BaseConstraint):
             is_satisfied=is_satisfied,
             priority=self.priority,
             message=message,
-            details={
-                "violations": violations,
-                "warnings": warnings,
-                "required": required
-            }
+            details={"violations": violations, "warnings": warnings, "required": required},
         )
 
 
@@ -309,7 +285,7 @@ class SafetyConstraint(BaseConstraint):
         required_clearances: Optional[list[str]] = None,
         restricted_equipment: Optional[set[str]] = None,
         peak_hours: Optional[list[tuple[int, int]]] = None,
-        priority: ConstraintPriority = ConstraintPriority.MANDATORY
+        priority: ConstraintPriority = ConstraintPriority.MANDATORY,
     ):
         """Initialize the safety constraint.
 
@@ -325,7 +301,7 @@ class SafetyConstraint(BaseConstraint):
         self.required_clearances = required_clearances or [
             "electrical_isolation",
             "lockout_tagout",
-            "grounding"
+            "grounding",
         ]
         self.restricted_equipment = restricted_equipment or set()
         self.peak_hours = peak_hours or [(9, 11), (17, 19)]
@@ -350,30 +326,21 @@ class SafetyConstraint(BaseConstraint):
         # Check required clearances
         missing_clearances = set(self.required_clearances) - set(clearances)
         if missing_clearances:
-            violations.append(
-                f"Missing required clearances: {missing_clearances}"
-            )
+            violations.append(f"Missing required clearances: {missing_clearances}")
 
         # Check restricted equipment during peak hours
         if start_time:
             hour = start_time.hour
-            is_peak = any(
-                start <= hour < end
-                for start, end in self.peak_hours
-            )
+            is_peak = any(start <= hour < end for start, end in self.peak_hours)
             if is_peak:
                 restricted = set(equipment_ids) & self.restricted_equipment
                 if restricted:
                     violations.append(
-                        f"Cannot work on restricted equipment during peak "
-                        f"hours: {restricted}"
+                        f"Cannot work on restricted equipment during peak " f"hours: {restricted}"
                     )
 
                 # High-voltage equipment during peak hours
-                high_voltage = [
-                    e for e in equipment_ids
-                    if "220kV" in e or "500kV" in e
-                ]
+                high_voltage = [e for e in equipment_ids if "220kV" in e or "500kV" in e]
                 if high_voltage:
                     warnings.append(
                         f"Working on high-voltage equipment during peak hours "
@@ -381,8 +348,7 @@ class SafetyConstraint(BaseConstraint):
                     )
 
         is_satisfied = len(violations) == 0
-        message = "Safety constraints satisfied" if is_satisfied else \
-                  "; ".join(violations)
+        message = "Safety constraints satisfied" if is_satisfied else "; ".join(violations)
 
         return ConstraintResult(
             constraint_id=self.constraint_id,
@@ -393,8 +359,8 @@ class SafetyConstraint(BaseConstraint):
             details={
                 "violations": violations,
                 "warnings": warnings,
-                "clearances_provided": clearances
-            }
+                "clearances_provided": clearances,
+            },
         )
 
 
@@ -412,7 +378,7 @@ class SequenceConstraint(BaseConstraint):
         constraint_id: str,
         name: str,
         required_predecessors: Optional[dict[str, list[str]]] = None,
-        priority: ConstraintPriority = ConstraintPriority.HIGH
+        priority: ConstraintPriority = ConstraintPriority.HIGH,
     ):
         """Initialize the sequence constraint.
 
@@ -426,7 +392,7 @@ class SequenceConstraint(BaseConstraint):
         self.required_predecessors = required_predecessors or {
             "execution": ["preparation", "isolation"],
             "restoration": ["execution", "verification"],
-            "verification": ["execution"]
+            "verification": ["execution"],
         }
 
     def check(self, context: dict[str, Any]) -> ConstraintResult:
@@ -455,21 +421,17 @@ class SequenceConstraint(BaseConstraint):
                 if req not in completed_types:
                     # Check if predecessor is in the task list
                     has_pred = any(
-                        t.get("type") == req and
-                        t.get("id") in predecessors
-                        for t in tasks
+                        t.get("type") == req and t.get("id") in predecessors for t in tasks
                     )
                     if not has_pred:
                         violations.append(
-                            f"Task type '{task_type}' requires '{req}' "
-                            f"as predecessor"
+                            f"Task type '{task_type}' requires '{req}' " f"as predecessor"
                         )
 
             completed_types.add(task_type)
 
         is_satisfied = len(violations) == 0
-        message = "Sequence constraints satisfied" if is_satisfied else \
-                  "; ".join(violations)
+        message = "Sequence constraints satisfied" if is_satisfied else "; ".join(violations)
 
         return ConstraintResult(
             constraint_id=self.constraint_id,
@@ -477,10 +439,7 @@ class SequenceConstraint(BaseConstraint):
             is_satisfied=is_satisfied,
             priority=self.priority,
             message=message,
-            details={
-                "violations": violations,
-                "task_count": len(tasks)
-            }
+            details={"violations": violations, "task_count": len(tasks)},
         )
 
 
@@ -506,34 +465,24 @@ class ConstraintChecker:
                 allowed_start=time(6, 0),
                 allowed_end=time(22, 0),
                 min_duration=timedelta(minutes=15),
-                max_duration=timedelta(hours=12)
+                max_duration=timedelta(hours=12),
             )
         )
 
         # Resource constraint
-        self.add_constraint(
-            ResourceConstraint(
-                constraint_id="RC001",
-                name="Resource Availability"
-            )
-        )
+        self.add_constraint(ResourceConstraint(constraint_id="RC001", name="Resource Availability"))
 
         # Safety constraint
         self.add_constraint(
             SafetyConstraint(
                 constraint_id="SC001",
                 name="Safety Requirements",
-                restricted_equipment={"transformer-critical", "main-bus"}
+                restricted_equipment={"transformer-critical", "main-bus"},
             )
         )
 
         # Sequence constraint
-        self.add_constraint(
-            SequenceConstraint(
-                constraint_id="SQ001",
-                name="Task Sequence"
-            )
-        )
+        self.add_constraint(SequenceConstraint(constraint_id="SQ001", name="Task Sequence"))
 
     def add_constraint(self, constraint: BaseConstraint) -> None:
         """Add a constraint to the checker.
@@ -559,9 +508,7 @@ class ConstraintChecker:
         return False
 
     def check_all(
-        self,
-        context: dict[str, Any],
-        include_priorities: Optional[list[ConstraintPriority]] = None
+        self, context: dict[str, Any], include_priorities: Optional[list[ConstraintPriority]] = None
     ) -> dict[str, Any]:
         """Check all constraints against the given context.
 
@@ -578,8 +525,7 @@ class ConstraintChecker:
 
         for constraint in self._constraints:
             # Filter by priority if specified
-            if include_priorities and \
-               constraint.priority not in include_priorities:
+            if include_priorities and constraint.priority not in include_priorities:
                 continue
 
             result = constraint.check(context)
@@ -602,13 +548,11 @@ class ConstraintChecker:
             "high_priority_satisfied": high_satisfied,
             "total_constraints": len(results),
             "satisfied_count": sum(1 for r in results if r.is_satisfied),
-            "results": [r.model_dump() for r in results]
+            "results": [r.model_dump() for r in results],
         }
 
     def check_single(
-        self,
-        constraint_id: str,
-        context: dict[str, Any]
+        self, constraint_id: str, context: dict[str, Any]
     ) -> Optional[ConstraintResult]:
         """Check a single constraint by ID.
 
@@ -635,7 +579,7 @@ class ConstraintChecker:
                 "id": c.constraint_id,
                 "name": c.name,
                 "priority": c.priority.value,
-                "type": type(c).__name__
+                "type": type(c).__name__,
             }
             for c in self._constraints
         ]

@@ -35,12 +35,14 @@ class SituationConfig(BaseModel):
             "critical": 0.85,
             "emergency": 0.95,
         },
-        description="Risk level thresholds"
+        description="Risk level thresholds",
     )
 
     # Update intervals (seconds)
     update_interval: int = Field(default=5, description="Situation update interval in seconds")
-    prediction_interval: int = Field(default=60, description="Prediction update interval in seconds")
+    prediction_interval: int = Field(
+        default=60, description="Prediction update interval in seconds"
+    )
 
     # Feature weights for multi-factor scoring
     feature_weights: Dict[str, float] = Field(
@@ -50,7 +52,7 @@ class SituationConfig(BaseModel):
             "alarm": 0.30,
             "trend": 0.20,
         },
-        description="Feature weights for situation scoring"
+        description="Feature weights for situation scoring",
     )
 
     # Prediction horizons (minutes)
@@ -60,7 +62,7 @@ class SituationConfig(BaseModel):
             "short_term": 15,
             "long_term": 60,
         },
-        description="Prediction time horizons in minutes"
+        description="Prediction time horizons in minutes",
     )
 
 
@@ -74,7 +76,7 @@ class ServiceConfig(BaseModel):
     jwt_secret_key: str = Field(
         default="dev-secret-key-change-in-production",
         env="JWT_SECRET_KEY",
-        description="JWT secret key for token verification"
+        description="JWT secret key for token verification",
     )
 
     # Model configuration

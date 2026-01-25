@@ -1,6 +1,5 @@
 """Tests for GMCP NLP Service - Standalone Tests."""
 
-import pytest
 import re
 from typing import List, Dict, Any, Optional
 from pydantic import BaseModel
@@ -9,6 +8,7 @@ from pydantic import BaseModel
 # Inline model definitions for testing
 class Entity(BaseModel):
     """Named entity."""
+
     text: str
     entity_type: str
     start: int
@@ -18,6 +18,7 @@ class Entity(BaseModel):
 
 class Relation(BaseModel):
     """Relation between entities."""
+
     subject: Entity
     predicate: str
     object: Entity
@@ -26,6 +27,7 @@ class Relation(BaseModel):
 
 class IntentResult(BaseModel):
     """Intent classification result."""
+
     intent: str
     confidence: float
     slots: Dict[str, Any] = {}
@@ -33,6 +35,7 @@ class IntentResult(BaseModel):
 
 class NLPResponse(BaseModel):
     """NLP analysis response."""
+
     entities: Optional[List[Entity]] = None
     relations: Optional[List[Relation]] = None
     intent: Optional[IntentResult] = None
@@ -46,26 +49,30 @@ def extract_mock_entities(text: str) -> List[Entity]:
     # Voltage level pattern
     voltage_pattern = r"(\d+)kV"
     for match in re.finditer(voltage_pattern, text):
-        entities.append(Entity(
-            text=match.group(0),
-            entity_type="VOLTAGE_LEVEL",
-            start=match.start(),
-            end=match.end(),
-            confidence=0.95,
-        ))
+        entities.append(
+            Entity(
+                text=match.group(0),
+                entity_type="VOLTAGE_LEVEL",
+                start=match.start(),
+                end=match.end(),
+                confidence=0.95,
+            )
+        )
 
     # Equipment patterns
     equipment_keywords = ["变压器", "主变", "母线", "断路器", "开关"]
     for keyword in equipment_keywords:
         idx = text.find(keyword)
         if idx >= 0:
-            entities.append(Entity(
-                text=keyword,
-                entity_type="EQUIPMENT",
-                start=idx,
-                end=idx + len(keyword),
-                confidence=0.9,
-            ))
+            entities.append(
+                Entity(
+                    text=keyword,
+                    entity_type="EQUIPMENT",
+                    start=idx,
+                    end=idx + len(keyword),
+                    confidence=0.9,
+                )
+            )
 
     return entities
 

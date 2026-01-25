@@ -95,41 +95,20 @@ class DecisionState(AgentState):
     """
 
     phase: DecisionPhase = Field(
-        default=DecisionPhase.INITIALIZATION,
-        description="Current decision phase"
+        default=DecisionPhase.INITIALIZATION, description="Current decision phase"
     )
     decision_id: str = Field(default="", description="Decision ID")
-    decision_context: dict[str, Any] = Field(
-        default_factory=dict,
-        description="Decision context"
-    )
-    problem_statement: str = Field(
-        default="",
-        description="Problem to solve"
-    )
-    constraints: list[str] = Field(
-        default_factory=list,
-        description="Decision constraints"
-    )
-    objectives: list[str] = Field(
-        default_factory=list,
-        description="Decision objectives"
-    )
-    options: list[DecisionOption] = Field(
-        default_factory=list,
-        description="Generated options"
-    )
+    decision_context: dict[str, Any] = Field(default_factory=dict, description="Decision context")
+    problem_statement: str = Field(default="", description="Problem to solve")
+    constraints: list[str] = Field(default_factory=list, description="Decision constraints")
+    objectives: list[str] = Field(default_factory=list, description="Decision objectives")
+    options: list[DecisionOption] = Field(default_factory=list, description="Generated options")
     evaluation_results: dict[str, Any] = Field(
-        default_factory=dict,
-        description="Option evaluation results"
+        default_factory=dict, description="Option evaluation results"
     )
-    risk_analysis: dict[str, Any] = Field(
-        default_factory=dict,
-        description="Risk analysis results"
-    )
+    risk_analysis: dict[str, Any] = Field(default_factory=dict, description="Risk analysis results")
     recommendation: Optional[DecisionRecommendation] = Field(
-        default=None,
-        description="Final recommendation"
+        default=None, description="Final recommendation"
     )
 
     def set_phase(self, phase: DecisionPhase) -> None:
@@ -174,7 +153,7 @@ class GridDecisionAgent(Agent[DecisionState]):
         name: str = "grid_decision",
         llm_fn: Optional[Callable[[list[dict]], Awaitable[str]]] = None,
         max_iterations: int = 12,
-        **kwargs: Any
+        **kwargs: Any,
     ):
         """Initialize the decision agent.
 
@@ -184,11 +163,7 @@ class GridDecisionAgent(Agent[DecisionState]):
             max_iterations: Maximum iterations.
             **kwargs: Additional arguments.
         """
-        super().__init__(
-            name=name,
-            max_iterations=max_iterations,
-            **kwargs
-        )
+        super().__init__(name=name, max_iterations=max_iterations, **kwargs)
 
         self._llm_fn = llm_fn
 
@@ -214,10 +189,8 @@ class GridDecisionAgent(Agent[DecisionState]):
 
     def _create_context_tool(self) -> Tool:
         """Create context gathering tool."""
-        @tool(
-            name="gather_context",
-            description="Gather operational context for decision"
-        )
+
+        @tool(name="gather_context", description="Gather operational context for decision")
         async def gather_context(
             equipment_ids: list[str],
             include_history: bool = True,
@@ -234,10 +207,8 @@ class GridDecisionAgent(Agent[DecisionState]):
 
     def _create_simulation_tool(self) -> Tool:
         """Create simulation tool."""
-        @tool(
-            name="simulate_option",
-            description="Simulate an operational option"
-        )
+
+        @tool(name="simulate_option", description="Simulate an operational option")
         async def simulate_option(
             option_id: str,
             actions: list[str],
@@ -256,10 +227,8 @@ class GridDecisionAgent(Agent[DecisionState]):
 
     def _create_risk_tool(self) -> Tool:
         """Create risk analysis tool."""
-        @tool(
-            name="analyze_option_risk",
-            description="Analyze risk of an operational option"
-        )
+
+        @tool(name="analyze_option_risk", description="Analyze risk of an operational option")
         async def analyze_option_risk(
             option_id: str,
             actions: list[str],
@@ -276,10 +245,8 @@ class GridDecisionAgent(Agent[DecisionState]):
 
     def _create_policy_tool(self) -> Tool:
         """Create policy checking tool."""
-        @tool(
-            name="check_policies",
-            description="Check option against operational policies"
-        )
+
+        @tool(name="check_policies", description="Check option against operational policies")
         async def check_policies(
             option_id: str,
             actions: list[str],
@@ -324,10 +291,7 @@ class GridDecisionAgent(Agent[DecisionState]):
         phase = state.phase
 
         if phase == DecisionPhase.INITIALIZATION:
-            state.add_message(
-                "system",
-                f"Analyzing decision: {state.problem_statement}"
-            )
+            state.add_message("system", f"Analyzing decision: {state.problem_statement}")
             state.set_phase(DecisionPhase.CONTEXT_GATHERING)
 
         elif phase == DecisionPhase.CONTEXT_GATHERING:
@@ -357,10 +321,7 @@ class GridDecisionAgent(Agent[DecisionState]):
         elif phase in [DecisionPhase.COMPLETED, DecisionPhase.FAILED]:
             pass
 
-        should_stop = state.phase in [
-            DecisionPhase.COMPLETED,
-            DecisionPhase.FAILED
-        ]
+        should_stop = state.phase in [DecisionPhase.COMPLETED, DecisionPhase.FAILED]
 
         return StepResult(
             state=state,
@@ -440,10 +401,7 @@ class GridDecisionAgent(Agent[DecisionState]):
         )
         state.add_option(option3)
 
-        state.add_message(
-            "assistant",
-            f"Generated {len(state.options)} options"
-        )
+        state.add_message("assistant", f"Generated {len(state.options)} options")
 
     async def _evaluate_options(self, state: DecisionState) -> None:
         """Evaluate each option."""
@@ -529,10 +487,7 @@ class GridDecisionAgent(Agent[DecisionState]):
             return
 
         # Get alternatives
-        alternatives = [
-            o for o in state.options
-            if o.id != best_option.id and o.score > 0
-        ]
+        alternatives = [o for o in state.options if o.id != best_option.id and o.score > 0]
         alternatives.sort(key=lambda o: o.score, reverse=True)
 
         # Get risk mitigations

@@ -14,6 +14,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 class SearchMetric(str, Enum):
     """Vector similarity metric enumeration."""
+
     COSINE = "COSINE"
     L2 = "L2"
     IP = "IP"  # Inner Product
@@ -21,6 +22,7 @@ class SearchMetric(str, Enum):
 
 class IndexType(str, Enum):
     """Milvus index type enumeration."""
+
     HNSW = "HNSW"
     IVF_FLAT = "IVF_FLAT"
     IVF_SQ8 = "IVF_SQ8"
@@ -301,7 +303,7 @@ class ServiceSettings(BaseSettings):
     jwt_secret_key: str = Field(
         default="dev-secret-key-change-in-production",
         env="JWT_SECRET_KEY",
-        description="JWT secret key for token verification"
+        description="JWT secret key for token verification",
     )
     log_level: str = Field(
         default="INFO",

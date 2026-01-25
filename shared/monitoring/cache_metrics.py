@@ -19,86 +19,62 @@ from functools import wraps
 from threading import Lock
 from typing import Any, Callable, Dict, List, Optional
 
-from prometheus_client import Counter, Gauge, Histogram, Summary
+from prometheus_client import Counter, Gauge, Histogram
 
 
 # Cache operation counters by cache type
 cache_hits_total = Counter(
-    'cache_hits_total',
-    'Total cache hits',
-    ['cache_type', 'key_prefix']  # cache_type: redis, memory, etc.
+    "cache_hits_total",
+    "Total cache hits",
+    ["cache_type", "key_prefix"],  # cache_type: redis, memory, etc.
 )
 
 cache_misses_total = Counter(
-    'cache_misses_total',
-    'Total cache misses',
-    ['cache_type', 'key_prefix']
+    "cache_misses_total", "Total cache misses", ["cache_type", "key_prefix"]
 )
 
 cache_sets_total = Counter(
-    'cache_sets_total',
-    'Total cache set operations',
-    ['cache_type', 'key_prefix']
+    "cache_sets_total", "Total cache set operations", ["cache_type", "key_prefix"]
 )
 
 cache_deletes_total = Counter(
-    'cache_deletes_total',
-    'Total cache delete operations',
-    ['cache_type', 'key_prefix']
+    "cache_deletes_total", "Total cache delete operations", ["cache_type", "key_prefix"]
 )
 
 cache_errors_total = Counter(
-    'cache_errors_total',
-    'Total cache errors',
-    ['cache_type', 'error_type']
+    "cache_errors_total", "Total cache errors", ["cache_type", "error_type"]
 )
 
 # Cache hit rate gauges
 cache_hit_rate_gauge = Gauge(
-    'cache_hit_rate_percent',
-    'Cache hit rate as percentage',
-    ['cache_type']
+    "cache_hit_rate_percent", "Cache hit rate as percentage", ["cache_type"]
 )
 
 # Cache latency metrics
 cache_operation_duration_seconds = Histogram(
-    'cache_operation_duration_seconds',
-    'Cache operation duration in seconds',
-    ['cache_type', 'operation'],  # operation: get, set, delete
-    buckets=(0.0001, 0.0005, 0.001, 0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5)
+    "cache_operation_duration_seconds",
+    "Cache operation duration in seconds",
+    ["cache_type", "operation"],  # operation: get, set, delete
+    buckets=(0.0001, 0.0005, 0.001, 0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5),
 )
 
 # Cache size metrics
-cache_size_bytes = Gauge(
-    'cache_size_bytes',
-    'Current cache size in bytes',
-    ['cache_type']
-)
+cache_size_bytes = Gauge("cache_size_bytes", "Current cache size in bytes", ["cache_type"])
 
-cache_keys_count = Gauge(
-    'cache_keys_count',
-    'Number of keys in cache',
-    ['cache_type']
-)
+cache_keys_count = Gauge("cache_keys_count", "Number of keys in cache", ["cache_type"])
 
 # Cache eviction metrics
 cache_evictions_total = Counter(
-    'cache_evictions_total',
-    'Total cache evictions',
-    ['cache_type', 'reason']  # reason: ttl, lru, manual
+    "cache_evictions_total",
+    "Total cache evictions",
+    ["cache_type", "reason"],  # reason: ttl, lru, manual
 )
 
 # Memory cache specific metrics
-memory_cache_max_size = Gauge(
-    'memory_cache_max_size',
-    'Maximum memory cache size',
-    ['cache_type']
-)
+memory_cache_max_size = Gauge("memory_cache_max_size", "Maximum memory cache size", ["cache_type"])
 
 memory_cache_utilization = Gauge(
-    'memory_cache_utilization_percent',
-    'Memory cache utilization percentage',
-    ['cache_type']
+    "memory_cache_utilization_percent", "Memory cache utilization percentage", ["cache_type"]
 )
 
 
@@ -251,10 +227,9 @@ class CacheMetricsCollector:
                 stats.total_set_time_ms += duration_seconds * 1000
                 stats.set_count += 1
 
-        cache_operation_duration_seconds.labels(
-            cache_type=cache_type,
-            operation=operation
-        ).observe(duration_seconds)
+        cache_operation_duration_seconds.labels(cache_type=cache_type, operation=operation).observe(
+            duration_seconds
+        )
 
     def record_eviction(self, cache_type: str, reason: str = "ttl"):
         """Record a cache eviction."""
@@ -326,6 +301,7 @@ class CacheMetricsCollector:
             def get_user(user_id):
                 return cache.get(f"user:{user_id}")
         """
+
         def decorator(func: Callable) -> Callable:
             @wraps(func)
             def wrapper(*args, **kwargs) -> Any:
@@ -356,6 +332,7 @@ class CacheMetricsCollector:
                         self.record_delete(cache_type, key_prefix)
 
             return wrapper
+
         return decorator
 
     def track_async_operation(
@@ -372,6 +349,7 @@ class CacheMetricsCollector:
             key_prefix: Prefix for the cache key
             operation: Type of operation (get, set, delete)
         """
+
         def decorator(func: Callable) -> Callable:
             @wraps(func)
             async def wrapper(*args, **kwargs) -> Any:
@@ -402,6 +380,7 @@ class CacheMetricsCollector:
                         self.record_delete(cache_type, key_prefix)
 
             return wrapper
+
         return decorator
 
     def generate_report(self) -> Dict[str, Any]:
@@ -446,9 +425,7 @@ class CacheMetricsCollector:
 
         total_gets = total_hits + total_misses
         if total_gets > 0:
-            report["summary"]["overall_hit_rate"] = round(
-                (total_hits / total_gets) * 100, 2
-            )
+            report["summary"]["overall_hit_rate"] = round((total_hits / total_gets) * 100, 2)
 
         return report
 
@@ -530,7 +507,7 @@ if __name__ == "__main__":
         print(f"  Errors: {stats['errors']}")
 
     print("\n" + "-" * 40)
-    print(f"\nOverall Summary:")
+    print("\nOverall Summary:")
     print(f"  Total Hits: {report['summary']['total_hits']}")
     print(f"  Total Misses: {report['summary']['total_misses']}")
     print(f"  Overall Hit Rate: {report['summary']['overall_hit_rate']}%")

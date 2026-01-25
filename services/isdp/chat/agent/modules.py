@@ -140,9 +140,14 @@ class GMCPModuleAgent(BaseModuleAgent):
                     phase="DATA_FETCH",
                     title="获取实时数据",
                     description="根据查询条件获取实时量测数据",
-                    tools=[ToolCall(name="fetch_realtime_data", params={
-                        "equipment_ids": task.entities,
-                    })],
+                    tools=[
+                        ToolCall(
+                            name="fetch_realtime_data",
+                            params={
+                                "equipment_ids": task.entities,
+                            },
+                        )
+                    ],
                 ),
             ]
 
@@ -189,9 +194,14 @@ class GMCPModuleAgent(BaseModuleAgent):
                     phase="QUERY",
                     title="拓扑查询",
                     description="查询设备拓扑关系",
-                    tools=[ToolCall(name="query_topology", params={
-                        "equipment_id": task.entities[0] if task.entities else "",
-                    })],
+                    tools=[
+                        ToolCall(
+                            name="query_topology",
+                            params={
+                                "equipment_id": task.entities[0] if task.entities else "",
+                            },
+                        )
+                    ],
                 ),
             ]
 
@@ -221,10 +231,11 @@ class GMCPModuleAgent(BaseModuleAgent):
                     phase="EXECUTION",
                     title="执行查询",
                     description=task.intent,
-                    tools=[
-                        ToolCall(name=tool, params={})
-                        for tool in task.suggested_tools[:2]
-                    ] if task.suggested_tools else [],
+                    tools=(
+                        [ToolCall(name=tool, params={}) for tool in task.suggested_tools[:2]]
+                        if task.suggested_tools
+                        else []
+                    ),
                 ),
             ]
 
@@ -376,22 +387,26 @@ class ISDPModuleAgent(BaseModuleAgent):
                 ),
             ]
             if "启动" in task.intent or "开始" in task.intent:
-                steps.append(PlanStep(
-                    step_id="2",
-                    phase="EXECUTION",
-                    title="启动巡检",
-                    description="启动自主巡检任务",
-                    tools=[ToolCall(name="start_cruise", params={})],
-                    requires_confirmation=True,
-                ))
+                steps.append(
+                    PlanStep(
+                        step_id="2",
+                        phase="EXECUTION",
+                        title="启动巡检",
+                        description="启动自主巡检任务",
+                        tools=[ToolCall(name="start_cruise", params={})],
+                        requires_confirmation=True,
+                    )
+                )
             elif "报告" in task.intent:
-                steps.append(PlanStep(
-                    step_id="2",
-                    phase="GENERATION",
-                    title="生成报告",
-                    description="生成巡检报告",
-                    tools=[ToolCall(name="generate_cruise_report", params={})],
-                ))
+                steps.append(
+                    PlanStep(
+                        step_id="2",
+                        phase="GENERATION",
+                        title="生成报告",
+                        description="生成巡检报告",
+                        tools=[ToolCall(name="generate_cruise_report", params={})],
+                    )
+                )
 
         else:
             # Default plan
@@ -401,10 +416,11 @@ class ISDPModuleAgent(BaseModuleAgent):
                     phase="EXECUTION",
                     title="执行请求",
                     description=task.intent,
-                    tools=[
-                        ToolCall(name=tool, params={})
-                        for tool in task.suggested_tools[:2]
-                    ] if task.suggested_tools else [],
+                    tools=(
+                        [ToolCall(name=tool, params={}) for tool in task.suggested_tools[:2]]
+                        if task.suggested_tools
+                        else []
+                    ),
                 ),
             ]
 

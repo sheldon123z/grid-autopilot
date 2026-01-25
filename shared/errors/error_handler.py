@@ -43,8 +43,10 @@ logger = logging.getLogger(__name__)
 # Error Categories
 # =============================================================================
 
+
 class ErrorCategory(str, Enum):
     """Categories for error classification."""
+
     CLIENT_ERROR = "client_error"  # 4xx - client's fault
     SERVER_ERROR = "server_error"  # 5xx - server's fault
     VALIDATION_ERROR = "validation_error"
@@ -59,6 +61,7 @@ class ErrorCategory(str, Enum):
 # =============================================================================
 # Base Error Classes
 # =============================================================================
+
 
 class GridAutopilotError(Exception):
     """
@@ -96,6 +99,7 @@ class GridAutopilotError(Exception):
 # =============================================================================
 # Specific Error Classes
 # =============================================================================
+
 
 class ValidationError(GridAutopilotError):
     """Validation failed (400)."""
@@ -194,6 +198,7 @@ class TimeoutError(GridAutopilotError):
 # Retry Mechanism
 # =============================================================================
 
+
 def retry_with_backoff(
     max_retries: int = 3,
     initial_delay: float = 1.0,
@@ -258,8 +263,10 @@ def retry_with_backoff(
 # Circuit Breaker
 # =============================================================================
 
+
 class CircuitState(str, Enum):
     """Circuit breaker states."""
+
     CLOSED = "closed"  # Normal operation
     OPEN = "open"  # Failing, reject requests
     HALF_OPEN = "half_open"  # Testing if recovered
@@ -315,7 +322,7 @@ class CircuitBreaker:
             if self.state == CircuitState.OPEN:
                 # Check if timeout has passed
                 if time.time() - self.last_failure_time >= self.timeout:
-                    logger.info(f"Circuit breaker entering HALF_OPEN state")
+                    logger.info("Circuit breaker entering HALF_OPEN state")
                     self.state = CircuitState.HALF_OPEN
                 else:
                     # Circuit still open, reject immediately
@@ -329,21 +336,19 @@ class CircuitBreaker:
 
                 # Success - reset if in half-open
                 if self.state == CircuitState.HALF_OPEN:
-                    logger.info(f"Circuit breaker closing after successful call")
+                    logger.info("Circuit breaker closing after successful call")
                     self.state = CircuitState.CLOSED
                     self.failure_count = 0
 
                 return result
 
-            except self.expected_exception as e:
+            except self.expected_exception:
                 # Failure - increment counter
                 self.failure_count += 1
                 self.last_failure_time = time.time()
 
                 if self.failure_count >= self.failure_threshold:
-                    logger.error(
-                        f"Circuit breaker opening after {self.failure_count} failures"
-                    )
+                    logger.error(f"Circuit breaker opening after {self.failure_count} failures")
                     self.state = CircuitState.OPEN
 
                 raise
@@ -360,6 +365,7 @@ class CircuitBreaker:
 # =============================================================================
 # FastAPI Integration
 # =============================================================================
+
 
 def setup_fastapi_error_handlers(app):
     """
@@ -405,6 +411,7 @@ def setup_fastapi_error_handlers(app):
 # =============================================================================
 # Error Response Builder
 # =============================================================================
+
 
 def build_error_response(
     message: str,

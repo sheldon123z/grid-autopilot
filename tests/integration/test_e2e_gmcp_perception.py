@@ -7,10 +7,9 @@ Data Ingestion → Vision/NLP/TimeSeries → Topology → Knowledge → Digital 
 
 import pytest
 import asyncio
-from typing import Dict, Any, List
+from typing import Dict, Any
 from datetime import datetime
 import httpx
-import base64
 
 
 class TestGMCPPerceptionWorkflow:
@@ -38,7 +37,7 @@ class TestGMCPPerceptionWorkflow:
                 {"device_id": "LINE-001", "type": "current", "value": 1250.5, "unit": "A"},
                 {"device_id": "TRAN-001", "type": "power", "value": 450.2, "unit": "MW"},
                 {"device_id": "BUS-002", "type": "voltage", "value": 518.7, "unit": "kV"},
-            ]
+            ],
         }
 
     @pytest.fixture
@@ -50,7 +49,7 @@ class TestGMCPPerceptionWorkflow:
             "timestamp": datetime.now().isoformat(),
             "image": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",  # 1x1 red pixel
             "location": {"substation": "某变电站", "bay": "500kV #1母线"},
-            "camera_id": "CAM-001"
+            "camera_id": "CAM-001",
         }
 
     @pytest.fixture
@@ -80,8 +79,7 @@ class TestGMCPPerceptionWorkflow:
             # Step 1: Data Ingestion
             print("\n[Step 1/8] Ingesting SCADA data...")
             ingestion_response = await client.post(
-                f"{self.BASE_URLS['data_ingestion']}/api/v1/ingest",
-                json=sample_scada_data
+                f"{self.BASE_URLS['data_ingestion']}/api/v1/ingest", json=sample_scada_data
             )
             assert ingestion_response.status_code == 200
             ingestion_result = ingestion_response.json()
@@ -93,8 +91,7 @@ class TestGMCPPerceptionWorkflow:
             # Step 2: Vision Analysis
             print("\n[Step 2/8] Analyzing equipment image with YOLO + OCR...")
             vision_response = await client.post(
-                f"{self.BASE_URLS['vision']}/api/v1/recognize",
-                json=sample_image_data
+                f"{self.BASE_URLS['vision']}/api/v1/recognize", json=sample_image_data
             )
             assert vision_response.status_code == 200
             vision_result = vision_response.json()
@@ -107,8 +104,7 @@ class TestGMCPPerceptionWorkflow:
             # Step 3: NLP Entity Extraction
             print("\n[Step 3/8] Extracting entities from alarm text...")
             nlp_response = await client.post(
-                f"{self.BASE_URLS['nlp']}/api/v1/process",
-                json={"text": sample_alarm_text}
+                f"{self.BASE_URLS['nlp']}/api/v1/process", json={"text": sample_alarm_text}
             )
             assert nlp_response.status_code == 200
             nlp_result = nlp_response.json()
@@ -126,11 +122,10 @@ class TestGMCPPerceptionWorkflow:
                 "device_id": "BUS-001",
                 "metric": "voltage",
                 "horizon": 12,  # 12 time steps ahead
-                "batch_id": batch_id
+                "batch_id": batch_id,
             }
             timeseries_response = await client.post(
-                f"{self.BASE_URLS['time_series']}/api/v1/predict",
-                json=time_series_data
+                f"{self.BASE_URLS['time_series']}/api/v1/predict", json=time_series_data
             )
             assert timeseries_response.status_code == 200
             timeseries_result = timeseries_response.json()
@@ -144,11 +139,10 @@ class TestGMCPPerceptionWorkflow:
             topology_request = {
                 "batch_id": batch_id,
                 "vision_data": vision_result["detections"],
-                "scada_data": sample_scada_data["measurements"]
+                "scada_data": sample_scada_data["measurements"],
             }
             topology_response = await client.post(
-                f"{self.BASE_URLS['topology']}/api/v1/topologies",
-                json=topology_request
+                f"{self.BASE_URLS['topology']}/api/v1/topologies", json=topology_request
             )
             assert topology_response.status_code == 201
             topology = topology_response.json()
@@ -156,22 +150,23 @@ class TestGMCPPerceptionWorkflow:
             assert "nodes" in topology
             assert "edges" in topology
             topology_id = topology["topology_id"]
-            print(f"  ✓ Built topology with {len(topology['nodes'])} nodes, {len(topology['edges'])} edges")
+            print(
+                f"  ✓ Built topology with {len(topology['nodes'])} nodes, {len(topology['edges'])} edges"
+            )
             print(f"    Topology ID: {topology_id}")
 
             # Step 6: Knowledge Graph Enrichment
             print("\n[Step 6/8] Enriching with knowledge graph...")
             knowledge_response = await client.post(
                 f"{self.BASE_URLS['knowledge']}/api/v1/enrich",
-                json={
-                    "topology_id": topology_id,
-                    "entities": nlp_result["entities"]
-                }
+                json={"topology_id": topology_id, "entities": nlp_result["entities"]},
             )
             assert knowledge_response.status_code == 200
             knowledge_result = knowledge_response.json()
             assert "enriched_nodes" in knowledge_result
-            print(f"  ✓ Enriched {len(knowledge_result['enriched_nodes'])} nodes with domain knowledge")
+            print(
+                f"  ✓ Enriched {len(knowledge_result['enriched_nodes'])} nodes with domain knowledge"
+            )
 
             # Step 7: Consistency Validation
             print("\n[Step 7/8] Validating topology consistency...")
@@ -179,14 +174,19 @@ class TestGMCPPerceptionWorkflow:
                 f"{self.BASE_URLS['consistency']}/api/v1/validate",
                 json={
                     "topology_id": topology_id,
-                    "measurements": sample_scada_data["measurements"]
-                }
+                    "measurements": sample_scada_data["measurements"],
+                },
             )
             assert consistency_response.status_code == 200
             consistency_result = consistency_response.json()
             assert "is_consistent" in consistency_result
-            print(f"  ✓ Consistency check: {'PASS' if consistency_result['is_consistent'] else 'FAIL'}")
-            if "inconsistencies" in consistency_result and len(consistency_result["inconsistencies"]) > 0:
+            print(
+                f"  ✓ Consistency check: {'PASS' if consistency_result['is_consistent'] else 'FAIL'}"
+            )
+            if (
+                "inconsistencies" in consistency_result
+                and len(consistency_result["inconsistencies"]) > 0
+            ):
                 print(f"    Found {len(consistency_result['inconsistencies'])} inconsistencies")
 
             # Step 8: Digital Twin Simulation
@@ -196,20 +196,22 @@ class TestGMCPPerceptionWorkflow:
                 json={
                     "topology_id": topology_id,
                     "initial_state": sample_scada_data["measurements"],
-                    "predictions": timeseries_result["predictions"]
-                }
+                    "predictions": timeseries_result["predictions"],
+                },
             )
             assert digital_twin_response.status_code == 201
             simulation = digital_twin_response.json()
             assert "simulation_id" in simulation
             assert "state" in simulation
             simulation_id = simulation["simulation_id"]
-            print(f"  ✓ Digital twin simulation created")
+            print("  ✓ Digital twin simulation created")
             print(f"    Simulation ID: {simulation_id}")
             print(f"    Current state: {simulation['state']}")
 
             print("\n✅ Complete GMCP perception workflow test passed!")
-            print(f"   Data → Vision → NLP → TimeSeries → Topology → Knowledge → Consistency → Digital Twin")
+            print(
+                "   Data → Vision → NLP → TimeSeries → Topology → Knowledge → Consistency → Digital Twin"
+            )
 
     @pytest.mark.asyncio
     @pytest.mark.skip(reason="Requires GMCP services running")
@@ -222,16 +224,13 @@ class TestGMCPPerceptionWorkflow:
             print("\n[Parallel Processing] Running multi-modal analysis...")
 
             vision_task = client.post(
-                f"{self.BASE_URLS['vision']}/api/v1/recognize",
-                json=sample_image_data
+                f"{self.BASE_URLS['vision']}/api/v1/recognize", json=sample_image_data
             )
             nlp_task = client.post(
-                f"{self.BASE_URLS['nlp']}/api/v1/process",
-                json={"text": sample_alarm_text}
+                f"{self.BASE_URLS['nlp']}/api/v1/process", json={"text": sample_alarm_text}
             )
             ingestion_task = client.post(
-                f"{self.BASE_URLS['data_ingestion']}/api/v1/ingest",
-                json=sample_scada_data
+                f"{self.BASE_URLS['data_ingestion']}/api/v1/ingest", json=sample_scada_data
             )
 
             # Wait for all to complete
@@ -252,13 +251,15 @@ class TestGMCPPerceptionWorkflow:
                 json={
                     "vision_result": vision_response.json(),
                     "nlp_result": nlp_response.json(),
-                    "scada_batch_id": ingestion_response.json()["batch_id"]
-                }
+                    "scada_batch_id": ingestion_response.json()["batch_id"],
+                },
             )
             assert fusion_response.status_code == 200
             fusion_result = fusion_response.json()
             assert "fused_topology" in fusion_result
-            print(f"  ✓ Multi-modal fusion complete: {len(fusion_result['fused_topology']['nodes'])} nodes")
+            print(
+                f"  ✓ Multi-modal fusion complete: {len(fusion_result['fused_topology']['nodes'])} nodes"
+            )
 
     @pytest.mark.asyncio
     @pytest.mark.skip(reason="Requires GMCP services running")
@@ -275,20 +276,24 @@ class TestGMCPPerceptionWorkflow:
                     "source": "SCADA_STREAM",
                     "timestamp": datetime.now().isoformat(),
                     "measurements": [
-                        {"device_id": "BUS-001", "type": "voltage", "value": 520 + i * 0.5, "unit": "kV"}
-                    ]
+                        {
+                            "device_id": "BUS-001",
+                            "type": "voltage",
+                            "value": 520 + i * 0.5,
+                            "unit": "kV",
+                        }
+                    ],
                 }
 
                 response = await client.post(
-                    f"{self.BASE_URLS['data_ingestion']}/api/v1/ingest",
-                    json=data
+                    f"{self.BASE_URLS['data_ingestion']}/api/v1/ingest", json=data
                 )
                 assert response.status_code == 200
 
                 # Small delay to simulate real-time stream
                 await asyncio.sleep(0.1)
 
-            print(f"  ✓ Successfully streamed 10 data points")
+            print("  ✓ Successfully streamed 10 data points")
 
     @pytest.mark.asyncio
     @pytest.mark.skip(reason="Requires GMCP services running")
@@ -305,10 +310,8 @@ class TestGMCPPerceptionWorkflow:
                         {"id": "BUS-1", "type": "bus", "voltage_level": 500},
                         {"id": "BUS-2", "type": "bus", "voltage_level": 500},
                     ],
-                    "edges": [
-                        {"id": "LINE-1", "type": "line", "from": "BUS-1", "to": "BUS-2"}
-                    ]
-                }
+                    "edges": [{"id": "LINE-1", "type": "line", "from": "BUS-1", "to": "BUS-2"}],
+                },
             )
             assert topology_response.status_code == 201
             topology = topology_response.json()
@@ -318,7 +321,7 @@ class TestGMCPPerceptionWorkflow:
             # Add node
             add_node_response = await client.post(
                 f"{self.BASE_URLS['topology']}/api/v1/topologies/{topology_id}/nodes",
-                json={"id": "BUS-3", "type": "bus", "voltage_level": 220}
+                json={"id": "BUS-3", "type": "bus", "voltage_level": 220},
             )
             assert add_node_response.status_code == 201
             print("✓ Added node BUS-3")
@@ -326,7 +329,7 @@ class TestGMCPPerceptionWorkflow:
             # Add edge
             add_edge_response = await client.post(
                 f"{self.BASE_URLS['topology']}/api/v1/topologies/{topology_id}/edges",
-                json={"id": "LINE-2", "type": "line", "from": "BUS-2", "to": "BUS-3"}
+                json={"id": "LINE-2", "type": "line", "from": "BUS-2", "to": "BUS-3"},
             )
             assert add_edge_response.status_code == 201
             print("✓ Added edge LINE-2")
@@ -366,8 +369,7 @@ class TestGMCPPerceptionWorkflow:
             query = "MATCH (d:Device)-[:CONNECTS_TO]->(b:Bus) WHERE b.voltage_level >= 500 RETURN d, b LIMIT 10"
 
             response = await client.post(
-                f"{self.BASE_URLS['knowledge']}/api/v1/query",
-                json={"cypher": query}
+                f"{self.BASE_URLS['knowledge']}/api/v1/query", json={"cypher": query}
             )
             assert response.status_code == 200
             result = response.json()
@@ -386,10 +388,7 @@ class TestGMCPPerceptionWorkflow:
             # Create simulation
             simulation_response = await client.post(
                 f"{self.BASE_URLS['digital_twin']}/api/v1/simulations",
-                json={
-                    "topology_id": "test-topo-001",
-                    "initial_state": []
-                }
+                json={"topology_id": "test-topo-001", "initial_state": []},
             )
             assert simulation_response.status_code == 201
             simulation_id = simulation_response.json()["simulation_id"]

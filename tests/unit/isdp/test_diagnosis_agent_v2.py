@@ -10,7 +10,7 @@ including:
 
 import pytest
 from datetime import datetime
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import AsyncMock, MagicMock
 from typing import Any
 
 # Import the module under test
@@ -19,8 +19,6 @@ from services.isdp.autopilot.agents.diagnosis_agent_v2 import (
     AlarmInfo,
     DiagnosisResult,
     DiagnosisPhase,
-    DiagnosisState,
-    # Tools
     analyze_alarms,
     correlate_events,
     query_fault_topology,
@@ -122,8 +120,9 @@ def initial_state(sample_alarms: list[dict[str, Any]]) -> dict[str, Any]:
 def mock_llm_provider():
     """Create a mock LLM provider for testing."""
     mock = MagicMock()
-    mock.achat = AsyncMock(return_value=MagicMock(
-        content="""{
+    mock.achat = AsyncMock(
+        return_value=MagicMock(
+            content="""{
             "reasoning": "Based on the alarm sequence analysis, the first alarm was overcurrent on XFMR-T1, followed by a breaker trip. This suggests an overload or short circuit condition on the transformer primary winding.",
             "root_causes": [
                 {
@@ -135,7 +134,8 @@ def mock_llm_provider():
                 }
             ]
         }"""
-    ))
+        )
+    )
     return mock
 
 
@@ -234,10 +234,12 @@ class TestDiagnosisTools:
     @pytest.mark.asyncio
     async def test_analyze_alarms(self):
         """Test alarm analysis tool."""
-        result = await analyze_alarms.ainvoke({
-            "alarm_ids": ["ALM-001", "ALM-002", "ALM-003"],
-            "time_window_minutes": 10,
-        })
+        result = await analyze_alarms.ainvoke(
+            {
+                "alarm_ids": ["ALM-001", "ALM-002", "ALM-003"],
+                "time_window_minutes": 10,
+            }
+        )
 
         assert "patterns" in result
         assert "sequence" in result
@@ -248,11 +250,13 @@ class TestDiagnosisTools:
     @pytest.mark.asyncio
     async def test_correlate_events(self):
         """Test event correlation tool."""
-        result = await correlate_events.ainvoke({
-            "equipment_ids": ["XFMR-T1", "CB-001"],
-            "start_time": "2024-01-15T10:00:00",
-            "end_time": "2024-01-15T11:00:00",
-        })
+        result = await correlate_events.ainvoke(
+            {
+                "equipment_ids": ["XFMR-T1", "CB-001"],
+                "start_time": "2024-01-15T10:00:00",
+                "end_time": "2024-01-15T11:00:00",
+            }
+        )
 
         assert "correlated_groups" in result
         assert "correlation_score" in result
@@ -261,10 +265,12 @@ class TestDiagnosisTools:
     @pytest.mark.asyncio
     async def test_query_fault_topology(self):
         """Test topology query tool."""
-        result = await query_fault_topology.ainvoke({
-            "equipment_id": "XFMR-T1",
-            "depth": 2,
-        })
+        result = await query_fault_topology.ainvoke(
+            {
+                "equipment_id": "XFMR-T1",
+                "depth": 2,
+            }
+        )
 
         assert result["equipment_id"] == "XFMR-T1"
         assert "upstream" in result
@@ -274,10 +280,12 @@ class TestDiagnosisTools:
     @pytest.mark.asyncio
     async def test_query_fault_knowledge(self):
         """Test knowledge base query tool."""
-        result = await query_fault_knowledge.ainvoke({
-            "fault_type": "overcurrent",
-            "equipment_type": "transformer",
-        })
+        result = await query_fault_knowledge.ainvoke(
+            {
+                "fault_type": "overcurrent",
+                "equipment_type": "transformer",
+            }
+        )
 
         assert "similar_cases" in result
         assert "common_causes" in result
@@ -433,17 +441,11 @@ class TestRootCauseNode:
         """Test rule-based root cause analysis."""
         alarm_analysis = {"time_correlation": 0.85}
         knowledge_results = {
-            "similar_cases": [
-                {"similarity": 0.8, "root_cause": "Insulation failure"}
-            ],
-            "common_causes": [
-                {"cause": "Overload", "probability": 0.3}
-            ],
+            "similar_cases": [{"similarity": 0.8, "root_cause": "Insulation failure"}],
+            "common_causes": [{"cause": "Overload", "probability": 0.3}],
         }
 
-        candidates = _perform_rule_based_analysis(
-            sample_alarms, alarm_analysis, knowledge_results
-        )
+        candidates = _perform_rule_based_analysis(sample_alarms, alarm_analysis, knowledge_results)
 
         assert len(candidates) > 0
         assert candidates[0]["equipment_id"] == "XFMR-T1"
@@ -490,9 +492,7 @@ class TestDiagnosisGraph:
         assert state["phase"] == DiagnosisPhase.INITIALIZATION
         assert state["status"] == AgentStatus.IDLE
 
-    def test_create_initial_diagnosis_state_from_models(
-        self, sample_alarm_info_list
-    ):
+    def test_create_initial_diagnosis_state_from_models(self, sample_alarm_info_list):
         """Test creating initial state from AlarmInfo objects."""
         state = create_initial_diagnosis_state(
             incident_id="INC-001",
@@ -542,9 +542,7 @@ class TestIntegration:
     """Integration tests for the diagnosis agent."""
 
     @pytest.mark.asyncio
-    async def test_diagnosis_with_mock_llm(
-        self, sample_alarms, mock_llm_provider
-    ):
+    async def test_diagnosis_with_mock_llm(self, sample_alarms, mock_llm_provider):
         """Test complete diagnosis with mock LLM."""
         graph = create_diagnosis_graph(llm_provider=mock_llm_provider)
         initial_state = create_initial_diagnosis_state(
@@ -627,7 +625,6 @@ class TestPhaseTransitions:
         )
 
         # Track phase transitions
-        phases_seen = []
 
         # Run step by step would require more complex setup
         # For now, just verify final state

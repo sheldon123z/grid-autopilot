@@ -1,8 +1,9 @@
 """
 Authentication service for login, logout, and token management.
 """
-from datetime import datetime, timedelta
-from typing import Optional, Tuple
+
+from datetime import datetime
+from typing import Optional
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -17,7 +18,7 @@ from exceptions import (
     OrganizationNotFoundException,
     UserAlreadyExistsException,
 )
-from models.database import User, UserRole
+from models.database import UserRole
 from models.schemas import LoginRequest, LoginResponse, RegisterRequest, TokenResponse, UserResponse
 from repositories.user_repository import UserRepository
 from repositories.org_repository import OrganizationRepository
@@ -27,10 +28,7 @@ from utils.jwt import (
     create_refresh_token_simple as create_refresh_token,
     decode_token,
     verify_token_type,
-    get_token_jti,
-    get_token_expiration,
 )
-from utils.token_blacklist import token_blacklist
 from utils.password import verify_password, validate_password_strength, hash_password
 from config import settings
 from .audit_service import AuditService
@@ -279,7 +277,7 @@ class AuthService:
                 raise InvalidTokenException("Invalid token type")
 
             user_id = UUID(payload.get("sub"))
-            organization_id = payload.get("organization_id")
+            payload.get("organization_id")
 
             # Get user
             user = await self.user_repo.get_by_id(user_id)
@@ -313,7 +311,7 @@ class AuthService:
 
         except InvalidTokenException:
             raise
-        except Exception as e:
+        except Exception:
             raise InvalidTokenException("Invalid or expired refresh token")
 
     async def change_password(
@@ -364,8 +362,7 @@ class AuthService:
         is_valid, errors = validate_password_strength(new_password)
         if not is_valid:
             raise PasswordValidationException(
-                "Password does not meet requirements",
-                details={"errors": errors}
+                "Password does not meet requirements", details={"errors": errors}
             )
 
         # Update password
@@ -453,8 +450,7 @@ class AuthService:
         is_valid, errors = validate_password_strength(request.password)
         if not is_valid:
             raise PasswordValidationException(
-                "Password does not meet requirements",
-                details={"errors": errors}
+                "Password does not meet requirements", details={"errors": errors}
             )
 
         # Create user

@@ -92,6 +92,7 @@ class DenseRetriever:
             RetrievalResponse with results.
         """
         import time
+
         start_time = time.time()
 
         top_k = top_k or self.config.top_k
@@ -112,13 +113,15 @@ class DenseRetriever:
         # Convert to retrieval results
         results = []
         for hit in search_response.results:
-            results.append(RetrievalResult(
-                id=hit.id,
-                content=hit.content,
-                score=hit.score,
-                source=hit.metadata.get("source", ""),
-                metadata=hit.metadata,
-            ))
+            results.append(
+                RetrievalResult(
+                    id=hit.id,
+                    content=hit.content,
+                    score=hit.score,
+                    source=hit.metadata.get("source", ""),
+                    metadata=hit.metadata,
+                )
+            )
 
         took_ms = (time.time() - start_time) * 1000
 
@@ -179,6 +182,7 @@ class DenseRetriever:
             RetrievalResponse with results.
         """
         import time
+
         start_time = time.time()
 
         top_k = top_k or self.config.top_k
@@ -199,13 +203,15 @@ class DenseRetriever:
         # Convert to retrieval results
         results = []
         for hit in search_response.results:
-            results.append(RetrievalResult(
-                id=hit.id,
-                content=hit.content,
-                score=hit.score,
-                source=hit.metadata.get("source", ""),
-                metadata=hit.metadata,
-            ))
+            results.append(
+                RetrievalResult(
+                    id=hit.id,
+                    content=hit.content,
+                    score=hit.score,
+                    source=hit.metadata.get("source", ""),
+                    metadata=hit.metadata,
+                )
+            )
 
         took_ms = (time.time() - start_time) * 1000
 

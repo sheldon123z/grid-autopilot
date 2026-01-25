@@ -170,9 +170,7 @@ class FileStorage:
 
         # Validate size
         if size > self.config.max_file_size:
-            raise ValueError(
-                f"File too large: {size} bytes (max: {self.config.max_file_size})"
-            )
+            raise ValueError(f"File too large: {size} bytes (max: {self.config.max_file_size})")
 
         checksum = hashlib.sha256(content).hexdigest()
 
@@ -205,9 +203,7 @@ class FileStorage:
         full_path.write_bytes(content)
         logger.debug(f"Saved file to local: {full_path}")
 
-    async def _save_minio(
-        self, storage_path: str, content: bytes, content_type: str
-    ) -> None:
+    async def _save_minio(self, storage_path: str, content: bytes, content_type: str) -> None:
         """Save file to MinIO/S3."""
         from io import BytesIO
 
@@ -245,9 +241,7 @@ class FileStorage:
     async def _read_minio(self, storage_path: str) -> bytes:
         """Read file from MinIO/S3."""
         try:
-            response = self._minio_client.get_object(
-                self.config.minio_bucket, storage_path
-            )
+            response = self._minio_client.get_object(self.config.minio_bucket, storage_path)
             return response.read()
         finally:
             response.close()
@@ -290,9 +284,7 @@ class FileStorage:
         self._minio_client.remove_object(self.config.minio_bucket, storage_path)
         return True
 
-    async def get_url(
-        self, storage_path: str, expires_hours: int = 1
-    ) -> Optional[str]:
+    async def get_url(self, storage_path: str, expires_hours: int = 1) -> Optional[str]:
         """
         Get a presigned URL for file access.
 

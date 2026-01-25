@@ -9,7 +9,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Optional
 
-from shared.debt.models import DebtItem, DebtSnapshot
+from shared.debt.models import DebtSnapshot
 
 
 class DebtRegistry:
@@ -145,17 +145,19 @@ class DebtRegistry:
         trend_data = []
 
         for snapshot in snapshots:
-            trend_data.append({
-                "date": snapshot.created_at.isoformat(),
-                "commit": snapshot.commit_sha[:8],
-                "total_items": snapshot.total_items,
-                "health_score": snapshot.health_score,
-                "by_severity": snapshot.items_by_severity,
-                "by_category": snapshot.items_by_category,
-                "new_items": snapshot.new_items,
-                "resolved_items": snapshot.resolved_items,
-                "trend": snapshot.trend,
-            })
+            trend_data.append(
+                {
+                    "date": snapshot.created_at.isoformat(),
+                    "commit": snapshot.commit_sha[:8],
+                    "total_items": snapshot.total_items,
+                    "health_score": snapshot.health_score,
+                    "by_severity": snapshot.items_by_severity,
+                    "by_category": snapshot.items_by_category,
+                    "new_items": snapshot.new_items,
+                    "resolved_items": snapshot.resolved_items,
+                    "trend": snapshot.trend,
+                }
+            )
 
         return trend_data
 
@@ -180,9 +182,7 @@ class DebtRegistry:
             return current
 
         # Create lookup by location key
-        previous_items = {
-            item.get_location_key(): item for item in previous.items
-        }
+        previous_items = {item.get_location_key(): item for item in previous.items}
 
         # Update current items with historical data
         for item in current.items:
@@ -222,24 +222,28 @@ class DebtRegistry:
         for severity, count in sorted(snapshot.items_by_severity.items()):
             lines.append(f"| {severity} | {count} |")
 
-        lines.extend([
-            "",
-            "### By Category",
-            "",
-            "| Category | Count |",
-            "|----------|-------|",
-        ])
+        lines.extend(
+            [
+                "",
+                "### By Category",
+                "",
+                "| Category | Count |",
+                "|----------|-------|",
+            ]
+        )
 
         for category, count in sorted(snapshot.items_by_category.items()):
             lines.append(f"| {category} | {count} |")
 
         if snapshot.new_items or snapshot.resolved_items:
-            lines.extend([
-                "",
-                "### Changes",
-                "",
-                f"- **New Items:** {snapshot.new_items}",
-                f"- **Resolved Items:** {snapshot.resolved_items}",
-            ])
+            lines.extend(
+                [
+                    "",
+                    "### Changes",
+                    "",
+                    f"- **New Items:** {snapshot.new_items}",
+                    f"- **Resolved Items:** {snapshot.resolved_items}",
+                ]
+            )
 
         return "\n".join(lines)

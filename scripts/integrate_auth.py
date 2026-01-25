@@ -11,7 +11,6 @@ Usage:
 """
 
 import argparse
-import sys
 from pathlib import Path
 from typing import List, Tuple
 
@@ -253,23 +252,16 @@ data = await repository.get_all()
 def main():
     parser = argparse.ArgumentParser(description="Integrate authentication into services")
     parser.add_argument(
-        "--dry-run",
-        action="store_true",
-        help="Preview changes without applying them"
+        "--dry-run", action="store_true", help="Preview changes without applying them"
     )
+    parser.add_argument("--apply", action="store_true", help="Apply authentication integration")
     parser.add_argument(
-        "--apply",
-        action="store_true",
-        help="Apply authentication integration"
-    )
-    parser.add_argument(
-        "--service",
-        help="Specific service to integrate (e.g., gmcp/data-ingestion)"
+        "--service", help="Specific service to integrate (e.g., gmcp/data-ingestion)"
     )
     parser.add_argument(
         "--generate-guides",
         action="store_true",
-        help="Generate integration guides for all services"
+        help="Generate integration guides for all services",
     )
 
     args = parser.parse_args()
@@ -340,7 +332,7 @@ def main():
         print("2. Follow the generated guides in docs/auth_integration_guides/")
         print("3. Test each service after integration")
         print("\nOr integrate a specific service:")
-        print(f"   python scripts/integrate_auth.py --service gmcp/data-ingestion --apply")
+        print("   python scripts/integrate_auth.py --service gmcp/data-ingestion --apply")
 
 
 if __name__ == "__main__":

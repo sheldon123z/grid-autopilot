@@ -21,7 +21,7 @@ from pathlib import Path
 from typing import Any, AsyncGenerator
 
 import uvicorn
-from fastapi import Depends, FastAPI, HTTPException
+from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
@@ -29,23 +29,16 @@ from pydantic import BaseModel, Field
 sys.path.insert(0, str((Path(__file__).parents[3] / "shared").resolve()))
 
 from errors import (
-    GridAutopilotError,
     ServiceUnavailableError,
-    NotFoundError,
-    ValidationError,
     setup_fastapi_error_handlers,
 )
 from health import HealthChecker
 from telemetry import (
     setup_tracing,
     setup_fastapi_tracing,
-    trace_async_function,
-    add_span_attribute,
-    add_span_event,
 )
 from auth import (
     get_current_user_with_org,
-    require_permission,
     TokenData,
 )
 from auth.integration_template import setup_service_auth
@@ -60,6 +53,7 @@ _health_checker: HealthChecker | None = None
 
 class DiscrepancyType(str, Enum):
     """Types of discrepancies."""
+
     MISSING_NODE = "missing_node"
     EXTRA_NODE = "extra_node"
     MISSING_EDGE = "missing_edge"
@@ -71,6 +65,7 @@ class DiscrepancyType(str, Enum):
 
 class DiscrepancySeverity(str, Enum):
     """Severity levels."""
+
     CRITICAL = "critical"
     MAJOR = "major"
     MINOR = "minor"
@@ -79,6 +74,7 @@ class DiscrepancySeverity(str, Enum):
 
 class GraphNode(BaseModel):
     """Node in a graph for validation."""
+
     id: str
     type: str
     label: str | None = None
@@ -87,6 +83,7 @@ class GraphNode(BaseModel):
 
 class GraphEdge(BaseModel):
     """Edge in a graph for validation."""
+
     source: str
     target: str
     type: str = "connected"
@@ -95,6 +92,7 @@ class GraphEdge(BaseModel):
 
 class ValidationRequest(BaseModel):
     """Request for consistency validation."""
+
     graph_nodes: list[GraphNode]
     graph_edges: list[GraphEdge]
     diagram_nodes: list[GraphNode]
@@ -104,6 +102,7 @@ class ValidationRequest(BaseModel):
 
 class Discrepancy(BaseModel):
     """A detected discrepancy."""
+
     discrepancy_id: str
     discrepancy_type: DiscrepancyType
     severity: DiscrepancySeverity
@@ -115,6 +114,7 @@ class Discrepancy(BaseModel):
 
 class ValidationResult(BaseModel):
     """Result of consistency validation."""
+
     is_consistent: bool
     consistency_score: float
     discrepancies: list[Discrepancy]
@@ -125,12 +125,14 @@ class ValidationResult(BaseModel):
 
 class CorrectionRequest(BaseModel):
     """Request to apply corrections."""
+
     discrepancy_ids: list[str]
     auto_fix: bool = Field(default=False)
 
 
 class CorrectionResult(BaseModel):
     """Result of applying corrections."""
+
     applied: int
     skipped: int
     errors: list[str]
@@ -147,8 +149,12 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     # Initialize authentication
     setup_service_auth(
         app,
-        jwt_secret_key=_config.jwt_secret_key if hasattr(_config, 'jwt_secret_key') else "dev-secret-key-change-in-production",
-        service_name="gmcp-consistency"
+        jwt_secret_key=(
+            _config.jwt_secret_key
+            if hasattr(_config, "jwt_secret_key")
+            else "dev-secret-key-change-in-production"
+        ),
+        service_name="gmcp-consistency",
     )
 
     # Initialize distributed tracing
@@ -317,7 +323,7 @@ def validate_graphs(
                         f"graph={graph_node.type}, diagram={diagram_node.type}"
                     ),
                     affected_entities=[node_id],
-                    suggested_fix=f"Update node type to match",
+                    suggested_fix="Update node type to match",
                 )
             )
 
@@ -371,7 +377,7 @@ def validate_graphs(
                 source="diagram",
                 description=f"Edge {edge[0]} -> {edge[1]} exists only in diagram",
                 affected_entities=[edge[0], edge[1]],
-                suggested_fix=f"Remove or verify connection",
+                suggested_fix="Remove or verify connection",
             )
         )
 
@@ -439,7 +445,9 @@ async def apply_corrections(request: CorrectionRequest) -> CorrectionResult:
 
 
 @app.get("/api/v1/discrepancy-types")
-async def get_discrepancy_types(current_user: TokenData = Depends(get_current_user_with_org)) -> dict:
+async def get_discrepancy_types(
+    current_user: TokenData = Depends(get_current_user_with_org),
+) -> dict:
     """Get all discrepancy types."""
     return {
         "types": [t.value for t in DiscrepancyType],

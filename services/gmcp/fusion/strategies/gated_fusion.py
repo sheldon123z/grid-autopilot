@@ -118,21 +118,15 @@ class GatedFusion(BaseFusionStrategy):
                 gate_scores[modality] = embeddings[modality].confidence
             else:
                 # Compute learned gate score
-                gate_scores[modality] = self._compute_gate_score(
-                    embeddings[modality], modality
-                )
+                gate_scores[modality] = self._compute_gate_score(embeddings[modality], modality)
 
         # Apply threshold filtering
-        active_modalities = [
-            m for m in sorted_modalities
-            if gate_scores[m] >= self.gate_threshold
-        ]
+        active_modalities = [m for m in sorted_modalities if gate_scores[m] >= self.gate_threshold]
 
         if not active_modalities:
             # No modality passed threshold, use all with low confidence
             logger.warning(
-                f"No modality passed gate threshold {self.gate_threshold}, "
-                f"using all modalities"
+                f"No modality passed gate threshold {self.gate_threshold}, " f"using all modalities"
             )
             active_modalities = sorted_modalities
             # Reset gate scores to equal weights
@@ -140,10 +134,7 @@ class GatedFusion(BaseFusionStrategy):
 
         # Normalize gate scores for active modalities
         total_gate_score = sum(gate_scores[m] for m in active_modalities)
-        normalized_gates = {
-            m: gate_scores[m] / total_gate_score
-            for m in active_modalities
-        }
+        normalized_gates = {m: gate_scores[m] / total_gate_score for m in active_modalities}
 
         # Project and gate each modality
         gated_embeddings = []
@@ -170,8 +161,7 @@ class GatedFusion(BaseFusionStrategy):
 
         # Compute overall confidence from active modalities
         overall_confidence = sum(
-            embeddings[m].confidence * normalized_gates[m]
-            for m in active_modalities
+            embeddings[m].confidence * normalized_gates[m] for m in active_modalities
         )
 
         return FusedEmbedding(
@@ -185,8 +175,7 @@ class GatedFusion(BaseFusionStrategy):
                 "all_gate_scores": gate_scores,
                 "active_modalities": [m.value for m in active_modalities],
                 "filtered_modalities": [
-                    m.value for m in sorted_modalities
-                    if m not in active_modalities
+                    m.value for m in sorted_modalities if m not in active_modalities
                 ],
             },
         )

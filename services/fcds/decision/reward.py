@@ -46,12 +46,12 @@ class RewardConfig(BaseModel):
     def validate_weights(self) -> bool:
         """Validate that weights sum to approximately 1.0."""
         total = (
-            self.weight_stability +
-            self.weight_speed +
-            self.weight_safety +
-            self.weight_cost +
-            self.weight_load_balance +
-            self.weight_equipment_stress
+            self.weight_stability
+            + self.weight_speed
+            + self.weight_safety
+            + self.weight_cost
+            + self.weight_load_balance
+            + self.weight_equipment_stress
         )
         return abs(total - 1.0) < 1e-6
 
@@ -60,17 +60,27 @@ class GridMetrics(BaseModel):
     """Grid state metrics for reward calculation."""
 
     # Stability metrics
-    voltage_deviation: float = Field(default=0.0, ge=0.0, description="Voltage deviation from nominal")
-    frequency_deviation: float = Field(default=0.0, ge=0.0, description="Frequency deviation from 50Hz")
-    power_flow_balance: float = Field(default=1.0, ge=0.0, le=1.0, description="Power flow balance score")
+    voltage_deviation: float = Field(
+        default=0.0, ge=0.0, description="Voltage deviation from nominal"
+    )
+    frequency_deviation: float = Field(
+        default=0.0, ge=0.0, description="Frequency deviation from 50Hz"
+    )
+    power_flow_balance: float = Field(
+        default=1.0, ge=0.0, le=1.0, description="Power flow balance score"
+    )
 
     # Speed metrics
-    restoration_time: float = Field(default=0.0, ge=0.0, description="Time to restore service (seconds)")
+    restoration_time: float = Field(
+        default=0.0, ge=0.0, description="Time to restore service (seconds)"
+    )
     num_steps_taken: int = Field(default=0, ge=0, description="Number of steps taken")
 
     # Safety metrics
     safety_violations: int = Field(default=0, ge=0, description="Number of safety violations")
-    constraint_satisfaction: float = Field(default=1.0, ge=0.0, le=1.0, description="Constraint satisfaction ratio")
+    constraint_satisfaction: float = Field(
+        default=1.0, ge=0.0, le=1.0, description="Constraint satisfaction ratio"
+    )
 
     # Cost metrics
     operational_cost: float = Field(default=0.0, ge=0.0, description="Operational cost (yuan)")
@@ -81,7 +91,9 @@ class GridMetrics(BaseModel):
     overload_ratio: float = Field(default=0.0, ge=0.0, description="Overload ratio")
 
     # Equipment metrics
-    equipment_stress: float = Field(default=0.0, ge=0.0, le=1.0, description="Equipment stress level")
+    equipment_stress: float = Field(
+        default=0.0, ge=0.0, le=1.0, description="Equipment stress level"
+    )
     aging_factor: float = Field(default=0.0, ge=0.0, description="Equipment aging factor")
 
 
@@ -114,10 +126,7 @@ class RewardCalculator:
             raise ValueError("Reward weights must sum to 1.0")
 
     def calculate(
-        self,
-        metrics: GridMetrics,
-        done: bool = False,
-        info: dict[str, Any] | None = None
+        self, metrics: GridMetrics, done: bool = False, info: dict[str, Any] | None = None
     ) -> RewardBreakdown:
         """Calculate total reward from grid metrics.
 
@@ -149,13 +158,13 @@ class RewardCalculator:
 
         # Weighted sum
         total_reward = (
-            self.config.weight_stability * stability_reward +
-            self.config.weight_speed * speed_reward +
-            self.config.weight_safety * safety_reward +
-            self.config.weight_cost * cost_reward +
-            self.config.weight_load_balance * load_balance_reward +
-            self.config.weight_equipment_stress * equipment_stress_reward +
-            penalty
+            self.config.weight_stability * stability_reward
+            + self.config.weight_speed * speed_reward
+            + self.config.weight_safety * safety_reward
+            + self.config.weight_cost * cost_reward
+            + self.config.weight_load_balance * load_balance_reward
+            + self.config.weight_equipment_stress * equipment_stress_reward
+            + penalty
         )
 
         return RewardBreakdown(
@@ -174,14 +183,18 @@ class RewardCalculator:
                 RewardComponent.COST: cost_reward,
                 RewardComponent.LOAD_BALANCE: load_balance_reward,
                 RewardComponent.EQUIPMENT_STRESS: equipment_stress_reward,
-            }
+            },
         )
 
     def _calculate_stability_reward(self, metrics: GridMetrics) -> float:
         """Calculate stability reward component."""
         # Penalize voltage and frequency deviations
-        voltage_score = max(0.0, 1.0 - metrics.voltage_deviation / 0.1)  # Assume 10% is max acceptable
-        frequency_score = max(0.0, 1.0 - metrics.frequency_deviation / 0.5)  # Assume 0.5Hz is max acceptable
+        voltage_score = max(
+            0.0, 1.0 - metrics.voltage_deviation / 0.1
+        )  # Assume 10% is max acceptable
+        frequency_score = max(
+            0.0, 1.0 - metrics.frequency_deviation / 0.5
+        )  # Assume 0.5Hz is max acceptable
         power_flow_score = metrics.power_flow_balance
 
         # Average of stability metrics

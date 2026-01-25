@@ -6,7 +6,6 @@ Detects code quality issues beyond basic linting.
 
 import json
 import subprocess
-from pathlib import Path
 from typing import Optional
 
 from shared.debt.models import (

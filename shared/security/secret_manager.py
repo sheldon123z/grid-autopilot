@@ -33,6 +33,7 @@ logger = logging.getLogger(__name__)
 
 class SecretNotFoundError(Exception):
     """Exception raised when a required secret is not found."""
+
     pass
 
 
@@ -274,11 +275,7 @@ class SecretManager:
         if prefix is None:
             return self._secrets.copy()
 
-        return {
-            key: value
-            for key, value in self._secrets.items()
-            if key.startswith(prefix)
-        }
+        return {key: value for key, value in self._secrets.items() if key.startswith(prefix)}
 
     def set(self, key: str, value: str):
         """
@@ -415,6 +412,7 @@ def init_secret_manager(secrets: Dict[str, str] = None, file_path: str = None):
 
 
 # Convenience functions
+
 
 def get_secret(key: str, default: Optional[str] = None) -> Optional[str]:
     """

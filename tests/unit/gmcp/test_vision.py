@@ -1,6 +1,5 @@
 """Tests for GMCP Vision Service - Standalone Tests."""
 
-import pytest
 from typing import List, Dict, Any, Optional, Tuple
 from pydantic import BaseModel
 
@@ -8,6 +7,7 @@ from pydantic import BaseModel
 # Inline model definitions for testing
 class BoundingBox(BaseModel):
     """Bounding box model."""
+
     x1: float
     y1: float
     x2: float
@@ -16,6 +16,7 @@ class BoundingBox(BaseModel):
 
 class Detection(BaseModel):
     """Detection result."""
+
     class_name: str
     confidence: float
     bbox: BoundingBox
@@ -24,6 +25,7 @@ class Detection(BaseModel):
 
 class TextBlock(BaseModel):
     """OCR text block."""
+
     text: str
     confidence: float
     bbox: BoundingBox
@@ -32,6 +34,7 @@ class TextBlock(BaseModel):
 
 class DiagramSymbol(BaseModel):
     """Diagram symbol."""
+
     symbol_id: str
     symbol_type: str
     label: Optional[str] = None
@@ -43,6 +46,7 @@ class DiagramSymbol(BaseModel):
 
 class Connection(BaseModel):
     """Connection between symbols."""
+
     source_id: str
     target_id: str
     connection_type: str = "wire"
@@ -51,6 +55,7 @@ class Connection(BaseModel):
 
 class DiagramParseResponse(BaseModel):
     """Diagram parse response."""
+
     symbols: List[DiagramSymbol]
     connections: List[Connection]
     metadata: Dict[str, Any] = {}

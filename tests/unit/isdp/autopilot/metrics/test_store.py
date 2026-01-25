@@ -6,7 +6,8 @@ import pytest
 from datetime import datetime, timedelta
 
 import sys
-sys.path.insert(0, '/Users/zhengxiaodong/exps/grid-autopilot/services/isdp/autopilot')
+
+sys.path.insert(0, "/Users/zhengxiaodong/exps/grid-autopilot/services/isdp/autopilot")
 
 from metrics.store import (
     AggregationType,

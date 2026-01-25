@@ -35,27 +35,25 @@ class SimulationWebSocketHandler:
             websocket: WebSocket connection
             simulation_id: Simulation identifier
         """
-        connection_id = await self.connection_manager.connect_simulation(
-            websocket, simulation_id
-        )
+        connection_id = await self.connection_manager.connect_simulation(websocket, simulation_id)
 
         try:
             # Send connection acknowledgment
-            await websocket.send_json({
-                "type": "connected",
-                "payload": {
-                    "connection_id": connection_id,
-                    "simulation_id": simulation_id,
-                    "server_time": datetime.now().isoformat(),
-                },
-            })
+            await websocket.send_json(
+                {
+                    "type": "connected",
+                    "payload": {
+                        "connection_id": connection_id,
+                        "simulation_id": simulation_id,
+                        "server_time": datetime.now().isoformat(),
+                    },
+                }
+            )
 
             # Process messages
             while True:
                 data = await websocket.receive_json()
-                await self._process_message(
-                    connection_id, simulation_id, data, websocket
-                )
+                await self._process_message(connection_id, simulation_id, data, websocket)
 
         except WebSocketDisconnect:
             logger.info(f"Simulation WebSocket disconnected: {connection_id}")
@@ -85,13 +83,15 @@ class SimulationWebSocketHandler:
             await self._handle_event_injection(simulation_id, payload, websocket)
 
         else:
-            await websocket.send_json({
-                "type": "error",
-                "payload": {
-                    "error_code": "UNKNOWN_MESSAGE_TYPE",
-                    "message": f"Unknown message type: {message_type}",
-                },
-            })
+            await websocket.send_json(
+                {
+                    "type": "error",
+                    "payload": {
+                        "error_code": "UNKNOWN_MESSAGE_TYPE",
+                        "message": f"Unknown message type: {message_type}",
+                    },
+                }
+            )
 
     async def _handle_ping(
         self,
@@ -102,14 +102,16 @@ class SimulationWebSocketHandler:
         client_timestamp = payload.get("timestamp", 0)
         server_timestamp = int(datetime.now().timestamp() * 1000)
 
-        await websocket.send_json({
-            "type": "pong",
-            "payload": {
-                "client_timestamp": client_timestamp,
-                "server_timestamp": server_timestamp,
-                "latency_ms": server_timestamp - client_timestamp if client_timestamp else None,
-            },
-        })
+        await websocket.send_json(
+            {
+                "type": "pong",
+                "payload": {
+                    "client_timestamp": client_timestamp,
+                    "server_timestamp": server_timestamp,
+                    "latency_ms": server_timestamp - client_timestamp if client_timestamp else None,
+                },
+            }
+        )
 
     async def _handle_control(
         self,
@@ -134,24 +136,28 @@ class SimulationWebSocketHandler:
         elif action == "set_speed":
             status = "running"
         else:
-            await websocket.send_json({
-                "type": "error",
-                "payload": {
-                    "error_code": "INVALID_ACTION",
-                    "message": f"Invalid control action: {action}",
-                },
-            })
+            await websocket.send_json(
+                {
+                    "type": "error",
+                    "payload": {
+                        "error_code": "INVALID_ACTION",
+                        "message": f"Invalid control action: {action}",
+                    },
+                }
+            )
             return
 
-        await websocket.send_json({
-            "type": "simulation_status",
-            "payload": {
-                "simulation_id": simulation_id,
-                "status": status,
-                "current_time_ms": payload.get("seek_time_ms", 0),
-                "playback_speed": payload.get("playback_speed", 1.0),
-            },
-        })
+        await websocket.send_json(
+            {
+                "type": "simulation_status",
+                "payload": {
+                    "simulation_id": simulation_id,
+                    "status": status,
+                    "current_time_ms": payload.get("seek_time_ms", 0),
+                    "playback_speed": payload.get("playback_speed", 1.0),
+                },
+            }
+        )
 
     async def _handle_event_injection(
         self,
@@ -167,15 +173,17 @@ class SimulationWebSocketHandler:
         # In production, this would inject the event into the simulation
         # For now, acknowledge the injection
 
-        await websocket.send_json({
-            "type": "event_injected",
-            "payload": {
-                "simulation_id": simulation_id,
-                "event_type": event_type,
-                "target_equipment": target_equipment,
-                "injection_time_ms": int(datetime.now().timestamp() * 1000),
-            },
-        })
+        await websocket.send_json(
+            {
+                "type": "event_injected",
+                "payload": {
+                    "simulation_id": simulation_id,
+                    "event_type": event_type,
+                    "target_equipment": target_equipment,
+                    "injection_time_ms": int(datetime.now().timestamp() * 1000),
+                },
+            }
+        )
 
     async def broadcast_frame(
         self,
@@ -212,9 +220,7 @@ class SimulationWebSocketHandler:
             },
         }
 
-        return await self.connection_manager.broadcast_to_simulation(
-            simulation_id, message
-        )
+        return await self.connection_manager.broadcast_to_simulation(simulation_id, message)
 
     async def broadcast_status(
         self,
@@ -248,6 +254,4 @@ class SimulationWebSocketHandler:
             },
         }
 
-        return await self.connection_manager.broadcast_to_simulation(
-            simulation_id, message
-        )
+        return await self.connection_manager.broadcast_to_simulation(simulation_id, message)

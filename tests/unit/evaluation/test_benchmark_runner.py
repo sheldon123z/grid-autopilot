@@ -103,8 +103,10 @@ class TestBenchmarkRunner:
     @pytest.mark.asyncio
     async def test_timeout_handling(self, sample_scenarios: list[Scenario]):
         """Test timeout handling for slow scenarios."""
+
         async def slow_executor(scenario: Scenario) -> dict:
             import asyncio
+
             await asyncio.sleep(10)  # Will timeout
             return {}
 
@@ -123,6 +125,7 @@ class TestBenchmarkRunner:
     @pytest.mark.asyncio
     async def test_error_handling(self, sample_scenarios: list[Scenario]):
         """Test error handling for failing scenarios."""
+
         async def failing_executor(scenario: Scenario) -> dict:
             raise ValueError("Test error")
 
@@ -152,6 +155,7 @@ class TestBenchmarkRunner:
 
         async def tracking_executor(scenario: Scenario) -> dict:
             import asyncio
+
             execution_times.append(datetime.utcnow())
             await asyncio.sleep(0.1)
             return {"response": scenario.id}

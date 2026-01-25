@@ -19,6 +19,7 @@ from processors.normalizer import NormalizedDataPoint, NormalizedMeasurementType
 
 class QualityCheckResult(str, Enum):
     """Quality check result enumeration."""
+
     PASSED = "passed"
     WARNING = "warning"
     FAILED = "failed"
@@ -27,6 +28,7 @@ class QualityCheckResult(str, Enum):
 @dataclass
 class QualityCheckReport:
     """Report from quality check."""
+
     point_id: str
     result: QualityCheckResult
     original_quality: int
@@ -51,6 +53,7 @@ class QualityCheckReport:
 @dataclass
 class PointHistory:
     """Historical data for a single point."""
+
     values: list[tuple[datetime, float]] = field(default_factory=list)
     max_history: int = 100
 

@@ -4,11 +4,12 @@ Rate limiter with Redis support for production and in-memory fallback for develo
 For production, set REDIS_URL environment variable.
 For development, uses in-memory rate limiting (not distributed).
 """
+
 import logging
 import os
 from abc import ABC, abstractmethod
 from datetime import datetime, timedelta
-from typing import Dict, Optional, Tuple
+from typing import Dict, Tuple
 
 logger = logging.getLogger(__name__)
 
@@ -64,8 +65,7 @@ class InMemoryRateLimiter(BaseRateLimiter):
 
         # Remove old requests outside the window
         self._requests[key] = [
-            req_time for req_time in self._requests[key]
-            if req_time > window_start
+            req_time for req_time in self._requests[key] if req_time > window_start
         ]
 
         # Check if limit exceeded
@@ -125,14 +125,13 @@ class RedisRateLimiter(BaseRateLimiter):
         """
         try:
             import redis
+
             self._redis = redis.from_url(redis_url, decode_responses=True)
             # Test connection
             self._redis.ping()
             logger.info("Redis rate limiter initialized successfully")
         except ImportError:
-            raise ImportError(
-                "redis package not installed. Install with: pip install redis"
-            )
+            raise ImportError("redis package not installed. Install with: pip install redis")
         except Exception as e:
             raise ConnectionError(f"Failed to connect to Redis: {e}")
 

@@ -102,10 +102,12 @@ class ReviewSkill(SkillPlugin):
         }
 
         # Executive Summary
-        report["sections"].append({
-            "title": "Executive Summary",
-            "content": self._generate_executive_summary(diagnosis, metrics),
-        })
+        report["sections"].append(
+            {
+                "title": "Executive Summary",
+                "content": self._generate_executive_summary(diagnosis, metrics),
+            }
+        )
 
         # Findings
         if diagnosis:
@@ -116,42 +118,54 @@ class ReviewSkill(SkillPlugin):
             }
 
             if diagnosis.get("root_cause"):
-                findings_section["subsections"].append({
-                    "title": "Root Cause",
-                    "content": diagnosis["root_cause"],
-                })
+                findings_section["subsections"].append(
+                    {
+                        "title": "Root Cause",
+                        "content": diagnosis["root_cause"],
+                    }
+                )
 
             if diagnosis.get("fault_hypotheses"):
-                hypotheses_content = "\n".join([
-                    f"- {h.get('hypothesis', 'N/A')} (confidence: {h.get('confidence', 0):.0%})"
-                    for h in diagnosis["fault_hypotheses"]
-                ])
-                findings_section["subsections"].append({
-                    "title": "Hypotheses",
-                    "content": hypotheses_content,
-                })
+                hypotheses_content = "\n".join(
+                    [
+                        f"- {h.get('hypothesis', 'N/A')} (confidence: {h.get('confidence', 0):.0%})"
+                        for h in diagnosis["fault_hypotheses"]
+                    ]
+                )
+                findings_section["subsections"].append(
+                    {
+                        "title": "Hypotheses",
+                        "content": hypotheses_content,
+                    }
+                )
 
             if diagnosis.get("affected_equipment"):
-                findings_section["subsections"].append({
-                    "title": "Affected Equipment",
-                    "content": ", ".join(diagnosis["affected_equipment"]),
-                })
+                findings_section["subsections"].append(
+                    {
+                        "title": "Affected Equipment",
+                        "content": ", ".join(diagnosis["affected_equipment"]),
+                    }
+                )
 
             report["sections"].append(findings_section)
 
         # Recommendations
         recommendations = diagnosis.get("recommendations", [])
         if action_plan:
-            recommendations.extend([
-                f"Action Step: {step.get('action', 'N/A')}"
-                for step in action_plan.get("steps", [])[:3]
-            ])
+            recommendations.extend(
+                [
+                    f"Action Step: {step.get('action', 'N/A')}"
+                    for step in action_plan.get("steps", [])[:3]
+                ]
+            )
 
         if recommendations:
-            report["sections"].append({
-                "title": "Recommendations",
-                "content": "\n".join([f"- {r}" for r in recommendations]),
-            })
+            report["sections"].append(
+                {
+                    "title": "Recommendations",
+                    "content": "\n".join([f"- {r}" for r in recommendations]),
+                }
+            )
 
         # Execution Summary
         if execution_traces:
@@ -162,22 +176,26 @@ class ReviewSkill(SkillPlugin):
             }
 
             tool_stats = self._calculate_tool_stats(execution_traces)
-            execution_section["subsections"].append({
-                "title": "Tool Execution Statistics",
-                "content": f"Total tools executed: {tool_stats['total']}\n"
-                          f"Successful: {tool_stats['successful']}\n"
-                          f"Failed: {tool_stats['failed']}\n"
-                          f"Average duration: {tool_stats['avg_duration_ms']:.0f}ms",
-            })
+            execution_section["subsections"].append(
+                {
+                    "title": "Tool Execution Statistics",
+                    "content": f"Total tools executed: {tool_stats['total']}\n"
+                    f"Successful: {tool_stats['successful']}\n"
+                    f"Failed: {tool_stats['failed']}\n"
+                    f"Average duration: {tool_stats['avg_duration_ms']:.0f}ms",
+                }
+            )
 
             report["sections"].append(execution_section)
 
         # Metrics
         if metrics:
-            report["sections"].append({
-                "title": "Metrics",
-                "content": self._format_metrics(metrics),
-            })
+            report["sections"].append(
+                {
+                    "title": "Metrics",
+                    "content": self._format_metrics(metrics),
+                }
+            )
 
         return SkillResult(
             status=SkillStatus.SUCCESS,
@@ -198,32 +216,37 @@ class ReviewSkill(SkillPlugin):
         # Add execution traces as events
         for trace in execution_traces:
             if isinstance(trace, dict) and trace.get("started_at"):
-                timeline_events.append({
-                    "timestamp": trace["started_at"],
-                    "event_type": "tool_execution",
-                    "title": f"Executed: {trace.get('tool_name', 'unknown')}",
-                    "details": {
-                        "status": trace.get("status", "unknown"),
-                        "duration_ms": trace.get("duration_ms", 0),
-                    },
-                })
+                timeline_events.append(
+                    {
+                        "timestamp": trace["started_at"],
+                        "event_type": "tool_execution",
+                        "title": f"Executed: {trace.get('tool_name', 'unknown')}",
+                        "details": {
+                            "status": trace.get("status", "unknown"),
+                            "duration_ms": trace.get("duration_ms", 0),
+                        },
+                    }
+                )
 
         # Add custom events
         for event in events:
             if isinstance(event, dict):
-                timeline_events.append({
-                    "timestamp": event.get("timestamp", datetime.utcnow().isoformat()),
-                    "event_type": event.get("type", "custom"),
-                    "title": event.get("title", "Event"),
-                    "details": event.get("details", {}),
-                })
+                timeline_events.append(
+                    {
+                        "timestamp": event.get("timestamp", datetime.utcnow().isoformat()),
+                        "event_type": event.get("type", "custom"),
+                        "title": event.get("title", "Event"),
+                        "details": event.get("details", {}),
+                    }
+                )
 
         # Sort by timestamp
         timeline_events.sort(key=lambda x: x.get("timestamp", ""))
 
         timeline = {
             "timeline_id": f"TL-{uuid4().hex[:8].upper()}",
-            "start_time": start_time or (timeline_events[0]["timestamp"] if timeline_events else None),
+            "start_time": start_time
+            or (timeline_events[0]["timestamp"] if timeline_events else None),
             "end_time": end_time or (timeline_events[-1]["timestamp"] if timeline_events else None),
             "events": timeline_events,
             "event_count": len(timeline_events),
@@ -255,14 +278,12 @@ class ReviewSkill(SkillPlugin):
 
         if diagnosis.get("recommendations"):
             content_parts.append(
-                "## Resolution\n" +
-                "\n".join([f"- {r}" for r in diagnosis['recommendations']])
+                "## Resolution\n" + "\n".join([f"- {r}" for r in diagnosis["recommendations"]])
             )
 
         if lessons_learned:
             content_parts.append(
-                "## Lessons Learned\n" +
-                "\n".join([f"- {lesson}" for lesson in lessons_learned])
+                "## Lessons Learned\n" + "\n".join([f"- {lesson}" for lesson in lessons_learned])
             )
 
         content = "\n\n".join(content_parts) or "Experience documented without details."
@@ -395,19 +416,9 @@ class ReviewSkill(SkillPlugin):
             }
 
         total = len(traces)
-        successful = sum(
-            1 for t in traces
-            if isinstance(t, dict) and t.get("status") == "success"
-        )
-        failed = sum(
-            1 for t in traces
-            if isinstance(t, dict) and t.get("status") == "failure"
-        )
-        durations = [
-            t.get("duration_ms", 0)
-            for t in traces
-            if isinstance(t, dict)
-        ]
+        successful = sum(1 for t in traces if isinstance(t, dict) and t.get("status") == "success")
+        failed = sum(1 for t in traces if isinstance(t, dict) and t.get("status") == "failure")
+        durations = [t.get("duration_ms", 0) for t in traces if isinstance(t, dict)]
         avg_duration = sum(durations) / len(durations) if durations else 0
 
         return {
@@ -436,13 +447,15 @@ class ReviewSkill(SkillPlugin):
 
         task_info = report.get("task_info", {})
         if task_info:
-            lines.extend([
-                "## Task Information",
-                f"- **Task ID:** {task_info.get('task_id', 'N/A')}",
-                f"- **Type:** {task_info.get('task_type', 'N/A')}",
-                f"- **Title:** {task_info.get('title', 'N/A')}",
-                "",
-            ])
+            lines.extend(
+                [
+                    "## Task Information",
+                    f"- **Task ID:** {task_info.get('task_id', 'N/A')}",
+                    f"- **Type:** {task_info.get('task_type', 'N/A')}",
+                    f"- **Title:** {task_info.get('title', 'N/A')}",
+                    "",
+                ]
+            )
 
         for section in report.get("sections", []):
             lines.extend([f"## {section.get('title', 'Section')}", ""])
@@ -451,12 +464,14 @@ class ReviewSkill(SkillPlugin):
                 lines.extend([section["content"], ""])
 
             for subsection in section.get("subsections", []):
-                lines.extend([
-                    f"### {subsection.get('title', 'Subsection')}",
-                    "",
-                    subsection.get("content", ""),
-                    "",
-                ])
+                lines.extend(
+                    [
+                        f"### {subsection.get('title', 'Subsection')}",
+                        "",
+                        subsection.get("content", ""),
+                        "",
+                    ]
+                )
 
         return "\n".join(lines)
 
@@ -468,20 +483,24 @@ class ReviewSkill(SkillPlugin):
             lines.extend([f"Generated: {report['generated_at']}", ""])
 
         for section in report.get("sections", []):
-            lines.extend([
-                section.get("title", "Section").upper(),
-                "-" * 30,
-                "",
-            ])
+            lines.extend(
+                [
+                    section.get("title", "Section").upper(),
+                    "-" * 30,
+                    "",
+                ]
+            )
 
             if section.get("content"):
                 lines.extend([section["content"], ""])
 
             for subsection in section.get("subsections", []):
-                lines.extend([
-                    f"  {subsection.get('title', 'Subsection')}:",
-                    f"  {subsection.get('content', '')}",
-                    "",
-                ])
+                lines.extend(
+                    [
+                        f"  {subsection.get('title', 'Subsection')}:",
+                        f"  {subsection.get('content', '')}",
+                        "",
+                    ]
+                )
 
         return "\n".join(lines)

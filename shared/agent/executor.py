@@ -110,29 +110,19 @@ class ReActState(AgentState):
     """
 
     phase: ExecutionPhase = Field(
-        default=ExecutionPhase.THINK,
-        description="Current execution phase"
+        default=ExecutionPhase.THINK, description="Current execution phase"
     )
-    thought: Optional[str] = Field(
-        default=None,
-        description="Current thought/reasoning"
-    )
+    thought: Optional[str] = Field(default=None, description="Current thought/reasoning")
     pending_tool_calls: list[ToolCall] = Field(
-        default_factory=list,
-        description="Pending tool calls"
+        default_factory=list, description="Pending tool calls"
     )
     completed_tool_calls: list[ToolCall] = Field(
-        default_factory=list,
-        description="Completed tool calls"
+        default_factory=list, description="Completed tool calls"
     )
     observations: list[str] = Field(
-        default_factory=list,
-        description="Observations from tool calls"
+        default_factory=list, description="Observations from tool calls"
     )
-    final_answer: Optional[str] = Field(
-        default=None,
-        description="Final answer"
-    )
+    final_answer: Optional[str] = Field(default=None, description="Final answer")
 
 
 class ReActExecutor:
@@ -243,7 +233,7 @@ class ReActExecutor:
 
                 # ACT phase
                 state.phase = ExecutionPhase.ACT
-                state.pending_tool_calls = tool_calls[:self.config.max_tool_calls_per_step]
+                state.pending_tool_calls = tool_calls[: self.config.max_tool_calls_per_step]
 
                 # Execute tools
                 results = await self._execute_tools(state.pending_tool_calls)
@@ -294,13 +284,13 @@ class ReActExecutor:
             metadata={
                 "status": state.status.value,
                 "context": state.context,
-            }
+            },
         )
 
     async def _think(
         self,
         state: ReActState,
-        think_fn: Callable[[ReActState], Awaitable[tuple[str, list[ToolCall]]]]
+        think_fn: Callable[[ReActState], Awaitable[tuple[str, list[ToolCall]]]],
     ) -> tuple[str, list[ToolCall]]:
         """Execute the think phase.
 
@@ -318,10 +308,7 @@ class ReActExecutor:
             state.add_error(f"Think phase error: {str(e)}")
             return "", []
 
-    async def _execute_tools(
-        self,
-        tool_calls: list[ToolCall]
-    ) -> list[ToolCall]:
+    async def _execute_tools(self, tool_calls: list[ToolCall]) -> list[ToolCall]:
         """Execute a list of tool calls.
 
         Args:
@@ -345,11 +332,7 @@ class ReActExecutor:
 
         return results
 
-    async def _execute_single_tool(
-        self,
-        tool: Tool,
-        call: ToolCall
-    ) -> ToolCall:
+    async def _execute_single_tool(self, tool: Tool, call: ToolCall) -> ToolCall:
         """Execute a single tool call with retries.
 
         Args:
@@ -369,8 +352,7 @@ class ReActExecutor:
 
                 # Execute with timeout
                 result = await asyncio.wait_for(
-                    tool(input_data),
-                    timeout=self.config.tool_timeout_seconds
+                    tool(input_data), timeout=self.config.tool_timeout_seconds
                 )
 
                 if result.is_success:
@@ -395,11 +377,7 @@ class ReActExecutor:
         call.error = last_error
         return call
 
-    def parse_tool_calls(
-        self,
-        response: str,
-        format: str = "json"
-    ) -> list[ToolCall]:
+    def parse_tool_calls(self, response: str, format: str = "json") -> list[ToolCall]:
         """Parse tool calls from LLM response.
 
         Args:
@@ -418,27 +396,27 @@ class ReActExecutor:
                 if isinstance(data, list):
                     for item in data:
                         if "name" in item:
-                            tool_calls.append(ToolCall(
-                                id=item.get("id", f"call_{len(tool_calls)}"),
-                                name=item["name"],
-                                arguments=item.get("arguments", {})
-                            ))
+                            tool_calls.append(
+                                ToolCall(
+                                    id=item.get("id", f"call_{len(tool_calls)}"),
+                                    name=item["name"],
+                                    arguments=item.get("arguments", {}),
+                                )
+                            )
                 elif isinstance(data, dict) and "name" in data:
-                    tool_calls.append(ToolCall(
-                        id=data.get("id", "call_0"),
-                        name=data["name"],
-                        arguments=data.get("arguments", {})
-                    ))
+                    tool_calls.append(
+                        ToolCall(
+                            id=data.get("id", "call_0"),
+                            name=data["name"],
+                            arguments=data.get("arguments", {}),
+                        )
+                    )
             except json.JSONDecodeError:
                 pass
 
         return tool_calls
 
-    def format_tool_result(
-        self,
-        call: ToolCall,
-        format: str = "text"
-    ) -> str:
+    def format_tool_result(self, call: ToolCall, format: str = "text") -> str:
         """Format a tool result for the LLM.
 
         Args:
@@ -450,17 +428,11 @@ class ReActExecutor:
         """
         if call.is_success:
             if format == "json":
-                return json.dumps({
-                    "tool": call.name,
-                    "result": call.result
-                })
+                return json.dumps({"tool": call.name, "result": call.result})
             return f"[{call.name}] Result: {call.result}"
         else:
             if format == "json":
-                return json.dumps({
-                    "tool": call.name,
-                    "error": call.error
-                })
+                return json.dumps({"tool": call.name, "error": call.error})
             return f"[{call.name}] Error: {call.error}"
 
 
@@ -485,7 +457,7 @@ class SimpleReActAgent(Agent[ReActState]):
         tools: Optional[list[Tool]] = None,
         llm_fn: Optional[Callable[[list[dict]], Awaitable[str]]] = None,
         config: Optional[ExecutorConfig] = None,
-        **kwargs: Any
+        **kwargs: Any,
     ):
         """Initialize the agent.
 
@@ -540,10 +512,7 @@ class SimpleReActAgent(Agent[ReActState]):
         )
 
     async def run(
-        self,
-        initial_state: Optional[ReActState] = None,
-        goal: Optional[str] = None,
-        **kwargs: Any
+        self, initial_state: Optional[ReActState] = None, goal: Optional[str] = None, **kwargs: Any
     ) -> ReActState:
         """Run the ReAct agent.
 
@@ -572,10 +541,9 @@ class SimpleReActAgent(Agent[ReActState]):
             # Build messages for LLM
             messages = [{"role": "user", "content": goal}]
             for msg in s.messages:
-                messages.append({
-                    "role": msg.get("role", "assistant"),
-                    "content": msg.get("content", "")
-                })
+                messages.append(
+                    {"role": msg.get("role", "assistant"), "content": msg.get("content", "")}
+                )
 
             # Get LLM response
             response = await self._llm_fn(messages)

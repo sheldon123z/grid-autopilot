@@ -43,7 +43,7 @@ def _dummy_vars_for_template(template) -> dict:
 class TestResponseParser:
     def test_extract_json_from_code_block(self):
         parser = ResponseParser()
-        text = "Result:\n```json\n{\"a\": 1}\n```"
+        text = 'Result:\n```json\n{"a": 1}\n```'
         result = parser.extract_json(text)
         assert result.success is True
         assert result.data == {"a": 1}
@@ -51,7 +51,7 @@ class TestResponseParser:
 
     def test_extract_json_from_naked_object(self):
         parser = ResponseParser()
-        text = "Here you go: {\"a\": 1, \"b\": 2}"
+        text = 'Here you go: {"a": 1, "b": 2}'
         result = parser.extract_json(text)
         assert result.success is True
         assert result.data == {"a": 1, "b": 2}
@@ -112,4 +112,3 @@ class TestPromptManager:
         manager = PromptManager(enable_caching=False)
         with pytest.raises(TemplateNotFoundError):
             manager.get_template("does_not_exist")
-

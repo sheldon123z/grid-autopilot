@@ -3,7 +3,6 @@ Tests for audit logger module.
 """
 
 import pytest
-from datetime import datetime, timedelta
 
 from shared.security.audit import (
     AuditAction,
@@ -262,9 +261,7 @@ class TestAuditLoggerQuery:
     @pytest.mark.asyncio
     async def test_query_by_user(self, logger_with_data):
         """Test querying by user ID."""
-        results = await logger_with_data.query(
-            AuditQueryParams(user_id="user-001")
-        )
+        results = await logger_with_data.query(AuditQueryParams(user_id="user-001"))
 
         assert len(results) == 2
         assert all(r.user_id == "user-001" for r in results)
@@ -272,9 +269,7 @@ class TestAuditLoggerQuery:
     @pytest.mark.asyncio
     async def test_query_by_action(self, logger_with_data):
         """Test querying by action type."""
-        results = await logger_with_data.query(
-            AuditQueryParams(action=AuditAction.TOOL_SUCCESS)
-        )
+        results = await logger_with_data.query(AuditQueryParams(action=AuditAction.TOOL_SUCCESS))
 
         assert len(results) == 1
         assert results[0].action == AuditAction.TOOL_SUCCESS
@@ -282,9 +277,7 @@ class TestAuditLoggerQuery:
     @pytest.mark.asyncio
     async def test_query_by_success(self, logger_with_data):
         """Test querying by success status."""
-        results = await logger_with_data.query(
-            AuditQueryParams(success=False)
-        )
+        results = await logger_with_data.query(AuditQueryParams(success=False))
 
         assert len(results) == 1
         assert results[0].success is False
@@ -292,9 +285,7 @@ class TestAuditLoggerQuery:
     @pytest.mark.asyncio
     async def test_query_with_limit(self, logger_with_data):
         """Test querying with limit."""
-        results = await logger_with_data.query(
-            AuditQueryParams(limit=2)
-        )
+        results = await logger_with_data.query(AuditQueryParams(limit=2))
 
         assert len(results) == 2
 

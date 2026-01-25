@@ -23,30 +23,20 @@ class CruiseMetrics(BaseModel):
     """Metrics for a cruise operation."""
 
     cruise_id: str
-    coverage_rate: float = Field(
-        default=0.0,
-        description="Cruise coverage rate (0-1)"
-    )
+    coverage_rate: float = Field(default=0.0, description="Cruise coverage rate (0-1)")
     alarm_noise_reduction_rate: float = Field(
-        default=0.0,
-        description="Rate of noise reduction in alarms (0-1)"
+        default=0.0, description="Rate of noise reduction in alarms (0-1)"
     )
     avg_locate_time_seconds: float = Field(
-        default=0.0,
-        description="Average time to locate faults in seconds"
+        default=0.0, description="Average time to locate faults in seconds"
     )
     suggestion_adoption_rate: float = Field(
-        default=0.0,
-        description="Rate at which suggestions are adopted (0-1)"
+        default=0.0, description="Rate at which suggestions are adopted (0-1)"
     )
     ticket_close_time_hours: float = Field(
-        default=0.0,
-        description="Average time to close tickets in hours"
+        default=0.0, description="Average time to close tickets in hours"
     )
-    false_positive_rate: float = Field(
-        default=0.0,
-        description="Rate of false positives (0-1)"
-    )
+    false_positive_rate: float = Field(default=0.0, description="Rate of false positives (0-1)")
     total_alarms_processed: int = 0
     total_faults_diagnosed: int = 0
     total_tickets_generated: int = 0
@@ -150,14 +140,10 @@ class MetricsCollector:
 
         metrics = self._session_metrics[session_id]
         metrics.completed_at = datetime.utcnow()
-        metrics.total_duration_seconds = (
-            metrics.completed_at - metrics.started_at
-        ).total_seconds()
+        metrics.total_duration_seconds = (metrics.completed_at - metrics.started_at).total_seconds()
 
         if metrics.total_steps > 0:
-            metrics.avg_step_duration_seconds = (
-                metrics.total_duration_seconds / metrics.total_steps
-            )
+            metrics.avg_step_duration_seconds = metrics.total_duration_seconds / metrics.total_steps
 
         # Persist to store
         if self.store:
@@ -226,9 +212,7 @@ class MetricsCollector:
         if duration_ms > 0:
             metrics.min_duration_ms = min(metrics.min_duration_ms, duration_ms)
             metrics.max_duration_ms = max(metrics.max_duration_ms, duration_ms)
-            metrics.avg_duration_ms = (
-                metrics.total_duration_ms / metrics.invocation_count
-            )
+            metrics.avg_duration_ms = metrics.total_duration_ms / metrics.invocation_count
 
         # Update session metrics
         if session_id and session_id in self._session_metrics:
@@ -395,6 +379,7 @@ def collect_metrics(metric_name: str) -> Callable:
     Returns:
         Decorated function
     """
+
     def decorator(func: Callable[..., T]) -> Callable[..., T]:
         @functools.wraps(func)
         async def async_wrapper(*args, **kwargs) -> T:

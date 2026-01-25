@@ -45,7 +45,9 @@ class FieldSuggestion(BaseModel):
     field_name: str = Field(..., description="Name of the field")
     suggested_value: Any = Field(..., description="Suggested value")
     confidence: float = Field(..., ge=0.0, le=1.0, description="Confidence in suggestion")
-    source: str = Field(..., description="Source of suggestion (template, history, device_registry)")
+    source: str = Field(
+        ..., description="Source of suggestion (template, history, device_registry)"
+    )
     alternatives: list[Any] = Field(default_factory=list, description="Alternative values")
     explanation: Optional[str] = Field(None, description="Why this value was suggested")
 
@@ -57,7 +59,9 @@ class FieldValidationResult(BaseModel):
     is_valid: bool = Field(..., description="Whether field value is valid")
     current_value: Optional[Any] = Field(None, description="Current field value")
     error_message: Optional[str] = Field(None, description="Error message if invalid")
-    suggestion: Optional[FieldSuggestion] = Field(None, description="Suggested correction if invalid")
+    suggestion: Optional[FieldSuggestion] = Field(
+        None, description="Suggested correction if invalid"
+    )
 
 
 class TicketValidation(BaseModel):
@@ -66,10 +70,16 @@ class TicketValidation(BaseModel):
     ticket_id: str = Field(..., description="ID of the ticket")
     ticket_type: str = Field(..., description="Type of ticket (maintenance, switching, emergency)")
     is_valid: bool = Field(..., description="Whether ticket is valid overall")
-    missing_fields: list[str] = Field(default_factory=list, description="Required fields that are missing")
-    invalid_fields: list[FieldValidationResult] = Field(default_factory=list, description="Fields with invalid values")
+    missing_fields: list[str] = Field(
+        default_factory=list, description="Required fields that are missing"
+    )
+    invalid_fields: list[FieldValidationResult] = Field(
+        default_factory=list, description="Fields with invalid values"
+    )
     anomalies: list[str] = Field(default_factory=list, description="Detected anomalies")
-    suggestions: list[FieldSuggestion] = Field(default_factory=list, description="Suggested field values")
+    suggestions: list[FieldSuggestion] = Field(
+        default_factory=list, description="Suggested field values"
+    )
     validated_at: datetime = Field(default_factory=datetime.utcnow)
 
     def get_auto_complete_payload(self) -> dict[str, Any]:
@@ -100,7 +110,9 @@ class OperationSequence(BaseModel):
     ticket_id: str = Field(..., description="Associated ticket ID")
     operation_type: str = Field(..., description="Type of operation")
     steps: list[OperationStep] = Field(default_factory=list, description="Ordered operation steps")
-    equipment_involved: list[str] = Field(default_factory=list, description="All equipment involved")
+    equipment_involved: list[str] = Field(
+        default_factory=list, description="All equipment involved"
+    )
     isolation_points: list[str] = Field(default_factory=list, description="Isolation points")
     grounding_points: list[str] = Field(default_factory=list, description="Grounding points")
     safety_zone: Optional[str] = Field(None, description="Defined safety zone")

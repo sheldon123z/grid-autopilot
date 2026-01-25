@@ -23,6 +23,7 @@ logger = logging.getLogger(__name__)
 
 class CruiseTemplate(dict):
     """Cruise template definition."""
+
     pass
 
 
@@ -77,38 +78,44 @@ class CruiseOrchestrationSkill(SkillPlugin):
     def _init_default_templates(self) -> None:
         """Initialize default cruise templates."""
         self._templates = {
-            "full_cruise": CruiseTemplate({
-                "id": "full_cruise",
-                "name": "Full System Cruise",
-                "description": "Comprehensive cruise of all systems",
-                "phases": ["data_fetch", "diagnosis", "hypothesis", "disposal", "review"],
-                "focus_areas": ["alarms", "tickets", "equipment_health", "energy_management"],
-                "parameters": {
-                    "time_range": "-24h",
-                    "alarm_severity_min": 1,
-                },
-            }),
-            "alarm_check": CruiseTemplate({
-                "id": "alarm_check",
-                "name": "Alarm Check",
-                "description": "Quick alarm status check",
-                "phases": ["data_fetch", "diagnosis"],
-                "focus_areas": ["alarms"],
-                "parameters": {
-                    "time_range": "-4h",
-                    "alarm_severity_min": 2,
-                },
-            }),
-            "equipment_health": CruiseTemplate({
-                "id": "equipment_health",
-                "name": "Equipment Health Check",
-                "description": "Equipment health assessment",
-                "phases": ["data_fetch", "diagnosis", "disposal"],
-                "focus_areas": ["equipment_health", "time_series"],
-                "parameters": {
-                    "time_range": "-7d",
-                },
-            }),
+            "full_cruise": CruiseTemplate(
+                {
+                    "id": "full_cruise",
+                    "name": "Full System Cruise",
+                    "description": "Comprehensive cruise of all systems",
+                    "phases": ["data_fetch", "diagnosis", "hypothesis", "disposal", "review"],
+                    "focus_areas": ["alarms", "tickets", "equipment_health", "energy_management"],
+                    "parameters": {
+                        "time_range": "-24h",
+                        "alarm_severity_min": 1,
+                    },
+                }
+            ),
+            "alarm_check": CruiseTemplate(
+                {
+                    "id": "alarm_check",
+                    "name": "Alarm Check",
+                    "description": "Quick alarm status check",
+                    "phases": ["data_fetch", "diagnosis"],
+                    "focus_areas": ["alarms"],
+                    "parameters": {
+                        "time_range": "-4h",
+                        "alarm_severity_min": 2,
+                    },
+                }
+            ),
+            "equipment_health": CruiseTemplate(
+                {
+                    "id": "equipment_health",
+                    "name": "Equipment Health Check",
+                    "description": "Equipment health assessment",
+                    "phases": ["data_fetch", "diagnosis", "disposal"],
+                    "focus_areas": ["equipment_health", "time_series"],
+                    "parameters": {
+                        "time_range": "-7d",
+                    },
+                }
+            ),
         }
 
     async def execute(self, context: SkillContext) -> SkillResult:
@@ -210,15 +217,17 @@ class CruiseOrchestrationSkill(SkillPlugin):
                 error=f"Template already exists: {template_id}",
             )
 
-        template = CruiseTemplate({
-            "id": template_id,
-            "name": template_data.get("name", "Untitled Template"),
-            "description": template_data.get("description", ""),
-            "phases": template_data.get("phases", ["data_fetch", "diagnosis"]),
-            "focus_areas": template_data.get("focus_areas", []),
-            "parameters": template_data.get("parameters", {}),
-            "created_at": datetime.utcnow().isoformat(),
-        })
+        template = CruiseTemplate(
+            {
+                "id": template_id,
+                "name": template_data.get("name", "Untitled Template"),
+                "description": template_data.get("description", ""),
+                "phases": template_data.get("phases", ["data_fetch", "diagnosis"]),
+                "focus_areas": template_data.get("focus_areas", []),
+                "parameters": template_data.get("parameters", {}),
+                "created_at": datetime.utcnow().isoformat(),
+            }
+        )
 
         self._templates[template_id] = template
 
@@ -332,9 +341,7 @@ class CruiseOrchestrationSkill(SkillPlugin):
                 "template": dict(template),
             },
             message=f"Prepared execution plan for: {template['name']}",
-            artifacts=[
-                {"type": "execution_plan", "id": execution_plan["execution_id"]}
-            ],
+            artifacts=[{"type": "execution_plan", "id": execution_plan["execution_id"]}],
         )
 
     async def _get_policy(self, context: SkillContext) -> SkillResult:

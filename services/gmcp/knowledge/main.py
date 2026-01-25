@@ -20,7 +20,7 @@ from pathlib import Path
 from typing import Any, AsyncGenerator
 
 import uvicorn
-from fastapi import Depends, FastAPI, HTTPException
+from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
@@ -28,23 +28,17 @@ from pydantic import BaseModel, Field
 sys.path.insert(0, str((Path(__file__).parents[3] / "shared").resolve()))
 
 from errors import (
-    GridAutopilotError,
     ServiceUnavailableError,
     NotFoundError,
-    ValidationError,
     setup_fastapi_error_handlers,
 )
 from health import HealthChecker
 from telemetry import (
     setup_tracing,
     setup_fastapi_tracing,
-    trace_async_function,
-    add_span_attribute,
-    add_span_event,
 )
 from auth import (
     get_current_user_with_org,
-    require_permission,
     TokenData,
 )
 from auth.integration_template import setup_service_auth
@@ -60,6 +54,7 @@ _health_checker: HealthChecker | None = None
 
 class EntityRequest(BaseModel):
     """Request to create/update an entity."""
+
     entity_type: str = Field(..., description="Entity type (Equipment, Substation, etc.)")
     entity_id: str = Field(..., description="Unique entity ID")
     name: str = Field(..., description="Entity name")
@@ -68,6 +63,7 @@ class EntityRequest(BaseModel):
 
 class RelationRequest(BaseModel):
     """Request to create a relation."""
+
     source_id: str = Field(..., description="Source entity ID")
     target_id: str = Field(..., description="Target entity ID")
     relation_type: str = Field(..., description="Relation type (CONNECTED_TO, CONTAINS, etc.)")
@@ -76,6 +72,7 @@ class RelationRequest(BaseModel):
 
 class QueryRequest(BaseModel):
     """Request for graph query."""
+
     query: str = Field(..., description="Cypher query or natural language query")
     is_cypher: bool = Field(default=True, description="Whether query is Cypher")
     parameters: dict[str, Any] = Field(default_factory=dict)
@@ -84,6 +81,7 @@ class QueryRequest(BaseModel):
 
 class ReasoningRequest(BaseModel):
     """Request for reasoning/inference."""
+
     start_entity_id: str = Field(..., description="Starting entity for reasoning")
     reasoning_type: str = Field(default="path", description="Type: path, impact, cause")
     max_depth: int = Field(default=5, ge=1, le=20)
@@ -92,6 +90,7 @@ class ReasoningRequest(BaseModel):
 
 class EntityResponse(BaseModel):
     """Entity response."""
+
     entity_id: str
     entity_type: str
     name: str
@@ -100,6 +99,7 @@ class EntityResponse(BaseModel):
 
 class QueryResponse(BaseModel):
     """Query response."""
+
     results: list[dict[str, Any]]
     count: int
     execution_time_ms: float
@@ -107,6 +107,7 @@ class QueryResponse(BaseModel):
 
 class ReasoningResponse(BaseModel):
     """Reasoning response."""
+
     paths: list[list[dict[str, Any]]]
     insights: list[str]
     confidence: float
@@ -124,8 +125,12 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     # Initialize authentication
     setup_service_auth(
         app,
-        jwt_secret_key=_settings.jwt_secret_key if hasattr(_settings, 'jwt_secret_key') else "dev-secret-key-change-in-production",
-        service_name="gmcp-knowledge"
+        jwt_secret_key=(
+            _settings.jwt_secret_key
+            if hasattr(_settings, "jwt_secret_key")
+            else "dev-secret-key-change-in-production"
+        ),
+        service_name="gmcp-knowledge",
     )
 
     # Initialize distributed tracing
@@ -238,8 +243,9 @@ async def get_entity(entity_id: str) -> EntityResponse:
 
 
 @app.delete("/api/v1/entities/{entity_id}")
-async def delete_entity(entity_id: str,
-    current_user: TokenData = Depends(get_current_user_with_org)) -> dict:
+async def delete_entity(
+    entity_id: str, current_user: TokenData = Depends(get_current_user_with_org)
+) -> dict:
     """Delete an entity."""
     if entity_id in _mock_entities:
         del _mock_entities[entity_id]
@@ -247,8 +253,9 @@ async def delete_entity(entity_id: str,
 
 
 @app.post("/api/v1/relations")
-async def create_relation(request: RelationRequest,
-    current_user: TokenData = Depends(get_current_user_with_org)) -> dict:
+async def create_relation(
+    request: RelationRequest, current_user: TokenData = Depends(get_current_user_with_org)
+) -> dict:
     """Create a relation between entities."""
     relation = {
         "source_id": request.source_id,
@@ -271,7 +278,7 @@ async def execute_query(request: QueryRequest) -> QueryResponse:
     if request.is_cypher:
         # Simple mock: return all entities if querying for nodes
         if "MATCH" in request.query.upper():
-            results = [e.model_dump() for e in list(_mock_entities.values())[:request.limit]]
+            results = [e.model_dump() for e in list(_mock_entities.values())[: request.limit]]
     else:
         # Natural language query - mock response
         results = [{"message": "Natural language queries not yet implemented"}]
@@ -306,9 +313,7 @@ async def execute_reasoning(request: ReasoningRequest) -> ReasoningResponse:
                 if target_id in _mock_entities:
                     target = _mock_entities[target_id]
                     paths.append([entity.model_dump(), relation, target.model_dump()])
-                    insights.append(
-                        f"{entity.name} {relation['relation_type']} {target.name}"
-                    )
+                    insights.append(f"{entity.name} {relation['relation_type']} {target.name}")
 
     execution_time = (datetime.now() - start).total_seconds() * 1000
 

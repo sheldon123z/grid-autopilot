@@ -3,8 +3,8 @@ Integration tests for read-write split in user-management service.
 
 Phase 2.8.5 - Read-Write Splitting Integration
 """
+
 import pytest
-from unittest.mock import patch, MagicMock
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 

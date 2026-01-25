@@ -81,15 +81,11 @@ class TaskScope(BaseModel):
     """
 
     regions: list[str] = Field(default_factory=list, description="Target regions")
-    device_types: list[str] = Field(
-        default_factory=list, description="Target device types"
-    )
+    device_types: list[str] = Field(default_factory=list, description="Target device types")
     time_range: Optional[dict[str, str]] = Field(
         default=None, description="Time range with start/end"
     )
-    equipment_ids: list[str] = Field(
-        default_factory=list, description="Specific equipment IDs"
-    )
+    equipment_ids: list[str] = Field(default_factory=list, description="Specific equipment IDs")
 
 
 class TaskDefinition(BaseModel):
@@ -118,21 +114,13 @@ class TaskDefinition(BaseModel):
     title: str = Field(description="Short task title")
     description: str = Field(default="", description="Detailed description")
     scope: TaskScope = Field(default_factory=TaskScope, description="Task scope")
-    priority: TaskPriority = Field(
-        default=TaskPriority.MEDIUM, description="Priority level"
-    )
-    risk_level: RiskLevel = Field(
-        default=RiskLevel.UNKNOWN, description="Initial risk level"
-    )
-    focus_areas: list[FocusArea] = Field(
-        default_factory=list, description="Focus areas"
-    )
+    priority: TaskPriority = Field(default=TaskPriority.MEDIUM, description="Priority level")
+    risk_level: RiskLevel = Field(default=RiskLevel.UNKNOWN, description="Initial risk level")
+    focus_areas: list[FocusArea] = Field(default_factory=list, description="Focus areas")
     expected_outputs: list[ExpectedOutput] = Field(
         default_factory=list, description="Expected outputs"
     )
-    constraints: dict[str, Any] = Field(
-        default_factory=dict, description="Additional constraints"
-    )
+    constraints: dict[str, Any] = Field(default_factory=dict, description="Additional constraints")
     metadata: dict[str, Any] = Field(default_factory=dict, description="Metadata")
     created_at: datetime = Field(default_factory=datetime.utcnow)
 
@@ -185,15 +173,11 @@ class PlanStep(BaseModel):
     title: str = Field(description="Step title")
     description: str = Field(default="", description="Step description")
     tools: list[str] = Field(default_factory=list, description="Tools to invoke")
-    dependencies: list[int] = Field(
-        default_factory=list, description="Dependent step IDs"
-    )
+    dependencies: list[int] = Field(default_factory=list, description="Dependent step IDs")
     estimated_duration_seconds: int = Field(default=60, description="Estimated duration")
     can_skip: bool = Field(default=False, description="Can be skipped")
     requires_confirmation: bool = Field(default=False, description="Needs confirmation")
-    status: PlanStepStatus = Field(
-        default=PlanStepStatus.PENDING, description="Current status"
-    )
+    status: PlanStepStatus = Field(default=PlanStepStatus.PENDING, description="Current status")
     result: Optional[dict[str, Any]] = Field(default=None, description="Step result")
     started_at: Optional[datetime] = Field(default=None)
     completed_at: Optional[datetime] = Field(default=None)
@@ -262,9 +246,7 @@ class ExecutionTrace(BaseModel):
     tool_name: str = Field(description="Tool name")
     input_data: dict[str, Any] = Field(default_factory=dict, description="Input data")
     output_data: Optional[dict[str, Any]] = Field(default=None, description="Output data")
-    status: ExecutionStatus = Field(
-        default=ExecutionStatus.PENDING, description="Execution status"
-    )
+    status: ExecutionStatus = Field(default=ExecutionStatus.PENDING, description="Execution status")
     duration_ms: float = Field(default=0.0, description="Duration in milliseconds")
     error_message: Optional[str] = Field(default=None, description="Error message")
     started_at: Optional[datetime] = Field(default=None)

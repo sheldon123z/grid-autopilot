@@ -39,14 +39,9 @@ def create_normal_situation() -> GridSituation:
                 "transformer1": 1,
                 "transformer2": 1,
                 "breaker1": 1,
-                "breaker2": 1
+                "breaker2": 1,
             },
-            edge_states={
-                "line1": 1,
-                "line2": 1,
-                "line3": 1,
-                "line4": 1
-            },
+            edge_states={"line1": 1, "line2": 1, "line3": 1, "line4": 1},
             device_types={
                 "bus1": DeviceType.BUS,
                 "bus2": DeviceType.BUS,
@@ -55,46 +50,17 @@ def create_normal_situation() -> GridSituation:
                 "transformer1": DeviceType.TRANSFORMER,
                 "transformer2": DeviceType.TRANSFORMER,
                 "breaker1": DeviceType.BREAKER,
-                "breaker2": DeviceType.BREAKER
-            }
+                "breaker2": DeviceType.BREAKER,
+            },
         ),
         measurement_state=MeasurementState(
-            voltages={
-                "bus1": 1.00,
-                "bus2": 1.01,
-                "bus3": 0.99,
-                "bus4": 1.00
-            },
-            currents={
-                "line1": 400.0,
-                "line2": 350.0,
-                "line3": 300.0,
-                "line4": 250.0
-            },
-            active_powers={
-                "bus1": 45.0,
-                "bus2": 38.0,
-                "bus3": 30.0,
-                "bus4": 25.0
-            },
-            reactive_powers={
-                "bus1": 8.0,
-                "bus2": 7.0,
-                "bus3": 5.0,
-                "bus4": 4.0
-            },
-            frequencies={
-                "bus1": 50.0,
-                "bus2": 50.0,
-                "bus3": 50.0,
-                "bus4": 50.0
-            }
+            voltages={"bus1": 1.00, "bus2": 1.01, "bus3": 0.99, "bus4": 1.00},
+            currents={"line1": 400.0, "line2": 350.0, "line3": 300.0, "line4": 250.0},
+            active_powers={"bus1": 45.0, "bus2": 38.0, "bus3": 30.0, "bus4": 25.0},
+            reactive_powers={"bus1": 8.0, "bus2": 7.0, "bus3": 5.0, "bus4": 4.0},
+            frequencies={"bus1": 50.0, "bus2": 50.0, "bus3": 50.0, "bus4": 50.0},
         ),
-        alarm_state=AlarmState(
-            active_alarms=[],
-            alarm_counts={},
-            alarm_severities={}
-        )
+        alarm_state=AlarmState(active_alarms=[], alarm_counts={}, alarm_severities={}),
     )
 
 
@@ -111,14 +77,9 @@ def create_critical_situation() -> GridSituation:
                 "transformer1": 1,
                 "transformer2": 0,  # Offline
                 "breaker1": 0,  # Offline
-                "breaker2": 1
+                "breaker2": 1,
             },
-            edge_states={
-                "line1": 1,
-                "line2": 0,  # Open
-                "line3": 1,
-                "line4": 0   # Open
-            },
+            edge_states={"line1": 1, "line2": 0, "line3": 1, "line4": 0},  # Open  # Open
             device_types={
                 "bus1": DeviceType.BUS,
                 "bus2": DeviceType.BUS,
@@ -127,55 +88,41 @@ def create_critical_situation() -> GridSituation:
                 "transformer1": DeviceType.TRANSFORMER,
                 "transformer2": DeviceType.TRANSFORMER,
                 "breaker1": DeviceType.BREAKER,
-                "breaker2": DeviceType.BREAKER
-            }
+                "breaker2": DeviceType.BREAKER,
+            },
         ),
         measurement_state=MeasurementState(
             voltages={
                 "bus1": 0.91,  # Violation
-                "bus2": 0.0,   # Offline
+                "bus2": 0.0,  # Offline
                 "bus3": 1.09,  # Violation
-                "bus4": 0.93   # Violation
+                "bus4": 0.93,  # Violation
             },
             currents={
                 "line1": 890.0,  # Overload
                 "line2": 0.0,
                 "line3": 920.0,  # Overload
-                "line4": 0.0
+                "line4": 0.0,
             },
-            active_powers={
-                "bus1": 85.0,
-                "bus3": 78.0,
-                "bus4": 65.0
-            },
-            reactive_powers={
-                "bus1": 22.0,
-                "bus3": 18.0,
-                "bus4": 15.0
-            },
+            active_powers={"bus1": 85.0, "bus3": 78.0, "bus4": 65.0},
+            reactive_powers={"bus1": 22.0, "bus3": 18.0, "bus4": 15.0},
             frequencies={
                 "bus1": 50.35,  # Deviation
                 "bus3": 49.68,  # Deviation
-                "bus4": 50.28   # Deviation
-            }
+                "bus4": 50.28,  # Deviation
+            },
         ),
         alarm_state=AlarmState(
             active_alarms=["alarm1", "alarm2", "alarm3", "alarm4", "alarm5"],
-            alarm_counts={
-                "bus1": 3,
-                "bus3": 2,
-                "bus4": 1,
-                "transformer1": 2,
-                "breaker2": 1
-            },
+            alarm_counts={"bus1": 3, "bus3": 2, "bus4": 1, "transformer1": 2, "breaker2": 1},
             alarm_severities={
                 "bus1": 0.85,
                 "bus3": 0.72,
                 "bus4": 0.55,
                 "transformer1": 0.90,
-                "breaker2": 0.65
-            }
-        )
+                "breaker2": 0.65,
+            },
+        ),
     )
 
 
@@ -204,7 +151,9 @@ async def main():
     normal_graph = encoder.encode(normal_situation)
 
     print(f"Grid has {normal_graph.node_features.shape[0]} nodes")
-    print(f"Graph has {normal_graph.edge_index.shape[1] if normal_graph.edge_index.size > 0 else 0} edges")
+    print(
+        f"Graph has {normal_graph.edge_index.shape[1] if normal_graph.edge_index.size > 0 else 0} edges"
+    )
     print()
 
     normal_score = evaluator.evaluate(normal_situation, normal_graph)
@@ -270,9 +219,7 @@ async def main():
     print("-" * 80)
 
     predictions = predictor.predict_multiple_horizons(
-        normal_situation,
-        normal_graph,
-        current_risk=normal_score.overall_score
+        normal_situation, normal_graph, current_risk=normal_score.overall_score
     )
 
     for horizon, prediction in predictions.items():
@@ -287,7 +234,7 @@ async def main():
         print(f"  Uncertainty: {prediction.uncertainty:.3f}")
 
         if prediction.warnings:
-            print(f"  Warnings:")
+            print("  Warnings:")
             for warning in prediction.warnings[:2]:
                 print(f"    - {warning}")
 
@@ -302,7 +249,7 @@ async def main():
         critical_situation,
         critical_graph,
         TimeHorizon.SHORT_TERM,
-        current_risk=critical_score.overall_score
+        current_risk=critical_score.overall_score,
     )
 
     print(f"Prediction for {critical_prediction.time_horizon} horizon:")

@@ -29,7 +29,9 @@ class ChatService:
     async def create_session(self, user_id: str, title: str, context: dict[str, Any]) -> dict:
         return await self._session_repo.create_session(user_id, title, context)
 
-    async def list_sessions(self, user_id: str, page: int, page_size: int) -> tuple[list[dict], int]:
+    async def list_sessions(
+        self, user_id: str, page: int, page_size: int
+    ) -> tuple[list[dict], int]:
         return await self._session_repo.list_sessions(user_id, page, page_size)
 
     async def get_session(self, session_id: str) -> Optional[dict]:
@@ -41,7 +43,9 @@ class ChatService:
         title: Optional[str] = None,
         context: Optional[dict[str, Any]] = None,
     ) -> Optional[dict]:
-        return await self._session_repo.update_session(session_id, title=title, context_data=context)
+        return await self._session_repo.update_session(
+            session_id, title=title, context_data=context
+        )
 
     async def delete_session(self, session_id: str) -> None:
         await self._session_repo.delete_session(session_id)

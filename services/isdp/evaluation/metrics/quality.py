@@ -107,6 +107,7 @@ class QualityMetricsJob:
 
     def _build_trend(self, results: list[BenchmarkResult]) -> list[QualityTrendPoint]:
         """Build score trend from benchmark results."""
+
         def key_fn(res: BenchmarkResult) -> str:
             return res.completed_at.isoformat() if res.completed_at else ""
 

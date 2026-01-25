@@ -72,35 +72,35 @@ Output the schedule in JSON format with the following structure:
             description="Date for the schedule (YYYY-MM-DD format)",
             var_type=VariableType.STRING,
             required=True,
-            examples=["2024-01-15"]
+            examples=["2024-01-15"],
         ),
         PromptVariable(
             name="region",
             description="Grid region or control area",
             var_type=VariableType.STRING,
             required=True,
-            examples=["East China Grid", "华东电网"]
+            examples=["East China Grid", "华东电网"],
         ),
         PromptVariable(
             name="grid_state",
             description="Current grid operational state",
             var_type=VariableType.STRING,
             required=True,
-            examples=["Normal operation", "Alert state - high load"]
+            examples=["Normal operation", "Alert state - high load"],
         ),
         PromptVariable(
             name="load_forecast",
             description="Hourly load forecast data",
             var_type=VariableType.JSON,
             required=True,
-            examples=["[{hour: 0, load_mw: 5000}, ...]"]
+            examples=["[{hour: 0, load_mw: 5000}, ...]"],
         ),
         PromptVariable(
             name="available_generation",
             description="Available generation units and capacities",
             var_type=VariableType.JSON,
             required=True,
-            examples=["[{unit_id: 'G1', max_mw: 1000, min_mw: 300}, ...]"]
+            examples=["[{unit_id: 'G1', max_mw: 1000, min_mw: 300}, ...]"],
         ),
         PromptVariable(
             name="maintenance_schedule",
@@ -108,7 +108,7 @@ Output the schedule in JSON format with the following structure:
             var_type=VariableType.JSON,
             required=False,
             default="No scheduled maintenance",
-            examples=["[{equipment: 'Line-1', start: '08:00', end: '16:00'}]"]
+            examples=["[{equipment: 'Line-1', start: '08:00', end: '16:00'}]"],
         ),
         PromptVariable(
             name="constraints",
@@ -116,7 +116,7 @@ Output the schedule in JSON format with the following structure:
             var_type=VariableType.JSON,
             required=False,
             default="Standard operational constraints apply",
-            examples=["Minimum reserve: 500MW, Max ramp rate: 50MW/min"]
+            examples=["Minimum reserve: 500MW, Max ramp rate: 50MW/min"],
         ),
     ],
     output_format="JSON with hourly dispatch, unit commitments, and tie-line flows",
@@ -191,28 +191,28 @@ Output in JSON format:
             description="Equipment identifier",
             var_type=VariableType.STRING,
             required=True,
-            examples=["T1-220kV-Main", "CB-110kV-Bay5"]
+            examples=["T1-220kV-Main", "CB-110kV-Bay5"],
         ),
         PromptVariable(
             name="equipment_type",
             description="Type of equipment",
             var_type=VariableType.STRING,
             required=True,
-            examples=["Transformer", "Circuit Breaker", "Transmission Line"]
+            examples=["Transformer", "Circuit Breaker", "Transmission Line"],
         ),
         PromptVariable(
             name="maintenance_type",
             description="Type of maintenance activity",
             var_type=VariableType.STRING,
             required=True,
-            examples=["Preventive", "Corrective", "Overhaul", "Testing"]
+            examples=["Preventive", "Corrective", "Overhaul", "Testing"],
         ),
         PromptVariable(
             name="requested_window",
             description="Requested maintenance time window",
             var_type=VariableType.STRING,
             required=True,
-            examples=["2024-01-20 to 2024-01-25"]
+            examples=["2024-01-20 to 2024-01-25"],
         ),
         PromptVariable(
             name="equipment_info",
@@ -320,35 +320,35 @@ Output in JSON format:
             description="Type of grid incident",
             var_type=VariableType.STRING,
             required=True,
-            examples=["Transformer Fault", "Line Trip", "Generator Trip", "Voltage Collapse"]
+            examples=["Transformer Fault", "Line Trip", "Generator Trip", "Voltage Collapse"],
         ),
         PromptVariable(
             name="incident_location",
             description="Location of the incident",
             var_type=VariableType.STRING,
             required=True,
-            examples=["Substation A - 220kV Section"]
+            examples=["Substation A - 220kV Section"],
         ),
         PromptVariable(
             name="detection_time",
             description="Time when incident was detected",
             var_type=VariableType.STRING,
             required=True,
-            examples=["2024-01-15 14:30:00"]
+            examples=["2024-01-15 14:30:00"],
         ),
         PromptVariable(
             name="severity",
             description="Incident severity level",
             var_type=VariableType.STRING,
             required=True,
-            examples=["Critical", "High", "Medium", "Low"]
+            examples=["Critical", "High", "Medium", "Low"],
         ),
         PromptVariable(
             name="current_impact",
             description="Current impact on grid operations",
             var_type=VariableType.STRING,
             required=True,
-            examples=["500MW load lost, N-1 violation on Line-2"]
+            examples=["500MW load lost, N-1 violation on Line-2"],
         ),
         PromptVariable(
             name="affected_equipment",

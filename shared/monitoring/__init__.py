@@ -50,10 +50,8 @@ from .metrics import (
     auth_account_lockouts_total,
     auth_token_refreshes_total,
     system_info,
-
     # Middleware
     MetricsMiddleware,
-
     # Decorators and functions
     track_db_query,
     track_cache_operation,
@@ -81,14 +79,11 @@ from .cache_metrics import (
     cache_evictions_total,
     memory_cache_max_size,
     memory_cache_utilization,
-
     # Classes
     CacheStats,
     CacheMetricsCollector,
-
     # Global collector
     cache_metrics,
-
     # Convenience functions
     track_cache_hit,
     track_cache_miss,
@@ -114,10 +109,8 @@ __all__ = [
     "auth_account_lockouts_total",
     "auth_token_refreshes_total",
     "system_info",
-
     # Middleware
     "MetricsMiddleware",
-
     # Core functions
     "track_db_query",
     "track_cache_operation",
@@ -128,7 +121,6 @@ __all__ = [
     "track_token_refresh",
     "get_metrics",
     "setup_system_info",
-
     # Cache metrics
     "cache_hits_total",
     "cache_misses_total",
@@ -142,12 +134,10 @@ __all__ = [
     "cache_evictions_total",
     "memory_cache_max_size",
     "memory_cache_utilization",
-
     # Cache classes
     "CacheStats",
     "CacheMetricsCollector",
     "cache_metrics",
-
     # Cache convenience functions
     "track_cache_hit",
     "track_cache_miss",

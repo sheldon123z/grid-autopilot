@@ -1,8 +1,7 @@
 """
 Database ORM models for user management.
 """
-from datetime import datetime
-from typing import List
+
 from uuid import uuid4
 from sqlalchemy import (
     Boolean,
@@ -83,7 +82,7 @@ class User(Base):
         "UserRole",
         foreign_keys="UserRole.user_id",
         back_populates="user",
-        cascade="all, delete-orphan"
+        cascade="all, delete-orphan",
     )
     audit_logs = relationship("AuditLog", back_populates="user")
     password_reset_tokens = relationship(

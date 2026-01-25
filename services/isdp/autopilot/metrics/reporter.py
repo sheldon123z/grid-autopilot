@@ -213,14 +213,10 @@ class MetricsReporter:
             )
 
         if metrics.suggestion_adoption_rate >= 0.8:
-            highlights.append(
-                f"High suggestion adoption: {metrics.suggestion_adoption_rate:.1%}"
-            )
+            highlights.append(f"High suggestion adoption: {metrics.suggestion_adoption_rate:.1%}")
 
         if metrics.total_faults_diagnosed > 0:
-            highlights.append(
-                f"Successfully diagnosed {metrics.total_faults_diagnosed} faults"
-            )
+            highlights.append(f"Successfully diagnosed {metrics.total_faults_diagnosed} faults")
 
         return highlights
 
@@ -229,9 +225,7 @@ class MetricsReporter:
         improvements = []
 
         if metrics.coverage_rate < 0.8:
-            improvements.append(
-                f"Coverage rate below target ({metrics.coverage_rate:.1%} < 80%)"
-            )
+            improvements.append(f"Coverage rate below target ({metrics.coverage_rate:.1%} < 80%)")
 
         if metrics.false_positive_rate > 0.1:
             improvements.append(
@@ -267,9 +261,7 @@ class MetricsReporter:
         """
         current = self.collector.get_cruise_metrics(cruise_id)
         previous = (
-            self.collector.get_cruise_metrics(previous_cruise_id)
-            if previous_cruise_id
-            else None
+            self.collector.get_cruise_metrics(previous_cruise_id) if previous_cruise_id else None
         )
 
         report = ImprovementReport(
@@ -306,9 +298,7 @@ class MetricsReporter:
         report.adoption_rate_trend = self._get_trend(report.adoption_rate_change, 0.05)
 
         # Lower is better for false positives
-        report.false_positive_change = (
-            previous.false_positive_rate - current.false_positive_rate
-        )
+        report.false_positive_change = previous.false_positive_rate - current.false_positive_rate
         report.false_positive_trend = self._get_trend(report.false_positive_change, 0.02)
 
         # Calculate overall improvement score
@@ -324,13 +314,9 @@ class MetricsReporter:
 
         # Generate improvement/regression messages
         if report.coverage_trend == "improved":
-            report.improvements.append(
-                f"Coverage improved by {abs(report.coverage_change):.1%}"
-            )
+            report.improvements.append(f"Coverage improved by {abs(report.coverage_change):.1%}")
         elif report.coverage_trend == "declined":
-            report.regressions.append(
-                f"Coverage declined by {abs(report.coverage_change):.1%}"
-            )
+            report.regressions.append(f"Coverage declined by {abs(report.coverage_change):.1%}")
 
         if report.locate_time_trend == "improved":
             report.improvements.append(
@@ -343,13 +329,9 @@ class MetricsReporter:
 
         # Generate recommendations
         if report.coverage_trend == "declined":
-            report.recommendations.append(
-                "Review cruise scope configuration to improve coverage"
-            )
+            report.recommendations.append("Review cruise scope configuration to improve coverage")
         if report.false_positive_trend == "declined":
-            report.recommendations.append(
-                "Update false positive rules based on recent patterns"
-            )
+            report.recommendations.append("Update false positive rules based on recent patterns")
 
         return report
 
@@ -388,9 +370,7 @@ class MetricsReporter:
         )
 
         # Generate executive summary
-        report.executive_summary = self._generate_executive_summary(
-            summary, improvement
-        )
+        report.executive_summary = self._generate_executive_summary(summary, improvement)
 
         # Generate lessons learned
         report.lessons_learned = self._generate_lessons_learned(summary, improvement)
@@ -434,8 +414,8 @@ class MetricsReporter:
             )
         elif improvement.overall_trend == "declined":
             parts.append(
-                f"Some metrics declined compared to previous operations. "
-                f"See recommendations for improvement areas."
+                "Some metrics declined compared to previous operations. "
+                "See recommendations for improvement areas."
             )
 
         return " ".join(parts)
@@ -449,9 +429,7 @@ class MetricsReporter:
         lessons = []
 
         if summary.false_positive_rate > 0.1:
-            lessons.append(
-                "High false positive rate suggests rule tuning may be needed"
-            )
+            lessons.append("High false positive rate suggests rule tuning may be needed")
 
         if summary.adoption_rate < 0.5:
             lessons.append(
@@ -476,37 +454,43 @@ class MetricsReporter:
 
         # Document successful patterns
         if summary.coverage_rate >= 0.9:
-            entries.append({
-                "type": "success_pattern",
-                "title": "High Coverage Configuration",
-                "description": (
-                    f"Achieved {summary.coverage_rate:.1%} coverage with current configuration"
-                ),
-                "tags": ["coverage", "configuration"],
-            })
+            entries.append(
+                {
+                    "type": "success_pattern",
+                    "title": "High Coverage Configuration",
+                    "description": (
+                        f"Achieved {summary.coverage_rate:.1%} coverage with current configuration"
+                    ),
+                    "tags": ["coverage", "configuration"],
+                }
+            )
 
         # Document fault patterns
         if summary.diagnosed_faults > 0:
-            entries.append({
-                "type": "fault_pattern",
-                "title": f"Diagnosed {summary.diagnosed_faults} Faults",
-                "description": (
-                    f"Successfully diagnosed {summary.diagnosed_faults} faults "
-                    f"with average localization time of {summary.avg_locate_time_seconds:.0f}s"
-                ),
-                "tags": ["diagnosis", "localization"],
-            })
+            entries.append(
+                {
+                    "type": "fault_pattern",
+                    "title": f"Diagnosed {summary.diagnosed_faults} Faults",
+                    "description": (
+                        f"Successfully diagnosed {summary.diagnosed_faults} faults "
+                        f"with average localization time of {summary.avg_locate_time_seconds:.0f}s"
+                    ),
+                    "tags": ["diagnosis", "localization"],
+                }
+            )
 
         # Document noise patterns
         if summary.noise_reduction_rate > 0.3:
-            entries.append({
-                "type": "noise_pattern",
-                "title": "Effective Noise Reduction",
-                "description": (
-                    f"Achieved {summary.noise_reduction_rate:.1%} noise reduction "
-                    f"from {summary.total_alarms} total alarms"
-                ),
-                "tags": ["noise", "alarm_management"],
-            })
+            entries.append(
+                {
+                    "type": "noise_pattern",
+                    "title": "Effective Noise Reduction",
+                    "description": (
+                        f"Achieved {summary.noise_reduction_rate:.1%} noise reduction "
+                        f"from {summary.total_alarms} total alarms"
+                    ),
+                    "tags": ["noise", "alarm_management"],
+                }
+            )
 
         return entries

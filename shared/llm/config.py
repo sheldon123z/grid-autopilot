@@ -35,16 +35,12 @@ class RetryConfig(BaseModel):
     initial_delay: float = Field(
         default=1.0, ge=0.1, le=60.0, description="Initial delay in seconds"
     )
-    max_delay: float = Field(
-        default=60.0, ge=1.0, le=300.0, description="Maximum delay in seconds"
-    )
+    max_delay: float = Field(default=60.0, ge=1.0, le=300.0, description="Maximum delay in seconds")
     exponential_base: float = Field(
         default=2.0, ge=1.0, le=10.0, description="Exponential backoff base"
     )
     retry_on_timeout: bool = Field(default=True, description="Retry on timeout errors")
-    retry_on_rate_limit: bool = Field(
-        default=True, description="Retry on rate limit errors"
-    )
+    retry_on_rate_limit: bool = Field(default=True, description="Retry on rate limit errors")
 
 
 class VLLMConfig(BaseModel):
@@ -88,9 +84,7 @@ class OpenAIConfig(BaseModel):
         default=None,
         description="Custom base URL (for proxies)",
     )
-    timeout: float = Field(
-        default=60.0, ge=1.0, le=600.0, description="Request timeout in seconds"
-    )
+    timeout: float = Field(default=60.0, ge=1.0, le=600.0, description="Request timeout in seconds")
 
     # Generation defaults
     default_temperature: float = Field(default=0.7, ge=0.0, le=2.0)
@@ -116,9 +110,7 @@ class AnthropicConfig(BaseModel):
         default=None,
         description="Custom base URL",
     )
-    timeout: float = Field(
-        default=60.0, ge=1.0, le=600.0, description="Request timeout in seconds"
-    )
+    timeout: float = Field(default=60.0, ge=1.0, le=600.0, description="Request timeout in seconds")
     max_retries: int = Field(default=2, ge=0, le=10, description="Maximum retries")
 
     # Generation defaults
@@ -143,9 +135,7 @@ class AzureOpenAIConfig(BaseModel):
     endpoint: str = Field(description="Azure OpenAI endpoint URL")
     deployment_name: str = Field(description="Deployment name")
     api_version: str = Field(default="2024-02-15-preview", description="API version")
-    timeout: float = Field(
-        default=60.0, ge=1.0, le=600.0, description="Request timeout in seconds"
-    )
+    timeout: float = Field(default=60.0, ge=1.0, le=600.0, description="Request timeout in seconds")
 
     # Generation defaults
     default_temperature: float = Field(default=0.7, ge=0.0, le=2.0)
@@ -175,9 +165,7 @@ class OpenAICompatibleConfig(BaseModel):
     base_url: str = Field(description="API base URL")
     api_key: SecretStr = Field(description="API key")
     model: str = Field(description="Model name to use")
-    timeout: float = Field(
-        default=60.0, ge=1.0, le=600.0, description="Request timeout in seconds"
-    )
+    timeout: float = Field(default=60.0, ge=1.0, le=600.0, description="Request timeout in seconds")
 
     # Generation defaults
     default_temperature: float = Field(default=0.7, ge=0.0, le=2.0)
@@ -187,9 +175,7 @@ class OpenAICompatibleConfig(BaseModel):
     supports_function_calling: bool = Field(
         default=True, description="Whether the API supports function calling"
     )
-    supports_streaming: bool = Field(
-        default=True, description="Whether the API supports streaming"
-    )
+    supports_streaming: bool = Field(default=True, description="Whether the API supports streaming")
     supports_system_messages: bool = Field(
         default=True, description="Whether the API supports system messages"
     )
@@ -281,9 +267,7 @@ class LLMConfig(BaseModel):
 
     # Provider-specific configurations
     vllm: Optional[VLLMConfig] = Field(default=None, description="vLLM configuration")
-    openai: Optional[OpenAIConfig] = Field(
-        default=None, description="OpenAI configuration"
-    )
+    openai: Optional[OpenAIConfig] = Field(default=None, description="OpenAI configuration")
     anthropic: Optional[AnthropicConfig] = Field(
         default=None, description="Anthropic configuration"
     )
@@ -311,12 +295,8 @@ class LLMConfig(BaseModel):
 
     # Common settings
     retry: RetryConfig = Field(default_factory=RetryConfig, description="Retry config")
-    enable_caching: bool = Field(
-        default=True, description="Enable response caching"
-    )
-    cache_ttl: int = Field(
-        default=3600, ge=60, le=86400, description="Cache TTL in seconds"
-    )
+    enable_caching: bool = Field(default=True, description="Enable response caching")
+    cache_ttl: int = Field(default=3600, ge=60, le=86400, description="Cache TTL in seconds")
 
     # Fallback providers (in order of preference)
     fallback_providers: List[ProviderType] = Field(
@@ -334,45 +314,27 @@ class LLMConfig(BaseModel):
         elif provider == ProviderType.OPENAI and self.openai is None:
             raise ValueError("OpenAI configuration required when provider is 'openai'")
         elif provider == ProviderType.ANTHROPIC and self.anthropic is None:
-            raise ValueError(
-                "Anthropic configuration required when provider is 'anthropic'"
-            )
+            raise ValueError("Anthropic configuration required when provider is 'anthropic'")
         elif provider == ProviderType.AZURE_OPENAI and self.azure_openai is None:
+            raise ValueError("Azure OpenAI configuration required when provider is 'azure_openai'")
+        elif provider == ProviderType.OPENAI_COMPATIBLE and self.openai_compatible is None:
             raise ValueError(
-                "Azure OpenAI configuration required when provider is 'azure_openai'"
-            )
-        elif (
-            provider == ProviderType.OPENAI_COMPATIBLE
-            and self.openai_compatible is None
-        ):
-            raise ValueError(
-                "OpenAI-compatible configuration required when provider is "
-                "'openai_compatible'"
+                "OpenAI-compatible configuration required when provider is " "'openai_compatible'"
             )
         elif provider == ProviderType.OPENROUTER and self.openrouter is None:
-            raise ValueError(
-                "OpenRouter configuration required when provider is 'openrouter'"
-            )
+            raise ValueError("OpenRouter configuration required when provider is 'openrouter'")
         elif provider == ProviderType.OLLAMA and self.ollama is None:
             # Use defaults for Ollama
             self.ollama = OllamaConfig()
         elif provider == ProviderType.DEEPSEEK and self.deepseek is None:
-            raise ValueError(
-                "DeepSeek configuration required when provider is 'deepseek'"
-            )
+            raise ValueError("DeepSeek configuration required when provider is 'deepseek'")
         elif provider == ProviderType.KIMI and self.kimi is None:
-            raise ValueError(
-                "Kimi configuration required when provider is 'kimi'"
-            )
+            raise ValueError("Kimi configuration required when provider is 'kimi'")
         elif provider == ProviderType.MINIMAX and self.minimax is None:
-            raise ValueError(
-                "MiniMax configuration required when provider is 'minimax'"
-            )
+            raise ValueError("MiniMax configuration required when provider is 'minimax'")
         return self
 
-    def get_provider_config(
-        self, provider: Optional[ProviderType] = None
-    ) -> Union[
+    def get_provider_config(self, provider: Optional[ProviderType] = None) -> Union[
         VLLMConfig,
         OpenAIConfig,
         AnthropicConfig,
@@ -481,9 +443,7 @@ def get_llm_config_from_env() -> LLMConfig:
             api_key=azure_key,
             endpoint=azure_endpoint,
             deployment_name=azure_deployment,
-            api_version=os.environ.get(
-                "AZURE_OPENAI_API_VERSION", "2024-02-15-preview"
-            ),
+            api_version=os.environ.get("AZURE_OPENAI_API_VERSION", "2024-02-15-preview"),
         )
 
     # Load OpenAI-compatible config
@@ -552,9 +512,7 @@ def get_llm_config_from_env() -> LLMConfig:
     # Load fallback providers
     fallback_str = os.environ.get("LLM_FALLBACK_PROVIDERS", "")
     if fallback_str:
-        fallback_providers = [
-            ProviderType(p.strip()) for p in fallback_str.split(",") if p.strip()
-        ]
+        fallback_providers = [ProviderType(p.strip()) for p in fallback_str.split(",") if p.strip()]
         config_dict["fallback_providers"] = fallback_providers
 
     return LLMConfig(**config_dict)

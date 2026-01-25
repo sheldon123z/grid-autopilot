@@ -87,6 +87,7 @@ class SemanticAggregator:
         if self._llm_client is None:
             try:
                 from shared.llm import get_llm_client
+
                 self._llm_client = await get_llm_client(self.config.model_name)
             except ImportError:
                 logger.warning("Could not import LLM client, using mock")
@@ -116,9 +117,7 @@ class SemanticAggregator:
         # Step 2: Spatial correlation within groups
         for group in temporal_groups:
             group_alarms = [a for a in alarms if a.id in group.alarm_ids]
-            spatial_correlations = await self._spatial.correlate(
-                group_alarms, topology_context
-            )
+            spatial_correlations = await self._spatial.correlate(group_alarms, topology_context)
             group.correlations.extend(spatial_correlations)
 
         # Step 3: Generate semantic summaries
@@ -250,25 +249,29 @@ class SemanticAggregator:
         hypotheses = []
 
         # Start with the probable cause
-        hypotheses.append({
-            "cause": aggregated.probable_cause,
-            "confidence": aggregated.confidence,
-            "supporting_evidence": self._get_supporting_evidence(
-                aggregated.probable_cause, aggregated.raw_alarms
-            ),
-            "is_primary": True,
-        })
+        hypotheses.append(
+            {
+                "cause": aggregated.probable_cause,
+                "confidence": aggregated.confidence,
+                "supporting_evidence": self._get_supporting_evidence(
+                    aggregated.probable_cause, aggregated.raw_alarms
+                ),
+                "is_primary": True,
+            }
+        )
 
         # Add alternative hypotheses
-        for alt in aggregated.hypotheses[:self.config.max_hypotheses - 1]:
-            hypotheses.append({
-                "cause": alt.get("cause", "Unknown"),
-                "confidence": alt.get("confidence", 0.3),
-                "supporting_evidence": self._get_supporting_evidence(
-                    alt.get("cause", ""), aggregated.raw_alarms
-                ),
-                "is_primary": False,
-            })
+        for alt in aggregated.hypotheses[: self.config.max_hypotheses - 1]:
+            hypotheses.append(
+                {
+                    "cause": alt.get("cause", "Unknown"),
+                    "confidence": alt.get("confidence", 0.3),
+                    "supporting_evidence": self._get_supporting_evidence(
+                        alt.get("cause", ""), aggregated.raw_alarms
+                    ),
+                    "is_primary": False,
+                }
+            )
 
         return hypotheses
 
@@ -315,14 +318,16 @@ class MockLLMClient:
         max_tokens: int = 512,
     ) -> str:
         """Generate mock response."""
-        return json.dumps({
-            "summary": "Line fault detected with protection action and subsequent breaker trips",
-            "probable_cause": "Single-phase ground fault on transmission line",
-            "cause_confidence": 0.85,
-            "hypotheses": [
-                {"cause": "Lightning strike on line", "confidence": 0.7},
-                {"cause": "Insulator failure", "confidence": 0.5},
-            ],
-            "impact_assessment": "Line out of service, backup path available",
-            "severity": "major",
-        })
+        return json.dumps(
+            {
+                "summary": "Line fault detected with protection action and subsequent breaker trips",
+                "probable_cause": "Single-phase ground fault on transmission line",
+                "cause_confidence": 0.85,
+                "hypotheses": [
+                    {"cause": "Lightning strike on line", "confidence": 0.7},
+                    {"cause": "Insulator failure", "confidence": 0.5},
+                ],
+                "impact_assessment": "Line out of service, backup path available",
+                "severity": "major",
+            }
+        )

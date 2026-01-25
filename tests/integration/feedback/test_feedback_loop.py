@@ -32,9 +32,7 @@ def test_full_feedback_loop(tmp_path):
     )
 
     feedback_items = service.store.list_feedback()
-    aggregator = FeedbackAggregator(
-        config=AggregationConfig(min_samples=1, time_window_days=30)
-    )
+    aggregator = FeedbackAggregator(config=AggregationConfig(min_samples=1, time_window_days=30))
     result = aggregator.aggregate(feedback_items)
 
     assert result.total_feedback_count >= 3

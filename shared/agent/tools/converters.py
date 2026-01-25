@@ -334,9 +334,7 @@ def convert_legacy_tool(
     _check_langchain_available()
 
     if not isinstance(legacy_tool, Tool):
-        raise TypeError(
-            f"Expected a Tool instance, got {type(legacy_tool).__name__}"
-        )
+        raise TypeError(f"Expected a Tool instance, got {type(legacy_tool).__name__}")
 
     logger.debug(f"Converting legacy tool: {legacy_tool.name}")
 

@@ -22,7 +22,7 @@ from pathlib import Path
 from typing import Any, AsyncGenerator, Dict, List, Optional
 
 import uvicorn
-from fastapi import Depends, FastAPI, HTTPException, Query, Request, status
+from fastapi import Depends, FastAPI, Request, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
@@ -63,7 +63,6 @@ from telemetry import (
 )
 from auth import (
     get_current_user_with_org,
-    require_permission,
     TokenData,
 )
 from auth.integration_template import setup_service_auth
@@ -78,6 +77,7 @@ logger = logging.getLogger(__name__)
 
 class HealthResponse(BaseModel):
     """Health check response."""
+
     status: str = Field(..., description="Service health status")
     timestamp: str = Field(..., description="Current timestamp")
     version: str = Field(default="1.0.0", description="Service version")
@@ -86,6 +86,7 @@ class HealthResponse(BaseModel):
 
 class ErrorResponse(BaseModel):
     """Error response model."""
+
     error: str = Field(..., description="Error type")
     message: str = Field(..., description="Error message")
     detail: Optional[str] = Field(default=None, description="Detailed error information")
@@ -94,6 +95,7 @@ class ErrorResponse(BaseModel):
 
 class PowerFlowRequest(BaseModel):
     """Request model for power flow calculation."""
+
     network_id: str = Field(..., description="Network/case identifier")
     buses: List[Dict[str, Any]] = Field(
         default_factory=list,
@@ -123,6 +125,7 @@ class PowerFlowRequest(BaseModel):
 
 class ContingencyRequest(BaseModel):
     """Request model for contingency analysis."""
+
     network_id: str = Field(..., description="Network/case identifier")
     buses: List[Dict[str, Any]] = Field(
         default_factory=list,
@@ -162,6 +165,7 @@ class ContingencyRequest(BaseModel):
 
 class RiskAssessmentRequest(BaseModel):
     """Request model for full risk assessment."""
+
     network_id: str = Field(..., description="Network/case identifier")
     buses: List[Dict[str, Any]] = Field(
         default_factory=list,
@@ -199,6 +203,7 @@ class RiskAssessmentRequest(BaseModel):
 
 class FullRiskAssessmentResponse(BaseModel):
     """Response model for full risk assessment."""
+
     assessment_id: str = Field(..., description="Unique assessment identifier")
     timestamp: datetime = Field(default_factory=datetime.now)
     power_flow_result: PowerFlowResult = Field(..., description="Power flow calculation result")
@@ -247,8 +252,12 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     # Initialize authentication
     setup_service_auth(
         app,
-        jwt_secret_key=_settings.jwt_secret_key if hasattr(_settings, 'jwt_secret_key') else "dev-secret-key-change-in-production",
-        service_name="isdp-risk-check"
+        jwt_secret_key=(
+            _settings.jwt_secret_key
+            if hasattr(_settings, "jwt_secret_key")
+            else "dev-secret-key-change-in-production"
+        ),
+        service_name="isdp-risk-check",
     )
 
     # Initialize distributed tracing
@@ -509,11 +518,14 @@ async def calculate_power_flow(
         add_span_attribute("result.converged", result.converged)
         add_span_attribute("result.iterations", result.iterations)
         add_span_attribute("result.latency_ms", latency_ms)
-        add_span_event("power_flow_completed", {
-            "converged": result.converged,
-            "iterations": result.iterations,
-            "latency_ms": latency_ms,
-        })
+        add_span_event(
+            "power_flow_completed",
+            {
+                "converged": result.converged,
+                "iterations": result.iterations,
+                "latency_ms": latency_ms,
+            },
+        )
 
         return result
     except Exception as e:
@@ -551,7 +563,10 @@ async def analyze_contingencies(
     # Add trace attributes
     add_span_attribute("request.network_id", request.network_id)
     add_span_attribute("request.max_contingencies", request.max_contingencies or 0)
-    add_span_attribute("request.exclude_elements_count", len(request.exclude_elements) if request.exclude_elements else 0)
+    add_span_attribute(
+        "request.exclude_elements_count",
+        len(request.exclude_elements) if request.exclude_elements else 0,
+    )
 
     # Create input from request
     pf_input = PowerFlowInput(
@@ -592,12 +607,15 @@ async def analyze_contingencies(
         add_span_attribute("result.contingencies_analyzed", result.contingencies_analyzed)
         add_span_attribute("result.critical_count", result.critical_count)
         add_span_attribute("result.latency_ms", latency_ms)
-        add_span_event("contingency_analysis_completed", {
-            "n1_secure": result.n1_secure,
-            "contingencies_analyzed": result.contingencies_analyzed,
-            "critical_count": result.critical_count,
-            "latency_ms": latency_ms,
-        })
+        add_span_event(
+            "contingency_analysis_completed",
+            {
+                "n1_secure": result.n1_secure,
+                "contingencies_analyzed": result.contingencies_analyzed,
+                "critical_count": result.critical_count,
+                "latency_ms": latency_ms,
+            },
+        )
 
         return result
     except (ValidationError, ServiceUnavailableError):
@@ -634,7 +652,10 @@ async def perform_risk_assessment(
     add_span_attribute("user_id", current_user.user_id)
     add_span_attribute("organization_id", str(current_user.organization_id))
 
-    if any(c is None for c in [_power_flow_solver, _risk_evaluator, _safety_checker, _contingency_analyzer]):
+    if any(
+        c is None
+        for c in [_power_flow_solver, _risk_evaluator, _safety_checker, _contingency_analyzer]
+    ):
         raise ServiceUnavailableError("isdp-risk-check", "Service components not initialized")
 
     from uuid import uuid4
@@ -688,12 +709,15 @@ async def perform_risk_assessment(
 
         total_time_ms = (time.time() - start_time) * 1000
         add_span_attribute("assessment.latency_ms", total_time_ms)
-        add_span_event("risk_assessment_completed", {
-            "assessment_id": assessment_id,
-            "risk_level": risk_result.overall_risk_level,
-            "risk_score": risk_result.risk_score,
-            "latency_ms": total_time_ms,
-        })
+        add_span_event(
+            "risk_assessment_completed",
+            {
+                "assessment_id": assessment_id,
+                "risk_level": risk_result.overall_risk_level,
+                "risk_score": risk_result.risk_score,
+                "latency_ms": total_time_ms,
+            },
+        )
 
         return FullRiskAssessmentResponse(
             assessment_id=assessment_id,
@@ -763,11 +787,14 @@ async def perform_safety_check(
         add_span_attribute("safety.is_safe", safety_report.is_safe)
         add_span_attribute("safety.violations", len(safety_report.violations))
         add_span_attribute("safety.latency_ms", latency_ms)
-        add_span_event("safety_check_completed", {
-            "is_safe": safety_report.is_safe,
-            "violations": len(safety_report.violations),
-            "latency_ms": latency_ms,
-        })
+        add_span_event(
+            "safety_check_completed",
+            {
+                "is_safe": safety_report.is_safe,
+                "violations": len(safety_report.violations),
+                "latency_ms": latency_ms,
+            },
+        )
 
         return safety_report
     except Exception as e:
@@ -830,12 +857,14 @@ async def list_safety_rules(
 
     rules = []
     for rule in _safety_checker.rules:
-        rules.append({
-            "rule_id": rule.rule_id,
-            "rule_name": rule.rule_name,
-            "rule_type": rule.rule_type.value,
-            "enabled": rule.enabled,
-        })
+        rules.append(
+            {
+                "rule_id": rule.rule_id,
+                "rule_name": rule.rule_name,
+                "rule_type": rule.rule_type.value,
+                "enabled": rule.enabled,
+            }
+        )
 
     return {"rules": rules, "total": len(rules)}
 

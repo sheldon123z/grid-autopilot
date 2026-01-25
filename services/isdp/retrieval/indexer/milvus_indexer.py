@@ -187,6 +187,7 @@ class MockMilvusClient:
             Search response.
         """
         import time
+
         start_time = time.time()
 
         if collection_name not in self._collections:
@@ -203,9 +204,10 @@ class MockMilvusClient:
         for doc_id, vector in collection.vectors.items():
             if metric_type == SearchMetric.COSINE:
                 # Cosine similarity
-                score = float(np.dot(query_vector, vector) / (
-                    np.linalg.norm(query_vector) * np.linalg.norm(vector) + 1e-8
-                ))
+                score = float(
+                    np.dot(query_vector, vector)
+                    / (np.linalg.norm(query_vector) * np.linalg.norm(vector) + 1e-8)
+                )
             elif metric_type == SearchMetric.IP:
                 # Inner product
                 score = float(np.dot(query_vector, vector))
@@ -223,12 +225,14 @@ class MockMilvusClient:
         results = []
         for doc_id, score in scores[:top_k]:
             meta = collection.data.get(doc_id, {})
-            results.append(SearchResult(
-                id=doc_id,
-                score=score,
-                content=meta.get("content", ""),
-                metadata=meta,
-            ))
+            results.append(
+                SearchResult(
+                    id=doc_id,
+                    score=score,
+                    content=meta.get("content", ""),
+                    metadata=meta,
+                )
+            )
 
         took_ms = (time.time() - start_time) * 1000
 
@@ -337,9 +341,9 @@ class MilvusIndexer:
     async def disconnect(self) -> None:
         """Disconnect from Milvus server."""
         if self._client:
-            if hasattr(self._client, 'close'):
+            if hasattr(self._client, "close"):
                 self._client.close()
-            elif hasattr(self._client, 'disconnect'):
+            elif hasattr(self._client, "disconnect"):
                 await self._client.disconnect()
             self._client = None
 
@@ -539,6 +543,7 @@ class MilvusIndexer:
             )
         else:
             import time
+
             start_time = time.time()
 
             search_params = {
@@ -561,15 +566,17 @@ class MilvusIndexer:
             search_results = []
             for hits in results:
                 for hit in hits:
-                    search_results.append(SearchResult(
-                        id=hit["id"],
-                        score=hit["distance"],
-                        content=hit["entity"].get("content", ""),
-                        metadata={
-                            "source": hit["entity"].get("source", ""),
-                            "created_at": hit["entity"].get("created_at", ""),
-                        },
-                    ))
+                    search_results.append(
+                        SearchResult(
+                            id=hit["id"],
+                            score=hit["distance"],
+                            content=hit["entity"].get("content", ""),
+                            metadata={
+                                "source": hit["entity"].get("source", ""),
+                                "created_at": hit["entity"].get("created_at", ""),
+                            },
+                        )
+                    )
 
             response = SearchResponse(
                 results=search_results,
@@ -579,9 +586,7 @@ class MilvusIndexer:
 
         # Apply score threshold filter
         if score_threshold > 0:
-            response.results = [
-                r for r in response.results if r.score >= score_threshold
-            ]
+            response.results = [r for r in response.results if r.score >= score_threshold]
 
         return response
 

@@ -331,9 +331,7 @@ class PydanticStateConverter(Generic[PydanticT, TypedDictT]):
 
         # 处理字典
         if isinstance(value, dict):
-            return {
-                k: self._serialize_value(f"{field}.{k}", v) for k, v in value.items()
-            }
+            return {k: self._serialize_value(f"{field}.{k}", v) for k, v in value.items()}
 
         return value
 
@@ -433,9 +431,7 @@ class PydanticStateConverter(Generic[PydanticT, TypedDictT]):
             target_type = type_hints.get(original_field)
 
             # 反序列化值
-            deserialized_value = self._deserialize_value(
-                original_field, value, target_type
-            )
+            deserialized_value = self._deserialize_value(original_field, value, target_type)
 
             data[original_field] = deserialized_value
 
@@ -493,12 +489,8 @@ class AgentStateConverter(PydanticStateConverter[AgentState, TypedDictT]):
         # 预配置反序列化器
         default_deserializers = {
             "status": lambda v: AgentStatus(v) if v else AgentStatus.IDLE,
-            "created_at": lambda v: datetime.fromisoformat(v)
-            if v
-            else datetime.now(),
-            "updated_at": lambda v: datetime.fromisoformat(v)
-            if v
-            else datetime.now(),
+            "created_at": lambda v: datetime.fromisoformat(v) if v else datetime.now(),
+            "updated_at": lambda v: datetime.fromisoformat(v) if v else datetime.now(),
         }
 
         # 合并用户提供的序列化器
@@ -595,9 +587,7 @@ class LangGraphAgentAdapter(Agent[StateT], Generic[StateT]):
         description: str = "",
         state_class: Optional[Type[StateT]] = None,
         state_converter: Optional[PydanticStateConverter] = None,
-        input_transformer: Optional[
-            Callable[[dict[str, Any]], dict[str, Any]]
-        ] = None,
+        input_transformer: Optional[Callable[[dict[str, Any]], dict[str, Any]]] = None,
         output_transformer: Optional[Callable[[dict[str, Any]], StateT]] = None,
         config: Optional[dict[str, Any]] = None,
         max_iterations: int = 10,
@@ -638,9 +628,11 @@ class LangGraphAgentAdapter(Agent[StateT], Generic[StateT]):
             # 新 API: 第一个位置参数是 graph
             self._init_new_api(
                 graph=graph_or_agent,
-                name=name_or_state_mapping
-                if isinstance(name_or_state_mapping, str)
-                else "langgraph_agent",
+                name=(
+                    name_or_state_mapping
+                    if isinstance(name_or_state_mapping, str)
+                    else "langgraph_agent"
+                ),
                 description=description,
                 state_class=state_class,
                 state_converter=state_converter,

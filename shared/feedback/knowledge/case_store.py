@@ -90,7 +90,9 @@ class CaseSearchResult(BaseModel):
 class CaseStoreConfig(BaseModel):
     """Configuration for case store."""
 
-    require_approval_for_sensitive: bool = Field(True, description="Require approval for sensitive cases")
+    require_approval_for_sensitive: bool = Field(
+        True, description="Require approval for sensitive cases"
+    )
     auto_approve_threshold: CaseSensitivity = Field(
         CaseSensitivity.PUBLIC,
         description="Auto-approve cases at or below this sensitivity",
@@ -175,10 +177,9 @@ class CaseStore:
         )
 
         # Check if approval needed
-        needs_approval = (
-            self.config.require_approval_for_sensitive and
-            self._sensitivity_level(sensitivity) > self._sensitivity_level(self.config.auto_approve_threshold)
-        )
+        needs_approval = self.config.require_approval_for_sensitive and self._sensitivity_level(
+            sensitivity
+        ) > self._sensitivity_level(self.config.auto_approve_threshold)
 
         if needs_approval:
             case.status = CaseStatus.PENDING_APPROVAL
@@ -282,10 +283,7 @@ class CaseStore:
         max_results = max_results or self.config.max_search_results
 
         # Get approved cases only
-        approved_cases = [
-            c for c in self._cases.values()
-            if c.status == CaseStatus.APPROVED
-        ]
+        approved_cases = [c for c in self._cases.values() if c.status == CaseStatus.APPROVED]
 
         # Filter by fault type if specified
         if fault_type:
@@ -318,11 +316,7 @@ class CaseStore:
         Returns:
             List of pending cases
         """
-        return [
-            self._cases[cid]
-            for cid in self._pending_cases
-            if cid in self._cases
-        ]
+        return [self._cases[cid] for cid in self._pending_cases if cid in self._cases]
 
     def get_cases_by_fault_type(self, fault_type: str) -> list[ExperienceCase]:
         """Get approved cases by fault type.
@@ -334,7 +328,8 @@ class CaseStore:
             List of matching cases
         """
         return [
-            c for c in self._cases.values()
+            c
+            for c in self._cases.values()
             if c.status == CaseStatus.APPROVED and c.fault_type == fault_type
         ]
 
@@ -405,12 +400,16 @@ class CaseStore:
                 case_id = result["id"]
                 if case_id in self._cases:
                     case = self._cases[case_id]
-                    matched = [s for s in query_symptoms if s.lower() in case.to_search_text().lower()]
-                    search_results.append(CaseSearchResult(
-                        case=case,
-                        similarity_score=result["score"],
-                        matched_symptoms=matched,
-                    ))
+                    matched = [
+                        s for s in query_symptoms if s.lower() in case.to_search_text().lower()
+                    ]
+                    search_results.append(
+                        CaseSearchResult(
+                            case=case,
+                            similarity_score=result["score"],
+                            matched_symptoms=matched,
+                        )
+                    )
 
             return search_results
 
@@ -439,11 +438,13 @@ class CaseStore:
                 similarity = len(matched) / len(union) if union else 0
 
                 if similarity >= self.config.similarity_threshold:
-                    results.append(CaseSearchResult(
-                        case=case,
-                        similarity_score=similarity,
-                        matched_symptoms=list(matched),
-                    ))
+                    results.append(
+                        CaseSearchResult(
+                            case=case,
+                            similarity_score=similarity,
+                            matched_symptoms=list(matched),
+                        )
+                    )
 
         # Sort by similarity and limit
         results.sort(key=lambda r: r.similarity_score, reverse=True)

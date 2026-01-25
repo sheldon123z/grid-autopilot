@@ -18,7 +18,7 @@ Supports:
 import logging
 import asyncio
 import time
-from typing import Any, List, Dict, Optional, Callable, Tuple
+from typing import Any, Dict, Optional, Callable, Tuple
 from dataclasses import dataclass, field
 from collections import deque
 from datetime import datetime, timedelta
@@ -87,11 +87,7 @@ class BatchProcessor:
     then processes them together for better GPU utilization.
     """
 
-    def __init__(
-        self,
-        model_inference_fn: Callable,
-        config: OptimizationConfig
-    ):
+    def __init__(self, model_inference_fn: Callable, config: OptimizationConfig):
         """
         Initialize batch processor.
 
@@ -324,11 +320,7 @@ class OptimizedInferenceEngine:
         ```
     """
 
-    def __init__(
-        self,
-        model_inference_fn: Callable,
-        config: Optional[OptimizationConfig] = None
-    ):
+    def __init__(self, model_inference_fn: Callable, config: Optional[OptimizationConfig] = None):
         """
         Initialize optimized inference engine.
 
@@ -340,22 +332,24 @@ class OptimizedInferenceEngine:
         self.config = config or OptimizationConfig()
 
         # Components
-        self.batch_processor = BatchProcessor(model_inference_fn, self.config) if self.config.enable_batching else None
+        self.batch_processor = (
+            BatchProcessor(model_inference_fn, self.config) if self.config.enable_batching else None
+        )
         self.cache = ResultCache(self.config) if self.config.enable_caching else None
 
         # Semaphore for concurrency control
-        self.semaphore = asyncio.Semaphore(self.config.max_concurrent_requests) if self.config.enable_async else None
+        self.semaphore = (
+            asyncio.Semaphore(self.config.max_concurrent_requests)
+            if self.config.enable_async
+            else None
+        )
 
         # Statistics
         self.total_requests = 0
         self.total_latency_ms = 0.0
 
     async def infer(
-        self,
-        input_data: Any,
-        model_name: str,
-        priority: int = 0,
-        bypass_cache: bool = False
+        self, input_data: Any, model_name: str, priority: int = 0, bypass_cache: bool = False
     ) -> InferenceResult:
         """
         Run inference with optimizations.
@@ -393,7 +387,7 @@ class OptimizedInferenceEngine:
                     id=f"req-{self.total_requests}",
                     input_data=input_data,
                     model_name=model_name,
-                    priority=priority
+                    priority=priority,
                 )
                 result = await self.batch_processor.add_request(request)
             else:
@@ -407,7 +401,7 @@ class OptimizedInferenceEngine:
                     output=output[0] if isinstance(output, list) else output,
                     latency_ms=latency,
                     model_name=model_name,
-                    batch_size=1
+                    batch_size=1,
                 )
 
             # Cache result
@@ -444,7 +438,7 @@ class OptimizedInferenceEngine:
                 "max_batch_size": self.config.max_batch_size,
                 "caching": self.config.enable_caching,
                 "async": self.config.enable_async,
-            }
+            },
         }
 
         if self.cache:

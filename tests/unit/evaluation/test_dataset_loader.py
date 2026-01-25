@@ -6,14 +6,11 @@ from pathlib import Path
 
 import pytest
 
-from services.isdp.evaluation.dataset.loader import DatasetLoader, DatasetVersion
+from services.isdp.evaluation.dataset.loader import DatasetLoader
 from services.isdp.evaluation.models.scenario import (
     Scenario,
     ScenarioCategory,
     DifficultyLevel,
-    ScenarioInput,
-    ExpectedOutput,
-    ScoringRubric,
 )
 
 
@@ -27,7 +24,9 @@ def sample_scenario() -> dict:
         "category": "fault_diagnosis",
         "difficulty": "routine",
         "input": {
-            "alarms": [{"id": "A1", "type": "protection_action", "device": "L1", "message": "Trip"}],
+            "alarms": [
+                {"id": "A1", "type": "protection_action", "device": "L1", "message": "Trip"}
+            ],
             "measurements": [],
             "user_query": "What happened?",
             "context": {},

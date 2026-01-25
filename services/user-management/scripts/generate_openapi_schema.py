@@ -29,25 +29,27 @@ def generate_openapi_schema():
     output_file = output_dir / "openapi.json"
 
     # Write schema to file
-    with open(output_file, 'w', encoding='utf-8') as f:
+    with open(output_file, "w", encoding="utf-8") as f:
         json.dump(openapi_schema, f, indent=2, ensure_ascii=False)
 
-    print(f"✓ OpenAPI schema generated successfully")
+    print("✓ OpenAPI schema generated successfully")
     print(f"✓ Output file: {output_file}")
     print(f"✓ Schema version: {openapi_schema.get('openapi', 'unknown')}")
     print(f"✓ API version: {openapi_schema.get('info', {}).get('version', 'unknown')}")
-    print(f"✓ Total endpoints: {sum(len(methods) for methods in openapi_schema.get('paths', {}).values())}")
+    print(
+        f"✓ Total endpoints: {sum(len(methods) for methods in openapi_schema.get('paths', {}).values())}"
+    )
 
     # Print endpoint summary
     print("\n📋 Endpoint Summary:")
-    paths = openapi_schema.get('paths', {})
+    paths = openapi_schema.get("paths", {})
     for path, methods in sorted(paths.items()):
         for method in methods.keys():
-            if method.upper() in ['GET', 'POST', 'PUT', 'PATCH', 'DELETE']:
+            if method.upper() in ["GET", "POST", "PUT", "PATCH", "DELETE"]:
                 print(f"  {method.upper():6s} {path}")
 
-    print(f"\n✓ Swagger UI available at: http://localhost:8000/docs")
-    print(f"✓ ReDoc available at: http://localhost:8000/redoc")
+    print("\n✓ Swagger UI available at: http://localhost:8000/docs")
+    print("✓ ReDoc available at: http://localhost:8000/redoc")
 
     return output_file
 
@@ -55,9 +57,10 @@ def generate_openapi_schema():
 if __name__ == "__main__":
     try:
         output_file = generate_openapi_schema()
-        print(f"\n✅ OpenAPI schema generation complete!")
+        print("\n✅ OpenAPI schema generation complete!")
     except Exception as e:
         print(f"\n❌ Error generating OpenAPI schema: {e}")
         import traceback
+
         traceback.print_exc()
         sys.exit(1)

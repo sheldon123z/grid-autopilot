@@ -13,6 +13,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 class SourceType(str, Enum):
     """Data source type enumeration."""
+
     IEC104 = "iec104"
     IEC61850 = "iec61850"
     MQTT = "mqtt"
@@ -23,6 +24,7 @@ class SourceType(str, Enum):
 
 class SourceState(str, Enum):
     """Data source connection state."""
+
     UNKNOWN = "unknown"
     CONNECTING = "connecting"
     CONNECTED = "connected"
@@ -32,6 +34,7 @@ class SourceState(str, Enum):
 
 class DataMappingConfig(BaseModel):
     """Data point mapping configuration."""
+
     point_type: str = Field(..., description="Point type (e.g., single_point, measured_value)")
     ioa_range: List[int] = Field(default_factory=list, description="IOA address range [start, end]")
     target_type: str = Field(..., description="Target measurement type")
@@ -41,18 +44,21 @@ class DataMappingConfig(BaseModel):
 
 class ValueRangeConfig(BaseModel):
     """Value range configuration for quality check."""
+
     min_value: float = Field(..., alias="min", description="Minimum acceptable value")
     max_value: float = Field(..., alias="max", description="Maximum acceptable value")
 
 
 class QualityRuleConfig(BaseModel):
     """Quality rule configuration."""
+
     rule: str = Field(..., description="Rule type (e.g., value_range_check, rate_of_change)")
     params: Dict[str, Any] = Field(default_factory=dict, description="Rule parameters")
 
 
 class IEC104ConnectionConfig(BaseModel):
     """IEC 104 connection configuration."""
+
     host: str = Field(..., description="Remote host address")
     port: int = Field(default=2404, description="Remote port")
     common_address: int = Field(default=1, description="Common ASDU address")
@@ -60,6 +66,7 @@ class IEC104ConnectionConfig(BaseModel):
 
 class IEC61850ConnectionConfig(BaseModel):
     """IEC 61850 connection configuration."""
+
     host: str = Field(..., description="Remote host address")
     port: int = Field(default=102, description="Remote port")
     ap_title: Optional[str] = Field(default=None, description="Application process title")
@@ -67,6 +74,7 @@ class IEC61850ConnectionConfig(BaseModel):
 
 class MQTTConnectionConfig(BaseModel):
     """MQTT connection configuration."""
+
     host: str = Field(..., description="MQTT broker host")
     port: int = Field(default=1883, description="MQTT broker port")
     username: Optional[str] = Field(default=None, description="MQTT username")
@@ -77,6 +85,7 @@ class MQTTConnectionConfig(BaseModel):
 
 class DatabaseConnectionConfig(BaseModel):
     """Database CDC connection configuration."""
+
     host: str = Field(..., description="Database host")
     port: int = Field(default=5432, description="Database port")
     database: str = Field(..., description="Database name")
@@ -86,6 +95,7 @@ class DatabaseConnectionConfig(BaseModel):
 
 class TableConfig(BaseModel):
     """Table configuration for CDC."""
+
     schema_name: str = Field(default="public", alias="schema", description="Database schema")
     table: str = Field(..., description="Table name")
     columns: List[str] = Field(default_factory=list, description="Columns to capture")
@@ -94,6 +104,7 @@ class TableConfig(BaseModel):
 
 class SourceOptionsConfig(BaseModel):
     """Common source options."""
+
     reconnect_interval: str = Field(default="10s", description="Reconnection interval")
     heartbeat_interval: str = Field(default="30s", description="Heartbeat interval")
     max_retry: int = Field(default=3, description="Maximum retry attempts")
@@ -101,19 +112,27 @@ class SourceOptionsConfig(BaseModel):
 
 class DataSourceConfig(BaseModel):
     """Data source configuration."""
+
     id: str = Field(..., description="Unique source identifier")
     type: SourceType = Field(..., description="Source type")
     name: str = Field(..., description="Human-readable source name")
     enabled: bool = Field(default=True, description="Whether the source is enabled")
     connection: Dict[str, Any] = Field(default_factory=dict, description="Connection configuration")
-    options: SourceOptionsConfig = Field(default_factory=SourceOptionsConfig, description="Source options")
-    data_mapping: List[DataMappingConfig] = Field(default_factory=list, description="Data point mappings")
-    quality_rules: List[QualityRuleConfig] = Field(default_factory=list, description="Quality rules")
+    options: SourceOptionsConfig = Field(
+        default_factory=SourceOptionsConfig, description="Source options"
+    )
+    data_mapping: List[DataMappingConfig] = Field(
+        default_factory=list, description="Data point mappings"
+    )
+    quality_rules: List[QualityRuleConfig] = Field(
+        default_factory=list, description="Quality rules"
+    )
     tables: List[TableConfig] = Field(default_factory=list, description="Tables for CDC sources")
 
 
 class KafkaConfig(BaseModel):
     """Kafka configuration."""
+
     bootstrap_servers: str = Field(default="localhost:9092", description="Kafka bootstrap servers")
     schema_registry_url: Optional[str] = Field(default=None, description="Schema registry URL")
     security_protocol: str = Field(default="PLAINTEXT", description="Security protocol")
@@ -131,11 +150,14 @@ class KafkaConfig(BaseModel):
     topic_prefix: str = Field(default="gmcp.data", description="Topic name prefix")
     scada_topic: str = Field(default="gmcp.data.scada_raw", description="SCADA data topic")
     pmu_topic: str = Field(default="gmcp.data.pmu_raw", description="PMU data topic")
-    ledger_topic: str = Field(default="gmcp.data.ledger_changes", description="Ledger changes topic")
+    ledger_topic: str = Field(
+        default="gmcp.data.ledger_changes", description="Ledger changes topic"
+    )
 
 
 class MinIOConfig(BaseModel):
     """MinIO file storage configuration."""
+
     endpoint: str = Field(default="localhost:9000", description="MinIO endpoint")
     access_key: str = Field(default="", description="Access key")
     secret_key: str = Field(default="", description="Secret key")
@@ -146,6 +168,7 @@ class MinIOConfig(BaseModel):
 
 class RedisConfig(BaseModel):
     """Redis configuration for caching."""
+
     host: str = Field(default="localhost", description="Redis host")
     port: int = Field(default=6379, description="Redis port")
     db: int = Field(default=0, description="Redis database number")
@@ -155,6 +178,7 @@ class RedisConfig(BaseModel):
 
 class QualityConfig(BaseModel):
     """Data quality configuration."""
+
     value_range: Dict[str, ValueRangeConfig] = Field(
         default_factory=lambda: {
             "voltage": ValueRangeConfig(min=0, max=500),
@@ -163,7 +187,7 @@ class QualityConfig(BaseModel):
             "reactive_power": ValueRangeConfig(min=-5000, max=5000),
             "frequency": ValueRangeConfig(min=45, max=55),
         },
-        description="Value range configurations by measurement type"
+        description="Value range configurations by measurement type",
     )
     rate_of_change: Dict[str, Dict[str, float]] = Field(
         default_factory=lambda: {
@@ -171,11 +195,11 @@ class QualityConfig(BaseModel):
             "current": {"max_rate_per_second": 100.0},
             "frequency": {"max_rate_per_second": 0.5},
         },
-        description="Rate of change limits by measurement type"
+        description="Rate of change limits by measurement type",
     )
     consistency: Dict[str, float] = Field(
         default_factory=lambda: {"std_threshold": 0.1},
-        description="Consistency check configuration"
+        description="Consistency check configuration",
     )
 
 
@@ -201,17 +225,21 @@ class ServiceSettings(BaseSettings):
     jwt_secret_key: str = Field(
         default="dev-secret-key-change-in-production",
         env="JWT_SECRET_KEY",
-        description="JWT secret key for token verification"
+        description="JWT secret key for token verification",
     )
 
     # Component configurations
     kafka: KafkaConfig = Field(default_factory=KafkaConfig, description="Kafka configuration")
     minio: MinIOConfig = Field(default_factory=MinIOConfig, description="MinIO configuration")
     redis: RedisConfig = Field(default_factory=RedisConfig, description="Redis configuration")
-    quality: QualityConfig = Field(default_factory=QualityConfig, description="Quality configuration")
+    quality: QualityConfig = Field(
+        default_factory=QualityConfig, description="Quality configuration"
+    )
 
     # Data sources (typically loaded from YAML files)
-    sources: List[DataSourceConfig] = Field(default_factory=list, description="Data source configurations")
+    sources: List[DataSourceConfig] = Field(
+        default_factory=list, description="Data source configurations"
+    )
 
     # Processing settings
     batch_size: int = Field(default=100, description="Processing batch size")

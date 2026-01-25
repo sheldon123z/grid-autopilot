@@ -27,16 +27,17 @@ logger = logging.getLogger(__name__)
 
 class TypeIdentifier(IntEnum):
     """IEC 104 Type Identifiers (ASDU types)."""
+
     # Monitoring direction
-    M_SP_NA_1 = 1   # Single-point information
-    M_SP_TA_1 = 2   # Single-point information with time tag
-    M_DP_NA_1 = 3   # Double-point information
-    M_DP_TA_1 = 4   # Double-point information with time tag
-    M_ST_NA_1 = 5   # Step position information
-    M_ST_TA_1 = 6   # Step position information with time tag
-    M_BO_NA_1 = 7   # Bitstring of 32 bit
-    M_BO_TA_1 = 8   # Bitstring of 32 bit with time tag
-    M_ME_NA_1 = 9   # Measured value, normalized value
+    M_SP_NA_1 = 1  # Single-point information
+    M_SP_TA_1 = 2  # Single-point information with time tag
+    M_DP_NA_1 = 3  # Double-point information
+    M_DP_TA_1 = 4  # Double-point information with time tag
+    M_ST_NA_1 = 5  # Step position information
+    M_ST_TA_1 = 6  # Step position information with time tag
+    M_BO_NA_1 = 7  # Bitstring of 32 bit
+    M_BO_TA_1 = 8  # Bitstring of 32 bit with time tag
+    M_ME_NA_1 = 9  # Measured value, normalized value
     M_ME_TA_1 = 10  # Measured value, normalized value with time tag
     M_ME_NB_1 = 11  # Measured value, scaled value
     M_ME_TB_1 = 12  # Measured value, scaled value with time tag
@@ -65,16 +66,17 @@ class TypeIdentifier(IntEnum):
 
     # System information
     M_EI_NA_1 = 70  # End of initialization
-    C_IC_NA_1 = 100 # Interrogation command
-    C_CI_NA_1 = 101 # Counter interrogation command
-    C_RD_NA_1 = 102 # Read command
-    C_CS_NA_1 = 103 # Clock synchronization command
-    C_TS_NA_1 = 104 # Test command
-    C_RP_NA_1 = 105 # Reset process command
+    C_IC_NA_1 = 100  # Interrogation command
+    C_CI_NA_1 = 101  # Counter interrogation command
+    C_RD_NA_1 = 102  # Read command
+    C_CS_NA_1 = 103  # Clock synchronization command
+    C_TS_NA_1 = 104  # Test command
+    C_RP_NA_1 = 105  # Reset process command
 
 
 class IEC104Config(AdapterConfig):
     """Configuration for IEC 104 adapter."""
+
     host: str = Field(..., description="Remote host address")
     port: int = Field(default=2404, description="Remote port")
     common_address: int = Field(default=1, description="Common ASDU address")
@@ -89,8 +91,7 @@ class IEC104Config(AdapterConfig):
 
     # Data mapping
     data_mappings: List[Dict[str, Any]] = Field(
-        default_factory=list,
-        description="IOA to measurement type mappings"
+        default_factory=list, description="IOA to measurement type mappings"
     )
 
 
@@ -128,7 +129,7 @@ class IEC104Frame:
 
         frame = cls()
         frame.length = data[1]
-        frame.data = data[:frame.length + 2]
+        frame.data = data[: frame.length + 2]
 
         # Determine format type
         if data[2] & 0x01 == 0:
@@ -151,26 +152,34 @@ class IEC104Frame:
     @classmethod
     def build_s_frame(cls, recv_seq: int) -> bytes:
         """Build an S-format frame."""
-        return bytes([
-            0x68, 0x04,
-            0x01,  # S-format marker
-            0x00,
-            (recv_seq << 1) & 0xFF,
-            (recv_seq >> 7) & 0xFF
-        ])
+        return bytes(
+            [
+                0x68,
+                0x04,
+                0x01,  # S-format marker
+                0x00,
+                (recv_seq << 1) & 0xFF,
+                (recv_seq >> 7) & 0xFF,
+            ]
+        )
 
     @classmethod
     def build_i_frame(cls, send_seq: int, recv_seq: int, asdu: bytes) -> bytes:
         """Build an I-format frame with ASDU."""
         length = len(asdu) + 4
-        return bytes([
-            0x68,
-            length,
-            (send_seq << 1) & 0xFF,
-            (send_seq >> 7) & 0xFF,
-            (recv_seq << 1) & 0xFF,
-            (recv_seq >> 7) & 0xFF
-        ]) + asdu
+        return (
+            bytes(
+                [
+                    0x68,
+                    length,
+                    (send_seq << 1) & 0xFF,
+                    (send_seq >> 7) & 0xFF,
+                    (recv_seq << 1) & 0xFF,
+                    (recv_seq >> 7) & 0xFF,
+                ]
+            )
+            + asdu
+        )
 
     def get_asdu(self) -> bytes:
         """Extract ASDU from I-frame."""
@@ -204,11 +213,8 @@ class IEC104Adapter(BaseAdapter):
             await self._set_state(AdapterState.CONNECTING)
 
             self._reader, self._writer = await asyncio.wait_for(
-                asyncio.open_connection(
-                    self.iec_config.host,
-                    self.iec_config.port
-                ),
-                timeout=self.iec_config.connection_timeout_seconds
+                asyncio.open_connection(self.iec_config.host, self.iec_config.port),
+                timeout=self.iec_config.connection_timeout_seconds,
             )
 
             # Send STARTDT activation
@@ -217,14 +223,13 @@ class IEC104Adapter(BaseAdapter):
             await self._writer.drain()
 
             # Wait for STARTDT confirmation
-            response = await asyncio.wait_for(
-                self._reader.read(6),
-                timeout=self.iec_config.t0
-            )
+            response = await asyncio.wait_for(self._reader.read(6), timeout=self.iec_config.t0)
 
             if len(response) >= 6 and response[2] == IEC104Frame.STARTDT_CON:
                 await self._set_state(AdapterState.CONNECTED)
-                logger.info(f"IEC 104 connection established to {self.iec_config.host}:{self.iec_config.port}")
+                logger.info(
+                    f"IEC 104 connection established to {self.iec_config.host}:{self.iec_config.port}"
+                )
                 return True
             else:
                 logger.error("Failed to receive STARTDT confirmation")
@@ -311,10 +316,7 @@ class IEC104Adapter(BaseAdapter):
 
         while self._running and self._reader:
             try:
-                data = await asyncio.wait_for(
-                    self._reader.read(1024),
-                    timeout=self.iec_config.t1
-                )
+                data = await asyncio.wait_for(self._reader.read(1024), timeout=self.iec_config.t1)
 
                 if not data:
                     logger.warning("Connection closed by remote")
@@ -360,13 +362,9 @@ class IEC104Adapter(BaseAdapter):
             function = data[2]
             if function == IEC104Frame.TESTFR_ACT:
                 # Send test frame confirmation
-                await self._send_frame(
-                    IEC104Frame.build_u_frame(IEC104Frame.TESTFR_CON)
-                )
+                await self._send_frame(IEC104Frame.build_u_frame(IEC104Frame.TESTFR_CON))
             elif function == IEC104Frame.STOPDT_ACT:
-                await self._send_frame(
-                    IEC104Frame.build_u_frame(IEC104Frame.STOPDT_CON)
-                )
+                await self._send_frame(IEC104Frame.build_u_frame(IEC104Frame.STOPDT_CON))
 
         elif frame.format_type == IEC104Frame.FORMAT_I:
             # Handle I-format frames (data)
@@ -401,9 +399,7 @@ class IEC104Adapter(BaseAdapter):
 
         for i in range(num_objects):
             try:
-                data_point = await self._parse_information_object(
-                    type_id, asdu, offset, sq, i
-                )
+                data_point = await self._parse_information_object(type_id, asdu, offset, sq, i)
                 if data_point:
                     await self._emit_data(data_point)
 
@@ -415,12 +411,7 @@ class IEC104Adapter(BaseAdapter):
                 self._metrics.points_errors += 1
 
     async def _parse_information_object(
-        self,
-        type_id: int,
-        asdu: bytes,
-        offset: int,
-        sq: bool,
-        index: int
+        self, type_id: int, asdu: bytes, offset: int, sq: bool, index: int
     ) -> Optional[RawDataPoint]:
         """Parse a single information object from ASDU."""
 
@@ -430,7 +421,7 @@ class IEC104Adapter(BaseAdapter):
             base_ioa = struct.unpack("<I", asdu[6:9] + b"\x00")[0]
             ioa = base_ioa + index
         else:
-            ioa = struct.unpack("<I", asdu[offset:offset+3] + b"\x00")[0]
+            ioa = struct.unpack("<I", asdu[offset : offset + 3] + b"\x00")[0]
             offset += 3
 
         # Parse value based on type
@@ -456,22 +447,22 @@ class IEC104Adapter(BaseAdapter):
 
             elif type_id in (TypeIdentifier.M_ME_NA_1, TypeIdentifier.M_ME_TD_1):
                 # Normalized value
-                nva = struct.unpack("<h", asdu[offset:offset+2])[0]
+                nva = struct.unpack("<h", asdu[offset : offset + 2])[0]
                 value = nva / 32768.0
-                quality_flags = asdu[offset+2] & 0x0F
+                quality_flags = asdu[offset + 2] & 0x0F
                 point_type = PointType.NORMALIZED_VALUE
 
             elif type_id in (TypeIdentifier.M_ME_NB_1, TypeIdentifier.M_ME_TE_1):
                 # Scaled value
-                sva = struct.unpack("<h", asdu[offset:offset+2])[0]
+                sva = struct.unpack("<h", asdu[offset : offset + 2])[0]
                 value = float(sva)
-                quality_flags = asdu[offset+2] & 0x0F
+                quality_flags = asdu[offset + 2] & 0x0F
                 point_type = PointType.SCALED_VALUE
 
             elif type_id in (TypeIdentifier.M_ME_NC_1, TypeIdentifier.M_ME_TF_1):
                 # Short floating point
-                value = struct.unpack("<f", asdu[offset:offset+4])[0]
-                quality_flags = asdu[offset+4] & 0x0F
+                value = struct.unpack("<f", asdu[offset : offset + 4])[0]
+                quality_flags = asdu[offset + 4] & 0x0F
                 point_type = PointType.SHORT_FLOAT
 
             elif type_id in (TypeIdentifier.M_ST_NA_1, TypeIdentifier.M_ST_TB_1):
@@ -480,7 +471,7 @@ class IEC104Adapter(BaseAdapter):
                 value = vti & 0x7F
                 if vti & 0x80:  # Transient state
                     quality_flags = 1
-                quality_flags |= (asdu[offset+1] >> 4) & 0x0F
+                quality_flags |= (asdu[offset + 1] >> 4) & 0x0F
                 point_type = PointType.STEP_POSITION
 
             else:
@@ -505,7 +496,7 @@ class IEC104Adapter(BaseAdapter):
             },
             metadata={
                 "common_address": self.iec_config.common_address,
-            }
+            },
         )
 
     def _get_io_size(self, type_id: int, sq: bool, first: bool) -> int:
@@ -539,16 +530,20 @@ class IEC104Adapter(BaseAdapter):
     async def _send_interrogation(self) -> None:
         """Send general interrogation command."""
         # Build ASDU for general interrogation
-        asdu = bytes([
-            TypeIdentifier.C_IC_NA_1,  # Type ID
-            0x01,  # VSQ: 1 object
-            0x06,  # Cause of transmission: activation
-            0x00,  # ORG (Originator Address)
-            self.iec_config.common_address & 0xFF,
-            (self.iec_config.common_address >> 8) & 0xFF,
-            0x00, 0x00, 0x00,  # IOA
-            0x14  # QOI: Station interrogation
-        ])
+        asdu = bytes(
+            [
+                TypeIdentifier.C_IC_NA_1,  # Type ID
+                0x01,  # VSQ: 1 object
+                0x06,  # Cause of transmission: activation
+                0x00,  # ORG (Originator Address)
+                self.iec_config.common_address & 0xFF,
+                (self.iec_config.common_address >> 8) & 0xFF,
+                0x00,
+                0x00,
+                0x00,  # IOA
+                0x14,  # QOI: Station interrogation
+            ]
+        )
 
         frame = IEC104Frame.build_i_frame(self._send_seq, self._recv_seq, asdu)
         self._send_seq += 1

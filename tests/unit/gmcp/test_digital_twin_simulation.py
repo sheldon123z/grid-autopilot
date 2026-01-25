@@ -4,7 +4,6 @@ Unit tests for Digital Twin Simulation Services.
 Tests the PandaPower solver, network builder, and simulation engine.
 """
 
-import asyncio
 import sys
 from datetime import datetime
 from pathlib import Path
@@ -12,7 +11,9 @@ from pathlib import Path
 import pytest
 
 # Add services path
-sys.path.insert(0, str(Path(__file__).parent.parent.parent.parent / "services" / "gmcp" / "digital-twin"))
+sys.path.insert(
+    0, str(Path(__file__).parent.parent.parent.parent / "services" / "gmcp" / "digital-twin")
+)
 
 from services.pandapower_solver import (
     PandaPowerSolver,
@@ -29,7 +30,6 @@ from services.network_builder import (
     TransformerData,
     GeneratorData,
     LoadData,
-    ExternalGridData,
     BusType,
 )
 from services.simulation_engine import (
@@ -192,12 +192,14 @@ class TestNetworkBuilder:
     def test_network_state_add_line(self):
         """Test adding line to network state."""
         state = NetworkState(network_id="test")
-        state.add_line(LineData(
-            line_id="line_1",
-            from_bus="bus_1",
-            to_bus="bus_2",
-            length_km=10.0,
-        ))
+        state.add_line(
+            LineData(
+                line_id="line_1",
+                from_bus="bus_1",
+                to_bus="bus_2",
+                length_km=10.0,
+            )
+        )
 
         assert len(state.lines) == 1
         assert state.lines[0].line_id == "line_1"
@@ -323,9 +325,7 @@ class TestSimulationEngine:
             SimulationEngine.create_load_change_event(
                 "load_1", p_mw=80.0, q_mvar=30.0, timestamp_ms=200
             ),
-            SimulationEngine.create_line_trip_event(
-                "line_1", timestamp_ms=300
-            ),
+            SimulationEngine.create_line_trip_event("line_1", timestamp_ms=300),
         ]
 
         result = await engine.run_quick_simulation(
@@ -340,9 +340,7 @@ class TestSimulationEngine:
 
     def test_create_fault_event(self):
         """Test fault event creation."""
-        event = SimulationEngine.create_fault_event(
-            "line_1", timestamp_ms=1000
-        )
+        event = SimulationEngine.create_fault_event("line_1", timestamp_ms=1000)
 
         assert event.event_id.startswith("fault_")
         assert event.event_type == "fault"
@@ -362,9 +360,7 @@ class TestSimulationEngine:
 
     def test_create_line_trip_event(self):
         """Test line trip event creation."""
-        event = SimulationEngine.create_line_trip_event(
-            "line_2", timestamp_ms=2000
-        )
+        event = SimulationEngine.create_line_trip_event("line_2", timestamp_ms=2000)
 
         assert event.event_id.startswith("line_trip_")
         assert event.event_type == "line_trip"

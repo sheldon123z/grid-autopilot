@@ -75,30 +75,12 @@ class TaskInfo(BaseModel):
 
     id: str = Field(description="Task ID")
     name: str = Field(description="Task name")
-    equipment_ids: list[str] = Field(
-        default_factory=list,
-        description="Equipment IDs"
-    )
-    start_time: Optional[datetime] = Field(
-        default=None,
-        description="Scheduled start"
-    )
-    end_time: Optional[datetime] = Field(
-        default=None,
-        description="Scheduled end"
-    )
-    resources: list[str] = Field(
-        default_factory=list,
-        description="Required resources"
-    )
-    predecessors: list[str] = Field(
-        default_factory=list,
-        description="Predecessor tasks"
-    )
-    status: str = Field(
-        default="pending",
-        description="Task status"
-    )
+    equipment_ids: list[str] = Field(default_factory=list, description="Equipment IDs")
+    start_time: Optional[datetime] = Field(default=None, description="Scheduled start")
+    end_time: Optional[datetime] = Field(default=None, description="Scheduled end")
+    resources: list[str] = Field(default_factory=list, description="Required resources")
+    predecessors: list[str] = Field(default_factory=list, description="Predecessor tasks")
+    status: str = Field(default="pending", description="Task status")
 
 
 class PlanState(BaseModel):
@@ -128,77 +110,41 @@ class PlanState(BaseModel):
 
     # Session information
     session_id: str = Field(description="Session ID")
-    phase: PlanningPhase = Field(
-        default=PlanningPhase.INITIALIZATION,
-        description="Current phase"
-    )
+    phase: PlanningPhase = Field(default=PlanningPhase.INITIALIZATION, description="Current phase")
     iteration: int = Field(default=0, description="Current iteration")
     max_iterations: int = Field(default=10, description="Max iterations")
 
     # Request data
     request_id: str = Field(default="", description="Request ID")
-    request_data: dict[str, Any] = Field(
-        default_factory=dict,
-        description="Original request"
-    )
+    request_data: dict[str, Any] = Field(default_factory=dict, description="Original request")
 
     # Gathered information
-    topology_data: Optional[dict[str, Any]] = Field(
-        default=None,
-        description="Topology data"
-    )
+    topology_data: Optional[dict[str, Any]] = Field(default=None, description="Topology data")
     constraint_results: Optional[dict[str, Any]] = Field(
-        default=None,
-        description="Constraint check results"
+        default=None, description="Constraint check results"
     )
-    risk_assessment: Optional[dict[str, Any]] = Field(
-        default=None,
-        description="Risk assessment"
-    )
+    risk_assessment: Optional[dict[str, Any]] = Field(default=None, description="Risk assessment")
 
     # Generated plan
-    tasks: list[TaskInfo] = Field(
-        default_factory=list,
-        description="Generated tasks"
-    )
+    tasks: list[TaskInfo] = Field(default_factory=list, description="Generated tasks")
     optimization_result: Optional[dict[str, Any]] = Field(
-        default=None,
-        description="Optimization result"
+        default=None, description="Optimization result"
     )
 
     # Agent state
-    messages: list[dict[str, Any]] = Field(
-        default_factory=list,
-        description="Conversation history"
-    )
-    pending_actions: list[ActionType] = Field(
-        default_factory=list,
-        description="Pending actions"
-    )
+    messages: list[dict[str, Any]] = Field(default_factory=list, description="Conversation history")
+    pending_actions: list[ActionType] = Field(default_factory=list, description="Pending actions")
     completed_actions: list[ActionType] = Field(
-        default_factory=list,
-        description="Completed actions"
+        default_factory=list, description="Completed actions"
     )
 
     # Error tracking
-    errors: list[str] = Field(
-        default_factory=list,
-        description="Errors encountered"
-    )
+    errors: list[str] = Field(default_factory=list, description="Errors encountered")
 
     # Metadata
-    metadata: dict[str, Any] = Field(
-        default_factory=dict,
-        description="Additional metadata"
-    )
-    created_at: datetime = Field(
-        default_factory=datetime.now,
-        description="Creation time"
-    )
-    updated_at: datetime = Field(
-        default_factory=datetime.now,
-        description="Last update time"
-    )
+    metadata: dict[str, Any] = Field(default_factory=dict, description="Additional metadata")
+    created_at: datetime = Field(default_factory=datetime.now, description="Creation time")
+    updated_at: datetime = Field(default_factory=datetime.now, description="Last update time")
 
     def increment_iteration(self) -> None:
         """Increment the iteration counter."""
@@ -215,10 +161,7 @@ class PlanState(BaseModel):
         self.updated_at = datetime.now()
 
     def add_message(
-        self,
-        role: str,
-        content: str,
-        metadata: Optional[dict[str, Any]] = None
+        self, role: str, content: str, metadata: Optional[dict[str, Any]] = None
     ) -> None:
         """Add a message to the conversation history.
 
@@ -227,12 +170,14 @@ class PlanState(BaseModel):
             content: Message content.
             metadata: Optional metadata.
         """
-        self.messages.append({
-            "role": role,
-            "content": content,
-            "metadata": metadata or {},
-            "timestamp": datetime.now().isoformat()
-        })
+        self.messages.append(
+            {
+                "role": role,
+                "content": content,
+                "metadata": metadata or {},
+                "timestamp": datetime.now().isoformat(),
+            }
+        )
         self.updated_at = datetime.now()
 
     def add_error(self, error: str) -> None:
@@ -278,10 +223,7 @@ class PlanState(BaseModel):
     @property
     def should_continue(self) -> bool:
         """Check if the agent should continue iterating."""
-        return (
-            not self.is_complete and
-            self.iteration < self.max_iterations
-        )
+        return not self.is_complete and self.iteration < self.max_iterations
 
 
 class StateTransition(BaseModel):
@@ -298,10 +240,7 @@ class StateTransition(BaseModel):
     from_phase: PlanningPhase = Field(description="Source phase")
     to_phase: PlanningPhase = Field(description="Target phase")
     action: ActionType = Field(description="Triggering action")
-    condition: Optional[str] = Field(
-        default=None,
-        description="Transition condition"
-    )
+    condition: Optional[str] = Field(default=None, description="Transition condition")
     description: str = Field(default="", description="Description")
 
 
@@ -311,81 +250,81 @@ STANDARD_TRANSITIONS: list[StateTransition] = [
         from_phase=PlanningPhase.INITIALIZATION,
         to_phase=PlanningPhase.INFORMATION_GATHERING,
         action=ActionType.QUERY_TOPOLOGY,
-        description="Start information gathering"
+        description="Start information gathering",
     ),
     StateTransition(
         from_phase=PlanningPhase.INFORMATION_GATHERING,
         to_phase=PlanningPhase.CONSTRAINT_CHECKING,
         action=ActionType.CHECK_CONSTRAINTS,
-        description="Check scheduling constraints"
+        description="Check scheduling constraints",
     ),
     StateTransition(
         from_phase=PlanningPhase.CONSTRAINT_CHECKING,
         to_phase=PlanningPhase.RISK_ASSESSMENT,
         action=ActionType.ESTIMATE_RISK,
         condition="constraints_satisfied",
-        description="Assess operational risks"
+        description="Assess operational risks",
     ),
     StateTransition(
         from_phase=PlanningPhase.CONSTRAINT_CHECKING,
         to_phase=PlanningPhase.FAILED,
         action=ActionType.ABORT,
         condition="constraints_violated",
-        description="Abort due to constraint violations"
+        description="Abort due to constraint violations",
     ),
     StateTransition(
         from_phase=PlanningPhase.RISK_ASSESSMENT,
         to_phase=PlanningPhase.PLAN_GENERATION,
         action=ActionType.GENERATE_TASKS,
         condition="risk_acceptable",
-        description="Generate scheduling tasks"
+        description="Generate scheduling tasks",
     ),
     StateTransition(
         from_phase=PlanningPhase.RISK_ASSESSMENT,
         to_phase=PlanningPhase.APPROVAL,
         action=ActionType.REQUEST_APPROVAL,
         condition="risk_high",
-        description="Request approval for high-risk plan"
+        description="Request approval for high-risk plan",
     ),
     StateTransition(
         from_phase=PlanningPhase.PLAN_GENERATION,
         to_phase=PlanningPhase.OPTIMIZATION,
         action=ActionType.OPTIMIZE_SCHEDULE,
-        description="Optimize the generated schedule"
+        description="Optimize the generated schedule",
     ),
     StateTransition(
         from_phase=PlanningPhase.OPTIMIZATION,
         to_phase=PlanningPhase.VALIDATION,
         action=ActionType.VALIDATE_SEQUENCE,
-        description="Validate the optimized plan"
+        description="Validate the optimized plan",
     ),
     StateTransition(
         from_phase=PlanningPhase.VALIDATION,
         to_phase=PlanningPhase.COMPLETED,
         action=ActionType.COMPLETE,
         condition="validation_passed",
-        description="Complete planning process"
+        description="Complete planning process",
     ),
     StateTransition(
         from_phase=PlanningPhase.VALIDATION,
         to_phase=PlanningPhase.PLAN_GENERATION,
         action=ActionType.GENERATE_TASKS,
         condition="validation_failed",
-        description="Regenerate tasks after validation failure"
+        description="Regenerate tasks after validation failure",
     ),
     StateTransition(
         from_phase=PlanningPhase.APPROVAL,
         to_phase=PlanningPhase.PLAN_GENERATION,
         action=ActionType.GENERATE_TASKS,
         condition="approved",
-        description="Proceed with plan generation after approval"
+        description="Proceed with plan generation after approval",
     ),
     StateTransition(
         from_phase=PlanningPhase.APPROVAL,
         to_phase=PlanningPhase.FAILED,
         action=ActionType.ABORT,
         condition="rejected",
-        description="Abort due to rejection"
+        description="Abort due to rejection",
     ),
 ]
 
@@ -406,14 +345,9 @@ class StateGraph:
         """
         self.transitions = transitions or STANDARD_TRANSITIONS
         self._transition_map = self._build_transition_map()
-        self._handlers: dict[
-            ActionType,
-            Callable[[PlanState], Awaitable[PlanState]]
-        ] = {}
+        self._handlers: dict[ActionType, Callable[[PlanState], Awaitable[PlanState]]] = {}
 
-    def _build_transition_map(
-        self
-    ) -> dict[PlanningPhase, list[StateTransition]]:
+    def _build_transition_map(self) -> dict[PlanningPhase, list[StateTransition]]:
         """Build a map of transitions by source phase.
 
         Returns:
@@ -439,9 +373,7 @@ class StateGraph:
         return [t.action for t in transitions]
 
     def get_valid_actions_with_condition(
-        self,
-        state: PlanState,
-        condition: Optional[str] = None
+        self, state: PlanState, condition: Optional[str] = None
     ) -> list[ActionType]:
         """Get valid actions for the current state considering conditions.
 
@@ -469,10 +401,7 @@ class StateGraph:
         return valid_actions
 
     def get_next_phase(
-        self,
-        state: PlanState,
-        action: ActionType,
-        condition: Optional[str] = None
+        self, state: PlanState, action: ActionType, condition: Optional[str] = None
     ) -> Optional[PlanningPhase]:
         """Get the next phase after an action.
 
@@ -487,15 +416,12 @@ class StateGraph:
         transitions = self._transition_map.get(state.phase, [])
         for transition in transitions:
             if transition.action == action:
-                if transition.condition is None or \
-                   transition.condition == condition:
+                if transition.condition is None or transition.condition == condition:
                     return transition.to_phase
         return None
 
     def register_handler(
-        self,
-        action: ActionType,
-        handler: Callable[[PlanState], Awaitable[PlanState]]
+        self, action: ActionType, handler: Callable[[PlanState], Awaitable[PlanState]]
     ) -> None:
         """Register a handler for an action type.
 
@@ -505,11 +431,7 @@ class StateGraph:
         """
         self._handlers[action] = handler
 
-    async def execute_action(
-        self,
-        state: PlanState,
-        action: ActionType
-    ) -> PlanState:
+    async def execute_action(self, state: PlanState, action: ActionType) -> PlanState:
         """Execute an action and update state.
 
         Args:
@@ -534,11 +456,7 @@ class StateGraph:
 
         return new_state
 
-    def can_transition(
-        self,
-        state: PlanState,
-        action: ActionType
-    ) -> bool:
+    def can_transition(self, state: PlanState, action: ActionType) -> bool:
         """Check if a transition is valid.
 
         Args:

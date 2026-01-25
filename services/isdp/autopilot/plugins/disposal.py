@@ -104,8 +104,7 @@ class DisposalSkill(SkillPlugin):
                 )
             if diagnosis.get("recommendations"):
                 desc_parts.append(
-                    f"Recommended Actions:\n- " +
-                    "\n- ".join(diagnosis['recommendations'][:3])
+                    "Recommended Actions:\n- " + "\n- ".join(diagnosis["recommendations"][:3])
                 )
             description = "\n\n".join(desc_parts) or "No details available"
 
@@ -183,8 +182,18 @@ class DisposalSkill(SkillPlugin):
             "repair": {
                 "duration_hours": 8,
                 "personnel_required": 3,
-                "safety_measures": ["isolation", "lockout_tagout", "grounding", "confined_space_permit"],
-                "tools_required": ["repair_kit", "spare_parts", "lifting_equipment", "safety_equipment"],
+                "safety_measures": [
+                    "isolation",
+                    "lockout_tagout",
+                    "grounding",
+                    "confined_space_permit",
+                ],
+                "tools_required": [
+                    "repair_kit",
+                    "spare_parts",
+                    "lifting_equipment",
+                    "safety_equipment",
+                ],
                 "optimal_time": "scheduled_outage",
             },
             "inspection": {
@@ -197,7 +206,12 @@ class DisposalSkill(SkillPlugin):
             "replacement": {
                 "duration_hours": 12,
                 "personnel_required": 4,
-                "safety_measures": ["full_isolation", "lockout_tagout", "grounding", "crane_safety"],
+                "safety_measures": [
+                    "full_isolation",
+                    "lockout_tagout",
+                    "grounding",
+                    "crane_safety",
+                ],
                 "tools_required": ["crane", "heavy_equipment", "new_component", "safety_equipment"],
                 "optimal_time": "planned_outage",
             },

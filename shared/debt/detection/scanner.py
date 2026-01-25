@@ -5,7 +5,6 @@ Orchestrates all detection modules to produce a comprehensive debt snapshot.
 """
 
 from datetime import datetime
-from pathlib import Path
 from typing import Optional
 import subprocess
 
@@ -212,9 +211,7 @@ class DebtScanner:
 
         # File importance (10%) - core paths = higher priority
         core_paths = ["shared/", "services/isdp/", "services/fcds/", "services/gmcp/"]
-        file_score = (
-            10 if any(item.file_path.startswith(p) for p in core_paths) else 5
-        )
+        file_score = 10 if any(item.file_path.startswith(p) for p in core_paths) else 5
 
         total = severity_score + age_score + frequency_score + category_score + file_score
         return round(min(100, total), 2)
@@ -255,10 +252,7 @@ class DebtScanner:
         """
         # Temporarily disable slow scanners
         original_scanners = self.scanners.copy()
-        self.scanners = {
-            k: v for k, v in self.scanners.items()
-            if k in ("todos", "smells")
-        }
+        self.scanners = {k: v for k, v in self.scanners.items() if k in ("todos", "smells")}
 
         try:
             return self.scan(paths)

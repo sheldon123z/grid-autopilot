@@ -16,6 +16,7 @@ from typing_extensions import TypedDict
 
 class ModuleType(str, Enum):
     """Target module for routing"""
+
     GMCP = "gmcp"
     ISDP = "isdp"
     FCDS = "fcds"
@@ -23,6 +24,7 @@ class ModuleType(str, Enum):
 
 class TaskType(str, Enum):
     """Task classification"""
+
     QUERY = "query"
     DIAGNOSIS = "diagnosis"
     ACTION = "action"
@@ -32,6 +34,7 @@ class TaskType(str, Enum):
 
 class RiskLevel(str, Enum):
     """Risk level classification"""
+
     LOW = "low"
     MEDIUM = "medium"
     HIGH = "high"
@@ -40,6 +43,7 @@ class RiskLevel(str, Enum):
 
 class ExecutionStatus(str, Enum):
     """Execution status"""
+
     IDLE = "idle"
     ROUTING = "routing"
     PLANNING = "planning"
@@ -56,6 +60,7 @@ class ExecutionStatus(str, Enum):
 
 class TaskDefinition(BaseModel):
     """Task definition from routing"""
+
     module: ModuleType
     task_type: TaskType
     sub_module: str
@@ -82,6 +87,7 @@ class TaskDefinition(BaseModel):
 
 class ToolCall(BaseModel):
     """Tool invocation definition"""
+
     id: str = Field(default_factory=lambda: str(uuid4()))
     name: str
     params: dict[str, Any] = Field(default_factory=dict)
@@ -90,6 +96,7 @@ class ToolCall(BaseModel):
 
 class ToolResult(BaseModel):
     """Tool execution result"""
+
     tool_call_id: str
     tool: str
     success: bool
@@ -101,6 +108,7 @@ class ToolResult(BaseModel):
 
 class PlanStep(BaseModel):
     """Execution plan step"""
+
     step_id: str
     phase: str
     title: str
@@ -113,6 +121,7 @@ class PlanStep(BaseModel):
 
 class ExecutionPlan(BaseModel):
     """Complete execution plan"""
+
     plan_id: str = Field(default_factory=lambda: str(uuid4()))
     steps: list[PlanStep] = Field(default_factory=list)
     total_estimated_duration_seconds: Optional[int] = None
@@ -131,15 +140,17 @@ class ExecutionPlan(BaseModel):
                 )
                 for t in step_data.get("tools", [])
             ]
-            steps.append(PlanStep(
-                step_id=step_data.get("step_id", f"step_{i+1}"),
-                phase=step_data.get("phase", "EXECUTION"),
-                title=step_data.get("title", f"Step {i+1}"),
-                description=step_data.get("description", ""),
-                tools=tool_calls,
-                requires_confirmation=step_data.get("requires_confirmation", False),
-                estimated_duration_seconds=step_data.get("estimated_duration_seconds"),
-            ))
+            steps.append(
+                PlanStep(
+                    step_id=step_data.get("step_id", f"step_{i+1}"),
+                    phase=step_data.get("phase", "EXECUTION"),
+                    title=step_data.get("title", f"Step {i+1}"),
+                    description=step_data.get("description", ""),
+                    tools=tool_calls,
+                    requires_confirmation=step_data.get("requires_confirmation", False),
+                    estimated_duration_seconds=step_data.get("estimated_duration_seconds"),
+                )
+            )
 
         return cls(
             steps=steps,
@@ -149,6 +160,7 @@ class ExecutionPlan(BaseModel):
 
 class CardAction(BaseModel):
     """UI card action button"""
+
     label: str
     action: str
     params: dict[str, Any] = Field(default_factory=dict)
@@ -156,6 +168,7 @@ class CardAction(BaseModel):
 
 class CardData(BaseModel):
     """UI card data structure"""
+
     card_id: str = Field(default_factory=lambda: str(uuid4()))
     card_type: str
     title: str
@@ -170,10 +183,7 @@ class CardData(BaseModel):
 
 
 # Custom reducers for list fields
-def add_tool_results(
-    existing: list[ToolResult],
-    new: list[ToolResult]
-) -> list[ToolResult]:
+def add_tool_results(existing: list[ToolResult], new: list[ToolResult]) -> list[ToolResult]:
     """Reducer to append tool results"""
     if existing is None:
         existing = []
@@ -182,10 +192,7 @@ def add_tool_results(
     return existing + new
 
 
-def add_cards(
-    existing: list[CardData],
-    new: list[CardData]
-) -> list[CardData]:
+def add_cards(existing: list[CardData], new: list[CardData]) -> list[CardData]:
     """Reducer to append cards"""
     if existing is None:
         existing = []
@@ -194,10 +201,7 @@ def add_cards(
     return existing + new
 
 
-def add_errors(
-    existing: list[str],
-    new: list[str]
-) -> list[str]:
+def add_errors(existing: list[str], new: list[str]) -> list[str]:
     """Reducer to append errors"""
     if existing is None:
         existing = []
@@ -213,6 +217,7 @@ class ChatAgentState(TypedDict, total=False):
     This state flows through the agent graph:
     route → plan → execute → observe → format → deliver
     """
+
     # Session info
     session_id: str
     user_id: str
@@ -234,7 +239,9 @@ class ChatAgentState(TypedDict, total=False):
 
     # Control flow
     status: ExecutionStatus
-    next_action: str  # "route" | "plan" | "execute" | "observe" | "confirm" | "format" | "deliver" | "end"
+    next_action: (
+        str  # "route" | "plan" | "execute" | "observe" | "confirm" | "format" | "deliver" | "end"
+    )
     requires_confirmation: bool
     user_confirmed: bool
 

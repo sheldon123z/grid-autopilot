@@ -14,6 +14,7 @@ import torch.nn.functional as F
 try:
     from torch_geometric.data import Data
     from torch_geometric.nn import GATConv
+
     TORCH_GEOMETRIC_AVAILABLE = True
 except ImportError:
     TORCH_GEOMETRIC_AVAILABLE = False
@@ -30,6 +31,7 @@ from ..framework.base import (
 # =============================================================================
 # GAT Network Architecture
 # =============================================================================
+
 
 class GATEncoder(nn.Module):
     """
@@ -90,9 +92,7 @@ class GATEncoder(nn.Module):
                         concat=concat_heads,
                     )
                 )
-                effective_dim = (
-                    hidden_dim if concat_heads else out_channels
-                )
+                effective_dim = hidden_dim if concat_heads else out_channels
                 self.layer_norms.append(nn.LayerNorm(effective_dim))
                 in_channels = effective_dim
 
@@ -121,9 +121,7 @@ class GATEncoder(nn.Module):
         for i, (gat_layer, layer_norm) in enumerate(zip(self.gat_layers, self.layer_norms)):
             # Apply GAT layer
             if return_attention:
-                h, (edge_idx, alpha) = gat_layer(
-                    x, edge_index, return_attention_weights=True
-                )
+                h, (edge_idx, alpha) = gat_layer(x, edge_index, return_attention_weights=True)
                 # Store attention: convert to dense matrix
                 num_nodes = x.size(0)
                 attn_matrix = torch.zeros((num_nodes, num_nodes), device=x.device)
@@ -165,12 +163,14 @@ class RiskPredictor(nn.Module):
         in_dim = hidden_dim
 
         for _ in range(num_hidden_layers):
-            layers.extend([
-                nn.Linear(in_dim, hidden_dim),
-                nn.LayerNorm(hidden_dim),
-                nn.ReLU(),
-                nn.Dropout(dropout),
-            ])
+            layers.extend(
+                [
+                    nn.Linear(in_dim, hidden_dim),
+                    nn.LayerNorm(hidden_dim),
+                    nn.ReLU(),
+                    nn.Dropout(dropout),
+                ]
+            )
             in_dim = hidden_dim
 
         # Output layer
@@ -200,16 +200,18 @@ class TemporalForecastHead(nn.Module):
         self.num_horizons = num_horizons
 
         # Horizon-specific prediction heads
-        self.horizon_predictors = nn.ModuleList([
-            nn.Sequential(
-                nn.Linear(hidden_dim, hidden_dim),
-                nn.ReLU(),
-                nn.Dropout(dropout),
-                nn.Linear(hidden_dim, 1),
-                nn.Sigmoid(),
-            )
-            for _ in range(num_horizons)
-        ])
+        self.horizon_predictors = nn.ModuleList(
+            [
+                nn.Sequential(
+                    nn.Linear(hidden_dim, hidden_dim),
+                    nn.ReLU(),
+                    nn.Dropout(dropout),
+                    nn.Linear(hidden_dim, 1),
+                    nn.Sigmoid(),
+                )
+                for _ in range(num_horizons)
+            ]
+        )
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         """
@@ -229,6 +231,7 @@ class TemporalForecastHead(nn.Module):
 # =============================================================================
 # PyG GAT Model Implementation
 # =============================================================================
+
 
 class PyGGATModel(BaseSituationAwarenessModel):
     """
@@ -254,8 +257,7 @@ class PyGGATModel(BaseSituationAwarenessModel):
     ):
         if not TORCH_GEOMETRIC_AVAILABLE:
             raise ImportError(
-                "torch_geometric not installed. "
-                "Install with: pip install torch-geometric"
+                "torch_geometric not installed. " "Install with: pip install torch-geometric"
             )
 
         super().__init__(
@@ -327,14 +329,13 @@ class PyGGATModel(BaseSituationAwarenessModel):
                 "hidden_dim": self.hidden_dim,
                 "num_layers": self.num_layers,
                 "num_heads": self.num_heads,
-            }
+            },
         )
 
         attention = None
         if return_attention and attention_weights_list:
             attention = AttentionWeights(
-                spatial=attention_weights_list,
-                metadata={"num_layers": len(attention_weights_list)}
+                spatial=attention_weights_list, metadata={"num_layers": len(attention_weights_list)}
             )
 
         return embeddings, attention
@@ -356,7 +357,7 @@ class PyGGATModel(BaseSituationAwarenessModel):
             metadata={
                 "model": self.name,
                 "predictor": "mlp",
-            }
+            },
         )
 
     @torch.no_grad()
@@ -388,19 +389,21 @@ class PyGGATModel(BaseSituationAwarenessModel):
                 "model": self.name,
                 "requested_horizons": horizons,
                 "available_horizons": self.forecast_horizons,
-            }
+            },
         )
 
     def get_config(self) -> Dict[str, Any]:
         """Get model configuration."""
         config = super().get_config()
-        config.update({
-            "input_dim": self.input_dim,
-            "num_layers": self.num_layers,
-            "num_heads": self.num_heads,
-            "dropout": self.dropout,
-            "forecast_horizons": self.forecast_horizons,
-            "device": str(self.device),
-            "num_parameters": sum(p.numel() for p in self.encoder.parameters()),
-        })
+        config.update(
+            {
+                "input_dim": self.input_dim,
+                "num_layers": self.num_layers,
+                "num_heads": self.num_heads,
+                "dropout": self.dropout,
+                "forecast_horizons": self.forecast_horizons,
+                "device": str(self.device),
+                "num_parameters": sum(p.numel() for p in self.encoder.parameters()),
+            }
+        )
         return config

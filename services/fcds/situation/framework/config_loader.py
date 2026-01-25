@@ -11,6 +11,7 @@ from typing import Any, Dict, Optional
 
 try:
     import yaml
+
     YAML_AVAILABLE = True
 except ImportError:
     YAML_AVAILABLE = False
@@ -42,6 +43,7 @@ DEFAULT_CONFIG = {
 # Configuration Loader
 # =============================================================================
 
+
 class ConfigLoader:
     """
     Load model configuration from multiple sources.
@@ -62,7 +64,7 @@ class ConfigLoader:
         if not path.exists():
             raise FileNotFoundError(f"Config file not found: {config_path}")
 
-        with open(path, 'r') as f:
+        with open(path, "r") as f:
             config = yaml.safe_load(f)
 
         logger.info(f"Loaded config from {config_path}")
@@ -169,6 +171,7 @@ class ConfigLoader:
 # Model Factory with Config
 # =============================================================================
 
+
 def create_model_from_config(
     config_path: Optional[str] = None,
     backend: Optional[str] = None,
@@ -224,6 +227,7 @@ def create_model_from_config(
 # =============================================================================
 # Hot-Swap Model Manager
 # =============================================================================
+
 
 class ModelManager:
     """

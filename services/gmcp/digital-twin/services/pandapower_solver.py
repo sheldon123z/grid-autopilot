@@ -379,9 +379,7 @@ class PandaPowerSolver:
             converged = network.converged
             iterations = network._ppc.get("iterations", 0) if hasattr(network, "_ppc") else 0
             convergence_status = (
-                ConvergenceStatus.CONVERGED
-                if converged
-                else ConvergenceStatus.NOT_CONVERGED
+                ConvergenceStatus.CONVERGED if converged else ConvergenceStatus.NOT_CONVERGED
             )
 
         except Exception as e:
@@ -561,13 +559,19 @@ class PandaPowerSolver:
         for trafo in trafo_results:
             if trafo.loading_pct > 100:
                 overloaded_trafos.append(f"{trafo.trafo_id}: {trafo.loading_pct:.1f}%")
-                warnings.append(f"Overloaded transformer {trafo.trafo_name}: {trafo.loading_pct:.1f}%")
+                warnings.append(
+                    f"Overloaded transformer {trafo.trafo_name}: {trafo.loading_pct:.1f}%"
+                )
 
         return PowerFlowResult(
             calculation_id=calc_id,
             timestamp=datetime.now(),
             converged=network.converged,
-            convergence_status=ConvergenceStatus.CONVERGED if network.converged else ConvergenceStatus.NOT_CONVERGED,
+            convergence_status=(
+                ConvergenceStatus.CONVERGED
+                if network.converged
+                else ConvergenceStatus.NOT_CONVERGED
+            ),
             iterations=0,
             mismatch_mva=0.0,
             computation_time_ms=0.0,
@@ -623,9 +627,7 @@ class PandaPowerSolver:
             timestamp=datetime.now(),
             converged=converged,
             convergence_status=(
-                ConvergenceStatus.CONVERGED
-                if converged
-                else ConvergenceStatus.MAX_ITERATIONS
+                ConvergenceStatus.CONVERGED if converged else ConvergenceStatus.MAX_ITERATIONS
             ),
             iterations=iterations,
             mismatch_mva=random.uniform(1e-9, config.tolerance_mva) if converged else 0.01,
@@ -645,9 +647,7 @@ class PandaPowerSolver:
             max_voltage_bus_id="bus_1",
         )
 
-    def _generate_mock_bus_results(
-        self, network: Any, converged: bool
-    ) -> list[BusResult]:
+    def _generate_mock_bus_results(self, network: Any, converged: bool) -> list[BusResult]:
         """Generate mock bus results."""
         import random
 
@@ -672,9 +672,7 @@ class PandaPowerSolver:
             )
         return results
 
-    def _generate_mock_line_results(
-        self, network: Any, converged: bool
-    ) -> list[LineResult]:
+    def _generate_mock_line_results(self, network: Any, converged: bool) -> list[LineResult]:
         """Generate mock line results."""
         import random
 
@@ -796,11 +794,19 @@ class PandaPowerSolver:
             # Take element out of service
             if element_type == "line":
                 idx = int(element_id)
-                element_name = net_copy.line.at[idx, "name"] if "name" in net_copy.line.columns else f"Line {idx}"
+                element_name = (
+                    net_copy.line.at[idx, "name"]
+                    if "name" in net_copy.line.columns
+                    else f"Line {idx}"
+                )
                 net_copy.line.at[idx, "in_service"] = False
             elif element_type == "trafo":
                 idx = int(element_id)
-                element_name = net_copy.trafo.at[idx, "name"] if "name" in net_copy.trafo.columns else f"Trafo {idx}"
+                element_name = (
+                    net_copy.trafo.at[idx, "name"]
+                    if "name" in net_copy.trafo.columns
+                    else f"Trafo {idx}"
+                )
                 net_copy.trafo.at[idx, "in_service"] = False
             else:
                 continue

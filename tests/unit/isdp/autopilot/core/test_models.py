@@ -3,19 +3,17 @@ Tests for autopilot core models.
 """
 
 import pytest
-from datetime import datetime
 
 import sys
-sys.path.insert(0, '/Users/zhengxiaodong/exps/grid-autopilot/services/isdp/autopilot')
+
+sys.path.insert(0, "/Users/zhengxiaodong/exps/grid-autopilot/services/isdp/autopilot")
 
 from core.models import (
     TaskType,
     TaskScope,
     TaskDefinition,
     TaskPriority,
-    RiskLevel,
     FocusArea,
-    ExpectedOutput,
     PlanStepPhase,
     PlanStepStatus,
     PlanStep,

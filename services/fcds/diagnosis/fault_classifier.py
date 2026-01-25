@@ -84,7 +84,7 @@ class FaultClassifier:
         self,
         electrical_features: ElectricalFeatures,
         alarms: List[AlarmInfo],
-        historical_context: Optional[Dict] = None
+        historical_context: Optional[Dict] = None,
     ) -> List[FaultClassification]:
         """
         对故障进行分类
@@ -112,31 +112,31 @@ class MockFaultClassifier(FaultClassifier):
         self.rules = {
             "short_circuit": {
                 "indicators": ["overcurrent", "voltage_sag", "protection_trip"],
-                "severity": FaultSeverity.CRITICAL
+                "severity": FaultSeverity.CRITICAL,
             },
             "ground_fault": {
                 "indicators": ["zero_sequence_current", "ground_relay", "insulation_drop"],
-                "severity": FaultSeverity.HIGH
+                "severity": FaultSeverity.HIGH,
             },
             "overload": {
                 "indicators": ["high_current", "temperature_rise", "no_sudden_change"],
-                "severity": FaultSeverity.MEDIUM
+                "severity": FaultSeverity.MEDIUM,
             },
             "undervoltage": {
                 "indicators": ["voltage_drop", "low_voltage_alarm", "power_quality"],
-                "severity": FaultSeverity.MEDIUM
+                "severity": FaultSeverity.MEDIUM,
             },
             "overvoltage": {
                 "indicators": ["voltage_spike", "surge_protection", "lightning"],
-                "severity": FaultSeverity.HIGH
-            }
+                "severity": FaultSeverity.HIGH,
+            },
         }
 
     def classify(
         self,
         electrical_features: ElectricalFeatures,
         alarms: List[AlarmInfo],
-        historical_context: Optional[Dict] = None
+        historical_context: Optional[Dict] = None,
     ) -> List[FaultClassification]:
         """分类故障"""
 
@@ -155,9 +155,7 @@ class MockFaultClassifier(FaultClassifier):
 
         # 匹配故障类型
         for fault_key, rule in self.rules.items():
-            matched_indicators = [
-                ind for ind in all_indicators if ind in rule["indicators"]
-            ]
+            matched_indicators = [ind for ind in all_indicators if ind in rule["indicators"]]
 
             if matched_indicators:
                 # 计算置信度
@@ -170,7 +168,7 @@ class MockFaultClassifier(FaultClassifier):
                             fault_type=FaultType(fault_key),
                             confidence=confidence,
                             severity=rule["severity"],
-                            contributing_factors=matched_indicators
+                            contributing_factors=matched_indicators,
                         )
                     )
 
@@ -181,7 +179,7 @@ class MockFaultClassifier(FaultClassifier):
                     fault_type=FaultType.UNKNOWN,
                     confidence=0.5,
                     severity=FaultSeverity.MEDIUM,
-                    contributing_factors=["insufficient_evidence"]
+                    contributing_factors=["insufficient_evidence"],
                 )
             )
 
@@ -195,9 +193,7 @@ class MockFaultClassifier(FaultClassifier):
 
         return classifications
 
-    def _analyze_electrical_features(
-        self, features: ElectricalFeatures
-    ) -> List[str]:
+    def _analyze_electrical_features(self, features: ElectricalFeatures) -> List[str]:
         """分析电气特征"""
         indicators = []
 
@@ -295,9 +291,7 @@ class MockFaultClassifier(FaultClassifier):
         return indicators
 
     def get_confidence_scores(
-        self,
-        electrical_features: ElectricalFeatures,
-        alarms: List[AlarmInfo]
+        self, electrical_features: ElectricalFeatures, alarms: List[AlarmInfo]
     ) -> Dict[FaultType, float]:
         """获取所有故障类型的置信度评分"""
 

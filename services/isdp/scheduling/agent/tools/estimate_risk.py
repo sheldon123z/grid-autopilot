@@ -52,10 +52,7 @@ class RiskFactor(BaseModel):
     impact: float = Field(ge=1.0, le=10.0, description="Impact (1-10)")
     score: float = Field(description="Risk score")
     description: str = Field(description="Risk description")
-    mitigation: Optional[str] = Field(
-        default=None,
-        description="Mitigation measures"
-    )
+    mitigation: Optional[str] = Field(default=None, description="Mitigation measures")
 
     @property
     def level(self) -> RiskLevel:
@@ -86,42 +83,16 @@ class RiskEstimateInput(ToolInput):
         crew_experience_level: Experience level of the crew.
     """
 
-    task_ids: list[str] = Field(
-        default_factory=list,
-        description="Task IDs to assess"
-    )
-    equipment_ids: list[str] = Field(
-        default_factory=list,
-        description="Equipment IDs involved"
-    )
-    operation_type: str = Field(
-        default="maintenance",
-        description="Type of operation"
-    )
-    scheduled_time: Optional[datetime] = Field(
-        default=None,
-        description="Scheduled time"
-    )
-    duration_hours: float = Field(
-        default=2.0,
-        ge=0.25,
-        le=24.0,
-        description="Expected duration"
-    )
-    weather_conditions: Optional[str] = Field(
-        default=None,
-        description="Weather conditions"
-    )
+    task_ids: list[str] = Field(default_factory=list, description="Task IDs to assess")
+    equipment_ids: list[str] = Field(default_factory=list, description="Equipment IDs involved")
+    operation_type: str = Field(default="maintenance", description="Type of operation")
+    scheduled_time: Optional[datetime] = Field(default=None, description="Scheduled time")
+    duration_hours: float = Field(default=2.0, ge=0.25, le=24.0, description="Expected duration")
+    weather_conditions: Optional[str] = Field(default=None, description="Weather conditions")
     load_percentage: float = Field(
-        default=50.0,
-        ge=0.0,
-        le=100.0,
-        description="System load percentage"
+        default=50.0, ge=0.0, le=100.0, description="System load percentage"
     )
-    crew_experience_level: str = Field(
-        default="intermediate",
-        description="Crew experience level"
-    )
+    crew_experience_level: str = Field(default="intermediate", description="Crew experience level")
 
 
 class RiskEstimateResult(BaseModel):
@@ -136,34 +107,23 @@ class RiskEstimateResult(BaseModel):
         suggested_alternatives: Alternative scheduling options.
     """
 
-    overall_risk_score: float = Field(
-        ge=0.0,
-        le=10.0,
-        description="Overall risk score"
-    )
+    overall_risk_score: float = Field(ge=0.0, le=10.0, description="Overall risk score")
     overall_risk_level: RiskLevel = Field(description="Overall risk level")
     risk_factors: list[RiskFactor] = Field(
-        default_factory=list,
-        description="Individual risk factors"
+        default_factory=list, description="Individual risk factors"
     )
     recommendation: str = Field(description="Scheduling recommendation")
     requires_additional_approval: bool = Field(
-        default=False,
-        description="Needs additional approval"
+        default=False, description="Needs additional approval"
     )
     suggested_alternatives: list[str] = Field(
-        default_factory=list,
-        description="Alternative options"
+        default_factory=list, description="Alternative options"
     )
 
     @property
     def is_acceptable(self) -> bool:
         """Check if risk level is acceptable for proceeding."""
-        return self.overall_risk_level in [
-            RiskLevel.LOW,
-            RiskLevel.NEGLIGIBLE,
-            RiskLevel.MEDIUM
-        ]
+        return self.overall_risk_level in [RiskLevel.LOW, RiskLevel.NEGLIGIBLE, RiskLevel.MEDIUM]
 
 
 class EstimateRiskTool(BaseTool[RiskEstimateResult]):
@@ -186,14 +146,11 @@ class EstimateRiskTool(BaseTool[RiskEstimateResult]):
                 "Considers equipment reliability, safety factors, load impact, "
                 "weather conditions, and crew experience."
             ),
-            version="1.0.0"
+            version="1.0.0",
         )
         self.risk_service_url = risk_service_url
 
-    async def execute(
-        self,
-        input_data: RiskEstimateInput
-    ) -> ToolResult[RiskEstimateResult]:
+    async def execute(self, input_data: RiskEstimateInput) -> ToolResult[RiskEstimateResult]:
         """Execute risk estimation.
 
         Args:
@@ -210,20 +167,17 @@ class EstimateRiskTool(BaseTool[RiskEstimateResult]):
                 metadata={
                     "task_count": len(input_data.task_ids),
                     "equipment_count": len(input_data.equipment_ids),
-                    "operation_type": input_data.operation_type
-                }
+                    "operation_type": input_data.operation_type,
+                },
             )
         except Exception as e:
             return ToolResult(
                 status=ToolStatus.FAILURE,
                 error=f"Risk estimation failed: {str(e)}",
-                metadata={"exception_type": type(e).__name__}
+                metadata={"exception_type": type(e).__name__},
             )
 
-    async def _calculate_risks(
-        self,
-        input_data: RiskEstimateInput
-    ) -> RiskEstimateResult:
+    async def _calculate_risks(self, input_data: RiskEstimateInput) -> RiskEstimateResult:
         """Calculate risk factors and overall risk.
 
         Args:
@@ -263,10 +217,7 @@ class EstimateRiskTool(BaseTool[RiskEstimateResult]):
             RiskCategory.HUMAN_ERROR: 0.10,
         }
 
-        overall_score = sum(
-            rf.score * weights.get(rf.category, 0.1)
-            for rf in risk_factors
-        )
+        overall_score = sum(rf.score * weights.get(rf.category, 0.1) for rf in risk_factors)
 
         # Determine overall risk level
         if overall_score >= 8:
@@ -281,10 +232,7 @@ class EstimateRiskTool(BaseTool[RiskEstimateResult]):
             overall_level = RiskLevel.NEGLIGIBLE
 
         # Generate recommendation
-        recommendation = self._generate_recommendation(
-            overall_level,
-            risk_factors
-        )
+        recommendation = self._generate_recommendation(overall_level, risk_factors)
 
         # Determine if additional approval is needed
         requires_approval = overall_level in [RiskLevel.HIGH, RiskLevel.CRITICAL]
@@ -300,13 +248,10 @@ class EstimateRiskTool(BaseTool[RiskEstimateResult]):
             risk_factors=risk_factors,
             recommendation=recommendation,
             requires_additional_approval=requires_approval,
-            suggested_alternatives=alternatives
+            suggested_alternatives=alternatives,
         )
 
-    async def _assess_equipment_risk(
-        self,
-        input_data: RiskEstimateInput
-    ) -> RiskFactor:
+    async def _assess_equipment_risk(self, input_data: RiskEstimateInput) -> RiskFactor:
         """Assess equipment failure risk.
 
         Args:
@@ -317,8 +262,7 @@ class EstimateRiskTool(BaseTool[RiskEstimateResult]):
         """
         # Mock: Higher risk for older/critical equipment
         critical_equipment = sum(
-            1 for e in input_data.equipment_ids
-            if "220kV" in e or "500kV" in e
+            1 for e in input_data.equipment_ids if "220kV" in e or "500kV" in e
         )
         probability = min(0.1 + (critical_equipment * 0.05), 0.5)
         impact = 5.0 + (critical_equipment * 1.0)
@@ -332,13 +276,10 @@ class EstimateRiskTool(BaseTool[RiskEstimateResult]):
                 f"Equipment failure risk for {len(input_data.equipment_ids)} "
                 f"equipment items ({critical_equipment} critical)"
             ),
-            mitigation="Ensure backup equipment and isolation procedures ready"
+            mitigation="Ensure backup equipment and isolation procedures ready",
         )
 
-    async def _assess_safety_risk(
-        self,
-        input_data: RiskEstimateInput
-    ) -> RiskFactor:
+    async def _assess_safety_risk(self, input_data: RiskEstimateInput) -> RiskFactor:
         """Assess safety incident risk.
 
         Args:
@@ -367,13 +308,10 @@ class EstimateRiskTool(BaseTool[RiskEstimateResult]):
                 f"Safety risk for {input_data.operation_type} operation "
                 f"({input_data.duration_hours}h duration)"
             ),
-            mitigation="Follow safety protocols, ensure proper PPE and lockout/tagout"
+            mitigation="Follow safety protocols, ensure proper PPE and lockout/tagout",
         )
 
-    async def _assess_load_impact_risk(
-        self,
-        input_data: RiskEstimateInput
-    ) -> RiskFactor:
+    async def _assess_load_impact_risk(self, input_data: RiskEstimateInput) -> RiskFactor:
         """Assess load impact risk.
 
         Args:
@@ -392,16 +330,11 @@ class EstimateRiskTool(BaseTool[RiskEstimateResult]):
             probability=probability,
             impact=impact,
             score=probability * impact,
-            description=(
-                f"Load impact risk at {input_data.load_percentage}% system load"
-            ),
-            mitigation="Monitor load conditions, prepare load shedding if needed"
+            description=(f"Load impact risk at {input_data.load_percentage}% system load"),
+            mitigation="Monitor load conditions, prepare load shedding if needed",
         )
 
-    async def _assess_weather_risk(
-        self,
-        input_data: RiskEstimateInput
-    ) -> RiskFactor:
+    async def _assess_weather_risk(self, input_data: RiskEstimateInput) -> RiskFactor:
         """Assess weather-related risk.
 
         Args:
@@ -420,10 +353,7 @@ class EstimateRiskTool(BaseTool[RiskEstimateResult]):
             "wind": (0.30, 4.5),
         }
         conditions = input_data.weather_conditions or "clear"
-        probability, impact = weather_risk.get(
-            conditions.lower(),
-            (0.10, 2.0)
-        )
+        probability, impact = weather_risk.get(conditions.lower(), (0.10, 2.0))
 
         return RiskFactor(
             category=RiskCategory.WEATHER,
@@ -431,13 +361,10 @@ class EstimateRiskTool(BaseTool[RiskEstimateResult]):
             impact=impact,
             score=probability * impact,
             description=f"Weather risk under {conditions} conditions",
-            mitigation="Monitor weather forecast, prepare for delays or rescheduling"
+            mitigation="Monitor weather forecast, prepare for delays or rescheduling",
         )
 
-    async def _assess_human_error_risk(
-        self,
-        input_data: RiskEstimateInput
-    ) -> RiskFactor:
+    async def _assess_human_error_risk(self, input_data: RiskEstimateInput) -> RiskFactor:
         """Assess human error risk.
 
         Args:
@@ -455,8 +382,7 @@ class EstimateRiskTool(BaseTool[RiskEstimateResult]):
             "trainee": (0.35, 7.0),
         }
         probability, impact = experience_factor.get(
-            input_data.crew_experience_level.lower(),
-            (0.15, 5.0)
+            input_data.crew_experience_level.lower(), (0.15, 5.0)
         )
 
         # Fatigue factor for long operations
@@ -472,14 +398,10 @@ class EstimateRiskTool(BaseTool[RiskEstimateResult]):
                 f"Human error risk with {input_data.crew_experience_level} "
                 f"crew over {input_data.duration_hours}h"
             ),
-            mitigation="Provide supervision, enforce break schedules, double-check procedures"
+            mitigation="Provide supervision, enforce break schedules, double-check procedures",
         )
 
-    def _generate_recommendation(
-        self,
-        level: RiskLevel,
-        factors: list[RiskFactor]
-    ) -> str:
+    def _generate_recommendation(self, level: RiskLevel, factors: list[RiskFactor]) -> str:
         """Generate scheduling recommendation based on risk assessment.
 
         Args:
@@ -510,14 +432,10 @@ class EstimateRiskTool(BaseTool[RiskEstimateResult]):
                 "No special precautions required."
             )
         else:
-            return (
-                "NEGLIGIBLE RISK: Routine operation. Follow standard procedures."
-            )
+            return "NEGLIGIBLE RISK: Routine operation. Follow standard procedures."
 
     def _suggest_alternatives(
-        self,
-        input_data: RiskEstimateInput,
-        factors: list[RiskFactor]
+        self, input_data: RiskEstimateInput, factors: list[RiskFactor]
     ) -> list[str]:
         """Suggest alternative scheduling options.
 
@@ -531,34 +449,21 @@ class EstimateRiskTool(BaseTool[RiskEstimateResult]):
         alternatives = []
 
         # Check weather-related suggestions
-        weather_risk = next(
-            (f for f in factors if f.category == RiskCategory.WEATHER),
-            None
-        )
+        weather_risk = next((f for f in factors if f.category == RiskCategory.WEATHER), None)
         if weather_risk and weather_risk.score > 2:
-            alternatives.append(
-                "Reschedule to a day with better weather conditions"
-            )
+            alternatives.append("Reschedule to a day with better weather conditions")
 
         # Check load-related suggestions
-        load_risk = next(
-            (f for f in factors if f.category == RiskCategory.LOAD_IMPACT),
-            None
-        )
+        load_risk = next((f for f in factors if f.category == RiskCategory.LOAD_IMPACT), None)
         if load_risk and load_risk.score > 3:
             alternatives.append(
                 "Schedule during off-peak hours (22:00-06:00) for lower load impact"
             )
 
         # Check crew-related suggestions
-        human_risk = next(
-            (f for f in factors if f.category == RiskCategory.HUMAN_ERROR),
-            None
-        )
+        human_risk = next((f for f in factors if f.category == RiskCategory.HUMAN_ERROR), None)
         if human_risk and human_risk.score > 2:
-            alternatives.append(
-                "Assign more experienced crew or provide additional supervision"
-            )
+            alternatives.append("Assign more experienced crew or provide additional supervision")
 
         # Check duration-related suggestions
         if input_data.duration_hours > 6:
@@ -580,55 +485,49 @@ class EstimateRiskTool(BaseTool[RiskEstimateResult]):
                 "task_ids": {
                     "type": "array",
                     "items": {"type": "string"},
-                    "description": "Task IDs to assess"
+                    "description": "Task IDs to assess",
                 },
                 "equipment_ids": {
                     "type": "array",
                     "items": {"type": "string"},
-                    "description": "Equipment IDs involved"
+                    "description": "Equipment IDs involved",
                 },
                 "operation_type": {
                     "type": "string",
-                    "enum": [
-                        "maintenance", "switching", "inspection",
-                        "repair", "installation"
-                    ],
+                    "enum": ["maintenance", "switching", "inspection", "repair", "installation"],
                     "default": "maintenance",
-                    "description": "Type of operation"
+                    "description": "Type of operation",
                 },
                 "scheduled_time": {
                     "type": "string",
                     "format": "date-time",
-                    "description": "Scheduled time"
+                    "description": "Scheduled time",
                 },
                 "duration_hours": {
                     "type": "number",
                     "minimum": 0.25,
                     "maximum": 24,
                     "default": 2.0,
-                    "description": "Expected duration in hours"
+                    "description": "Expected duration in hours",
                 },
                 "weather_conditions": {
                     "type": "string",
                     "enum": ["clear", "cloudy", "rain", "storm", "snow", "wind"],
-                    "description": "Weather conditions"
+                    "description": "Weather conditions",
                 },
                 "load_percentage": {
                     "type": "number",
                     "minimum": 0,
                     "maximum": 100,
                     "default": 50,
-                    "description": "System load percentage"
+                    "description": "System load percentage",
                 },
                 "crew_experience_level": {
                     "type": "string",
-                    "enum": [
-                        "expert", "experienced", "intermediate",
-                        "junior", "trainee"
-                    ],
+                    "enum": ["expert", "experienced", "intermediate", "junior", "trainee"],
                     "default": "intermediate",
-                    "description": "Crew experience level"
-                }
+                    "description": "Crew experience level",
+                },
             },
-            "required": ["task_ids"]
+            "required": ["task_ids"],
         }

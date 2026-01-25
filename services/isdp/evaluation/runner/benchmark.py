@@ -82,8 +82,8 @@ class BenchmarkResult(BaseModel):
             "",
             "## Summary",
             "",
-            f"| Metric | Value |",
-            f"|--------|-------|",
+            "| Metric | Value |",
+            "|--------|-------|",
             f"| Total Scenarios | {self.total_scenarios} |",
             f"| Passed | {self.passed_scenarios} |",
             f"| Failed | {self.failed_scenarios} |",
@@ -101,21 +101,25 @@ class BenchmarkResult(BaseModel):
             lines.append(f"| {category} | {score:.2%} |")
 
         if self.regressions:
-            lines.extend([
-                "",
-                "## Regressions Detected",
-                "",
-            ])
+            lines.extend(
+                [
+                    "",
+                    "## Regressions Detected",
+                    "",
+                ]
+            )
             for reg in self.regressions:
                 lines.append(f"- {reg}")
 
-        lines.extend([
-            "",
-            "## Scenario Details",
-            "",
-            "| Scenario | Category | Difficulty | Score | Status |",
-            "|----------|----------|------------|-------|--------|",
-        ])
+        lines.extend(
+            [
+                "",
+                "## Scenario Details",
+                "",
+                "| Scenario | Category | Difficulty | Score | Status |",
+                "|----------|----------|------------|-------|--------|",
+            ]
+        )
 
         for result in self.scenario_results:
             status = "PASS" if result.score.passed else "FAIL"
