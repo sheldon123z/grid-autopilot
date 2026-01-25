@@ -4,7 +4,7 @@ from datetime import datetime, timedelta
 from typing import Any
 from uuid import UUID
 
-from .models import (
+from models import (
     FeedbackRecord,
     FeedbackResult,
     FeedbackStats,
