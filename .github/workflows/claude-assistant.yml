@@ -33,6 +33,7 @@ jobs:
       contents: write
       pull-requests: write
       issues: write
+      id-token: write  # Required for Claude Code Action OIDC
 
     steps:
       - name: Checkout repository
