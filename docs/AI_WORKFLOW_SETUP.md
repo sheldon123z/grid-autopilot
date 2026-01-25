@@ -33,10 +33,10 @@
 - 需要 GitHub Copilot Business 或 Enterprise 订阅
 - 或组织启用了 Copilot Code Review 功能
 
-### 2. Claude Code (通过 GitHub App)
+### 2. Claude Code (Anthropic API)
 
-- 运行 `claude /install-github-app` 自动配置
-- 自动设置 `CLAUDE_CODE_OAUTH_TOKEN` Secret
+- 需要 Anthropic API Key
+- 配置为 GitHub Secret: `ANTHROPIC_API_KEY`
 
 ### 3. 仓库设置
 
@@ -45,21 +45,7 @@
 
 ## 配置步骤
 
-### 步骤 1: 安装 Claude Code GitHub App (推荐方式)
-
-```bash
-# 在 Claude Code 终端中运行
-claude /install-github-app
-```
-
-这会自动完成:
-- ✅ 安装 GitHub App
-- ✅ 配置 `CLAUDE_CODE_OAUTH_TOKEN` Secret
-- ✅ 设置必要的权限
-
-### 步骤 1b: 手动配置 (可选)
-
-如果需要使用直接 API Key 而非 OAuth:
+### 步骤 1: 配置 GitHub Secrets
 
 ```bash
 # 在仓库 Settings → Secrets and variables → Actions 中添加:
