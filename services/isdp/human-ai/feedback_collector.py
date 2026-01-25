@@ -122,7 +122,7 @@ class FeedbackCollector:
         Returns:
             FeedbackStats: 反馈统计
         """
-        now = datetime.utcnow()
+        now = datetime.now()
         period_start = now - timedelta(days=period_days)
 
         records = [

@@ -128,6 +128,32 @@ async def submit_feedback(submission: FeedbackSubmission):
     )
 
 
+@app.get("/v1/feedback/stats", response_model=FeedbackStats)
+async def get_feedback_stats(
+    period_days: int = Query(default=7, ge=1, le=365)
+):
+    """获取反馈统计"""
+    if feedback_collector is None:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Feedback collector not initialized"
+        )
+
+    return feedback_collector.get_stats(period_days)
+
+
+@app.get("/v1/feedback/decision/{decision_id}", response_model=list[FeedbackRecord])
+async def get_decision_feedback(decision_id: str):
+    """获取决策的所有反馈"""
+    if feedback_collector is None:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Feedback collector not initialized"
+        )
+
+    return feedback_collector.get_decision_feedback(decision_id)
+
+
 @app.get("/v1/feedback/{feedback_id}", response_model=FeedbackRecord)
 async def get_feedback(feedback_id: UUID):
     """获取反馈详情"""
@@ -144,32 +170,6 @@ async def get_feedback(feedback_id: UUID):
             detail=f"Feedback {feedback_id} not found"
         )
     return record
-
-
-@app.get("/v1/feedback/decision/{decision_id}", response_model=list[FeedbackRecord])
-async def get_decision_feedback(decision_id: str):
-    """获取决策的所有反馈"""
-    if feedback_collector is None:
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="Feedback collector not initialized"
-        )
-
-    return feedback_collector.get_decision_feedback(decision_id)
-
-
-@app.get("/v1/feedback/stats", response_model=FeedbackStats)
-async def get_feedback_stats(
-    period_days: int = Query(default=7, ge=1, le=365)
-):
-    """获取反馈统计"""
-    if feedback_collector is None:
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="Feedback collector not initialized"
-        )
-
-    return feedback_collector.get_stats(period_days)
 
 
 # === 协同 API ===

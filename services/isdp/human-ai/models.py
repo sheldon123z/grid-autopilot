@@ -52,7 +52,7 @@ class FeedbackResult(BaseModel):
     feedback_id: UUID = Field(default_factory=uuid4)
     correction_applied: bool = False
     message: str | None = None
-    timestamp: datetime = Field(default_factory=datetime.utcnow)
+    timestamp: datetime = Field(default_factory=lambda: datetime.now())
 
 
 class FeedbackRecord(BaseModel):
@@ -64,7 +64,7 @@ class FeedbackRecord(BaseModel):
     comments: str | None = None
     correction_data: dict[str, Any] | None = None
     user_id: str | None = None
-    created_at: datetime = Field(default_factory=datetime.utcnow)
+    created_at: datetime = Field(default_factory=lambda: datetime.now())
     processed: bool = False
     applied_to_model: bool = False
 
@@ -85,7 +85,7 @@ class ApprovalResponse(BaseModel):
     approval_id: UUID = Field(default_factory=uuid4)
     task_id: str
     status: ApprovalStatus = ApprovalStatus.PENDING
-    created_at: datetime = Field(default_factory=datetime.utcnow)
+    created_at: datetime = Field(default_factory=lambda: datetime.now())
     expires_at: datetime | None = None
     assigned_to: str | None = None
 
@@ -104,7 +104,7 @@ class EscalationResult(BaseModel):
     escalation_id: UUID = Field(default_factory=uuid4)
     assigned_to: str | None = None
     priority: str = "high"
-    timestamp: datetime = Field(default_factory=datetime.utcnow)
+    timestamp: datetime = Field(default_factory=lambda: datetime.now())
 
 
 # === API 模型 ===
@@ -114,7 +114,7 @@ class HealthResponse(BaseModel):
     status: str
     service: str
     version: str
-    timestamp: datetime = Field(default_factory=datetime.utcnow)
+    timestamp: datetime = Field(default_factory=lambda: datetime.now())
 
 
 class FeedbackStats(BaseModel):

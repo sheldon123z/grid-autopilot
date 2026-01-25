@@ -53,7 +53,7 @@ class CollaborationManager:
         Returns:
             ApprovalResponse: 审批响应
         """
-        expires_at = datetime.utcnow() + timedelta(
+        expires_at = datetime.now() + timedelta(
             seconds=settings.approval_timeout_seconds
         )
 
@@ -200,7 +200,7 @@ class CollaborationManager:
 
     def get_stats(self) -> CollaborationStats:
         """获取协同统计"""
-        today = datetime.utcnow().date()
+        today = datetime.now().date()
 
         pending = sum(
             1 for r in self._approval_requests.values()
