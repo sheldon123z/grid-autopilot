@@ -40,7 +40,8 @@
     "playwright@claude-plugins-official": true,
     "code-documentation@claude-code-workflows": true,
     "ralph-loop@claude-plugins-official": true,
-    "pyright-lsp@claude-plugins-official": true
+    "pyright-lsp@claude-plugins-official": true,
+    "hookify@claude-plugins-official": true
   },
   "project": {
     "name": "Grid AutoPilot",
