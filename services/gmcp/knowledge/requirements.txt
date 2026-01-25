@@ -1,0 +1,90 @@
+# GMCP Knowledge Graph Service - Dependencies
+# Knowledge graph construction, management, and reasoning with Neo4j
+
+# ============================================================================
+# Web Framework & API
+# ============================================================================
+fastapi>=0.109.0
+uvicorn[standard]>=0.27.0
+pydantic>=2.5.0
+pydantic-settings>=2.1.0
+python-multipart>=0.0.6
+
+# ============================================================================
+# Async HTTP Client
+# ============================================================================
+httpx>=0.26.0
+
+# ============================================================================
+# Graph Database (Neo4j)
+# ============================================================================
+neo4j>=5.15.0  # Official Neo4j Python driver (sync and async)
+neomodel>=5.2.0  # OGM for Neo4j (optional, for higher-level abstractions)
+
+# ============================================================================
+# NLP & Entity Extraction
+# ============================================================================
+spacy>=3.7.0  # NLP library for entity extraction
+# Install language model: python -m spacy download zh_core_web_sm
+transformers>=4.36.0  # Transformer models for NER
+torch>=2.1.0  # Required for transformers
+
+# Named Entity Recognition
+nervaluate>=0.1.8  # NER evaluation metrics
+
+# ============================================================================
+# Knowledge Graph Processing
+# ============================================================================
+rdflib>=7.0.0  # RDF graph processing
+owlrl>=6.0.2  # OWL reasoning
+pyshacl>=0.25.0  # SHACL validation for knowledge graphs
+
+# ============================================================================
+# Graph Algorithms
+# ============================================================================
+networkx>=3.2.0  # Graph analysis
+python-igraph>=0.11.0  # High-performance graph library
+
+# ============================================================================
+# Data Science
+# ============================================================================
+numpy>=1.26.0
+pandas>=2.1.0
+scikit-learn>=1.3.0
+scipy>=1.11.0
+
+# ============================================================================
+# Database & Storage
+# ============================================================================
+psycopg2-binary>=2.9.9  # PostgreSQL for metadata
+asyncpg>=0.29.0
+sqlalchemy>=2.0.23
+sqlalchemy[asyncio]>=2.0.23
+
+# ============================================================================
+# Caching
+# ============================================================================
+redis>=5.0.0
+aioredis>=2.0.1
+
+# ============================================================================
+# Observability & Monitoring
+# ============================================================================
+opentelemetry-api>=1.22.0
+opentelemetry-sdk>=1.22.0
+opentelemetry-instrumentation-fastapi>=0.43b0
+opentelemetry-exporter-otlp>=1.22.0
+prometheus-client>=0.19.0
+
+# ============================================================================
+# Authentication & Security
+# ============================================================================
+python-jose[cryptography]>=3.3.0
+passlib[bcrypt]>=1.7.4
+cryptography>=41.0.0
+
+# ============================================================================
+# Utilities
+# ============================================================================
+python-dateutil>=2.8.2
+pytz>=2023.3

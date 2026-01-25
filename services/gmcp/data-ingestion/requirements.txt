@@ -1,0 +1,67 @@
+# GMCP Data Ingestion Service - Dependencies
+# Core data ingestion service for multi-source SCADA/PMU/CDC data
+
+# ============================================================================
+# Web Framework & API
+# ============================================================================
+fastapi>=0.109.0
+uvicorn[standard]>=0.27.0
+pydantic>=2.5.0
+pydantic-settings>=2.1.0
+python-multipart>=0.0.6
+
+# ============================================================================
+# Async HTTP Client
+# ============================================================================
+httpx>=0.26.0
+
+# ============================================================================
+# Messaging & Data Streaming
+# ============================================================================
+aiokafka>=0.10.0  # Async Kafka client for data publishing
+confluent-kafka>=2.3.0  # Alternative Kafka client with Avro support
+fastavro>=1.9.0  # Fast Avro serialization
+
+# ============================================================================
+# Data Processing
+# ============================================================================
+numpy>=1.26.0
+pandas>=2.1.0
+
+# ============================================================================
+# Caching & Storage
+# ============================================================================
+redis>=5.0.0  # Redis client for caching and state management
+aioredis>=2.0.1  # Async Redis client
+
+# ============================================================================
+# Protocol Support (Industrial protocols)
+# ============================================================================
+# Note: IEC 60870-5-104 and IEC 61850 typically require specialized libraries
+# These may need custom installation or proprietary libraries
+pymodbus>=3.5.0  # Modbus protocol (common in SCADA systems)
+opcua>=0.98.13  # OPC-UA protocol
+# lib60870>=2.0.0  # IEC 60870-5-104 (may need manual installation)
+
+# ============================================================================
+# Observability & Monitoring
+# ============================================================================
+opentelemetry-api>=1.22.0
+opentelemetry-sdk>=1.22.0
+opentelemetry-instrumentation-fastapi>=0.43b0
+opentelemetry-exporter-otlp>=1.22.0
+prometheus-client>=0.19.0
+
+# ============================================================================
+# Authentication & Security
+# ============================================================================
+python-jose[cryptography]>=3.3.0
+passlib[bcrypt]>=1.7.4
+python-multipart>=0.0.6
+cryptography>=41.0.0
+
+# ============================================================================
+# Utilities
+# ============================================================================
+python-dateutil>=2.8.2
+pytz>=2023.3
