@@ -6,10 +6,19 @@ on:
   schedule:
     - cron: '0 9 1 * *'   # First day of month at 9:00 AM UTC
     - cron: '0 9 15 * *'  # 15th day of month at 9:00 AM UTC
-  
+
   # Allow manual triggering
   workflow_dispatch:
-  
+    inputs:
+      auto_merge:
+        description: 'Auto-merge after AI review passes'
+        type: boolean
+        default: true
+      use_claude:
+        description: 'Use Claude for enhanced review'
+        type: boolean
+        default: false
+
   # Run on push to main/develop for testing (optional)
   push:
     branches: [main, develop]
@@ -145,9 +154,73 @@ jobs:
               owner: context.repo.owner,
               repo: context.repo.repo,
               issue_number: pr.number,
-              labels: ['documentation', 'automated']
+              labels: ['documentation', 'automated', 'ai-review']
             });
-      
+
+            // Store PR number for later steps
+            core.exportVariable('PR_NUMBER', pr.number);
+            core.exportVariable('PR_URL', pr.html_url);
+
+      # Step: Request Copilot Review (Copilot will auto-review if ruleset is configured)
+      - name: Request Copilot Review
+        if: steps.update_docs.outputs.has_changes == 'true'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const prNumber = process.env.PR_NUMBER;
+
+            // Add comment to trigger Copilot review explicitly
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: prNumber,
+              body: '@copilot 请审查这个自动生成的文档更新PR。检查以下内容：\n1. 文档格式是否正确\n2. 链接是否有效\n3. 内容是否准确\n\n如果没有问题，请确认可以合并。'
+            });
+
+            console.log(`Requested Copilot review for PR #${prNumber}`);
+
+      # Step: Enable Auto-Merge (requires branch protection with auto-merge enabled)
+      - name: Enable Auto-Merge
+        if: steps.update_docs.outputs.has_changes == 'true' && (github.event.inputs.auto_merge == 'true' || github.event_name == 'schedule')
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const prNumber = process.env.PR_NUMBER;
+
+            try {
+              // Enable auto-merge via GraphQL
+              const query = `
+                mutation EnableAutoMerge($pullRequestId: ID!) {
+                  enablePullRequestAutoMerge(input: {
+                    pullRequestId: $pullRequestId,
+                    mergeMethod: SQUASH
+                  }) {
+                    pullRequest {
+                      autoMergeRequest {
+                        enabledAt
+                      }
+                    }
+                  }
+                }
+              `;
+
+              // Get PR node ID first
+              const { data: pr } = await github.rest.pulls.get({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                pull_number: parseInt(prNumber)
+              });
+
+              await github.graphql(query, {
+                pullRequestId: pr.node_id
+              });
+
+              console.log(`Auto-merge enabled for PR #${prNumber}`);
+            } catch (error) {
+              console.log(`Auto-merge not available: ${error.message}`);
+              console.log('PR will need manual merge after review.');
+            }
+
       - name: Summary
         if: always()
         run: |
