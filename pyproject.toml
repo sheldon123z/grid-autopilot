@@ -141,6 +141,8 @@ exclude = '''
 [tool.ruff]
 line-length = 100
 target-version = "py311"
+
+[tool.ruff.lint]
 select = [
     "E",  # pycodestyle errors
     "W",  # pycodestyle warnings
@@ -156,7 +158,17 @@ ignore = [
     "C901",  # too complex
 ]
 
-[tool.ruff.isort]
+[tool.ruff.lint.per-file-ignores]
+# Scripts often modify sys.path before importing
+"scripts/*.py" = ["E402"]
+# Test files may need imports after fixtures/setup
+"tests/**/*.py" = ["E402"]
+# Service main files may need sys.path manipulation
+"services/**/main.py" = ["E402"]
+# __init__.py files often have imports after docstrings
+"**/__init__.py" = ["E402"]
+
+[tool.ruff.lint.isort]
 known-first-party = ["shared", "services"]
 
 [tool.mypy]

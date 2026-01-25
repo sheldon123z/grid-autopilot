@@ -7,20 +7,55 @@ and feedback aggregation.
 
 import argparse
 import asyncio
+import importlib.util
 import json
+import sys
 import time
 from pathlib import Path
 
-from shared.agent.multi.orchestrator.graph import MultiAgentOrchestrator, OrchestrationConfig
+from shared.agent.multi.orchestrator.graph import (
+    MultiAgentOrchestrator,
+    OrchestrationConfig,
+)
 from shared.agent.multi.roles.executor import ExecutorRole
 from shared.agent.multi.roles.planner import PlannerRole, MockLLMClient as PlannerMock
 from shared.agent.multi.roles.critic import CriticRole, MockCriticLLMClient
 from shared.agent.multi.roles.reviewer import ReviewerRole, MockReviewerLLMClient
 from shared.feedback.optimization.aggregator import FeedbackAggregator, AggregationConfig
 from shared.feedback.collection.models import Feedback, FeedbackType, Rating
-from services.fcds.fault-assistant.aggregation.semantic import SemanticAggregator, MockLLMClient
-from services.fcds.fault-assistant.models.alarm import RawAlarm, AlarmSeverity, AlarmType
-from services.fcds.fault-assistant.service import FaultAssistantService
+
+
+# Import from hyphenated directory using importlib
+def _import_from_hyphenated_path(module_path: str, module_name: str):
+    """Import module from a path containing hyphens."""
+    spec = importlib.util.spec_from_file_location(module_name, module_path)
+    if spec is None or spec.loader is None:
+        raise ImportError(f"Cannot load module from {module_path}")
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[module_name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+_base_path = Path(__file__).parent.parent / "services" / "fcds" / "fault-assistant"
+
+_semantic_module = _import_from_hyphenated_path(
+    str(_base_path / "aggregation" / "semantic.py"), "fault_assistant_semantic"
+)
+SemanticAggregator = _semantic_module.SemanticAggregator
+MockLLMClient = _semantic_module.MockLLMClient
+
+_alarm_module = _import_from_hyphenated_path(
+    str(_base_path / "models" / "alarm.py"), "fault_assistant_alarm"
+)
+RawAlarm = _alarm_module.RawAlarm
+AlarmSeverity = _alarm_module.AlarmSeverity
+AlarmType = _alarm_module.AlarmType
+
+_service_module = _import_from_hyphenated_path(
+    str(_base_path / "service.py"), "fault_assistant_service"
+)
+FaultAssistantService = _service_module.FaultAssistantService
 
 
 async def benchmark_multi_agent() -> float:

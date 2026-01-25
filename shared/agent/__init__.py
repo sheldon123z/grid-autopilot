@@ -148,7 +148,7 @@ from shared.agent.base import (
     StepResult,
 )
 from shared.agent.base import (
-    AgentStatus as LegacyAgentStatus,
+    AgentStatus as LegacyAgentStatus,  # noqa: F401 - re-exported for backwards compatibility
 )
 
 # =============================================================================
@@ -439,4 +439,4 @@ __version__ = "1.1.0"
 # Make submodules accessible via attribute access
 # e.g., from shared.agent import core; core.BaseState
 if TYPE_CHECKING:
-    from shared.agent import compat, core, graphs, memory, tools
+    from shared.agent import compat, core, graphs, memory, tools  # noqa: F401

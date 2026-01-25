@@ -12,7 +12,7 @@ import numpy as np
 try:
     from stable_baselines3 import PPO
     from stable_baselines3.common.callbacks import BaseCallback
-    from stable_baselines3.common.vec_env import DummyVecEnv
+    from stable_baselines3.common.vec_env import DummyVecEnv  # noqa: F401
 
     SB3_AVAILABLE = True
 except ImportError:

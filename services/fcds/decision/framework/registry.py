@@ -243,7 +243,7 @@ def _register_default_backends():
 
     # Try to register SB3 policies if available
     try:
-        import stable_baselines3
+        import stable_baselines3  # noqa: F401
 
         logger.info("Stable-Baselines3 available for policy backends")
         # Would register PPO, etc. here

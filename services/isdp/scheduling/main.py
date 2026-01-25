@@ -13,7 +13,14 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, Optional
 
-from fastapi import Depends, FastAPI, HTTPException, Query, Path, BackgroundTasks
+from fastapi import (
+    BackgroundTasks,
+    Depends,
+    FastAPI,
+    HTTPException,
+    Path as FastAPIPath,
+    Query,
+)
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
@@ -529,7 +536,7 @@ async def validate_plan(
 @app.get("/v1/plans/{plan_id}", response_model=SchedulingPlan, tags=["Scheduling"])
 @trace_async_function(span_name="get_plan")
 async def get_plan(
-    plan_id: str = Path(description="Plan ID to retrieve"),
+    plan_id: str = FastAPIPath(description="Plan ID to retrieve"),
     current_user: TokenData = Depends(get_current_user_with_org),
 ) -> SchedulingPlan:
     """Get plan details by ID.
@@ -618,7 +625,7 @@ async def list_plans(
 
 @app.delete("/v1/plans/{plan_id}", tags=["Scheduling"])
 async def delete_plan(
-    plan_id: str = Path(description="Plan ID to delete"),
+    plan_id: str = FastAPIPath(description="Plan ID to delete"),
     current_user: TokenData = Depends(get_current_user_with_org),
 ) -> dict[str, str]:
     """Delete a scheduling plan.
@@ -658,7 +665,7 @@ class ApproveRejectRequest(BaseModel):
 
 @app.post("/v1/plans/{plan_id}/approve", response_model=SchedulingPlan, tags=["Scheduling"])
 async def approve_plan(
-    plan_id: str = Path(description="Plan ID to approve"),
+    plan_id: str = FastAPIPath(description="Plan ID to approve"),
     request: Optional[ApproveRejectRequest] = None,
     current_user: TokenData = Depends(get_current_user_with_org),
 ) -> SchedulingPlan:
@@ -713,7 +720,7 @@ async def approve_plan(
 
 @app.post("/v1/plans/{plan_id}/reject", response_model=SchedulingPlan, tags=["Scheduling"])
 async def reject_plan(
-    plan_id: str = Path(description="Plan ID to reject"),
+    plan_id: str = FastAPIPath(description="Plan ID to reject"),
     request: Optional[ApproveRejectRequest] = None,
     current_user: TokenData = Depends(get_current_user_with_org),
 ) -> SchedulingPlan:
@@ -799,7 +806,7 @@ async def list_constraints(
 # Agent session endpoints
 @app.get("/v1/agent/sessions/{session_id}", tags=["Agent"])
 async def get_agent_session(
-    session_id: str = Path(description="Agent session ID"),
+    session_id: str = FastAPIPath(description="Agent session ID"),
     current_user: TokenData = Depends(get_current_user_with_org),
 ) -> dict[str, Any]:
     """Get agent session details.

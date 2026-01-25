@@ -601,7 +601,7 @@ Examples:
 
     # Check for httpx
     try:
-        import httpx
+        import httpx  # noqa: F401
     except ImportError:
         logger.error("httpx is required. Install with: pip install httpx")
         return 1

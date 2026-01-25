@@ -777,7 +777,7 @@ Examples:
 
     # Check for required packages
     try:
-        from sqlalchemy.ext.asyncio import create_async_engine
+        from sqlalchemy.ext.asyncio import create_async_engine  # noqa: F401
     except ImportError:
         logger.error(
             "SQLAlchemy async is required. Install with: pip install sqlalchemy[asyncio] asyncpg"

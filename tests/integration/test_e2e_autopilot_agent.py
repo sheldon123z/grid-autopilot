@@ -7,8 +7,7 @@ Intent Parsing → Plan Generation → Tool Execution → Memory/Feedback
 
 import pytest
 import asyncio
-from typing import Dict, Any, List
-from datetime import datetime
+from typing import List
 import httpx
 import json
 
@@ -71,7 +70,10 @@ class TestAutopilotAgentWorkflow:
             assert "intent_type" in intent
             assert "entities" in intent
             print(f"  ✓ Intent: {intent['intent_type']}")
-            print(f"    Entities: {', '.join([f\"{e['type']}={e['value']}\" for e in intent['entities']])}")
+            entities_str = ", ".join(
+                f"{e['type']}={e['value']}" for e in intent["entities"]
+            )
+            print(f"    Entities: {entities_str}")
 
             # Step 3: Check generated plan
             print("\n[Step 3/6] Checking execution plan...")
@@ -118,7 +120,7 @@ class TestAutopilotAgentWorkflow:
             response = response_response.json()
             assert "content" in response
             assert "cards" in response
-            print(f"  ✓ Response formatted")
+            print("  ✓ Response formatted")
             print(f"    Content length: {len(response['content'])} chars")
             print(f"    Cards: {len(response['cards'])} attached")
 

@@ -9,6 +9,7 @@ from typing import Optional
 
 import torch
 import torch.nn as nn
+import torch.nn.functional as F
 from torch_geometric.data import Data
 
 from .gnn import GridTopologyGNN
@@ -288,7 +289,3 @@ class LinkPredictor(nn.Module):
         neg_loss = F.binary_cross_entropy_with_logits(neg_logits, torch.zeros_like(neg_logits))
 
         return (pos_loss + neg_loss) / 2
-
-
-# Import F for loss computation
-import torch.nn.functional as F

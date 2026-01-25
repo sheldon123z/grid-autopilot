@@ -13,7 +13,7 @@ def extract_endpoints_from_file(file_path):
     try:
         with open(file_path, "r", encoding="utf-8") as f:
             content = f.read()
-    except:
+    except Exception:
         return []
 
     endpoints = []

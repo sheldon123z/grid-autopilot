@@ -12,7 +12,7 @@ import torch.nn as nn
 import torch.nn.functional as F
 
 try:
-    from torch_geometric.data import Data
+    from torch_geometric.data import Data  # noqa: F401
     from torch_geometric.nn import GATConv
 
     TORCH_GEOMETRIC_AVAILABLE = True

@@ -100,7 +100,7 @@ class MetricsRegistry:
     def _setup_prometheus(self) -> None:
         """Setup Prometheus client library."""
         try:
-            import prometheus_client
+            import prometheus_client  # noqa: F401
 
             self._prometheus_available = True
 

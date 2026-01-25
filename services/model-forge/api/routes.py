@@ -17,7 +17,7 @@ from pydantic import BaseModel, Field
 model_forge_path = Path(__file__).parent.parent.parent.parent.parent / "model-forge"
 sys.path.insert(0, str(model_forge_path))
 
-from model_forge import ModelForgePipeline, PipelineConfig
+from model_forge import ModelForgePipeline, PipelineConfig  # noqa: E402
 
 # 创建路由器
 router = APIRouter(prefix="/api/v1", tags=["model-forge"])

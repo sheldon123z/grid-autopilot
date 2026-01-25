@@ -105,7 +105,7 @@ def init_metrics(port: int = 8000) -> None:
         return
 
     try:
-        from prometheus_client import Counter, Histogram, Gauge, start_http_server
+        from prometheus_client import Counter, Histogram, Gauge, start_http_server  # noqa: F401
 
         # Agent request metrics
         agent_request_counter = Counter(

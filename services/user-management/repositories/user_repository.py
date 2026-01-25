@@ -7,7 +7,7 @@ from datetime import datetime
 from uuid import UUID
 
 import bcrypt
-from sqlalchemy import func, or_, select
+from sqlalchemy import and_, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload
 

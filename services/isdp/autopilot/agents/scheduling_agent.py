@@ -159,8 +159,8 @@ class GridSchedulingAgent(Agent[SchedulingState]):
 
         # Initialize executor
         self.registry = ToolRegistry()
-        for tool in self._tools:
-            self.registry.register(tool)
+        for t in self._tools:
+            self.registry.register(t)
 
         self.executor = ReActExecutor(
             registry=self.registry,

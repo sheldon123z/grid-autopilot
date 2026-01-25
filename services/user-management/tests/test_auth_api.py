@@ -19,6 +19,7 @@ from unittest.mock import patch
 from main import app
 from models.database import User, Organization
 from database import Base
+from utils.jwt import create_access_token, create_refresh_token
 
 
 # Test database setup

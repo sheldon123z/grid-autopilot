@@ -207,7 +207,7 @@ class EmbeddingGenerator:
         except ImportError:
             try:
                 # Fallback to sentence-transformers
-                from sentence_transformers import SentenceTransformer
+                from sentence_transformers import SentenceTransformer  # noqa: F401
 
                 self._provider = SentenceTransformerWrapper(
                     model_name=self.config.model_name,

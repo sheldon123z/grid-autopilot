@@ -202,7 +202,7 @@ class SchemaRegistry:
     def _check_avro_available(self) -> bool:
         """Check if the avro library is available."""
         try:
-            import avro.schema
+            import avro.schema  # noqa: F401
 
             return True
         except ImportError:

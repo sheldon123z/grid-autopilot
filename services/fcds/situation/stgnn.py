@@ -29,8 +29,8 @@ try:
     _TORCH_AVAILABLE = True
 
     try:
-        from torch_geometric.data import Data as PyGData
-        from torch_geometric.nn import GATv2Conv, LayerNorm, TransformerConv
+        from torch_geometric.data import Data as PyGData  # noqa: F401
+        from torch_geometric.nn import GATv2Conv, LayerNorm, TransformerConv  # noqa: F401
 
         _PYG_AVAILABLE = True
         logger.info("PyTorch Geometric loaded successfully")

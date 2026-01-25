@@ -19,7 +19,7 @@ load_dotenv()
 # 添加模块路径
 sys.path.insert(0, str(Path(__file__).parent))
 
-from core import ModelForgePipeline, PipelineConfig, PipelineStage
+from core import ModelForgePipeline, PipelineConfig, PipelineStage  # noqa: E402
 
 
 def create_pipeline(args) -> ModelForgePipeline:

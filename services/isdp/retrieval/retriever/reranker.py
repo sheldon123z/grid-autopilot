@@ -154,7 +154,7 @@ class Reranker:
 
         try:
             # Try to load FlagEmbedding reranker
-            from FlagEmbedding import FlagReranker
+            from FlagEmbedding import FlagReranker  # noqa: F401
 
             self._model = FlagRerankerWrapper(
                 model_name=self.config.model_name,
@@ -164,7 +164,7 @@ class Reranker:
         except ImportError:
             try:
                 # Fallback to sentence-transformers cross-encoder
-                from sentence_transformers import CrossEncoder
+                from sentence_transformers import CrossEncoder  # noqa: F401
 
                 self._model = CrossEncoderWrapper(
                     model_name=self.config.model_name,
