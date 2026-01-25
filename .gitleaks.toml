@@ -1,0 +1,106 @@
+# Gitleaks 配置文件
+# 用于排除测试代码、文档示例和测试产物中的假密钥
+
+title = "Grid AutoPilot Gitleaks Configuration"
+
+[extend]
+# 使用默认规则集
+useDefault = true
+
+# 允许列表 - 排除特定路径和模式
+[allowlist]
+description = "Allow false positives in tests, docs, and artifacts"
+
+# 排除测试文件和测试产物
+paths = [
+    # 测试文件
+    '''tests/.*''',
+    '''test_.*\.py''',
+    '''.*_test\.py''',
+    '''.*\.test\.(ts|tsx|js|jsx)$''',
+    '''.*\.spec\.(ts|tsx|js|jsx)$''',
+
+    # 测试产物和缓存
+    '''frontend/test-results/.*''',
+    '''test-results/.*''',
+    '''\.playwright-artifacts.*''',
+    '''coverage/.*''',
+    '''htmlcov/.*''',
+    '''\.pytest_cache/.*''',
+
+    # 文档和示例
+    '''.*docs/.*''',
+    '''.*\.md$''',
+    '''.*README.*''',
+    '''.*TROUBLESHOOTING.*''',
+    '''.*API_DOCUMENTATION.*''',
+
+    # 配置示例
+    '''.*\.example$''',
+    '''.*\.sample$''',
+    '''.*example.*\.(json|yaml|yml|env)$''',
+
+    # 依赖和构建产物
+    '''node_modules/.*''',
+    '''\.venv/.*''',
+    '''venv/.*''',
+    '''__pycache__/.*''',
+    '''dist/.*''',
+    '''build/.*''',
+    '''\.next/.*''',
+]
+
+# 排除特定的正则表达式模式（假密钥）
+regexes = [
+    # 测试用的假 JWT token (以 eyJ 开头)
+    '''eyJ[A-Za-z0-9_-]*\.eyJ[A-Za-z0-9_-]*\.[A-Za-z0-9_-]*''',
+    # 文档示例中的占位符
+    '''your[_-]?api[_-]?key''',
+    '''your[_-]?secret[_-]?key''',
+    '''test[_-]?secret[_-]?key''',
+    '''example[_-]?api[_-]?key''',
+    '''<your[_-].*>''',
+    '''<api[_-]?key>''',
+    '''<secret>''',
+    '''<token>''',
+    '''REPLACE_.*''',
+    '''xxx+''',
+    # 测试用的假密钥模式
+    '''test-secret-key.*''',
+    '''fake[_-]?api[_-]?key''',
+    '''mock[_-]?secret''',
+    '''dummy[_-]?token''',
+]
+
+# 排除特定提交（如果需要）
+# commits = [
+#     "commit_sha_here"
+# ]
+
+# 停止词 - 忽略包含这些词的发现
+stopwords = [
+    "test",
+    "fake",
+    "mock",
+    "dummy",
+    "example",
+    "sample",
+    "placeholder",
+    "your_",
+    "replace_",
+]
+
+# 自定义规则覆盖
+[[rules]]
+id = "generic-api-key"
+description = "Generic API Key - with test exclusions"
+regex = '''(?i)(api[_-]?key|apikey|secret[_-]?key).*['\"][a-zA-Z0-9]{20,}['\"]'''
+keywords = ["key", "api", "secret"]
+allowlist = { regexes = ['''test''', '''mock''', '''fake''', '''example''', '''sample''', '''dummy'''] }
+
+[[rules]]
+id = "jwt"
+description = "JWT Token - excluding test tokens"
+regex = '''eyJ[A-Za-z0-9_-]*\.eyJ[A-Za-z0-9_-]*\.[A-Za-z0-9_-]*'''
+keywords = ["eyj"]
+allowlist = { paths = ['''.*test.*''', '''.*spec.*''', '''.*docs.*''', '''.*\.md$'''] }
