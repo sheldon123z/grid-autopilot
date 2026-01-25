@@ -35,8 +35,9 @@ from models import (
 
 @pytest.fixture
 def client():
-    """Create FastAPI test client."""
-    return TestClient(app)
+    """Create FastAPI test client with lifespan context."""
+    with TestClient(app) as test_client:
+        yield test_client
 
 
 @pytest.fixture
