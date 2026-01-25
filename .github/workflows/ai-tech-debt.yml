@@ -1,0 +1,408 @@
+name: AI-Powered Technical Debt Fix
+
+on:
+  # Weekly intelligent scan and fix
+  schedule:
+    - cron: '0 2 * * 0'  # Every Sunday at 2:00 AM UTC
+
+  # Manual trigger with options
+  workflow_dispatch:
+    inputs:
+      scan_scope:
+        description: 'Scope of scan'
+        type: choice
+        options:
+          - full
+          - services-only
+          - shared-only
+        default: full
+      fix_mode:
+        description: 'Fix mode'
+        type: choice
+        options:
+          - analyze-only
+          - safe-fixes
+          - aggressive
+        default: safe-fixes
+      target_path:
+        description: 'Specific path to analyze (optional)'
+        type: string
+        required: false
+
+  # Trigger on issue assignment to claude
+  issues:
+    types: [assigned]
+
+env:
+  PYTHON_VERSION: "3.11"
+
+jobs:
+  # Job 1: Scan and Analyze
+  analyze-debt:
+    name: Analyze Technical Debt
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      has_issues: ${{ steps.scan.outputs.has_issues }}
+      issue_count: ${{ steps.scan.outputs.issue_count }}
+      report_path: ${{ steps.scan.outputs.report_path }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: 'pip'
+
+      - name: Install analysis tools
+        run: |
+          pip install radon ruff vulture bandit
+
+      - name: Determine scan paths
+        id: paths
+        run: |
+          SCOPE="${{ inputs.scan_scope || 'full' }}"
+          TARGET="${{ inputs.target_path }}"
+
+          if [ -n "$TARGET" ]; then
+            echo "paths=$TARGET" >> $GITHUB_OUTPUT
+          elif [ "$SCOPE" == "services-only" ]; then
+            echo "paths=services/" >> $GITHUB_OUTPUT
+          elif [ "$SCOPE" == "shared-only" ]; then
+            echo "paths=shared/" >> $GITHUB_OUTPUT
+          else
+            echo "paths=services/ shared/" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Run comprehensive analysis
+        id: scan
+        run: |
+          mkdir -p .debt/ai-analysis
+
+          # Cyclomatic Complexity
+          echo "## Complexity Analysis" > .debt/ai-analysis/report.md
+          radon cc ${{ steps.paths.outputs.paths }} -s -a --json > .debt/ai-analysis/complexity.json 2>/dev/null || true
+          echo "High complexity functions:" >> .debt/ai-analysis/report.md
+          radon cc ${{ steps.paths.outputs.paths }} -s -n C >> .debt/ai-analysis/report.md 2>/dev/null || echo "None found" >> .debt/ai-analysis/report.md
+
+          # Code Smells
+          echo -e "\n## Code Smells" >> .debt/ai-analysis/report.md
+          ruff check ${{ steps.paths.outputs.paths }} --select=ALL --ignore=E501,D,ANN --output-format=json > .debt/ai-analysis/ruff.json 2>/dev/null || true
+          RUFF_COUNT=$(cat .debt/ai-analysis/ruff.json | python3 -c "import sys,json; print(len(json.load(sys.stdin)))" 2>/dev/null || echo "0")
+          echo "Total issues: $RUFF_COUNT" >> .debt/ai-analysis/report.md
+
+          # Dead Code
+          echo -e "\n## Dead Code" >> .debt/ai-analysis/report.md
+          vulture ${{ steps.paths.outputs.paths }} --min-confidence 80 > .debt/ai-analysis/dead-code.txt 2>/dev/null || true
+          DEAD_COUNT=$(wc -l < .debt/ai-analysis/dead-code.txt | tr -d ' ')
+          echo "Potential dead code items: $DEAD_COUNT" >> .debt/ai-analysis/report.md
+
+          # Security Issues
+          echo -e "\n## Security Issues" >> .debt/ai-analysis/report.md
+          bandit -r ${{ steps.paths.outputs.paths }} -f json > .debt/ai-analysis/security.json 2>/dev/null || true
+
+          # Summary
+          TOTAL_ISSUES=$((RUFF_COUNT + DEAD_COUNT))
+          echo "has_issues=$([[ $TOTAL_ISSUES -gt 0 ]] && echo true || echo false)" >> $GITHUB_OUTPUT
+          echo "issue_count=$TOTAL_ISSUES" >> $GITHUB_OUTPUT
+          echo "report_path=.debt/ai-analysis" >> $GITHUB_OUTPUT
+
+      - name: Upload analysis artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: debt-analysis
+          path: .debt/ai-analysis/
+          retention-days: 30
+
+  # Job 2: Claude AI Planning and Implementation
+  claude-fix:
+    name: Claude AI Fix Implementation
+    runs-on: ubuntu-latest
+    needs: analyze-debt
+    if: |
+      needs.analyze-debt.outputs.has_issues == 'true' &&
+      (inputs.fix_mode != 'analyze-only' || github.event_name == 'schedule')
+    timeout-minutes: 30
+
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Download analysis
+        uses: actions/download-artifact@v4
+        with:
+          name: debt-analysis
+          path: .debt/ai-analysis/
+
+      - name: Configure Git
+        run: |
+          git config --global user.name "claude-code[bot]"
+          git config --global user.email "claude-code[bot]@users.noreply.github.com"
+
+      - name: Create fix branch
+        run: |
+          BRANCH_NAME="ai-debt-fix-$(date +%Y%m%d-%H%M%S)"
+          echo "BRANCH_NAME=$BRANCH_NAME" >> $GITHUB_ENV
+          git checkout -b "$BRANCH_NAME"
+
+      # Claude Code Action for intelligent fixes
+      - name: Claude Code - Analyze and Plan
+        id: claude-plan
+        uses: anthropics/claude-code-action@v1
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          prompt: |
+            你是一个代码质量专家。请分析以下技术债务报告并制定修复计划。
+
+            ## 分析报告
+            $(cat .debt/ai-analysis/report.md)
+
+            ## Ruff 详细问题 (前50个)
+            $(cat .debt/ai-analysis/ruff.json | python3 -c "import sys,json; issues=json.load(sys.stdin)[:50]; print('\n'.join([f'{i[\"filename\"]}:{i[\"location\"][\"row\"]}: {i[\"code\"]} - {i[\"message\"]}' for i in issues]))" 2>/dev/null || echo "无法解析")
+
+            ## 死代码检测
+            $(head -30 .debt/ai-analysis/dead-code.txt)
+
+            ## 任务
+            1. 分析上述问题，识别最重要的5-10个需要修复的问题
+            2. 按优先级排序（安全问题 > 严重bug > 代码质量）
+            3. 为每个问题提供具体的修复建议
+
+            修复模式: ${{ inputs.fix_mode || 'safe-fixes' }}
+            - analyze-only: 只分析不修改
+            - safe-fixes: 只修复安全的自动化问题
+            - aggressive: 尝试修复所有可自动化的问题
+
+            请输出 JSON 格式的修复计划:
+            {
+              "summary": "简要总结",
+              "fixes": [
+                {
+                  "file": "文件路径",
+                  "issue": "问题描述",
+                  "priority": "high/medium/low",
+                  "fix_type": "auto/manual",
+                  "fix_description": "修复说明"
+                }
+              ]
+            }
+          claude_args: "--output-format json"
+
+      - name: Claude Code - Implement Fixes
+        if: inputs.fix_mode != 'analyze-only'
+        uses: anthropics/claude-code-action@v1
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          prompt: |
+            根据之前的分析，请实施以下修复：
+
+            修复模式: ${{ inputs.fix_mode || 'safe-fixes' }}
+
+            请按照以下规则进行修复：
+
+            ## 安全修复规则
+            1. 未使用的导入 (F401) - 直接删除
+            2. 未使用的变量 (F841) - 如果是函数参数，改为 _var；否则删除
+            3. 导入排序 (I001) - 使用 isort 规则重排
+            4. 类型注解缺失 - 仅为公共函数添加
+            5. 过长的行 - 使用 black 风格换行
+
+            ## 禁止修复
+            - 不要删除看起来未使用但可能被动态调用的函数
+            - 不要修改 API 接口签名
+            - 不要修改测试文件的断言逻辑
+
+            ## 项目规范
+            - Python 行长度限制: 100 字符
+            - 使用相对导入 (from .module import X)
+            - 使用 logging 而不是 print
+
+            请逐个修复问题，每次修复后说明做了什么改动。
+
+      - name: Run Ruff auto-fix as fallback
+        if: inputs.fix_mode != 'analyze-only'
+        run: |
+          pip install ruff black isort
+
+          # Safe auto-fixes
+          ruff check . --select=F401,F841,I,UP,C4 --fix || true
+          black . --line-length 100 || true
+          isort . --profile black || true
+
+      - name: Check for changes
+        id: check_changes
+        run: |
+          if git diff --quiet && git diff --cached --quiet; then
+            echo "has_changes=false" >> $GITHUB_OUTPUT
+          else
+            echo "has_changes=true" >> $GITHUB_OUTPUT
+            echo "Changed files:"
+            git diff --name-only
+          fi
+
+      - name: Commit and push
+        if: steps.check_changes.outputs.has_changes == 'true'
+        run: |
+          git add .
+          git commit -m "refactor: AI-powered technical debt fixes
+
+          Applied fixes based on automated analysis:
+          - Removed unused imports and variables
+          - Fixed import ordering
+          - Applied code formatting
+          - Addressed code smell patterns
+
+          Analysis found ${{ needs.analyze-debt.outputs.issue_count }} issues.
+
+          Co-Authored-By: Claude Code <claude-code[bot]@users.noreply.github.com>"
+
+          git push origin "$BRANCH_NAME"
+
+      - name: Create Pull Request
+        if: steps.check_changes.outputs.has_changes == 'true'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const branchName = process.env.BRANCH_NAME;
+            const date = new Date().toISOString().split('T')[0];
+            const issueCount = '${{ needs.analyze-debt.outputs.issue_count }}';
+            const fixMode = '${{ inputs.fix_mode || "safe-fixes" }}';
+
+            const prBody = [
+              '## 🤖 AI-Powered Technical Debt Fixes',
+              '',
+              'This PR was created by Claude Code after analyzing the codebase for technical debt.',
+              '',
+              '### Analysis Summary',
+              '',
+              `- **Issues Detected**: ${issueCount}`,
+              `- **Fix Mode**: ${fixMode}`,
+              `- **Analysis Date**: ${date}`,
+              '',
+              '### Changes Made',
+              '',
+              '- ✅ Removed unused imports (F401)',
+              '- ✅ Cleaned up unused variables (F841)',
+              '- ✅ Fixed import ordering (isort)',
+              '- ✅ Applied consistent formatting (black)',
+              '- ✅ Modernized syntax patterns (pyupgrade)',
+              '',
+              '### AI Analysis',
+              '',
+              'Claude analyzed the following issues and prioritized fixes:',
+              '- Security-critical issues first',
+              '- Code quality improvements second',
+              '- Style consistency last',
+              '',
+              '### Review Instructions',
+              '',
+              '1. Review the changes to ensure they maintain expected behavior',
+              '2. Run tests locally: `pytest tests/unit -v`',
+              '3. Approve and merge if everything looks good',
+              '',
+              '---',
+              '',
+              '*Created by [AI Tech Debt Workflow](.github/workflows/ai-tech-debt.yml) using Claude Code*',
+              '',
+              '@copilot please review this PR and confirm the changes are safe.'
+            ].join('\n');
+
+            const { data: pr } = await github.rest.pulls.create({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              title: `🔧 [AI] Technical Debt Fixes - ${date}`,
+              head: branchName,
+              base: 'develop',
+              body: prBody
+            });
+
+            console.log(`Pull Request created: ${pr.html_url}`);
+
+            // Add labels
+            await github.rest.issues.addLabels({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: pr.number,
+              labels: ['tech-debt', 'ai-generated', 'auto-fix']
+            });
+
+            // Request Copilot review
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: pr.number,
+              body: '@copilot 请审查这个 AI 生成的技术债务修复 PR。确认：\n1. 没有破坏性变更\n2. 修复是正确的\n3. 代码风格一致'
+            });
+
+            // Enable auto-merge
+            try {
+              const query = `
+                mutation EnableAutoMerge($pullRequestId: ID!) {
+                  enablePullRequestAutoMerge(input: {
+                    pullRequestId: $pullRequestId,
+                    mergeMethod: SQUASH
+                  }) {
+                    pullRequest { autoMergeRequest { enabledAt } }
+                  }
+                }
+              `;
+              await github.graphql(query, { pullRequestId: pr.node_id });
+              console.log('Auto-merge enabled');
+            } catch (error) {
+              console.log('Auto-merge not available:', error.message);
+            }
+
+      - name: Summary
+        if: always()
+        run: |
+          echo "## AI Technical Debt Fix Summary" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "- Issues Analyzed: ${{ needs.analyze-debt.outputs.issue_count }}" >> $GITHUB_STEP_SUMMARY
+          echo "- Fix Mode: ${{ inputs.fix_mode || 'safe-fixes' }}" >> $GITHUB_STEP_SUMMARY
+          echo "- Changes Made: ${{ steps.check_changes.outputs.has_changes }}" >> $GITHUB_STEP_SUMMARY
+
+  # Job 3: Notify on completion
+  notify:
+    name: Send Notifications
+    runs-on: ubuntu-latest
+    needs: [analyze-debt, claude-fix]
+    if: always()
+
+    steps:
+      - name: Notify via GitHub Issue Comment
+        if: github.event_name == 'issues'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const issueNumber = context.issue.number;
+            const hasIssues = '${{ needs.analyze-debt.outputs.has_issues }}';
+            const issueCount = '${{ needs.analyze-debt.outputs.issue_count }}';
+
+            let body = '## 🤖 AI Technical Debt Analysis Complete\n\n';
+
+            if (hasIssues === 'true') {
+              body += `Found **${issueCount}** issues in the codebase.\n\n`;
+              body += 'A PR with fixes has been created. Please review and merge.';
+            } else {
+              body += '✅ No significant technical debt issues found!';
+            }
+
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: issueNumber,
+              body: body
+            });

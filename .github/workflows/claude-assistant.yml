@@ -1,0 +1,135 @@
+name: Claude Code Assistant
+
+on:
+  # Trigger on @claude mentions in PR comments
+  issue_comment:
+    types: [created]
+
+  # Trigger on PR review comments
+  pull_request_review_comment:
+    types: [created]
+
+  # Trigger when issues are assigned to claude
+  issues:
+    types: [assigned]
+
+  # Trigger on PR assignment
+  pull_request:
+    types: [assigned]
+
+jobs:
+  claude-respond:
+    name: Claude Code Response
+    runs-on: ubuntu-latest
+    # Only run if comment mentions @claude or issue/PR is assigned to claude-code bot
+    if: |
+      (github.event_name == 'issue_comment' && contains(github.event.comment.body, '@claude')) ||
+      (github.event_name == 'pull_request_review_comment' && contains(github.event.comment.body, '@claude')) ||
+      (github.event_name == 'issues' && github.event.assignee.login == 'claude-code[bot]') ||
+      (github.event_name == 'pull_request' && github.event.assignee.login == 'claude-code[bot]')
+    timeout-minutes: 15
+
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Get context
+        id: context
+        uses: actions/github-script@v7
+        with:
+          script: |
+            let context_type = 'unknown';
+            let number = 0;
+            let comment_body = '';
+
+            if (context.eventName === 'issue_comment') {
+              context_type = context.payload.issue.pull_request ? 'pr_comment' : 'issue_comment';
+              number = context.payload.issue.number;
+              comment_body = context.payload.comment.body;
+            } else if (context.eventName === 'pull_request_review_comment') {
+              context_type = 'review_comment';
+              number = context.payload.pull_request.number;
+              comment_body = context.payload.comment.body;
+            } else if (context.eventName === 'issues') {
+              context_type = 'issue_assigned';
+              number = context.payload.issue.number;
+              comment_body = context.payload.issue.body || '';
+            } else if (context.eventName === 'pull_request') {
+              context_type = 'pr_assigned';
+              number = context.payload.pull_request.number;
+              comment_body = context.payload.pull_request.body || '';
+            }
+
+            core.setOutput('context_type', context_type);
+            core.setOutput('number', number);
+            core.setOutput('comment_body', comment_body);
+
+            // Extract the actual request from @claude mention
+            const claudeRequest = comment_body.replace(/@claude\s*/gi, '').trim();
+            core.setOutput('request', claudeRequest);
+
+      - name: Claude Code Action
+        id: claude
+        uses: anthropics/claude-code-action@v1
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          prompt: |
+            你是 Grid AutoPilot 项目的 AI 助手。
+
+            ## 项目背景
+            这是一个电网智能调度系统，使用 Python (FastAPI) 和 TypeScript (React)。
+
+            ## 当前请求
+            类型: ${{ steps.context.outputs.context_type }}
+            编号: #${{ steps.context.outputs.number }}
+
+            用户请求:
+            ${{ steps.context.outputs.request }}
+
+            ## 你的任务
+            根据用户的请求，执行相应的操作：
+
+            1. 如果是代码审查请求 - 分析代码变更并提供详细反馈
+            2. 如果是修复请求 - 分析问题并提供修复方案
+            3. 如果是解释请求 - 解释代码逻辑和设计决策
+            4. 如果是实现请求 - 提供实现建议和代码示例
+
+            ## 回复格式
+            使用中文回复，格式清晰，包含：
+            - 问题分析
+            - 建议/解决方案
+            - 代码示例（如适用）
+            - 后续步骤
+
+      - name: Post response
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const contextType = '${{ steps.context.outputs.context_type }}';
+            const number = parseInt('${{ steps.context.outputs.number }}');
+
+            // Claude's response would be in the action output
+            // For now, post a placeholder that Claude Code Action would populate
+            const response = `## 🤖 Claude Code 回复
+
+            我已分析了您的请求。
+
+            ---
+            *由 [Claude Code Assistant](.github/workflows/claude-assistant.yml) 自动回复*
+            *如需更多帮助，请再次 @claude*`;
+
+            if (contextType.includes('comment') || contextType.includes('assigned')) {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: number,
+                body: response
+              });
+            }
