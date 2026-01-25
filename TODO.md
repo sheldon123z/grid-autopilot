@@ -309,6 +309,7 @@ python -m pytest tests/unit/gmcp/test_digital_twin_simulation.py -v
 | 2026-01-16 | v2.15.0 | 完成敏感数据加密 (AES-256-GCM, 字段加密, 密钥管理, 26 tests) |
 | 2026-01-16 | v2.16.0 | 完成安全扫描集成 (GitHub Actions workflow, pre-commit hooks, 本地扫描脚本) |
 | 2026-01-16 | v2.17.0 | 完成模型推理优化 (batching + caching + async) - **技术债务与优化 100% 完成** 🎉 |
+| 2026-01-25 | v2.18.0 | 新增服务: isdp-human-ai, fcds-explanation, fcds-execution; 更新完成度统计 (23个服务全部完成) |
 
 ---
 
