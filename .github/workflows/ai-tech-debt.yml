@@ -159,6 +159,45 @@ jobs:
           echo "BRANCH_NAME=$BRANCH_NAME" >> $GITHUB_ENV
           git checkout -b "$BRANCH_NAME"
 
+      - name: Prepare analysis content
+        id: prepare-content
+        run: |
+          # 读取分析报告
+          REPORT_CONTENT=$(cat .debt/ai-analysis/report.md 2>/dev/null || echo "无法读取报告")
+
+          # 读取 Ruff 问题 (前50个)
+          RUFF_ISSUES=$(cat .debt/ai-analysis/ruff.json 2>/dev/null | python3 -c "
+          import sys,json
+          try:
+              issues=json.load(sys.stdin)[:50]
+              for i in issues:
+                  print(f'{i[\"filename\"]}:{i[\"location\"][\"row\"]}: {i[\"code\"]} - {i[\"message\"]}')
+          except:
+              print('无法解析')
+          " 2>/dev/null || echo "无法解析")
+
+          # 读取死代码检测 (前30行)
+          DEAD_CODE=$(head -30 .debt/ai-analysis/dead-code.txt 2>/dev/null || echo "无死代码检测结果")
+
+          # 使用 GITHUB_OUTPUT 的多行语法
+          {
+            echo "report<<EOF"
+            echo "$REPORT_CONTENT"
+            echo "EOF"
+          } >> $GITHUB_OUTPUT
+
+          {
+            echo "ruff_issues<<EOF"
+            echo "$RUFF_ISSUES"
+            echo "EOF"
+          } >> $GITHUB_OUTPUT
+
+          {
+            echo "dead_code<<EOF"
+            echo "$DEAD_CODE"
+            echo "EOF"
+          } >> $GITHUB_OUTPUT
+
       # Claude Code Action for intelligent fixes
       - name: Claude Code - Analyze and Plan
         id: claude-plan
@@ -170,13 +209,13 @@ jobs:
             你是一个代码质量专家。请分析以下技术债务报告并制定修复计划。
 
             ## 分析报告
-            $(cat .debt/ai-analysis/report.md)
+            ${{ steps.prepare-content.outputs.report }}
 
             ## Ruff 详细问题 (前50个)
-            $(cat .debt/ai-analysis/ruff.json | python3 -c "import sys,json; issues=json.load(sys.stdin)[:50]; print('\n'.join([f'{i[\"filename\"]}:{i[\"location\"][\"row\"]}: {i[\"code\"]} - {i[\"message\"]}' for i in issues]))" 2>/dev/null || echo "无法解析")
+            ${{ steps.prepare-content.outputs.ruff_issues }}
 
             ## 死代码检测
-            $(head -30 .debt/ai-analysis/dead-code.txt)
+            ${{ steps.prepare-content.outputs.dead_code }}
 
             ## 任务
             1. 分析上述问题，识别最重要的5-10个需要修复的问题
