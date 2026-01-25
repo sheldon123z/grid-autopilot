@@ -99,7 +99,20 @@
 
 归档文档位于 `archive/` 目录，按类别组织：
 
-### 进度报告 (progress-reports/)
+### Ralph 迭代记录 (ralph-iterations/) - 25个文件
+
+Ralph 循环任务的迭代总结文档。
+
+### 根目录临时文档 (root-temp-docs/) - 33个文件
+
+从项目根目录归档的临时性文档，包括：
+- 用户管理相关 (ADD_USER_MANAGEMENT_*, USER_MANAGEMENT_*)
+- 认证集成相关 (AUTHENTICATION_*, AUTH_*)
+- 前端实现相关 (FRONTEND_*)
+- 项目状态相关 (PROJECT_*, PHASE4_*, AGENTS_*)
+- 其他实现报告 (IMPLEMENTATION_*, VERIFICATION_*, etc.)
+
+### 进度报告 (progress-reports/) - 5个文件
 
 - IMPLEMENTATION_COMPLETE.md
 - PHASE1_PROGRESS.md
@@ -107,12 +120,12 @@
 - PHASE4_INFRASTRUCTURE_STATUS.md
 - SESSION_PROGRESS_2026-01-16.md
 
-### 状态报告 (status-reports/)
+### 状态报告 (status-reports/) - 2个文件
 
 - e2e-test-status.md
 - frontend-test-status.md
 
-### 设计方案 (design-plans/)
+### 设计方案 (design-plans/) - 5个文件
 
 - 2026-01-22-chat-enhancement-design.md
 - 2026-01-23-user-management-optimization-design.md
@@ -120,13 +133,13 @@
 - performance-optimization-plan.md
 - read-write-separation-design.md
 
-### 分析报告 (analysis-reports/)
+### 分析报告 (analysis-reports/) - 3个文件
 
 - performance-analysis.md
 - security-audit-report.md
 - tech-debt-report.md
 
-### 历史文档
+### 历史文档 - 5个文件
 
 - DEVELOPMENT_PLAN.md
 - SYSTEM_ARCHITECTURE.md
