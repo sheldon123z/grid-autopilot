@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FCDS Explanation Service - 推理链可视化示例</title>
+    <script src="https://d3js.org/d3.v7.min.js"></script>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+
+        h1 {
+            color: #333;
+            text-align: center;
+        }
+
+        .container {
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        button {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 4px;
+            background: #007bff;
+            color: white;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        button:hover {
+            background: #0056b3;
+        }
+
+        #graph-container {
+            height: 500px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            background: #fafafa;
+        }
+
+        .node {
+            cursor: pointer;
+        }
+
+        .node circle {
+            stroke: #fff;
+            stroke-width: 2px;
+        }
+
+        .node text {
+            font-size: 12px;
+            font-weight: 500;
+        }
+
+        .link {
+            fill: none;
+            stroke: #999;
+            stroke-width: 2px;
+            marker-end: url(#arrow);
+        }
+
+        .info-panel {
+            margin-top: 20px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-left: 4px solid #007bff;
+            border-radius: 4px;
+        }
+
+        .info-panel h3 {
+            margin-top: 0;
+            color: #007bff;
+        }
+
+        .confidence-badge {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        .confidence-high { background: #d4edda; color: #155724; }
+        .confidence-medium { background: #fff3cd; color: #856404; }
+        .confidence-low { background: #f8d7da; color: #721c24; }
+
+        .example-data {
+            background: #f8f9fa;
+            padding: 10px;
+            border-radius: 4px;
+            font-family: monospace;
+            font-size: 12px;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+    </style>
+</head>
+<body>
+    <h1>FCDS Explanation Service - 推理链可视化</h1>
+
+    <div class="container">
+        <h2>推理链图</h2>
+        <div class="controls">
+            <button onclick="loadExampleData()">加载示例数据</button>
+            <button onclick="resetZoom()">重置视图</button>
+        </div>
+        <div id="graph-container"></div>
+    </div>
+
+    <div class="container">
+        <div id="info-panel" class="info-panel" style="display: none;">
+            <h3>步骤详情</h3>
+            <div id="step-details"></div>
+        </div>
+    </div>
+
+    <div class="container">
+        <h3>示例API调用</h3>
+        <pre class="example-data">
+POST http://localhost:8113/v1/explain/reasoning-chain
+
+{
+  "decision_id": "DEC_001",
+  "decision_data": {
+    "decision_type": "isolation",
+    "confidence_score": 0.85,
+    "risk_score": 0.35,
+    "steps": [
+      {
+        "step_number": 1,
+        "description": "Open breaker CB_01",
+        "actions": [{"type": "open_breaker"}],
+        "confidence": 0.9
+      }
+    ]
+  },
+  "include_visualization": true
+}
+        </pre>
+    </div>
+
+    <script>
+        let svg, g, zoom;
+        let width = 0;
+        let height = 500;
+
+        function initGraph() {
+            const container = document.getElementById('graph-container');
+            width = container.clientWidth;
+
+            // Clear existing SVG
+            d3.select('#graph-container').selectAll('*').remove();
+
+            svg = d3.select('#graph-container')
+                .append('svg')
+                .attr('width', width)
+                .attr('height', height);
+
+            // Define arrow marker
+            svg.append('defs').append('marker')
+                .attr('id', 'arrow')
+                .attr('viewBox', '0 -5 10 10')
+                .attr('refX', 25)
+                .attr('refY', 0)
+                .attr('markerWidth', 6)
+                .attr('markerHeight', 6)
+                .attr('orient', 'auto')
+                .append('path')
+                .attr('d', 'M0,-5L10,0L0,5')
+                .attr('fill', '#999');
+
+            // Zoom behavior
+            zoom = d3.zoom()
+                .scaleExtent([0.5, 3])
+                .on('zoom', (event) => {
+                    g.attr('transform', event.transform);
+                });
+
+            svg.call(zoom);
+
+            g = svg.append('g');
+        }
+
+        function getConfidenceClass(confidence) {
+            if (confidence >= 0.8) return 'confidence-high';
+            if (confidence >= 0.6) return 'confidence-medium';
+            return 'confidence-low';
+        }
+
+        function getConfidenceColor(confidence) {
+            if (confidence >= 0.8) return '#28a745';
+            if (confidence >= 0.6) return '#ffc107';
+            return '#dc3545';
+        }
+
+        function renderGraph(graphData) {
+            initGraph();
+
+            const nodes = graphData.nodes;
+            const links = graphData.edges;
+
+            // Create force simulation
+            const simulation = d3.forceSimulation(nodes)
+                .force('link', d3.forceLink(links).id(d => d.id).distance(150))
+                .force('charge', d3.forceManyBody().strength(-300))
+                .force('center', d3.forceCenter(width / 2, height / 2))
+                .force('collision', d3.forceCollide().radius(40));
+
+            // Draw links
+            const link = g.append('g')
+                .selectAll('path')
+                .data(links)
+                .enter()
+                .append('path')
+                .attr('class', 'link');
+
+            // Draw nodes
+            const node = g.append('g')
+                .selectAll('g')
+                .data(nodes)
+                .enter()
+                .append('g')
+                .attr('class', 'node')
+                .call(d3.drag()
+                    .on('start', dragstarted)
+                    .on('drag', dragged)
+                    .on('end', dragended))
+                .on('click', (event, d) => showStepDetails(d));
+
+            node.append('circle')
+                .attr('r', 30)
+                .attr('fill', d => getConfidenceColor(d.confidence));
+
+            node.append('text')
+                .attr('text-anchor', 'middle')
+                .attr('dy', 5)
+                .attr('fill', 'white')
+                .text(d => d.step_number);
+
+            node.append('title')
+                .text(d => d.description);
+
+            // Update positions
+            simulation.on('tick', () => {
+                link.attr('d', d => {
+                    const dx = d.target.x - d.source.x;
+                    const dy = d.target.y - d.source.y;
+                    const dr = Math.sqrt(dx * dx + dy * dy);
+                    return `M${d.source.x},${d.source.y}A${dr},${dr} 0 0,1 ${d.target.x},${d.target.y}`;
+                });
+
+                node.attr('transform', d => `translate(${d.x},${d.y})`);
+            });
+
+            function dragstarted(event, d) {
+                if (!event.active) simulation.alphaTarget(0.3).restart();
+                d.fx = d.x;
+                d.fy = d.y;
+            }
+
+            function dragged(event, d) {
+                d.fx = event.x;
+                d.fy = event.y;
+            }
+
+            function dragended(event, d) {
+                if (!event.active) simulation.alphaTarget(0);
+                d.fx = null;
+                d.fy = null;
+            }
+        }
+
+        function showStepDetails(step) {
+            const panel = document.getElementById('info-panel');
+            const details = document.getElementById('step-details');
+
+            const confidenceClass = getConfidenceClass(step.confidence);
+
+            details.innerHTML = `
+                <p><strong>步骤 ${step.step_number}:</strong> ${step.label}</p>
+                <p><strong>描述:</strong> ${step.description}</p>
+                <p><strong>推理:</strong> ${step.reasoning}</p>
+                <p><strong>置信度:</strong> <span class="confidence-badge ${confidenceClass}">${(step.confidence * 100).toFixed(0)}%</span></p>
+            `;
+
+            panel.style.display = 'block';
+        }
+
+        function loadExampleData() {
+            // Example reasoning chain data
+            const exampleData = {
+                nodes: [
+                    {
+                        id: "step_001",
+                        label: "Step 1",
+                        description: "Identify fault scenario",
+                        reasoning: "Fault scenario recognized as isolation",
+                        confidence: 0.95,
+                        step_number: 1
+                    },
+                    {
+                        id: "step_002",
+                        label: "Step 2",
+                        description: "Open breaker CB_01",
+                        reasoning: "Execute 1 action(s): open_breaker",
+                        confidence: 0.9,
+                        step_number: 2
+                    },
+                    {
+                        id: "step_003",
+                        label: "Step 3",
+                        description: "Verify isolation",
+                        reasoning: "Execute 1 action(s): verify_state",
+                        confidence: 0.95,
+                        step_number: 3
+                    },
+                    {
+                        id: "step_004",
+                        label: "Step 4",
+                        description: "Evaluate decision outcome",
+                        reasoning: "Assess overall decision success and impact",
+                        confidence: 0.85,
+                        step_number: 4
+                    }
+                ],
+                edges: [
+                    { source: "step_001", target: "step_002", type: "dependency" },
+                    { source: "step_002", target: "step_003", type: "dependency" },
+                    { source: "step_003", target: "step_004", type: "dependency" }
+                ]
+            };
+
+            renderGraph(exampleData);
+        }
+
+        function resetZoom() {
+            svg.transition()
+                .duration(750)
+                .call(zoom.transform, d3.zoomIdentity);
+        }
+
+        // Initialize on page load
+        window.addEventListener('load', () => {
+            loadExampleData();
+        });
+
+        // Handle window resize
+        window.addEventListener('resize', () => {
+            loadExampleData();
+        });
+    </script>
+</body>
+</html>
