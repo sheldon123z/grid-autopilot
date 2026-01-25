@@ -199,81 +199,38 @@ jobs:
           } >> $GITHUB_OUTPUT
 
       # Claude Code Action for intelligent fixes
-      - name: Claude Code - Analyze and Plan
-        id: claude-plan
+      - name: Claude Code - Analyze and Fix
+        id: claude-fix
         uses: anthropics/claude-code-action@v1
         with:
           # 使用 OAuth token (通过 /install-github-app 配置)
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           prompt: |
-            你是一个代码质量专家。请分析以下技术债务报告并制定修复计划。
+            你是一个代码质量专家。请分析技术债务报告并修复高优先级问题。
 
-            ## 分析报告
+            ## 复杂度分析
             ${{ steps.prepare-content.outputs.report }}
 
-            ## Ruff 详细问题 (前50个)
+            ## 代码问题 (前50个)
             ${{ steps.prepare-content.outputs.ruff_issues }}
 
             ## 死代码检测
             ${{ steps.prepare-content.outputs.dead_code }}
 
+            ## 修复模式: ${{ inputs.fix_mode || 'safe-fixes' }}
+
             ## 任务
-            1. 分析上述问题，识别最重要的5-10个需要修复的问题
-            2. 按优先级排序（安全问题 > 严重bug > 代码质量）
-            3. 为每个问题提供具体的修复建议
+            1. 识别最重要的5个需要修复的问题
+            2. 仅修复安全的自动化问题:
+               - 删除未使用的导入 (F401)
+               - 重命名未使用的函数参数为 _var (F841)
+               - 修复导入排序 (I001)
+            3. 不要修改 API 签名或删除可能被动态调用的函数
 
-            修复模式: ${{ inputs.fix_mode || 'safe-fixes' }}
-            - analyze-only: 只分析不修改
-            - safe-fixes: 只修复安全的自动化问题
-            - aggressive: 尝试修复所有可自动化的问题
+            请直接修复文件，不需要输出 JSON。
+          claude_args: "--max-turns 5"
 
-            请输出 JSON 格式的修复计划:
-            {
-              "summary": "简要总结",
-              "fixes": [
-                {
-                  "file": "文件路径",
-                  "issue": "问题描述",
-                  "priority": "high/medium/low",
-                  "fix_type": "auto/manual",
-                  "fix_description": "修复说明"
-                }
-              ]
-            }
-          claude_args: "--output-format json"
-
-      - name: Claude Code - Implement Fixes
-        if: inputs.fix_mode != 'analyze-only'
-        uses: anthropics/claude-code-action@v1
-        with:
-          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-          prompt: |
-            根据之前的分析，请实施以下修复：
-
-            修复模式: ${{ inputs.fix_mode || 'safe-fixes' }}
-
-            请按照以下规则进行修复：
-
-            ## 安全修复规则
-            1. 未使用的导入 (F401) - 直接删除
-            2. 未使用的变量 (F841) - 如果是函数参数，改为 _var；否则删除
-            3. 导入排序 (I001) - 使用 isort 规则重排
-            4. 类型注解缺失 - 仅为公共函数添加
-            5. 过长的行 - 使用 black 风格换行
-
-            ## 禁止修复
-            - 不要删除看起来未使用但可能被动态调用的函数
-            - 不要修改 API 接口签名
-            - 不要修改测试文件的断言逻辑
-
-            ## 项目规范
-            - Python 行长度限制: 100 字符
-            - 使用相对导入 (from .module import X)
-            - 使用 logging 而不是 print
-
-            请逐个修复问题，每次修复后说明做了什么改动。
-
-      - name: Run Ruff auto-fix as fallback
+      - name: Run Ruff auto-fix
         if: inputs.fix_mode != 'analyze-only'
         run: |
           pip install ruff black isort
