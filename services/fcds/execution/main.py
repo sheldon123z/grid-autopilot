@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Any
 
 from fastapi import Depends, FastAPI, HTTPException, status
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
@@ -33,7 +34,7 @@ from auth import (
 )
 from auth.integration_template import setup_service_auth
 
-from .config import ServiceConfig, config
+from .config import ServiceConfig, check_security_config, config
 from .executor import ExecutionEngine
 from .models import (
     ExecutionLogsResponse,
@@ -75,6 +76,14 @@ async def lifespan(app: FastAPI):
     """Application lifespan manager."""
     # Startup
     logger.info("Starting FCDS Execution Service...")
+
+    # Security: Validate configuration at startup
+    # OWASP A05:2021 - Security Misconfiguration
+    if not check_security_config():
+        logger.warning(
+            "Security configuration issues detected. "
+            "Review warnings above before deploying to production."
+        )
 
     # Initialize authentication
     setup_service_auth(
@@ -154,6 +163,19 @@ app = FastAPI(
     version="1.0.0",
     lifespan=lifespan,
 )
+
+# CORS配置 - 安全性修复
+# OWASP A05:2021 - Security Misconfiguration
+# Note: allow_origins=["*"] with allow_credentials=True is insecure and
+# rejected by browsers. Use explicit origins in production.
+if config.enable_cors:
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=config.cors_allowed_origins,
+        allow_credentials=config.cors_allow_credentials,
+        allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+        allow_headers=["Authorization", "Content-Type", "X-Request-ID"],
+    )
 
 # Setup global error handlers
 setup_fastapi_error_handlers(app)

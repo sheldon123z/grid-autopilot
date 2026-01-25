@@ -263,7 +263,6 @@ class ExecutionLogsResponse(BaseModel):
 class RollbackRequest(BaseModel):
     """Request to rollback execution."""
 
-    execution_id: str = Field(description="Execution identifier to rollback")
     rollback_to_step: int | None = Field(
         default=None, ge=0, description="Rollback to specific step (None = rollback all)"
     )

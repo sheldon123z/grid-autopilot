@@ -106,18 +106,28 @@ class ExecutionMonitor:
 
         # Check for steps taking too long
         for step in execution.steps:
-            if (
-                step.status == StepStatus.RUNNING
-                and step.start_time
-                and step.duration_seconds
-                and step.duration_seconds > 300
-            ):  # 5 minutes
+            # Check duration (either from start_time or directly set)
+            if step.status == StepStatus.RUNNING and step.duration_seconds and step.duration_seconds > 300:
                 anomalies.append(
                     {
                         "type": "step_timeout_warning",
                         "severity": "warning",
                         "step_id": step.step_id,
+                        "description": f"Long-running step detected: {step.duration_seconds:.0f} seconds",
                         "message": f"Step {step.step_number} has been running for {step.duration_seconds:.0f} seconds",
+                        "detected_at": datetime.now(timezone.utc).isoformat(),
+                    }
+                )
+
+            # Check for high retry count
+            if step.retry_count >= 2:
+                anomalies.append(
+                    {
+                        "type": "high_retry_count",
+                        "severity": "warning",
+                        "step_id": step.step_id,
+                        "description": f"Step has high retry count: {step.retry_count}",
+                        "message": f"Step {step.step_number} has been retried {step.retry_count} times",
                         "detected_at": datetime.now(timezone.utc).isoformat(),
                     }
                 )
@@ -129,6 +139,7 @@ class ExecutionMonitor:
                 {
                     "type": "multiple_failures",
                     "severity": "critical",
+                    "description": f"Multiple step failures detected: {len(failed_steps)} failures",
                     "message": f"{len(failed_steps)} steps have failed",
                     "failed_steps": [s.step_id for s in failed_steps],
                     "detected_at": datetime.now(timezone.utc).isoformat(),
@@ -146,6 +157,7 @@ class ExecutionMonitor:
                 {
                     "type": "execution_timeout_warning",
                     "severity": "warning",
+                    "description": f"Long-running execution detected: {execution.duration_seconds:.0f} seconds",
                     "message": f"Execution has been running for {execution.duration_seconds:.0f} seconds",
                     "detected_at": datetime.now(timezone.utc).isoformat(),
                 }
@@ -166,6 +178,7 @@ class ExecutionMonitor:
                             "type": "stuck_step",
                             "severity": "critical",
                             "step_id": current_step.step_id,
+                            "description": f"Stuck step detected: no progress for {elapsed:.0f} seconds",
                             "message": f"Step {current_step.step_number} appears to be stuck (no progress for {elapsed:.0f} seconds)",
                             "detected_at": datetime.now(timezone.utc).isoformat(),
                         }

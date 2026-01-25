@@ -1,6 +1,11 @@
 """Human-AI 人机协同服务
 
 提供人类反馈收集和人机协作功能的REST API。
+
+Security Notes:
+- CORS is configured via environment variables for production safety
+- JWT secret validation occurs at startup
+- See OWASP A05:2021 for security misconfiguration guidance
 """
 import logging
 from contextlib import asynccontextmanager
@@ -10,7 +15,7 @@ from uuid import UUID
 from fastapi import FastAPI, HTTPException, Query, status
 from fastapi.middleware.cors import CORSMiddleware
 
-from config import settings
+from config import settings, check_security_config
 from models import (
     ApprovalRequest,
     ApprovalResponse,
@@ -46,6 +51,14 @@ async def lifespan(app: FastAPI):
 
     logger.info(f"Starting {settings.service_name} v{settings.service_version}")
 
+    # Security: Validate configuration at startup
+    # OWASP A05:2021 - Security Misconfiguration
+    if not check_security_config():
+        logger.warning(
+            "Security configuration issues detected. "
+            "Review warnings above before deploying to production."
+        )
+
     # 初始化组件
     feedback_collector = FeedbackCollector()
     collaboration_manager = CollaborationManager()
@@ -65,13 +78,16 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-# CORS配置
+# CORS配置 - 安全性修复
+# OWASP A05:2021 - Security Misconfiguration
+# Note: allow_origins=["*"] with allow_credentials=True is insecure and
+# rejected by browsers. Use explicit origins in production.
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_origins=settings.cors_allowed_origins,
+    allow_credentials=settings.cors_allow_credentials,
+    allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type", "X-Request-ID"],
 )
 
 

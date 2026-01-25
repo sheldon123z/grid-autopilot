@@ -38,6 +38,8 @@ def explanation_config():
     config.max_alternatives = 5
     config.default_detail_level = "normal"
     config.enable_visualization = True
+    config.use_llm_generation = False  # Add missing attribute
+    config.template_based_fallback = True  # Add missing attribute
     return config
 
 
@@ -62,7 +64,7 @@ def sample_decision_data():
         "fault_type": "transformer_failure",
         "affected_equipment": ["T1", "T2"],
         "risk_score": 0.65,
-        "confidence": 0.85,
+        "confidence_score": 0.85,  # Changed from "confidence" to match implementation
     }
 
 

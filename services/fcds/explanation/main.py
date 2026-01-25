@@ -23,7 +23,7 @@ from errors import ServiceUnavailableError, setup_fastapi_error_handlers
 from health import HealthChecker
 from telemetry import add_span_attribute, setup_fastapi_tracing, setup_tracing
 
-from .config import config
+from .config import check_security_config, config
 from .explainer import DecisionExplainer
 from .models import (
     ComparisonRequest,
@@ -59,6 +59,14 @@ app_state = AppState()
 async def lifespan(app: FastAPI):
     """应用生命周期管理"""
     logger.info("Starting FCDS Explanation Service...")
+
+    # Security: Validate configuration at startup
+    # OWASP A05:2021 - Security Misconfiguration
+    if not check_security_config():
+        logger.warning(
+            "Security configuration issues detected. "
+            "Review warnings above before deploying to production."
+        )
 
     # Initialize authentication
     setup_service_auth(
@@ -114,14 +122,17 @@ app = FastAPI(
 )
 
 
-# 配置CORS
+# 配置CORS - 安全性修复
+# OWASP A05:2021 - Security Misconfiguration
+# Note: allow_origins=["*"] with allow_credentials=True is insecure and
+# rejected by browsers. Use explicit origins in production.
 if config.service.enable_cors:
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=["*"],
-        allow_credentials=True,
-        allow_methods=["*"],
-        allow_headers=["*"],
+        allow_origins=config.service.cors_allowed_origins,
+        allow_credentials=config.service.cors_allow_credentials,
+        allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+        allow_headers=["Authorization", "Content-Type", "X-Request-ID"],
     )
 
 # Setup global error handlers
