@@ -198,37 +198,25 @@ jobs:
             echo "EOF"
           } >> $GITHUB_OUTPUT
 
-      # Claude Code Action for intelligent fixes
+      # Claude Code Action for intelligent fixes (可选，失败时继续)
       - name: Claude Code - Analyze and Fix
         id: claude-fix
+        continue-on-error: true
+        timeout-minutes: 10
         uses: anthropics/claude-code-action@v1
         with:
           # 使用 OAuth token (通过 /install-github-app 配置)
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           prompt: |
-            你是一个代码质量专家。请分析技术债务报告并修复高优先级问题。
+            分析技术债务并修复高优先级问题。
 
-            ## 复杂度分析
-            ${{ steps.prepare-content.outputs.report }}
-
-            ## 代码问题 (前50个)
+            ## 问题列表
             ${{ steps.prepare-content.outputs.ruff_issues }}
 
-            ## 死代码检测
-            ${{ steps.prepare-content.outputs.dead_code }}
-
-            ## 修复模式: ${{ inputs.fix_mode || 'safe-fixes' }}
-
             ## 任务
-            1. 识别最重要的5个需要修复的问题
-            2. 仅修复安全的自动化问题:
-               - 删除未使用的导入 (F401)
-               - 重命名未使用的函数参数为 _var (F841)
-               - 修复导入排序 (I001)
-            3. 不要修改 API 签名或删除可能被动态调用的函数
-
-            请直接修复文件，不需要输出 JSON。
-          claude_args: "--max-turns 5"
+            仅修复安全的问题: 删除未使用的导入(F401)、重命名未使用参数为_var(F841)。
+            不要修改 API 签名。直接修复文件。
+          claude_args: "--max-turns 3"
 
       - name: Run Ruff auto-fix
         if: inputs.fix_mode != 'analyze-only'
