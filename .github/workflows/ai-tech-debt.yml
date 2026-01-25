@@ -280,7 +280,7 @@ jobs:
             const branchName = process.env.BRANCH_NAME;
             const date = new Date().toISOString().split('T')[0];
             const issueCount = '${{ needs.analyze-debt.outputs.issue_count }}';
-            const fixMode = '${{ inputs.fix_mode || ''safe-fixes'' }}';
+            const fixMode = "${{ inputs.fix_mode || 'safe-fixes' }}";
 
             const prBody = [
               '## 🤖 AI-Powered Technical Debt Fixes',
