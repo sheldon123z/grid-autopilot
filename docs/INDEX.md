@@ -1,162 +1,191 @@
 # Documentation Index
 
-*更新日期: 2026-01-25*
+*Auto-generated on 2026-01-25 10:23:29*
 
-## 核心文档
+## Available Documentation
+
 
 ### Root
 
-- [README - 文档中心首页](README.md)
-- [Architecture - 系统架构](ARCHITECTURE.md)
-- [Project Overview - 项目概述](PROJECT_OVERVIEW.md)
-- [Service Ports - 服务端口参考](SERVICE_PORTS.md)
-- [Technology Stack - 技术栈说明](TECHNOLOGY_STACK.md)
+- [Ai Workflow Setup](AI_WORKFLOW_SETUP.md)
+- [Architecture](ARCHITECTURE.md)
+- [Authentication Integration Summary](AUTHENTICATION_INTEGRATION_SUMMARY.md)
+- [Config Hot Reload Guide](CONFIG_HOT_RELOAD_GUIDE.md)
+- [Documentation Update 2026 01 25](DOCUMENTATION_UPDATE_2026-01-25.md)
+- [Infrastructure Integration Guide](INFRASTRUCTURE_INTEGRATION_GUIDE.md)
+- [Operations Manual](OPERATIONS_MANUAL.md)
+- [Performance Report](PERFORMANCE_REPORT.md)
+- [Project Overview](PROJECT_OVERVIEW.md)
+- [Quick Start Auth Integration](QUICK_START_AUTH_INTEGRATION.md)
+- [Readme](README.md)
+- [Rollback Procedures](ROLLBACK_PROCEDURES.md)
+- [Service Completion Status](SERVICE_COMPLETION_STATUS.md)
+- [Service Ports](SERVICE_PORTS.md)
+- [Technology Stack](TECHNOLOGY_STACK.md)
+- [Deploy User Management](deploy-user-management.md)
+- [Deployment Checklist](deployment-checklist.md)
+- [Deployment Summary](deployment-summary.md)
+- [E2E Test Guide](e2e-test-guide.md)
+- [Initial Admin Setup Guide](initial-admin-setup-guide.md)
+- [Performance Test Results](performance-test-results.md)
+- [Quality Scanning](quality-scanning.md)
+- [Security Fixes Recommendations](security-fixes-recommendations.md)
+- [Troubleshooting Auth](troubleshooting-auth.md)
+- [User Management Guide](user-management-guide.md)
+- [User Management Performance Report](user-management-performance-report.md)
+- [User Management Quickstart](user-management-quickstart.md)
 
-### 运维文档
+### api
 
-- [Operations Manual - 运维手册](OPERATIONS_MANUAL.md)
-- [Config Hot Reload Guide - 配置热更新指南](CONFIG_HOT_RELOAD_GUIDE.md)
-- [Infrastructure Integration Guide - 基础设施集成指南](INFRASTRUCTURE_INTEGRATION_GUIDE.md)
-- [Rollback Procedures - 回滚流程](ROLLBACK_PROCEDURES.md)
+- [Api Specification](api/API_SPECIFICATION.md)
+- [Phase5 Services](api/PHASE5_SERVICES.md)
+- [Readme](api/README.md)
 
-### 认证与用户管理
+### architecture
 
-- [Authentication Integration Summary - 认证集成概览](AUTHENTICATION_INTEGRATION_SUMMARY.md)
-- [Quick Start Auth Integration - 快速接入认证](QUICK_START_AUTH_INTEGRATION.md)
-- [User Management Guide - 用户管理指南](user-management-guide.md)
-- [User Management Quickstart - 用户管理快速入门](user-management-quickstart.md)
-- [Troubleshooting Auth - 认证问题排查](troubleshooting-auth.md)
-- [Initial Admin Setup Guide - 初始管理员配置](initial-admin-setup-guide.md)
+- [Multi Agent Orchestration](architecture/MULTI_AGENT_ORCHESTRATION.md)
+- [Service Details](architecture/SERVICE_DETAILS.md)
 
-### 部署相关
+### archive
 
-- [Deployment Checklist - 部署检查清单](deployment-checklist.md)
-- [Deployment Summary - 部署总结](deployment-summary.md)
-- [Deploy User Management - 用户管理部署](deploy-user-management.md)
-- [Security Fixes Recommendations - 安全修复建议](security-fixes-recommendations.md)
+- [Development Plan](archive/DEVELOPMENT_PLAN.md)
+- [System Architecture](archive/SYSTEM_ARCHITECTURE.md)
+- [Backend Architecture Assessment](archive/backend_architecture_assessment.md)
+- [Chat Feature Design](archive/chat-feature-design.md)
+- [Frontend Backend Integration Report](archive/frontend-backend-integration-report.md)
 
-### 性能与测试
+### archive/analysis-reports
 
-- [Performance Report - 性能报告](PERFORMANCE_REPORT.md)
-- [User Management Performance Report - 用户管理性能报告](user-management-performance-report.md)
-- [E2E Test Guide - 端到端测试指南](e2e-test-guide.md)
-- [Quality Scanning - 质量扫描](quality-scanning.md)
+- [Performance Analysis](archive/analysis-reports/performance-analysis.md)
+- [Security Audit Report](archive/analysis-reports/security-audit-report.md)
+- [Tech Debt Report](archive/analysis-reports/tech-debt-report.md)
+
+### archive/design-plans
+
+- [2026 01 22 Chat Enhancement Design](archive/design-plans/2026-01-22-chat-enhancement-design.md)
+- [2026 01 23 User Management Optimization Design](archive/design-plans/2026-01-23-user-management-optimization-design.md)
+- [Chat Enhancement Brainstorm](archive/design-plans/chat-enhancement-brainstorm.md)
+- [Performance Optimization Plan](archive/design-plans/performance-optimization-plan.md)
+- [Read Write Separation Design](archive/design-plans/read-write-separation-design.md)
+
+### archive/progress-reports
+
+- [Implementation Complete](archive/progress-reports/IMPLEMENTATION_COMPLETE.md)
+- [Phase1 Progress](archive/progress-reports/PHASE1_PROGRESS.md)
+- [Phase1 Summary](archive/progress-reports/PHASE1_SUMMARY.md)
+- [Phase4 Infrastructure Status](archive/progress-reports/PHASE4_INFRASTRUCTURE_STATUS.md)
+- [Session Progress 2026 01 16](archive/progress-reports/SESSION_PROGRESS_2026-01-16.md)
+
+### archive/ralph-iterations
+
+- [Ralph Iteration 10 Summary](archive/ralph-iterations/RALPH_ITERATION_10_SUMMARY.md)
+- [Ralph Iteration 11 Summary](archive/ralph-iterations/RALPH_ITERATION_11_SUMMARY.md)
+- [Ralph Iteration 12 Summary](archive/ralph-iterations/RALPH_ITERATION_12_SUMMARY.md)
+- [Ralph Iteration 13 Summary](archive/ralph-iterations/RALPH_ITERATION_13_SUMMARY.md)
+- [Ralph Iteration 14 Summary](archive/ralph-iterations/RALPH_ITERATION_14_SUMMARY.md)
+- [Ralph Iteration 15 Summary](archive/ralph-iterations/RALPH_ITERATION_15_SUMMARY.md)
+- [Ralph Iteration 16 Summary](archive/ralph-iterations/RALPH_ITERATION_16_SUMMARY.md)
+- [Ralph Iteration 17 Summary](archive/ralph-iterations/RALPH_ITERATION_17_SUMMARY.md)
+- [Ralph Iteration 18 Summary](archive/ralph-iterations/RALPH_ITERATION_18_SUMMARY.md)
+- [Ralph Iteration 19 Summary](archive/ralph-iterations/RALPH_ITERATION_19_SUMMARY.md)
+- [Ralph Iteration 20 Summary](archive/ralph-iterations/RALPH_ITERATION_20_SUMMARY.md)
+- [Ralph Iteration 21 Summary](archive/ralph-iterations/RALPH_ITERATION_21_SUMMARY.md)
+- [Ralph Iteration 22 Summary](archive/ralph-iterations/RALPH_ITERATION_22_SUMMARY.md)
+- [Ralph Iteration 23 Summary](archive/ralph-iterations/RALPH_ITERATION_23_SUMMARY.md)
+- [Ralph Iteration 2 Summary](archive/ralph-iterations/RALPH_ITERATION_2_SUMMARY.md)
+- [Ralph Iteration 3 Summary](archive/ralph-iterations/RALPH_ITERATION_3_SUMMARY.md)
+- [Ralph Iteration 4 Summary](archive/ralph-iterations/RALPH_ITERATION_4_SUMMARY.md)
+- [Ralph Iteration 5 Summary](archive/ralph-iterations/RALPH_ITERATION_5_SUMMARY.md)
+- [Ralph Iteration 6 Summary](archive/ralph-iterations/RALPH_ITERATION_6_SUMMARY.md)
+- [Ralph Iteration 7 Summary](archive/ralph-iterations/RALPH_ITERATION_7_SUMMARY.md)
+- [Ralph Iteration 8 Summary](archive/ralph-iterations/RALPH_ITERATION_8_SUMMARY.md)
+- [Ralph Iteration 9 Summary](archive/ralph-iterations/RALPH_ITERATION_9_SUMMARY.md)
+- [Ralph Loop Final Status](archive/ralph-iterations/RALPH_LOOP_FINAL_STATUS.md)
+- [Ralph Loop Iteration 1 Summary](archive/ralph-iterations/RALPH_LOOP_ITERATION_1_SUMMARY.md)
+- [Ralph](archive/ralph-iterations/ralph.md)
+
+### archive/root-temp-docs
+
+- [Add User Management Final Summary](archive/root-temp-docs/ADD_USER_MANAGEMENT_FINAL_SUMMARY.md)
+- [Add User Management System Final Validation](archive/root-temp-docs/ADD_USER_MANAGEMENT_SYSTEM_FINAL_VALIDATION.md)
+- [Agents](archive/root-temp-docs/AGENTS.md)
+- [Agents Completion Report](archive/root-temp-docs/AGENTS_COMPLETION_REPORT.md)
+- [Agents Status Realtime](archive/root-temp-docs/AGENTS_STATUS_REALTIME.md)
+- [Authentication Integration Deliverables](archive/root-temp-docs/AUTHENTICATION_INTEGRATION_DELIVERABLES.md)
+- [Authentication Integration Readme](archive/root-temp-docs/AUTHENTICATION_INTEGRATION_README.md)
+- [Authentication Migration Summary](archive/root-temp-docs/AUTHENTICATION_MIGRATION_SUMMARY.md)
+- [Auth Integration Summary](archive/root-temp-docs/AUTH_INTEGRATION_SUMMARY.md)
+- [Deployment](archive/root-temp-docs/DEPLOYMENT.md)
+- [Frontend Implementation Summary](archive/root-temp-docs/FRONTEND_IMPLEMENTATION_SUMMARY.md)
+- [Frontend Placeholder Pages Completion Report](archive/root-temp-docs/FRONTEND_PLACEHOLDER_PAGES_COMPLETION_REPORT.md)
+- [Frontend Spec Requirements](archive/root-temp-docs/FRONTEND_SPEC_REQUIREMENTS.md)
+- [Frontend User Management Validation](archive/root-temp-docs/FRONTEND_USER_MANAGEMENT_VALIDATION.md)
+- [Frontend User System Architecture](archive/root-temp-docs/FRONTEND_USER_SYSTEM_ARCHITECTURE.md)
+- [Frontend Validation Checklist](archive/root-temp-docs/FRONTEND_VALIDATION_CHECKLIST.md)
+- [Implementation Report Rw Split](archive/root-temp-docs/IMPLEMENTATION_REPORT_RW_SPLIT.md)
+- [Implementation Status Summary](archive/root-temp-docs/IMPLEMENTATION_STATUS_SUMMARY.md)
+- [Monitoring Implementation Summary](archive/root-temp-docs/MONITORING_IMPLEMENTATION_SUMMARY.md)
+- [Parallel Agents Progress](archive/root-temp-docs/PARALLEL_AGENTS_PROGRESS.md)
+- [Phase4 Completion Summary](archive/root-temp-docs/PHASE4_COMPLETION_SUMMARY.md)
+- [Project Completion Summary](archive/root-temp-docs/PROJECT_COMPLETION_SUMMARY.md)
+- [Project Status](archive/root-temp-docs/PROJECT_STATUS.md)
+- [Project Structure](archive/root-temp-docs/PROJECT_STRUCTURE.md)
+- [Quick Start](archive/root-temp-docs/QUICK_START.md)
+- [Repository Implementation Summary](archive/root-temp-docs/REPOSITORY_IMPLEMENTATION_SUMMARY.md)
+- [Route Protection Progress](archive/root-temp-docs/ROUTE_PROTECTION_PROGRESS.md)
+- [Task Completion Strategy](archive/root-temp-docs/TASK_COMPLETION_STRATEGY.md)
+- [User Management Final Summary](archive/root-temp-docs/USER_MANAGEMENT_FINAL_SUMMARY.md)
+- [User Management Integration Complete](archive/root-temp-docs/USER_MANAGEMENT_INTEGRATION_COMPLETE.md)
+- [User Management Integration Final Report](archive/root-temp-docs/USER_MANAGEMENT_INTEGRATION_FINAL_REPORT.md)
+- [User Management System Final Report](archive/root-temp-docs/USER_MANAGEMENT_SYSTEM_FINAL_REPORT.md)
+- [Verification Report](archive/root-temp-docs/VERIFICATION_REPORT.md)
+
+### archive/status-reports
+
+- [E2E Test Status](archive/status-reports/e2e-test-status.md)
+- [Frontend Test Status](archive/status-reports/frontend-test-status.md)
+
+### auth_integration_guides
+
+- [Fcds Alarm Fusion Auth Integration](auth_integration_guides/fcds_alarm-fusion_auth_integration.md)
+- [Fcds Decision Auth Integration](auth_integration_guides/fcds_decision_auth_integration.md)
+- [Fcds Diagnosis Auth Integration](auth_integration_guides/fcds_diagnosis_auth_integration.md)
+- [Fcds Situation Auth Integration](auth_integration_guides/fcds_situation_auth_integration.md)
+- [Gmcp Consistency Auth Integration](auth_integration_guides/gmcp_consistency_auth_integration.md)
+- [Gmcp Data Ingestion Auth Integration](auth_integration_guides/gmcp_data-ingestion_auth_integration.md)
+- [Gmcp Digital Twin Auth Integration](auth_integration_guides/gmcp_digital-twin_auth_integration.md)
+- [Gmcp Knowledge Auth Integration](auth_integration_guides/gmcp_knowledge_auth_integration.md)
+- [Gmcp Nlp Auth Integration](auth_integration_guides/gmcp_nlp_auth_integration.md)
+- [Gmcp Time Series Auth Integration](auth_integration_guides/gmcp_time-series_auth_integration.md)
+- [Gmcp Topology Auth Integration](auth_integration_guides/gmcp_topology_auth_integration.md)
+- [Gmcp Vision Auth Integration](auth_integration_guides/gmcp_vision_auth_integration.md)
+- [Isdp Chat Auth Integration](auth_integration_guides/isdp_chat_auth_integration.md)
+- [Isdp Llm Engine Auth Integration](auth_integration_guides/isdp_llm-engine_auth_integration.md)
+- [Isdp Retrieval Auth Integration](auth_integration_guides/isdp_retrieval_auth_integration.md)
+- [Isdp Risk Check Auth Integration](auth_integration_guides/isdp_risk-check_auth_integration.md)
+- [Isdp Scheduling Auth Integration](auth_integration_guides/isdp_scheduling_auth_integration.md)
+- [Isdp Task Graph Auth Integration](auth_integration_guides/isdp_task-graph_auth_integration.md)
+- [Isdp Ticket Gen Auth Integration](auth_integration_guides/isdp_ticket-gen_auth_integration.md)
+
+### guides
+
+- [Deployment](guides/DEPLOYMENT.md)
+- [Development](guides/DEVELOPMENT.md)
+- [Documentation Automation](guides/DOCUMENTATION_AUTOMATION.md)
+- [Evaluation Benchmarks](guides/EVALUATION_BENCHMARKS.md)
+- [Feedback Security Review](guides/FEEDBACK_SECURITY_REVIEW.md)
+- [Feedback System](guides/FEEDBACK_SYSTEM.md)
+- [Quickstart](guides/QUICKSTART.md)
+
+### plans
+
+- [2026 01 25 Service Completion](plans/2026-01-25-service-completion.md)
+
+
+## Service Documentation
+
+Services are located in the `services/` directory. Each service should have its own README.
 
 ---
 
-## API 文档
-
-- [API Specification - API 规范](api/API_SPECIFICATION.md)
-- [Phase5 Services - Phase 5 服务接口](api/PHASE5_SERVICES.md)
-- [API README - API 索引](api/README.md)
-
----
-
-## 架构文档
-
-- [Multi Agent Orchestration - 多智能体编排](architecture/MULTI_AGENT_ORCHESTRATION.md)
-- [Service Details - 服务详细设计](architecture/SERVICE_DETAILS.md)
-
----
-
-## 使用指南
-
-- [Deployment - 部署指南](guides/DEPLOYMENT.md)
-- [Development - 开发指南](guides/DEVELOPMENT.md)
-- [Documentation Automation - 文档自动化](guides/DOCUMENTATION_AUTOMATION.md)
-- [Evaluation Benchmarks - 评估基准指南](guides/EVALUATION_BENCHMARKS.md)
-- [Feedback Security Review - 反馈安全复核](guides/FEEDBACK_SECURITY_REVIEW.md)
-- [Feedback System - 反馈系统指南](guides/FEEDBACK_SYSTEM.md)
-- [Quickstart - 快速开始](guides/QUICKSTART.md)
-
----
-
-## 认证集成指南 (各服务)
-
-- [GMCP Data-Ingestion 认证集成](auth_integration_guides/gmcp_data-ingestion_auth_integration.md)
-- [GMCP Time-Series 认证集成](auth_integration_guides/gmcp_time-series_auth_integration.md)
-- [GMCP Vision 认证集成](auth_integration_guides/gmcp_vision_auth_integration.md)
-- [GMCP NLP 认证集成](auth_integration_guides/gmcp_nlp_auth_integration.md)
-- [GMCP Topology 认证集成](auth_integration_guides/gmcp_topology_auth_integration.md)
-- [GMCP Consistency 认证集成](auth_integration_guides/gmcp_consistency_auth_integration.md)
-- [GMCP Knowledge 认证集成](auth_integration_guides/gmcp_knowledge_auth_integration.md)
-- [GMCP Digital-Twin 认证集成](auth_integration_guides/gmcp_digital-twin_auth_integration.md)
-- [ISDP Chat 认证集成](auth_integration_guides/isdp_chat_auth_integration.md)
-- [ISDP LLM-Engine 认证集成](auth_integration_guides/isdp_llm-engine_auth_integration.md)
-- [ISDP Retrieval 认证集成](auth_integration_guides/isdp_retrieval_auth_integration.md)
-- [ISDP Scheduling 认证集成](auth_integration_guides/isdp_scheduling_auth_integration.md)
-- [ISDP Risk-Check 认证集成](auth_integration_guides/isdp_risk-check_auth_integration.md)
-- [ISDP Ticket-Gen 认证集成](auth_integration_guides/isdp_ticket-gen_auth_integration.md)
-- [ISDP Task-Graph 认证集成](auth_integration_guides/isdp_task-graph_auth_integration.md)
-- [FCDS Alarm-Fusion 认证集成](auth_integration_guides/fcds_alarm-fusion_auth_integration.md)
-- [FCDS Diagnosis 认证集成](auth_integration_guides/fcds_diagnosis_auth_integration.md)
-- [FCDS Decision 认证集成](auth_integration_guides/fcds_decision_auth_integration.md)
-- [FCDS Situation 认证集成](auth_integration_guides/fcds_situation_auth_integration.md)
-
----
-
-## 归档文档
-
-归档文档位于 `archive/` 目录，按类别组织：
-
-### Ralph 迭代记录 (ralph-iterations/) - 25个文件
-
-Ralph 循环任务的迭代总结文档。
-
-### 根目录临时文档 (root-temp-docs/) - 33个文件
-
-从项目根目录归档的临时性文档，包括：
-- 用户管理相关 (ADD_USER_MANAGEMENT_*, USER_MANAGEMENT_*)
-- 认证集成相关 (AUTHENTICATION_*, AUTH_*)
-- 前端实现相关 (FRONTEND_*)
-- 项目状态相关 (PROJECT_*, PHASE4_*, AGENTS_*)
-- 其他实现报告 (IMPLEMENTATION_*, VERIFICATION_*, etc.)
-
-### 进度报告 (progress-reports/) - 5个文件
-
-- IMPLEMENTATION_COMPLETE.md
-- PHASE1_PROGRESS.md
-- PHASE1_SUMMARY.md
-- PHASE4_INFRASTRUCTURE_STATUS.md
-- SESSION_PROGRESS_2026-01-16.md
-
-### 状态报告 (status-reports/) - 2个文件
-
-- e2e-test-status.md
-- frontend-test-status.md
-
-### 设计方案 (design-plans/) - 5个文件
-
-- 2026-01-22-chat-enhancement-design.md
-- 2026-01-23-user-management-optimization-design.md
-- chat-enhancement-brainstorm.md
-- performance-optimization-plan.md
-- read-write-separation-design.md
-
-### 分析报告 (analysis-reports/) - 3个文件
-
-- performance-analysis.md
-- security-audit-report.md
-- tech-debt-report.md
-
-### 历史文档 - 5个文件
-
-- DEVELOPMENT_PLAN.md
-- SYSTEM_ARCHITECTURE.md
-- backend_architecture_assessment.md
-- chat-feature-design.md
-- frontend-backend-integration-report.md
-
----
-
-## 相关项目文档
-
-以下文档位于项目根目录：
-
-- [CLAUDE.md](../CLAUDE.md) - Claude Code 项目说明
-- [TODO.md](../TODO.md) - 项目任务清单
-- [CONTRIBUTING.md](../CONTRIBUTING.md) - 贡献指南
-
----
-
-*此索引手动维护，如有文档新增或变更请同步更新。*
+*This index is automatically maintained by the documentation automation workflow.*
