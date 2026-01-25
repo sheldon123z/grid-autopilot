@@ -10,8 +10,8 @@ from uuid import UUID
 from fastapi import FastAPI, HTTPException, Query, status
 from fastapi.middleware.cors import CORSMiddleware
 
-from .config import settings
-from .models import (
+from config import settings
+from models import (
     ApprovalRequest,
     ApprovalResponse,
     ApprovalStatus,
@@ -24,8 +24,8 @@ from .models import (
     FeedbackSubmission,
     HealthResponse,
 )
-from .feedback_collector import FeedbackCollector
-from .collaboration_manager import CollaborationManager
+from feedback_collector import FeedbackCollector
+from collaboration_manager import CollaborationManager
 
 # 配置日志
 logging.basicConfig(
