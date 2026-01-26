@@ -59,7 +59,7 @@ describe('AuthApi', () => {
   });
 
   describe('login', () => {
-    it('should call POST /api/v1/auth/login with credentials', async () => {
+    it('should call POST /v1/auth/login with credentials', async () => {
       const credentials: LoginRequest = {
         username: 'testuser',
         password: 'password123',
@@ -70,7 +70,7 @@ describe('AuthApi', () => {
       const result = await authApi.login(credentials);
 
       expect(apiClient.post).toHaveBeenCalledWith(
-        '/api/v1/auth/login',
+        '/v1/auth/login',
         credentials
       );
       expect(result).toEqual(mockTokenResponse);
@@ -88,7 +88,7 @@ describe('AuthApi', () => {
       await authApi.login(credentials);
 
       expect(apiClient.post).toHaveBeenCalledWith(
-        '/api/v1/auth/login',
+        '/v1/auth/login',
         credentials
       );
     });
@@ -107,12 +107,12 @@ describe('AuthApi', () => {
   });
 
   describe('logout', () => {
-    it('should call POST /api/v1/auth/logout', async () => {
+    it('should call POST /v1/auth/logout', async () => {
       vi.mocked(apiClient.post).mockResolvedValue(undefined);
 
       await authApi.logout();
 
-      expect(apiClient.post).toHaveBeenCalledWith('/api/v1/auth/logout');
+      expect(apiClient.post).toHaveBeenCalledWith('/v1/auth/logout');
     });
 
     it('should handle logout errors gracefully', async () => {
@@ -124,14 +124,14 @@ describe('AuthApi', () => {
   });
 
   describe('refreshToken', () => {
-    it('should call POST /api/v1/auth/refresh with refresh token', async () => {
+    it('should call POST /v1/auth/refresh with refresh token', async () => {
       const request = { refresh_token: 'mock-refresh-token' };
       vi.mocked(apiClient.post).mockResolvedValue(mockTokenResponse);
 
       const result = await authApi.refreshToken(request);
 
       expect(apiClient.post).toHaveBeenCalledWith(
-        '/api/v1/auth/refresh',
+        '/v1/auth/refresh',
         request
       );
       expect(result).toEqual(mockTokenResponse);
@@ -147,7 +147,7 @@ describe('AuthApi', () => {
   });
 
   describe('changePassword', () => {
-    it('should call POST /api/v1/auth/change-password with password data', async () => {
+    it('should call POST /v1/auth/change-password with password data', async () => {
       const request: ChangePasswordRequest = {
         old_password: 'oldPassword123',
         new_password: 'newPassword456',
@@ -159,7 +159,7 @@ describe('AuthApi', () => {
       const result = await authApi.changePassword(request);
 
       expect(apiClient.post).toHaveBeenCalledWith(
-        '/api/v1/auth/change-password',
+        '/v1/auth/change-password',
         request
       );
       expect(result).toEqual(response);

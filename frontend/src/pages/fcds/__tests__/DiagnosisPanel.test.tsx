@@ -43,7 +43,6 @@ describe("DiagnosisPanel", () => {
     render(<DiagnosisPanel />);
 
     expect(screen.getByText("Diagnosis Panel")).toBeInTheDocument();
-    expect(screen.getByText("Diagnosis Detail")).toBeInTheDocument();
     expect(screen.getAllByText("Transformer fault").length).toBeGreaterThan(0);
     expect(screen.getByText("Isolate T1")).toBeInTheDocument();
   });

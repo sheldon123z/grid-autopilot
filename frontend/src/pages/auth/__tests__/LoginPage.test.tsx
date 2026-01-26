@@ -2,6 +2,7 @@
  * LoginPage Component Tests
  *
  * Tests for login page rendering, form validation, and authentication flow
+ * Updated to match Chinese UI text
  */
 
 import { describe, it, expect, beforeEach, vi } from 'vitest';
@@ -88,11 +89,11 @@ describe('LoginPage', () => {
         </BrowserRouter>
       );
 
-      expect(screen.getByText('Grid AutoPilot')).toBeInTheDocument();
-      expect(screen.getByText('Sign in to your account')).toBeInTheDocument();
-      expect(screen.getByLabelText(/username/i)).toBeInTheDocument();
-      expect(screen.getByLabelText(/password/i)).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: /sign in/i })).toBeInTheDocument();
+      expect(screen.getByText('电网自主巡航系统')).toBeInTheDocument();
+      expect(screen.getByText('登录您的账户')).toBeInTheDocument();
+      expect(screen.getByLabelText(/用户名/)).toBeInTheDocument();
+      expect(screen.getByLabelText(/密码/)).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /登录/ })).toBeInTheDocument();
     });
 
     it('should render remember me checkbox', () => {
@@ -102,7 +103,7 @@ describe('LoginPage', () => {
         </BrowserRouter>
       );
 
-      expect(screen.getByLabelText(/remember me/i)).toBeInTheDocument();
+      expect(screen.getByLabelText(/记住我/)).toBeInTheDocument();
     });
 
     it('should render forgot password link', () => {
@@ -112,7 +113,7 @@ describe('LoginPage', () => {
         </BrowserRouter>
       );
 
-      const forgotPasswordLink = screen.getByText(/forgot your password/i);
+      const forgotPasswordLink = screen.getByText(/忘记密码/);
       expect(forgotPasswordLink).toBeInTheDocument();
       expect(forgotPasswordLink.closest('a')).toHaveAttribute('href', '/forgot-password');
     });
@@ -125,7 +126,7 @@ describe('LoginPage', () => {
       );
 
       const year = new Date().getFullYear();
-      expect(screen.getByText(new RegExp(`© ${year} Grid AutoPilot`))).toBeInTheDocument();
+      expect(screen.getByText(new RegExp(`© ${year} 电网自主巡航系统`))).toBeInTheDocument();
     });
   });
 
@@ -137,11 +138,11 @@ describe('LoginPage', () => {
         </BrowserRouter>
       );
 
-      const submitButton = screen.getByRole('button', { name: /sign in/i });
+      const submitButton = screen.getByRole('button', { name: /登录/ });
       fireEvent.click(submitButton);
 
       await waitFor(() => {
-        expect(screen.getByText('Username is required')).toBeInTheDocument();
+        expect(screen.getByText('请输入用户名')).toBeInTheDocument();
       });
 
       expect(mockLogin).not.toHaveBeenCalled();
@@ -154,14 +155,14 @@ describe('LoginPage', () => {
         </BrowserRouter>
       );
 
-      const usernameInput = screen.getByLabelText(/username/i);
+      const usernameInput = screen.getByLabelText(/用户名/);
       fireEvent.change(usernameInput, { target: { value: 'testuser' } });
 
-      const submitButton = screen.getByRole('button', { name: /sign in/i });
+      const submitButton = screen.getByRole('button', { name: /登录/ });
       fireEvent.click(submitButton);
 
       await waitFor(() => {
-        expect(screen.getByText('Password is required')).toBeInTheDocument();
+        expect(screen.getByText('请输入密码')).toBeInTheDocument();
       });
 
       expect(mockLogin).not.toHaveBeenCalled();
@@ -174,12 +175,12 @@ describe('LoginPage', () => {
         </BrowserRouter>
       );
 
-      const submitButton = screen.getByRole('button', { name: /sign in/i });
+      const submitButton = screen.getByRole('button', { name: /登录/ });
       fireEvent.click(submitButton);
 
       await waitFor(() => {
-        expect(screen.getByText('Username is required')).toBeInTheDocument();
-        expect(screen.getByText('Password is required')).toBeInTheDocument();
+        expect(screen.getByText('请输入用户名')).toBeInTheDocument();
+        expect(screen.getByText('请输入密码')).toBeInTheDocument();
       });
     });
 
@@ -192,21 +193,21 @@ describe('LoginPage', () => {
         </BrowserRouter>
       );
 
-      const usernameInput = screen.getByLabelText(/username/i);
-      const passwordInput = screen.getByLabelText(/password/i);
+      const usernameInput = screen.getByLabelText(/用户名/);
+      const passwordInput = screen.getByLabelText(/密码/);
 
       fireEvent.change(usernameInput, { target: { value: 'testuser' } });
       fireEvent.change(passwordInput, { target: { value: 'password123' } });
 
-      const submitButton = screen.getByRole('button', { name: /sign in/i });
+      const submitButton = screen.getByRole('button', { name: /登录/ });
       fireEvent.click(submitButton);
 
       await waitFor(() => {
         expect(mockLogin).toHaveBeenCalled();
       });
 
-      expect(screen.queryByText('Username is required')).not.toBeInTheDocument();
-      expect(screen.queryByText('Password is required')).not.toBeInTheDocument();
+      expect(screen.queryByText('请输入用户名')).not.toBeInTheDocument();
+      expect(screen.queryByText('请输入密码')).not.toBeInTheDocument();
     });
   });
 
@@ -220,13 +221,13 @@ describe('LoginPage', () => {
         </BrowserRouter>
       );
 
-      const usernameInput = screen.getByLabelText(/username/i);
-      const passwordInput = screen.getByLabelText(/password/i);
+      const usernameInput = screen.getByLabelText(/用户名/);
+      const passwordInput = screen.getByLabelText(/密码/);
 
       fireEvent.change(usernameInput, { target: { value: 'testuser' } });
       fireEvent.change(passwordInput, { target: { value: 'password123' } });
 
-      const submitButton = screen.getByRole('button', { name: /sign in/i });
+      const submitButton = screen.getByRole('button', { name: /登录/ });
       fireEvent.click(submitButton);
 
       await waitFor(() => {
@@ -247,13 +248,13 @@ describe('LoginPage', () => {
         </BrowserRouter>
       );
 
-      const usernameInput = screen.getByLabelText(/username/i);
-      const passwordInput = screen.getByLabelText(/password/i);
+      const usernameInput = screen.getByLabelText(/用户名/);
+      const passwordInput = screen.getByLabelText(/密码/);
 
       fireEvent.change(usernameInput, { target: { value: 'testuser' } });
       fireEvent.change(passwordInput, { target: { value: 'password123' } });
 
-      const submitButton = screen.getByRole('button', { name: /sign in/i });
+      const submitButton = screen.getByRole('button', { name: /登录/ });
       fireEvent.click(submitButton);
 
       await waitFor(() => {
@@ -272,13 +273,13 @@ describe('LoginPage', () => {
         </MemoryRouter>
       );
 
-      const usernameInput = screen.getByLabelText(/username/i);
-      const passwordInput = screen.getByLabelText(/password/i);
+      const usernameInput = screen.getByLabelText(/用户名/);
+      const passwordInput = screen.getByLabelText(/密码/);
 
       fireEvent.change(usernameInput, { target: { value: 'testuser' } });
       fireEvent.change(passwordInput, { target: { value: 'password123' } });
 
-      const submitButton = screen.getByRole('button', { name: /sign in/i });
+      const submitButton = screen.getByRole('button', { name: /登录/ });
       fireEvent.click(submitButton);
 
       await waitFor(() => {
@@ -289,7 +290,7 @@ describe('LoginPage', () => {
 
   describe('Login Failure Handling', () => {
     it('should display error message from store on login failure', async () => {
-      const errorMessage = 'Invalid credentials';
+      const errorMessage = '用户名或密码错误';
       mockLogin.mockRejectedValue(new Error(errorMessage));
 
       vi.mocked(useAuthStore).mockImplementation((selector: any) => {
@@ -307,7 +308,7 @@ describe('LoginPage', () => {
         </BrowserRouter>
       );
 
-      expect(screen.getByText('Login Failed')).toBeInTheDocument();
+      expect(screen.getByText('登录失败')).toBeInTheDocument();
       expect(screen.getByText(errorMessage)).toBeInTheDocument();
     });
 
@@ -320,13 +321,13 @@ describe('LoginPage', () => {
         </BrowserRouter>
       );
 
-      const usernameInput = screen.getByLabelText(/username/i);
-      const passwordInput = screen.getByLabelText(/password/i);
+      const usernameInput = screen.getByLabelText(/用户名/);
+      const passwordInput = screen.getByLabelText(/密码/);
 
       fireEvent.change(usernameInput, { target: { value: 'testuser' } });
       fireEvent.change(passwordInput, { target: { value: 'wrongpassword' } });
 
-      const submitButton = screen.getByRole('button', { name: /sign in/i });
+      const submitButton = screen.getByRole('button', { name: /登录/ });
       fireEvent.click(submitButton);
 
       await waitFor(() => {
@@ -354,8 +355,8 @@ describe('LoginPage', () => {
         </BrowserRouter>
       );
 
-      expect(screen.getByText(/signing in/i)).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: /signing in/i })).toBeDisabled();
+      expect(screen.getByText(/登录中/)).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /登录中/ })).toBeDisabled();
     });
 
     it('should disable form inputs during login', () => {
@@ -374,9 +375,9 @@ describe('LoginPage', () => {
         </BrowserRouter>
       );
 
-      const usernameInput = screen.getByLabelText(/username/i);
-      const passwordInput = screen.getByLabelText(/password/i);
-      const rememberMeCheckbox = screen.getByLabelText(/remember me/i);
+      const usernameInput = screen.getByLabelText(/用户名/);
+      const passwordInput = screen.getByLabelText(/密码/);
+      const rememberMeCheckbox = screen.getByLabelText(/记住我/);
 
       expect(usernameInput).toBeDisabled();
       expect(passwordInput).toBeDisabled();
@@ -392,7 +393,7 @@ describe('LoginPage', () => {
         </BrowserRouter>
       );
 
-      const usernameInput = screen.getByLabelText(/username/i) as HTMLInputElement;
+      const usernameInput = screen.getByLabelText(/用户名/) as HTMLInputElement;
       fireEvent.change(usernameInput, { target: { value: 'newuser' } });
 
       expect(usernameInput.value).toBe('newuser');
@@ -405,7 +406,7 @@ describe('LoginPage', () => {
         </BrowserRouter>
       );
 
-      const passwordInput = screen.getByLabelText(/password/i) as HTMLInputElement;
+      const passwordInput = screen.getByLabelText(/密码/) as HTMLInputElement;
       fireEvent.change(passwordInput, { target: { value: 'newpassword' } });
 
       expect(passwordInput.value).toBe('newpassword');
@@ -418,7 +419,7 @@ describe('LoginPage', () => {
         </BrowserRouter>
       );
 
-      const rememberMeCheckbox = screen.getByLabelText(/remember me/i) as HTMLInputElement;
+      const rememberMeCheckbox = screen.getByLabelText(/记住我/) as HTMLInputElement;
       expect(rememberMeCheckbox.checked).toBe(false);
 
       fireEvent.click(rememberMeCheckbox);
@@ -437,8 +438,8 @@ describe('LoginPage', () => {
         </BrowserRouter>
       );
 
-      const usernameInput = screen.getByLabelText(/username/i);
-      const passwordInput = screen.getByLabelText(/password/i);
+      const usernameInput = screen.getByLabelText(/用户名/);
+      const passwordInput = screen.getByLabelText(/密码/);
 
       fireEvent.change(usernameInput, { target: { value: 'testuser' } });
       fireEvent.change(passwordInput, { target: { value: 'password123' } });

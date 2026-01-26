@@ -154,7 +154,7 @@ describe("HttpClient", () => {
 
   describe("Error Handling", () => {
     it("should throw ApiError for 404 response", async () => {
-      (global.fetch as any).mockResolvedValueOnce({
+      (global.fetch as any).mockResolvedValue({
         ok: false,
         status: 404,
         statusText: "Not Found",
@@ -162,15 +162,18 @@ describe("HttpClient", () => {
         json: async () => ({ message: "User not found" }),
       });
 
-      await expect(httpClient.get("/users/999")).rejects.toThrow(ApiError);
-      await expect(httpClient.get("/users/999")).rejects.toMatchObject({
-        status: 404,
-        statusText: "Not Found",
-      });
+      try {
+        await httpClient.get("/users/999");
+        expect.fail("Should have thrown ApiError");
+      } catch (error) {
+        expect(error).toBeInstanceOf(ApiError);
+        expect((error as ApiError).status).toBe(404);
+        expect((error as ApiError).statusText).toBe("Not Found");
+      }
     });
 
     it("should throw ApiError for 500 response", async () => {
-      (global.fetch as any).mockResolvedValueOnce({
+      (global.fetch as any).mockResolvedValue({
         ok: false,
         status: 500,
         statusText: "Internal Server Error",
@@ -178,20 +181,26 @@ describe("HttpClient", () => {
         json: async () => ({ message: "Server error" }),
       });
 
-      await expect(httpClient.get("/users")).rejects.toThrow(ApiError);
-      await expect(httpClient.get("/users")).rejects.toMatchObject({
-        status: 500,
-      });
+      try {
+        await httpClient.get("/users");
+        expect.fail("Should have thrown ApiError");
+      } catch (error) {
+        expect(error).toBeInstanceOf(ApiError);
+        expect((error as ApiError).status).toBe(500);
+      }
     });
 
     it("should handle network errors", async () => {
-      (global.fetch as any).mockRejectedValueOnce(new Error("Network error"));
+      (global.fetch as any).mockRejectedValue(new Error("Network error"));
 
-      await expect(httpClient.get("/users")).rejects.toThrow(ApiError);
-      await expect(httpClient.get("/users")).rejects.toMatchObject({
-        status: 0,
-        statusText: "Network Error",
-      });
+      try {
+        await httpClient.get("/users");
+        expect.fail("Should have thrown ApiError");
+      } catch (error) {
+        expect(error).toBeInstanceOf(ApiError);
+        expect((error as ApiError).status).toBe(0);
+        expect((error as ApiError).statusText).toBe("Network Error");
+      }
     });
 
     it("should handle timeout", async () => {
@@ -200,18 +209,25 @@ describe("HttpClient", () => {
         timeout: 100,
       });
 
-      (global.fetch as any).mockImplementationOnce(
+      // Create an AbortError to simulate timeout
+      const abortError = new Error("The operation was aborted");
+      abortError.name = "AbortError";
+
+      (global.fetch as any).mockImplementation(
         () =>
-          new Promise((resolve) => {
-            setTimeout(resolve, 200);
+          new Promise((_, reject) => {
+            setTimeout(() => reject(abortError), 50);
           })
       );
 
-      await expect(httpClientShortTimeout.get("/slow-endpoint")).rejects.toThrow(ApiError);
-      await expect(httpClientShortTimeout.get("/slow-endpoint")).rejects.toMatchObject({
-        status: 408,
-        statusText: "Request Timeout",
-      });
+      try {
+        await httpClientShortTimeout.get("/slow-endpoint");
+        expect.fail("Should have thrown ApiError");
+      } catch (error) {
+        expect(error).toBeInstanceOf(ApiError);
+        expect((error as ApiError).status).toBe(408);
+        expect((error as ApiError).statusText).toBe("Request Timeout");
+      }
     });
   });
 

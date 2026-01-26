@@ -47,7 +47,9 @@ describe('AuthInterceptor', () => {
         accessToken: null,
         currentOrganization: null,
       } as any);
-      localStorage.setItem('auth_token', 'localStorage-token');
+      
+      // Mock localStorage.getItem to return a token
+      vi.spyOn(localStorage, 'getItem').mockReturnValue('localStorage-token');
 
       const config: RequestConfig = {
         url: '/api/test',
