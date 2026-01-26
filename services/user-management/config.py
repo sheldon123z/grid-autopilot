@@ -7,10 +7,15 @@ from typing import Optional
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
-# Pre-process environment variables to convert comma-separated strings to JSON arrays
-# This must happen before pydantic_settings tries to parse them
-def _preprocess_list_env_vars():
-    """Convert comma-separated env vars to JSON arrays for pydantic_settings."""
+# Pre-process environment variables before pydantic_settings parses them
+def _preprocess_env_vars():
+    """
+    Pre-process environment variables for compatibility.
+
+    1. Convert comma-separated strings to JSON arrays
+    2. Convert DATABASE_URL to use asyncpg driver
+    """
+    # Convert comma-separated strings to JSON arrays
     list_fields = ["CORS_ORIGINS", "RATE_LIMIT_TRUSTED_IPS", "READ_REPLICA_URLS"]
 
     for field in list_fields:
@@ -20,8 +25,18 @@ def _preprocess_list_env_vars():
             items = [item.strip() for item in env_value.split(",") if item.strip()]
             os.environ[field] = str(items).replace("'", '"')
 
+    # Convert DATABASE_URL to use asyncpg driver
+    # Railway/Heroku provide postgresql:// or postgres:// which use psycopg2 (sync)
+    # We need postgresql+asyncpg:// for async support
+    db_url = os.environ.get("DATABASE_URL")
+    if db_url:
+        if db_url.startswith("postgresql://"):
+            os.environ["DATABASE_URL"] = db_url.replace("postgresql://", "postgresql+asyncpg://", 1)
+        elif db_url.startswith("postgres://"):
+            os.environ["DATABASE_URL"] = db_url.replace("postgres://", "postgresql+asyncpg://", 1)
 
-_preprocess_list_env_vars()
+
+_preprocess_env_vars()
 
 
 class Settings(BaseSettings):
