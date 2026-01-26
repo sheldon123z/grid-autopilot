@@ -90,7 +90,7 @@ jobs:
           EOF
           
       - name: 在PR中评论审查结果
-        uses: actions/github-script@v6
+        uses: actions/github-script@v8
         with:
           script: |
             const fs = require('fs');

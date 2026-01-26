@@ -172,7 +172,7 @@ jobs:
 
       - name: Comment PR with performance results
         if: github.event_name == 'pull_request' && always()
-        uses: actions/github-script@v7
+        uses: actions/github-script@v8
         with:
           script: |
             const fs = require('fs');
@@ -355,7 +355,7 @@ jobs:
           path: ${{ env.WORKING_DIR }}/dist/
 
       - name: Comment PR with preview info
-        uses: actions/github-script@v7
+        uses: actions/github-script@v8
         with:
           script: |
             github.rest.issues.createComment({

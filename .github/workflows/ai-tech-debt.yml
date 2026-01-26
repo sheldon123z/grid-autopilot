@@ -259,7 +259,7 @@ jobs:
 
       - name: Create Pull Request
         if: steps.check_changes.outputs.has_changes == 'true'
-        uses: actions/github-script@v7
+        uses: actions/github-script@v8
         with:
           script: |
             const branchName = process.env.BRANCH_NAME;
@@ -370,7 +370,7 @@ jobs:
     steps:
       - name: Notify via GitHub Issue Comment
         if: github.event_name == 'issues'
-        uses: actions/github-script@v7
+        uses: actions/github-script@v8
         with:
           script: |
             const issueNumber = context.issue.number;

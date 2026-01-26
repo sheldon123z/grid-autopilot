@@ -96,7 +96,7 @@ jobs:
       
       - name: Create Pull Request
         if: steps.update_docs.outputs.has_changes == 'true'
-        uses: actions/github-script@v7
+        uses: actions/github-script@v8
         with:
           script: |
             const branchName = process.env.BRANCH_NAME;
@@ -164,7 +164,7 @@ jobs:
       # Step: Request Copilot Review (Copilot will auto-review if ruleset is configured)
       - name: Request Copilot Review
         if: steps.update_docs.outputs.has_changes == 'true'
-        uses: actions/github-script@v7
+        uses: actions/github-script@v8
         with:
           script: |
             const prNumber = process.env.PR_NUMBER;
@@ -182,7 +182,7 @@ jobs:
       # Step: Enable Auto-Merge (requires branch protection with auto-merge enabled)
       - name: Enable Auto-Merge
         if: steps.update_docs.outputs.has_changes == 'true' && (github.event.inputs.auto_merge == 'true' || github.event_name == 'schedule')
-        uses: actions/github-script@v7
+        uses: actions/github-script@v8
         with:
           script: |
             const prNumber = process.env.PR_NUMBER;
