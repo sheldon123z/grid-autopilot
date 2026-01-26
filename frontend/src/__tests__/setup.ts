@@ -1,5 +1,5 @@
 import "@testing-library/jest-dom/vitest";
-import { afterEach, vi } from "vitest";
+import { afterEach, beforeEach, vi } from "vitest";
 
 // Mock localStorage
 const localStorageMock = (() => {
@@ -34,8 +34,21 @@ Object.defineProperty(globalThis, "crypto", {
   },
 });
 
-// Mock fetch
+// Mock fetch - initial setup (will be reset by mockReset:true between tests)
 globalThis.fetch = vi.fn();
+
+const defaultFetchResponse = {
+  ok: true,
+  json: () => Promise.resolve({}),
+  text: () => Promise.resolve(""),
+  status: 200,
+  headers: new Headers(),
+};
+
+// Restore fetch mock to default implementation before each test
+beforeEach(() => {
+  (globalThis.fetch as ReturnType<typeof vi.fn>).mockResolvedValue(defaultFetchResponse);
+});
 
 // Mock ResizeObserver for TanStack Virtual
 class ResizeObserverMock {

@@ -456,8 +456,8 @@ export function DataSourceManager() {
     fetchSources();
   }, []);
 
-  // Memoized filtered data sources
   const filteredSources = useMemo(() => {
+    if (!dataSources || !Array.isArray(dataSources)) return [];
     return dataSources.filter((source) => {
       const matchesSearch =
         source.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -467,14 +467,18 @@ export function DataSourceManager() {
     });
   }, [dataSources, searchQuery, typeFilter]);
 
-  // Memoized statistics
-  const stats = useMemo(() => ({
-    total: dataSources.length,
-    active: dataSources.filter((s) => s.status === "active").length,
-    inactive: dataSources.filter((s) => s.status === "inactive").length,
-    error: dataSources.filter((s) => s.status === "error").length,
-    totalThroughput: dataSources.reduce((sum, s) => sum + s.dataPointsPerSecond, 0),
-  }), [dataSources]);
+  const stats = useMemo(() => {
+    if (!dataSources || !Array.isArray(dataSources)) {
+      return { total: 0, active: 0, inactive: 0, error: 0, totalThroughput: 0 };
+    }
+    return {
+      total: dataSources.length,
+      active: dataSources.filter((s) => s.status === "active").length,
+      inactive: dataSources.filter((s) => s.status === "inactive").length,
+      error: dataSources.filter((s) => s.status === "error").length,
+      totalThroughput: dataSources.reduce((sum, s) => sum + s.dataPointsPerSecond, 0),
+    };
+  }, [dataSources]);
 
   const handleToggle = useCallback(async (id: string, active: boolean) => {
     try {
