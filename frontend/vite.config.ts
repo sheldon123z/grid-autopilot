@@ -313,42 +313,113 @@ export default defineConfig({
     // Production build optimizations
     rollupOptions: {
       output: {
-        // Manual chunk splitting for better caching
-        manualChunks: {
-          // Core React libraries
-          react: ["react", "react-dom", "react-router-dom"],
-          // UI component libraries
-          ui: [
-            "@radix-ui/react-checkbox",
-            "@radix-ui/react-dialog",
-            "@radix-ui/react-dropdown-menu",
-            "@radix-ui/react-progress",
-            "@radix-ui/react-select",
-            "@radix-ui/react-switch",
-            "@radix-ui/react-tabs",
-            "@radix-ui/react-tooltip",
-          ],
-          // 3D rendering libraries (lazy loaded)
-          three: ["three", "@react-three/fiber", "@react-three/drei"],
-          // Chart libraries
-          charts: ["echarts", "echarts-for-react", "recharts"],
-          // Graph library
-          graph: ["@antv/g6"],
-          // State management & utilities
-          utils: ["zustand", "lodash-es", "clsx", "tailwind-merge"],
+        // Manual chunk splitting for better caching and smaller initial bundle
+        manualChunks(id) {
+          // Core React - smallest possible initial bundle
+          if (id.includes("react-dom")) {
+            return "react-dom";
+          }
+          if (id.includes("node_modules/react/") || id.includes("node_modules/react-router")) {
+            return "react-core";
+          }
+
+          // UI components - split by usage frequency
+          if (id.includes("@radix-ui")) {
+            // Frequently used components in one chunk
+            if (
+              id.includes("dialog") ||
+              id.includes("dropdown") ||
+              id.includes("tooltip")
+            ) {
+              return "ui-core";
+            }
+            // Less frequently used components
+            return "ui-extra";
+          }
+
+          // Animation library - lazy load
+          if (id.includes("framer-motion")) {
+            return "animation";
+          }
+
+          // 3D rendering - completely separate, lazy loaded
+          if (
+            id.includes("three") ||
+            id.includes("@react-three")
+          ) {
+            return "three-vendor";
+          }
+
+          // Charts - split by library for granular loading
+          if (id.includes("echarts")) {
+            return "echarts-vendor";
+          }
+          if (id.includes("recharts")) {
+            return "recharts-vendor";
+          }
+
+          // Graph library - separate chunk
+          if (id.includes("@antv/g6")) {
+            return "graph-vendor";
+          }
+
+          // Monaco editor - large, lazy load
+          if (id.includes("monaco-editor") || id.includes("@monaco-editor")) {
+            return "monaco-vendor";
+          }
+
+          // Sandpack - large, lazy load
+          if (id.includes("@codesandbox/sandpack")) {
+            return "sandpack-vendor";
+          }
+
+          // PDF viewer - lazy load
+          if (id.includes("react-pdf") || id.includes("pdfjs-dist")) {
+            return "pdf-vendor";
+          }
+
+          // Markdown processing
+          if (id.includes("react-markdown") || id.includes("remark")) {
+            return "markdown-vendor";
+          }
+
+          // State management & utilities - always needed
+          if (id.includes("zustand")) {
+            return "state";
+          }
+          if (id.includes("lodash-es")) {
+            return "lodash";
+          }
+
+          // Keep other node_modules in vendor chunk
+          if (id.includes("node_modules")) {
+            return "vendor";
+          }
         },
       },
     },
-    // Chunk size warning limit (500kb)
-    chunkSizeWarningLimit: 500,
+    // Chunk size warning limit (300kb for better initial load)
+    chunkSizeWarningLimit: 300,
     // Minification options
     minify: "terser",
     terserOptions: {
       compress: {
         drop_console: true, // Remove console.log in production
         drop_debugger: true,
+        // Additional optimizations
+        passes: 2, // Run compression twice for better results
+        pure_funcs: ["console.info", "console.debug", "console.warn"],
+      },
+      mangle: {
+        safari10: true, // Safari 10 compatibility
       },
     },
+    // Enable CSS code splitting
+    cssCodeSplit: true,
+    // Target modern browsers for smaller bundles
+    target: "es2020",
+    // Inline small assets
+    assetsInlineLimit: 4096,
   },
   // Build performance optimizations
   optimizeDeps: {
@@ -357,8 +428,24 @@ export default defineConfig({
       "react-dom",
       "react-router-dom",
       "zustand",
-      "@monaco-editor/react",
+      "clsx",
+      "tailwind-merge",
+      "lucide-react",
     ],
-    exclude: ["@react-three/fiber", "@react-three/drei", "three"],
+    // Exclude heavy libraries from pre-bundling - they're lazy loaded
+    exclude: [
+      "@react-three/fiber",
+      "@react-three/drei",
+      "three",
+      "@antv/g6",
+      "@monaco-editor/react",
+      "@codesandbox/sandpack-react",
+      "react-pdf",
+    ],
+  },
+  // Enable esbuild for faster development
+  esbuild: {
+    // Remove console in production
+    drop: process.env.NODE_ENV === "production" ? ["console", "debugger"] : [],
   },
 });

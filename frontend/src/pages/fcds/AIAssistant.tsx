@@ -1,9 +1,14 @@
 // ============================================
-// Grid AutoPilot - FCDS AI Assistant
+// Grid AutoPilot - FCDS AI Assistant (Optimized)
 // ============================================
+// Performance optimizations:
+// - React.memo for message components
+// - useMemo for computed values
+// - Debounced localStorage writes
 
-import { useState, useRef, useEffect, useCallback } from "react";
+import { useState, useRef, useEffect, useCallback, useMemo, memo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import { useDebouncedCallback } from "use-debounce";
 import {
   Bot,
   User,
@@ -142,7 +147,7 @@ function generateSessionTitle(messages: ChatMessage[]): string {
 }
 
 // ============================================
-// Message Component
+// Message Component (memoized for performance)
 // ============================================
 
 interface MessageProps {
@@ -151,20 +156,25 @@ interface MessageProps {
   onRetry?: () => void;
 }
 
-function Message({ message, onCopy, onRetry }: MessageProps) {
+const Message = memo(function Message({ message, onCopy, onRetry }: MessageProps) {
   const [copied, setCopied] = useState(false);
   const [showThinking, setShowThinking] = useState(false);
   const { language } = useAppStore();
 
-  const handleCopy = () => {
+  const handleCopy = useCallback(() => {
     onCopy(message.content);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
-  };
+  }, [message.content, onCopy]);
 
   const isUser = message.role === "user";
   const isSystem = message.role === "system";
-  const processed = !isUser ? processLLMResponse(message.content) : { main: message.content };
+  
+  // Memoized processed content
+  const processed = useMemo(
+    () => (!isUser ? processLLMResponse(message.content) : { main: message.content }),
+    [isUser, message.content]
+  );
 
   if (isSystem) return null;
 
@@ -243,7 +253,7 @@ function Message({ message, onCopy, onRetry }: MessageProps) {
       </div>
     </motion.div>
   );
-}
+});
 
 // ============================================
 // Main Component
@@ -313,6 +323,12 @@ export function FCDSAIAssistant() {
   const currentSession = sessions.find(s => s.id === currentSessionId);
   const messages = currentSession?.messages || [createWelcomeMessage()];
 
+  // Memoized sorted sessions
+  const sortedSessions = useMemo(
+    () => [...sessions].sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()),
+    [sessions]
+  );
+
   // Update messages
   const setMessages = useCallback((updater: ChatMessage[] | ((prev: ChatMessage[]) => ChatMessage[])) => {
     setSessions(prevSessions => {
@@ -337,17 +353,25 @@ export function FCDSAIAssistant() {
     });
   }, [currentSessionId]);
 
-  // Persist state
+  // Debounced persist state (300ms delay to reduce localStorage writes)
+  const debouncedPersist = useDebouncedCallback(
+    (data: { sessions: LocalSession[]; currentSessionId: string | null; provider: LLMProvider; model: string }) => {
+      try {
+        localStorage.setItem(FCDS_STORAGE_KEY, JSON.stringify(data));
+      } catch {}
+    },
+    300
+  );
+
+  // Persist state with debouncing
   useEffect(() => {
-    try {
-      localStorage.setItem(FCDS_STORAGE_KEY, JSON.stringify({
-        sessions,
-        currentSessionId,
-        provider: selectedProvider,
-        model: selectedModel,
-      }));
-    } catch {}
-  }, [sessions, currentSessionId, selectedProvider, selectedModel]);
+    debouncedPersist({
+      sessions,
+      currentSessionId,
+      provider: selectedProvider,
+      model: selectedModel,
+    });
+  }, [sessions, currentSessionId, selectedProvider, selectedModel, debouncedPersist]);
 
   // Auto scroll
   useEffect(() => {
@@ -517,10 +541,6 @@ export function FCDSAIAssistant() {
       handleSend();
     }
   };
-
-  const sortedSessions = [...sessions].sort(
-    (a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()
-  );
 
   return (
     <div className="flex h-[calc(100vh-180px)] gap-4">

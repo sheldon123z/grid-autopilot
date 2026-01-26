@@ -1,8 +1,12 @@
 // ============================================
-// Grid AutoPilot - GMCP Data Source Manager
+// Grid AutoPilot - GMCP Data Source Manager (Optimized)
 // ============================================
+// Performance optimizations:
+// - React.memo for card components
+// - useMemo for filtered data and statistics
+// - useCallback for event handlers
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback, useMemo, memo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Server,
@@ -65,7 +69,7 @@ const itemVariants = {
 };
 
 // ============================================
-// Data Source Card
+// Data Source Card (memoized for performance)
 // ============================================
 
 interface DataSourceCardProps {
@@ -75,7 +79,7 @@ interface DataSourceCardProps {
   onDelete: (id: string) => void;
 }
 
-function DataSourceCard({ source, onToggle, onEdit, onDelete }: DataSourceCardProps) {
+const DataSourceCard = memo(function DataSourceCard({ source, onToggle, onEdit, onDelete }: DataSourceCardProps) {
   const { language } = useAppStore();
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -95,6 +99,20 @@ function DataSourceCard({ source, onToggle, onEdit, onDelete }: DataSourceCardPr
       : source.status === "error"
       ? "bg-grid-danger/10"
       : "bg-grid-panel";
+
+  const handleToggleClick = useCallback(() => {
+    onToggle(source.id, source.status !== "active");
+  }, [onToggle, source.id, source.status]);
+
+  const handleEditClick = useCallback(() => {
+    onEdit(source);
+    setMenuOpen(false);
+  }, [onEdit, source]);
+
+  const handleDeleteClick = useCallback(() => {
+    onDelete(source.id);
+    setMenuOpen(false);
+  }, [onDelete, source.id]);
 
   return (
     <motion.div
@@ -140,20 +158,14 @@ function DataSourceCard({ source, onToggle, onEdit, onDelete }: DataSourceCardPr
                   className="absolute right-0 top-full mt-1 w-40 bg-grid-elevated border border-grid-border rounded-lg shadow-elevated z-20 overflow-hidden"
                 >
                   <button
-                    onClick={() => {
-                      onEdit(source);
-                      setMenuOpen(false);
-                    }}
+                    onClick={handleEditClick}
                     className="w-full flex items-center gap-2 px-3 py-2 text-sm text-grid-text hover:bg-grid-panel transition-colors"
                   >
                     <Settings className="w-4 h-4" />
                     {language === "zh" ? "配置" : "Configure"}
                   </button>
                   <button
-                    onClick={() => {
-                      onDelete(source.id);
-                      setMenuOpen(false);
-                    }}
+                    onClick={handleDeleteClick}
                     className="w-full flex items-center gap-2 px-3 py-2 text-sm text-grid-danger hover:bg-grid-danger/10 transition-colors"
                   >
                     <Trash2 className="w-4 h-4" />
@@ -187,7 +199,7 @@ function DataSourceCard({ source, onToggle, onEdit, onDelete }: DataSourceCardPr
             </span>
           </div>
           <button
-            onClick={() => onToggle(source.id, source.status !== "active")}
+            onClick={handleToggleClick}
             className={`
               p-2 rounded-lg transition-colors
               ${source.status === "active" ? "bg-grid-success/10 text-grid-success" : "bg-grid-panel text-grid-muted hover:text-grid-text"}
@@ -235,7 +247,7 @@ function DataSourceCard({ source, onToggle, onEdit, onDelete }: DataSourceCardPr
       </div>
     </motion.div>
   );
-}
+});
 
 // ============================================
 // Add Data Source Modal
@@ -444,25 +456,27 @@ export function DataSourceManager() {
     fetchSources();
   }, []);
 
-  // Filter data sources
-  const filteredSources = dataSources.filter((source) => {
-    const matchesSearch =
-      source.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      source.endpoint.toLowerCase().includes(searchQuery.toLowerCase());
-    const matchesType = !typeFilter || source.type === typeFilter;
-    return matchesSearch && matchesType;
-  });
+  // Memoized filtered data sources
+  const filteredSources = useMemo(() => {
+    return dataSources.filter((source) => {
+      const matchesSearch =
+        source.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        source.endpoint.toLowerCase().includes(searchQuery.toLowerCase());
+      const matchesType = !typeFilter || source.type === typeFilter;
+      return matchesSearch && matchesType;
+    });
+  }, [dataSources, searchQuery, typeFilter]);
 
-  // Statistics
-  const stats = {
+  // Memoized statistics
+  const stats = useMemo(() => ({
     total: dataSources.length,
     active: dataSources.filter((s) => s.status === "active").length,
     inactive: dataSources.filter((s) => s.status === "inactive").length,
     error: dataSources.filter((s) => s.status === "error").length,
     totalThroughput: dataSources.reduce((sum, s) => sum + s.dataPointsPerSecond, 0),
-  };
+  }), [dataSources]);
 
-  const handleToggle = async (id: string, active: boolean) => {
+  const handleToggle = useCallback(async (id: string, active: boolean) => {
     try {
       if (active) {
         await dataIngestionApi.startSource(id);
@@ -477,14 +491,14 @@ export function DataSourceManager() {
     } catch (error) {
       console.error("Failed to toggle source:", error);
     }
-  };
+  }, []);
 
-  const handleDelete = async (id: string) => {
+  const handleDelete = useCallback(async (id: string) => {
     // In real app, show confirmation dialog
     setDataSources((prev) => prev.filter((s) => s.id !== id));
-  };
+  }, []);
 
-  const handleAdd = (data: Partial<DataSource>) => {
+  const handleAdd = useCallback((data: Partial<DataSource>) => {
     const newSource: DataSource = {
       id: Date.now().toString(),
       name: data.name || "New Source",
@@ -498,7 +512,11 @@ export function DataSourceManager() {
       config: {},
     };
     setDataSources((prev) => [...prev, newSource]);
-  };
+  }, []);
+
+  const handleEdit = useCallback((s: DataSource) => {
+    console.log("Edit:", s);
+  }, []);
 
   return (
     <motion.div
@@ -646,7 +664,7 @@ export function DataSourceManager() {
               key={source.id}
               source={source}
               onToggle={handleToggle}
-              onEdit={(s) => console.log("Edit:", s)}
+              onEdit={handleEdit}
               onDelete={handleDelete}
             />
           ))}
