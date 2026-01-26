@@ -111,8 +111,11 @@ git commit -m "feat(scope): description"  # 提交
 
 ### 服务清单
 
+**注**: user-management 服务已部署到生产环境（Railway）
+
 | 平台 | 服务名称 | 端口 | 状态 | 核心功能 |
 |------|---------|------|------|---------|
+| **基础服务** | user-management | 8000 | 🌐 生产部署 | 用户认证、角色权限、组织管理、审计日志 |
 | **GMCP** | data-ingestion | 8001 | ✅ | 多源数据接入与预处理 |
 | | time-series | 8002 | ✅ | 时序数据分析与异常检测 |
 | | vision | 8003 | ✅ | 图像识别 (YOLOv8/OCR) |
@@ -201,6 +204,77 @@ grid-autopilot/
 - **数据库**: PostgreSQL, TimescaleDB, Neo4j, Milvus, Redis
 - **容器编排**: Kubernetes, Helm, Harbor
 - **模型服务**: Triton Inference Server
+
+## 🚀 生产环境部署
+
+### 部署状态
+
+**最后部署时间**: 2026-01-26
+
+| 组件 | 平台 | 状态 | 访问地址 |
+|------|------|------|---------|
+| **后端 API** | Railway | ✅ 运行中 | https://grid-autopilot-api-production-e516.up.railway.app |
+| **前端应用** | Vercel | ✅ 运行中 | https://frontend-iota-black-43.vercel.app |
+| **数据库** | Railway PostgreSQL | ✅ 运行中 | (内部访问) |
+
+### 健康检查
+
+```bash
+# 后端健康检查
+curl https://grid-autopilot-api-production-e516.up.railway.app/health
+# 响应: {"status":"healthy","service":"user-management","version":"0.1.0"}
+
+# 前端访问
+open https://frontend-iota-black-43.vercel.app
+
+# 前端 API 代理测试
+curl https://frontend-iota-black-43.vercel.app/api/v1/permissions
+# 响应: {"detail":"Not authenticated"}  # 符合预期，需要认证
+```
+
+### 关键配置
+
+**后端 (Railway)**:
+- Docker 多阶段构建
+- 异步 PostgreSQL 驱动 (asyncpg)
+- 环境变量自动预处理（CORS_ORIGINS、DATABASE_URL）
+- 健康检查端点: `/health`
+
+**前端 (Vercel)**:
+- Vite 生产构建
+- API 请求代理到后端
+- 静态资源 CDN 缓存
+- 安全响应头配置
+
+### 部署文档
+
+详细的部署过程、遇到的问题及解决方案，请参阅：
+- 📄 **[部署总结文档](./docs/DEPLOYMENT_SUMMARY_2026-01-26.md)** - 完整部署流程和故障排查指南
+
+**文档包含内容**:
+- 部署步骤详解
+- 6个主要问题及解决方案
+- 环境变量配置
+- Railway 和 Vercel CLI 使用指南
+- 故障排查手册
+- 性能优化建议
+- 监控与日志配置
+
+### 快速部署命令
+
+```bash
+# Railway 后端部署
+cd services/user-management
+railway up
+
+# Vercel 前端部署
+cd frontend
+vercel --prod
+
+# 查看部署状态
+railway status
+vercel ls
+```
 
 ## 常用命令
 
