@@ -1,0 +1,54 @@
+# Render Blueprint - Grid AutoPilot Backend
+# https://render.com/docs/blueprint-spec
+
+services:
+  # Main API Service - User Management
+  - type: web
+    name: grid-autopilot-api
+    env: docker
+    dockerfilePath: ./services/user-management/Dockerfile
+    dockerContext: .
+    region: oregon
+    plan: free  # 或 starter ($7/月)
+    healthCheckPath: /health
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: grid-autopilot-db
+          property: connectionString
+      - key: REDIS_URL
+        fromService:
+          name: grid-autopilot-redis
+          type: redis
+          property: connectionString
+      - key: SECRET_KEY
+        generateValue: true
+      - key: CORS_ORIGINS
+        value: https://grid-autopilot.vercel.app,http://localhost:5173
+
+  # LLM Engine Service (Optional - for AI features)
+  - type: web
+    name: grid-autopilot-llm
+    env: docker
+    dockerfilePath: ./services/isdp/llm-engine/Dockerfile
+    dockerContext: .
+    region: oregon
+    plan: starter
+    healthCheckPath: /health
+    envVars:
+      - key: OPENAI_API_KEY
+        sync: false  # 需要手动设置
+      - key: ANTHROPIC_API_KEY
+        sync: false
+
+databases:
+  - name: grid-autopilot-db
+    databaseName: grid_autopilot
+    plan: free  # 或 starter
+    region: oregon
+
+# Redis for caching (Optional)
+# - type: redis
+#   name: grid-autopilot-redis
+#   plan: free
+#   region: oregon
