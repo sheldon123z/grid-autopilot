@@ -1,14 +1,15 @@
 name: Claude Code Review
 
+# DISABLED: This workflow has been merged into code-review.yml to reduce CI frequency.
+# The Claude AI review now runs as an optional step in the main code review workflow.
+# To re-enable as standalone, uncomment the 'on:' trigger below.
+
+# on:
+#   pull_request:
+#     types: [opened, synchronize, ready_for_review, reopened]
+
 on:
-  pull_request:
-    types: [opened, synchronize, ready_for_review, reopened]
-    # Optional: Only run on specific file changes
-    # paths:
-    #   - "src/**/*.ts"
-    #   - "src/**/*.tsx"
-    #   - "src/**/*.js"
-    #   - "src/**/*.jsx"
+  workflow_dispatch:  # Only allow manual trigger now
 
 jobs:
   claude-review:
