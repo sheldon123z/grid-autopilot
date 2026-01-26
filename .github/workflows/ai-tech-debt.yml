@@ -113,7 +113,7 @@ jobs:
           echo "report_path=.debt/ai-analysis" >> $GITHUB_OUTPUT
 
       - name: Upload analysis artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: debt-analysis
           path: .debt/ai-analysis/

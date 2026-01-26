@@ -68,7 +68,7 @@ jobs:
           python scripts/profile_queries.py --demo --report demo-profile.json
 
       - name: Upload demo results
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: demo-performance-results
           path: |
@@ -191,7 +191,7 @@ jobs:
           "
 
       - name: Upload performance results
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         if: always()
         with:
           name: performance-results

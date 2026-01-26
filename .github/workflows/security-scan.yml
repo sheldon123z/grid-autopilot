@@ -43,7 +43,7 @@ jobs:
           safety check --file all-requirements.txt --output json > safety-report.json || true
 
       - name: Upload Safety report
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         if: always()
         with:
           name: safety-report
@@ -70,7 +70,7 @@ jobs:
           bandit -r services/ shared/ -f txt
 
       - name: Upload Bandit report
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         if: always()
         with:
           name: bandit-report
@@ -204,7 +204,7 @@ jobs:
           echo "See artifact downloads for detailed reports." >> security-report.md
 
       - name: Upload security report
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: security-report
           path: security-report.md
