@@ -49,3 +49,4 @@ next-env.d.ts
 # Performance reports
 perf-report.md
 *.baseline.json
+.env*.local
