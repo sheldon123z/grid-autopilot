@@ -253,7 +253,7 @@ jobs:
           pip install -e ".[dev]" 2>/dev/null || pip install pydantic
 
       - name: Download all artifacts
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v7
         with:
           path: artifacts/
 

@@ -143,7 +143,7 @@ jobs:
           token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Download analysis
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v7
         with:
           name: debt-analysis
           path: .debt/ai-analysis/
