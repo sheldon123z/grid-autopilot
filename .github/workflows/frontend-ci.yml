@@ -60,7 +60,7 @@ jobs:
         continue-on-error: true
 
       - name: Archive test results
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         if: always()
         with:
           name: test-coverage-report
@@ -99,7 +99,7 @@ jobs:
         run: npm run test:e2e
 
       - name: Upload E2E test results
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         if: always()
         with:
           name: e2e-test-results
@@ -107,7 +107,7 @@ jobs:
           retention-days: 7
 
       - name: Upload E2E test screenshots
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         if: always()
         with:
           name: e2e-test-screenshots
@@ -115,7 +115,7 @@ jobs:
           retention-days: 7
 
       - name: Upload E2E test videos
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         if: always()
         with:
           name: e2e-test-videos
@@ -164,7 +164,7 @@ jobs:
 
       - name: Upload performance report artifact
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: performance-regression-report
           path: ${{ env.WORKING_DIR }}/perf-report.md
@@ -293,7 +293,7 @@ jobs:
           echo "Build size: $(du -sh dist/ | cut -f1)"
 
       - name: Upload build artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: frontend-build
           path: ${{ env.WORKING_DIR }}/dist/
