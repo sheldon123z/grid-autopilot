@@ -43,7 +43,7 @@ jobs:
 
       - name: Get context
         id: context
-        uses: actions/github-script@v7
+        uses: actions/github-script@v8
         with:
           script: |
             let context_type = 'unknown';
@@ -111,7 +111,7 @@ jobs:
             - 后续步骤
 
       - name: Post response
-        uses: actions/github-script@v7
+        uses: actions/github-script@v8
         with:
           script: |
             const contextType = '${{ steps.context.outputs.context_type }}';
