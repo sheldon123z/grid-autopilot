@@ -9,7 +9,7 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload
 
-from shared.db.repositories import BaseRepository
+from .base import BaseRepository
 
 from models.database import Role, RolePermission, UserRole
 

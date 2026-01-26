@@ -54,10 +54,7 @@ def upgrade():
         unique=True,  # Slug is unique within organization
     )
 
-    # Index 7: Permissions table - organization_id
-    op.create_index(
-        "idx_permissions_organization_id", "permissions", ["organization_id"], unique=False
-    )
+    # Index 7: (Removed - permissions table doesn't have organization_id)
 
     # Index 8: Audit logs - organization_id with timestamp
     # Optimizes: SELECT * FROM audit_logs WHERE organization_id = X AND created_at > Y
@@ -100,7 +97,7 @@ def downgrade():
     op.drop_index("idx_user_roles_user_org", table_name="user_roles")
     op.drop_index("idx_audit_logs_org_action_user", table_name="audit_logs")
     op.drop_index("idx_audit_logs_org_created", table_name="audit_logs")
-    op.drop_index("idx_permissions_organization_id", table_name="permissions")
+    # (Removed - permissions table doesn't have organization_id)
     op.drop_index("idx_roles_org_slug", table_name="roles")
     op.drop_index("idx_roles_organization_id", table_name="roles")
     op.drop_index("idx_users_org_list", table_name="users")

@@ -8,7 +8,7 @@ from uuid import UUID
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from shared.db.repositories import BaseRepository
+from .base import BaseRepository
 
 from models.database import Organization, User
 

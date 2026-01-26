@@ -11,7 +11,7 @@ from sqlalchemy import and_, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload
 
-from shared.db.repositories import BaseRepository
+from .base import BaseRepository
 
 from models.database import User, UserRole, Role, RolePermission, Permission
 
