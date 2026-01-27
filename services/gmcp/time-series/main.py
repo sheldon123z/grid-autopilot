@@ -57,6 +57,7 @@ from telemetry import (
     setup_fastapi_tracing,
     setup_tracing,
 )
+from routers.forecast import router as forecast_router
 
 # Global state
 _start_time: datetime | None = None
@@ -177,6 +178,9 @@ setup_fastapi_error_handlers(app)
 
 # Setup FastAPI tracing
 setup_fastapi_tracing(app, service_name="gmcp-time-series")
+
+# Include forecasting router
+app.include_router(forecast_router, prefix="/gmcp/time-series")
 
 
 @app.get("/health")

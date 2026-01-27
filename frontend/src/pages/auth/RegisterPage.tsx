@@ -1,15 +1,66 @@
 /**
- * Register Page
+ * Register Page - Grid AutoPilot Command Center
  *
- * User registration page with username, email, password form
+ * User registration page with futuristic sci-fi design
+ * Features: Neural network background, energy particles, electric glow effects
+ * Design System: Electric Control Room v3.0
  */
 
-import { useState, FormEvent } from 'react';
+import { useState, FormEvent, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { UserPlus, AlertCircle, CheckCircle } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { UserPlus, AlertCircle, CheckCircle, Shield, Activity, ChevronRight } from 'lucide-react';
 import { useAuthStore } from '../../stores/authStore';
 import { TextInput, PasswordInput } from '../../components/ui/FormInput';
+import {
+  AnimatedGrid,
+  EnergyParticles,
+  ScanLine,
+  NeuralNetwork,
+  PowerPulse,
+} from '../../components/effects';
 import type { PasswordStrength } from '../../types/auth';
+
+// ============================================
+// Animation Variants
+// ============================================
+
+const containerVariants = {
+  hidden: { opacity: 0 },
+  visible: {
+    opacity: 1,
+    transition: {
+      staggerChildren: 0.1,
+      delayChildren: 0.2,
+    },
+  },
+};
+
+const itemVariants = {
+  hidden: { opacity: 0, y: 20 },
+  visible: {
+    opacity: 1,
+    y: 0,
+    transition: { type: 'spring', stiffness: 100 },
+  },
+};
+
+const logoVariants = {
+  hidden: { scale: 0.8, opacity: 0 },
+  visible: {
+    scale: 1,
+    opacity: 1,
+    transition: {
+      type: 'spring',
+      stiffness: 200,
+      damping: 15,
+    },
+  },
+};
+
+// ============================================
+// Password Strength Configuration
+// ============================================
 
 // Password strength labels in Chinese
 const strengthLabels: Record<PasswordStrength['label'], string> = {
@@ -52,6 +103,161 @@ function checkPasswordStrength(password: string): PasswordStrength {
   };
 }
 
+// ============================================
+// Status Indicators Component
+// ============================================
+
+function SystemStatus() {
+  const [time, setTime] = useState(new Date());
+
+  useEffect(() => {
+    const timer = setInterval(() => setTime(new Date()), 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, x: -20 }}
+      animate={{ opacity: 1, x: 0 }}
+      transition={{ delay: 0.5 }}
+      className="absolute top-6 left-6 flex flex-col gap-2"
+    >
+      <div className="flex items-center gap-2 text-xs text-grid-muted font-mono">
+        <span className="w-2 h-2 rounded-full bg-grid-success status-pulse-neural" />
+        <span>SYSTEM ONLINE</span>
+      </div>
+      <div className="text-xs text-grid-dim font-mono">
+        {time.toLocaleTimeString('zh-CN', { hour12: false })}
+      </div>
+    </motion.div>
+  );
+}
+
+// ============================================
+// Platform Stats Component
+// ============================================
+
+function PlatformStats() {
+  const stats = [
+    { label: 'GMCP', value: '8/8', color: 'text-grid-gmcp' },
+    { label: 'ISDP', value: '8/8', color: 'text-grid-isdp' },
+    { label: 'FCDS', value: '6/6', color: 'text-grid-fcds' },
+  ];
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, x: 20 }}
+      animate={{ opacity: 1, x: 0 }}
+      transition={{ delay: 0.6 }}
+      className="absolute top-6 right-6 flex flex-col gap-2"
+    >
+      {stats.map((stat, i) => (
+        <motion.div
+          key={stat.label}
+          initial={{ opacity: 0, x: 10 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={{ delay: 0.7 + i * 0.1 }}
+          className="flex items-center gap-3 text-xs font-mono"
+        >
+          <span className={`${stat.color}`}>{stat.label}</span>
+          <span className="text-grid-text">{stat.value}</span>
+          <Activity className={`w-3 h-3 ${stat.color} opacity-50`} />
+        </motion.div>
+      ))}
+    </motion.div>
+  );
+}
+
+// ============================================
+// Password Requirement Component
+// ============================================
+
+function PasswordRequirement({ met, text }: { met: boolean; text: string }) {
+  return (
+    <motion.div
+      initial={{ opacity: 0, x: -10 }}
+      animate={{ opacity: 1, x: 0 }}
+      className={`flex items-center gap-2 text-xs ${met ? 'text-grid-success' : 'text-grid-dim'}`}
+    >
+      {met ? (
+        <CheckCircle className="w-3 h-3" />
+      ) : (
+        <div className="w-3 h-3 rounded-full border border-grid-dim" />
+      )}
+      {text}
+    </motion.div>
+  );
+}
+
+// ============================================
+// Password Strength Indicator Component
+// ============================================
+
+function PasswordStrengthIndicator({ strength }: { strength: PasswordStrength }) {
+  const getStrengthColor = () => {
+    switch (strength.label) {
+      case 'very-strong': return 'bg-grid-success';
+      case 'strong': return 'bg-grid-accent';
+      case 'good': return 'bg-grid-warning';
+      case 'fair': return 'bg-grid-warning';
+      default: return 'bg-grid-danger';
+    }
+  };
+
+  const getStrengthWidth = () => {
+    switch (strength.label) {
+      case 'very-strong': return 'w-full';
+      case 'strong': return 'w-4/5';
+      case 'good': return 'w-3/5';
+      case 'fair': return 'w-2/5';
+      default: return 'w-1/5';
+    }
+  };
+
+  const getStrengthTextColor = () => {
+    switch (strength.label) {
+      case 'very-strong': return 'text-grid-success';
+      case 'strong': return 'text-grid-accent';
+      case 'good': return 'text-grid-warning';
+      case 'fair': return 'text-grid-warning';
+      default: return 'text-grid-danger';
+    }
+  };
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, height: 0 }}
+      animate={{ opacity: 1, height: 'auto' }}
+      exit={{ opacity: 0, height: 0 }}
+      className="p-3 bg-grid-surface/50 border border-grid-border rounded-xl space-y-2"
+    >
+      <div className="flex items-center gap-2">
+        <div className="flex-1 h-1.5 bg-grid-bg rounded-full overflow-hidden">
+          <motion.div
+            initial={{ width: 0 }}
+            animate={{ width: '100%' }}
+            className={`h-full transition-all duration-300 ${getStrengthWidth()} ${getStrengthColor()}`}
+          />
+        </div>
+        <span className={`text-xs font-mono font-medium ${getStrengthTextColor()}`}>
+          {strengthLabels[strength.label]}
+        </span>
+      </div>
+      <div className="grid grid-cols-2 gap-1">
+        <PasswordRequirement met={strength.minLength} text="至少8个字符" />
+        <PasswordRequirement met={strength.hasUppercase} text="包含大写字母" />
+        <PasswordRequirement met={strength.hasLowercase} text="包含小写字母" />
+        <PasswordRequirement met={strength.hasNumber} text="包含数字" />
+        <PasswordRequirement met={strength.hasSpecialChar} text="包含特殊字符" />
+      </div>
+    </motion.div>
+  );
+}
+
+// ============================================
+// Register Page Component
+// ============================================
+
 export function RegisterPage() {
   const navigate = useNavigate();
   const register = useAuthStore((state) => state.register);
@@ -68,6 +274,7 @@ export function RegisterPage() {
 
   const [formErrors, setFormErrors] = useState<Record<string, string>>({});
   const [passwordStrength, setPasswordStrength] = useState<PasswordStrength | null>(null);
+  const [showSuccess, setShowSuccess] = useState(false);
 
   const handlePasswordChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const password = e.target.value;
@@ -121,96 +328,198 @@ export function RegisterPage() {
         full_name: formData.fullName || undefined,
       });
 
-      // Redirect to home page after successful registration
-      navigate('/', { replace: true });
+      setShowSuccess(true);
+
+      // Delay navigation for animation
+      setTimeout(() => {
+        navigate('/', { replace: true });
+      }, 800);
     } catch (error) {
       // Error is handled by authStore
       console.error('Registration failed:', error);
     }
   };
 
-  const PasswordRequirement = ({ met, text }: { met: boolean; text: string }) => (
-    <div className={`flex items-center gap-2 text-xs ${met ? 'text-green-400' : 'text-gray-500'}`}>
-      {met ? (
-        <CheckCircle className="w-3 h-3" />
-      ) : (
-        <div className="w-3 h-3 rounded-full border border-gray-500" />
-      )}
-      {text}
-    </div>
-  );
-
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 px-4 py-8">
-      <div className="w-full max-w-md">
-        {/* Header */}
-        <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-16 h-16 bg-blue-600 rounded-full mb-4">
-            <UserPlus className="w-8 h-8 text-white" />
-          </div>
-          <h1 className="text-3xl font-bold text-white mb-2">
-            创建账户
-          </h1>
-          <p className="text-gray-400">
-            加入电网自主巡航系统
-          </p>
-        </div>
+    <div className="min-h-screen flex items-center justify-center relative overflow-hidden bg-grid-bg">
+      {/* Background Effects */}
+      <AnimatedGrid opacity={0.03} animate />
+      <NeuralNetwork nodeCount={15} className="opacity-30" />
+      <EnergyParticles count={25} />
+      <ScanLine speed={10} />
 
-        {/* Register Form */}
-        <div className="bg-gray-800 rounded-lg shadow-xl border border-gray-700 p-8">
-          <form onSubmit={handleSubmit} className="space-y-5">
-            {/* Global Error */}
-            {error && (
-              <div className="flex items-start gap-2 p-4 bg-red-500/10 border border-red-500/50 rounded-lg">
-                <AlertCircle className="w-5 h-5 text-red-500 flex-shrink-0 mt-0.5" />
-                <div className="flex-1">
-                  <p className="text-sm text-red-500 font-medium">注册失败</p>
-                  <p className="text-sm text-red-400 mt-1">{error}</p>
-                </div>
-              </div>
+      {/* Corner Power Pulses */}
+      <div className="absolute top-20 left-20 opacity-20">
+        <PowerPulse size={150} />
+      </div>
+      <div className="absolute bottom-20 right-20 opacity-20">
+        <PowerPulse size={120} color="rgba(167, 139, 250, 0.3)" />
+      </div>
+
+      {/* Gradient Overlays */}
+      <div className="absolute inset-0 bg-gradient-to-br from-grid-accent/5 via-transparent to-grid-isdp/5" />
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_80%_50%_at_50%_-20%,rgba(0,240,255,0.12),transparent)]" />
+
+      {/* System Status */}
+      <SystemStatus />
+      <PlatformStats />
+
+      {/* Main Content */}
+      <motion.div
+        variants={containerVariants}
+        initial="hidden"
+        animate="visible"
+        className="w-full max-w-md px-4 relative z-10 py-8"
+      >
+        {/* Logo & Header */}
+        <motion.div variants={itemVariants} className="text-center mb-6">
+          <motion.div
+            variants={logoVariants}
+            className="relative inline-flex items-center justify-center w-20 h-20 mb-5"
+          >
+            {/* Outer Ring */}
+            <div className="absolute inset-0 rounded-full border-2 border-grid-accent/30 animate-spin" style={{ animationDuration: '8s' }} />
+            <div className="absolute inset-1 rounded-full border border-grid-accent/20" />
+
+            {/* Inner Hexagon */}
+            <div className="hexagon w-14 h-14 bg-gradient-to-br from-grid-accent/20 to-grid-accent/5 flex items-center justify-center">
+              <UserPlus className="w-7 h-7 text-grid-accent glow-text-accent" />
+            </div>
+
+            {/* Pulse Effect */}
+            <motion.div
+              className="absolute inset-0 rounded-full border border-grid-accent/50"
+              animate={{
+                scale: [1, 1.3, 1],
+                opacity: [0.5, 0, 0.5],
+              }}
+              transition={{
+                duration: 2,
+                repeat: Infinity,
+                ease: 'easeInOut',
+              }}
+            />
+          </motion.div>
+
+          <motion.h1
+            variants={itemVariants}
+            className="text-3xl font-display font-bold text-grid-text tracking-tight mb-2"
+          >
+            <span className="text-gradient-animated">ACCESS</span>{' '}
+            <span className="text-grid-text">REQUEST</span>
+          </motion.h1>
+
+          <motion.p variants={itemVariants} className="text-grid-muted text-sm">
+            申请加入电网自主巡航系统 · 智能调度控制中心
+          </motion.p>
+        </motion.div>
+
+        {/* Register Card */}
+        <motion.div
+          variants={itemVariants}
+          className="panel-elevated p-6 relative overflow-hidden"
+        >
+          {/* Card Decoration */}
+          <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-grid-accent/50 to-transparent" />
+          <div className="absolute top-0 left-6 right-6 h-0.5 bg-gradient-to-r from-transparent via-grid-accent/30 to-transparent blur-sm" />
+
+          {/* Success Overlay */}
+          <AnimatePresence>
+            {showSuccess && (
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                className="absolute inset-0 z-20 flex items-center justify-center bg-grid-bg/90 backdrop-blur-sm rounded-2xl"
+              >
+                <motion.div
+                  initial={{ scale: 0 }}
+                  animate={{ scale: 1 }}
+                  className="flex flex-col items-center gap-4"
+                >
+                  <motion.div
+                    animate={{ rotate: 360 }}
+                    transition={{ duration: 1, ease: 'linear' }}
+                  >
+                    <Shield className="w-16 h-16 text-grid-success" />
+                  </motion.div>
+                  <p className="text-grid-success font-display font-bold text-lg">
+                    注册成功
+                  </p>
+                  <p className="text-grid-muted text-sm">正在进入系统...</p>
+                </motion.div>
+              </motion.div>
             )}
+          </AnimatePresence>
+
+          <form onSubmit={handleSubmit} className="space-y-4 relative z-10">
+            {/* Error Alert */}
+            <AnimatePresence>
+              {error && (
+                <motion.div
+                  initial={{ opacity: 0, height: 0 }}
+                  animate={{ opacity: 1, height: 'auto' }}
+                  exit={{ opacity: 0, height: 0 }}
+                  className="overflow-hidden"
+                >
+                  <div className="flex items-start gap-3 p-4 bg-grid-danger/10 border border-grid-danger/30 rounded-xl">
+                    <AlertCircle className="w-5 h-5 text-grid-danger flex-shrink-0 mt-0.5" />
+                    <div className="flex-1">
+                      <p className="text-sm text-grid-danger font-semibold">注册失败</p>
+                      <p className="text-sm text-grid-danger/80 mt-1">{error}</p>
+                    </div>
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
 
             {/* Username */}
-            <TextInput
-              label="用户名"
-              name="username"
-              value={formData.username}
-              onChange={(e) => setFormData({ ...formData, username: e.target.value })}
-              error={formErrors.username}
-              required
-              disabled={isLoading}
-              placeholder="请输入用户名"
-              autoComplete="username"
-              autoFocus
-            />
+            <motion.div variants={itemVariants}>
+              <TextInput
+                label="用户名"
+                name="username"
+                value={formData.username}
+                onChange={(e) => setFormData({ ...formData, username: e.target.value })}
+                error={formErrors.username}
+                required
+                disabled={isLoading}
+                placeholder="请输入用户名"
+                autoComplete="username"
+                autoFocus
+              />
+            </motion.div>
 
             {/* Email */}
-            <TextInput
-              label="邮箱"
-              name="email"
-              type="email"
-              value={formData.email}
-              onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-              error={formErrors.email}
-              required
-              disabled={isLoading}
-              placeholder="请输入邮箱地址"
-              autoComplete="email"
-            />
+            <motion.div variants={itemVariants}>
+              <TextInput
+                label="邮箱"
+                name="email"
+                type="email"
+                value={formData.email}
+                onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                error={formErrors.email}
+                required
+                disabled={isLoading}
+                placeholder="请输入邮箱地址"
+                autoComplete="email"
+              />
+            </motion.div>
 
             {/* Full Name (Optional) */}
-            <TextInput
-              label="姓名"
-              name="fullName"
-              value={formData.fullName}
-              onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
-              disabled={isLoading}
-              placeholder="请输入姓名（可选）"
-              autoComplete="name"
-            />
+            <motion.div variants={itemVariants}>
+              <TextInput
+                label="姓名（可选）"
+                name="fullName"
+                value={formData.fullName}
+                onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
+                disabled={isLoading}
+                placeholder="请输入姓名"
+                autoComplete="name"
+              />
+            </motion.div>
 
             {/* Password */}
-            <div className="space-y-2">
+            <motion.div variants={itemVariants} className="space-y-2">
               <PasswordInput
                 label="密码"
                 name="password"
@@ -223,92 +532,91 @@ export function RegisterPage() {
                 autoComplete="new-password"
               />
 
-              {/* Password Requirements */}
-              {formData.password && passwordStrength && (
-                <div className="p-3 bg-gray-900 rounded-lg space-y-1.5">
-                  <div className="flex items-center gap-2 mb-2">
-                    <div className="flex-1 h-1.5 bg-gray-700 rounded-full overflow-hidden">
-                      <div
-                        className={`h-full transition-all duration-300 ${
-                          passwordStrength.label === 'very-strong' ? 'w-full bg-green-500' :
-                          passwordStrength.label === 'strong' ? 'w-4/5 bg-blue-500' :
-                          passwordStrength.label === 'good' ? 'w-3/5 bg-yellow-500' :
-                          passwordStrength.label === 'fair' ? 'w-2/5 bg-orange-500' :
-                          'w-1/5 bg-red-500'
-                        }`}
-                      />
-                    </div>
-                    <span className={`text-xs font-medium ${
-                      passwordStrength.label === 'very-strong' ? 'text-green-400' :
-                      passwordStrength.label === 'strong' ? 'text-blue-400' :
-                      passwordStrength.label === 'good' ? 'text-yellow-400' :
-                      passwordStrength.label === 'fair' ? 'text-orange-400' :
-                      'text-red-400'
-                    }`}>
-                      {strengthLabels[passwordStrength.label]}
-                    </span>
-                  </div>
-                  <PasswordRequirement met={passwordStrength.minLength} text="至少8个字符" />
-                  <PasswordRequirement met={passwordStrength.hasUppercase} text="包含大写字母" />
-                  <PasswordRequirement met={passwordStrength.hasLowercase} text="包含小写字母" />
-                  <PasswordRequirement met={passwordStrength.hasNumber} text="包含数字" />
-                  <PasswordRequirement met={passwordStrength.hasSpecialChar} text="包含特殊字符" />
-                </div>
-              )}
-            </div>
+              {/* Password Strength Indicator */}
+              <AnimatePresence>
+                {formData.password && passwordStrength && (
+                  <PasswordStrengthIndicator strength={passwordStrength} />
+                )}
+              </AnimatePresence>
+            </motion.div>
 
             {/* Confirm Password */}
-            <PasswordInput
-              label="确认密码"
-              name="confirmPassword"
-              value={formData.confirmPassword}
-              onChange={(e) => setFormData({ ...formData, confirmPassword: e.target.value })}
-              error={formErrors.confirmPassword}
-              required
-              disabled={isLoading}
-              placeholder="请再次输入密码"
-              autoComplete="new-password"
-            />
+            <motion.div variants={itemVariants}>
+              <PasswordInput
+                label="确认密码"
+                name="confirmPassword"
+                value={formData.confirmPassword}
+                onChange={(e) => setFormData({ ...formData, confirmPassword: e.target.value })}
+                error={formErrors.confirmPassword}
+                required
+                disabled={isLoading}
+                placeholder="请再次输入密码"
+                autoComplete="new-password"
+              />
+            </motion.div>
 
             {/* Submit Button */}
-            <button
+            <motion.button
+              variants={itemVariants}
+              whileHover={{ scale: 1.02 }}
+              whileTap={{ scale: 0.98 }}
               type="submit"
-              disabled={isLoading}
-              className="w-full py-3 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+              disabled={isLoading || showSuccess}
+              className="
+                w-full py-3.5 px-6 rounded-xl font-display font-bold text-sm uppercase tracking-wider
+                bg-gradient-to-r from-grid-accent to-grid-accent-dim
+                text-grid-bg
+                border border-grid-accent-bright/40
+                shadow-[0_0_20px_rgba(0,240,255,0.3)]
+                hover:shadow-[0_0_30px_rgba(0,240,255,0.5)]
+                disabled:opacity-50 disabled:cursor-not-allowed
+                transition-all duration-300
+                flex items-center justify-center gap-3
+                relative overflow-hidden
+                group
+                cursor-pointer
+              "
             >
+              {/* Shine Effect */}
+              <div className="absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-700 bg-gradient-to-r from-transparent via-white/20 to-transparent" />
+
               {isLoading ? (
                 <>
-                  <span className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                  注册中...
+                  <div className="ring-loader w-5 h-5" />
+                  <span>注册中...</span>
                 </>
               ) : (
                 <>
                   <UserPlus className="w-5 h-5" />
-                  注册
+                  <span>申请权限</span>
+                  <ChevronRight className="w-4 h-4 opacity-50 group-hover:translate-x-1 transition-transform" />
                 </>
               )}
-            </button>
+            </motion.button>
           </form>
 
           {/* Footer Links */}
-          <div className="mt-6 text-center">
-            <p className="text-sm text-gray-400">
+          <motion.div variants={itemVariants} className="mt-6 pt-6 border-t border-grid-border text-center">
+            <p className="text-sm text-grid-muted">
               已有账户？{' '}
               <Link
                 to="/login"
-                className="text-blue-400 hover:text-blue-300 transition-colors font-medium"
+                className="text-grid-accent hover:text-grid-accent-bright transition-colors font-semibold"
               >
                 立即登录
               </Link>
             </p>
-          </div>
-        </div>
+          </motion.div>
+        </motion.div>
 
         {/* Copyright */}
-        <p className="text-center text-sm text-gray-500 mt-8">
-          © {new Date().getFullYear()} 电网自主巡航系统 版权所有
-        </p>
-      </div>
+        <motion.p
+          variants={itemVariants}
+          className="text-center text-xs text-grid-dim mt-6 font-mono"
+        >
+          © {new Date().getFullYear()} GRID AUTOPILOT · v3.0
+        </motion.p>
+      </motion.div>
     </div>
   );
 }
