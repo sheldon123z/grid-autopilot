@@ -1138,7 +1138,7 @@ export function DataSourceManager() {
   const filteredSources = useMemo(() => {
     if (!dataSources || !Array.isArray(dataSources)) return [];
 
-    let result = dataSources.filter((source) => {
+    const result = dataSources.filter((source) => {
       const matchesSearch =
         source.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
         source.endpoint.toLowerCase().includes(searchQuery.toLowerCase());

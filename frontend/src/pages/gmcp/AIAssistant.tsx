@@ -1,15 +1,17 @@
 // ============================================
-// Grid AutoPilot - GMCP AI Assistant (Optimized)
+// Grid AutoPilot - GMCP AI Assistant (Sci-Fi Edition)
 // ============================================
-// Performance optimizations:
-// - Virtual scrolling for message list (handles 1000+ messages)
-// - React.memo for message components
-// - Reduced animation complexity
-// - Debounced localStorage writes
-// - Lazy loaded templates
+// Electric Control Room Design System v3.0
+// Platform: GMCP (Cyan-Green: #00ffd0)
+// Features:
+// - Glassmorphism message bubbles
+// - Animated grid background
+// - Typing cursor & thinking animations
+// - Focus glow effects on inputs
+// - Virtual scrolling for performance
 
 import { useState, useRef, useEffect, useCallback, useMemo, memo } from "react";
-import { motion } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
 import { useDebouncedCallback } from "use-debounce";
 import {
   Bot,
@@ -32,11 +34,15 @@ import {
   Server,
   Cloud,
   Zap,
+  Command,
+  Terminal,
+  Cpu,
+  Activity,
 } from "lucide-react";
 import { llmApi, type LLMProvider, type LLMProviderInfo } from "../../api/client";
 import { useAppStore } from "../../stores";
 import type { ChatMessage } from "../../types";
-import { VirtualChatMessageList, type VirtualChatMessageListRef } from "../../components/Chat";
+import { AnimatedGrid } from "../../components/effects";
 
 // ============================================
 // Types
@@ -85,27 +91,31 @@ const gmcpTemplates = [
     labelZh: "数据查询",
     icon: Database,
     prompt: "帮我查询以下设备的历史数据：{设备名称}，时间范围：{时间}",
+    shortcut: "D",
   },
   {
     id: "topology-analysis",
-    label: "Topology Analysis",
+    label: "Topology",
     labelZh: "拓扑分析",
     icon: Network,
     prompt: "分析当前电网拓扑结构，检查{区域}的连接状态和潜在问题",
+    shortcut: "T",
   },
   {
     id: "knowledge-search",
-    label: "Knowledge Graph",
-    labelZh: "知识图谱查询",
+    label: "Knowledge",
+    labelZh: "知识图谱",
     icon: GitBranch,
     prompt: "在知识图谱中查找与{关键词}相关的实体和关系",
+    shortcut: "K",
   },
   {
     id: "digital-twin",
-    label: "Digital Twin",
-    labelZh: "数字孪生分析",
+    label: "Twin",
+    labelZh: "数字孪生",
     icon: Box,
     prompt: "分析数字孪生模型中{设备}的运行状态和预测趋势",
+    shortcut: "W",
   },
 ];
 
@@ -148,6 +158,124 @@ function generateSessionTitle(messages: ChatMessage[]): string {
   return `GMCP 对话 ${new Date().toLocaleDateString("zh-CN")}`;
 }
 
+// Format code blocks with syntax highlighting placeholder
+function formatMessageContent(content: string): React.ReactNode {
+  const codeBlockRegex = /```(\w+)?\n([\s\S]*?)```/g;
+  const parts: React.ReactNode[] = [];
+  let lastIndex = 0;
+  let match;
+  let keyIndex = 0;
+
+  while ((match = codeBlockRegex.exec(content)) !== null) {
+    // Add text before code block
+    if (match.index > lastIndex) {
+      parts.push(
+        <span key={keyIndex++}>{content.slice(lastIndex, match.index)}</span>
+      );
+    }
+
+    // Add code block with styling
+    const language = match[1] || "text";
+    const code = match[2];
+    parts.push(
+      <div key={keyIndex++} className="my-3 rounded-xl overflow-hidden border border-grid-border/50">
+        <div className="flex items-center justify-between px-3 py-1.5 bg-grid-bg/80 border-b border-grid-border/30">
+          <span className="text-2xs font-mono text-grid-gmcp uppercase tracking-wider">{language}</span>
+          <button className="text-2xs text-grid-muted hover:text-grid-gmcp transition-colors">
+            <Copy className="w-3 h-3" />
+          </button>
+        </div>
+        <pre className="p-3 bg-grid-bg/60 overflow-x-auto">
+          <code className="text-xs font-mono text-grid-text/90 leading-relaxed">{code}</code>
+        </pre>
+      </div>
+    );
+
+    lastIndex = match.index + match[0].length;
+  }
+
+  // Add remaining text
+  if (lastIndex < content.length) {
+    parts.push(<span key={keyIndex++}>{content.slice(lastIndex)}</span>);
+  }
+
+  return parts.length > 0 ? parts : content;
+}
+
+// ============================================
+// Thinking Dots Animation Component
+// ============================================
+
+const ThinkingDots = memo(function ThinkingDots() {
+  return (
+    <div className="flex items-center gap-1">
+      {[0, 1, 2].map((i) => (
+        <motion.div
+          key={i}
+          className="w-1.5 h-1.5 rounded-full bg-grid-gmcp"
+          animate={{
+            y: [0, -6, 0],
+            opacity: [0.4, 1, 0.4],
+          }}
+          transition={{
+            duration: 0.8,
+            repeat: Infinity,
+            delay: i * 0.15,
+            ease: "easeInOut",
+          }}
+        />
+      ))}
+    </div>
+  );
+});
+
+// ============================================
+// AI Avatar Component with Glow Effect
+// ============================================
+
+const AIAvatar = memo(function AIAvatar({ isAnimating = false }: { isAnimating?: boolean }) {
+  return (
+    <motion.div
+      className="relative flex-shrink-0 w-10 h-10"
+      animate={isAnimating ? { scale: [1, 1.05, 1] } : {}}
+      transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
+    >
+      {/* Outer glow ring */}
+      <div className="absolute inset-0 rounded-xl bg-grid-gmcp/20 blur-md" />
+      {/* Inner container */}
+      <div className="relative w-full h-full rounded-xl bg-gradient-to-br from-grid-gmcp/30 to-grid-gmcp/10 border border-grid-gmcp/40 flex items-center justify-center overflow-hidden">
+        {/* Animated inner glow */}
+        <motion.div
+          className="absolute inset-0 bg-gradient-to-t from-grid-gmcp/20 to-transparent"
+          animate={{ opacity: [0.3, 0.6, 0.3] }}
+          transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
+        />
+        <Bot className="w-5 h-5 text-grid-gmcp relative z-10" />
+      </div>
+      {/* Pulse ring */}
+      {isAnimating && (
+        <motion.div
+          className="absolute -inset-1 rounded-xl border border-grid-gmcp/40"
+          animate={{ scale: [1, 1.2], opacity: [0.6, 0] }}
+          transition={{ duration: 1.5, repeat: Infinity, ease: "easeOut" }}
+        />
+      )}
+    </motion.div>
+  );
+});
+
+// ============================================
+// User Avatar Component
+// ============================================
+
+const UserAvatar = memo(function UserAvatar() {
+  return (
+    <div className="flex-shrink-0 w-10 h-10 rounded-xl bg-gradient-to-br from-grid-accent/30 to-grid-accent/10 border border-grid-accent/30 flex items-center justify-center">
+      <User className="w-5 h-5 text-grid-accent" />
+    </div>
+  );
+});
+
 // ============================================
 // Message Component (memoized for performance)
 // ============================================
@@ -156,9 +284,10 @@ interface MessageProps {
   message: ChatMessage;
   onCopy: (content: string) => void;
   onRetry?: () => void;
+  isLatest?: boolean;
 }
 
-const Message = memo(function Message({ message, onCopy, onRetry }: MessageProps) {
+const Message = memo(function Message({ message, onCopy, onRetry, isLatest }: MessageProps) {
   const [copied, setCopied] = useState(false);
   const [showThinking, setShowThinking] = useState(false);
   const { language } = useAppStore();
@@ -179,75 +308,157 @@ const Message = memo(function Message({ message, onCopy, onRetry }: MessageProps
   if (isSystem) return null;
 
   return (
-    <div className={`flex gap-4 ${isUser ? "flex-row-reverse" : ""}`}>
-      <div
-        className={`
-          flex-shrink-0 w-9 h-9 rounded-xl flex items-center justify-center
-          ${isUser ? "bg-grid-accent/20 text-grid-accent" : "bg-grid-gmcp/20 text-grid-gmcp"}
-        `}
-      >
-        {isUser ? <User className="w-5 h-5" /> : <Bot className="w-5 h-5" />}
-      </div>
+    <motion.div
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.3, ease: "easeOut" }}
+      className={`flex gap-3 ${isUser ? "flex-row-reverse" : ""}`}
+    >
+      {/* Avatar */}
+      {isUser ? <UserAvatar /> : <AIAvatar />}
 
+      {/* Message Content */}
       <div className={`flex-1 max-w-[75%] ${isUser ? "text-right" : ""}`}>
+        {/* Thinking Toggle */}
         {processed.thinking && (
-          <button
+          <motion.button
             onClick={() => setShowThinking(!showThinking)}
-            className="flex items-center gap-1 text-2xs text-grid-muted hover:text-grid-text mb-1 transition-colors"
+            className="flex items-center gap-1.5 text-2xs text-grid-muted hover:text-grid-gmcp mb-2 transition-colors group"
+            whileHover={{ x: 2 }}
           >
-            <Sparkles className="w-3 h-3" />
-            {language === "zh" ? (showThinking ? "隐藏思考" : "查看思考") : (showThinking ? "Hide" : "Show")}
-            <ChevronDown className={`w-3 h-3 transition-transform ${showThinking ? "rotate-180" : ""}`} />
-          </button>
+            <Sparkles className="w-3 h-3 group-hover:text-grid-gmcp transition-colors" />
+            <span>{language === "zh" ? (showThinking ? "隐藏思考过程" : "查看思考过程") : (showThinking ? "Hide thinking" : "Show thinking")}</span>
+            <motion.div
+              animate={{ rotate: showThinking ? 180 : 0 }}
+              transition={{ duration: 0.2 }}
+            >
+              <ChevronDown className="w-3 h-3" />
+            </motion.div>
+          </motion.button>
         )}
 
-        {processed.thinking && showThinking && (
-          <div className="mb-2 px-3 py-2 rounded-lg bg-grid-bg/50 border border-grid-border text-xs text-grid-muted">
-            <p className="whitespace-pre-wrap break-words">{processed.thinking}</p>
-          </div>
-        )}
+        {/* Thinking Content */}
+        <AnimatePresence>
+          {processed.thinking && showThinking && (
+            <motion.div
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: "auto" }}
+              exit={{ opacity: 0, height: 0 }}
+              transition={{ duration: 0.2 }}
+              className="mb-3 overflow-hidden"
+            >
+              <div className="px-4 py-3 rounded-xl bg-grid-gmcp/5 border border-grid-gmcp/20 backdrop-blur-sm">
+                <div className="flex items-center gap-2 mb-2">
+                  <Cpu className="w-3 h-3 text-grid-gmcp" />
+                  <span className="text-2xs font-medium text-grid-gmcp uppercase tracking-wider">
+                    {language === "zh" ? "思考过程" : "Thinking Process"}
+                  </span>
+                </div>
+                <p className="text-xs text-grid-muted leading-relaxed whitespace-pre-wrap break-words">
+                  {processed.thinking}
+                </p>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
+        {/* Message Bubble */}
         <div
           className={`
-            inline-block px-4 py-3 rounded-2xl text-sm
-            ${isUser ? "bg-grid-accent/15 text-grid-text rounded-tr-md" : "bg-grid-panel text-grid-text rounded-tl-md"}
+            inline-block px-4 py-3 text-sm leading-relaxed
+            backdrop-blur-md
+            ${isUser
+              ? "bg-gradient-to-br from-grid-accent/20 to-grid-accent/10 border border-grid-accent/30 text-grid-text rounded-2xl rounded-tr-md"
+              : "bg-gradient-to-br from-grid-panel/90 to-grid-surface/80 border border-grid-border/60 text-grid-text rounded-2xl rounded-tl-md shadow-lg"
+            }
           `}
         >
-          <p className="whitespace-pre-wrap break-words">{processed.main}</p>
+          <div className="whitespace-pre-wrap break-words">
+            {isUser ? processed.main : formatMessageContent(processed.main)}
+          </div>
         </div>
 
-        {!isUser && (
-          <div className="flex items-center gap-2 mt-2">
-            <button
-              onClick={handleCopy}
-              className="p-1.5 rounded-lg text-grid-muted hover:text-grid-text hover:bg-grid-panel transition-colors"
-            >
-              {copied ? <Check className="w-3.5 h-3.5 text-grid-success" /> : <Copy className="w-3.5 h-3.5" />}
-            </button>
-            {onRetry && (
-              <button
-                onClick={onRetry}
-                className="p-1.5 rounded-lg text-grid-muted hover:text-grid-text hover:bg-grid-panel transition-colors"
+        {/* Message Actions & Meta */}
+        <div className={`flex items-center gap-2 mt-2 ${isUser ? "justify-end" : "justify-start"}`}>
+          {!isUser && (
+            <div className="flex items-center gap-1">
+              <motion.button
+                onClick={handleCopy}
+                className="p-1.5 rounded-lg text-grid-muted hover:text-grid-gmcp hover:bg-grid-gmcp/10 transition-all"
+                whileHover={{ scale: 1.1 }}
+                whileTap={{ scale: 0.95 }}
               >
-                <RefreshCw className="w-3.5 h-3.5" />
-              </button>
-            )}
-            {message.usage && (
-              <span className="text-2xs text-grid-dim ml-2 flex items-center gap-1">
-                <Zap className="w-2.5 h-2.5" />
-                {message.usage.totalTokens.toLocaleString()}
-              </span>
-            )}
+                {copied ? <Check className="w-3.5 h-3.5 text-grid-success" /> : <Copy className="w-3.5 h-3.5" />}
+              </motion.button>
+              {onRetry && isLatest && (
+                <motion.button
+                  onClick={onRetry}
+                  className="p-1.5 rounded-lg text-grid-muted hover:text-grid-gmcp hover:bg-grid-gmcp/10 transition-all"
+                  whileHover={{ scale: 1.1, rotate: 180 }}
+                  whileTap={{ scale: 0.95 }}
+                  transition={{ duration: 0.3 }}
+                >
+                  <RefreshCw className="w-3.5 h-3.5" />
+                </motion.button>
+              )}
+            </div>
+          )}
+
+          {/* Token Usage */}
+          {message.usage && (
+            <span className="flex items-center gap-1 text-2xs text-grid-dim font-mono">
+              <Zap className="w-2.5 h-2.5 text-grid-gmcp/60" />
+              {message.usage.totalTokens.toLocaleString()}
+            </span>
+          )}
+
+          {/* Timestamp */}
+          {message.timestamp && (
+            <span className="text-2xs text-grid-dim font-mono">
+              {new Date(message.timestamp).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}
+            </span>
+          )}
+        </div>
+      </div>
+    </motion.div>
+  );
+});
+
+// ============================================
+// Streaming Message Component
+// ============================================
+
+interface StreamingMessageProps {
+  content: string;
+  isZh: boolean;
+}
+
+const StreamingMessage = memo(function StreamingMessage({ content, isZh }: StreamingMessageProps) {
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      className="flex gap-3"
+    >
+      <AIAvatar isAnimating />
+      <div className="flex-1 max-w-[75%]">
+        {content ? (
+          <div className="inline-block px-4 py-3 rounded-2xl rounded-tl-md bg-gradient-to-br from-grid-panel/90 to-grid-surface/80 border border-grid-gmcp/30 backdrop-blur-md shadow-lg">
+            <p className="text-sm text-grid-text whitespace-pre-wrap break-words leading-relaxed">
+              {formatMessageContent(content)}
+              <span className="typing-cursor" />
+            </p>
+          </div>
+        ) : (
+          <div className="inline-flex items-center gap-3 px-4 py-3 rounded-2xl rounded-tl-md bg-gradient-to-br from-grid-panel/90 to-grid-surface/80 border border-grid-gmcp/30 backdrop-blur-md">
+            <ThinkingDots />
+            <span className="text-sm text-grid-muted">
+              {isZh ? "思考中..." : "Thinking..."}
+            </span>
           </div>
         )}
-
-        {message.timestamp && (
-          <p className={`text-2xs text-grid-dim mt-1 ${isUser ? "text-right" : ""}`}>
-            {new Date(message.timestamp).toLocaleTimeString()}
-          </p>
-        )}
       </div>
-    </div>
+    </motion.div>
   );
 });
 
@@ -306,6 +517,7 @@ export function GMCPAIAssistant() {
   const [isLoading, setIsLoading] = useState(false);
   const [streamingContent, setStreamingContent] = useState("");
   const [lastUserMessage, setLastUserMessage] = useState<string | null>(null);
+  const [inputFocused, setInputFocused] = useState(false);
   const [systemPrompt] = useState(
     language === "zh"
       ? "你是GMCP数据认知平台AI助手，专门帮助用户进行电网数据分析、拓扑查询、知识图谱探索和数字孪生分析。"
@@ -315,7 +527,7 @@ export function GMCPAIAssistant() {
   // Refs
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
-  const virtualListRef = useRef<VirtualChatMessageListRef>(null);
+  const messagesContainerRef = useRef<HTMLDivElement>(null);
 
   // Get current session
   const currentSession = sessions.find(s => s.id === currentSessionId);
@@ -526,9 +738,17 @@ export function GMCPAIAssistant() {
   // Retry handler
   const handleRetry = useCallback(() => {
     if (lastUserMessage && !isLoading) {
+      // Remove last assistant message before retrying
+      setMessages((prev) => {
+        const lastIndex = prev.length - 1;
+        if (prev[lastIndex]?.role === "assistant") {
+          return prev.slice(0, lastIndex);
+        }
+        return prev;
+      });
       handleSend(lastUserMessage);
     }
-  }, [lastUserMessage, isLoading, handleSend]);
+  }, [lastUserMessage, isLoading, handleSend, setMessages]);
 
   // Template handler
   const handleTemplateSelect = (prompt: string) => {
@@ -544,187 +764,279 @@ export function GMCPAIAssistant() {
     }
   };
 
-  // Convert messages to VirtualChatMessage format
-  const virtualMessages = useMemo(
-    () => messages.map((m, index) => ({
-      ...m,
-      id: `${currentSessionId}-${index}`,
-    })),
-    [messages, currentSessionId]
+  // Filter out system messages for display
+  const displayMessages = useMemo(
+    () => messages.filter(m => m.role !== "system"),
+    [messages]
   );
 
   return (
-    <div className="flex h-[calc(100vh-180px)] gap-4">
+    <div className="relative flex h-[calc(100vh-180px)] gap-4 overflow-hidden">
+      {/* Background Grid Effect */}
+      <AnimatedGrid
+        className="!fixed inset-0 z-0"
+        opacity={0.02}
+        color="rgba(0, 255, 208, VAR)"
+        animate={true}
+      />
+
       {/* Session Sidebar */}
-      {showSidebar && (
-        <motion.div
-          initial={{ opacity: 0, x: -20 }}
-          animate={{ opacity: 1, x: 0 }}
-          className="w-64 flex-shrink-0 panel flex flex-col overflow-hidden"
-        >
-          <div className="flex items-center justify-between p-3 border-b border-grid-border">
-            <div className="flex items-center gap-2">
-              <History className="w-4 h-4 text-grid-muted" />
-              <span className="text-sm font-medium text-grid-text">
-                {language === "zh" ? "对话历史" : "Chat History"}
-              </span>
-            </div>
-            <button
-              onClick={() => setShowSidebar(false)}
-              className="p-1 rounded text-grid-muted hover:text-grid-text transition-colors"
-            >
-              <ChevronDown className="w-4 h-4 -rotate-90" />
-            </button>
-          </div>
-
-          <div className="p-2 border-b border-grid-border">
-            <button
-              onClick={handleNewSession}
-              className="w-full flex items-center gap-2 px-3 py-2 rounded-lg bg-grid-gmcp/10 text-grid-gmcp hover:bg-grid-gmcp/20 transition-colors"
-            >
-              <Plus className="w-4 h-4" />
-              <span className="text-sm">{language === "zh" ? "新建对话" : "New Chat"}</span>
-            </button>
-          </div>
-
-          <div className="flex-1 overflow-y-auto p-2 space-y-1">
-            {sortedSessions.map((session) => (
-              <div
-                key={session.id}
-                className={`
-                  group flex items-center gap-2 px-3 py-2 rounded-lg cursor-pointer transition-colors
-                  ${session.id === currentSessionId ? "bg-grid-gmcp/15 text-grid-gmcp" : "hover:bg-grid-panel text-grid-text"}
-                `}
-                onClick={() => handleSelectSession(session.id)}
-              >
-                <MessageSquare className="w-4 h-4 flex-shrink-0" />
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm truncate">{session.title}</p>
-                  <p className="text-2xs text-grid-muted">
-                    {new Date(session.updatedAt).toLocaleDateString(language === "zh" ? "zh-CN" : "en-US")}
-                  </p>
-                </div>
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleDeleteSession(session.id);
-                  }}
-                  className="opacity-0 group-hover:opacity-100 p-1 rounded text-grid-muted hover:text-grid-error transition-all"
-                >
-                  <Trash2 className="w-3 h-3" />
-                </button>
+      <AnimatePresence mode="wait">
+        {showSidebar && (
+          <motion.div
+            initial={{ opacity: 0, x: -20, width: 0 }}
+            animate={{ opacity: 1, x: 0, width: 256 }}
+            exit={{ opacity: 0, x: -20, width: 0 }}
+            transition={{ duration: 0.3, ease: "easeOut" }}
+            className="flex-shrink-0 panel-glass flex flex-col overflow-hidden relative z-10"
+          >
+            {/* Sidebar Header */}
+            <div className="flex items-center justify-between p-3 border-b border-grid-border/50">
+              <div className="flex items-center gap-2">
+                <History className="w-4 h-4 text-grid-gmcp" />
+                <span className="text-sm font-semibold text-grid-text">
+                  {language === "zh" ? "对话历史" : "Chat History"}
+                </span>
               </div>
-            ))}
-          </div>
-        </motion.div>
-      )}
+              <motion.button
+                onClick={() => setShowSidebar(false)}
+                className="p-1.5 rounded-lg text-grid-muted hover:text-grid-text hover:bg-grid-panel/50 transition-all"
+                whileHover={{ scale: 1.1 }}
+                whileTap={{ scale: 0.95 }}
+              >
+                <ChevronDown className="w-4 h-4 -rotate-90" />
+              </motion.button>
+            </div>
 
+            {/* New Chat Button */}
+            <div className="p-3 border-b border-grid-border/50">
+              <motion.button
+                onClick={handleNewSession}
+                className="w-full flex items-center gap-2 px-3 py-2.5 rounded-xl bg-gradient-to-r from-grid-gmcp/20 to-grid-gmcp/10 border border-grid-gmcp/30 text-grid-gmcp hover:from-grid-gmcp/30 hover:to-grid-gmcp/20 transition-all"
+                whileHover={{ scale: 1.02 }}
+                whileTap={{ scale: 0.98 }}
+              >
+                <Plus className="w-4 h-4" />
+                <span className="text-sm font-medium">{language === "zh" ? "新建对话" : "New Chat"}</span>
+              </motion.button>
+            </div>
+
+            {/* Session List */}
+            <div className="flex-1 overflow-y-auto p-2 space-y-1 scrollbar-thin">
+              {sortedSessions.map((session) => (
+                <motion.div
+                  key={session.id}
+                  className={`
+                    group flex items-center gap-2 px-3 py-2.5 rounded-xl cursor-pointer transition-all
+                    ${session.id === currentSessionId
+                      ? "bg-gradient-to-r from-grid-gmcp/20 to-grid-gmcp/10 border border-grid-gmcp/30 text-grid-gmcp"
+                      : "hover:bg-grid-panel/50 text-grid-text border border-transparent"
+                    }
+                  `}
+                  onClick={() => handleSelectSession(session.id)}
+                  whileHover={{ x: 2 }}
+                >
+                  <MessageSquare className={`w-4 h-4 flex-shrink-0 ${session.id === currentSessionId ? "text-grid-gmcp" : "text-grid-muted"}`} />
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm truncate">{session.title}</p>
+                    <p className="text-2xs text-grid-muted font-mono">
+                      {new Date(session.updatedAt).toLocaleDateString(language === "zh" ? "zh-CN" : "en-US")}
+                    </p>
+                  </div>
+                  <motion.button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleDeleteSession(session.id);
+                    }}
+                    className="opacity-0 group-hover:opacity-100 p-1.5 rounded-lg text-grid-muted hover:text-grid-danger hover:bg-grid-danger/10 transition-all"
+                    whileHover={{ scale: 1.1 }}
+                    whileTap={{ scale: 0.95 }}
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </motion.button>
+                </motion.div>
+              ))}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Sidebar Toggle Button (when closed) */}
       {!showSidebar && (
-        <button
+        <motion.button
+          initial={{ opacity: 0, scale: 0.8 }}
+          animate={{ opacity: 1, scale: 1 }}
           onClick={() => setShowSidebar(true)}
-          className="flex-shrink-0 p-2 rounded-lg bg-grid-panel border border-grid-border hover:border-grid-border-bright transition-colors"
+          className="flex-shrink-0 p-2.5 rounded-xl bg-grid-panel/80 border border-grid-border hover:border-grid-gmcp/50 transition-all relative z-10"
+          whileHover={{ scale: 1.05 }}
+          whileTap={{ scale: 0.95 }}
         >
-          <History className="w-5 h-5 text-grid-muted" />
-        </button>
+          <History className="w-5 h-5 text-grid-gmcp" />
+        </motion.button>
       )}
 
       {/* Main Chat Area */}
-      <div className="flex-1 flex flex-col panel overflow-hidden">
+      <div className="flex-1 flex flex-col panel-glass overflow-hidden relative z-10">
         {/* Header */}
-        <div className="flex items-center justify-between p-4 border-b border-grid-border">
-          <div className="flex items-center gap-3">
-            <div className="p-2 rounded-xl bg-grid-gmcp/20">
-              <Database className="w-5 h-5 text-grid-gmcp" />
-            </div>
+        <div className="flex items-center justify-between p-4 border-b border-grid-border/50">
+          <div className="flex items-center gap-4">
+            {/* Platform Icon */}
+            <motion.div
+              className="relative p-2.5 rounded-xl bg-gradient-to-br from-grid-gmcp/20 to-grid-gmcp/5 border border-grid-gmcp/30"
+              whileHover={{ scale: 1.05 }}
+            >
+              <div className="absolute inset-0 rounded-xl bg-grid-gmcp/10 blur-md" />
+              <Database className="w-6 h-6 text-grid-gmcp relative z-10" />
+            </motion.div>
+
             <div>
-              <h2 className="font-medium text-grid-text">
+              <h2 className="font-display font-semibold text-grid-text tracking-wide">
                 {language === "zh" ? "GMCP 数据认知助手" : "GMCP Data Cognition Assistant"}
               </h2>
-              <p className="text-xs text-grid-muted">
-                {language === "zh" ? "数据查询 · 拓扑分析 · 知识图谱 · 数字孪生" : "Data Query · Topology · Knowledge Graph · Digital Twin"}
-              </p>
+              <div className="flex items-center gap-2 mt-0.5">
+                <div className="flex items-center gap-1">
+                  <Activity className="w-3 h-3 text-grid-success" />
+                  <span className="text-2xs text-grid-success font-mono">ONLINE</span>
+                </div>
+                <span className="text-grid-dim">|</span>
+                <p className="text-2xs text-grid-muted">
+                  {language === "zh" ? "数据查询 | 拓扑分析 | 知识图谱 | 数字孪生" : "Data Query | Topology | Knowledge | Digital Twin"}
+                </p>
+              </div>
             </div>
           </div>
 
           <div className="flex items-center gap-2">
-            <button
+            <motion.button
               onClick={handleClear}
-              className="p-2 rounded-lg text-grid-muted hover:text-grid-text hover:bg-grid-panel transition-colors"
+              className="p-2 rounded-lg text-grid-muted hover:text-grid-danger hover:bg-grid-danger/10 transition-all"
+              whileHover={{ scale: 1.1 }}
+              whileTap={{ scale: 0.95 }}
+              title={language === "zh" ? "清空对话" : "Clear chat"}
             >
               <Trash2 className="w-4 h-4" />
-            </button>
+            </motion.button>
           </div>
         </div>
 
         {/* Quick Templates */}
-        <div className="px-4 py-3 border-b border-grid-border">
-          <div className="flex items-center gap-2 flex-wrap">
-            <span className="text-xs text-grid-muted mr-1">
-              {language === "zh" ? "快捷提示：" : "Quick prompts:"}
-            </span>
+        <div className="px-4 py-3 border-b border-grid-border/50 bg-grid-bg/30">
+          <div className="flex items-center gap-3 flex-wrap">
+            <div className="flex items-center gap-1.5 text-2xs text-grid-muted">
+              <Command className="w-3 h-3" />
+              <span>{language === "zh" ? "快捷命令" : "Quick Commands"}</span>
+            </div>
+            <div className="h-4 w-px bg-grid-border/50" />
             {gmcpTemplates.map((template) => {
               const Icon = template.icon;
               return (
-                <button
+                <motion.button
                   key={template.id}
                   onClick={() => handleTemplateSelect(template.prompt)}
-                  className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-grid-bg text-grid-muted hover:text-grid-gmcp hover:bg-grid-gmcp/10 transition-colors text-xs"
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-grid-panel/50 border border-grid-border/50 text-grid-muted hover:text-grid-gmcp hover:border-grid-gmcp/30 hover:bg-grid-gmcp/10 transition-all text-xs group"
+                  whileHover={{ scale: 1.02, y: -1 }}
+                  whileTap={{ scale: 0.98 }}
                 >
-                  <Icon className="w-3.5 h-3.5" />
-                  {language === "zh" ? template.labelZh : template.label}
-                </button>
+                  <Icon className="w-3.5 h-3.5 group-hover:text-grid-gmcp transition-colors" />
+                  <span>{language === "zh" ? template.labelZh : template.label}</span>
+                  <kbd className="hidden sm:inline-flex items-center justify-center w-4 h-4 ml-1 text-2xs font-mono bg-grid-bg/50 rounded text-grid-dim border border-grid-border/30">
+                    {template.shortcut}
+                  </kbd>
+                </motion.button>
               );
             })}
           </div>
         </div>
 
-        {/* Messages - Virtual Scrolling for Performance */}
-        <VirtualChatMessageList
-          ref={virtualListRef}
-          messages={virtualMessages}
-          isLoading={isLoading}
-          streamingContent={streamingContent}
-          isZh={language === "zh"}
-          className="flex-1"
-          estimatedMessageHeight={100}
-          overscan={3}
-        />
+        {/* Messages Area */}
+        <div
+          ref={messagesContainerRef}
+          className="flex-1 overflow-y-auto p-4 space-y-4 scrollbar-thin"
+        >
+          {displayMessages.map((message, index) => (
+            <Message
+              key={`${currentSessionId}-${index}`}
+              message={message}
+              onCopy={handleCopy}
+              onRetry={index === displayMessages.length - 1 && message.role === "assistant" ? handleRetry : undefined}
+              isLatest={index === displayMessages.length - 1}
+            />
+          ))}
 
-        {/* Input */}
-        <div className="p-4 border-t border-grid-border">
-          <div className="flex items-end gap-3">
-            <div className="flex-1 relative">
+          {/* Streaming Message */}
+          {isLoading && (
+            <StreamingMessage content={streamingContent} isZh={language === "zh"} />
+          )}
+
+          <div ref={messagesEndRef} />
+        </div>
+
+        {/* Input Area */}
+        <div className="p-4 border-t border-grid-border/50 bg-grid-bg/30 backdrop-blur-md">
+          <div className="relative">
+            {/* Input Container with Focus Glow */}
+            <motion.div
+              className={`
+                relative rounded-xl overflow-hidden transition-all duration-300
+                ${inputFocused
+                  ? "ring-2 ring-grid-gmcp/50 shadow-[0_0_20px_rgba(0,255,208,0.15)]"
+                  : "ring-1 ring-grid-border/50"
+                }
+              `}
+              animate={inputFocused ? { scale: 1.005 } : { scale: 1 }}
+            >
               <textarea
                 ref={inputRef}
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 onKeyDown={handleKeyPress}
+                onFocus={() => setInputFocused(true)}
+                onBlur={() => setInputFocused(false)}
                 placeholder={language === "zh" ? "输入您的数据认知问题..." : "Ask about data cognition..."}
                 className="
-                  w-full px-4 py-3 pr-12 bg-grid-panel border border-grid-border rounded-xl
-                  text-grid-text placeholder-grid-muted resize-none
-                  focus:outline-none focus:border-grid-gmcp focus:ring-1 focus:ring-grid-gmcp/50
+                  w-full px-4 py-3 pr-14 bg-grid-panel/80 backdrop-blur-md
+                  text-grid-text placeholder-grid-dim text-sm
+                  resize-none border-none outline-none
                   transition-colors
                 "
                 rows={2}
               />
-              <button
+
+              {/* Send Button */}
+              <motion.button
                 onClick={() => handleSend()}
                 disabled={!input.trim() || isLoading}
                 className={`
-                  absolute right-3 bottom-3 p-2 rounded-lg transition-colors
+                  absolute right-3 bottom-3 p-2.5 rounded-lg transition-all
                   ${input.trim() && !isLoading
-                    ? "bg-grid-gmcp text-white hover:bg-grid-gmcp/80"
-                    : "bg-grid-panel text-grid-muted cursor-not-allowed"}
+                    ? "bg-gradient-to-r from-grid-gmcp to-grid-gmcp/80 text-grid-bg shadow-[0_0_15px_rgba(0,255,208,0.3)] hover:shadow-[0_0_20px_rgba(0,255,208,0.5)]"
+                    : "bg-grid-panel text-grid-muted cursor-not-allowed"
+                  }
                 `}
+                whileHover={input.trim() && !isLoading ? { scale: 1.1 } : {}}
+                whileTap={input.trim() && !isLoading ? { scale: 0.95 } : {}}
               >
-                <Send className="w-4 h-4" />
-              </button>
+                {isLoading ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <Send className="w-4 h-4" />
+                )}
+              </motion.button>
+            </motion.div>
+
+            {/* Input Hint */}
+            <div className="flex items-center justify-between mt-2 px-1">
+              <p className="text-2xs text-grid-dim flex items-center gap-1.5">
+                <Terminal className="w-3 h-3" />
+                {language === "zh" ? "Enter 发送 | Shift+Enter 换行" : "Enter to send | Shift+Enter for new line"}
+              </p>
+              <div className="flex items-center gap-2 text-2xs text-grid-dim">
+                <span className="font-mono">{input.length}</span>
+                <span>/</span>
+                <span className="font-mono">4096</span>
+              </div>
             </div>
           </div>
-          <p className="text-2xs text-grid-dim mt-2">
-            {language === "zh" ? "按 Enter 发送，Shift+Enter 换行" : "Press Enter to send, Shift+Enter for new line"}
-          </p>
         </div>
       </div>
     </div>

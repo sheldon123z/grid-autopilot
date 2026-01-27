@@ -1,15 +1,16 @@
 // ══════════════════════════════════════════════════════════════════════════════
 // SchedulingPanel - Intelligent Task Orchestration Center
 // ══════════════════════════════════════════════════════════════════════════════
-// Redesigned with:
-// - Master-detail layout with expandable detail
-// - Full-width Gantt chart option
-// - Better task cards with progress indicators
-// - Constraint validation as inline badges
-// - Shared UI components: PageHeader, StatCard, FilterBar
+// Sci-Fi Design System v3.0 - ISDP Platform
+// Features:
+// - Animated grid background with ISDP purple gradient
+// - Enhanced Gantt chart with gradient bars and dependency lines
+// - Timeline with zoom controls and weekend highlighting
+// - Task cards with avatar lists and gradient progress
 // ══════════════════════════════════════════════════════════════════════════════
 
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
+import { motion, AnimatePresence } from "framer-motion";
 import {
   ChevronLeft,
   ChevronRight,
@@ -28,6 +29,11 @@ import {
   ArrowRight,
   Link2,
   Unlink,
+  ZoomIn,
+  ZoomOut,
+  Users,
+  Target,
+  TrendingUp,
 } from "lucide-react";
 import type { SchedulingTask, TaskStatus, RiskLevel } from "../../types";
 import { useLocale } from "../../hooks/useLocale";
@@ -35,6 +41,7 @@ import { PageHeader } from "../../components/ui/PageHeader";
 import { FilterChip, FilterChipGroup } from "../../components/ui/FilterBar";
 import { StatCard, StatGrid } from "../../components/ui/StatCard";
 import { useAgentExecution } from "../../hooks/useAgentExecution";
+import { AnimatedGrid } from "../../components/effects";
 
 // ══════════════════════════════════════════════════════════════════════════════
 // Mock Data
@@ -50,6 +57,33 @@ interface ExtendedStep {
   dependsOn?: string[]; // IDs of steps that must complete before this one
   duration?: number; // Minutes
 }
+
+// Mock assignee data
+interface Assignee {
+  id: string;
+  name: string;
+  avatar?: string;
+  role: string;
+}
+
+const mockAssignees: Record<string, Assignee[]> = {
+  "TASK-001": [
+    { id: "u1", name: "张工", role: "主管" },
+    { id: "u2", name: "李工", role: "技术员" },
+    { id: "u3", name: "王工", role: "安全员" },
+  ],
+  "TASK-002": [
+    { id: "u4", name: "赵工", role: "调度员" },
+    { id: "u5", name: "孙工", role: "运维" },
+  ],
+  "TASK-003": [
+    { id: "u6", name: "周工", role: "保护专工" },
+  ],
+  "TASK-004": [
+    { id: "u7", name: "吴工", role: "测试员" },
+    { id: "u8", name: "郑工", role: "验收员" },
+  ],
+};
 
 const mockTasks: SchedulingTask[] = [
   {
@@ -128,13 +162,43 @@ const mockTasks: SchedulingTask[] = [
   },
 ];
 
-const statusConfig: Record<TaskStatus, { color: string; label: string; badge: string }> = {
-  pending: { color: "#788ca5", label: "待处理", badge: "badge-muted" },
-  running: { color: "#00f0ff", label: "执行中", badge: "badge-accent" },
-  completed: { color: "#00ff91", label: "已完成", badge: "badge-success" },
-  failed: { color: "#ff375a", label: "失败", badge: "badge-danger" },
-  awaiting_approval: { color: "#ffc800", label: "待审批", badge: "badge-warning" },
-  cancelled: { color: "#788ca5", label: "已取消", badge: "badge-muted" },
+const statusConfig: Record<TaskStatus, { color: string; label: string; badge: string; gradient: string }> = {
+  pending: {
+    color: "#788ca5",
+    label: "待处理",
+    badge: "badge-muted",
+    gradient: "from-slate-500/80 to-slate-600/80"
+  },
+  running: {
+    color: "#a78bfa",
+    label: "执行中",
+    badge: "badge-isdp",
+    gradient: "from-purple-500/90 to-violet-600/90"
+  },
+  completed: {
+    color: "#00ff91",
+    label: "已完成",
+    badge: "badge-success",
+    gradient: "from-emerald-500/80 to-green-600/80"
+  },
+  failed: {
+    color: "#ff375a",
+    label: "失败",
+    badge: "badge-danger",
+    gradient: "from-red-500/80 to-rose-600/80"
+  },
+  awaiting_approval: {
+    color: "#ffc800",
+    label: "待审批",
+    badge: "badge-warning",
+    gradient: "from-amber-500/80 to-yellow-600/80"
+  },
+  cancelled: {
+    color: "#788ca5",
+    label: "已取消",
+    badge: "badge-muted",
+    gradient: "from-slate-500/60 to-slate-600/60"
+  },
 };
 
 const priorityLabels: Record<number, { color: string; label: string }> = {
@@ -152,19 +216,32 @@ const riskColors: Record<RiskLevel, string> = {
 };
 
 // ══════════════════════════════════════════════════════════════════════════════
-// Gantt Chart Component
+// Enhanced Gantt Chart Component
 // ══════════════════════════════════════════════════════════════════════════════
 
-function GanttChart({ tasks }: { tasks: SchedulingTask[] }) {
+interface GanttChartProps {
+  tasks: SchedulingTask[];
+  zoomLevel: number;
+  onZoomIn: () => void;
+  onZoomOut: () => void;
+}
+
+function GanttChart({ tasks, zoomLevel, onZoomIn, onZoomOut }: GanttChartProps) {
   const now = new Date();
-  const startDate = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
-  const endDate = new Date(now.getTime() + 14 * 24 * 60 * 60 * 1000);
+  const daysRange = Math.round(21 / zoomLevel);
+  const startDate = new Date(now.getTime() - (daysRange / 3) * 24 * 60 * 60 * 1000);
+  const endDate = new Date(now.getTime() + (daysRange * 2 / 3) * 24 * 60 * 60 * 1000);
   const totalDays = Math.ceil((endDate.getTime() - startDate.getTime()) / (24 * 60 * 60 * 1000));
 
   const dates: Date[] = [];
   for (let i = 0; i < totalDays; i++) {
     dates.push(new Date(startDate.getTime() + i * 24 * 60 * 60 * 1000));
   }
+
+  const isWeekend = (date: Date) => {
+    const day = date.getDay();
+    return day === 0 || day === 6;
+  };
 
   const getTaskBarStyle = (task: SchedulingTask) => {
     if (!task.scheduledAt) return null;
@@ -181,71 +258,240 @@ function GanttChart({ tasks }: { tasks: SchedulingTask[] }) {
     return { left: `${left}%`, width: `${Math.max(width, 2)}%` };
   };
 
-  const getBarColor = (status: TaskStatus) => {
-    switch (status) {
-      case "running": return "bg-isdp-primary";
-      case "completed": return "bg-grid-success";
-      case "failed": return "bg-grid-danger";
-      case "awaiting_approval": return "bg-grid-warning";
-      default: return "bg-grid-muted";
-    }
+  const getBarGradient = (status: TaskStatus) => {
+    return statusConfig[status]?.gradient || "from-slate-500/80 to-slate-600/80";
   };
 
+  // Calculate dependency lines
+  const getDependencyLines = () => {
+    const lines: { fromTask: string; toTask: string; fromEnd: number; toStart: number }[] = [];
+
+    // For demo, create some mock dependencies between tasks
+    if (tasks.length >= 2) {
+      const task1 = tasks[0];
+      const task2 = tasks[1];
+      if (task1.scheduledAt && task2.scheduledAt) {
+        const task1End = new Date(task1.scheduledAt).getTime() + task1.estimatedDuration * 60 * 1000;
+        const task2Start = new Date(task2.scheduledAt).getTime();
+
+        const fromEnd = ((task1End - startDate.getTime()) / (endDate.getTime() - startDate.getTime())) * 100;
+        const toStart = ((task2Start - startDate.getTime()) / (endDate.getTime() - startDate.getTime())) * 100;
+
+        if (fromEnd > 0 && toStart > 0 && fromEnd < 100 && toStart < 100) {
+          lines.push({ fromTask: task1.id, toTask: task2.id, fromEnd, toStart });
+        }
+      }
+    }
+
+    return lines;
+  };
+
+  const todayPosition = ((now.getTime() - startDate.getTime()) / (endDate.getTime() - startDate.getTime())) * 100;
+
   return (
-    <div className="w-full overflow-x-auto bg-grid-surface/30 rounded-xl p-4 border border-grid-border/40">
-      {/* Header with dates */}
-      <div className="flex border-b border-grid-border/30 mb-3">
-        <div className="w-48 shrink-0 px-3 py-2 text-xs font-semibold text-grid-muted uppercase tracking-wider">任务</div>
-        <div className="flex-1 flex">
-          {dates.map((date, i) => {
-            const isToday = date.toDateString() === now.toDateString();
-            return (
-              <div
-                key={i}
-                className={`flex-1 min-w-[28px] px-1 py-2 text-center text-xs font-mono transition-colors ${
-                  isToday ? "text-isdp-primary bg-isdp-primary/5 font-bold" : "text-grid-dim"
-                }`}
+    <motion.div
+      initial={{ opacity: 0, y: 20 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.4 }}
+      className="w-full overflow-hidden rounded-2xl border border-[var(--isdp-color)]/20 bg-gradient-to-br from-grid-surface/60 to-grid-panel/40 backdrop-blur-lg"
+    >
+      {/* Header with Zoom Controls */}
+      <div className="flex items-center justify-between px-5 py-4 border-b border-grid-border/30">
+        <div className="flex items-center gap-3">
+          <div className="p-2 rounded-lg bg-[var(--isdp-color)]/10 border border-[var(--isdp-color)]/20">
+            <BarChart3 className="w-5 h-5 text-[var(--isdp-color)]" />
+          </div>
+          <div>
+            <h3 className="text-sm font-display font-bold text-grid-text">甘特图视图</h3>
+            <p className="text-2xs text-grid-muted font-mono">
+              {startDate.toLocaleDateString()} - {endDate.toLocaleDateString()}
+            </p>
+          </div>
+        </div>
+
+        {/* Zoom Controls */}
+        <div className="flex items-center gap-2">
+          <motion.button
+            whileHover={{ scale: 1.05 }}
+            whileTap={{ scale: 0.95 }}
+            onClick={onZoomOut}
+            disabled={zoomLevel <= 0.5}
+            className="p-2 rounded-lg bg-grid-panel/60 border border-grid-border/40 text-grid-muted hover:text-grid-text hover:border-[var(--isdp-color)]/40 disabled:opacity-40 disabled:cursor-not-allowed transition-all"
+          >
+            <ZoomOut className="w-4 h-4" />
+          </motion.button>
+          <span className="px-3 py-1 rounded-full bg-[var(--isdp-color)]/10 border border-[var(--isdp-color)]/20 text-[var(--isdp-color)] text-xs font-mono font-semibold">
+            {Math.round(zoomLevel * 100)}%
+          </span>
+          <motion.button
+            whileHover={{ scale: 1.05 }}
+            whileTap={{ scale: 0.95 }}
+            onClick={onZoomIn}
+            disabled={zoomLevel >= 2}
+            className="p-2 rounded-lg bg-grid-panel/60 border border-grid-border/40 text-grid-muted hover:text-grid-text hover:border-[var(--isdp-color)]/40 disabled:opacity-40 disabled:cursor-not-allowed transition-all"
+          >
+            <ZoomIn className="w-4 h-4" />
+          </motion.button>
+        </div>
+      </div>
+
+      <div className="p-4 overflow-x-auto scrollbar-thin">
+        {/* Timeline Header with dates */}
+        <div className="flex border-b border-grid-border/30 mb-3">
+          <div className="w-52 shrink-0 px-3 py-2 text-xs font-semibold text-grid-muted uppercase tracking-wider">
+            任务
+          </div>
+          <div className="flex-1 flex relative">
+            {dates.map((date, i) => {
+              const isToday = date.toDateString() === now.toDateString();
+              const weekend = isWeekend(date);
+              return (
+                <div
+                  key={i}
+                  className={`flex-1 min-w-[32px] px-1 py-2 text-center text-xs font-mono transition-colors relative ${
+                    isToday
+                      ? "text-red-400 font-bold"
+                      : weekend
+                        ? "text-[var(--isdp-color)]/60 bg-[var(--isdp-color)]/5"
+                        : "text-grid-dim"
+                  }`}
+                >
+                  <span className={isToday ? "relative" : ""}>
+                    {date.getDate()}
+                    {isToday && (
+                      <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-red-400" />
+                    )}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Task rows with dependency visualization */}
+        <div className="space-y-2 relative">
+          {/* SVG overlay for dependency lines */}
+          <svg className="absolute inset-0 w-full h-full pointer-events-none" style={{ left: '13rem' }}>
+            <defs>
+              <marker
+                id="arrowhead"
+                markerWidth="6"
+                markerHeight="6"
+                refX="6"
+                refY="3"
+                orient="auto"
               >
-                {date.getDate()}
-              </div>
+                <path d="M0,0 L0,6 L6,3 z" fill="rgba(167, 139, 250, 0.6)" />
+              </marker>
+            </defs>
+            {getDependencyLines().map((line, idx) => (
+              <motion.path
+                key={idx}
+                d={`M ${line.fromEnd}% 20 Q ${(line.fromEnd + line.toStart) / 2}% 50, ${line.toStart}% 60`}
+                fill="none"
+                stroke="rgba(167, 139, 250, 0.4)"
+                strokeWidth="2"
+                strokeDasharray="6 4"
+                markerEnd="url(#arrowhead)"
+                initial={{ pathLength: 0, opacity: 0 }}
+                animate={{ pathLength: 1, opacity: 1 }}
+                transition={{ duration: 1, delay: idx * 0.2 }}
+              />
+            ))}
+          </svg>
+
+          {tasks.map((task, taskIdx) => {
+            const barStyle = getTaskBarStyle(task);
+            return (
+              <motion.div
+                key={task.id}
+                initial={{ opacity: 0, x: -20 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ duration: 0.3, delay: taskIdx * 0.05 }}
+                className="flex items-center h-12 group"
+              >
+                <div className="w-52 shrink-0 px-3 text-sm text-grid-text truncate font-medium flex items-center gap-2">
+                  <span
+                    className="w-2 h-2 rounded-full shrink-0"
+                    style={{
+                      backgroundColor: statusConfig[task.status]?.color,
+                      boxShadow: `0 0 8px ${statusConfig[task.status]?.color}50`
+                    }}
+                  />
+                  <span className="truncate">{task.name}</span>
+                </div>
+                <div className="flex-1 relative h-8 rounded-lg overflow-hidden bg-grid-panel/30 border border-grid-border/20">
+                  {/* Weekend background highlights */}
+                  {dates.map((date, i) => {
+                    if (isWeekend(date)) {
+                      return (
+                        <div
+                          key={i}
+                          className="absolute top-0 bottom-0 bg-[var(--isdp-color)]/5"
+                          style={{
+                            left: `${(i / totalDays) * 100}%`,
+                            width: `${(1 / totalDays) * 100}%`,
+                          }}
+                        />
+                      );
+                    }
+                    return null;
+                  })}
+
+                  {/* Today marker - Red line */}
+                  <div
+                    className="absolute top-0 bottom-0 w-0.5 z-20"
+                    style={{
+                      left: `${todayPosition}%`,
+                      background: 'linear-gradient(180deg, #ff375a 0%, #ff375a 100%)',
+                      boxShadow: '0 0 8px rgba(255, 55, 90, 0.6), 0 0 16px rgba(255, 55, 90, 0.3)'
+                    }}
+                  />
+
+                  {/* Task bar with gradient */}
+                  {barStyle && (
+                    <motion.div
+                      initial={{ scaleX: 0, opacity: 0 }}
+                      animate={{ scaleX: 1, opacity: 1 }}
+                      transition={{ duration: 0.5, delay: taskIdx * 0.1 }}
+                      className={`absolute top-1 bottom-1 rounded-md bg-gradient-to-r ${getBarGradient(task.status)} cursor-pointer group-hover:brightness-110 transition-all shadow-lg`}
+                      style={{
+                        ...barStyle,
+                        transformOrigin: 'left center',
+                        boxShadow: `0 2px 12px ${statusConfig[task.status]?.color}40`,
+                      }}
+                      title={`${task.name} - ${task.estimatedDuration}min`}
+                    >
+                      {/* Gradient overlay for shine effect */}
+                      <div className="absolute inset-0 rounded-md bg-gradient-to-b from-white/20 to-transparent" />
+                      <span className="absolute inset-0 flex items-center justify-center text-xs text-white font-semibold truncate px-2 drop-shadow">
+                        {task.estimatedDuration}min
+                      </span>
+                    </motion.div>
+                  )}
+                </div>
+              </motion.div>
             );
           })}
         </div>
       </div>
 
-      {/* Task rows */}
-      <div className="space-y-2">
-        {tasks.map((task) => {
-          const barStyle = getTaskBarStyle(task);
-          return (
-            <div key={task.id} className="flex items-center h-10">
-              <div className="w-48 shrink-0 px-3 text-sm text-grid-text truncate font-medium">
-                {task.name}
-              </div>
-              <div className="flex-1 relative h-7 bg-grid-panel/40 rounded-lg border border-grid-border/30">
-                {/* Today marker */}
-                <div
-                  className="absolute top-0 bottom-0 w-px bg-isdp-primary/50 z-10"
-                  style={{ left: `${((now.getTime() - startDate.getTime()) / (endDate.getTime() - startDate.getTime())) * 100}%` }}
-                />
-                {/* Task bar */}
-                {barStyle && (
-                  <div
-                    className={`absolute top-1 bottom-1 rounded-md ${getBarColor(task.status)} opacity-90 hover:opacity-100 transition-all cursor-pointer shadow-sm`}
-                    style={barStyle}
-                    title={`${task.name} - ${task.estimatedDuration}min`}
-                  >
-                    <span className="absolute inset-0 flex items-center justify-center text-xs text-white font-semibold truncate px-2">
-                      {task.estimatedDuration}min
-                    </span>
-                  </div>
-                )}
-              </div>
-            </div>
-          );
-        })}
+      {/* Legend */}
+      <div className="px-5 py-3 border-t border-grid-border/30 flex flex-wrap items-center gap-4">
+        <div className="flex items-center gap-2 text-xs text-grid-muted">
+          <div className="w-4 h-0.5 bg-red-400 rounded" style={{ boxShadow: '0 0 6px rgba(255, 55, 90, 0.6)' }} />
+          <span className="font-mono">今日</span>
+        </div>
+        <div className="flex items-center gap-2 text-xs text-grid-muted">
+          <div className="w-4 h-0.5 border-t-2 border-dashed border-[var(--isdp-color)]/40" />
+          <span className="font-mono">依赖关系</span>
+        </div>
+        <div className="flex items-center gap-2 text-xs text-grid-muted">
+          <div className="w-4 h-4 rounded bg-[var(--isdp-color)]/10" />
+          <span className="font-mono">周末</span>
+        </div>
       </div>
-    </div>
+    </motion.div>
   );
 }
 
@@ -265,6 +511,7 @@ export function SchedulingPanel() {
   const [searchTerm, setSearchTerm] = useState("");
   const [showGantt, setShowGantt] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
+  const [zoomLevel, setZoomLevel] = useState(1);
 
   // Agent execution hook for task automation
   const {
@@ -297,17 +544,14 @@ export function SchedulingPanel() {
 
   // Handle task execution via agent
   const handleExecuteTask = useCallback(async (task: SchedulingTask) => {
-    // Generate execution prompt from task
     const executionPrompt = `执行调度任务: ${task.name}
     任务ID: ${task.id}
     描述: ${task.description}
     受影响设备: ${task.affectedEquipment.join(", ")}
     预计时长: ${task.estimatedDuration}分钟`;
 
-    // Start execution with a mock session ID
     await executeAgent(`session-${task.id}`, executionPrompt);
 
-    // Update task status
     setTasks(prev => prev.map(t =>
       t.id === task.id ? { ...t, status: "running" as TaskStatus } : t
     ));
@@ -335,427 +579,578 @@ export function SchedulingPanel() {
     completed: tasks.filter(t => t.status === "completed").length,
   }), [tasks]);
 
+  const handleZoomIn = useCallback(() => {
+    setZoomLevel(prev => Math.min(prev + 0.25, 2));
+  }, []);
+
+  const handleZoomOut = useCallback(() => {
+    setZoomLevel(prev => Math.max(prev - 0.25, 0.5));
+  }, []);
+
   return (
-    <div className="min-h-screen p-6 space-y-6 animate-fade-in">
-      {/* Header */}
-      <PageHeader
-        icon={<Calendar className="w-6 h-6" />}
-        title="计划编排"
-        subtitle="智能任务调度与编排中心"
-        platform="isdp"
-        actions={
-          <div className="flex items-center gap-3">
-            <FilterChipGroup>
-              <FilterChip
-                icon={<BarChart3 className="w-4 h-4" />}
-                label="甘特视图"
-                active={showGantt}
-                onClick={() => setShowGantt(!showGantt)}
-                variant="accent"
-              />
-            </FilterChipGroup>
-            <button className="btn-primary flex items-center gap-2">
-              <span>➕</span>
-              <span>新建任务</span>
-            </button>
-          </div>
-        }
+    <div className="min-h-screen relative overflow-hidden">
+      {/* Animated Grid Background with ISDP Purple */}
+      <AnimatedGrid
+        opacity={0.015}
+        color="rgba(167, 139, 250, VAR)"
+        animate={true}
+        className="z-0"
       />
 
-      {/* Summary Stats */}
-      <StatGrid columns={4}>
-        <StatCard
-          icon={<Calendar className="w-5 h-5" />}
-          label="任务总数"
-          value={summary.total}
-          variant="default"
-        />
-        <StatCard
-          icon={<Play className="w-5 h-5" />}
-          label="执行中"
-          value={summary.running}
-          variant="accent"
-        />
-        <StatCard
-          icon={<Clock className="w-5 h-5" />}
-          label="待处理"
-          value={summary.pending}
-          variant="warning"
-        />
-        <StatCard
-          icon={<CheckCircle2 className="w-5 h-5" />}
-          label="已完成"
-          value={summary.completed}
-          variant="success"
-        />
-      </StatGrid>
+      {/* ISDP Purple gradient overlay */}
+      <div
+        className="absolute inset-0 pointer-events-none z-0"
+        style={{
+          background: `
+            radial-gradient(ellipse 80% 50% at 20% 0%, rgba(167, 139, 250, 0.08), transparent 50%),
+            radial-gradient(ellipse 60% 40% at 80% 100%, rgba(139, 92, 246, 0.06), transparent 50%)
+          `
+        }}
+      />
 
-      {/* Filters */}
-      <div className="panel rounded-xl p-4 animate-slide-up animation-delay-100">
-        <div className="flex items-center gap-4">
-          <div className="relative flex-1">
-            <input
-              type="text"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder="搜索任务名称或编号..."
-              className="input w-full pl-11"
-            />
-            <span className="absolute left-4 top-1/2 -translate-y-1/2 text-isdp-primary">🔍</span>
-          </div>
-          <select
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            className="input w-48"
-          >
-            <option value="all">全部状态</option>
-            <option value="pending">待处理</option>
-            <option value="running">执行中</option>
-            <option value="completed">已完成</option>
-            <option value="awaiting_approval">待审批</option>
-          </select>
-        </div>
-      </div>
-
-      {/* Full-width Gantt Chart View */}
-      {showGantt && (
-        <div className="animate-slide-up animation-delay-150">
-          <GanttChart tasks={filteredTasks} />
-        </div>
-      )}
-
-      {/* Main content - Master-detail layout */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Task list - Master */}
-        <div className={`${selectedTask ? "lg:col-span-2" : "lg:col-span-3"} transition-all`}>
-          <div className="panel animate-slide-up animation-delay-100">
-            <div className="p-5 border-b border-grid-border/30">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <div className="w-2 h-2 rounded-full bg-isdp-primary animate-pulse" />
-                  <h3 className="text-base font-display font-bold text-grid-text">
-                    任务队列
-                  </h3>
-                </div>
-                <span className="px-3 py-1 rounded-full bg-isdp-primary/10 border border-isdp-primary/20 text-isdp-primary text-sm font-semibold">
-                  {filteredTasks.length}
-                </span>
-              </div>
+      <div className="relative z-10 p-6 space-y-6 animate-fade-in">
+        {/* Header */}
+        <PageHeader
+          icon={<Calendar className="w-6 h-6" />}
+          title="计划编排"
+          subtitle="智能任务调度与编排中心"
+          platform="isdp"
+          actions={
+            <div className="flex items-center gap-3">
+              <FilterChipGroup>
+                <FilterChip
+                  icon={<BarChart3 className="w-4 h-4" />}
+                  label="甘特视图"
+                  active={showGantt}
+                  onClick={() => setShowGantt(!showGantt)}
+                  variant="accent"
+                />
+              </FilterChipGroup>
+              <motion.button
+                whileHover={{ scale: 1.02 }}
+                whileTap={{ scale: 0.98 }}
+                className="btn-primary flex items-center gap-2 bg-gradient-to-r from-[var(--isdp-color)] to-purple-600 border-purple-400/40"
+              >
+                <span>➕</span>
+                <span>新建任务</span>
+              </motion.button>
             </div>
+          }
+        />
 
-            <div className="p-5 space-y-3 max-h-[640px] overflow-y-auto scrollbar-thin">
-              {loading ? (
-                <div className="flex items-center justify-center py-16">
-                  <div className="power-loading" />
-                </div>
-              ) : filteredTasks.length === 0 ? (
-                <div className="text-center py-16 text-grid-dim">
-                  <div className="text-4xl mb-3">📭</div>
-                  <div className="text-sm">暂无任务</div>
-                </div>
-              ) : (
-                paginatedTasks.map((task) => (
-                  <TaskCard
-                    key={task.id}
-                    task={task}
-                    selected={selectedTask?.id === task.id}
-                    onClick={() => setSelectedTask(selectedTask?.id === task.id ? null : task)}
-                  />
-                ))
-              )}
+        {/* Summary Stats */}
+        <StatGrid columns={4}>
+          <StatCard
+            icon={<Target className="w-5 h-5" />}
+            label="任务总数"
+            value={summary.total}
+            variant="default"
+          />
+          <StatCard
+            icon={<TrendingUp className="w-5 h-5" />}
+            label="执行中"
+            value={summary.running}
+            variant="accent"
+          />
+          <StatCard
+            icon={<Clock className="w-5 h-5" />}
+            label="待处理"
+            value={summary.pending}
+            variant="warning"
+          />
+          <StatCard
+            icon={<CheckCircle2 className="w-5 h-5" />}
+            label="已完成"
+            value={summary.completed}
+            variant="success"
+          />
+        </StatGrid>
+
+        {/* Filters */}
+        <motion.div
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.1 }}
+          className="panel rounded-xl p-4 border-[var(--isdp-color)]/10"
+        >
+          <div className="flex items-center gap-4">
+            <div className="relative flex-1">
+              <input
+                type="text"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                placeholder="搜索任务名称或编号..."
+                className="input w-full pl-11 border-[var(--isdp-color)]/20 focus:border-[var(--isdp-color)]/50"
+              />
+              <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--isdp-color)]">🔍</span>
             </div>
-
-            {/* Pagination */}
-            {totalPages > 1 && (
-              <div className="p-4 border-t border-grid-border/30 flex items-center justify-between">
-                <div className="text-xs text-grid-muted font-mono">
-                  第 {currentPage} / {totalPages} 页 (共 {filteredTasks.length} 项)
-                </div>
-                <div className="flex items-center gap-1">
-                  <button
-                    onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                    disabled={currentPage === 1}
-                    className="p-2 rounded-lg hover:bg-grid-panel/50 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
-                  >
-                    <ChevronLeft className="w-4 h-4 text-grid-muted" />
-                  </button>
-                  {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
-                    <button
-                      key={page}
-                      onClick={() => setCurrentPage(page)}
-                      className={`w-9 h-9 rounded-lg text-sm font-mono transition-all ${
-                        currentPage === page
-                          ? "bg-isdp-primary text-white shadow-lg shadow-isdp-primary/30"
-                          : "hover:bg-grid-panel/50 text-grid-muted"
-                      }`}
-                    >
-                      {page}
-                    </button>
-                  ))}
-                  <button
-                    onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                    disabled={currentPage === totalPages}
-                    className="p-2 rounded-lg hover:bg-grid-panel/50 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
-                  >
-                    <ChevronRight className="w-4 h-4 text-grid-muted" />
-                  </button>
-                </div>
-              </div>
-            )}
+            <select
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+              className="input w-48 border-[var(--isdp-color)]/20 focus:border-[var(--isdp-color)]/50"
+            >
+              <option value="all">全部状态</option>
+              <option value="pending">待处理</option>
+              <option value="running">执行中</option>
+              <option value="completed">已完成</option>
+              <option value="awaiting_approval">待审批</option>
+            </select>
           </div>
-        </div>
+        </motion.div>
 
-        {/* Detail panel - Expandable */}
-        {selectedTask && (
-          <div className="lg:col-span-1 space-y-4 animate-slide-left">
-            {/* Task details */}
-            <div className="panel p-5 border-l-2 border-l-isdp-primary">
-              <div className="flex items-center gap-2 mb-4">
-                <Zap className="w-5 h-5 text-isdp-primary" />
-                <h3 className="text-sm font-display font-bold text-grid-text">
-                  任务详情
-                </h3>
-              </div>
-              <div className="space-y-4">
-                <div>
-                  <div className="text-xs font-mono text-grid-dim uppercase tracking-widest mb-1">
-                    {selectedTask.id}
+        {/* Full-width Gantt Chart View */}
+        <AnimatePresence>
+          {showGantt && (
+            <motion.div
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: "auto" }}
+              exit={{ opacity: 0, height: 0 }}
+              transition={{ duration: 0.3 }}
+            >
+              <GanttChart
+                tasks={filteredTasks}
+                zoomLevel={zoomLevel}
+                onZoomIn={handleZoomIn}
+                onZoomOut={handleZoomOut}
+              />
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {/* Main content - Master-detail layout */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          {/* Task list - Master */}
+          <div className={`${selectedTask ? "lg:col-span-2" : "lg:col-span-3"} transition-all`}>
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.15 }}
+              className="panel border-[var(--isdp-color)]/10"
+            >
+              <div className="p-5 border-b border-grid-border/30">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    <motion.div
+                      animate={{ scale: [1, 1.2, 1] }}
+                      transition={{ duration: 2, repeat: Infinity }}
+                      className="w-2 h-2 rounded-full bg-[var(--isdp-color)]"
+                      style={{ boxShadow: '0 0 8px var(--isdp-color)' }}
+                    />
+                    <h3 className="text-base font-display font-bold text-grid-text">
+                      任务队列
+                    </h3>
                   </div>
-                  <div className="text-base font-bold text-grid-text">{selectedTask.name}</div>
+                  <span className="px-3 py-1 rounded-full bg-[var(--isdp-color)]/10 border border-[var(--isdp-color)]/20 text-[var(--isdp-color)] text-sm font-semibold">
+                    {filteredTasks.length}
+                  </span>
                 </div>
-                <p className="text-sm text-grid-muted leading-relaxed">{selectedTask.description}</p>
+              </div>
 
-                {/* Progress indicator */}
-                {selectedTask.status === "running" && (
-                  <div className="p-3 rounded-lg bg-isdp-primary/5 border border-isdp-primary/20">
-                    <div className="flex items-center justify-between mb-2 text-xs">
-                      <span className="text-grid-muted">执行进度</span>
-                      <span className="text-isdp-primary font-semibold">45%</span>
-                    </div>
-                    <div className="h-2 bg-grid-border/30 rounded-full overflow-hidden">
-                      <div className="h-full bg-isdp-primary rounded-full animate-pulse" style={{ width: "45%" }} />
-                    </div>
+              <div className="p-5 space-y-3 max-h-[640px] overflow-y-auto scrollbar-thin">
+                {loading ? (
+                  <div className="flex items-center justify-center py-16">
+                    <div className="power-loading" />
                   </div>
+                ) : filteredTasks.length === 0 ? (
+                  <div className="text-center py-16 text-grid-dim">
+                    <div className="text-4xl mb-3">📭</div>
+                    <div className="text-sm">暂无任务</div>
+                  </div>
+                ) : (
+                  <AnimatePresence mode="popLayout">
+                    {paginatedTasks.map((task, idx) => (
+                      <motion.div
+                        key={task.id}
+                        initial={{ opacity: 0, y: 20 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -20 }}
+                        transition={{ duration: 0.2, delay: idx * 0.05 }}
+                      >
+                        <TaskCard
+                          task={task}
+                          selected={selectedTask?.id === task.id}
+                          onClick={() => setSelectedTask(selectedTask?.id === task.id ? null : task)}
+                          assignees={mockAssignees[task.id] || []}
+                        />
+                      </motion.div>
+                    ))}
+                  </AnimatePresence>
                 )}
+              </div>
 
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="p-3 rounded-lg bg-grid-surface/40 border border-grid-border/30">
-                    <div className="text-xs font-mono text-grid-dim uppercase mb-1">状态</div>
-                    <span className={statusConfig[selectedTask.status]?.badge}>
-                      {statusConfig[selectedTask.status]?.label}
-                    </span>
+              {/* Pagination */}
+              {totalPages > 1 && (
+                <div className="p-4 border-t border-grid-border/30 flex items-center justify-between">
+                  <div className="text-xs text-grid-muted font-mono">
+                    第 {currentPage} / {totalPages} 页 (共 {filteredTasks.length} 项)
                   </div>
-                  <div className="p-3 rounded-lg bg-grid-surface/40 border border-grid-border/30">
-                    <div className="text-xs font-mono text-grid-dim uppercase mb-1">优先级</div>
-                    <span
-                      className="text-sm font-bold"
-                      style={{ color: priorityLabels[selectedTask.priority]?.color }}
+                  <div className="flex items-center gap-1">
+                    <motion.button
+                      whileHover={{ scale: 1.1 }}
+                      whileTap={{ scale: 0.9 }}
+                      onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                      disabled={currentPage === 1}
+                      className="p-2 rounded-lg hover:bg-grid-panel/50 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
                     >
-                      {priorityLabels[selectedTask.priority]?.label}
-                    </span>
-                  </div>
-                  <div className="p-3 rounded-lg bg-grid-surface/40 border border-grid-border/30">
-                    <div className="text-xs font-mono text-grid-dim uppercase mb-1">风险等级</div>
-                    <span
-                      className="text-sm font-bold"
-                      style={{ color: riskColors[selectedTask.riskLevel] }}
+                      <ChevronLeft className="w-4 h-4 text-grid-muted" />
+                    </motion.button>
+                    {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
+                      <motion.button
+                        key={page}
+                        whileHover={{ scale: 1.05 }}
+                        whileTap={{ scale: 0.95 }}
+                        onClick={() => setCurrentPage(page)}
+                        className={`w-9 h-9 rounded-lg text-sm font-mono transition-all ${
+                          currentPage === page
+                            ? "bg-gradient-to-r from-[var(--isdp-color)] to-purple-600 text-white shadow-lg"
+                            : "hover:bg-grid-panel/50 text-grid-muted"
+                        }`}
+                        style={currentPage === page ? { boxShadow: '0 4px 16px rgba(167, 139, 250, 0.3)' } : {}}
+                      >
+                        {page}
+                      </motion.button>
+                    ))}
+                    <motion.button
+                      whileHover={{ scale: 1.1 }}
+                      whileTap={{ scale: 0.9 }}
+                      onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                      disabled={currentPage === totalPages}
+                      className="p-2 rounded-lg hover:bg-grid-panel/50 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
                     >
-                      {selectedTask.riskLevel}
-                    </span>
-                  </div>
-                  <div className="p-3 rounded-lg bg-grid-surface/40 border border-grid-border/30">
-                    <div className="text-xs font-mono text-grid-dim uppercase mb-1">AI置信度</div>
-                    <span className="text-sm font-bold text-isdp-primary">
-                      {(selectedTask.aiConfidence * 100).toFixed(0)}%
-                    </span>
+                      <ChevronRight className="w-4 h-4 text-grid-muted" />
+                    </motion.button>
                   </div>
                 </div>
-                <div className="divider" />
-                <div className="text-xs text-grid-muted space-y-2">
-                  {selectedTask.scheduledAt && (
-                    <div className="flex items-center gap-2">
-                      <Calendar className="w-4 h-4" />
-                      <span className="font-mono">计划时间:</span>{" "}
-                      {new Date(selectedTask.scheduledAt).toLocaleString()}
-                    </div>
-                  )}
-                  <div className="flex items-center gap-2">
-                    <Clock className="w-4 h-4" />
-                    <span className="font-mono">预计时长:</span> {selectedTask.estimatedDuration} 分钟
+              )}
+            </motion.div>
+          </div>
+
+          {/* Detail panel - Expandable */}
+          <AnimatePresence>
+            {selectedTask && (
+              <motion.div
+                initial={{ opacity: 0, x: 50 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: 50 }}
+                transition={{ duration: 0.3 }}
+                className="lg:col-span-1 space-y-4"
+              >
+                {/* Task details */}
+                <div className="panel p-5 border-l-2 border-l-[var(--isdp-color)]">
+                  <div className="flex items-center gap-2 mb-4">
+                    <Zap className="w-5 h-5 text-[var(--isdp-color)]" />
+                    <h3 className="text-sm font-display font-bold text-grid-text">
+                      任务详情
+                    </h3>
                   </div>
-                </div>
-                {/* Execution Status Display */}
-                {isExecuting && selectedTask?.status === "running" && (
-                  <div className="p-3 rounded-lg bg-isdp-primary/10 border border-isdp-primary/30 mb-4">
-                    <div className="flex items-center gap-2 mb-2">
-                      <Loader2 className="w-4 h-4 text-isdp-primary animate-spin" />
-                      <span className="text-sm font-medium text-isdp-primary">
-                        {executionStatus === "planning" ? "规划中..." : "执行中..."}
-                      </span>
+                  <div className="space-y-4">
+                    <div>
+                      <div className="text-xs font-mono text-grid-dim uppercase tracking-widest mb-1">
+                        {selectedTask.id}
+                      </div>
+                      <div className="text-base font-bold text-grid-text">{selectedTask.name}</div>
                     </div>
-                    {executionProgress && (
-                      <div className="space-y-1">
-                        <div className="flex justify-between text-xs">
-                          <span className="text-grid-muted">{executionProgress.stepTitle}</span>
-                          <span className="text-isdp-primary font-semibold">
-                            {executionProgress.percentage}%
+                    <p className="text-sm text-grid-muted leading-relaxed">{selectedTask.description}</p>
+
+                    {/* Assignee avatars */}
+                    {mockAssignees[selectedTask.id] && mockAssignees[selectedTask.id].length > 0 && (
+                      <div className="p-3 rounded-lg bg-[var(--isdp-color)]/5 border border-[var(--isdp-color)]/20">
+                        <div className="flex items-center gap-2 mb-2">
+                          <Users className="w-4 h-4 text-[var(--isdp-color)]" />
+                          <span className="text-xs text-grid-muted">分配人员</span>
+                        </div>
+                        <div className="flex items-center gap-1">
+                          {mockAssignees[selectedTask.id].map((assignee, idx) => (
+                            <motion.div
+                              key={assignee.id}
+                              initial={{ scale: 0 }}
+                              animate={{ scale: 1 }}
+                              transition={{ delay: idx * 0.1 }}
+                              className="relative group"
+                              title={`${assignee.name} - ${assignee.role}`}
+                            >
+                              <div
+                                className="w-8 h-8 rounded-full bg-gradient-to-br from-[var(--isdp-color)] to-purple-600 flex items-center justify-center text-white text-xs font-bold border-2 border-grid-bg"
+                                style={{ marginLeft: idx > 0 ? '-8px' : '0' }}
+                              >
+                                {assignee.name.charAt(0)}
+                              </div>
+                            </motion.div>
+                          ))}
+                          <span className="text-xs text-grid-muted ml-2">
+                            {mockAssignees[selectedTask.id].length} 人
                           </span>
-                        </div>
-                        <div className="h-1.5 bg-grid-border/30 rounded-full overflow-hidden">
-                          <div
-                            className="h-full bg-isdp-primary rounded-full transition-all duration-300"
-                            style={{ width: `${executionProgress.percentage}%` }}
-                          />
-                        </div>
-                        <div className="text-2xs text-grid-dim text-center">
-                          步骤 {executionProgress.currentStep} / {executionProgress.totalSteps}
                         </div>
                       </div>
                     )}
-                  </div>
-                )}
 
-                {/* Execution Error Display */}
-                {executionError && (
-                  <div className="p-3 rounded-lg bg-red-500/10 border border-red-500/30 mb-4">
-                    <div className="flex items-center gap-2">
-                      <AlertTriangle className="w-4 h-4 text-red-400" />
-                      <span className="text-sm text-red-400">{executionError.message}</span>
+                    {/* Progress indicator with gradient */}
+                    {selectedTask.status === "running" && (
+                      <div className="p-3 rounded-lg bg-[var(--isdp-color)]/5 border border-[var(--isdp-color)]/20">
+                        <div className="flex items-center justify-between mb-2 text-xs">
+                          <span className="text-grid-muted">执行进度</span>
+                          <span className="text-[var(--isdp-color)] font-semibold">45%</span>
+                        </div>
+                        <div className="h-2 bg-grid-border/30 rounded-full overflow-hidden">
+                          <motion.div
+                            initial={{ width: 0 }}
+                            animate={{ width: "45%" }}
+                            transition={{ duration: 1, ease: "easeOut" }}
+                            className="h-full rounded-full bg-gradient-to-r from-[var(--isdp-color)] to-purple-400"
+                            style={{ boxShadow: '0 0 12px rgba(167, 139, 250, 0.5)' }}
+                          />
+                        </div>
+                      </div>
+                    )}
+
+                    <div className="grid grid-cols-2 gap-3">
+                      <div className="p-3 rounded-lg bg-grid-surface/40 border border-grid-border/30">
+                        <div className="text-xs font-mono text-grid-dim uppercase mb-1">状态</div>
+                        <span className={statusConfig[selectedTask.status]?.badge}>
+                          {statusConfig[selectedTask.status]?.label}
+                        </span>
+                      </div>
+                      <div className="p-3 rounded-lg bg-grid-surface/40 border border-grid-border/30">
+                        <div className="text-xs font-mono text-grid-dim uppercase mb-1">优先级</div>
+                        <span
+                          className="text-sm font-bold"
+                          style={{ color: priorityLabels[selectedTask.priority]?.color }}
+                        >
+                          {priorityLabels[selectedTask.priority]?.label}
+                        </span>
+                      </div>
+                      <div className="p-3 rounded-lg bg-grid-surface/40 border border-grid-border/30">
+                        <div className="text-xs font-mono text-grid-dim uppercase mb-1">风险等级</div>
+                        <span
+                          className="text-sm font-bold"
+                          style={{ color: riskColors[selectedTask.riskLevel] }}
+                        >
+                          {selectedTask.riskLevel}
+                        </span>
+                      </div>
+                      <div className="p-3 rounded-lg bg-grid-surface/40 border border-grid-border/30">
+                        <div className="text-xs font-mono text-grid-dim uppercase mb-1">AI置信度</div>
+                        <span className="text-sm font-bold text-[var(--isdp-color)]">
+                          {(selectedTask.aiConfidence * 100).toFixed(0)}%
+                        </span>
+                      </div>
                     </div>
-                  </div>
-                )}
+                    <div className="divider" />
+                    <div className="text-xs text-grid-muted space-y-2">
+                      {selectedTask.scheduledAt && (
+                        <div className="flex items-center gap-2">
+                          <Calendar className="w-4 h-4" />
+                          <span className="font-mono">计划时间:</span>{" "}
+                          {new Date(selectedTask.scheduledAt).toLocaleString()}
+                        </div>
+                      )}
+                      <div className="flex items-center gap-2">
+                        <Clock className="w-4 h-4" />
+                        <span className="font-mono">预计时长:</span> {selectedTask.estimatedDuration} 分钟
+                      </div>
+                    </div>
 
-                {/* Control Buttons */}
-                <div className="flex gap-2 pt-2">
-                  <button className="btn-secondary btn-sm flex-1">编辑</button>
-                  {isExecuting ? (
-                    <>
-                      {isPaused ? (
-                        <button
-                          onClick={resumeExecution}
-                          className="btn-primary btn-sm flex-1 flex items-center justify-center gap-2"
+                    {/* Execution Status Display */}
+                    {isExecuting && selectedTask?.status === "running" && (
+                      <div className="p-3 rounded-lg bg-[var(--isdp-color)]/10 border border-[var(--isdp-color)]/30 mb-4">
+                        <div className="flex items-center gap-2 mb-2">
+                          <Loader2 className="w-4 h-4 text-[var(--isdp-color)] animate-spin" />
+                          <span className="text-sm font-medium text-[var(--isdp-color)]">
+                            {executionStatus === "planning" ? "规划中..." : "执行中..."}
+                          </span>
+                        </div>
+                        {executionProgress && (
+                          <div className="space-y-1">
+                            <div className="flex justify-between text-xs">
+                              <span className="text-grid-muted">{executionProgress.stepTitle}</span>
+                              <span className="text-[var(--isdp-color)] font-semibold">
+                                {executionProgress.percentage}%
+                              </span>
+                            </div>
+                            <div className="h-1.5 bg-grid-border/30 rounded-full overflow-hidden">
+                              <motion.div
+                                className="h-full rounded-full bg-gradient-to-r from-[var(--isdp-color)] to-purple-400"
+                                style={{ width: `${executionProgress.percentage}%` }}
+                                initial={{ width: 0 }}
+                                animate={{ width: `${executionProgress.percentage}%` }}
+                              />
+                            </div>
+                            <div className="text-2xs text-grid-dim text-center">
+                              步骤 {executionProgress.currentStep} / {executionProgress.totalSteps}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    )}
+
+                    {/* Execution Error Display */}
+                    {executionError && (
+                      <div className="p-3 rounded-lg bg-red-500/10 border border-red-500/30 mb-4">
+                        <div className="flex items-center gap-2">
+                          <AlertTriangle className="w-4 h-4 text-red-400" />
+                          <span className="text-sm text-red-400">{executionError.message}</span>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Control Buttons */}
+                    <div className="flex gap-2 pt-2">
+                      <motion.button
+                        whileHover={{ scale: 1.02 }}
+                        whileTap={{ scale: 0.98 }}
+                        className="btn-secondary btn-sm flex-1"
+                      >
+                        编辑
+                      </motion.button>
+                      {isExecuting ? (
+                        <>
+                          {isPaused ? (
+                            <motion.button
+                              whileHover={{ scale: 1.02 }}
+                              whileTap={{ scale: 0.98 }}
+                              onClick={resumeExecution}
+                              className="btn-primary btn-sm flex-1 flex items-center justify-center gap-2 bg-gradient-to-r from-[var(--isdp-color)] to-purple-600"
+                            >
+                              <Play className="w-4 h-4" />
+                              继续
+                            </motion.button>
+                          ) : (
+                            <motion.button
+                              whileHover={{ scale: 1.02 }}
+                              whileTap={{ scale: 0.98 }}
+                              onClick={pauseExecution}
+                              className="btn-secondary btn-sm flex-1 flex items-center justify-center gap-2"
+                            >
+                              <Pause className="w-4 h-4" />
+                              暂停
+                            </motion.button>
+                          )}
+                          <motion.button
+                            whileHover={{ scale: 1.05 }}
+                            whileTap={{ scale: 0.95 }}
+                            onClick={() => {
+                              cancelExecution();
+                              resetExecution();
+                            }}
+                            className="btn-secondary btn-sm px-3 text-red-400 border-red-400/30 hover:bg-red-500/10"
+                          >
+                            <Square className="w-4 h-4" />
+                          </motion.button>
+                        </>
+                      ) : (
+                        <motion.button
+                          whileHover={{ scale: 1.02 }}
+                          whileTap={{ scale: 0.98 }}
+                          onClick={() => selectedTask && handleExecuteTask(selectedTask)}
+                          className="btn-primary btn-sm flex-1 flex items-center justify-center gap-2 bg-gradient-to-r from-[var(--isdp-color)] to-purple-600"
+                          disabled={selectedTask?.status === "completed"}
                         >
                           <Play className="w-4 h-4" />
-                          继续
-                        </button>
-                      ) : (
-                        <button
-                          onClick={pauseExecution}
-                          className="btn-secondary btn-sm flex-1 flex items-center justify-center gap-2"
-                        >
-                          <Pause className="w-4 h-4" />
-                          暂停
-                        </button>
+                          执行
+                        </motion.button>
                       )}
-                      <button
-                        onClick={() => {
-                          cancelExecution();
-                          resetExecution();
-                        }}
-                        className="btn-secondary btn-sm px-3 text-red-400 border-red-400/30 hover:bg-red-500/10"
-                      >
-                        <Square className="w-4 h-4" />
-                      </button>
-                    </>
-                  ) : (
-                    <button
-                      onClick={() => selectedTask && handleExecuteTask(selectedTask)}
-                      className="btn-primary btn-sm flex-1 flex items-center justify-center gap-2"
-                      disabled={selectedTask?.status === "completed"}
-                    >
-                      <Play className="w-4 h-4" />
-                      执行
-                    </button>
-                  )}
-                </div>
-              </div>
-            </div>
-
-            {/* Constraint validation - inline badges */}
-            <div className="panel p-5">
-              <div className="flex items-center gap-2 mb-4">
-                <CheckCircle2 className="w-5 h-5 text-green-400" />
-                <h3 className="text-sm font-display font-bold text-grid-text">约束校验</h3>
-              </div>
-              <div className="space-y-2">
-                {selectedTask?.constraints && selectedTask.constraints.length > 0 ? (
-                  selectedTask.constraints.map((c) => (
-                    <div
-                      key={c.id}
-                      className={`flex items-center gap-2 p-3 rounded-lg border ${
-                        c.satisfied
-                          ? "bg-green-500/5 border-green-500/20"
-                          : "bg-red-500/5 border-red-500/20"
-                      }`}
-                    >
-                      <span className={c.satisfied ? "text-green-400" : "text-red-400"}>
-                        {c.satisfied ? "✓" : "✗"}
-                      </span>
-                      <span className="text-sm text-grid-text flex-1">{c.description}</span>
                     </div>
-                  ))
-                ) : (
-                  <>
-                    <ConstraintBadge label="安全规则" status="pass" />
-                    <ConstraintBadge label="资源可用" status="pass" />
-                    <ConstraintBadge label="时间窗口" status="pass" />
-                  </>
+                  </div>
+                </div>
+
+                {/* Constraint validation - inline badges */}
+                <div className="panel p-5">
+                  <div className="flex items-center gap-2 mb-4">
+                    <CheckCircle2 className="w-5 h-5 text-green-400" />
+                    <h3 className="text-sm font-display font-bold text-grid-text">约束校验</h3>
+                  </div>
+                  <div className="space-y-2">
+                    {selectedTask?.constraints && selectedTask.constraints.length > 0 ? (
+                      selectedTask.constraints.map((c) => (
+                        <motion.div
+                          key={c.id}
+                          initial={{ opacity: 0, x: -10 }}
+                          animate={{ opacity: 1, x: 0 }}
+                          className={`flex items-center gap-2 p-3 rounded-lg border ${
+                            c.satisfied
+                              ? "bg-green-500/5 border-green-500/20"
+                              : "bg-red-500/5 border-red-500/20"
+                          }`}
+                        >
+                          <span className={c.satisfied ? "text-green-400" : "text-red-400"}>
+                            {c.satisfied ? "✓" : "✗"}
+                          </span>
+                          <span className="text-sm text-grid-text flex-1">{c.description}</span>
+                        </motion.div>
+                      ))
+                    ) : (
+                      <>
+                        <ConstraintBadge label="安全规则" status="pass" />
+                        <ConstraintBadge label="资源可用" status="pass" />
+                        <ConstraintBadge label="时间窗口" status="pass" />
+                      </>
+                    )}
+                  </div>
+                </div>
+
+                {/* Time Constraint Visualization */}
+                <div className="panel p-5">
+                  <div className="flex items-center gap-2 mb-4">
+                    <Clock className="w-5 h-5 text-[var(--isdp-color)]" />
+                    <h3 className="text-sm font-display font-bold text-grid-text">时间约束窗口</h3>
+                  </div>
+                  <TimeConstraintVisualizer task={selectedTask} />
+                </div>
+
+                {/* Step Dependency Graph */}
+                {selectedTask.steps && selectedTask.steps.length > 0 && (
+                  <div className="panel p-5">
+                    <div className="flex items-center gap-2 mb-4">
+                      <Link2 className="w-5 h-5 text-blue-400" />
+                      <h3 className="text-sm font-display font-bold text-grid-text">步骤依赖图</h3>
+                    </div>
+                    <StepDependencyGraph
+                      task={selectedTask}
+                      onStepsChange={(newSteps) => {
+                        setTasks((prev) =>
+                          prev.map((t) =>
+                            t.id === selectedTask.id
+                              ? { ...t, steps: newSteps }
+                              : t
+                          )
+                        );
+                      }}
+                    />
+                  </div>
                 )}
-              </div>
-            </div>
 
-            {/* Time Constraint Visualization */}
-            <div className="panel p-5">
-              <div className="flex items-center gap-2 mb-4">
-                <Clock className="w-5 h-5 text-isdp-primary" />
-                <h3 className="text-sm font-display font-bold text-grid-text">时间约束窗口</h3>
-              </div>
-              <TimeConstraintVisualizer task={selectedTask} />
-            </div>
-
-            {/* Step Dependency Graph */}
-            {selectedTask.steps && selectedTask.steps.length > 0 && (
-              <div className="panel p-5">
-                <div className="flex items-center gap-2 mb-4">
-                  <Link2 className="w-5 h-5 text-blue-400" />
-                  <h3 className="text-sm font-display font-bold text-grid-text">步骤依赖图</h3>
+                {/* AI Assistant */}
+                <div className="panel p-5 bg-gradient-to-br from-purple-500/5 to-blue-500/5 border border-purple-500/20">
+                  <div className="flex items-center gap-2 mb-3">
+                    <Bot className="w-5 h-5 text-purple-400" />
+                    <h3 className="text-sm font-display font-bold text-grid-text">AI 助手</h3>
+                  </div>
+                  <div className="bg-grid-bg/60 rounded-lg p-4 mb-3 border border-grid-border/30">
+                    <div className="text-sm text-grid-muted leading-relaxed">
+                      根据当前电网负荷和维护窗口分析，建议将此任务安排在 2月1日 06:00-18:00 执行。该时段避开了用电高峰，且预留了充足的缓冲时间。
+                    </div>
+                  </div>
+                  <div className="flex gap-2">
+                    <motion.button
+                      whileHover={{ scale: 1.02 }}
+                      whileTap={{ scale: 0.98 }}
+                      className="btn-secondary btn-sm flex-1"
+                    >
+                      咨询建议
+                    </motion.button>
+                    <motion.button
+                      whileHover={{ scale: 1.02 }}
+                      whileTap={{ scale: 0.98 }}
+                      className="btn-primary btn-sm flex-1 bg-purple-500/20 border-purple-500/30 hover:bg-purple-500/30 text-purple-300"
+                    >
+                      应用方案
+                    </motion.button>
+                  </div>
                 </div>
-                <StepDependencyGraph
-                  task={selectedTask}
-                  onStepsChange={(newSteps) => {
-                    // Update task steps in state
-                    setTasks((prev) =>
-                      prev.map((t) =>
-                        t.id === selectedTask.id
-                          ? { ...t, steps: newSteps }
-                          : t
-                      )
-                    );
-                  }}
-                />
-              </div>
+              </motion.div>
             )}
-
-            {/* AI Assistant */}
-            <div className="panel p-5 bg-gradient-to-br from-purple-500/5 to-blue-500/5 border border-purple-500/20">
-              <div className="flex items-center gap-2 mb-3">
-                <Bot className="w-5 h-5 text-purple-400" />
-                <h3 className="text-sm font-display font-bold text-grid-text">AI 助手</h3>
-              </div>
-              <div className="bg-grid-bg/60 rounded-lg p-4 mb-3 border border-grid-border/30">
-                <div className="text-sm text-grid-muted leading-relaxed">
-                  根据当前电网负荷和维护窗口分析，建议将此任务安排在 2月1日 06:00-18:00 执行。该时段避开了用电高峰，且预留了充足的缓冲时间。
-                </div>
-              </div>
-              <div className="flex gap-2">
-                <button className="btn-secondary btn-sm flex-1">咨询建议</button>
-                <button className="btn-primary btn-sm flex-1 bg-purple-500/20 border-purple-500/30 hover:bg-purple-500/30 text-purple-300">
-                  应用方案
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
+          </AnimatePresence>
+        </div>
       </div>
     </div>
   );
@@ -765,37 +1160,78 @@ export function SchedulingPanel() {
 // Sub-components
 // ══════════════════════════════════════════════════════════════════════════════
 
-function TaskCard({
-  task,
-  selected,
-  onClick,
-}: {
+interface TaskCardProps {
   task: SchedulingTask;
   selected: boolean;
   onClick: () => void;
-}) {
+  assignees: Assignee[];
+}
+
+function TaskCard({ task, selected, onClick, assignees }: TaskCardProps) {
   const status = statusConfig[task.status];
   const priority = priorityLabels[task.priority] || { color: "#788ca5", label: "Unknown" };
 
+  // Mock progress for running tasks
+  const progress = task.status === "running" ? 45 : task.status === "completed" ? 100 : 0;
+
   return (
-    <div
+    <motion.div
       onClick={onClick}
-      className={`p-4 rounded-xl border cursor-pointer transition-all duration-200 hover:shadow-lg ${
+      whileHover={{ scale: 1.01 }}
+      whileTap={{ scale: 0.99 }}
+      className={`p-4 rounded-xl border cursor-pointer transition-all duration-200 relative overflow-hidden ${
         selected
-          ? "bg-isdp-primary/10 border-isdp-primary/40 shadow-lg shadow-isdp-primary/10"
-          : "bg-grid-surface/40 border-grid-border/30 hover:border-isdp-primary/30"
+          ? "bg-[var(--isdp-color)]/10 border-[var(--isdp-color)]/40 shadow-lg"
+          : "bg-grid-surface/40 border-grid-border/30 hover:border-[var(--isdp-color)]/30"
       }`}
+      style={selected ? { boxShadow: '0 0 20px rgba(167, 139, 250, 0.1)' } : {}}
     >
+      {/* Progress bar at bottom */}
+      {progress > 0 && (
+        <div className="absolute bottom-0 left-0 right-0 h-1 bg-grid-border/20">
+          <motion.div
+            initial={{ width: 0 }}
+            animate={{ width: `${progress}%` }}
+            transition={{ duration: 0.5 }}
+            className={`h-full bg-gradient-to-r ${status?.gradient || 'from-slate-500 to-slate-600'}`}
+            style={{ boxShadow: `0 0 8px ${status?.color}50` }}
+          />
+        </div>
+      )}
+
       <div className="flex items-start justify-between mb-3">
         <div className="flex-1">
           <div className="text-xs font-mono text-grid-dim mb-1">{task.id}</div>
           <div className="font-semibold text-grid-text text-sm">{task.name}</div>
         </div>
-        <div
+        <motion.div
+          animate={task.status === "running" ? { scale: [1, 1.2, 1] } : {}}
+          transition={{ duration: 1.5, repeat: Infinity }}
           className="w-2 h-2 rounded-full shrink-0"
           style={{ backgroundColor: priority?.color, boxShadow: `0 0 8px ${priority?.color}` }}
         />
       </div>
+
+      {/* Assignee avatars */}
+      {assignees.length > 0 && (
+        <div className="flex items-center gap-1 mb-3">
+          <div className="flex -space-x-2">
+            {assignees.slice(0, 3).map((assignee) => (
+              <div
+                key={assignee.id}
+                className="w-6 h-6 rounded-full bg-gradient-to-br from-[var(--isdp-color)]/80 to-purple-600/80 flex items-center justify-center text-white text-2xs font-bold border-2 border-grid-bg"
+                title={`${assignee.name} - ${assignee.role}`}
+              >
+                {assignee.name.charAt(0)}
+              </div>
+            ))}
+          </div>
+          {assignees.length > 3 && (
+            <span className="text-2xs text-grid-dim ml-1">+{assignees.length - 3}</span>
+          )}
+        </div>
+      )}
+
       <div className="flex items-center justify-between gap-3">
         <span className={status?.badge}>{status?.label}</span>
         <span className="text-xs text-grid-muted font-mono flex items-center gap-1">
@@ -821,7 +1257,7 @@ function TaskCard({
           ))}
         </div>
       )}
-    </div>
+    </motion.div>
   );
 }
 
@@ -841,10 +1277,14 @@ function ConstraintBadge({
         : "bg-red-500/5 border-red-500/20 text-red-400";
 
   return (
-    <div className={`flex items-center justify-between p-3 rounded-lg border ${colorClass}`}>
+    <motion.div
+      initial={{ opacity: 0, x: -10 }}
+      animate={{ opacity: 1, x: 0 }}
+      className={`flex items-center justify-between p-3 rounded-lg border ${colorClass}`}
+    >
       <span className="text-sm text-grid-text">{label}</span>
       <span className="font-bold text-base">{icon}</span>
-    </div>
+    </motion.div>
   );
 }
 
@@ -853,39 +1293,29 @@ function ConstraintBadge({
 // ══════════════════════════════════════════════════════════════════════════════
 
 function TimeConstraintVisualizer({ task }: { task: SchedulingTask }) {
-  // Generate mock time windows based on task data
-  // In production, these would come from the backend
   const now = new Date();
   const scheduledTime = task.scheduledAt ? new Date(task.scheduledAt) : now;
-
-  // Define the 24-hour window
   const hours = Array.from({ length: 24 }, (_, i) => i);
 
-  // Mock allowed time windows (green = allowed, red = blocked)
   const timeWindows = useMemo(() => {
-    // Simulated maintenance windows and peak hours
     return hours.map((hour) => {
-      // Peak hours (9-12, 18-21) - higher load, not recommended
       if ((hour >= 9 && hour < 12) || (hour >= 18 && hour < 21)) {
         return { hour, status: "warning" as const, label: "高负荷" };
       }
-      // Night maintenance window (22-06) - recommended
       if (hour >= 22 || hour < 6) {
         return { hour, status: "optimal" as const, label: "推荐时段" };
       }
-      // Normal hours
       return { hour, status: "normal" as const, label: "可执行" };
     });
   }, [hours]);
 
-  // Calculate task position on timeline
   const taskStartHour = scheduledTime.getHours();
   const taskDurationHours = Math.ceil(task.estimatedDuration / 60);
 
   return (
     <div className="space-y-4">
       {/* Timeline Header */}
-      <div className="flex items-center justify-between text-xs text-grid-muted">
+      <div className="flex items-center justify-between text-xs text-grid-muted font-mono">
         <span>00:00</span>
         <span>06:00</span>
         <span>12:00</span>
@@ -915,40 +1345,47 @@ function TimeConstraintVisualizer({ task }: { task: SchedulingTask }) {
         ))}
 
         {/* Current time indicator */}
-        <div
-          className="absolute top-0 bottom-0 w-0.5 bg-isdp-primary z-10"
+        <motion.div
+          className="absolute top-0 bottom-0 w-0.5 bg-[var(--isdp-color)] z-10"
           style={{ left: `${(now.getHours() / 24) * 100}%` }}
           title="当前时间"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
         />
 
         {/* Scheduled task bar */}
-        <div
-          className="absolute top-1 bottom-1 rounded bg-isdp-primary/80 border border-isdp-primary flex items-center justify-center cursor-pointer hover:bg-isdp-primary transition-colors z-20"
+        <motion.div
+          initial={{ scaleX: 0 }}
+          animate={{ scaleX: 1 }}
+          transition={{ duration: 0.5 }}
+          className="absolute top-1 bottom-1 rounded bg-gradient-to-r from-[var(--isdp-color)]/80 to-purple-500/80 border border-[var(--isdp-color)] flex items-center justify-center cursor-pointer hover:brightness-110 transition-all z-20"
           style={{
             left: `${(taskStartHour / 24) * 100}%`,
             width: `${Math.max((taskDurationHours / 24) * 100, 4)}%`,
+            transformOrigin: 'left center',
+            boxShadow: '0 2px 10px rgba(167, 139, 250, 0.4)'
           }}
           title={`${task.name}: ${taskStartHour}:00 - ${(taskStartHour + taskDurationHours) % 24}:00`}
         >
-          <span className="text-2xs text-white font-semibold truncate px-1">
+          <span className="text-2xs text-white font-semibold truncate px-1 drop-shadow">
             {task.estimatedDuration}min
           </span>
-        </div>
+        </motion.div>
       </div>
 
       {/* Legend */}
       <div className="flex flex-wrap gap-3 text-xs">
         <div className="flex items-center gap-1.5">
           <div className="w-3 h-3 rounded bg-green-500/40 border border-green-500/60" />
-          <span className="text-grid-muted">推荐时段</span>
+          <span className="text-grid-muted font-mono">推荐时段</span>
         </div>
         <div className="flex items-center gap-1.5">
           <div className="w-3 h-3 rounded bg-yellow-500/30 border border-yellow-500/50" />
-          <span className="text-grid-muted">高负荷</span>
+          <span className="text-grid-muted font-mono">高负荷</span>
         </div>
         <div className="flex items-center gap-1.5">
-          <div className="w-3 h-3 rounded bg-isdp-primary border border-isdp-primary" />
-          <span className="text-grid-muted">计划任务</span>
+          <div className="w-3 h-3 rounded bg-gradient-to-r from-[var(--isdp-color)] to-purple-500 border border-[var(--isdp-color)]" />
+          <span className="text-grid-muted font-mono">计划任务</span>
         </div>
       </div>
 
@@ -1004,20 +1441,18 @@ function StepDependencyGraph({ task, onStepsChange }: StepDependencyGraphProps) 
   const [editingDependency, setEditingDependency] = useState<string | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
 
-  // Initialize steps from task
   useEffect(() => {
     if (task.steps && task.steps.length > 0) {
       setSteps(task.steps as ExtendedStep[]);
     }
   }, [task.steps]);
 
-  // Get step status color
   const getStepStatusColor = (status: string) => {
     switch (status) {
       case "completed":
         return "bg-green-500/20 border-green-500/40 text-green-400";
       case "running":
-        return "bg-isdp-primary/20 border-isdp-primary/40 text-isdp-primary";
+        return "bg-[var(--isdp-color)]/20 border-[var(--isdp-color)]/40 text-[var(--isdp-color)]";
       case "failed":
         return "bg-red-500/20 border-red-500/40 text-red-400";
       default:
@@ -1025,14 +1460,12 @@ function StepDependencyGraph({ task, onStepsChange }: StepDependencyGraphProps) 
     }
   };
 
-  // Handle drag start
   const handleDragStart = (e: React.DragEvent, stepId: string) => {
     setDraggedStep(stepId);
     e.dataTransfer.effectAllowed = "move";
     e.dataTransfer.setData("text/plain", stepId);
   };
 
-  // Handle drag over
   const handleDragOver = (e: React.DragEvent, stepId: string) => {
     e.preventDefault();
     if (stepId !== draggedStep) {
@@ -1040,12 +1473,10 @@ function StepDependencyGraph({ task, onStepsChange }: StepDependencyGraphProps) 
     }
   };
 
-  // Handle drag leave
   const handleDragLeave = () => {
     setDragOverStep(null);
   };
 
-  // Handle drop - reorder steps
   const handleDrop = (e: React.DragEvent, targetStepId: string) => {
     e.preventDefault();
     if (!draggedStep || draggedStep === targetStepId) {
@@ -1060,11 +1491,9 @@ function StepDependencyGraph({ task, onStepsChange }: StepDependencyGraphProps) 
 
     if (draggedIndex === -1 || targetIndex === -1) return;
 
-    // Remove dragged item and insert at target position
     const [removed] = newSteps.splice(draggedIndex, 1);
     newSteps.splice(targetIndex, 0, removed);
 
-    // Update order numbers
     const reorderedSteps = newSteps.map((step, idx) => ({
       ...step,
       order: idx + 1,
@@ -1076,13 +1505,11 @@ function StepDependencyGraph({ task, onStepsChange }: StepDependencyGraphProps) 
     setDragOverStep(null);
   };
 
-  // Handle drag end
   const handleDragEnd = () => {
     setDraggedStep(null);
     setDragOverStep(null);
   };
 
-  // Toggle dependency between steps
   const toggleDependency = (stepId: string, dependencyId: string) => {
     const newSteps = steps.map((step) => {
       if (step.id === stepId) {
@@ -1102,7 +1529,6 @@ function StepDependencyGraph({ task, onStepsChange }: StepDependencyGraphProps) 
     setEditingDependency(null);
   };
 
-  // Calculate SVG path for dependency arrows
   const getDependencyPaths = () => {
     if (!containerRef.current) return [];
 
@@ -1115,8 +1541,7 @@ function StepDependencyGraph({ task, onStepsChange }: StepDependencyGraphProps) 
           const toIndex = steps.findIndex((s) => s.id === step.id);
 
           if (fromIndex !== -1 && toIndex !== -1) {
-            // Calculate path based on indices
-            const startY = fromIndex * 56 + 28; // center of row
+            const startY = fromIndex * 56 + 28;
             const endY = toIndex * 56 + 28;
             const startX = 24;
             const endX = 24;
@@ -1150,9 +1575,9 @@ function StepDependencyGraph({ task, onStepsChange }: StepDependencyGraphProps) 
       <div className="flex items-center justify-between mb-2">
         <div className="flex items-center gap-2 text-xs text-grid-muted">
           <GripVertical className="w-3 h-3" />
-          <span>拖拽调整顺序</span>
+          <span className="font-mono">拖拽调整顺序</span>
         </div>
-        <div className="flex items-center gap-1 text-xs text-grid-dim">
+        <div className="flex items-center gap-1 text-xs text-grid-dim font-mono">
           <span>{steps.length} 步骤</span>
         </div>
       </div>
@@ -1166,19 +1591,24 @@ function StepDependencyGraph({ task, onStepsChange }: StepDependencyGraphProps) 
         >
           {getDependencyPaths().map((dep, idx) => (
             <g key={idx}>
-              <path
+              <motion.path
                 d={dep.path}
                 fill="none"
-                stroke="rgba(100, 140, 255, 0.4)"
+                stroke="rgba(167, 139, 250, 0.4)"
                 strokeWidth="2"
                 strokeDasharray="4 2"
+                initial={{ pathLength: 0 }}
+                animate={{ pathLength: 1 }}
+                transition={{ duration: 0.5 }}
               />
-              {/* Arrowhead */}
-              <circle
+              <motion.circle
                 cx="24"
                 cy={steps.findIndex((s) => s.id === dep.to) * 56 + 28}
                 r="3"
-                fill="rgba(100, 140, 255, 0.6)"
+                fill="rgba(167, 139, 250, 0.6)"
+                initial={{ scale: 0 }}
+                animate={{ scale: 1 }}
+                transition={{ delay: 0.3 }}
               />
             </g>
           ))}
@@ -1186,14 +1616,17 @@ function StepDependencyGraph({ task, onStepsChange }: StepDependencyGraphProps) 
 
         {/* Steps list */}
         <div className="space-y-2 pl-8">
-          {steps.map((step) => (
-            <div
+          {steps.map((step, idx) => (
+            <motion.div
               key={step.id}
+              initial={{ opacity: 0, x: -20 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ delay: idx * 0.05 }}
               draggable
-              onDragStart={(e) => handleDragStart(e, step.id)}
-              onDragOver={(e) => handleDragOver(e, step.id)}
+              onDragStart={(e) => handleDragStart(e as unknown as React.DragEvent, step.id)}
+              onDragOver={(e) => handleDragOver(e as unknown as React.DragEvent, step.id)}
               onDragLeave={handleDragLeave}
-              onDrop={(e) => handleDrop(e, step.id)}
+              onDrop={(e) => handleDrop(e as unknown as React.DragEvent, step.id)}
               onDragEnd={handleDragEnd}
               className={`group flex items-center gap-3 p-3 rounded-lg border transition-all cursor-move ${
                 getStepStatusColor(step.status)
@@ -1203,7 +1636,7 @@ function StepDependencyGraph({ task, onStepsChange }: StepDependencyGraphProps) 
                   : ""
               } ${
                 dragOverStep === step.id
-                  ? "ring-2 ring-isdp-primary ring-offset-1 ring-offset-grid-bg"
+                  ? "ring-2 ring-[var(--isdp-color)] ring-offset-1 ring-offset-grid-bg"
                   : ""
               }`}
             >
@@ -1228,7 +1661,7 @@ function StepDependencyGraph({ task, onStepsChange }: StepDependencyGraphProps) 
                   </span>
                 </div>
                 {step.duration && (
-                  <div className="text-2xs text-grid-dim mt-0.5">
+                  <div className="text-2xs text-grid-dim mt-0.5 font-mono">
                     预计 {step.duration} 分钟
                   </div>
                 )}
@@ -1237,13 +1670,15 @@ function StepDependencyGraph({ task, onStepsChange }: StepDependencyGraphProps) 
               {/* Dependency indicator */}
               <div className="flex-shrink-0 flex items-center gap-1">
                 {step.dependsOn && step.dependsOn.length > 0 && (
-                  <span className="text-2xs px-1.5 py-0.5 rounded-full bg-blue-500/10 text-blue-400 border border-blue-500/20">
+                  <span className="text-2xs px-1.5 py-0.5 rounded-full bg-[var(--isdp-color)]/10 text-[var(--isdp-color)] border border-[var(--isdp-color)]/20">
                     {step.dependsOn.length} 前置
                   </span>
                 )}
 
                 {/* Edit dependency button */}
-                <button
+                <motion.button
+                  whileHover={{ scale: 1.1 }}
+                  whileTap={{ scale: 0.9 }}
                   onClick={() =>
                     setEditingDependency(
                       editingDependency === step.id ? null : step.id
@@ -1251,13 +1686,13 @@ function StepDependencyGraph({ task, onStepsChange }: StepDependencyGraphProps) 
                   }
                   className={`p-1 rounded transition-colors ${
                     editingDependency === step.id
-                      ? "bg-isdp-primary/20 text-isdp-primary"
+                      ? "bg-[var(--isdp-color)]/20 text-[var(--isdp-color)]"
                       : "text-grid-dim hover:text-grid-muted hover:bg-grid-surface/60"
                   }`}
                   title="编辑依赖"
                 >
                   <Link2 className="w-3 h-3" />
-                </button>
+                </motion.button>
               </div>
 
               {/* Status indicator */}
@@ -1266,69 +1701,81 @@ function StepDependencyGraph({ task, onStepsChange }: StepDependencyGraphProps) 
                   <CheckCircle2 className="w-4 h-4 text-green-400" />
                 )}
                 {step.status === "running" && (
-                  <Loader2 className="w-4 h-4 text-isdp-primary animate-spin" />
+                  <Loader2 className="w-4 h-4 text-[var(--isdp-color)] animate-spin" />
                 )}
                 {step.status === "failed" && (
                   <AlertTriangle className="w-4 h-4 text-red-400" />
                 )}
               </div>
-            </div>
+            </motion.div>
           ))}
         </div>
 
         {/* Dependency editor dropdown */}
-        {editingDependency && (
-          <div className="mt-2 p-3 rounded-lg bg-grid-panel border border-grid-border/40">
-            <div className="text-xs text-grid-muted mb-2 flex items-center gap-2">
-              <Link2 className="w-3 h-3" />
-              选择前置步骤依赖
-            </div>
-            <div className="space-y-1">
-              {steps
-                .filter((s) => s.id !== editingDependency && s.order < (steps.find((st) => st.id === editingDependency)?.order || 999))
-                .map((depStep) => {
-                  const currentStep = steps.find((s) => s.id === editingDependency);
-                  const hasDep = currentStep?.dependsOn?.includes(depStep.id);
-                  return (
-                    <button
-                      key={depStep.id}
-                      onClick={() => toggleDependency(editingDependency, depStep.id)}
-                      className={`w-full flex items-center justify-between p-2 rounded text-xs transition-colors ${
-                        hasDep
-                          ? "bg-blue-500/10 border border-blue-500/30 text-blue-400"
-                          : "bg-grid-surface/40 border border-grid-border/30 text-grid-muted hover:border-grid-border/60"
-                      }`}
-                    >
-                      <span className="flex items-center gap-2">
-                        <span className="font-mono">{depStep.order}.</span>
-                        <span>{depStep.action}</span>
-                        <span className="text-grid-dim">({depStep.target})</span>
-                      </span>
-                      {hasDep ? (
-                        <Unlink className="w-3 h-3" />
-                      ) : (
-                        <ArrowRight className="w-3 h-3" />
-                      )}
-                    </button>
-                  );
-                })}
-            </div>
-            {steps.filter((s) => s.id !== editingDependency && s.order < (steps.find((st) => st.id === editingDependency)?.order || 999)).length === 0 && (
-              <div className="text-xs text-grid-dim text-center py-2">
-                首个步骤无可选前置依赖
+        <AnimatePresence>
+          {editingDependency && (
+            <motion.div
+              initial={{ opacity: 0, y: -10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -10 }}
+              className="mt-2 p-3 rounded-lg bg-grid-panel border border-grid-border/40"
+            >
+              <div className="text-xs text-grid-muted mb-2 flex items-center gap-2">
+                <Link2 className="w-3 h-3" />
+                选择前置步骤依赖
               </div>
-            )}
-          </div>
-        )}
+              <div className="space-y-1">
+                {steps
+                  .filter((s) => s.id !== editingDependency && s.order < (steps.find((st) => st.id === editingDependency)?.order || 999))
+                  .map((depStep) => {
+                    const currentStep = steps.find((s) => s.id === editingDependency);
+                    const hasDep = currentStep?.dependsOn?.includes(depStep.id);
+                    return (
+                      <motion.button
+                        key={depStep.id}
+                        whileHover={{ scale: 1.01 }}
+                        whileTap={{ scale: 0.99 }}
+                        onClick={() => toggleDependency(editingDependency, depStep.id)}
+                        className={`w-full flex items-center justify-between p-2 rounded text-xs transition-colors ${
+                          hasDep
+                            ? "bg-[var(--isdp-color)]/10 border border-[var(--isdp-color)]/30 text-[var(--isdp-color)]"
+                            : "bg-grid-surface/40 border border-grid-border/30 text-grid-muted hover:border-grid-border/60"
+                        }`}
+                      >
+                        <span className="flex items-center gap-2">
+                          <span className="font-mono">{depStep.order}.</span>
+                          <span>{depStep.action}</span>
+                          <span className="text-grid-dim">({depStep.target})</span>
+                        </span>
+                        {hasDep ? (
+                          <Unlink className="w-3 h-3" />
+                        ) : (
+                          <ArrowRight className="w-3 h-3" />
+                        )}
+                      </motion.button>
+                    );
+                  })}
+              </div>
+              {steps.filter((s) => s.id !== editingDependency && s.order < (steps.find((st) => st.id === editingDependency)?.order || 999)).length === 0 && (
+                <div className="text-xs text-grid-dim text-center py-2">
+                  首个步骤无可选前置依赖
+                </div>
+              )}
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
 
       {/* Timeline preview */}
       <div className="pt-3 border-t border-grid-border/30">
-        <div className="text-xs text-grid-muted mb-2">步骤时间线预览</div>
+        <div className="text-xs text-grid-muted mb-2 font-mono">步骤时间线预览</div>
         <div className="flex items-center gap-1 overflow-x-auto pb-1">
           {steps.map((step, idx) => (
             <div key={step.id} className="flex items-center">
-              <div
+              <motion.div
+                initial={{ scale: 0 }}
+                animate={{ scale: 1 }}
+                transition={{ delay: idx * 0.05 }}
                 className={`flex-shrink-0 h-6 rounded flex items-center justify-center text-2xs font-medium px-2 ${
                   getStepStatusColor(step.status)
                 }`}
@@ -1340,14 +1787,14 @@ function StepDependencyGraph({ task, onStepsChange }: StepDependencyGraphProps) 
                 title={`${step.action} (${step.duration || "?"}min)`}
               >
                 {step.order}
-              </div>
+              </motion.div>
               {idx < steps.length - 1 && (
                 <ArrowRight className="w-3 h-3 text-grid-dim mx-0.5 flex-shrink-0" />
               )}
             </div>
           ))}
         </div>
-        <div className="text-2xs text-grid-dim mt-1">
+        <div className="text-2xs text-grid-dim mt-1 font-mono">
           总预计时长: {steps.reduce((acc, s) => acc + (s.duration || 0), 0)} 分钟
         </div>
       </div>
