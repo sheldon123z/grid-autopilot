@@ -37,7 +37,8 @@
 - 23个微服务全部实现 (基础服务 1个 + GMCP 8个 + ISDP 8个 + FCDS 6个)
 - AI模型集成完成 (YOLOv8, OCR, BERT, GAT, PPO, LLM)
 - 完整的监控告警体系 (Jaeger, Prometheus, Grafana)
-- 426+ 单元测试 + 90+ 集成测试 + 10+ 性能测试
+- **异步任务执行系统** (PostgreSQL 持久化 + WebSocket 实时推送 + 降级轮询)
+- 500+ 单元测试 + 90+ 集成测试 + 10+ 性能测试
 
 ### 任务完成检查清单 (必须执行)
 
@@ -112,7 +113,7 @@ git commit -m "feat(scope): description"  # 提交
 | | risk-check | 8104 | ⚪ | 风险校核 (PandaPower) |
 | | ticket-gen | 8105 | ⚪ | 票据生成 |
 | | task-graph | 8106 | ✅ | 任务图谱建模 |
-| | chat | 8110 | ✅ | 对话驱动 Agent 引擎 |
+| | chat | 8110 | ✅ | 对话驱动 Agent 引擎 + WebSocket 实时通知 |
 | | autopilot | 8111 | ✅ | 自主巡航 Agent (LangGraph) |
 | | human-ai | 8112 | ✅ | 人机协同与反馈收集 |
 | **FCDS** | alarm-fusion | 8201 | ✅ | 告警汇聚与语义分析 |
@@ -440,6 +441,60 @@ from ..executions import ExecutionStore  # tests/ → chat/executions/
 2. **实时性**: 大模型推理需要优化延迟，使用vLLM/TensorRT加速
 3. **可解释性**: AI决策需要提供可解释的推理链
 4. **数据隐私**: 敏感数据需要脱敏处理
+
+## 实时通知系统 (WebSocket)
+
+Chat 服务提供完整的异步任务执行和实时通知功能，类似 OpenAI Deep Research 的用户体验。
+
+### 核心组件
+
+| 组件 | 位置 | 功能 |
+|-----|------|-----|
+| PostgresExecutionStore | `services/isdp/chat/executions/` | 任务执行持久化存储 |
+| NotificationManager | `services/isdp/chat/services/` | WebSocket 连接池和广播管理 |
+| WebSocket 端点 | `/ws/notifications` | 实时推送执行状态更新 |
+| 数据库触发器 | `007_add_executions_tables.sql` | PostgreSQL NOTIFY 机制 |
+
+### 通知流程
+
+```
+用户发起任务 → 创建 Execution 记录 → PostgreSQL NOTIFY
+                                           ↓
+前端 WebSocket ← NotificationManager ← LISTEN 接收
+       ↓
+ 更新 UI 进度条/Toast
+```
+
+### 前端集成
+
+```tsx
+import { NotificationProvider } from '@/components/notifications/NotificationProvider';
+
+// 在 App 根组件包裹
+<NotificationProvider>
+  <YourApp />
+</NotificationProvider>
+```
+
+### API 端点
+
+| 端点 | 方法 | 说明 |
+|-----|------|-----|
+| `/ws/notifications?token=<JWT>` | WebSocket | 实时通知连接 |
+| `/executions/user/list` | GET | 分页查询执行列表 |
+| `/executions/{id}/detail` | GET | 执行详情 |
+| `/executions/{id}/events` | GET | 事件流（用于断线重连同步） |
+
+### 降级机制
+
+1. WebSocket 连接失败后自动重试（指数退避，最多 5 次）
+2. 重试耗尽后进入降级模式，使用 HTTP 轮询（默认 60 秒间隔）
+3. 每 5 分钟尝试重新建立 WebSocket 连接
+
+### 相关文档
+
+- [WebSocket API 文档](docs/api/websocket-notifications-api.md)
+- [前端集成指南](docs/guides/websocket-integration-guide.md)
 
 ## 服务依赖关系
 

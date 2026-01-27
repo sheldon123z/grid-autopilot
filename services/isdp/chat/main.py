@@ -30,7 +30,7 @@ from auth.integration_template import setup_service_auth
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
-from .api.v1.agent_routes import router as agent_router
+from .api.v1.agent_routes import router as agent_router, set_execution_store
 from .api.v1.feedback_routes import router as feedback_router
 from .api.v1.file_routes import file_router
 from .api.v1.llm_routes import router as llm_router
@@ -46,17 +46,19 @@ from .services.chat_service import ChatService
 from .services.dependencies import set_chat_service, set_feedback_service, set_llm_client
 from .services.feedback_service import FeedbackService, FeedbackServiceConfig
 from .services.llm_client import LLMEngineClient, UnifiedLLMClient, create_llm_client
+from .services.cleanup_scheduler import CleanupScheduler
 from .services.notification_manager import NotificationManager
 
 _start_time: Optional[datetime] = None
 _llm_client: Optional[Union[LLMEngineClient, UnifiedLLMClient]] = None
 _notification_manager: Optional[NotificationManager] = None
 _postgres_execution_store: Optional[PostgresExecutionStore] = None
+_cleanup_scheduler: Optional[CleanupScheduler] = None
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
-    global _start_time, _llm_client, _notification_manager, _postgres_execution_store
+    global _start_time, _llm_client, _notification_manager, _postgres_execution_store, _cleanup_scheduler
     settings = get_settings()
     _start_time = datetime.now()
 
@@ -88,6 +90,10 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     if recovered > 0:
         print(f"Recovered {recovered} stale executions on startup")
 
+    # Set the execution store for agent routes
+    set_execution_store(_postgres_execution_store)
+    print("PostgresExecutionStore configured for agent routes")
+
     # Initialize NotificationManager for WebSocket broadcasting
     _notification_manager = NotificationManager(
         pool=pool,
@@ -97,6 +103,16 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     set_notification_manager(_notification_manager)
     await _notification_manager.start_listening()
     print("WebSocket notification manager started")
+
+    # Initialize cleanup scheduler for expired executions
+    _cleanup_scheduler = CleanupScheduler(
+        cleanup_func=_postgres_execution_store.cleanup_expired_executions,
+        interval_hours=24,
+        run_at_hour=3,  # Run at 3 AM
+        run_immediately=False,
+    )
+    await _cleanup_scheduler.start()
+    print("Execution cleanup scheduler started (daily at 3 AM)")
 
     # Create LLM client based on configuration
     # use_unified_llm=True uses the multi-provider UnifiedLLMClient
@@ -121,6 +137,10 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     yield
 
     # Shutdown
+    if _cleanup_scheduler:
+        await _cleanup_scheduler.stop()
+        print("Execution cleanup scheduler stopped")
+
     if _notification_manager:
         await _notification_manager.stop_listening()
         print("WebSocket notification manager stopped")

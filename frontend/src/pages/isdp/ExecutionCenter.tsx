@@ -11,6 +11,7 @@
 // ══════════════════════════════════════════════════════════════════════════════
 
 import { useEffect, useMemo, useState, useRef } from "react";
+import { useSearchParams } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Activity,
@@ -26,12 +27,18 @@ import {
   ChevronRight,
   Filter,
   Play,
+  Timer,
 } from "lucide-react";
 import { useExecutionStore } from "../../stores/executionStore";
 import type { ExecutionDetail, ExecutionSummary } from "../../types/execution";
 import { AnimatedGrid, DataStream } from "../../components/effects";
 import { PageHeader } from "../../components/ui/PageHeader";
 import { StatCard, StatGrid } from "../../components/ui/StatCard";
+import {
+  ConnectionStatus,
+  DegradedModeBanner,
+  useNotificationContextSafe,
+} from "../../components/notifications";
 
 // ══════════════════════════════════════════════════════════════════════════════
 // Status Configuration
@@ -183,6 +190,7 @@ function ProgressRing({
 // ══════════════════════════════════════════════════════════════════════════════
 
 export function ExecutionCenter() {
+  const [searchParams] = useSearchParams();
   const [activeFilter, setActiveFilter] = useState("all");
   const executions = useExecutionStore((state) => state.executions);
   const details = useExecutionStore((state) => state.details);
@@ -195,11 +203,29 @@ export function ExecutionCenter() {
   const startPolling = useExecutionStore((state) => state.startPolling);
   const stopPolling = useExecutionStore((state) => state.stopPolling);
 
+  // WebSocket context for real-time updates
+  const notificationContext = useNotificationContextSafe();
+  const isWebSocketConnected = notificationContext?.isConnected ?? false;
+
   useEffect(() => {
     loadExecutions();
-    startPolling();
+    // Only start polling if WebSocket is not connected
+    if (!isWebSocketConnected) {
+      startPolling();
+    }
     return () => stopPolling();
-  }, [loadExecutions, startPolling, stopPolling]);
+  }, [loadExecutions, startPolling, stopPolling, isWebSocketConnected]);
+
+  // Handle URL param for execution selection (from toast click)
+  useEffect(() => {
+    const executionId = searchParams.get("execution");
+    if (executionId && executions.length > 0) {
+      const execution = executions.find((e) => e.executionId === executionId);
+      if (execution) {
+        selectExecution(execution);
+      }
+    }
+  }, [searchParams, executions, selectExecution]);
 
   const filteredExecutions = useMemo(() => {
     if (activeFilter === "all") return executions;
@@ -253,6 +279,9 @@ export function ExecutionCenter() {
         />
       </div>
 
+      {/* Degraded Mode Banner */}
+      <DegradedModeBanner />
+
       {/* Main Content */}
       <div className="relative z-10 p-6 space-y-6 animate-fade-in">
         {/* Header */}
@@ -266,15 +295,19 @@ export function ExecutionCenter() {
             variant: summary.running > 0 ? "accent" : "info",
           }}
           actions={
-            <motion.button
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
-              onClick={() => loadExecutions()}
-              className="btn-secondary btn-sm flex items-center gap-2"
-            >
-              <RefreshCw className={`w-4 h-4 ${isLoading ? "animate-spin" : ""}`} />
-              <span>Refresh</span>
-            </motion.button>
+            <div className="flex items-center gap-3">
+              <ConnectionStatus showLabel className="hidden sm:flex" />
+              <ConnectionStatus compact className="sm:hidden" />
+              <motion.button
+                whileHover={{ scale: 1.05 }}
+                whileTap={{ scale: 0.95 }}
+                onClick={() => loadExecutions()}
+                className="btn-secondary btn-sm flex items-center gap-2"
+              >
+                <RefreshCw className={`w-4 h-4 ${isLoading ? "animate-spin" : ""}`} />
+                <span>Refresh</span>
+              </motion.button>
+            </div>
           }
         />
 

@@ -35,7 +35,8 @@
     "pyright-lsp@claude-plugins-official": true,
     "hookify@claude-plugins-official": true,
     "feature-dev@claude-plugins-official": true,
-    "vercel@claude-plugins-official": true
+    "vercel@claude-plugins-official": true,
+    "superpowers-chrome@superpowers-marketplace": true
   },
   "project": {
     "name": "Grid AutoPilot",

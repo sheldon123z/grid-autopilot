@@ -15,6 +15,10 @@ import {
   TextSelectionPopover,
   PlatformChatProvider,
 } from "./components/Chat";
+import {
+  NotificationProvider,
+  NotificationToastContainer,
+} from "./components/notifications";
 import { Spinner } from "./components/ui/LoadingState";
 import {
   AIAssistantSkeleton,
@@ -175,10 +179,11 @@ function GenericRoute({ element }: { element: React.ReactNode }) {
 export default function App() {
   return (
     <BrowserRouter>
-      <ChatProvider>
-        <PlatformChatProvider enabledPlatforms={["gmcp", "fcds"]}>
-          {/* Preload common routes after initial render */}
-          <RoutePreloader routes={ROUTE_PRELOADS} delay={3000} />
+      <NotificationProvider>
+        <ChatProvider>
+          <PlatformChatProvider enabledPlatforms={["gmcp", "fcds"]}>
+            {/* Preload common routes after initial render */}
+            <RoutePreloader routes={ROUTE_PRELOADS} delay={3000} />
 
           {/* Preload 3D resources when idle (for Digital Twin page) */}
           <Preload3DResources />
@@ -301,14 +306,18 @@ export default function App() {
             </Route>
           </Routes>
 
-          {/* Global Chat UI */}
-          <GlobalChatSidebar />
-          <ChatToggleButton />
-          <TextSelectionPopover />
-          <CursorAssistant />
-          <QuickChatDialog />
-        </PlatformChatProvider>
-      </ChatProvider>
+            {/* Global Chat UI */}
+            <GlobalChatSidebar />
+            <ChatToggleButton />
+            <TextSelectionPopover />
+            <CursorAssistant />
+            <QuickChatDialog />
+
+            {/* Global Notification Toasts */}
+            <NotificationToastContainer position="top-right" />
+          </PlatformChatProvider>
+        </ChatProvider>
+      </NotificationProvider>
     </BrowserRouter>
   );
 }

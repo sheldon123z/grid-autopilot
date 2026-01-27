@@ -23,7 +23,7 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 
-@dataclass
+@dataclass(eq=False)
 class ConnectionInfo:
     """Information about a WebSocket connection."""
 
@@ -31,6 +31,14 @@ class ConnectionInfo:
     connected_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
     subscriptions: set[str] = field(default_factory=set)  # Specific execution IDs
     subscribe_all: bool = True  # Subscribe to all user's executions
+
+    def __hash__(self) -> int:
+        """Hash based on object identity (WebSocket is unique per connection)."""
+        return id(self)
+
+    def __eq__(self, other: object) -> bool:
+        """Compare by identity."""
+        return self is other
 
 
 class NotificationManager:

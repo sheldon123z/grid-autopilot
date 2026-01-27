@@ -510,3 +510,182 @@ async def get_execution_events(
         events=[event.model_dump() for event in events],
         next_cursor=next_cursor,
     )
+
+
+@router.get("/user/list", response_model=PaginatedExecutionListResponse)
+async def list_user_executions_paginated(
+    current_user: TokenData = Depends(get_current_user_with_org),
+    page: int = Query(1, ge=1, description="Page number (1-indexed)"),
+    page_size: int = Query(20, ge=1, le=100, description="Items per page"),
+    status: Optional[str] = Query(None, description="Filter by single status"),
+    statuses: Optional[str] = Query(
+        None, description="Filter by multiple statuses (comma-separated)"
+    ),
+    start_time: Optional[datetime] = Query(
+        None, description="Filter by created_at >= start_time"
+    ),
+    end_time: Optional[datetime] = Query(
+        None, description="Filter by created_at <= end_time"
+    ),
+    days: Optional[int] = Query(
+        None, ge=1, le=365, description="Shortcut: last N days"
+    ),
+):
+    """
+    List executions for the current user with pagination and filters.
+
+    This endpoint provides:
+    - Pagination with page/page_size
+    - Status filtering (single or multiple)
+    - Time range filtering
+    - Estimated and actual duration in response
+    """
+    add_span_attribute("user_id", current_user.user_id)
+    add_span_attribute("organization_id", str(current_user.organization_id))
+
+    execution_store = get_execution_store()
+
+    # Handle days shortcut
+    if days is not None and start_time is None:
+        start_time = datetime.now(timezone.utc) - timedelta(days=days)
+
+    # Parse comma-separated statuses
+    status_list = None
+    if statuses:
+        status_list = [s.strip() for s in statuses.split(",") if s.strip()]
+
+    # Check if store supports async pagination
+    if isinstance(execution_store, PostgresExecutionStore):
+        items, total = await execution_store.list_by_user_async(
+            user_id=current_user.user_id,
+            page=page,
+            page_size=page_size,
+            status=status,
+            statuses=status_list,
+            start_time=start_time,
+            end_time=end_time,
+        )
+    else:
+        # Fallback for InMemoryExecutionStore (no pagination support)
+        summaries = execution_store.list(status=status, limit=page_size * page)
+        # Manual pagination
+        start_idx = (page - 1) * page_size
+        end_idx = start_idx + page_size
+        items = summaries[start_idx:end_idx]
+        total = len(summaries)
+
+    # Build response with duration info
+    result_items = []
+    for summary in items:
+        # Calculate estimated remaining time
+        estimated_remaining = None
+        if hasattr(summary, "estimated_duration_seconds") and summary.estimated_duration_seconds:
+            if summary.progress and summary.progress.percentage < 100:
+                elapsed = (
+                    datetime.now(timezone.utc)
+                    - datetime.fromisoformat(summary.created_at.replace("Z", "+00:00"))
+                ).total_seconds()
+                estimated_remaining = max(
+                    0, int(summary.estimated_duration_seconds - elapsed)
+                )
+
+        progress = summary.progress.model_dump() if summary.progress else None
+
+        result_items.append(
+            ExecutionSummaryResponse(
+                execution_id=summary.execution_id,
+                session_id=summary.session_id,
+                user_id=summary.user_id,
+                source=summary.source.value if hasattr(summary.source, "value") else summary.source,
+                source_ref=summary.source_ref,
+                title=summary.title,
+                status=summary.status,
+                created_at=summary.created_at,
+                updated_at=summary.updated_at,
+                completed_at=summary.completed_at,
+                progress=progress,
+                estimated_duration_seconds=getattr(summary, "estimated_duration_seconds", None),
+                actual_duration_seconds=getattr(summary, "actual_duration_seconds", None),
+                estimated_remaining_seconds=estimated_remaining,
+            )
+        )
+
+    total_pages = (total + page_size - 1) // page_size if total > 0 else 1
+
+    return PaginatedExecutionListResponse(
+        items=result_items,
+        total=total,
+        page=page,
+        page_size=page_size,
+        total_pages=total_pages,
+    )
+
+
+@router.delete("/{execution_id}", response_model=ActionResponse)
+async def delete_execution(
+    execution_id: str,
+    current_user: TokenData = Depends(get_current_user_with_org),
+):
+    """
+    Soft delete an execution (mark for cleanup).
+
+    The execution record will be retained for audit but excluded from
+    normal queries. It will be permanently deleted during the next
+    cleanup cycle.
+    """
+    add_span_attribute("user_id", current_user.user_id)
+    add_span_attribute("organization_id", str(current_user.organization_id))
+
+    execution_store = get_execution_store()
+
+    # Check if store supports soft delete
+    if isinstance(execution_store, PostgresExecutionStore):
+        # Verify execution belongs to user
+        summary = await execution_store.get_async(execution_id)
+        if not summary:
+            raise HTTPException(status_code=404, detail="Execution not found")
+        if summary.user_id != current_user.user_id:
+            raise HTTPException(status_code=403, detail="Not authorized to delete this execution")
+
+        # Soft delete
+        deleted = await execution_store._repo.delete_execution(
+            execution_id=execution_id
+        )
+        if not deleted:
+            raise HTTPException(status_code=404, detail="Execution not found")
+    else:
+        # InMemoryExecutionStore doesn't have delete, return error
+        raise HTTPException(
+            status_code=501,
+            detail="Delete not supported with in-memory store"
+        )
+
+    return ActionResponse(
+        success=True,
+        message="Execution marked for deletion",
+        execution_id=execution_id,
+    )
+
+
+@router.get("/estimate", response_model=dict)
+async def estimate_duration(
+    message: str = Query(..., description="User message to analyze"),
+    current_user: TokenData = Depends(get_current_user_with_org),
+):
+    """
+    Estimate execution duration for a message before starting.
+
+    Returns estimated duration based on task type detection from the message.
+    """
+    add_span_attribute("user_id", current_user.user_id)
+
+    estimator = get_duration_estimator()
+    task_type = estimator.detect_task_type(message)
+    estimated_seconds = estimator.estimate_from_message(message)
+    display_text = estimator.get_display_text(estimated_seconds)
+
+    return {
+        "task_type": task_type.value if task_type else None,
+        "estimated_duration_seconds": estimated_seconds,
+        "display_text": display_text,
+    }
