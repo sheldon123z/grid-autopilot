@@ -1,0 +1,333 @@
+{{/*
+==============================================================================
+Grid AutoPilot - Deployments
+==============================================================================
+Kubernetes Deployments for all microservices.
+*/}}
+
+{{/*
+==============================================================================
+User Management Service (Base)
+==============================================================================
+*/}}
+{{- if .Values.userManagement.enabled }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "grid-autopilot.fullname" . }}-user-management
+  labels:
+    {{- include "grid-autopilot.labels" . | nindent 4 }}
+    app.kubernetes.io/component: user-management
+    grid-autopilot.io/platform: base
+spec:
+  replicas: {{ .Values.userManagement.replicaCount | default 2 }}
+  selector:
+    matchLabels:
+      {{- include "grid-autopilot.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: user-management
+  template:
+    metadata:
+      labels:
+        {{- include "grid-autopilot.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: user-management
+    spec:
+      {{- include "grid-autopilot.podSecurityContext" . | nindent 6 }}
+      containers:
+        - name: user-management
+          image: {{ include "grid-autopilot.image" (dict "global" .Values.global "image" .Values.userManagement.image) }}
+          imagePullPolicy: {{ .Values.userManagement.image.pullPolicy | default "IfNotPresent" }}
+          ports:
+            - name: http
+              containerPort: 8000
+              protocol: TCP
+          env:
+            - name: SERVICE_NAME
+              value: "user-management"
+            - name: SERVICE_PORT
+              value: "8000"
+            - name: LOG_LEVEL
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ include "grid-autopilot.fullname" . }}-config
+                  key: LOG_LEVEL
+            - name: JWT_SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "grid-autopilot.fullname" . }}-secrets
+                  key: JWT_SECRET_KEY
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "grid-autopilot.fullname" . }}-secrets
+                  key: DATABASE_URL
+          {{- include "grid-autopilot.probes" . | nindent 10 }}
+          {{- include "grid-autopilot.resources" .Values.userManagement | nindent 10 }}
+          {{- include "grid-autopilot.containerSecurityContext" . | nindent 10 }}
+{{- end }}
+
+{{/*
+==============================================================================
+GMCP Platform Services
+==============================================================================
+*/}}
+
+{{- $gmcpServices := dict
+  "data-ingestion" (dict "port" 8001 "config" .Values.gmcp.dataIngestion)
+  "time-series" (dict "port" 8002 "config" .Values.gmcp.timeSeries)
+  "vision" (dict "port" 8003 "config" .Values.gmcp.vision)
+  "nlp" (dict "port" 8004 "config" .Values.gmcp.nlp)
+  "topology" (dict "port" 8005 "config" .Values.gmcp.topology)
+  "consistency" (dict "port" 8006 "config" .Values.gmcp.consistency)
+  "knowledge" (dict "port" 8007 "config" .Values.gmcp.knowledge)
+  "digital-twin" (dict "port" 8008 "config" .Values.gmcp.digitalTwin)
+}}
+
+{{- range $serviceName, $serviceInfo := $gmcpServices }}
+{{- $config := $serviceInfo.config }}
+{{- if $config.enabled }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "grid-autopilot.fullname" $ }}-gmcp-{{ $serviceName }}
+  labels:
+    {{- include "grid-autopilot.labels" $ | nindent 4 }}
+    app.kubernetes.io/component: gmcp-{{ $serviceName }}
+    grid-autopilot.io/platform: gmcp
+spec:
+  replicas: {{ $config.replicaCount | default 2 }}
+  selector:
+    matchLabels:
+      {{- include "grid-autopilot.selectorLabels" $ | nindent 6 }}
+      app.kubernetes.io/component: gmcp-{{ $serviceName }}
+  template:
+    metadata:
+      labels:
+        {{- include "grid-autopilot.selectorLabels" $ | nindent 8 }}
+        app.kubernetes.io/component: gmcp-{{ $serviceName }}
+        grid-autopilot.io/platform: gmcp
+    spec:
+      {{- include "grid-autopilot.podSecurityContext" $ | nindent 6 }}
+      containers:
+        - name: {{ $serviceName }}
+          image: {{ include "grid-autopilot.image" (dict "global" $.Values.global "image" $config.image) }}
+          imagePullPolicy: {{ $config.image.pullPolicy | default "IfNotPresent" }}
+          ports:
+            - name: http
+              containerPort: {{ $serviceInfo.port }}
+              protocol: TCP
+          env:
+            - name: SERVICE_NAME
+              value: "gmcp-{{ $serviceName }}"
+            - name: SERVICE_PORT
+              value: {{ $serviceInfo.port | quote }}
+            - name: LOG_LEVEL
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ include "grid-autopilot.fullname" $ }}-config
+                  key: LOG_LEVEL
+            - name: JAEGER_ENDPOINT
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ include "grid-autopilot.fullname" $ }}-config
+                  key: JAEGER_ENDPOINT
+            - name: JWT_SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "grid-autopilot.fullname" $ }}-secrets
+                  key: JWT_SECRET_KEY
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "grid-autopilot.fullname" $ }}-secrets
+                  key: DATABASE_URL
+                  optional: true
+            - name: REDIS_URL
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "grid-autopilot.fullname" $ }}-secrets
+                  key: REDIS_URL
+                  optional: true
+          {{- include "grid-autopilot.probes" $ | nindent 10 }}
+          {{- include "grid-autopilot.resources" $config | nindent 10 }}
+          {{- include "grid-autopilot.containerSecurityContext" $ | nindent 10 }}
+{{- end }}
+{{- end }}
+
+{{/*
+==============================================================================
+ISDP Platform Services
+==============================================================================
+*/}}
+
+{{- $isdpServices := dict
+  "llm-engine" (dict "port" 8101 "config" .Values.isdp.llmEngine)
+  "retrieval" (dict "port" 8102 "config" .Values.isdp.retrieval)
+  "scheduling" (dict "port" 8103 "config" .Values.isdp.scheduling)
+  "risk-check" (dict "port" 8104 "config" .Values.isdp.riskCheck)
+  "ticket-gen" (dict "port" 8105 "config" .Values.isdp.ticketGen)
+  "task-graph" (dict "port" 8106 "config" .Values.isdp.taskGraph)
+  "chat" (dict "port" 8110 "config" .Values.isdp.chat)
+  "autopilot" (dict "port" 8111 "config" .Values.isdp.autopilot)
+  "human-ai" (dict "port" 8112 "config" .Values.isdp.humanAi)
+}}
+
+{{- range $serviceName, $serviceInfo := $isdpServices }}
+{{- $config := $serviceInfo.config }}
+{{- if and $config $config.enabled }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "grid-autopilot.fullname" $ }}-isdp-{{ $serviceName }}
+  labels:
+    {{- include "grid-autopilot.labels" $ | nindent 4 }}
+    app.kubernetes.io/component: isdp-{{ $serviceName }}
+    grid-autopilot.io/platform: isdp
+spec:
+  replicas: {{ $config.replicaCount | default 2 }}
+  selector:
+    matchLabels:
+      {{- include "grid-autopilot.selectorLabels" $ | nindent 6 }}
+      app.kubernetes.io/component: isdp-{{ $serviceName }}
+  template:
+    metadata:
+      labels:
+        {{- include "grid-autopilot.selectorLabels" $ | nindent 8 }}
+        app.kubernetes.io/component: isdp-{{ $serviceName }}
+        grid-autopilot.io/platform: isdp
+    spec:
+      {{- include "grid-autopilot.podSecurityContext" $ | nindent 6 }}
+      containers:
+        - name: {{ $serviceName }}
+          image: {{ include "grid-autopilot.image" (dict "global" $.Values.global "image" $config.image) }}
+          imagePullPolicy: {{ $config.image.pullPolicy | default "IfNotPresent" }}
+          ports:
+            - name: http
+              containerPort: {{ $serviceInfo.port }}
+              protocol: TCP
+          env:
+            - name: SERVICE_NAME
+              value: "isdp-{{ $serviceName }}"
+            - name: SERVICE_PORT
+              value: {{ $serviceInfo.port | quote }}
+            - name: LOG_LEVEL
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ include "grid-autopilot.fullname" $ }}-config
+                  key: LOG_LEVEL
+            - name: JAEGER_ENDPOINT
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ include "grid-autopilot.fullname" $ }}-config
+                  key: JAEGER_ENDPOINT
+            - name: JWT_SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "grid-autopilot.fullname" $ }}-secrets
+                  key: JWT_SECRET_KEY
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "grid-autopilot.fullname" $ }}-secrets
+                  key: DATABASE_URL
+                  optional: true
+            - name: REDIS_URL
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "grid-autopilot.fullname" $ }}-secrets
+                  key: REDIS_URL
+                  optional: true
+          {{- include "grid-autopilot.probes" $ | nindent 10 }}
+          {{- include "grid-autopilot.resources" $config | nindent 10 }}
+          {{- include "grid-autopilot.containerSecurityContext" $ | nindent 10 }}
+{{- end }}
+{{- end }}
+
+{{/*
+==============================================================================
+FCDS Platform Services
+==============================================================================
+*/}}
+
+{{- $fcdsServices := dict
+  "alarm-fusion" (dict "port" 8201 "config" .Values.fcds.alarmFusion)
+  "situation" (dict "port" 8202 "config" .Values.fcds.situation)
+  "diagnosis" (dict "port" 8203 "config" .Values.fcds.diagnosis)
+  "decision" (dict "port" 8204 "config" .Values.fcds.decision)
+  "explanation" (dict "port" 8113 "config" .Values.fcds.explanation)
+  "execution" (dict "port" 8114 "config" .Values.fcds.execution)
+}}
+
+{{- range $serviceName, $serviceInfo := $fcdsServices }}
+{{- $config := $serviceInfo.config }}
+{{- if and $config $config.enabled }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "grid-autopilot.fullname" $ }}-fcds-{{ $serviceName }}
+  labels:
+    {{- include "grid-autopilot.labels" $ | nindent 4 }}
+    app.kubernetes.io/component: fcds-{{ $serviceName }}
+    grid-autopilot.io/platform: fcds
+spec:
+  replicas: {{ $config.replicaCount | default 2 }}
+  selector:
+    matchLabels:
+      {{- include "grid-autopilot.selectorLabels" $ | nindent 6 }}
+      app.kubernetes.io/component: fcds-{{ $serviceName }}
+  template:
+    metadata:
+      labels:
+        {{- include "grid-autopilot.selectorLabels" $ | nindent 8 }}
+        app.kubernetes.io/component: fcds-{{ $serviceName }}
+        grid-autopilot.io/platform: fcds
+    spec:
+      {{- include "grid-autopilot.podSecurityContext" $ | nindent 6 }}
+      containers:
+        - name: {{ $serviceName }}
+          image: {{ include "grid-autopilot.image" (dict "global" $.Values.global "image" $config.image) }}
+          imagePullPolicy: {{ $config.image.pullPolicy | default "IfNotPresent" }}
+          ports:
+            - name: http
+              containerPort: {{ $serviceInfo.port }}
+              protocol: TCP
+          env:
+            - name: SERVICE_NAME
+              value: "fcds-{{ $serviceName }}"
+            - name: SERVICE_PORT
+              value: {{ $serviceInfo.port | quote }}
+            - name: LOG_LEVEL
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ include "grid-autopilot.fullname" $ }}-config
+                  key: LOG_LEVEL
+            - name: JAEGER_ENDPOINT
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ include "grid-autopilot.fullname" $ }}-config
+                  key: JAEGER_ENDPOINT
+            - name: JWT_SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "grid-autopilot.fullname" $ }}-secrets
+                  key: JWT_SECRET_KEY
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "grid-autopilot.fullname" $ }}-secrets
+                  key: DATABASE_URL
+                  optional: true
+            - name: REDIS_URL
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "grid-autopilot.fullname" $ }}-secrets
+                  key: REDIS_URL
+                  optional: true
+          {{- include "grid-autopilot.probes" $ | nindent 10 }}
+          {{- include "grid-autopilot.resources" $config | nindent 10 }}
+          {{- include "grid-autopilot.containerSecurityContext" $ | nindent 10 }}
+{{- end }}
+{{- end }}

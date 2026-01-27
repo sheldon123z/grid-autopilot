@@ -28,7 +28,7 @@
 - Phase 1: 基础设施与数据接入 ✅ 100%
 - Phase 2: 感知认知层 (GMCP) ✅ 100% (8个服务)
 - Phase 3: 决策层 (ISDP) ✅ 100% (8个服务)
-- Phase 4: 故障处置 (FCDS) ✅ 100% (6个服务)
+- Phase 4: 故障处置 (FCDS) ✅ 100% (6个服务: alarm-fusion, situation, diagnosis, decision, explanation, execution)
 - Phase 5: 智能增强与智能体扩展 ✅ 100%
 - Phase 6: 前后端集成 ✅ 100%
 - Phase 7: Chat-Driven Agent ✅ 100%
@@ -112,16 +112,59 @@ git commit -m "feat(scope): description"  # 提交
 | | risk-check | 8104 | ⚪ | 风险校核 (PandaPower) |
 | | ticket-gen | 8105 | ⚪ | 票据生成 |
 | | task-graph | 8106 | ✅ | 任务图谱建模 |
+| | chat | 8110 | ✅ | 对话驱动 Agent 引擎 |
 | | autopilot | 8111 | ✅ | 自主巡航 Agent (LangGraph) |
 | | human-ai | 8112 | ✅ | 人机协同与反馈收集 |
 | **FCDS** | alarm-fusion | 8201 | ✅ | 告警汇聚与语义分析 |
 | | situation | 8202 | ✅ | 态势感知 (GAT) |
 | | diagnosis | 8203 | ✅ | 故障诊断与定位 |
 | | decision | 8204 | ✅ | 处置决策生成 (PPO/LLM) |
-| | explanation | 8205 | ✅ | 方案解释与推理链 |
-| | execution | 8206 | ✅ | 执行监控与回滚 |
+| | explanation | 8113 | ✅ | 方案解释与推理链 |
+| | execution | 8114 | ✅ | 执行监控与回滚 |
 
 **图例**: ✅ 完整实现 | ⚪ 框架完成，待集成外部依赖
+
+### 端口规范
+
+服务端口遵循以下规范，便于运维和故障排查：
+
+| 平台 | 端口范围 | 说明 |
+|------|---------|------|
+| **Base** | 8000 | 基础服务 (用户管理) |
+| **GMCP** | 8001-8008 | 电网多模态认知平台 (8个服务) |
+| **ISDP** | 8101-8112 | 智能调度决策平台 (8个服务，chat=8110) |
+| **FCDS** | 8201-8204, 8113-8114 | 故障协同处置系统 (6个服务) |
+
+**完整端口映射**:
+```
+Base:  user-management    → 8000
+
+GMCP:  data-ingestion     → 8001
+       time-series        → 8002
+       vision             → 8003
+       nlp                → 8004
+       topology           → 8005
+       consistency        → 8006
+       knowledge          → 8007
+       digital-twin       → 8008
+
+ISDP:  llm-engine         → 8101
+       retrieval          → 8102
+       scheduling         → 8103
+       risk-check         → 8104
+       ticket-gen         → 8105
+       task-graph         → 8106
+       chat               → 8110
+       autopilot          → 8111
+       human-ai           → 8112
+
+FCDS:  alarm-fusion       → 8201
+       situation          → 8202
+       diagnosis          → 8203
+       decision           → 8204
+       explanation        → 8113
+       execution          → 8114
+```
 
 ## 目录结构
 
@@ -275,14 +318,73 @@ make lint
 
 ### Docker操作
 ```bash
-# 构建镜像
+# 构建单个服务镜像
+docker build -f services/gmcp/data-ingestion/Dockerfile -t grid-autopilot/gmcp-data-ingestion:latest .
+docker build -f services/isdp/llm-engine/Dockerfile -t grid-autopilot/isdp-llm-engine:latest .
+docker build -f services/fcds/alarm-fusion/Dockerfile -t grid-autopilot/fcds-alarm-fusion:latest .
+
+# 批量构建所有镜像
 make docker-build
 
-# 推送镜像
+# 推送镜像到仓库
 make docker-push
+
+# 运行单个服务容器
+docker run -d -p 8001:8001 \
+  -e JWT_SECRET_KEY=your-secret-key \
+  -e DATABASE_URL=postgresql+asyncpg://user:pass@host:5432/db \
+  grid-autopilot/gmcp-data-ingestion:latest
 ```
 
-### Kubernetes操作
+### Docker Compose 本地开发
+```bash
+# 启动所有服务（开发模式）
+docker-compose up -d
+
+# 启动特定平台服务
+docker-compose up -d gmcp-data-ingestion gmcp-time-series
+
+# 查看服务状态
+docker-compose ps
+
+# 查看服务日志
+docker-compose logs -f gmcp-data-ingestion
+
+# 停止所有服务
+docker-compose down
+```
+
+### Kubernetes/Helm 部署
+```bash
+# 安装/升级 Helm Chart
+helm upgrade --install grid-autopilot infrastructure/helm/grid-autopilot \
+  --namespace grid-autopilot \
+  --create-namespace \
+  -f infrastructure/helm/grid-autopilot/values.yaml
+
+# 使用自定义配置
+helm upgrade --install grid-autopilot infrastructure/helm/grid-autopilot \
+  --namespace grid-autopilot \
+  --set common.environment=production \
+  --set ingress.enabled=true \
+  --set ingress.host=grid-autopilot.example.com
+
+# 查看部署状态
+kubectl get pods -n grid-autopilot -l app.kubernetes.io/instance=grid-autopilot
+
+# 查看特定平台服务
+kubectl get pods -n grid-autopilot -l grid-autopilot.io/platform=gmcp
+kubectl get pods -n grid-autopilot -l grid-autopilot.io/platform=isdp
+kubectl get pods -n grid-autopilot -l grid-autopilot.io/platform=fcds
+
+# 端口转发本地访问
+kubectl port-forward -n grid-autopilot svc/grid-autopilot-gmcp-data-ingestion 8001:8001
+
+# 卸载 Helm Chart
+helm uninstall grid-autopilot -n grid-autopilot
+```
+
+### 快速部署命令（简化版）
 ```bash
 # 部署到开发环境
 make k8s-deploy-dev

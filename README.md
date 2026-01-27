@@ -109,11 +109,57 @@ make format
 # 构建镜像
 make docker-build
 
-# 启动服务
+# 启动所有服务
 docker-compose up -d
+
+# 启动特定平台服务
+docker-compose up -d gmcp-data-ingestion gmcp-time-series
+
+# 查看服务状态
+docker-compose ps
+
+# 查看服务日志
+docker-compose logs -f gmcp-data-ingestion
+```
+
+### Kubernetes/Helm 部署
+
+```bash
+# 安装/升级 Helm Chart
+helm upgrade --install grid-autopilot infrastructure/helm/grid-autopilot \
+  --namespace grid-autopilot \
+  --create-namespace
+
+# 使用自定义配置
+helm upgrade --install grid-autopilot infrastructure/helm/grid-autopilot \
+  --namespace grid-autopilot \
+  --set common.environment=production \
+  --set ingress.enabled=true \
+  --set ingress.host=grid-autopilot.example.com
+
+# 查看部署状态
+kubectl get pods -n grid-autopilot -l app.kubernetes.io/instance=grid-autopilot
+
+# 按平台查看服务
+kubectl get pods -n grid-autopilot -l grid-autopilot.io/platform=gmcp
+kubectl get pods -n grid-autopilot -l grid-autopilot.io/platform=isdp
+kubectl get pods -n grid-autopilot -l grid-autopilot.io/platform=fcds
+
+# 端口转发本地访问
+kubectl port-forward -n grid-autopilot svc/grid-autopilot-gmcp-data-ingestion 8001:8001
 ```
 
 详细部署指南请参阅 [部署文档](docs/guides/DEPLOYMENT.md)。
+
+### 服务端口映射
+
+| 平台 | 服务 | 端口 |
+|------|------|------|
+| Base | user-management | 8000 |
+| GMCP | data-ingestion ~ digital-twin | 8001-8008 |
+| ISDP | llm-engine ~ human-ai | 8101-8112 |
+| FCDS | alarm-fusion ~ decision | 8201-8204 |
+| FCDS | explanation, execution | 8113-8114 |
 
 ## 系统架构
 
@@ -162,31 +208,31 @@ SCADA/PMU ──┬──▶ 数据接入 ──┬──▶ 时序分析 ──
 grid-autopilot/
 ├── services/                    # 微服务
 │   ├── gmcp/                   # 电网多模态认知平台
-│   │   ├── data-ingestion/     # 数据接入服务
-│   │   ├── time-series/        # 时序分析服务
-│   │   ├── vision/             # 视觉识别服务
-│   │   ├── nlp/                # 文本理解服务
-│   │   ├── topology/           # 拓扑建模服务
-│   │   ├── consistency/        # 图实校验服务
-│   │   ├── knowledge/          # 知识图谱服务
-│   │   └── digital-twin/       # 数字孪生服务
+│   │   ├── data-ingestion/     # 数据接入服务 (8001)
+│   │   ├── time-series/        # 时序分析服务 (8002)
+│   │   ├── vision/             # 视觉识别服务 (8003)
+│   │   ├── nlp/                # 文本理解服务 (8004)
+│   │   ├── topology/           # 拓扑建模服务 (8005)
+│   │   ├── consistency/        # 图实校验服务 (8006)
+│   │   ├── knowledge/          # 知识图谱服务 (8007)
+│   │   └── digital-twin/       # 数字孪生服务 (8008)
 │   ├── isdp/                   # 智能调度决策平台
-│   │   ├── llm-engine/         # 调度大模型服务
-│   │   ├── retrieval/          # 知识检索服务
-│   │   ├── scheduling/         # 计划编排服务
-│   │   ├── risk-check/         # 风险校核服务
-│   │   ├── ticket-gen/         # 票据生成服务
-│   │   ├── task-graph/         # 任务图谱服务
-│   │   ├── autopilot/          # 自主巡航服务
-│   │   └── human-ai/           # 人机协同服务
+│   │   ├── llm-engine/         # 调度大模型服务 (8101)
+│   │   ├── retrieval/          # 知识检索服务 (8102)
+│   │   ├── scheduling/         # 计划编排服务 (8103)
+│   │   ├── risk-check/         # 风险校核服务 (8104)
+│   │   ├── ticket-gen/         # 票据生成服务 (8105)
+│   │   ├── task-graph/         # 任务图谱服务 (8106)
+│   │   ├── chat/               # 对话驱动 Agent (8110)
+│   │   ├── autopilot/          # 自主巡航服务 (8111)
+│   │   └── human-ai/           # 人机协同服务 (8112)
 │   └── fcds/                   # 故障协同处置系统
-│       ├── alarm-fusion/       # 告警汇聚服务
-│       ├── situation/          # 态势感知服务
-│       ├── diagnosis/          # 故障诊断服务
-│       ├── decision/           # 处置决策服务
-│       ├── evaluation/         # 方案评估服务
-│       ├── explanation/        # 方案解释服务
-│       └── execution/          # 执行监控服务
+│       ├── alarm-fusion/       # 告警汇聚服务 (8201)
+│       ├── situation/          # 态势感知服务 (8202)
+│       ├── diagnosis/          # 故障诊断服务 (8203)
+│       ├── decision/           # 处置决策服务 (8204)
+│       ├── explanation/        # 方案解释服务 (8113)
+│       └── execution/          # 执行监控服务 (8114)
 ├── shared/                      # 共享代码
 │   ├── models/                 # 共享模型定义
 │   ├── schemas/                # 数据Schema

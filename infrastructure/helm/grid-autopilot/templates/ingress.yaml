@@ -1,0 +1,268 @@
+{{/*
+==============================================================================
+Grid AutoPilot - Ingress
+==============================================================================
+External access routing for all services.
+*/}}
+{{- if .Values.ingress.enabled }}
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ include "grid-autopilot.fullname" . }}
+  labels:
+    {{- include "grid-autopilot.labels" . | nindent 4 }}
+  {{- with .Values.ingress.annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  {{- if .Values.ingress.className }}
+  ingressClassName: {{ .Values.ingress.className }}
+  {{- end }}
+  {{- if .Values.ingress.tls }}
+  tls:
+    {{- range .Values.ingress.tls }}
+    - hosts:
+        {{- range .hosts }}
+        - {{ . | quote }}
+        {{- end }}
+      secretName: {{ .secretName }}
+    {{- end }}
+  {{- end }}
+  rules:
+    {{- if .Values.ingress.host }}
+    - host: {{ .Values.ingress.host | quote }}
+      http:
+        paths:
+          # Base Services
+          {{- if .Values.userManagement.enabled }}
+          - path: /api/v1/users
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ include "grid-autopilot.fullname" . }}-user-management
+                port:
+                  number: 8000
+          - path: /api/v1/auth
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ include "grid-autopilot.fullname" . }}-user-management
+                port:
+                  number: 8000
+          {{- end }}
+
+          # GMCP Platform Services
+          {{- if .Values.gmcp.dataIngestion.enabled }}
+          - path: /api/v1/gmcp/data-ingestion
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ include "grid-autopilot.fullname" . }}-gmcp-data-ingestion
+                port:
+                  number: 8001
+          {{- end }}
+          {{- if .Values.gmcp.timeSeries.enabled }}
+          - path: /api/v1/gmcp/time-series
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ include "grid-autopilot.fullname" . }}-gmcp-time-series
+                port:
+                  number: 8002
+          {{- end }}
+          {{- if .Values.gmcp.vision.enabled }}
+          - path: /api/v1/gmcp/vision
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ include "grid-autopilot.fullname" . }}-gmcp-vision
+                port:
+                  number: 8003
+          {{- end }}
+          {{- if .Values.gmcp.nlp.enabled }}
+          - path: /api/v1/gmcp/nlp
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ include "grid-autopilot.fullname" . }}-gmcp-nlp
+                port:
+                  number: 8004
+          {{- end }}
+          {{- if .Values.gmcp.topology.enabled }}
+          - path: /api/v1/gmcp/topology
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ include "grid-autopilot.fullname" . }}-gmcp-topology
+                port:
+                  number: 8005
+          {{- end }}
+          {{- if .Values.gmcp.consistency.enabled }}
+          - path: /api/v1/gmcp/consistency
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ include "grid-autopilot.fullname" . }}-gmcp-consistency
+                port:
+                  number: 8006
+          {{- end }}
+          {{- if .Values.gmcp.knowledge.enabled }}
+          - path: /api/v1/gmcp/knowledge
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ include "grid-autopilot.fullname" . }}-gmcp-knowledge
+                port:
+                  number: 8007
+          {{- end }}
+          {{- if .Values.gmcp.digitalTwin.enabled }}
+          - path: /api/v1/gmcp/digital-twin
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ include "grid-autopilot.fullname" . }}-gmcp-digital-twin
+                port:
+                  number: 8008
+          {{- end }}
+
+          # ISDP Platform Services
+          {{- if .Values.isdp.llmEngine.enabled }}
+          - path: /api/v1/isdp/llm
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ include "grid-autopilot.fullname" . }}-isdp-llm-engine
+                port:
+                  number: 8101
+          {{- end }}
+          {{- if .Values.isdp.retrieval.enabled }}
+          - path: /api/v1/isdp/retrieval
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ include "grid-autopilot.fullname" . }}-isdp-retrieval
+                port:
+                  number: 8102
+          {{- end }}
+          {{- if .Values.isdp.scheduling.enabled }}
+          - path: /api/v1/isdp/scheduling
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ include "grid-autopilot.fullname" . }}-isdp-scheduling
+                port:
+                  number: 8103
+          {{- end }}
+          {{- if .Values.isdp.riskCheck.enabled }}
+          - path: /api/v1/isdp/risk-check
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ include "grid-autopilot.fullname" . }}-isdp-risk-check
+                port:
+                  number: 8104
+          {{- end }}
+          {{- if .Values.isdp.ticketGen.enabled }}
+          - path: /api/v1/isdp/ticket-gen
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ include "grid-autopilot.fullname" . }}-isdp-ticket-gen
+                port:
+                  number: 8105
+          {{- end }}
+          {{- if .Values.isdp.taskGraph.enabled }}
+          - path: /api/v1/isdp/task-graph
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ include "grid-autopilot.fullname" . }}-isdp-task-graph
+                port:
+                  number: 8106
+          {{- end }}
+          {{- if .Values.isdp.chat.enabled }}
+          - path: /api/v1/isdp/chat
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ include "grid-autopilot.fullname" . }}-isdp-chat
+                port:
+                  number: 8110
+          {{- end }}
+          {{- if .Values.isdp.autopilot.enabled }}
+          - path: /api/v1/isdp/autopilot
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ include "grid-autopilot.fullname" . }}-isdp-autopilot
+                port:
+                  number: 8111
+          {{- end }}
+          {{- if .Values.isdp.humanAi.enabled }}
+          - path: /api/v1/isdp/human-ai
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ include "grid-autopilot.fullname" . }}-isdp-human-ai
+                port:
+                  number: 8112
+          {{- end }}
+
+          # FCDS Platform Services
+          {{- if .Values.fcds.alarmFusion.enabled }}
+          - path: /api/v1/fcds/alarm-fusion
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ include "grid-autopilot.fullname" . }}-fcds-alarm-fusion
+                port:
+                  number: 8201
+          {{- end }}
+          {{- if .Values.fcds.situation.enabled }}
+          - path: /api/v1/fcds/situation
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ include "grid-autopilot.fullname" . }}-fcds-situation
+                port:
+                  number: 8202
+          {{- end }}
+          {{- if .Values.fcds.diagnosis.enabled }}
+          - path: /api/v1/fcds/diagnosis
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ include "grid-autopilot.fullname" . }}-fcds-diagnosis
+                port:
+                  number: 8203
+          {{- end }}
+          {{- if .Values.fcds.decision.enabled }}
+          - path: /api/v1/fcds/decision
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ include "grid-autopilot.fullname" . }}-fcds-decision
+                port:
+                  number: 8204
+          {{- end }}
+          {{- if .Values.fcds.explanation.enabled }}
+          - path: /api/v1/fcds/explanation
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ include "grid-autopilot.fullname" . }}-fcds-explanation
+                port:
+                  number: 8113
+          {{- end }}
+          {{- if .Values.fcds.execution.enabled }}
+          - path: /api/v1/fcds/execution
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ include "grid-autopilot.fullname" . }}-fcds-execution
+                port:
+                  number: 8114
+          {{- end }}
+    {{- end }}
+{{- end }}

@@ -1,0 +1,71 @@
+{{/*
+==============================================================================
+Grid AutoPilot - ConfigMap
+==============================================================================
+Shared configuration for all microservices.
+*/}}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "grid-autopilot.fullname" . }}-config
+  labels:
+    {{- include "grid-autopilot.labels" . | nindent 4 }}
+data:
+  # Environment
+  ENVIRONMENT: {{ .Values.common.environment | quote }}
+  LOG_LEVEL: {{ .Values.common.logLevel | quote }}
+
+  # Observability
+  JAEGER_ENDPOINT: {{ .Values.common.jaegerEndpoint | quote }}
+  SAMPLING_RATE: {{ .Values.common.samplingRate | quote }}
+
+  # Kafka Configuration
+  {{- if .Values.kafka.enabled }}
+  KAFKA_BOOTSTRAP_SERVERS: {{ printf "%s-kafka:9092" .Release.Name | quote }}
+  {{- end }}
+
+  # Neo4j Configuration
+  {{- if .Values.neo4j.enabled }}
+  NEO4J_URI: {{ printf "bolt://%s-neo4j:7687" .Release.Name | quote }}
+  {{- end }}
+
+  # Milvus Configuration
+  {{- if .Values.milvus.enabled }}
+  MILVUS_HOST: {{ printf "%s-milvus" .Release.Name | quote }}
+  MILVUS_PORT: "19530"
+  {{- end }}
+
+  # CORS Configuration
+  CORS_ORIGINS: {{ join "," .Values.common.corsOrigins | default "*" | quote }}
+
+  # Service Discovery - GMCP Platform
+  GMCP_DATA_INGESTION_URL: {{ printf "http://%s-gmcp-data-ingestion:8001" (include "grid-autopilot.fullname" .) | quote }}
+  GMCP_TIME_SERIES_URL: {{ printf "http://%s-gmcp-time-series:8002" (include "grid-autopilot.fullname" .) | quote }}
+  GMCP_VISION_URL: {{ printf "http://%s-gmcp-vision:8003" (include "grid-autopilot.fullname" .) | quote }}
+  GMCP_NLP_URL: {{ printf "http://%s-gmcp-nlp:8004" (include "grid-autopilot.fullname" .) | quote }}
+  GMCP_TOPOLOGY_URL: {{ printf "http://%s-gmcp-topology:8005" (include "grid-autopilot.fullname" .) | quote }}
+  GMCP_CONSISTENCY_URL: {{ printf "http://%s-gmcp-consistency:8006" (include "grid-autopilot.fullname" .) | quote }}
+  GMCP_KNOWLEDGE_URL: {{ printf "http://%s-gmcp-knowledge:8007" (include "grid-autopilot.fullname" .) | quote }}
+  GMCP_DIGITAL_TWIN_URL: {{ printf "http://%s-gmcp-digital-twin:8008" (include "grid-autopilot.fullname" .) | quote }}
+
+  # Service Discovery - ISDP Platform
+  ISDP_LLM_ENGINE_URL: {{ printf "http://%s-isdp-llm-engine:8101" (include "grid-autopilot.fullname" .) | quote }}
+  ISDP_RETRIEVAL_URL: {{ printf "http://%s-isdp-retrieval:8102" (include "grid-autopilot.fullname" .) | quote }}
+  ISDP_SCHEDULING_URL: {{ printf "http://%s-isdp-scheduling:8103" (include "grid-autopilot.fullname" .) | quote }}
+  ISDP_RISK_CHECK_URL: {{ printf "http://%s-isdp-risk-check:8104" (include "grid-autopilot.fullname" .) | quote }}
+  ISDP_TICKET_GEN_URL: {{ printf "http://%s-isdp-ticket-gen:8105" (include "grid-autopilot.fullname" .) | quote }}
+  ISDP_TASK_GRAPH_URL: {{ printf "http://%s-isdp-task-graph:8106" (include "grid-autopilot.fullname" .) | quote }}
+  ISDP_CHAT_URL: {{ printf "http://%s-isdp-chat:8110" (include "grid-autopilot.fullname" .) | quote }}
+  ISDP_AUTOPILOT_URL: {{ printf "http://%s-isdp-autopilot:8111" (include "grid-autopilot.fullname" .) | quote }}
+  ISDP_HUMAN_AI_URL: {{ printf "http://%s-isdp-human-ai:8112" (include "grid-autopilot.fullname" .) | quote }}
+
+  # Service Discovery - FCDS Platform
+  FCDS_ALARM_FUSION_URL: {{ printf "http://%s-fcds-alarm-fusion:8201" (include "grid-autopilot.fullname" .) | quote }}
+  FCDS_SITUATION_URL: {{ printf "http://%s-fcds-situation:8202" (include "grid-autopilot.fullname" .) | quote }}
+  FCDS_DIAGNOSIS_URL: {{ printf "http://%s-fcds-diagnosis:8203" (include "grid-autopilot.fullname" .) | quote }}
+  FCDS_DECISION_URL: {{ printf "http://%s-fcds-decision:8204" (include "grid-autopilot.fullname" .) | quote }}
+  FCDS_EXPLANATION_URL: {{ printf "http://%s-fcds-explanation:8113" (include "grid-autopilot.fullname" .) | quote }}
+  FCDS_EXECUTION_URL: {{ printf "http://%s-fcds-execution:8114" (include "grid-autopilot.fullname" .) | quote }}
+
+  # Base Services
+  USER_MANAGEMENT_URL: {{ printf "http://%s-user-management:8000" (include "grid-autopilot.fullname" .) | quote }}

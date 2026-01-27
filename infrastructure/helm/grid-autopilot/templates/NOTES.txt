@@ -1,0 +1,166 @@
+==============================================================================
+  Grid AutoPilot - 电网自主巡航系统
+==============================================================================
+
+感谢安装 {{ .Chart.Name }} v{{ .Chart.Version }}!
+
+==============================================================================
+  服务访问信息
+==============================================================================
+
+{{- if .Values.ingress.enabled }}
+应用可通过以下地址访问:
+  http{{ if .Values.ingress.tls }}s{{ end }}://{{ .Values.ingress.host }}
+{{- else }}
+
+要访问服务，请使用以下命令进行端口转发:
+
+# 用户管理服务 (Base)
+{{- if .Values.userManagement.enabled }}
+kubectl port-forward svc/{{ include "grid-autopilot.fullname" . }}-user-management 8000:8000
+{{- end }}
+
+# GMCP 平台服务
+{{- if .Values.gmcp.dataIngestion.enabled }}
+kubectl port-forward svc/{{ include "grid-autopilot.fullname" . }}-gmcp-data-ingestion 8001:8001
+{{- end }}
+{{- if .Values.gmcp.timeSeries.enabled }}
+kubectl port-forward svc/{{ include "grid-autopilot.fullname" . }}-gmcp-time-series 8002:8002
+{{- end }}
+{{- if .Values.gmcp.vision.enabled }}
+kubectl port-forward svc/{{ include "grid-autopilot.fullname" . }}-gmcp-vision 8003:8003
+{{- end }}
+{{- if .Values.gmcp.nlp.enabled }}
+kubectl port-forward svc/{{ include "grid-autopilot.fullname" . }}-gmcp-nlp 8004:8004
+{{- end }}
+{{- if .Values.gmcp.topology.enabled }}
+kubectl port-forward svc/{{ include "grid-autopilot.fullname" . }}-gmcp-topology 8005:8005
+{{- end }}
+{{- if .Values.gmcp.consistency.enabled }}
+kubectl port-forward svc/{{ include "grid-autopilot.fullname" . }}-gmcp-consistency 8006:8006
+{{- end }}
+{{- if .Values.gmcp.knowledge.enabled }}
+kubectl port-forward svc/{{ include "grid-autopilot.fullname" . }}-gmcp-knowledge 8007:8007
+{{- end }}
+{{- if .Values.gmcp.digitalTwin.enabled }}
+kubectl port-forward svc/{{ include "grid-autopilot.fullname" . }}-gmcp-digital-twin 8008:8008
+{{- end }}
+
+# ISDP 平台服务
+{{- if .Values.isdp.llmEngine.enabled }}
+kubectl port-forward svc/{{ include "grid-autopilot.fullname" . }}-isdp-llm-engine 8101:8101
+{{- end }}
+{{- if .Values.isdp.retrieval.enabled }}
+kubectl port-forward svc/{{ include "grid-autopilot.fullname" . }}-isdp-retrieval 8102:8102
+{{- end }}
+{{- if .Values.isdp.scheduling.enabled }}
+kubectl port-forward svc/{{ include "grid-autopilot.fullname" . }}-isdp-scheduling 8103:8103
+{{- end }}
+{{- if .Values.isdp.riskCheck.enabled }}
+kubectl port-forward svc/{{ include "grid-autopilot.fullname" . }}-isdp-risk-check 8104:8104
+{{- end }}
+{{- if .Values.isdp.ticketGen.enabled }}
+kubectl port-forward svc/{{ include "grid-autopilot.fullname" . }}-isdp-ticket-gen 8105:8105
+{{- end }}
+{{- if .Values.isdp.taskGraph.enabled }}
+kubectl port-forward svc/{{ include "grid-autopilot.fullname" . }}-isdp-task-graph 8106:8106
+{{- end }}
+{{- if .Values.isdp.chat.enabled }}
+kubectl port-forward svc/{{ include "grid-autopilot.fullname" . }}-isdp-chat 8110:8110
+{{- end }}
+{{- if .Values.isdp.autopilot.enabled }}
+kubectl port-forward svc/{{ include "grid-autopilot.fullname" . }}-isdp-autopilot 8111:8111
+{{- end }}
+{{- if .Values.isdp.humanAi.enabled }}
+kubectl port-forward svc/{{ include "grid-autopilot.fullname" . }}-isdp-human-ai 8112:8112
+{{- end }}
+
+# FCDS 平台服务
+{{- if .Values.fcds.alarmFusion.enabled }}
+kubectl port-forward svc/{{ include "grid-autopilot.fullname" . }}-fcds-alarm-fusion 8201:8201
+{{- end }}
+{{- if .Values.fcds.situation.enabled }}
+kubectl port-forward svc/{{ include "grid-autopilot.fullname" . }}-fcds-situation 8202:8202
+{{- end }}
+{{- if .Values.fcds.diagnosis.enabled }}
+kubectl port-forward svc/{{ include "grid-autopilot.fullname" . }}-fcds-diagnosis 8203:8203
+{{- end }}
+{{- if .Values.fcds.decision.enabled }}
+kubectl port-forward svc/{{ include "grid-autopilot.fullname" . }}-fcds-decision 8204:8204
+{{- end }}
+{{- if .Values.fcds.explanation.enabled }}
+kubectl port-forward svc/{{ include "grid-autopilot.fullname" . }}-fcds-explanation 8113:8113
+{{- end }}
+{{- if .Values.fcds.execution.enabled }}
+kubectl port-forward svc/{{ include "grid-autopilot.fullname" . }}-fcds-execution 8114:8114
+{{- end }}
+{{- end }}
+
+==============================================================================
+  服务端口映射表
+==============================================================================
+
+平台      | 服务名称          | 端口
+----------|-------------------|------
+Base      | user-management   | 8000
+GMCP      | data-ingestion    | 8001
+GMCP      | time-series       | 8002
+GMCP      | vision            | 8003
+GMCP      | nlp               | 8004
+GMCP      | topology          | 8005
+GMCP      | consistency       | 8006
+GMCP      | knowledge         | 8007
+GMCP      | digital-twin      | 8008
+ISDP      | llm-engine        | 8101
+ISDP      | retrieval         | 8102
+ISDP      | scheduling        | 8103
+ISDP      | risk-check        | 8104
+ISDP      | ticket-gen        | 8105
+ISDP      | task-graph        | 8106
+ISDP      | chat              | 8110
+ISDP      | autopilot         | 8111
+ISDP      | human-ai          | 8112
+FCDS      | alarm-fusion      | 8201
+FCDS      | situation         | 8202
+FCDS      | diagnosis         | 8203
+FCDS      | decision          | 8204
+FCDS      | explanation       | 8113
+FCDS      | execution         | 8114
+
+==============================================================================
+  健康检查端点
+==============================================================================
+
+所有服务提供以下健康检查端点:
+
+- /health/live  - 存活检查 (Liveness Probe)
+- /health/ready - 就绪检查 (Readiness Probe)
+- /health       - 综合健康检查
+
+示例:
+  curl http://localhost:8001/health/ready
+
+==============================================================================
+  有用的命令
+==============================================================================
+
+# 查看所有 Pod 状态
+kubectl get pods -l app.kubernetes.io/instance={{ .Release.Name }}
+
+# 查看服务日志
+kubectl logs -l app.kubernetes.io/instance={{ .Release.Name }} -f
+
+# 查看特定平台的服务
+kubectl get pods -l grid-autopilot.io/platform=gmcp
+kubectl get pods -l grid-autopilot.io/platform=isdp
+kubectl get pods -l grid-autopilot.io/platform=fcds
+
+# 扩展服务副本数
+kubectl scale deployment {{ include "grid-autopilot.fullname" . }}-gmcp-data-ingestion --replicas=3
+
+==============================================================================
+  更多信息
+==============================================================================
+
+文档: https://github.com/your-org/grid-autopilot/docs
+问题反馈: https://github.com/your-org/grid-autopilot/issues

@@ -1,4 +1,14 @@
+# ==============================================================================
 # Grid AutoPilot Helm Chart Values
+# ==============================================================================
+# 电网自主巡航系统 - Kubernetes 部署配置
+#
+# 端口映射规范:
+#   - Base (8000): user-management
+#   - GMCP (8001-8008): 电网多模态认知平台
+#   - ISDP (8101-8112): 智能调度决策平台
+#   - FCDS (8201-8204, 8113-8114): 故障协同处置系统
+# ==============================================================================
 
 global:
   imageRegistry: ""
@@ -11,8 +21,196 @@ common:
   logLevel: INFO
   jaegerEndpoint: "http://jaeger-collector:14268/api/traces"
   samplingRate: 0.1
+  corsOrigins:
+    - "http://localhost:3000"
+    - "https://frontend-iota-black-43.vercel.app"
 
-# ISDP Services
+# Secrets configuration (override in production)
+secrets:
+  jwtSecretKey: ""  # Will be auto-generated if empty
+  databaseUrl: ""   # Override if not using built-in PostgreSQL
+  redisUrl: ""      # Override if not using built-in Redis
+  openaiApiKey: ""
+  anthropicApiKey: ""
+  vllmApiKey: ""
+
+# ==============================================================================
+# Base Services
+# ==============================================================================
+
+userManagement:
+  enabled: true
+  replicaCount: 2
+  image:
+    repository: grid-autopilot/user-management
+    tag: latest
+    pullPolicy: IfNotPresent
+  service:
+    type: ClusterIP
+    port: 8000
+  resources:
+    requests:
+      cpu: 250m
+      memory: 512Mi
+    limits:
+      cpu: 1000m
+      memory: 2Gi
+
+# ==============================================================================
+# GMCP Platform Services (电网多模态认知平台)
+# Port Range: 8001-8008
+# ==============================================================================
+
+gmcp:
+  dataIngestion:
+    enabled: true
+    replicaCount: 2
+    image:
+      repository: grid-autopilot/gmcp-data-ingestion
+      tag: latest
+      pullPolicy: IfNotPresent
+    service:
+      type: ClusterIP
+      port: 8001
+    resources:
+      requests:
+        cpu: 500m
+        memory: 1Gi
+      limits:
+        cpu: 2000m
+        memory: 4Gi
+
+  timeSeries:
+    enabled: true
+    replicaCount: 2
+    image:
+      repository: grid-autopilot/gmcp-time-series
+      tag: latest
+      pullPolicy: IfNotPresent
+    service:
+      type: ClusterIP
+      port: 8002
+    resources:
+      requests:
+        cpu: 500m
+        memory: 1Gi
+      limits:
+        cpu: 2000m
+        memory: 4Gi
+
+  vision:
+    enabled: true
+    replicaCount: 2
+    image:
+      repository: grid-autopilot/gmcp-vision
+      tag: latest
+      pullPolicy: IfNotPresent
+    service:
+      type: ClusterIP
+      port: 8003
+    resources:
+      requests:
+        cpu: 1000m
+        memory: 2Gi
+      limits:
+        cpu: 4000m
+        memory: 8Gi
+
+  nlp:
+    enabled: true
+    replicaCount: 2
+    image:
+      repository: grid-autopilot/gmcp-nlp
+      tag: latest
+      pullPolicy: IfNotPresent
+    service:
+      type: ClusterIP
+      port: 8004
+    resources:
+      requests:
+        cpu: 500m
+        memory: 1Gi
+      limits:
+        cpu: 2000m
+        memory: 4Gi
+
+  topology:
+    enabled: true
+    replicaCount: 2
+    image:
+      repository: grid-autopilot/gmcp-topology
+      tag: latest
+      pullPolicy: IfNotPresent
+    service:
+      type: ClusterIP
+      port: 8005
+    resources:
+      requests:
+        cpu: 250m
+        memory: 512Mi
+      limits:
+        cpu: 1000m
+        memory: 2Gi
+
+  consistency:
+    enabled: true
+    replicaCount: 2
+    image:
+      repository: grid-autopilot/gmcp-consistency
+      tag: latest
+      pullPolicy: IfNotPresent
+    service:
+      type: ClusterIP
+      port: 8006
+    resources:
+      requests:
+        cpu: 250m
+        memory: 512Mi
+      limits:
+        cpu: 1000m
+        memory: 2Gi
+
+  knowledge:
+    enabled: true
+    replicaCount: 2
+    image:
+      repository: grid-autopilot/gmcp-knowledge
+      tag: latest
+      pullPolicy: IfNotPresent
+    service:
+      type: ClusterIP
+      port: 8007
+    resources:
+      requests:
+        cpu: 250m
+        memory: 512Mi
+      limits:
+        cpu: 1000m
+        memory: 2Gi
+
+  digitalTwin:
+    enabled: true
+    replicaCount: 2
+    image:
+      repository: grid-autopilot/gmcp-digital-twin
+      tag: latest
+      pullPolicy: IfNotPresent
+    service:
+      type: ClusterIP
+      port: 8008
+    resources:
+      requests:
+        cpu: 500m
+        memory: 1Gi
+      limits:
+        cpu: 2000m
+        memory: 4Gi
+
+# ==============================================================================
+# ISDP Platform Services (智能调度决策平台)
+# Port Range: 8101-8112
+# ==============================================================================
+
 isdp:
   llmEngine:
     enabled: true
@@ -23,7 +221,7 @@ isdp:
       pullPolicy: IfNotPresent
     service:
       type: ClusterIP
-      port: 8000
+      port: 8101
     resources:
       requests:
         cpu: 500m
@@ -46,7 +244,7 @@ isdp:
       pullPolicy: IfNotPresent
     service:
       type: ClusterIP
-      port: 8001
+      port: 8102
     resources:
       requests:
         cpu: 250m
@@ -61,9 +259,10 @@ isdp:
     image:
       repository: grid-autopilot/isdp-scheduling
       tag: latest
+      pullPolicy: IfNotPresent
     service:
       type: ClusterIP
-      port: 8002
+      port: 8103
     resources:
       requests:
         cpu: 250m
@@ -78,9 +277,10 @@ isdp:
     image:
       repository: grid-autopilot/isdp-risk-check
       tag: latest
+      pullPolicy: IfNotPresent
     service:
       type: ClusterIP
-      port: 8003
+      port: 8104
     resources:
       requests:
         cpu: 250m
@@ -95,9 +295,10 @@ isdp:
     image:
       repository: grid-autopilot/isdp-ticket-gen
       tag: latest
+      pullPolicy: IfNotPresent
     service:
       type: ClusterIP
-      port: 8004
+      port: 8105
     resources:
       requests:
         cpu: 250m
@@ -112,9 +313,10 @@ isdp:
     image:
       repository: grid-autopilot/isdp-task-graph
       tag: latest
+      pullPolicy: IfNotPresent
     service:
       type: ClusterIP
-      port: 8005
+      port: 8106
     resources:
       requests:
         cpu: 250m
@@ -123,17 +325,16 @@ isdp:
         cpu: 1000m
         memory: 2Gi
 
-# GMCP Services
-gmcp:
-  dataIngestion:
+  chat:
     enabled: true
     replicaCount: 2
     image:
-      repository: grid-autopilot/gmcp-data-ingestion
+      repository: grid-autopilot/isdp-chat
       tag: latest
+      pullPolicy: IfNotPresent
     service:
       type: ClusterIP
-      port: 9000
+      port: 8110
     resources:
       requests:
         cpu: 500m
@@ -142,15 +343,16 @@ gmcp:
         cpu: 2000m
         memory: 4Gi
 
-  timeSeries:
+  autopilot:
     enabled: true
     replicaCount: 2
     image:
-      repository: grid-autopilot/gmcp-time-series
+      repository: grid-autopilot/isdp-autopilot
       tag: latest
+      pullPolicy: IfNotPresent
     service:
       type: ClusterIP
-      port: 9001
+      port: 8111
     resources:
       requests:
         cpu: 500m
@@ -159,15 +361,58 @@ gmcp:
         cpu: 2000m
         memory: 4Gi
 
-  vision:
+  humanAi:
     enabled: true
     replicaCount: 2
     image:
-      repository: grid-autopilot/gmcp-vision
+      repository: grid-autopilot/isdp-human-ai
       tag: latest
+      pullPolicy: IfNotPresent
     service:
       type: ClusterIP
-      port: 9002
+      port: 8112
+    resources:
+      requests:
+        cpu: 250m
+        memory: 512Mi
+      limits:
+        cpu: 1000m
+        memory: 2Gi
+
+# ==============================================================================
+# FCDS Platform Services (故障协同处置系统)
+# Port Range: 8201-8204, 8113-8114
+# ==============================================================================
+
+fcds:
+  alarmFusion:
+    enabled: true
+    replicaCount: 2
+    image:
+      repository: grid-autopilot/fcds-alarm-fusion
+      tag: latest
+      pullPolicy: IfNotPresent
+    service:
+      type: ClusterIP
+      port: 8201
+    resources:
+      requests:
+        cpu: 500m
+        memory: 1Gi
+      limits:
+        cpu: 2000m
+        memory: 4Gi
+
+  situation:
+    enabled: true
+    replicaCount: 2
+    image:
+      repository: grid-autopilot/fcds-situation
+      tag: latest
+      pullPolicy: IfNotPresent
+    service:
+      type: ClusterIP
+      port: 8202
     resources:
       requests:
         cpu: 1000m
@@ -176,123 +421,16 @@ gmcp:
         cpu: 4000m
         memory: 8Gi
 
-  nlp:
-    enabled: true
-    replicaCount: 2
-    image:
-      repository: grid-autopilot/gmcp-nlp
-      tag: latest
-    service:
-      type: ClusterIP
-      port: 9003
-    resources:
-      requests:
-        cpu: 500m
-        memory: 1Gi
-      limits:
-        cpu: 2000m
-        memory: 4Gi
-
-  topology:
-    enabled: true
-    replicaCount: 2
-    image:
-      repository: grid-autopilot/gmcp-topology
-      tag: latest
-    service:
-      type: ClusterIP
-      port: 9004
-    resources:
-      requests:
-        cpu: 250m
-        memory: 512Mi
-      limits:
-        cpu: 1000m
-        memory: 2Gi
-
-  consistency:
-    enabled: true
-    replicaCount: 2
-    image:
-      repository: grid-autopilot/gmcp-consistency
-      tag: latest
-    service:
-      type: ClusterIP
-      port: 9005
-    resources:
-      requests:
-        cpu: 250m
-        memory: 512Mi
-      limits:
-        cpu: 1000m
-        memory: 2Gi
-
-  knowledge:
-    enabled: true
-    replicaCount: 2
-    image:
-      repository: grid-autopilot/gmcp-knowledge
-      tag: latest
-    service:
-      type: ClusterIP
-      port: 9006
-    resources:
-      requests:
-        cpu: 250m
-        memory: 512Mi
-      limits:
-        cpu: 1000m
-        memory: 2Gi
-
-  digitalTwin:
-    enabled: true
-    replicaCount: 2
-    image:
-      repository: grid-autopilot/gmcp-digital-twin
-      tag: latest
-    service:
-      type: ClusterIP
-      ports:
-        http: 9007
-        ws: 9008
-    resources:
-      requests:
-        cpu: 500m
-        memory: 1Gi
-      limits:
-        cpu: 2000m
-        memory: 4Gi
-
-# FCDS Services
-fcds:
-  alarmFusion:
-    enabled: true
-    replicaCount: 2
-    image:
-      repository: grid-autopilot/fcds-alarm-fusion
-      tag: latest
-    service:
-      type: ClusterIP
-      ports:
-        http: 7000
-        ws: 7001
-    resources:
-      requests:
-        cpu: 500m
-        memory: 1Gi
-      limits:
-        cpu: 2000m
-        memory: 4Gi
-
   diagnosis:
     enabled: true
     replicaCount: 2
     image:
       repository: grid-autopilot/fcds-diagnosis
       tag: latest
+      pullPolicy: IfNotPresent
     service:
       type: ClusterIP
-      port: 7001
+      port: 8203
     resources:
       requests:
         cpu: 1000m
@@ -307,9 +445,10 @@ fcds:
     image:
       repository: grid-autopilot/fcds-decision
       tag: latest
+      pullPolicy: IfNotPresent
     service:
       type: ClusterIP
-      port: 7002
+      port: 8204
     resources:
       requests:
         cpu: 1000m
@@ -318,24 +457,63 @@ fcds:
         cpu: 4000m
         memory: 8Gi
 
-  situation:
+  explanation:
     enabled: true
     replicaCount: 2
     image:
-      repository: grid-autopilot/fcds-situation
+      repository: grid-autopilot/fcds-explanation
       tag: latest
+      pullPolicy: IfNotPresent
     service:
       type: ClusterIP
-      port: 7003
+      port: 8113
     resources:
       requests:
-        cpu: 1000m
-        memory: 2Gi
+        cpu: 500m
+        memory: 1Gi
       limits:
-        cpu: 4000m
-        memory: 8Gi
+        cpu: 2000m
+        memory: 4Gi
 
+  execution:
+    enabled: true
+    replicaCount: 2
+    image:
+      repository: grid-autopilot/fcds-execution
+      tag: latest
+      pullPolicy: IfNotPresent
+    service:
+      type: ClusterIP
+      port: 8114
+    resources:
+      requests:
+        cpu: 500m
+        memory: 1Gi
+      limits:
+        cpu: 2000m
+        memory: 4Gi
+
+# ==============================================================================
+# Ingress Configuration
+# ==============================================================================
+
+ingress:
+  enabled: false
+  className: "nginx"
+  annotations:
+    nginx.ingress.kubernetes.io/proxy-body-size: "100m"
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "600"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "600"
+  host: "grid-autopilot.example.com"
+  tls: []
+  #  - secretName: grid-autopilot-tls
+  #    hosts:
+  #      - grid-autopilot.example.com
+
+# ==============================================================================
 # Monitoring
+# ==============================================================================
+
 monitoring:
   jaeger:
     enabled: true
@@ -343,7 +521,7 @@ monitoring:
       enabled: true
       image:
         repository: jaegertracing/all-in-one
-        tag: 1.51
+        tag: "1.51"
       resources:
         requests:
           cpu: 200m
@@ -352,12 +530,15 @@ monitoring:
           cpu: 1000m
           memory: 2Gi
 
+# ==============================================================================
 # External Dependencies
+# ==============================================================================
+
 postgresql:
   enabled: true
   auth:
     username: grid_autopilot
-    password: "" # Set via secrets
+    password: ""  # Set via secrets
     database: grid_autopilot
   primary:
     persistence:
@@ -404,7 +585,7 @@ kafka:
 neo4j:
   enabled: true
   neo4j:
-    password: "" # Set via secrets
+    password: ""  # Set via secrets
   volumes:
     data:
       mode: defaultStorageClass

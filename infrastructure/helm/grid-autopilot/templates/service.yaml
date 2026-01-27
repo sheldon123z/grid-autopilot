@@ -1,0 +1,158 @@
+{{/*
+==============================================================================
+Grid AutoPilot - Services
+==============================================================================
+Kubernetes Services for all microservices.
+*/}}
+
+{{/*
+==============================================================================
+User Management Service (Base)
+==============================================================================
+*/}}
+{{- if .Values.userManagement.enabled }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "grid-autopilot.fullname" . }}-user-management
+  labels:
+    {{- include "grid-autopilot.labels" . | nindent 4 }}
+    app.kubernetes.io/component: user-management
+    grid-autopilot.io/platform: base
+spec:
+  type: {{ .Values.userManagement.service.type | default "ClusterIP" }}
+  ports:
+    - port: 8000
+      targetPort: http
+      protocol: TCP
+      name: http
+  selector:
+    {{- include "grid-autopilot.selectorLabels" . | nindent 4 }}
+    app.kubernetes.io/component: user-management
+{{- end }}
+
+{{/*
+==============================================================================
+GMCP Platform Services
+==============================================================================
+*/}}
+
+{{- $gmcpServices := dict
+  "data-ingestion" (dict "port" 8001 "config" .Values.gmcp.dataIngestion)
+  "time-series" (dict "port" 8002 "config" .Values.gmcp.timeSeries)
+  "vision" (dict "port" 8003 "config" .Values.gmcp.vision)
+  "nlp" (dict "port" 8004 "config" .Values.gmcp.nlp)
+  "topology" (dict "port" 8005 "config" .Values.gmcp.topology)
+  "consistency" (dict "port" 8006 "config" .Values.gmcp.consistency)
+  "knowledge" (dict "port" 8007 "config" .Values.gmcp.knowledge)
+  "digital-twin" (dict "port" 8008 "config" .Values.gmcp.digitalTwin)
+}}
+
+{{- range $serviceName, $serviceInfo := $gmcpServices }}
+{{- $config := $serviceInfo.config }}
+{{- if $config.enabled }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "grid-autopilot.fullname" $ }}-gmcp-{{ $serviceName }}
+  labels:
+    {{- include "grid-autopilot.labels" $ | nindent 4 }}
+    app.kubernetes.io/component: gmcp-{{ $serviceName }}
+    grid-autopilot.io/platform: gmcp
+spec:
+  type: {{ $config.service.type | default "ClusterIP" }}
+  ports:
+    - port: {{ $serviceInfo.port }}
+      targetPort: http
+      protocol: TCP
+      name: http
+  selector:
+    {{- include "grid-autopilot.selectorLabels" $ | nindent 4 }}
+    app.kubernetes.io/component: gmcp-{{ $serviceName }}
+{{- end }}
+{{- end }}
+
+{{/*
+==============================================================================
+ISDP Platform Services
+==============================================================================
+*/}}
+
+{{- $isdpServices := dict
+  "llm-engine" (dict "port" 8101 "config" .Values.isdp.llmEngine)
+  "retrieval" (dict "port" 8102 "config" .Values.isdp.retrieval)
+  "scheduling" (dict "port" 8103 "config" .Values.isdp.scheduling)
+  "risk-check" (dict "port" 8104 "config" .Values.isdp.riskCheck)
+  "ticket-gen" (dict "port" 8105 "config" .Values.isdp.ticketGen)
+  "task-graph" (dict "port" 8106 "config" .Values.isdp.taskGraph)
+  "chat" (dict "port" 8110 "config" .Values.isdp.chat)
+  "autopilot" (dict "port" 8111 "config" .Values.isdp.autopilot)
+  "human-ai" (dict "port" 8112 "config" .Values.isdp.humanAi)
+}}
+
+{{- range $serviceName, $serviceInfo := $isdpServices }}
+{{- $config := $serviceInfo.config }}
+{{- if and $config $config.enabled }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "grid-autopilot.fullname" $ }}-isdp-{{ $serviceName }}
+  labels:
+    {{- include "grid-autopilot.labels" $ | nindent 4 }}
+    app.kubernetes.io/component: isdp-{{ $serviceName }}
+    grid-autopilot.io/platform: isdp
+spec:
+  type: {{ $config.service.type | default "ClusterIP" }}
+  ports:
+    - port: {{ $serviceInfo.port }}
+      targetPort: http
+      protocol: TCP
+      name: http
+  selector:
+    {{- include "grid-autopilot.selectorLabels" $ | nindent 4 }}
+    app.kubernetes.io/component: isdp-{{ $serviceName }}
+{{- end }}
+{{- end }}
+
+{{/*
+==============================================================================
+FCDS Platform Services
+==============================================================================
+*/}}
+
+{{- $fcdsServices := dict
+  "alarm-fusion" (dict "port" 8201 "config" .Values.fcds.alarmFusion)
+  "situation" (dict "port" 8202 "config" .Values.fcds.situation)
+  "diagnosis" (dict "port" 8203 "config" .Values.fcds.diagnosis)
+  "decision" (dict "port" 8204 "config" .Values.fcds.decision)
+  "explanation" (dict "port" 8113 "config" .Values.fcds.explanation)
+  "execution" (dict "port" 8114 "config" .Values.fcds.execution)
+}}
+
+{{- range $serviceName, $serviceInfo := $fcdsServices }}
+{{- $config := $serviceInfo.config }}
+{{- if and $config $config.enabled }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "grid-autopilot.fullname" $ }}-fcds-{{ $serviceName }}
+  labels:
+    {{- include "grid-autopilot.labels" $ | nindent 4 }}
+    app.kubernetes.io/component: fcds-{{ $serviceName }}
+    grid-autopilot.io/platform: fcds
+spec:
+  type: {{ $config.service.type | default "ClusterIP" }}
+  ports:
+    - port: {{ $serviceInfo.port }}
+      targetPort: http
+      protocol: TCP
+      name: http
+  selector:
+    {{- include "grid-autopilot.selectorLabels" $ | nindent 4 }}
+    app.kubernetes.io/component: fcds-{{ $serviceName }}
+{{- end }}
+{{- end }}
