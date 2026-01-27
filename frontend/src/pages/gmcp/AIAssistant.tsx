@@ -120,8 +120,8 @@ const gmcpTemplates = [
   },
 ];
 
-// Provider display info
-const providerDisplayInfo: Record<string, { name: string; nameZh: string; icon: typeof Server; color: string }> = {
+// Provider display info (reserved for future provider selector UI)
+const _providerDisplayInfo: Record<string, { name: string; nameZh: string; icon: typeof Server; color: string }> = {
   legacy: { name: "Local vLLM", nameZh: "本地vLLM", icon: Server, color: "text-grid-gmcp" },
   vllm: { name: "vLLM", nameZh: "vLLM服务", icon: Server, color: "text-grid-gmcp" },
   openai: { name: "OpenAI", nameZh: "OpenAI", icon: Cloud, color: "text-green-500" },

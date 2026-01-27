@@ -692,11 +692,10 @@ interface TaskDetailPanelProps {
   onClose: () => void;
 }
 
-function TaskDetailPanel({ task, graphId, onRetry, onClose }: TaskDetailPanelProps) {
+function TaskDetailPanel({ task, graphId: _graphId, onRetry, onClose }: TaskDetailPanelProps) {
   if (!task) return null;
 
   const config = statusConfig[task.status as keyof typeof statusConfig] || statusConfig.pending;
-  const Icon = config.icon;
 
   return (
     <motion.div

@@ -527,20 +527,20 @@ export function SchedulingPanel() {
     reset: resetExecution,
   } = useAgentExecution();
 
-  useEffect(() => {
-    loadTasks();
-  }, []);
-
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [statusFilter, searchTerm]);
-
-  const loadTasks = async () => {
+  const loadTasks = useCallback(async () => {
     setLoading(true);
     await new Promise((r) => setTimeout(r, 500));
     setTasks(mockTasks);
     setLoading(false);
-  };
+  }, []);
+
+  useEffect(() => {
+    loadTasks();
+  }, [loadTasks]);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [statusFilter, searchTerm]);
 
   // Handle task execution via agent
   const handleExecuteTask = useCallback(async (task: SchedulingTask) => {

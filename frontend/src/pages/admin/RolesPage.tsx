@@ -336,7 +336,29 @@ function SciFiPermissionCheckbox({
   disabled,
 }: SciFiPermissionCheckboxProps) {
   const [searchQuery, setSearchQuery] = useState('');
-  const [expandedGroups, setExpandedGroups] = useState<Set<string>>(new Set());
+
+  // Initialize expanded groups with all resources from permissions (lazy initialization)
+  const [expandedGroups, setExpandedGroups] = useState<Set<string>>(() => {
+    const resources = [...new Set(permissions.map(p => p.resource))];
+    return new Set(resources);
+  });
+
+  // Track if we've initialized based on permissions prop changes
+  const [hasInitialized, setHasInitialized] = useState(false);
+
+  // Re-initialize when permissions change and we haven't initialized yet
+  const resourcesKey = useMemo(() => {
+    return [...new Set(permissions.map(p => p.resource))].sort().join(',');
+  }, [permissions]);
+
+  // When permissions change, expand all new groups
+  useMemo(() => {
+    if (!hasInitialized && permissions.length > 0) {
+      const resources = [...new Set(permissions.map(p => p.resource))];
+      setExpandedGroups(new Set(resources));
+      setHasInitialized(true);
+    }
+  }, [resourcesKey, hasInitialized, permissions]);
 
   // Group permissions by resource
   const permissionGroups = useMemo(() => {
@@ -354,14 +376,6 @@ function SciFiPermissionCheckbox({
 
     return Object.values(groups);
   }, [permissions]);
-
-  // Auto-expand all groups on initial load
-  useEffect(() => {
-    if (permissions.length > 0 && expandedGroups.size === 0) {
-      const allResources = [...new Set(permissions.map(p => p.resource))];
-      setExpandedGroups(new Set(allResources));
-    }
-  }, [permissions, expandedGroups.size]);
 
   // Filter groups by search query
   const filteredGroups = useMemo(() => {

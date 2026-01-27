@@ -130,13 +130,6 @@ const severityStyles: Record<
   },
 };
 
-const statusLabelKeys: Record<FaultStatus, string> = {
-  detected: "diagnosisPanel.detected",
-  analyzing: "diagnosisPanel.analyzing",
-  diagnosed: "diagnosisPanel.diagnosed",
-  resolved: "diagnosisPanel.resolved",
-};
-
 const statusIcons: Record<FaultStatus, React.ElementType> = {
   detected: Target,
   analyzing: Activity,
