@@ -1,0 +1,211 @@
+name: 📚 文档健康检查
+
+on:
+  # 每周一上午 9:00 自动运行
+  schedule:
+    - cron: '0 1 * * 1'  # UTC 01:00 = 北京时间 09:00
+
+  # PR 包含文档变更时运行
+  pull_request:
+    paths:
+      - 'docs/**'
+      - 'services/**/*.md'
+      - 'README.md'
+      - 'CLAUDE.md'
+
+  # 手动触发
+  workflow_dispatch:
+
+jobs:
+  check-docs-health:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: 📥 检出代码
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # 获取完整历史用于检查变更
+
+      - name: 🐍 设置 Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+
+      - name: 📦 安装依赖
+        run: |
+          pip install pyyaml
+
+      - name: 🔍 运行文档健康检查
+        id: health-check
+        run: |
+          python scripts/check-docs-health.py docs > health-report.txt 2>&1
+          cat health-report.txt
+
+      - name: 📊 生成健康报告
+        if: always()
+        run: |
+          echo "## 📚 文档健康检查报告" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo '```' >> $GITHUB_STEP_SUMMARY
+          cat health-report.txt >> $GITHUB_STEP_SUMMARY
+          echo '```' >> $GITHUB_STEP_SUMMARY
+
+      - name: 💬 评论 PR（如果有问题）
+        if: github.event_name == 'pull_request' && failure()
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const report = fs.readFileSync('health-report.txt', 'utf8');
+
+            github.rest.issues.createComment({
+              issue_number: context.issue.number,
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              body: `## 📚 文档健康检查失败
+
+\`\`\`
+${report}
+\`\`\`
+
+请根据上述报告修复文档问题。参考 [文档贡献指南](https://github.com/${context.repo.owner}/${context.repo.repo}/blob/main/docs/CONTRIBUTING.md)`
+            });
+
+      - name: ⬆️ 上传健康报告
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: docs-health-report
+          path: health-report.txt
+          retention-days: 30
+
+      - name: ❌ 失败时退出
+        if: failure()
+        run: exit 1
+
+  check-metadata-completeness:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: 📥 检出代码
+        uses: actions/checkout@v4
+
+      - name: 🔍 检查文档元数据
+        run: |
+          echo "## 📋 元数据完整性检查" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+
+          missing_metadata=0
+
+          for file in $(find docs -name "*.md" -not -path "docs/archive/*"); do
+            if ! grep -q "^---$" "$file"; then
+              echo "- ❌ **缺少元数据**: \`$file\`" >> $GITHUB_STEP_SUMMARY
+              missing_metadata=$((missing_metadata + 1))
+            fi
+          done
+
+          if [ $missing_metadata -eq 0 ]; then
+            echo "✅ 所有文档都包含元数据" >> $GITHUB_STEP_SUMMARY
+          else
+            echo "" >> $GITHUB_STEP_SUMMARY
+            echo "⚠️ 发现 $missing_metadata 个文档缺少元数据" >> $GITHUB_STEP_SUMMARY
+            exit 1
+          fi
+
+  check-broken-links:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: 📥 检出代码
+        uses: actions/checkout@v4
+
+      - name: 🔗 检查断开的链接
+        uses: lycheeverse/lychee-action@v1
+        with:
+          args: --verbose --no-progress 'docs/**/*.md' 'README.md' 'CLAUDE.md'
+          fail: true
+        env:
+          GITHUB_TOKEN: ${{secrets.GITHUB_TOKEN}}
+
+  check-outdated-docs:
+    runs-on: ubuntu-latest
+    if: github.event_name == 'schedule'  # 仅在定期任务中运行
+
+    steps:
+      - name: 📥 检出代码
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: 🐍 设置 Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: 📦 安装依赖
+        run: |
+          pip install pyyaml
+
+      - name: 📅 检查过时文档
+        run: |
+          python scripts/check-docs-health.py docs | grep -A 100 "过时文档" > outdated.txt || true
+
+          if [ -s outdated.txt ]; then
+            echo "## ⚠️ 发现过时文档" >> $GITHUB_STEP_SUMMARY
+            echo "" >> $GITHUB_STEP_SUMMARY
+            echo '```' >> $GITHUB_STEP_SUMMARY
+            cat outdated.txt >> $GITHUB_STEP_SUMMARY
+            echo '```' >> $GITHUB_STEP_SUMMARY
+          else
+            echo "✅ 所有文档都是最新的" >> $GITHUB_STEP_SUMMARY
+          fi
+
+      - name: 📧 创建 Issue（如果有过时文档）
+        if: hashFiles('outdated.txt') != ''
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const outdated = fs.readFileSync('outdated.txt', 'utf8');
+
+            if (!outdated.trim()) {
+              console.log('没有过时文档');
+              return;
+            }
+
+            // 检查是否已有相关 Issue
+            const issues = await github.rest.issues.listForRepo({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              state: 'open',
+              labels: 'documentation,outdated'
+            });
+
+            if (issues.data.length > 0) {
+              console.log('已存在相关 Issue，跳过创建');
+              return;
+            }
+
+            // 创建新 Issue
+            await github.rest.issues.create({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              title: '📅 文档需要更新',
+              body: `## 自动检测到过时文档
+
+以下文档可能需要更新：
+
+\`\`\`
+${outdated}
+\`\`\`
+
+**建议操作**：
+1. 检查上述文档的 \`last_updated\` 字段
+2. 验证文档内容是否与最新代码一致
+3. 更新文档并修改 \`last_updated\` 字段
+4. 考虑调整 \`review_cycle\` 字段
+
+参考 [文档贡献指南](https://github.com/${context.repo.owner}/${context.repo.repo}/blob/main/docs/CONTRIBUTING.md)`,
+              labels: ['documentation', 'outdated', 'automated']
+            });

@@ -239,7 +239,7 @@ def main():
 
     # 添加body和footer
     full_message = (
-        f"{commit_msg}\n\n{body}\n\nCo-Authored-By: Claude Opus 4.5 <noreply@anthropic.com>"
+        f"{commit_msg}\n\n{body}\n\n "
     )
 
     # 执行git add

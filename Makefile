@@ -1,4 +1,4 @@
-.PHONY: help install test docker-up docker-down perf-test perf-test-demo perf-profile perf-profile-demo
+.PHONY: help install test docker-up docker-down perf-test perf-test-demo perf-profile perf-profile-demo docs-check docs-migrate docs-migrate-execute
 
 help:
 	@echo "Grid AutoPilot - Available Commands"
@@ -14,6 +14,11 @@ help:
 	@echo "  perf-test-demo       - Run load tests in demo mode (no server)"
 	@echo "  perf-profile         - Run SQL query profiling (requires DB_URL)"
 	@echo "  perf-profile-demo    - Run SQL profiling in demo mode"
+	@echo ""
+	@echo "Documentation Management:"
+	@echo "  docs-check           - Check documentation health (naming, metadata, outdated)"
+	@echo "  docs-migrate         - Dry-run: Preview documentation reorganization"
+	@echo "  docs-migrate-execute - Execute documentation reorganization"
 
 install:
 	cd services/user-management && python3 -m venv venv && . venv/bin/activate && pip install -r requirements.txt
@@ -88,3 +93,29 @@ perf-smoke:
 		--test login \
 		--users 10 \
 		--duration 10
+
+# Documentation Management Commands
+# ----------------------------------
+
+# Check documentation health
+docs-check:
+	@echo "🔍 检查文档健康度..."
+	@python3 scripts/check-docs-health.py docs
+
+# Preview documentation migration (dry-run)
+docs-migrate:
+	@echo "🔄 预览文档迁移（Dry Run）..."
+	@python3 scripts/migrate-docs.py docs
+
+# Execute documentation migration
+docs-migrate-execute:
+	@echo "⚠️  即将执行文档迁移，这会移动/重命名文件！"
+	@read -p "确认执行? (y/N) " -n 1 -r; \
+	echo; \
+	if [[ $$REPLY =~ ^[Yy]$$ ]]; then \
+		python3 scripts/migrate-docs.py docs --execute; \
+		echo "✅ 迁移完成！"; \
+		echo "💡 建议运行: make docs-check"; \
+	else \
+		echo "❌ 已取消"; \
+	fi
