@@ -1,0 +1,101 @@
+# ==============================================================================
+# Grid AutoPilot - Unified Microservice Dockerfile Template
+# ==============================================================================
+# Usage:
+#   docker build \
+#     --build-arg PLATFORM=gmcp \
+#     --build-arg SERVICE=data-ingestion \
+#     --build-arg SERVICE_PORT=8001 \
+#     -f infrastructure/docker/Dockerfile.template \
+#     -t grid-autopilot/gmcp-data-ingestion:latest \
+#     .
+#
+# Or use the build.sh script:
+#   ./infrastructure/docker/build.sh gmcp data-ingestion 8001
+# ==============================================================================
+
+# Build arguments
+ARG PLATFORM=gmcp
+ARG SERVICE=data-ingestion
+ARG SERVICE_PORT=8001
+ARG PYTHON_VERSION=3.11
+
+# ==============================================================================
+# Stage 1: Builder - Install dependencies
+# ==============================================================================
+FROM python:${PYTHON_VERSION}-slim AS builder
+
+WORKDIR /build
+
+# Install build dependencies
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    gcc \
+    g++ \
+    libpq-dev \
+    && rm -rf /var/lib/apt/lists/*
+
+# Copy and install shared module dependencies first (better caching)
+COPY shared/requirements.txt ./shared-requirements.txt
+RUN pip install --no-cache-dir --prefix=/install -r shared-requirements.txt || true
+
+# Copy service requirements
+ARG PLATFORM
+ARG SERVICE
+COPY services/${PLATFORM}/${SERVICE}/requirements.txt ./service-requirements.txt
+RUN pip install --no-cache-dir --prefix=/install -r service-requirements.txt
+
+# ==============================================================================
+# Stage 2: Runtime - Production image
+# ==============================================================================
+FROM python:${PYTHON_VERSION}-slim
+
+# Build arguments for runtime
+ARG PLATFORM
+ARG SERVICE
+ARG SERVICE_PORT
+
+# Environment variables
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONPATH=/app/shared:/app/service \
+    SERVICE_NAME=${PLATFORM}-${SERVICE} \
+    SERVICE_PORT=${SERVICE_PORT}
+
+# Install runtime dependencies
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    curl \
+    libpq5 \
+    && rm -rf /var/lib/apt/lists/*
+
+# Create non-root user for security
+RUN useradd -m -u 1000 -s /bin/bash appuser
+
+WORKDIR /app
+
+# Copy Python packages from builder
+COPY --from=builder /install /usr/local
+
+# Copy shared modules
+COPY shared /app/shared
+
+# Copy service code
+COPY services/${PLATFORM}/${SERVICE} /app/service
+
+# Set ownership to non-root user
+RUN chown -R appuser:appuser /app
+
+# Switch to non-root user
+USER appuser
+
+# Health check
+HEALTHCHECK --interval=30s --timeout=10s --start-period=30s --retries=3 \
+    CMD curl -f http://localhost:${SERVICE_PORT}/health/live || curl -f http://localhost:${SERVICE_PORT}/health || exit 1
+
+# Expose service port
+EXPOSE ${SERVICE_PORT}
+
+# Set working directory to service
+WORKDIR /app/service
+
+# Default command - can be overridden
+CMD ["sh", "-c", "python main.py"]

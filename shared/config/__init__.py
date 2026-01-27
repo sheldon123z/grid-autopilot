@@ -1,33 +1,36 @@
 """
-Configuration management with hot reload support.
+Configuration management for Grid AutoPilot services.
 
-This package provides configuration hot reload capabilities for Grid AutoPilot services.
+This package provides:
+1. Base configuration classes for all microservices
+2. Configuration hot reload capabilities
+3. FastAPI integration utilities
 
-Features:
-- Watch configuration files for changes
-- Automatic reload without service restart
-- Validation before applying changes
-- Event-based notifications
-- FastAPI integration
+Base Configuration (Recommended):
+    ```python
+    from shared.config import BaseServiceSettings, preprocess_env_list
 
-Example:
+    # Pre-process list environment variables
+    preprocess_env_list(["CORS_ORIGINS"])
+
+    class MyServiceSettings(BaseServiceSettings):
+        SERVICE_NAME: str = "my-service"
+        PORT: int = 8001
+        BATCH_SIZE: int = 100
+
+    settings = MyServiceSettings()
+    ```
+
+Hot Reload (Optional):
     ```python
     from shared.config import load_config, subscribe_to_changes, start_watching
 
-    # Load configuration with hot reload
     config = load_config("config.yaml")
-
-    # Subscribe to changes
-    def on_config_change(event):
-        print(f"Config changed: {event.changed_keys}")
-
-    subscribe_to_changes(on_config_change)
-
-    # Start watching
+    subscribe_to_changes(lambda e: print(f"Changed: {e.changed_keys}"))
     start_watching()
     ```
 
-For FastAPI integration:
+FastAPI Integration:
     ```python
     from shared.config.fastapi_integration import create_app_with_hot_reload
 
@@ -38,6 +41,17 @@ For FastAPI integration:
     ```
 """
 
+# Base configuration classes (primary API)
+from .base import (
+    BaseServiceSettings,
+    DatabaseSettings,
+    RedisSettings,
+    KafkaSettings,
+    preprocess_env_list,
+    preprocess_database_url,
+)
+
+# Hot reload functionality
 from .hot_reload import (
     ConfigManager,
     ConfigChangeEvent,
@@ -50,6 +64,14 @@ from .hot_reload import (
 )
 
 __all__ = [
+    # Base configuration classes
+    "BaseServiceSettings",
+    "DatabaseSettings",
+    "RedisSettings",
+    "KafkaSettings",
+    "preprocess_env_list",
+    "preprocess_database_url",
+    # Hot reload
     "ConfigManager",
     "ConfigChangeEvent",
     "get_config_manager",

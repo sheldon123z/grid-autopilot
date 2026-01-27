@@ -12,18 +12,19 @@ Key capabilities:
 - Real-time alarm streaming via WebSocket
 """
 
-import sys
-from pathlib import Path
-
-# Fix: Ensure local config.py is found before shared/config package
-sys.path.insert(0, str(Path(__file__).parent.resolve()))
-
-from config import AlarmConfig, CEPConfig, ServiceSettings, get_settings
+# NOTE: sys.path modification removed - PYTHONPATH is now set via environment
+# variable in Docker/production. For local development, run from project root
+# with PYTHONPATH=shared:services/fcds/alarm-fusion python main.py
 
 __version__ = "1.0.0"
+
+# Lazy imports to avoid import errors when PYTHONPATH is not set
+def get_settings():
+    """Get service settings (lazy import)."""
+    from config import get_settings as _get_settings
+    return _get_settings()
+
 __all__ = [
-    "AlarmConfig",
-    "CEPConfig",
-    "ServiceSettings",
     "get_settings",
+    "__version__",
 ]
