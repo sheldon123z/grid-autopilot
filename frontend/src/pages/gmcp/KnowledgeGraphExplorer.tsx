@@ -9,11 +9,14 @@
 // ══════════════════════════════════════════════════════════════════════════════
 
 import { useState, useEffect, useRef, useCallback } from "react";
-import { Plus, Edit2, Trash2, Link, X, Save, AlertTriangle, Brain, ChevronLeft, ChevronRight } from "lucide-react";
+import { Plus, Edit2, Trash2, Link, X, Save, AlertTriangle, Brain, ChevronLeft, ChevronRight, Database, Wifi, WifiOff, Clock, Trash } from "lucide-react";
 import { CypherEditor } from "../../components/CypherEditor";
 import type { KnowledgeEntity, KnowledgeRelation, KnowledgeQueryResult } from "../../types";
 import { useTranslation } from "../../hooks/useTranslation";
 import { PageHeader } from "../../components/ui/PageHeader";
+import { useNeo4jMutation, useNeo4jHealth } from "../../hooks/useNeo4jQuery";
+import { useQueryHistory, formatQueryTimestamp, truncateQuery } from "../../hooks/useQueryHistory";
+import { transformToKnowledgeFormat } from "../../utils/graphTransform";
 
 // ══════════════════════════════════════════════════════════════════════════════
 // Mock Data Generator
@@ -420,16 +423,52 @@ function DeleteConfirmDialog({
 export function KnowledgeGraphExplorer() {
   const { t } = useTranslation("knowledgeGraph");
 
+  // ═══════════════════════════════════════════════════════════════════════════
+  // Neo4j API Integration
+  // ═══════════════════════════════════════════════════════════════════════════
+
+  // Check Neo4j connection health
+  const { data: isConnected } = useNeo4jHealth();
+
+  // Query mutation for executing Cypher queries
+  const { execute: executeNeo4jQuery, isPending: isApiLoading, error: apiError } = useNeo4jMutation({
+    onSuccess: (result) => {
+      if (result.success && result.data) {
+        const transformed = transformToKnowledgeFormat(result.data);
+        setQueryResult(transformed);
+        addQuery(cypherQuery, {
+          executionTime: transformed.executionTime,
+          resultCount: transformed.entities.length,
+        });
+      }
+    },
+    onError: (error) => {
+      console.error("Neo4j query error:", error);
+      // Fallback to mock data on error
+      setQueryResult(mockQueryResult);
+    },
+  });
+
+  // Query history with localStorage persistence
+  const { history: queryHistoryItems, addQuery, removeQuery: removeHistoryItem, clearHistory } = useQueryHistory({
+    storageKey: 'knowledge-graph-query-history',
+    maxItems: 20,
+  });
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // Component State
+  // ═══════════════════════════════════════════════════════════════════════════
+
   const [queryResult, setQueryResult] = useState<KnowledgeQueryResult | null>(null);
   const [loading, setLoading] = useState(false);
   const [cypherQuery, setCypherQuery] = useState("MATCH (n)-[r]->(m) RETURN n, r, m LIMIT 25");
   const [activeTab, setActiveTab] = useState<"graph" | "table" | "json">("graph");
   const [selectedEntity, setSelectedEntity] = useState<KnowledgeEntity | null>(null);
-  const [queryHistory, setQueryHistory] = useState<string[]>([]);
   const [graphNodes, setGraphNodes] = useState<GraphNode[]>([]);
   const [dragging, setDragging] = useState<string | null>(null);
   const [offset, setOffset] = useState({ x: 0, y: 0 });
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [useMockData, setUseMockData] = useState(true); // Toggle between API and mock data
   const svgRef = useRef<SVGSVGElement>(null);
 
   // CRUD dialog states
@@ -465,15 +504,29 @@ export function KnowledgeGraphExplorer() {
     setGraphNodes(nodes);
   }, [queryResult]);
 
+  // ═══════════════════════════════════════════════════════════════════════════
+  // Query Execution
+  // ═══════════════════════════════════════════════════════════════════════════
+
   const executeQuery = async () => {
     setLoading(true);
     try {
-      // Simulate API call delay
-      await new Promise((r) => setTimeout(r, 500));
-      setQueryResult(mockQueryResult);
-      setQueryHistory((prev) => [cypherQuery, ...prev.filter((q) => q !== cypherQuery)].slice(0, 10));
+      if (useMockData || !isConnected) {
+        // Use mock data
+        await new Promise((r) => setTimeout(r, 500));
+        setQueryResult(mockQueryResult);
+        addQuery(cypherQuery, {
+          executionTime: mockQueryResult.executionTime,
+          resultCount: mockQueryResult.entities.length,
+        });
+      } else {
+        // Use real Neo4j API
+        await executeNeo4jQuery({ query: cypherQuery });
+      }
     } catch (error) {
       console.error("Query execution error:", error);
+      // Fallback to mock data
+      setQueryResult(mockQueryResult);
     } finally {
       setLoading(false);
     }
@@ -797,26 +850,88 @@ export function KnowledgeGraphExplorer() {
             </div>
           </div>
 
+          {/* Data Source Toggle */}
+          <div className="panel p-4 animate-slide-up animation-delay-125">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Database className="w-4 h-4 text-grid-muted" />
+                <span className="text-sm font-display font-bold text-grid-text">
+                  数据源
+                </span>
+              </div>
+              <div className="flex items-center gap-2">
+                {isConnected ? (
+                  <Wifi className="w-3 h-3 text-green-400" />
+                ) : (
+                  <WifiOff className="w-3 h-3 text-red-400" />
+                )}
+                <button
+                  onClick={() => setUseMockData(!useMockData)}
+                  className={`px-3 py-1 text-xs font-mono rounded-full transition-colors ${
+                    useMockData
+                      ? "bg-amber-500/20 text-amber-400 border border-amber-500/30"
+                      : "bg-green-500/20 text-green-400 border border-green-500/30"
+                  }`}
+                >
+                  {useMockData ? "模拟数据" : "Neo4j API"}
+                </button>
+              </div>
+            </div>
+            {apiError && (
+              <div className="mt-2 text-xs text-red-400 bg-red-500/10 p-2 rounded">
+                API错误: {apiError.message}
+              </div>
+            )}
+          </div>
+
           {/* Query history */}
           <div className="panel p-5 animate-slide-up animation-delay-150">
-            <div className="flex items-center gap-2 mb-4">
-              <span className="text-sm">📜</span>
-              <h3 className="text-sm font-display font-bold text-grid-text">
-                {t("queryHistory")}
-              </h3>
+            <div className="flex items-center justify-between mb-4">
+              <div className="flex items-center gap-2">
+                <Clock className="w-4 h-4 text-grid-muted" />
+                <h3 className="text-sm font-display font-bold text-grid-text">
+                  {t("queryHistory")}
+                </h3>
+              </div>
+              {queryHistoryItems.length > 0 && (
+                <button
+                  onClick={clearHistory}
+                  className="p-1 hover:bg-red-500/20 rounded transition-colors"
+                  title="清除历史"
+                >
+                  <Trash className="w-3 h-3 text-grid-muted hover:text-red-400" />
+                </button>
+              )}
             </div>
             <div className="space-y-2 max-h-[200px] overflow-y-auto scrollbar-thin">
-              {queryHistory.length === 0 ? (
+              {queryHistoryItems.length === 0 ? (
                 <div className="text-sm text-grid-dim text-center py-4">{t("noHistory")}</div>
               ) : (
-                queryHistory.map((query, idx) => (
-                  <button
+                queryHistoryItems.map((item, idx) => (
+                  <div
                     key={idx}
-                    onClick={() => setCypherQuery(query)}
-                    className="w-full text-left p-2 rounded-lg bg-grid-bg/40 hover:bg-grid-panel/50 transition-colors text-xs font-mono text-grid-muted truncate"
+                    className="group flex items-center gap-2 p-2 rounded-lg bg-grid-bg/40 hover:bg-grid-panel/50 transition-colors"
                   >
-                    {query}
-                  </button>
+                    <button
+                      onClick={() => setCypherQuery(item.query)}
+                      className="flex-1 text-left text-xs font-mono text-grid-muted truncate"
+                      title={item.query}
+                    >
+                      {truncateQuery(item.query, 40)}
+                    </button>
+                    <span className="text-2xs text-grid-dim whitespace-nowrap">
+                      {formatQueryTimestamp(item.timestamp)}
+                    </span>
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        removeHistoryItem(idx);
+                      }}
+                      className="opacity-0 group-hover:opacity-100 p-1 hover:bg-red-500/20 rounded transition-all"
+                    >
+                      <X className="w-3 h-3 text-grid-muted hover:text-red-400" />
+                    </button>
+                  </div>
                 ))
               )}
             </div>
