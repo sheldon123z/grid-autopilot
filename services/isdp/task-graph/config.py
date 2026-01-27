@@ -8,6 +8,26 @@ from dataclasses import dataclass
 from functools import lru_cache
 
 
+def _convert_database_url(url: str) -> str:
+    """Convert database URL to use asyncpg driver."""
+    if not url:
+        return url
+    if url.startswith("postgres://"):
+        return url.replace("postgres://", "postgresql+asyncpg://", 1)
+    elif url.startswith("postgresql://") and "+asyncpg" not in url:
+        return url.replace("postgresql://", "postgresql+asyncpg://", 1)
+    return url
+
+
+def _get_database_url() -> str:
+    """Get DATABASE_URL from environment with asyncpg conversion."""
+    # Check DATABASE_URL first (12-factor standard), then service-specific
+    env_url = os.environ.get("DATABASE_URL") or os.environ.get("TASK_GRAPH_DB_URL")
+    if env_url:
+        return _convert_database_url(env_url)
+    return "postgresql+asyncpg://grid_user:grid_password_change_me@localhost:5432/grid_autopilot"
+
+
 @dataclass
 class ServiceConfig:
     """Service configuration.
@@ -19,7 +39,7 @@ class ServiceConfig:
         max_task_depth: Maximum depth of task hierarchy.
         max_concurrent_tasks: Maximum concurrent task executions.
         task_timeout_seconds: Default task execution timeout.
-        db_url: Database connection URL.
+        db_url: Database connection URL (supports DATABASE_URL env var).
         jwt_secret_key: JWT secret key for token verification.
     """
 
@@ -29,7 +49,7 @@ class ServiceConfig:
     max_task_depth: int = 10
     max_concurrent_tasks: int = 50
     task_timeout_seconds: int = 3600
-    db_url: str = "postgresql://localhost:5432/task_graph"
+    db_url: str = "postgresql+asyncpg://grid_user:grid_password_change_me@localhost:5432/grid_autopilot"
     jwt_secret_key: str = "dev-secret-key-change-in-production"
 
 
@@ -47,6 +67,6 @@ def get_config() -> ServiceConfig:
         max_task_depth=int(os.getenv("TASK_GRAPH_MAX_DEPTH", "10")),
         max_concurrent_tasks=int(os.getenv("TASK_GRAPH_MAX_CONCURRENT", "50")),
         task_timeout_seconds=int(os.getenv("TASK_GRAPH_TIMEOUT", "3600")),
-        db_url=os.getenv("TASK_GRAPH_DB_URL", "postgresql://localhost:5432/task_graph"),
+        db_url=_get_database_url(),
         jwt_secret_key=os.getenv("JWT_SECRET_KEY", "dev-secret-key-change-in-production"),
     )

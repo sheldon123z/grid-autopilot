@@ -4,11 +4,23 @@ Configuration module for GMCP Topology Service.
 Defines service configuration with environment variable support.
 """
 
+import os
 from functools import lru_cache
-from typing import Any
+from typing import Any, Optional
 
 from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings
+
+
+def _convert_database_url(url: str) -> str:
+    """Convert database URL to use asyncpg driver."""
+    if not url:
+        return url
+    if url.startswith("postgres://"):
+        return url.replace("postgres://", "postgresql+asyncpg://", 1)
+    elif url.startswith("postgresql://") and "+asyncpg" not in url:
+        return url.replace("postgresql://", "postgresql+asyncpg://", 1)
+    return url
 
 
 class GNNConfig(BaseSettings):
@@ -28,18 +40,38 @@ class GNNConfig(BaseSettings):
 
 
 class DatabaseConfig(BaseSettings):
-    """Database configuration."""
+    """Database configuration with DATABASE_URL support."""
+
+    # Primary: Use DATABASE_URL if set (12-factor app standard)
+    database_url: Optional[str] = Field(
+        default=None,
+        description="Database URL (overrides postgres_dsn if set)",
+    )
 
     neo4j_uri: str = Field(default="bolt://localhost:7687", description="Neo4j connection URI")
     neo4j_user: str = Field(default="neo4j", description="Neo4j username")
     neo4j_password: str = Field(default="password", description="Neo4j password")
     postgres_dsn: str = Field(
-        default="postgresql://localhost:5432/topology",
+        default="postgresql+asyncpg://grid_user:grid_password_change_me@localhost:5432/grid_autopilot",
         description="PostgreSQL connection string",
     )
     milvus_host: str = Field(default="localhost", description="Milvus host")
     milvus_port: int = Field(default=19530, description="Milvus port")
     redis_url: str = Field(default="redis://localhost:6379", description="Redis connection URL")
+
+    def __init__(self, **data):
+        # Check environment variable first
+        env_url = os.environ.get("DATABASE_URL") or os.environ.get("TOPOLOGY_DB_DATABASE_URL")
+        if env_url and "database_url" not in data:
+            data["database_url"] = _convert_database_url(env_url)
+        super().__init__(**data)
+
+    @property
+    def url(self) -> str:
+        """Get the effective database URL."""
+        if self.database_url:
+            return _convert_database_url(self.database_url)
+        return self.postgres_dsn
 
     class Config:
         env_prefix = "TOPOLOGY_DB_"

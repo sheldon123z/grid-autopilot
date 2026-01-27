@@ -48,7 +48,7 @@ class Settings(BaseSettings):
     DEBUG: bool = False
 
     # Database
-    DATABASE_URL: str = "postgresql+asyncpg://postgres:postgres@localhost:5432/grid_autopilot"
+    DATABASE_URL: str = "postgresql+asyncpg://grid_user:grid_password_change_me@localhost:5432/grid_autopilot"
     DB_POOL_SIZE: int = 20
     DB_MAX_OVERFLOW: int = 10
     DB_POOL_RECYCLE: int = 3600

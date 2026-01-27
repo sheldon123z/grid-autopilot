@@ -1,5 +1,12 @@
 // Grid AutoPilot - Common Types Proto Definition
 // Defines common types used across all services
+//
+// TODO: gRPC integration is defined but not yet implemented in services.
+// Future work: Enable gRPC for high-performance inter-service communication.
+// Current services use REST/HTTP for simplicity. Consider enabling gRPC for:
+// - High-throughput data streams (time-series, telemetry)
+// - Low-latency requirements (real-time topology updates)
+// - Binary data transfer (vision, digital-twin)
 
 syntax = "proto3";
 

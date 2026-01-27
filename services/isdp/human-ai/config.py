@@ -6,11 +6,31 @@ Security Notes:
 - All timeout/threshold values have validation constraints
 """
 import logging
+import os
 import warnings
 from typing import List
 
 from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings
+
+
+def _convert_database_url(url: str) -> str:
+    """Convert database URL to use asyncpg driver."""
+    if not url:
+        return url
+    if url.startswith("postgres://"):
+        return url.replace("postgres://", "postgresql+asyncpg://", 1)
+    elif url.startswith("postgresql://") and "+asyncpg" not in url:
+        return url.replace("postgresql://", "postgresql+asyncpg://", 1)
+    return url
+
+
+def _get_database_url() -> str:
+    """Get DATABASE_URL from environment with asyncpg conversion."""
+    env_url = os.environ.get("DATABASE_URL")
+    if env_url:
+        return _convert_database_url(env_url)
+    return "postgresql+asyncpg://grid_user:grid_password_change_me@localhost:5432/grid_autopilot"
 
 
 # Default insecure JWT key - triggers warning at startup
@@ -52,10 +72,10 @@ class HumanAISettings(BaseSettings):
         description="JWT密钥，生产环境必须更改"
     )
 
-    # 数据库配置
+    # 数据库配置 - 支持 DATABASE_URL 环境变量
     database_url: str = Field(
-        default="postgresql+asyncpg://postgres:postgres@localhost:5432/human_ai",
-        description="PostgreSQL连接URL"
+        default_factory=_get_database_url,
+        description="PostgreSQL连接URL (支持DATABASE_URL环境变量)"
     )
 
     # Redis配置

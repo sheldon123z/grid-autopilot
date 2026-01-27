@@ -5,23 +5,56 @@ Provides service configuration with environment variable support
 using Pydantic Settings.
 """
 
+import os
 from functools import lru_cache
-from typing import Any
+from typing import Any, Optional
 
 from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings
 
 
-class DatabaseConfig(BaseSettings):
-    """PostgreSQL database configuration."""
+def _convert_database_url(url: str) -> str:
+    """Convert database URL to use asyncpg driver."""
+    if not url:
+        return url
+    if url.startswith("postgres://"):
+        return url.replace("postgres://", "postgresql+asyncpg://", 1)
+    elif url.startswith("postgresql://"):
+        return url.replace("postgresql://", "postgresql+asyncpg://", 1)
+    return url
 
+
+class DatabaseConfig(BaseSettings):
+    """PostgreSQL database configuration with DATABASE_URL support."""
+
+    # Primary: Use DATABASE_URL if set (12-factor app standard)
+    database_url: Optional[str] = Field(
+        default=None,
+        description="Database URL (overrides postgres_dsn if set)",
+    )
+
+    # Fallback: Direct DSN
     postgres_dsn: str = Field(
-        default="postgresql+asyncpg://localhost:5432/digital_twin",
+        default="postgresql+asyncpg://grid_user:grid_password_change_me@localhost:5432/grid_autopilot",
         description="PostgreSQL connection string",
     )
     pool_size: int = Field(default=10, description="Connection pool size")
     pool_overflow: int = Field(default=5, description="Max overflow connections")
     pool_timeout: int = Field(default=30, description="Connection timeout seconds")
+
+    def __init__(self, **data):
+        # Check environment variable first
+        env_url = os.environ.get("DATABASE_URL") or os.environ.get("DIGITAL_TWIN_DB_DATABASE_URL")
+        if env_url and "database_url" not in data:
+            data["database_url"] = _convert_database_url(env_url)
+        super().__init__(**data)
+
+    @property
+    def url(self) -> str:
+        """Get the effective database URL."""
+        if self.database_url:
+            return _convert_database_url(self.database_url)
+        return self.postgres_dsn
 
     class Config:
         env_prefix = "DIGITAL_TWIN_DB_"
@@ -241,7 +274,7 @@ class ServiceConfig(BaseSettings):
 
     def get_database_url(self) -> str:
         """Get database URL for SQLAlchemy."""
-        return self.database.postgres_dsn
+        return self.database.url
 
     def get_redis_config_dict(self) -> dict[str, Any]:
         """Get Redis configuration as dictionary."""
