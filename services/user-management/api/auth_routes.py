@@ -83,7 +83,7 @@ async def logout(
     """
     User logout endpoint.
 
-    Records logout in audit log.
+    Invalidates the current access token and records logout in audit log.
     """
     auth_service = AuthService(db)
 
@@ -91,9 +91,16 @@ async def logout(
     ip_address = request.client.host if request.client else None
     user_agent = request.headers.get("user-agent")
 
+    # Extract access token from Authorization header for blacklisting
+    access_token = None
+    auth_header = request.headers.get("authorization", "")
+    if auth_header.startswith("Bearer "):
+        access_token = auth_header[7:]  # Remove "Bearer " prefix
+
     return await auth_service.logout(
         user_id=current_user.user_id,
         organization_id=current_user.organization_id,
+        access_token=access_token,
         ip_address=ip_address,
         user_agent=user_agent,
     )

@@ -324,8 +324,9 @@ async def detect_symbols(
         )
 
     except Exception as e:
-        logger.error(f"Detection failed: {e}")
-        raise HTTPException(status_code=500, detail=f"Detection failed: {str(e)}")
+        logger.error(f"Detection failed: {e}", exc_info=True)
+        # Return generic error message to avoid leaking internal details
+        raise HTTPException(status_code=500, detail="Detection failed. Please check server logs.")
 
 
 @app.post("/api/v1/ocr", response_model=OCRResponse)
@@ -380,8 +381,9 @@ async def recognize_text(
         )
 
     except Exception as e:
-        logger.error(f"OCR failed: {e}")
-        raise HTTPException(status_code=500, detail=f"OCR failed: {str(e)}")
+        logger.error(f"OCR failed: {e}", exc_info=True)
+        # Return generic error message to avoid leaking internal details
+        raise HTTPException(status_code=500, detail="OCR processing failed. Please check server logs.")
 
 
 @app.post("/api/v1/parse-diagram", response_model=DiagramParseResponse)
@@ -460,8 +462,9 @@ async def parse_diagram(
         )
 
     except Exception as e:
-        logger.error(f"Diagram parsing failed: {e}")
-        raise HTTPException(status_code=500, detail=f"Parsing failed: {str(e)}")
+        logger.error(f"Diagram parsing failed: {e}", exc_info=True)
+        # Return generic error message to avoid leaking internal details
+        raise HTTPException(status_code=500, detail="Diagram parsing failed. Please check server logs.")
 
 
 def _find_label_for_symbol(detection: YOLODetection, text_blocks: list[OCRTextBlock]) -> str | None:

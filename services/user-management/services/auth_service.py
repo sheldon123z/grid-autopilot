@@ -28,7 +28,10 @@ from utils.jwt import (
     create_refresh_token_simple as create_refresh_token,
     decode_token,
     verify_token_type,
+    get_token_jti,
+    get_token_expiration,
 )
+from utils.token_blacklist import token_blacklist
 from utils.password import verify_password, validate_password_strength, hash_password
 from config import settings
 from .audit_service import AuditService
@@ -228,21 +231,35 @@ class AuthService:
         self,
         user_id: UUID,
         organization_id: int,
+        access_token: Optional[str] = None,
         ip_address: Optional[str] = None,
         user_agent: Optional[str] = None,
     ) -> dict:
         """
-        Log out user and record audit log.
+        Log out user, invalidate token, and record audit log.
 
         Args:
             user_id: User UUID
             organization_id: Organization ID
+            access_token: Current access token to invalidate (optional)
             ip_address: Client IP address
             user_agent: User agent string
 
         Returns:
             Success message
         """
+        # Invalidate the access token by adding it to the blacklist
+        if access_token:
+            try:
+                payload = decode_token(access_token)
+                jti = get_token_jti(payload)
+                expires_at = get_token_expiration(payload)
+                if jti and expires_at:
+                    token_blacklist.add(jti, expires_at)
+            except Exception:
+                # Token may be invalid but logout should still succeed
+                pass
+
         await self.audit_service.create_audit_log(
             user_id=user_id,
             organization_id=organization_id,
@@ -258,7 +275,11 @@ class AuthService:
 
     async def refresh_tokens(self, refresh_token: str) -> TokenResponse:
         """
-        Refresh access token using refresh token.
+        Refresh access token using refresh token with token rotation.
+
+        Implements Refresh Token Rotation (RTR) for enhanced security:
+        - Old refresh token is invalidated after use
+        - Prevents token replay attacks
 
         Args:
             refresh_token: Refresh token string
@@ -267,7 +288,7 @@ class AuthService:
             New token pair
 
         Raises:
-            HTTPException: If refresh token is invalid
+            HTTPException: If refresh token is invalid or blacklisted
         """
         try:
             payload = decode_token(refresh_token)
@@ -275,6 +296,11 @@ class AuthService:
             # Verify token type
             if not verify_token_type(payload, "refresh"):
                 raise InvalidTokenException("Invalid token type")
+
+            # Check if token has been revoked (token reuse detection)
+            old_jti = get_token_jti(payload)
+            if old_jti and token_blacklist.is_blacklisted(old_jti):
+                raise InvalidTokenException("Refresh token has been revoked")
 
             user_id = UUID(payload.get("sub"))
             payload.get("organization_id")
@@ -286,6 +312,11 @@ class AuthService:
 
             # Get user roles and permissions
             roles, permissions = await self.user_repo.get_user_roles_and_permissions(user.id)
+
+            # Invalidate the old refresh token (Refresh Token Rotation)
+            old_expires_at = get_token_expiration(payload)
+            if old_jti and old_expires_at:
+                token_blacklist.add(old_jti, old_expires_at)
 
             # Generate new tokens
             new_access_token = create_access_token(

@@ -241,17 +241,20 @@ async def forecast_time_series(
         )
 
     except ImportError as e:
-        logger.error(f"Missing dependency: {e}")
+        logger.error(f"Missing dependency: {e}", exc_info=True)
+        # Return generic error for dependency issues
         raise HTTPException(
             status_code=503,
-            detail=f"Model dependency not installed: {e}",
+            detail="Required model dependency not available. Please check server configuration.",
         )
     except ValueError as e:
         logger.error(f"Validation error: {e}")
+        # Validation errors are safe to expose as they come from user input
         raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
         logger.exception(f"Forecast error: {e}")
-        raise HTTPException(status_code=500, detail=f"Forecast failed: {e}")
+        # Return generic error message to avoid leaking internal details
+        raise HTTPException(status_code=500, detail="Forecast failed. Please check server logs.")
 
 
 @router.get("/models", response_model=ModelListResponse)
@@ -312,7 +315,8 @@ async def list_models(
 
     except Exception as e:
         logger.exception(f"List models error: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
+        # Return generic error message to avoid leaking internal details
+        raise HTTPException(status_code=500, detail="Failed to list models. Please check server logs.")
 
 
 @router.post("/autoselect", response_model=AutoSelectResponse)
@@ -372,7 +376,8 @@ async def auto_select_model(
 
     except Exception as e:
         logger.exception(f"Auto select error: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
+        # Return generic error message to avoid leaking internal details
+        raise HTTPException(status_code=500, detail="Auto model selection failed. Please check server logs.")
 
 
 @router.post("/models/{model_id}/benchmark", response_model=BenchmarkResponse)
@@ -474,4 +479,5 @@ async def benchmark_model(
         raise
     except Exception as e:
         logger.exception(f"Benchmark error: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
+        # Return generic error message to avoid leaking internal details
+        raise HTTPException(status_code=500, detail="Benchmark failed. Please check server logs.")

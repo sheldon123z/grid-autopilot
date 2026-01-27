@@ -304,7 +304,7 @@ export function getAlarmWebSocket(): WebSocketManager {
 // React Hook for WebSocket
 // ============================================
 
-import { useEffect, useState, useCallback, useRef } from "react";
+import { useEffect, useState, useCallback, useRef, useMemo } from "react";
 
 export interface UseWebSocketOptions {
   topics?: WSSubscriptionTopic[];
@@ -345,6 +345,10 @@ export function useAlarmWebSocket(options: UseWebSocketOptions = {}): UseWebSock
     onDisconnectRef.current = onDisconnect;
   });
 
+  // Create stable topics key to prevent infinite re-renders
+  // Sorting ensures ["a", "b"] and ["b", "a"] produce the same key
+  const topicsKey = useMemo(() => [...topics].sort().join(","), [topics]);
+
   useEffect(() => {
     const ws = getAlarmWebSocket();
     wsRef.current = ws;
@@ -382,7 +386,7 @@ export function useAlarmWebSocket(options: UseWebSocketOptions = {}): UseWebSock
       unsubscribeMessage();
       clearInterval(checkConnection);
     };
-  }, [autoConnect, topics.join(",")]);
+  }, [autoConnect, topicsKey]);
 
   const connect = useCallback(async () => {
     if (wsRef.current) {

@@ -360,8 +360,9 @@ async def analyze_text(
         )
 
     except Exception as e:
-        logger.error(f"NLP analysis failed: {e}")
-        raise HTTPException(status_code=500, detail=f"Analysis failed: {str(e)}")
+        logger.error(f"NLP analysis failed: {e}", exc_info=True)
+        # Return generic error message to avoid leaking internal details
+        raise HTTPException(status_code=500, detail="Analysis failed. Please check server logs.")
 
 
 @app.post("/api/v1/entities")
@@ -391,8 +392,9 @@ async def extract_entities(
             "is_mock": _ner_model.is_mock,
         }
     except Exception as e:
-        logger.error(f"Entity extraction failed: {e}")
-        raise HTTPException(status_code=500, detail=f"Extraction failed: {str(e)}")
+        logger.error(f"Entity extraction failed: {e}", exc_info=True)
+        # Return generic error message to avoid leaking internal details
+        raise HTTPException(status_code=500, detail="Entity extraction failed. Please check server logs.")
 
 
 @app.post("/api/v1/intent")
@@ -415,8 +417,9 @@ async def classify_intent(
             "is_mock": _intent_classifier.is_mock,
         }
     except Exception as e:
-        logger.error(f"Intent classification failed: {e}")
-        raise HTTPException(status_code=500, detail=f"Classification failed: {str(e)}")
+        logger.error(f"Intent classification failed: {e}", exc_info=True)
+        # Return generic error message to avoid leaking internal details
+        raise HTTPException(status_code=500, detail="Intent classification failed. Please check server logs.")
 
 
 @app.get("/api/v1/entity-types")
