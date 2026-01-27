@@ -2,7 +2,7 @@
 // Grid AutoPilot - Application Entry
 // ============================================
 
-import { Suspense, lazy } from "react";
+import { Suspense, lazy, ErrorInfo } from "react";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { Layout } from "./components/layout";
 import { Dashboard } from "./pages/Dashboard";
@@ -22,6 +22,8 @@ import {
   GenericPageSkeleton,
 } from "./components/ui/PageSkeleton";
 import { RoutePreloader, Preload3DResources } from "./components/ui/Preload";
+import { ErrorBoundary } from "./components/ui/ErrorBoundary";
+import { ErrorFallbackPage } from "./components/ui/ErrorFallbackPage";
 
 // ============================================
 // Lazy-loaded Pages for Bundle Optimization
@@ -110,14 +112,35 @@ function PageLoadingFallback() {
 }
 
 // ============================================
-// Lazy Route Wrapper with Suspense
+// Lazy Route Wrapper with Suspense + ErrorBoundary
 // ============================================
 
+/**
+ * Route error handler - logs errors and can report to monitoring
+ */
+function handleRouteError(error: Error, errorInfo: ErrorInfo) {
+  console.error('[Route Error]', error);
+  console.error('[Route Error Info]', errorInfo);
+  // TODO: Report to error monitoring service (e.g., Sentry)
+}
+
+/**
+ * LazyRoute wraps lazy-loaded components with both ErrorBoundary and Suspense.
+ * - ErrorBoundary catches render errors and shows ErrorFallbackPage
+ * - Suspense handles loading state while the component is being loaded
+ */
 function LazyRoute({ element, skeleton }: { element: React.ReactNode; skeleton?: React.ReactNode }) {
   return (
-    <Suspense fallback={skeleton || <PageLoadingFallback />}>
-      {element}
-    </Suspense>
+    <ErrorBoundary
+      onError={handleRouteError}
+      fallback={(error, errorInfo, reset) => (
+        <ErrorFallbackPage error={error} errorInfo={errorInfo} onReset={reset} />
+      )}
+    >
+      <Suspense fallback={skeleton || <PageLoadingFallback />}>
+        {element}
+      </Suspense>
+    </ErrorBoundary>
   );
 }
 
