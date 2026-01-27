@@ -9,9 +9,8 @@
 // ══════════════════════════════════════════════════════════════════════════════
 
 import { useState, useEffect, useRef, useCallback } from "react";
-import Editor, { type Monaco } from "@monaco-editor/react";
-import type { editor } from "monaco-editor";
 import { Plus, Edit2, Trash2, Link, X, Save, AlertTriangle, Brain, ChevronLeft, ChevronRight } from "lucide-react";
+import { CypherEditor } from "../../components/CypherEditor";
 import type { KnowledgeEntity, KnowledgeRelation, KnowledgeQueryResult } from "../../types";
 import { useTranslation } from "../../hooks/useTranslation";
 import { PageHeader } from "../../components/ui/PageHeader";
@@ -83,177 +82,6 @@ interface RelationFormData {
 const ENTITY_TYPES = ["Device", "Station", "Person", "Event", "Rule"];
 const RELATION_TYPES = ["LOCATED_IN", "PROTECTED_BY", "EXECUTED", "TARGET", "APPLIES_TO", "CONNECTED_TO", "DEPENDS_ON"];
 
-// ══════════════════════════════════════════════════════════════════════════════
-// Cypher Autocomplete Configuration
-// ══════════════════════════════════════════════════════════════════════════════
-
-const CYPHER_KEYWORDS = [
-  "MATCH", "WHERE", "RETURN", "WITH", "OPTIONAL", "MATCH", "CREATE", "DELETE",
-  "SET", "REMOVE", "MERGE", "ON", "CREATE", "MATCH", "LIMIT", "SKIP", "ORDER",
-  "BY", "ASC", "DESC", "UNION", "ALL", "DISTINCT", "AS", "AND", "OR", "NOT",
-  "XOR", "NULL", "TRUE", "FALSE", "IN", "STARTS", "ENDS", "CONTAINS", "IS",
-  "CASE", "WHEN", "THEN", "ELSE", "END", "COUNT", "SUM", "AVG", "MIN", "MAX",
-  "COLLECT", "UNWIND", "CALL", "YIELD", "FOREACH", "DETACH", "EXISTS",
-];
-
-const CYPHER_FUNCTIONS = [
-  "id", "labels", "type", "properties", "keys", "nodes", "relationships",
-  "length", "size", "head", "last", "tail", "range", "reduce", "abs",
-  "ceil", "floor", "round", "sign", "sqrt", "toInteger", "toFloat",
-  "toString", "coalesce", "timestamp", "date", "datetime", "time",
-  "duration", "point", "distance", "startNode", "endNode", "split", "trim",
-  "toLower", "toUpper", "replace", "substring", "left", "right",
-];
-
-const ENTITY_PROPERTIES = [
-  "id", "type", "name", "status", "voltage", "capacity", "level", "area",
-  "role", "cert", "duration", "priority", "rating", "createdAt", "updatedAt",
-];
-
-// Register Cypher language with Monaco
-const registerCypherLanguage = (monaco: Monaco) => {
-  // Check if already registered
-  const languages = monaco.languages.getLanguages();
-  if (languages.some((lang: { id: string }) => lang.id === "cypher")) {
-    return;
-  }
-
-  // Register the language
-  monaco.languages.register({ id: "cypher" });
-
-  // Define token provider for syntax highlighting
-  monaco.languages.setMonarchTokensProvider("cypher", {
-    tokenizer: {
-      root: [
-        // Keywords (case-insensitive)
-        [/\b(MATCH|WHERE|RETURN|WITH|OPTIONAL|CREATE|DELETE|SET|REMOVE|MERGE|ON|LIMIT|SKIP|ORDER|BY|ASC|DESC|UNION|ALL|DISTINCT|AS|AND|OR|NOT|XOR|NULL|TRUE|FALSE|IN|STARTS|ENDS|CONTAINS|IS|CASE|WHEN|THEN|ELSE|END|UNWIND|CALL|YIELD|FOREACH|DETACH|EXISTS)\b/i, "keyword"],
-        // Functions
-        [/\b(id|labels|type|properties|keys|nodes|relationships|length|size|head|last|tail|range|reduce|abs|ceil|floor|round|sign|sqrt|toInteger|toFloat|toString|coalesce|timestamp|date|datetime|time|duration|point|distance|startNode|endNode|split|trim|toLower|toUpper|replace|substring|left|right|count|sum|avg|min|max|collect)\b/i, "function"],
-        // Node labels
-        [/:\w+/, "type"],
-        // Relationship types
-        [/\[:\w+\]/, "annotation"],
-        // Properties
-        [/\{\s*\w+\s*:/, "attribute"],
-        // Variables
-        [/\b[a-z_]\w*\b/, "variable"],
-        // Strings
-        [/"[^"]*"/, "string"],
-        [/'[^']*'/, "string"],
-        // Numbers
-        [/\d+\.?\d*/, "number"],
-        // Comments
-        [/\/\/.*$/, "comment"],
-        // Operators
-        [/[<>=!]+/, "operator"],
-        [/[\-\+\*\/]/, "operator"],
-        // Brackets
-        [/[\[\]()]/, "bracket"],
-        [/[\{\}]/, "delimiter.curly"],
-      ],
-    },
-    ignoreCase: true,
-  });
-
-  // Register completion provider
-  monaco.languages.registerCompletionItemProvider("cypher", {
-    provideCompletionItems: (model: editor.ITextModel, position: { lineNumber: number; column: number }) => {
-      const word = model.getWordUntilPosition(position);
-      const range = {
-        startLineNumber: position.lineNumber,
-        endLineNumber: position.lineNumber,
-        startColumn: word.startColumn,
-        endColumn: word.endColumn,
-      };
-
-      const suggestions: Array<{
-        label: string;
-        kind: number;
-        insertText: string;
-        range: typeof range;
-        detail?: string;
-        documentation?: string;
-      }> = [];
-
-      // Add keywords
-      CYPHER_KEYWORDS.forEach((keyword) => {
-        suggestions.push({
-          label: keyword,
-          kind: monaco.languages.CompletionItemKind.Keyword,
-          insertText: keyword + " ",
-          range,
-          detail: "Keyword",
-        });
-      });
-
-      // Add functions
-      CYPHER_FUNCTIONS.forEach((func) => {
-        suggestions.push({
-          label: func,
-          kind: monaco.languages.CompletionItemKind.Function,
-          insertText: func + "()",
-          range,
-          detail: "Function",
-        });
-      });
-
-      // Add entity labels
-      ENTITY_TYPES.forEach((type) => {
-        suggestions.push({
-          label: `:${type}`,
-          kind: monaco.languages.CompletionItemKind.Class,
-          insertText: `:${type}`,
-          range,
-          detail: "Entity Label",
-          documentation: `Filter nodes by ${type} type`,
-        });
-      });
-
-      // Add relationship types
-      RELATION_TYPES.forEach((rel) => {
-        suggestions.push({
-          label: `[:${rel}]`,
-          kind: monaco.languages.CompletionItemKind.Interface,
-          insertText: `[:${rel}]`,
-          range,
-          detail: "Relationship Type",
-        });
-      });
-
-      // Add properties
-      ENTITY_PROPERTIES.forEach((prop) => {
-        suggestions.push({
-          label: prop,
-          kind: monaco.languages.CompletionItemKind.Property,
-          insertText: prop,
-          range,
-          detail: "Property",
-        });
-      });
-
-      // Add snippets
-      const snippets = [
-        { label: "MATCH node pattern", insertText: "MATCH (n:${1:Label}) RETURN n", detail: "Match all nodes of a label" },
-        { label: "MATCH relationship", insertText: "MATCH (a)-[r:${1:TYPE}]->(b) RETURN a, r, b", detail: "Match relationship pattern" },
-        { label: "WHERE clause", insertText: "WHERE n.${1:property} = '${2:value}'", detail: "Add filter condition" },
-        { label: "CREATE node", insertText: "CREATE (n:${1:Label} {name: '${2:name}'})", detail: "Create a new node" },
-        { label: "CREATE relationship", insertText: "MATCH (a), (b) WHERE a.id = '${1:id1}' AND b.id = '${2:id2}' CREATE (a)-[:${3:TYPE}]->(b)", detail: "Create a relationship" },
-      ];
-
-      snippets.forEach((snippet) => {
-        suggestions.push({
-          label: snippet.label,
-          kind: monaco.languages.CompletionItemKind.Snippet,
-          insertText: snippet.insertText,
-          range,
-          detail: snippet.detail,
-        });
-      });
-
-      return { suggestions };
-    },
-  });
-};
 
 // ══════════════════════════════════════════════════════════════════════════════
 // Entity Dialog Component
@@ -942,24 +770,10 @@ export function KnowledgeGraphExplorer() {
               </div>
             </div>
             <div className="h-[180px] overflow-hidden">
-              <Editor
-                height="100%"
-                defaultLanguage="cypher"
+              <CypherEditor
                 value={cypherQuery}
-                onChange={(value) => setCypherQuery(value || "")}
-                beforeMount={registerCypherLanguage}
-                theme="vs-dark"
-                options={{
-                  minimap: { enabled: false },
-                  fontSize: 13,
-                  fontFamily: "'JetBrains Mono', monospace",
-                  lineNumbers: "on",
-                  scrollBeyondLastLine: false,
-                  wordWrap: "on",
-                  padding: { top: 12 },
-                  quickSuggestions: true,
-                  suggestOnTriggerCharacters: true,
-                }}
+                onChange={setCypherQuery}
+                height="100%"
               />
             </div>
             <div className="text-2xs text-grid-dim px-4 pt-2">

@@ -74,10 +74,21 @@ import "./styles/globals.css";
 // Route Preload Configuration
 // ============================================
 
+// Route preload configuration with priorities
+// Priority 1: AI Assistants (most frequently accessed)
+// Priority 2: GMCP data pages (heavy dependencies)
+// Priority 3: Other commonly used pages
 const ROUTE_PRELOADS = [
+  // Priority 1: AI Assistants
   { importFn: () => import("./pages/gmcp/AIAssistant"), key: "gmcp-ai" },
   { importFn: () => import("./pages/isdp/LLMAssistant"), key: "isdp-llm" },
   { importFn: () => import("./pages/fcds/AIAssistant"), key: "fcds-ai" },
+  // Priority 2: GMCP data pages (loaded after 3s + 1s delay each)
+  { importFn: () => import("./pages/gmcp/TimeSeriesAnalyzer"), key: "gmcp-time-series" },
+  { importFn: () => import("./pages/gmcp/KnowledgeGraphExplorer"), key: "gmcp-knowledge" },
+  { importFn: () => import("./pages/gmcp/TopologyViewer"), key: "gmcp-topology" },
+  // Priority 3: Other common pages
+  { importFn: () => import("./pages/gmcp/DataSourceManager"), key: "gmcp-data-sources" },
 ];
 
 // ============================================

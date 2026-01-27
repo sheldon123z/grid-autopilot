@@ -49,7 +49,7 @@
 ## Phase 2: 性能优化 (Priority: High)
 
 ### Task 2.1: 创建 useLazyChart Hook
-- [ ] **Status**: Pending
+- [x] **Status**: Complete
 - **File**: `frontend/src/hooks/useLazyChart.ts`
 - **Description**:
   - 使用 IntersectionObserver 实现延迟加载
@@ -61,7 +61,7 @@
   - 清理时正确断开 observer
 
 ### Task 2.2: 重构 TimeSeriesAnalyzer 图表加载
-- [ ] **Status**: Pending
+- [x] **Status**: Complete
 - **File**: `frontend/src/pages/gmcp/TimeSeriesAnalyzer.tsx`
 - **Description**:
   - 应用 useLazyChart 到三个图表面板
@@ -73,7 +73,7 @@
   - 无布局抖动
 
 ### Task 2.3: 创建异步 CypherEditor 组件
-- [ ] **Status**: Pending
+- [x] **Status**: Complete
 - **File**: `frontend/src/components/CypherEditor/index.tsx`
 - **Description**:
   - 使用 React.lazy 包裹 Monaco Editor
@@ -85,7 +85,7 @@
   - loading 期间显示骨架屏
 
 ### Task 2.4: 创建 Cypher 语言定义
-- [ ] **Status**: Pending
+- [x] **Status**: Complete
 - **File**: `frontend/src/components/CypherEditor/cypher-language.ts`
 - **Description**:
   - 定义 Cypher 关键词高亮
@@ -97,7 +97,7 @@
   - 不阻塞主线程
 
 ### Task 2.5: 重构 KnowledgeGraphExplorer 编辑器
-- [ ] **Status**: Pending
+- [x] **Status**: Complete
 - **File**: `frontend/src/pages/gmcp/KnowledgeGraphExplorer.tsx`
 - **Description**:
   - 替换现有 Monaco Editor 为新 CypherEditor
@@ -109,7 +109,7 @@
   - 无回归问题
 
 ### Task 2.6: 扩展 RoutePreloader 配置
-- [ ] **Status**: Pending
+- [x] **Status**: Complete
 - **File**: `frontend/src/App.tsx` + `frontend/src/components/ui/Preload.tsx`
 - **Description**:
   - 添加更多 GMCP 页面到预加载列表
@@ -123,7 +123,7 @@
 ## Phase 3: Neo4j API 集成 (Priority: Medium)
 
 ### Task 3.1: 创建 Neo4j API 客户端
-- [ ] **Status**: Pending
+- [x] **Status**: Complete
 - **File**: `frontend/src/api/neo4j.ts`
 - **Description**:
   - 实现 CypherQueryParams 和 GraphData 类型
