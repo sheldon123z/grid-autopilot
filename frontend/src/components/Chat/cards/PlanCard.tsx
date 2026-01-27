@@ -3,6 +3,8 @@
  *
  * Displays an execution plan with steps, status indicators,
  * and action buttons for plan interaction.
+ *
+ * Design System: Electric Control Room v3.0
  */
 
 import React from 'react';
@@ -26,21 +28,21 @@ export interface PlanCardProps {
 type StepStatus = 'pending' | 'in_progress' | 'completed' | 'skipped' | 'failed' | 'waiting_confirmation';
 
 const statusConfig: Record<StepStatus, { icon: React.FC<{ className?: string }>; color: string }> = {
-  pending: { icon: Circle, color: 'text-gray-400' },
-  in_progress: { icon: PlayCircle, color: 'text-blue-500 animate-pulse' },
-  completed: { icon: CheckCircle, color: 'text-green-500' },
-  skipped: { icon: SkipForward, color: 'text-gray-400' },
-  failed: { icon: XCircle, color: 'text-red-500' },
-  waiting_confirmation: { icon: AlertCircle, color: 'text-yellow-500' },
+  pending: { icon: Circle, color: 'text-grid-muted' },
+  in_progress: { icon: PlayCircle, color: 'text-grid-accent animate-pulse' },
+  completed: { icon: CheckCircle, color: 'text-grid-success' },
+  skipped: { icon: SkipForward, color: 'text-grid-dim' },
+  failed: { icon: XCircle, color: 'text-grid-danger' },
+  waiting_confirmation: { icon: AlertCircle, color: 'text-grid-warning' },
 };
 
 const phaseColors: Record<string, string> = {
-  data_fetch: 'bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300',
-  diagnosis: 'bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300',
-  hypothesis: 'bg-indigo-100 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300',
-  validation: 'bg-cyan-100 dark:bg-cyan-900/30 text-cyan-700 dark:text-cyan-300',
-  disposal: 'bg-orange-100 dark:bg-orange-900/30 text-orange-700 dark:text-orange-300',
-  review: 'bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-300',
+  data_fetch: 'bg-grid-info/20 text-grid-info border border-grid-info/30',
+  diagnosis: 'bg-purple-500/20 text-purple-400 border border-purple-500/30',
+  hypothesis: 'bg-indigo-500/20 text-indigo-400 border border-indigo-500/30',
+  validation: 'bg-grid-accent/20 text-grid-accent border border-grid-accent/30',
+  disposal: 'bg-orange-500/20 text-orange-400 border border-orange-500/30',
+  review: 'bg-grid-success/20 text-grid-success border border-grid-success/30',
 };
 
 export const PlanCard: React.FC<PlanCardProps> = ({ data, onAction }) => {
@@ -84,14 +86,14 @@ export const PlanCard: React.FC<PlanCardProps> = ({ data, onAction }) => {
         {/* Progress Bar */}
         <div className="space-y-2">
           <div className="flex justify-between text-sm">
-            <span className="text-gray-500 dark:text-gray-400">Progress</span>
-            <span className="text-gray-700 dark:text-gray-300">
+            <span className="text-grid-muted font-mono text-xs uppercase tracking-wider">Progress</span>
+            <span className="text-grid-text/80 font-mono">
               {completedSteps} / {steps.length} steps
             </span>
           </div>
-          <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2">
+          <div className="w-full bg-grid-surface rounded-full h-2 overflow-hidden">
             <div
-              className="bg-blue-600 h-2 rounded-full transition-all duration-300"
+              className="bg-gradient-to-r from-grid-accent to-grid-accent-bright h-2 rounded-full transition-all duration-500 shadow-[0_0_10px_rgba(0,240,255,0.4)]"
               style={{ width: `${progress}%` }}
             />
           </div>
@@ -99,8 +101,8 @@ export const PlanCard: React.FC<PlanCardProps> = ({ data, onAction }) => {
 
         {/* Reasoning */}
         {content.reasoning && (
-          <div className="p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
-            <p className="text-sm text-gray-600 dark:text-gray-400 italic">
+          <div className="p-3 bg-grid-surface/50 rounded-lg border border-grid-border/30">
+            <p className="text-sm text-grid-muted italic">
               {content.reasoning}
             </p>
           </div>
@@ -108,20 +110,20 @@ export const PlanCard: React.FC<PlanCardProps> = ({ data, onAction }) => {
 
         {/* Steps List */}
         <div className="space-y-2">
-          {steps.map((step, index) => {
+          {steps.map((step) => {
             const StatusIcon = statusConfig[step.status]?.icon || Circle;
-            const statusColor = statusConfig[step.status]?.color || 'text-gray-400';
+            const statusColor = statusConfig[step.status]?.color || 'text-grid-muted';
 
             return (
               <div
                 key={step.step_id}
                 className={`
-                  p-3 rounded-lg border
+                  p-3 rounded-lg border transition-all duration-200
                   ${step.status === 'in_progress'
-                    ? 'border-blue-300 dark:border-blue-700 bg-blue-50 dark:bg-blue-900/20'
+                    ? 'border-grid-accent/50 bg-grid-accent/10 shadow-[0_0_15px_rgba(0,240,255,0.1)]'
                     : step.status === 'waiting_confirmation'
-                      ? 'border-yellow-300 dark:border-yellow-700 bg-yellow-50 dark:bg-yellow-900/20'
-                      : 'border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800'
+                      ? 'border-grid-warning/50 bg-grid-warning/10 shadow-[0_0_15px_rgba(255,200,0,0.1)]'
+                      : 'border-grid-border/30 bg-grid-surface/30 hover:bg-grid-surface/50'
                   }
                 `}
               >
@@ -132,21 +134,21 @@ export const PlanCard: React.FC<PlanCardProps> = ({ data, onAction }) => {
                   {/* Step Content */}
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="font-medium text-gray-900 dark:text-gray-100">
+                      <span className="font-medium text-grid-text">
                         {step.step_id}. {step.title}
                       </span>
-                      <span className={`px-2 py-0.5 rounded text-xs font-medium ${phaseColors[step.phase] || 'bg-gray-100 text-gray-700'}`}>
+                      <span className={`px-2 py-0.5 rounded text-xs font-mono ${phaseColors[step.phase] || 'bg-grid-surface text-grid-muted'}`}>
                         {step.phase.replace(/_/g, ' ')}
                       </span>
                     </div>
 
                     {step.description && (
-                      <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+                      <p className="mt-1 text-sm text-grid-muted">
                         {step.description}
                       </p>
                     )}
 
-                    <div className="flex items-center gap-3 mt-2 text-xs text-gray-500">
+                    <div className="flex items-center gap-3 mt-2 text-xs text-grid-dim">
                       {step.estimated_duration && (
                         <span className="flex items-center gap-1">
                           <Clock className="w-3 h-3" />
@@ -154,10 +156,10 @@ export const PlanCard: React.FC<PlanCardProps> = ({ data, onAction }) => {
                         </span>
                       )}
                       {step.can_skip && (
-                        <span className="text-gray-400">Can skip</span>
+                        <span className="text-grid-dim">Can skip</span>
                       )}
                       {step.requires_confirmation && (
-                        <span className="text-yellow-600 dark:text-yellow-400">
+                        <span className="text-grid-warning">
                           Requires confirmation
                         </span>
                       )}
@@ -169,14 +171,14 @@ export const PlanCard: React.FC<PlanCardProps> = ({ data, onAction }) => {
                     <div className="flex gap-2">
                       <button
                         onClick={() => handleStepAction(step.step_id, 'confirm')}
-                        className="px-2 py-1 text-xs bg-green-600 text-white rounded hover:bg-green-700"
+                        className="px-2 py-1 text-xs bg-grid-success text-grid-bg rounded hover:bg-grid-success/80 transition-colors cursor-pointer shadow-[0_0_10px_rgba(0,255,145,0.3)]"
                       >
                         Confirm
                       </button>
                       {step.can_skip && (
                         <button
                           onClick={() => handleStepAction(step.step_id, 'skip')}
-                          className="px-2 py-1 text-xs bg-gray-200 dark:bg-gray-600 text-gray-700 dark:text-gray-200 rounded hover:bg-gray-300 dark:hover:bg-gray-500"
+                          className="px-2 py-1 text-xs bg-grid-surface text-grid-text border border-grid-border/50 rounded hover:bg-grid-elevated transition-colors cursor-pointer"
                         >
                           Skip
                         </button>
@@ -191,9 +193,9 @@ export const PlanCard: React.FC<PlanCardProps> = ({ data, onAction }) => {
 
         {/* Total Duration */}
         {content.total_duration && (
-          <div className="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400">
+          <div className="flex items-center gap-2 text-sm text-grid-muted">
             <Clock className="w-4 h-4" />
-            <span>Estimated total: {content.total_duration}</span>
+            <span className="font-mono">Estimated total: {content.total_duration}</span>
           </div>
         )}
       </div>

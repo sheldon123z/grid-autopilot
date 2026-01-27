@@ -3,6 +3,11 @@
  *
  * Base component for all autopilot chat cards providing consistent
  * layout, expand/collapse functionality, and action bar.
+ *
+ * Design System: Electric Control Room v3.0
+ * - Glassmorphism with grid-panel backgrounds
+ * - Neon accent colors and glow effects
+ * - Smooth transitions and hover states
  */
 
 import React, { useState } from 'react';
@@ -27,15 +32,50 @@ export interface CardBaseProps {
   /** Additional CSS classes */
   className?: string;
   /** Card variant for styling */
-  variant?: 'default' | 'success' | 'warning' | 'error' | 'info';
+  variant?: 'default' | 'success' | 'warning' | 'error' | 'info' | 'gmcp' | 'isdp' | 'fcds';
 }
 
 const variantStyles = {
-  default: 'border-gray-200 dark:border-gray-700',
-  success: 'border-green-200 dark:border-green-800 bg-green-50 dark:bg-green-900/20',
-  warning: 'border-yellow-200 dark:border-yellow-800 bg-yellow-50 dark:bg-yellow-900/20',
-  error: 'border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-900/20',
-  info: 'border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-900/20',
+  default: {
+    border: 'border-grid-border/50',
+    bg: 'bg-grid-panel/80',
+    glow: '',
+  },
+  success: {
+    border: 'border-grid-success/30',
+    bg: 'bg-grid-success/10',
+    glow: 'shadow-[0_0_20px_rgba(0,255,145,0.1)]',
+  },
+  warning: {
+    border: 'border-grid-warning/30',
+    bg: 'bg-grid-warning/10',
+    glow: 'shadow-[0_0_20px_rgba(255,200,0,0.1)]',
+  },
+  error: {
+    border: 'border-grid-danger/30',
+    bg: 'bg-grid-danger/10',
+    glow: 'shadow-[0_0_20px_rgba(255,55,90,0.1)]',
+  },
+  info: {
+    border: 'border-grid-info/30',
+    bg: 'bg-grid-info/10',
+    glow: 'shadow-[0_0_20px_rgba(100,140,255,0.1)]',
+  },
+  gmcp: {
+    border: 'border-grid-gmcp/30',
+    bg: 'bg-grid-gmcp/10',
+    glow: 'shadow-[0_0_20px_rgba(0,255,208,0.1)]',
+  },
+  isdp: {
+    border: 'border-grid-isdp/30',
+    bg: 'bg-grid-isdp/10',
+    glow: 'shadow-[0_0_20px_rgba(167,139,250,0.1)]',
+  },
+  fcds: {
+    border: 'border-grid-fcds/30',
+    bg: 'bg-grid-fcds/10',
+    glow: 'shadow-[0_0_20px_rgba(255,107,138,0.1)]',
+  },
 };
 
 export const CardBase: React.FC<CardBaseProps> = ({
@@ -72,13 +112,16 @@ export const CardBase: React.FC<CardBaseProps> = ({
 
   const titleId = `${cardId}-title`;
   const contentId = `${cardId}-content`;
+  const styles = variantStyles[variant];
 
   return (
     <article
       id={cardId}
       className={`
-        rounded-lg border shadow-sm overflow-hidden
-        ${variantStyles[variant]}
+        rounded-lg border overflow-hidden backdrop-blur-sm
+        transition-all duration-300 ease-out
+        ${styles.border} ${styles.bg} ${styles.glow}
+        hover:border-grid-border-bright/50
         ${className}
       `}
       aria-labelledby={titleId}
@@ -87,8 +130,9 @@ export const CardBase: React.FC<CardBaseProps> = ({
       <header
         className={`
           flex items-center justify-between px-4 py-3
-          ${expandable ? 'cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-800' : ''}
-          bg-white dark:bg-gray-900
+          ${expandable ? 'cursor-pointer hover:bg-grid-surface/50' : ''}
+          bg-grid-panel/60 border-b border-grid-border/30
+          transition-colors duration-200
         `}
         onClick={handleToggle}
         onKeyDown={handleKeyDown}
@@ -97,12 +141,17 @@ export const CardBase: React.FC<CardBaseProps> = ({
         aria-expanded={expandable ? isExpanded : undefined}
         aria-controls={expandable ? contentId : undefined}
       >
-        <h3 id={titleId} className="font-medium text-gray-900 dark:text-gray-100">
+        <h3 id={titleId} className="font-medium text-grid-text font-body">
           {title}
         </h3>
         {expandable && (
           <button
-            className="p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
+            className="
+              p-1 rounded
+              hover:bg-grid-surface/80
+              focus:outline-none focus:ring-2 focus:ring-grid-accent/50
+              transition-colors duration-200
+            "
             aria-label={isExpanded ? 'Collapse card' : 'Expand card'}
             onClick={(e) => {
               e.stopPropagation();
@@ -112,9 +161,9 @@ export const CardBase: React.FC<CardBaseProps> = ({
             type="button"
           >
             {isExpanded ? (
-              <ChevronUp className="w-4 h-4 text-gray-500" aria-hidden="true" />
+              <ChevronUp className="w-4 h-4 text-grid-muted" aria-hidden="true" />
             ) : (
-              <ChevronDown className="w-4 h-4 text-gray-500" aria-hidden="true" />
+              <ChevronDown className="w-4 h-4 text-grid-muted" aria-hidden="true" />
             )}
           </button>
         )}
@@ -124,7 +173,7 @@ export const CardBase: React.FC<CardBaseProps> = ({
       {(!expandable || isExpanded) && (
         <div
           id={contentId}
-          className="px-4 py-3 border-t border-gray-100 dark:border-gray-800"
+          className="px-4 py-3 border-t border-grid-border/20"
           role="region"
           aria-labelledby={titleId}
         >
@@ -135,7 +184,10 @@ export const CardBase: React.FC<CardBaseProps> = ({
       {/* Action Bar */}
       {actions.length > 0 && (!expandable || isExpanded) && (
         <footer
-          className="px-4 py-3 border-t border-gray-100 dark:border-gray-800 bg-gray-50 dark:bg-gray-800/50 flex gap-2 flex-wrap"
+          className="
+            px-4 py-3 border-t border-grid-border/20
+            bg-grid-surface/30 flex gap-2 flex-wrap
+          "
           role="toolbar"
           aria-label="Card actions"
         >
@@ -147,11 +199,12 @@ export const CardBase: React.FC<CardBaseProps> = ({
                 handleAction(action);
               }}
               className={`
-                px-3 py-1.5 rounded-md text-sm font-medium transition-colors
-                focus:outline-none focus:ring-2 focus:ring-offset-1
+                px-3 py-1.5 rounded-md text-sm font-medium
+                transition-all duration-200 cursor-pointer
+                focus:outline-none focus:ring-2 focus:ring-offset-1 focus:ring-offset-grid-panel
                 ${action.primary
-                  ? 'bg-blue-600 text-white hover:bg-blue-700 focus:ring-blue-500'
-                  : 'bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-200 border border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-600 focus:ring-gray-400'
+                  ? 'bg-grid-accent text-grid-bg hover:bg-grid-accent-bright focus:ring-grid-accent shadow-[0_0_10px_rgba(0,240,255,0.3)]'
+                  : 'bg-grid-surface text-grid-text border border-grid-border/50 hover:bg-grid-elevated hover:border-grid-border-bright/50 focus:ring-grid-border'
                 }
               `}
               aria-label={action.label}

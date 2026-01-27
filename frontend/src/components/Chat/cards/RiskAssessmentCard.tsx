@@ -3,6 +3,8 @@
  *
  * Displays risk assessment results with risk level,
  * impact scope, and recommended measures.
+ *
+ * Design System: Electric Control Room v3.0
  */
 
 import React from 'react';
@@ -11,7 +13,6 @@ import {
   AlertTriangle,
   CheckCircle,
   XCircle,
-  ArrowRight,
   Info,
 } from 'lucide-react';
 import { CardBase } from './CardBase';
@@ -24,28 +25,32 @@ export interface RiskAssessmentCardProps {
 
 const riskLevelConfig = {
   critical: {
-    color: 'text-red-600 dark:text-red-400',
-    bgColor: 'bg-red-100 dark:bg-red-900/30',
-    borderColor: 'border-red-300 dark:border-red-700',
+    color: 'text-grid-danger',
+    bgColor: 'bg-grid-danger/20',
+    borderColor: 'border-grid-danger/40',
     icon: XCircle,
+    glow: 'shadow-[0_0_20px_rgba(255,55,90,0.2)]',
   },
   high: {
-    color: 'text-orange-600 dark:text-orange-400',
-    bgColor: 'bg-orange-100 dark:bg-orange-900/30',
-    borderColor: 'border-orange-300 dark:border-orange-700',
+    color: 'text-orange-400',
+    bgColor: 'bg-orange-500/20',
+    borderColor: 'border-orange-500/40',
     icon: AlertTriangle,
+    glow: 'shadow-[0_0_20px_rgba(249,115,22,0.2)]',
   },
   medium: {
-    color: 'text-yellow-600 dark:text-yellow-400',
-    bgColor: 'bg-yellow-100 dark:bg-yellow-900/30',
-    borderColor: 'border-yellow-300 dark:border-yellow-700',
+    color: 'text-grid-warning',
+    bgColor: 'bg-grid-warning/20',
+    borderColor: 'border-grid-warning/40',
     icon: Info,
+    glow: 'shadow-[0_0_15px_rgba(255,200,0,0.15)]',
   },
   low: {
-    color: 'text-green-600 dark:text-green-400',
-    bgColor: 'bg-green-100 dark:bg-green-900/30',
-    borderColor: 'border-green-300 dark:border-green-700',
+    color: 'text-grid-success',
+    bgColor: 'bg-grid-success/20',
+    borderColor: 'border-grid-success/40',
     icon: CheckCircle,
+    glow: 'shadow-[0_0_15px_rgba(0,255,145,0.15)]',
   },
 };
 
@@ -81,24 +86,25 @@ export const RiskAssessmentCard: React.FC<RiskAssessmentCardProps> = ({ data, on
     >
       <div className="space-y-4">
         {/* Risk Level Header */}
-        <div className={`flex items-center gap-4 p-4 rounded-lg ${config.bgColor} border ${config.borderColor}`}>
+        <div className={`flex items-center gap-4 p-4 rounded-lg ${config.bgColor} border ${config.borderColor} ${config.glow}`}>
           <RiskIcon className={`w-8 h-8 ${config.color}`} />
           <div className="flex-1">
-            <div className={`text-lg font-bold ${config.color}`}>
+            <div className={`text-lg font-bold font-display ${config.color}`}>
               {riskLevel.toUpperCase()} RISK
             </div>
-            <div className="text-sm text-gray-600 dark:text-gray-400">
+            <div className="text-sm text-grid-muted font-mono">
               Risk Score: {(riskScore * 100).toFixed(0)}%
             </div>
           </div>
 
           {/* Risk Gauge */}
           <div className="w-24">
-            <div className="h-2 bg-gray-200 dark:bg-gray-700 rounded-full overflow-hidden">
+            <div className="h-2 bg-grid-surface rounded-full overflow-hidden">
               <div
-                className={`h-full ${
-                  riskScore > 0.7 ? 'bg-red-500' :
-                  riskScore > 0.4 ? 'bg-yellow-500' : 'bg-green-500'
+                className={`h-full transition-all duration-500 ${
+                  riskScore > 0.7 ? 'bg-grid-danger shadow-[0_0_10px_rgba(255,55,90,0.5)]' :
+                  riskScore > 0.4 ? 'bg-grid-warning shadow-[0_0_10px_rgba(255,200,0,0.5)]' :
+                  'bg-grid-success shadow-[0_0_10px_rgba(0,255,145,0.5)]'
                 }`}
                 style={{ width: `${riskScore * 100}%` }}
               />
@@ -108,9 +114,9 @@ export const RiskAssessmentCard: React.FC<RiskAssessmentCardProps> = ({ data, on
 
         {/* Approval Required Warning */}
         {content.requires_approval && (
-          <div className="flex items-center gap-2 p-3 bg-yellow-50 dark:bg-yellow-900/20 rounded-lg border border-yellow-200 dark:border-yellow-800">
-            <AlertTriangle className="w-5 h-5 text-yellow-600 dark:text-yellow-400" />
-            <span className="text-sm font-medium text-yellow-700 dark:text-yellow-300">
+          <div className="flex items-center gap-2 p-3 bg-grid-warning/10 rounded-lg border border-grid-warning/40">
+            <AlertTriangle className="w-5 h-5 text-grid-warning" />
+            <span className="text-sm font-medium text-grid-warning">
               This operation requires approval due to high risk level
             </span>
           </div>
@@ -119,13 +125,13 @@ export const RiskAssessmentCard: React.FC<RiskAssessmentCardProps> = ({ data, on
         {/* Risk Factors */}
         {content.risk_factors && content.risk_factors.length > 0 && (
           <div>
-            <h4 className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-2">
+            <h4 className="text-xs font-mono text-grid-muted uppercase tracking-wider mb-2">
               Risk Factors
             </h4>
             <ul className="space-y-1">
               {content.risk_factors.map((factor, i) => (
-                <li key={i} className="flex items-start gap-2 text-sm text-gray-600 dark:text-gray-400">
-                  <AlertTriangle className="w-4 h-4 text-orange-500 mt-0.5 flex-shrink-0" />
+                <li key={i} className="flex items-start gap-2 text-sm text-grid-muted">
+                  <AlertTriangle className="w-4 h-4 text-orange-400 mt-0.5 flex-shrink-0" />
                   {factor}
                 </li>
               ))}
@@ -136,30 +142,30 @@ export const RiskAssessmentCard: React.FC<RiskAssessmentCardProps> = ({ data, on
         {/* Impact Scope */}
         {content.impact_scope && (
           <div>
-            <h4 className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-2">
+            <h4 className="text-xs font-mono text-grid-muted uppercase tracking-wider mb-2">
               Impact Scope
             </h4>
             <div className="space-y-2 text-sm">
               {content.impact_scope.affected_equipment && content.impact_scope.affected_equipment.length > 0 && (
-                <div className="flex items-start gap-2">
-                  <span className="text-gray-500 dark:text-gray-400 min-w-[100px]">Equipment:</span>
-                  <span className="text-gray-700 dark:text-gray-300">
+                <div className="flex items-start gap-2 p-2 rounded bg-grid-surface/30 border border-grid-border/20">
+                  <span className="text-grid-dim min-w-[100px] font-mono text-xs">Equipment:</span>
+                  <span className="text-grid-text">
                     {content.impact_scope.affected_equipment.join(', ')}
                   </span>
                 </div>
               )}
               {content.impact_scope.affected_areas && content.impact_scope.affected_areas.length > 0 && (
-                <div className="flex items-start gap-2">
-                  <span className="text-gray-500 dark:text-gray-400 min-w-[100px]">Areas:</span>
-                  <span className="text-gray-700 dark:text-gray-300">
+                <div className="flex items-start gap-2 p-2 rounded bg-grid-surface/30 border border-grid-border/20">
+                  <span className="text-grid-dim min-w-[100px] font-mono text-xs">Areas:</span>
+                  <span className="text-grid-text">
                     {content.impact_scope.affected_areas.join(', ')}
                   </span>
                 </div>
               )}
               {content.impact_scope.customer_impact && (
-                <div className="flex items-start gap-2">
-                  <span className="text-gray-500 dark:text-gray-400 min-w-[100px]">Customers:</span>
-                  <span className="text-gray-700 dark:text-gray-300">
+                <div className="flex items-start gap-2 p-2 rounded bg-grid-surface/30 border border-grid-border/20">
+                  <span className="text-grid-dim min-w-[100px] font-mono text-xs">Customers:</span>
+                  <span className="text-grid-text">
                     {content.impact_scope.customer_impact}
                   </span>
                 </div>
@@ -171,13 +177,13 @@ export const RiskAssessmentCard: React.FC<RiskAssessmentCardProps> = ({ data, on
         {/* Mitigations */}
         {content.mitigations && content.mitigations.length > 0 && (
           <div>
-            <h4 className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-2">
+            <h4 className="text-xs font-mono text-grid-muted uppercase tracking-wider mb-2">
               Recommended Mitigations
             </h4>
             <ul className="space-y-1">
               {content.mitigations.map((mitigation, i) => (
-                <li key={i} className="flex items-start gap-2 text-sm text-gray-600 dark:text-gray-400">
-                  <Shield className="w-4 h-4 text-blue-500 mt-0.5 flex-shrink-0" />
+                <li key={i} className="flex items-start gap-2 text-sm text-grid-muted">
+                  <Shield className="w-4 h-4 text-grid-accent mt-0.5 flex-shrink-0" />
                   {mitigation}
                 </li>
               ))}
@@ -187,7 +193,7 @@ export const RiskAssessmentCard: React.FC<RiskAssessmentCardProps> = ({ data, on
 
         {/* Timestamp */}
         {content.assessed_at && (
-          <div className="text-xs text-gray-400 dark:text-gray-500">
+          <div className="text-xs text-grid-dim font-mono">
             Assessed: {new Date(content.assessed_at).toLocaleString()}
           </div>
         )}

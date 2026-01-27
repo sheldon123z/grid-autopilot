@@ -1,6 +1,6 @@
 ## 1. Database Layer
 
-- [ ] 1.1 Create database migration script `007_add_executions_tables.sql`:
+- [x] 1.1 Create database migration script `007_add_executions_tables.sql`:
   - `executions` table with all fields (including estimated_duration_seconds, actual_duration_seconds)
   - `execution_events` table
   - Indexes for user_id, session_id, status, created_at

@@ -3,6 +3,8 @@
  *
  * Displays topology localization with fault node highlighting.
  * Shows simplified topology view with affected nodes marked.
+ *
+ * Design System: Electric Control Room v3.0
  */
 
 import React from 'react';
@@ -35,7 +37,12 @@ export const TopologyLocateCard: React.FC<TopologyLocateCardProps> = ({ data, on
   };
 
   const confidence = content.confidence || 0;
-  const confidenceColor = confidence > 0.7 ? 'text-green-500' : confidence > 0.4 ? 'text-yellow-500' : 'text-red-500';
+  const confidenceColor = confidence > 0.7 ? 'text-grid-success' : confidence > 0.4 ? 'text-grid-warning' : 'text-grid-danger';
+  const confidenceGlow = confidence > 0.7
+    ? 'shadow-[0_0_10px_rgba(0,255,145,0.3)]'
+    : confidence > 0.4
+      ? 'shadow-[0_0_10px_rgba(255,200,0,0.3)]'
+      : 'shadow-[0_0_10px_rgba(255,55,90,0.3)]';
 
   return (
     <CardBase
@@ -45,17 +52,17 @@ export const TopologyLocateCard: React.FC<TopologyLocateCardProps> = ({ data, on
       defaultExpanded={data.expanded}
       actions={data.actions}
       onAction={onAction}
-      variant="warning"
+      variant="fcds"
     >
       <div className="space-y-4">
         {/* Fault Location */}
-        <div className="flex items-center gap-3 p-3 bg-red-50 dark:bg-red-900/20 rounded-lg border border-red-200 dark:border-red-800">
-          <AlertTriangle className="w-6 h-6 text-red-500" />
+        <div className={`flex items-center gap-3 p-3 bg-grid-danger/10 rounded-lg border border-grid-danger/40 ${confidenceGlow}`}>
+          <AlertTriangle className="w-6 h-6 text-grid-danger animate-pulse" />
           <div>
-            <div className="font-semibold text-red-700 dark:text-red-300">
+            <div className="font-semibold text-grid-danger font-display">
               Fault Location: {content.fault_location || 'Unknown'}
             </div>
-            <div className={`text-sm ${confidenceColor}`}>
+            <div className={`text-sm font-mono ${confidenceColor}`}>
               Confidence: {(confidence * 100).toFixed(0)}%
             </div>
           </div>
@@ -65,14 +72,14 @@ export const TopologyLocateCard: React.FC<TopologyLocateCardProps> = ({ data, on
         {content.topology_summary && (
           <div className="flex gap-4 text-sm">
             <div className="flex items-center gap-2">
-              <Network className="w-4 h-4 text-gray-400" />
-              <span className="text-gray-600 dark:text-gray-400">
+              <Network className="w-4 h-4 text-grid-muted" />
+              <span className="text-grid-muted font-mono">
                 Total nodes: {content.topology_summary.total_nodes || 0}
               </span>
             </div>
             <div className="flex items-center gap-2">
-              <Zap className="w-4 h-4 text-orange-500" />
-              <span className="text-orange-600 dark:text-orange-400">
+              <Zap className="w-4 h-4 text-grid-warning" />
+              <span className="text-grid-warning font-mono">
                 Affected: {content.topology_summary.affected_count || content.affected_nodes?.length || 0}
               </span>
             </div>
@@ -80,21 +87,21 @@ export const TopologyLocateCard: React.FC<TopologyLocateCardProps> = ({ data, on
         )}
 
         {/* Simplified Topology View */}
-        <div className="p-4 bg-gray-50 dark:bg-gray-800 rounded-lg">
+        <div className="p-4 bg-grid-surface/50 rounded-lg border border-grid-border/30">
           <div className="flex flex-col items-center space-y-4">
             {/* Visual Representation */}
             <div className="flex items-center gap-4 flex-wrap justify-center">
               {content.affected_nodes?.map((node, index) => (
                 <React.Fragment key={node}>
                   {index > 0 && (
-                    <Activity className="w-4 h-4 text-gray-400" />
+                    <Activity className="w-4 h-4 text-grid-muted animate-pulse" />
                   )}
                   <div
                     className={`
-                      px-3 py-2 rounded-lg text-sm font-medium
+                      px-3 py-2 rounded-lg text-sm font-mono font-medium transition-all duration-300
                       ${node === content.fault_location
-                        ? 'bg-red-200 dark:bg-red-800 text-red-800 dark:text-red-200 border-2 border-red-500'
-                        : 'bg-yellow-100 dark:bg-yellow-900/30 text-yellow-800 dark:text-yellow-200'
+                        ? 'bg-grid-danger/30 text-grid-danger border-2 border-grid-danger shadow-[0_0_15px_rgba(255,55,90,0.3)] animate-pulse'
+                        : 'bg-grid-warning/20 text-grid-warning border border-grid-warning/40'
                       }
                     `}
                   >
@@ -114,16 +121,16 @@ export const TopologyLocateCard: React.FC<TopologyLocateCardProps> = ({ data, on
         {/* Propagation Path */}
         {content.propagation_path && content.propagation_path.length > 0 && (
           <div>
-            <h4 className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-2">
+            <h4 className="text-xs font-mono text-grid-muted uppercase tracking-wider mb-2">
               Propagation Path
             </h4>
             <div className="flex items-center gap-2 text-sm flex-wrap">
               {content.propagation_path.map((node, index) => (
                 <React.Fragment key={index}>
                   {index > 0 && (
-                    <span className="text-gray-400">→</span>
+                    <span className="text-grid-accent">→</span>
                   )}
-                  <span className="px-2 py-1 bg-gray-100 dark:bg-gray-700 rounded">
+                  <span className="px-2 py-1 bg-grid-surface border border-grid-border/30 rounded font-mono text-grid-text">
                     {node}
                   </span>
                 </React.Fragment>
@@ -135,14 +142,14 @@ export const TopologyLocateCard: React.FC<TopologyLocateCardProps> = ({ data, on
         {/* Isolation Points */}
         {content.isolation_points && content.isolation_points.length > 0 && (
           <div>
-            <h4 className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-2">
+            <h4 className="text-xs font-mono text-grid-muted uppercase tracking-wider mb-2">
               Recommended Isolation Points
             </h4>
             <div className="flex flex-wrap gap-2">
               {content.isolation_points.map((point, index) => (
                 <span
                   key={index}
-                  className="flex items-center gap-1 px-2 py-1 bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 rounded text-sm"
+                  className="flex items-center gap-1 px-2 py-1 bg-grid-accent/20 text-grid-accent border border-grid-accent/30 rounded text-sm font-mono"
                 >
                   <MapPin className="w-3 h-3" />
                   {point}

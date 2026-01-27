@@ -3,6 +3,8 @@
  *
  * Displays a work ticket draft with preview content
  * and actions for editing, generating, and exporting.
+ *
+ * Design System: Electric Control Room v3.0
  */
 
 import React from 'react';
@@ -25,15 +27,15 @@ export interface TicketDraftCardProps {
 }
 
 const priorityBadge = {
-  high: 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300',
-  medium: 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-300',
-  low: 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-300',
+  high: 'text-grid-danger bg-grid-danger/20 border border-grid-danger/30',
+  medium: 'text-grid-warning bg-grid-warning/20 border border-grid-warning/30',
+  low: 'text-grid-success bg-grid-success/20 border border-grid-success/30',
 };
 
 const statusBadge = {
-  draft: 'bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-300',
-  pending: 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300',
-  submitted: 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-300',
+  draft: 'text-grid-muted bg-grid-surface border border-grid-border/30',
+  pending: 'text-grid-accent bg-grid-accent/20 border border-grid-accent/30',
+  submitted: 'text-grid-success bg-grid-success/20 border border-grid-success/30',
 };
 
 export const TicketDraftCard: React.FC<TicketDraftCardProps> = ({ data, onAction }) => {
@@ -67,19 +69,19 @@ export const TicketDraftCard: React.FC<TicketDraftCardProps> = ({ data, onAction
         {/* Header with ID and Status */}
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <FileText className="w-5 h-5 text-blue-500" />
-            <span className="font-mono text-sm text-gray-500 dark:text-gray-400">
+            <FileText className="w-5 h-5 text-grid-accent" />
+            <span className="font-mono text-sm text-grid-muted">
               {content.ticket_id}
             </span>
           </div>
           <div className="flex gap-2">
             {content.priority && (
-              <span className={`px-2 py-1 rounded text-xs font-medium ${priorityBadge[content.priority]}`}>
+              <span className={`px-2 py-1 rounded text-xs font-mono ${priorityBadge[content.priority]}`}>
                 {content.priority.toUpperCase()}
               </span>
             )}
             {content.status && (
-              <span className={`px-2 py-1 rounded text-xs font-medium ${statusBadge[content.status] || statusBadge.draft}`}>
+              <span className={`px-2 py-1 rounded text-xs font-mono ${statusBadge[content.status] || statusBadge.draft}`}>
                 {content.status.toUpperCase()}
               </span>
             )}
@@ -87,14 +89,14 @@ export const TicketDraftCard: React.FC<TicketDraftCardProps> = ({ data, onAction
         </div>
 
         {/* Title */}
-        <h4 className="font-semibold text-gray-900 dark:text-gray-100">
+        <h4 className="font-semibold text-grid-text">
           {content.title}
         </h4>
 
         {/* Description */}
         {content.description && (
-          <div className="p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
-            <pre className="text-sm text-gray-600 dark:text-gray-400 whitespace-pre-wrap font-sans">
+          <div className="p-3 bg-grid-surface/50 rounded-lg border border-grid-border/30">
+            <pre className="text-sm text-grid-muted whitespace-pre-wrap font-body">
               {content.description}
             </pre>
           </div>
@@ -103,14 +105,14 @@ export const TicketDraftCard: React.FC<TicketDraftCardProps> = ({ data, onAction
         {/* Equipment */}
         {content.equipment_ids && content.equipment_ids.length > 0 && (
           <div>
-            <h5 className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-2">
+            <h5 className="text-xs font-mono text-grid-muted uppercase tracking-wider mb-2">
               Equipment
             </h5>
             <div className="flex flex-wrap gap-2">
               {content.equipment_ids.map((eq, i) => (
                 <span
                   key={i}
-                  className="flex items-center gap-1 px-2 py-1 bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 rounded text-xs"
+                  className="flex items-center gap-1 px-2 py-1 bg-grid-accent/20 text-grid-accent border border-grid-accent/30 rounded text-xs font-mono"
                 >
                   <Tag className="w-3 h-3" />
                   {eq}
@@ -122,20 +124,20 @@ export const TicketDraftCard: React.FC<TicketDraftCardProps> = ({ data, onAction
 
         {/* Risk Assessment */}
         {content.risk_assessment && (
-          <div className="p-3 border rounded-lg border-orange-200 dark:border-orange-800 bg-orange-50 dark:bg-orange-900/20">
+          <div className="p-3 border rounded-lg border-grid-warning/40 bg-grid-warning/10">
             <div className="flex items-center gap-2 mb-2">
-              <AlertCircle className="w-4 h-4 text-orange-500" />
-              <span className="font-medium text-orange-700 dark:text-orange-300">
+              <AlertCircle className="w-4 h-4 text-grid-warning" />
+              <span className="font-medium text-grid-warning">
                 Risk: {content.risk_assessment.risk_level?.toUpperCase()}
               </span>
               {content.risk_assessment.risk_score !== undefined && (
-                <span className="text-sm text-orange-600 dark:text-orange-400">
+                <span className="text-sm text-grid-warning/80 font-mono">
                   (Score: {(content.risk_assessment.risk_score * 100).toFixed(0)}%)
                 </span>
               )}
             </div>
             {content.risk_assessment.risk_factors && content.risk_assessment.risk_factors.length > 0 && (
-              <ul className="text-sm text-orange-600 dark:text-orange-400 list-disc list-inside">
+              <ul className="text-sm text-grid-warning/80 list-disc list-inside space-y-1">
                 {content.risk_assessment.risk_factors.map((factor, i) => (
                   <li key={i}>{factor}</li>
                 ))}
@@ -145,7 +147,7 @@ export const TicketDraftCard: React.FC<TicketDraftCardProps> = ({ data, onAction
         )}
 
         {/* Metadata */}
-        <div className="flex items-center gap-4 text-xs text-gray-500 dark:text-gray-400">
+        <div className="flex items-center gap-4 text-xs text-grid-muted font-mono">
           {content.created_at && (
             <span className="flex items-center gap-1">
               <Clock className="w-3 h-3" />
@@ -159,31 +161,31 @@ export const TicketDraftCard: React.FC<TicketDraftCardProps> = ({ data, onAction
             </span>
           )}
           {content.diagnosis_id && (
-            <span className="text-blue-500 dark:text-blue-400">
+            <span className="text-grid-accent">
               Linked to: {content.diagnosis_id}
             </span>
           )}
         </div>
 
         {/* Quick Actions */}
-        <div className="flex gap-2 pt-2 border-t border-gray-100 dark:border-gray-800">
+        <div className="flex gap-2 pt-2 border-t border-grid-border/20">
           <button
             onClick={() => onAction?.('edit_ticket', { ticket_id: content.ticket_id })}
-            className="flex items-center gap-1 px-3 py-1.5 text-sm text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded"
+            className="flex items-center gap-1 px-3 py-1.5 text-sm text-grid-text hover:bg-grid-surface rounded transition-colors cursor-pointer"
           >
             <Edit className="w-4 h-4" />
             Edit
           </button>
           <button
             onClick={() => onAction?.('submit_ticket', { ticket_id: content.ticket_id })}
-            className="flex items-center gap-1 px-3 py-1.5 text-sm bg-blue-600 text-white hover:bg-blue-700 rounded"
+            className="flex items-center gap-1 px-3 py-1.5 text-sm bg-grid-accent text-grid-bg hover:bg-grid-accent-bright rounded transition-colors cursor-pointer shadow-[0_0_10px_rgba(0,240,255,0.3)]"
           >
             <Send className="w-4 h-4" />
             Submit
           </button>
           <button
             onClick={() => onAction?.('export_ticket', { ticket_id: content.ticket_id })}
-            className="flex items-center gap-1 px-3 py-1.5 text-sm text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded"
+            className="flex items-center gap-1 px-3 py-1.5 text-sm text-grid-text hover:bg-grid-surface rounded transition-colors cursor-pointer"
           >
             <Download className="w-4 h-4" />
             Export
