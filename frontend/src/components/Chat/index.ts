@@ -14,3 +14,6 @@ export type { VirtualChatMessageListProps, VirtualChatMessageListRef } from "./V
 // Chat workspace with artifact support
 export { ChatWorkspace, useChatWorkspace } from "./ChatWorkspace";
 export { ChatCard, ChatCards, useChatCardRenderer } from "./ChatCardIntegration";
+
+// Model capabilities
+export { ModelCapabilities } from "./parts/ModelCapabilities";

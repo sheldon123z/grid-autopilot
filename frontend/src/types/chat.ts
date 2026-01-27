@@ -60,3 +60,28 @@ export interface MessageListResponse {
   total: number;
   hasMore: boolean;
 }
+
+/**
+ * Model capabilities information
+ */
+export interface ModelCapabilities {
+  /** Whether the model can understand images */
+  vision: boolean;
+  /** Whether the model supports streaming responses */
+  streaming: boolean;
+  /** Whether the model supports function/tool calling */
+  function_calling: boolean;
+  /** Whether the model supports structured JSON output */
+  json_mode: boolean;
+  /** Maximum context window size in tokens */
+  max_context_length: number;
+}
+
+/**
+ * Response from the model capabilities endpoint
+ */
+export interface CapabilitiesResponse {
+  provider: string;
+  model: string;
+  capabilities: ModelCapabilities;
+}

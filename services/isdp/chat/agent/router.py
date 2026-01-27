@@ -272,12 +272,25 @@ Analyze the user message and classify it.
         return self._rule_based_route(user_message)
 
     def _extract_last_user_message(self, messages: list) -> Optional[str]:
-        """Extract last user message from message list"""
+        """Extract last user message from message list.
+
+        Handles both simple text messages and multimodal messages.
+        For multimodal messages, extracts only the text content for routing.
+        """
         for msg in reversed(messages):
             if hasattr(msg, "type") and msg.type == "human":
                 return msg.content
             if isinstance(msg, dict) and msg.get("role") == "user":
-                return msg.get("content", "")
+                content = msg.get("content", "")
+                # Handle multimodal messages (list of content parts)
+                if isinstance(content, list):
+                    # Extract text from multimodal content
+                    text_parts = []
+                    for part in content:
+                        if isinstance(part, dict) and part.get("type") == "text":
+                            text_parts.append(part.get("text", ""))
+                    return " ".join(text_parts) if text_parts else ""
+                return content
         return None
 
     async def _llm_route(

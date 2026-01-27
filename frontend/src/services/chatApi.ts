@@ -29,6 +29,7 @@
  */
 
 import type {
+  CapabilitiesResponse,
   ChatMessage,
   ChatSession,
   MessageListResponse,
@@ -40,6 +41,12 @@ import type {
  * @constant
  */
 const API_BASE = "/api/v1/chat";
+
+/**
+ * Base URL for LLM API endpoints
+ * @constant
+ */
+const LLM_API_BASE = "/api/v1/llm";
 
 /**
  * Request payload for creating a new chat session
@@ -333,12 +340,18 @@ export const chatApi = {
     onChunk: (chunk: string) => void,
     onComplete: () => void,
     onError: (error: Error) => void,
-    context?: ChatSession["contextData"]
+    context?: ChatSession["contextData"],
+    fileIds?: string[]
   ): Promise<void> => {
     const res = await fetch(`${API_BASE}/sessions/${sessionId}/messages`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ content, stream: true, context }),
+      body: JSON.stringify({
+        content,
+        stream: true,
+        context,
+        file_ids: fileIds,
+      }),
     });
 
     if (!res.ok || !res.body) {
@@ -386,5 +399,32 @@ export const chatApi = {
     } catch (error) {
       onError(error as Error);
     }
+  },
+
+  /**
+   * Get capabilities of the currently configured LLM model
+   *
+   * Returns information about what the current model supports:
+   * - vision: Can the model understand images?
+   * - streaming: Does the model support streaming responses?
+   * - function_calling: Can the model call functions/tools?
+   * - json_mode: Can the model output structured JSON?
+   * - max_context_length: Maximum context window size
+   *
+   * @returns Model capabilities response
+   * @throws {Error} If fetching capabilities fails
+   *
+   * @example
+   * ```typescript
+   * const { provider, model, capabilities } = await chatApi.getModelCapabilities();
+   * if (capabilities.vision) {
+   *   // Enable image upload button
+   * }
+   * ```
+   */
+  getModelCapabilities: async (): Promise<CapabilitiesResponse> => {
+    const res = await fetch(`${LLM_API_BASE}/capabilities`);
+    if (!res.ok) throw new Error("Failed to get model capabilities");
+    return res.json();
   },
 };

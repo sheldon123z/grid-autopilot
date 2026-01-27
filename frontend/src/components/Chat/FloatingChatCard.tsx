@@ -106,6 +106,9 @@ export function FloatingChatCard({ isOpen, onClose, initialPosition, contextPlat
   const [temperature, setTemperature] = useState(persistedState?.temperature ?? 0.7);
   const [maxTokens, setMaxTokens] = useState(persistedState?.maxTokens ?? 2048);
 
+  // Model capabilities
+  const [supportsVision, setSupportsVision] = useState(false);
+
   // Refs
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const settingsRef = useRef<HTMLDivElement>(null);
@@ -323,6 +326,7 @@ export function FloatingChatCard({ isOpen, onClose, initialPosition, contextPlat
             onToggleMinimize={() => setIsMinimized(!isMinimized)}
             onClose={onClose}
             onDragStart={(e) => dragControls.start(e)}
+            onCapabilitiesLoaded={(vision) => setSupportsVision(vision)}
           />
 
           <ChatSettings
@@ -355,6 +359,7 @@ export function FloatingChatCard({ isOpen, onClose, initialPosition, contextPlat
             isLoading={isLoading}
             isMinimized={isMinimized}
             isZh={isZh}
+            supportsVision={supportsVision}
             onChange={setInput}
             onSend={handleSend}
           />

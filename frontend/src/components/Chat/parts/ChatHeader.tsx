@@ -1,4 +1,5 @@
 import { Settings, Minimize2, Maximize2, X, GripVertical, Bot, Trash2, ChevronDown, ExternalLink } from "lucide-react";
+import { ModelCapabilities } from "./ModelCapabilities";
 
 interface ChatHeaderProps {
   isMinimized: boolean;
@@ -14,6 +15,8 @@ interface ChatHeaderProps {
   onDragStart: (e: React.PointerEvent) => void;
   /** Optional callback to open full-featured chat page */
   onOpenFullVersion?: () => void;
+  /** Callback when model capabilities are loaded */
+  onCapabilitiesLoaded?: (supportsVision: boolean) => void;
 }
 
 export function ChatHeader({
@@ -29,6 +32,7 @@ export function ChatHeader({
   onClose,
   onDragStart,
   onOpenFullVersion,
+  onCapabilitiesLoaded,
 }: ChatHeaderProps) {
   const platformLabels: Record<string, { label: string; labelZh: string; color: string }> = {
     gmcp: { label: "Data Cognition", labelZh: "数据认知", color: "text-grid-gmcp" },
@@ -82,6 +86,19 @@ export function ChatHeader({
             </span>
           )}
         </div>
+        {/* Model capabilities indicator */}
+        {!isMinimized && (
+          <ModelCapabilities
+            compact
+            isZh={isZh}
+            className="ml-2"
+            onCapabilitiesLoaded={(caps) => {
+              if (caps && onCapabilitiesLoaded) {
+                onCapabilitiesLoaded(caps.capabilities.vision);
+              }
+            }}
+          />
+        )}
       </div>
 
       <nav className="flex items-center gap-1" role="toolbar" aria-label={isZh ? "聊天控制" : "Chat controls"}>

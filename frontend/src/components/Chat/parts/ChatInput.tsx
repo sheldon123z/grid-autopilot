@@ -5,7 +5,7 @@ import {
   type KeyboardEvent,
   useEffect,
 } from "react";
-import { Send, Paperclip, X } from "lucide-react";
+import { Send, Paperclip, X, Image as ImageIcon } from "lucide-react";
 import { FileUploadZone, FilePreview } from "../../FileUpload";
 import type { UploadFile } from "../../FileUpload";
 import { fileUploadApi } from "../../../services/fileUploadApi";
@@ -16,6 +16,8 @@ interface ChatInputProps {
   isMinimized: boolean;
   isZh: boolean;
   sessionId?: string;
+  /** Whether the current model supports vision/images */
+  supportsVision?: boolean;
   onChange: (value: string) => void;
   onSend: (fileIds?: string[]) => void;
 }
@@ -28,10 +30,12 @@ export function ChatInput({
   isMinimized,
   isZh,
   sessionId,
+  supportsVision = false,
   onChange,
   onSend,
 }: ChatInputProps) {
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  const imageInputRef = useRef<HTMLInputElement>(null);
   const [attachedFiles, setAttachedFiles] = useState<UploadFile[]>([]);
   const [showUploadZone, setShowUploadZone] = useState(false);
 
@@ -152,6 +156,24 @@ export function ChatInput({
   // Check if can send
   const canSend = (value.trim() || attachedFiles.some(f => f.state === "completed")) && !isLoading && !isUploading;
 
+  // Handle image button click
+  const handleImageClick = useCallback(() => {
+    imageInputRef.current?.click();
+  }, []);
+
+  // Handle image file selection
+  const handleImageSelect = useCallback(
+    (e: React.ChangeEvent<HTMLInputElement>) => {
+      const files = e.target.files;
+      if (files && files.length > 0) {
+        handleFilesSelected(Array.from(files));
+      }
+      // Reset input so same file can be selected again
+      e.target.value = "";
+    },
+    [handleFilesSelected]
+  );
+
   if (isMinimized) return null;
 
   const sendButtonId = "chat-send-button";
@@ -212,12 +234,42 @@ export function ChatInput({
           disabled={isLoading}
         />
 
+        {/* Image upload button (only when model supports vision) */}
+        {supportsVision && (
+          <>
+            <input
+              ref={imageInputRef}
+              type="file"
+              accept="image/*"
+              multiple
+              className="hidden"
+              onChange={handleImageSelect}
+              aria-hidden="true"
+            />
+            <button
+              onClick={handleImageClick}
+              disabled={isLoading}
+              className={`
+                absolute ${supportsVision ? "right-[4.5rem]" : "right-10"} bottom-2 p-1.5 rounded-lg transition-colors
+                ${isLoading
+                  ? "text-grid-muted cursor-not-allowed"
+                  : "text-grid-muted hover:text-grid-text hover:bg-grid-surface/50"
+                }
+              `}
+              title={isZh ? "上传图片 (支持多模态)" : "Upload image (vision enabled)"}
+              aria-label={isZh ? "上传图片" : "Upload image"}
+            >
+              <ImageIcon className="w-3.5 h-3.5" aria-hidden="true" />
+            </button>
+          </>
+        )}
+
         {/* Attachment button */}
         <button
           onClick={() => setShowUploadZone(!showUploadZone)}
           disabled={isLoading}
           className={`
-            absolute right-10 bottom-2 p-1.5 rounded-lg transition-colors
+            absolute ${supportsVision ? "right-10" : "right-10"} bottom-2 p-1.5 rounded-lg transition-colors
             ${isLoading
               ? "text-grid-muted cursor-not-allowed"
               : "text-grid-muted hover:text-grid-text hover:bg-grid-surface/50"

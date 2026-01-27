@@ -1,24 +1,38 @@
 import { render, screen, fireEvent } from "@testing-library/react";
 import { vi, beforeEach, afterEach, describe, it, expect } from "vitest";
+import React from "react";
 
-// Mock matchMedia for framer-motion - must be at module level, before any component imports
-const matchMediaMock = vi.fn().mockImplementation((query) => ({
-  matches: false,
-  media: query,
-  onchange: null,
-  addListener: vi.fn(),
-  removeListener: vi.fn(),
-  addEventListener: vi.fn(),
-  removeEventListener: vi.fn(),
-  dispatchEvent: vi.fn(),
-}));
-
-Object.defineProperty(window, "matchMedia", {
-  writable: true,
-  value: matchMediaMock,
+// Mock framer-motion to avoid matchMedia issues in tests
+vi.mock("framer-motion", async () => {
+  return {
+    motion: {
+      div: React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(
+        ({ children, ...props }, ref) => <div ref={ref} {...props}>{children}</div>
+      ),
+      span: React.forwardRef<HTMLSpanElement, React.HTMLAttributes<HTMLSpanElement>>(
+        ({ children, ...props }, ref) => <span ref={ref} {...props}>{children}</span>
+      ),
+      button: React.forwardRef<HTMLButtonElement, React.ButtonHTMLAttributes<HTMLButtonElement>>(
+        ({ children, ...props }, ref) => <button ref={ref} {...props}>{children}</button>
+      ),
+      svg: React.forwardRef<SVGSVGElement, React.SVGAttributes<SVGSVGElement>>(
+        ({ children, ...props }, ref) => <svg ref={ref as React.Ref<SVGSVGElement>} {...props}>{children}</svg>
+      ),
+      circle: React.forwardRef<SVGCircleElement, React.SVGAttributes<SVGCircleElement>>(
+        (props, ref) => <circle ref={ref as React.Ref<SVGCircleElement>} {...props} />
+      ),
+      tr: React.forwardRef<HTMLTableRowElement, React.HTMLAttributes<HTMLTableRowElement>>(
+        ({ children, ...props }, ref) => <tr ref={ref} {...props}>{children}</tr>
+      ),
+    },
+    AnimatePresence: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+    useMotionValue: () => ({ get: () => 0, set: () => {} }),
+    useSpring: () => ({ get: () => 0, set: () => {} }),
+    useTransform: () => 0,
+  };
 });
 
-// Mock ResizeObserver at module level
+// Mock ResizeObserver
 global.ResizeObserver = vi.fn().mockImplementation(() => ({
   observe: vi.fn(),
   unobserve: vi.fn(),

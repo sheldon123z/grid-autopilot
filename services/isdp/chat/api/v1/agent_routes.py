@@ -270,6 +270,7 @@ async def start_background_execution(
         session_id=session_id,
         user_message=request.message,
         user_id=request.user_id,
+        file_ids=request.file_ids,
     )
 
     summary = execution_store.get(execution_id)

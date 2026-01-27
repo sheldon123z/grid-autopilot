@@ -67,7 +67,7 @@ interface ChatState {
   updateSessionTitle: (sessionId: string, title: string) => Promise<void>;
   loadSessions: () => Promise<void>;
 
-  sendMessage: (content: string, sessionId?: string, context?: ChatSession["contextData"]) => Promise<void>;
+  sendMessage: (content: string, sessionId?: string, context?: ChatSession["contextData"], fileIds?: string[]) => Promise<void>;
   loadMessages: (sessionId: string) => Promise<void>;
   /** Load more (older) messages for a session */
   loadMoreMessages: (sessionId: string) => Promise<void>;
@@ -160,7 +160,7 @@ export const useChatStore = create<ChatState>()(
         }));
       },
 
-      sendMessage: async (content, sessionId, context) => {
+      sendMessage: async (content, sessionId, context, fileIds) => {
         const state = get();
         const targetSessionId = sessionId || state.activeSessionId || (await state.createSession());
         const userMessage: ChatMessage = {
@@ -201,7 +201,8 @@ export const useChatStore = create<ChatState>()(
             (chunk) => get().appendToStreamingMessage(chunk),
             () => get().finalizeStreamingMessage(),
             () => get().finalizeStreamingMessage(),
-            context
+            context,
+            fileIds
           );
         } finally {
           set({ isLoading: false });

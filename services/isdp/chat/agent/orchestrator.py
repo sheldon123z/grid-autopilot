@@ -146,10 +146,19 @@ class ChatAgentOrchestrator:
         session_id: str,
         user_message: str,
         user_id: str,
+        file_ids: Optional[list[str]] = None,
     ) -> tuple[ChatAgentState, str]:
         """Prepare and register a new execution state."""
         state = create_initial_chat_state(session_id, user_id)
-        state["messages"] = [{"role": "user", "content": user_message}]
+
+        # Build user message - may contain multimodal content
+        user_msg: dict[str, Any] = {"role": "user", "content": user_message}
+        if file_ids:
+            # Mark message for multimodal processing
+            user_msg["_file_ids"] = file_ids
+            user_msg["_needs_multimodal"] = True
+
+        state["messages"] = [user_msg]
 
         execution_id = state["execution_id"]
         self._executions[execution_id] = {
@@ -1011,6 +1020,7 @@ class ChatAgentOrchestrator:
         user_message: str,
         user_id: str = "anonymous",
         config: Optional[dict] = None,
+        file_ids: Optional[list[str]] = None,
     ) -> AsyncGenerator[ExecutionEvent, None]:
         """
         Run the agent with streaming events.
@@ -1020,6 +1030,7 @@ class ChatAgentOrchestrator:
             user_message: User input message
             user_id: User ID
             config: Optional configuration
+            file_ids: Optional list of file IDs for multimodal messages
 
         Yields:
             ExecutionEvent for each step
@@ -1028,6 +1039,7 @@ class ChatAgentOrchestrator:
             session_id=session_id,
             user_message=user_message,
             user_id=user_id,
+            file_ids=file_ids,
         )
 
         yield ExecutionEvent(
@@ -1048,12 +1060,14 @@ class ChatAgentOrchestrator:
         session_id: str,
         user_message: str,
         user_id: str = "anonymous",
+        file_ids: Optional[list[str]] = None,
     ) -> str:
         """Start execution in background without streaming."""
         state, execution_id = self._prepare_execution_state(
             session_id=session_id,
             user_message=user_message,
             user_id=user_id,
+            file_ids=file_ids,
         )
 
         async def runner():

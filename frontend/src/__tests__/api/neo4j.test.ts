@@ -4,9 +4,9 @@
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
-// Mock the apiClient before importing neo4j module
-vi.mock('../../api/client', () => ({
-  apiClient: {
+// Mock the httpClient before importing neo4j module
+vi.mock('../../core/http', () => ({
+  httpClient: {
     post: vi.fn(),
     get: vi.fn(),
   },
@@ -22,7 +22,7 @@ import {
   type QueryResult,
   type Neo4jSchema,
 } from '../../api/neo4j';
-import { apiClient } from '../../api/client';
+import { httpClient } from '../../core/http';
 
 // ============================================
 // Test Setup
@@ -57,7 +57,7 @@ describe('Neo4jClient', () => {
         },
       };
 
-      vi.mocked(apiClient.post).mockResolvedValueOnce(mockResult);
+      vi.mocked(httpClient.post).mockResolvedValueOnce(mockResult);
 
       const params: CypherQueryParams = {
         query: 'MATCH (n) RETURN n LIMIT 10',
@@ -66,7 +66,7 @@ describe('Neo4jClient', () => {
       const result = await client.executeCypher(params);
 
       expect(result).toEqual(mockResult);
-      expect(apiClient.post).toHaveBeenCalledWith(
+      expect(httpClient.post).toHaveBeenCalledWith(
         '/api/v1/gmcp/knowledge/query',
         {
           query: params.query,
@@ -86,7 +86,7 @@ describe('Neo4jClient', () => {
         data: { nodes: [], relationships: [] },
       };
 
-      vi.mocked(apiClient.post).mockResolvedValueOnce(mockResult);
+      vi.mocked(httpClient.post).mockResolvedValueOnce(mockResult);
 
       const params: CypherQueryParams = {
         query: 'MATCH (n) WHERE n.name = $name RETURN n',
@@ -97,7 +97,7 @@ describe('Neo4jClient', () => {
 
       await client.executeCypher(params);
 
-      expect(apiClient.post).toHaveBeenCalledWith(
+      expect(httpClient.post).toHaveBeenCalledWith(
         '/api/v1/gmcp/knowledge/query',
         {
           query: params.query,
@@ -110,7 +110,7 @@ describe('Neo4jClient', () => {
     });
 
     it('should throw Neo4jQueryError on API error', async () => {
-      vi.mocked(apiClient.post).mockRejectedValueOnce(new Error('API Error'));
+      vi.mocked(httpClient.post).mockRejectedValueOnce(new Error('API Error'));
 
       const params: CypherQueryParams = {
         query: 'INVALID QUERY',
@@ -132,7 +132,7 @@ describe('Neo4jClient', () => {
     it('should handle abort errors', async () => {
       const abortError = new Error('Aborted');
       abortError.name = 'AbortError';
-      vi.mocked(apiClient.post).mockRejectedValueOnce(abortError);
+      vi.mocked(httpClient.post).mockRejectedValueOnce(abortError);
 
       const params: CypherQueryParams = {
         query: 'MATCH (n) RETURN n',
@@ -150,7 +150,7 @@ describe('Neo4jClient', () => {
     });
 
     it('should handle unknown errors', async () => {
-      vi.mocked(apiClient.post).mockRejectedValueOnce('string error');
+      vi.mocked(httpClient.post).mockRejectedValueOnce('string error');
 
       const params: CypherQueryParams = {
         query: 'MATCH (n) RETURN n',
@@ -173,7 +173,7 @@ describe('Neo4jClient', () => {
         data: { nodes: [], relationships: [] },
       };
 
-      vi.mocked(apiClient.post).mockResolvedValue(mockResult);
+      vi.mocked(httpClient.post).mockResolvedValue(mockResult);
 
       // Execute first query
       const promise1 = client.executeCypher({ query: 'MATCH (n) RETURN n' });
@@ -185,7 +185,7 @@ describe('Neo4jClient', () => {
       await Promise.allSettled([promise1, promise2]);
 
       // API should have been called twice
-      expect(apiClient.post).toHaveBeenCalledTimes(2);
+      expect(httpClient.post).toHaveBeenCalledTimes(2);
     });
   });
 
@@ -218,18 +218,18 @@ describe('Neo4jClient', () => {
         ],
       };
 
-      vi.mocked(apiClient.get).mockResolvedValueOnce(mockSchema);
+      vi.mocked(httpClient.get).mockResolvedValueOnce(mockSchema);
 
       const result = await client.getSchema();
 
       expect(result).toEqual(mockSchema);
-      expect(apiClient.get).toHaveBeenCalledWith(
+      expect(httpClient.get).toHaveBeenCalledWith(
         '/api/v1/gmcp/knowledge/schema'
       );
     });
 
     it('should throw Neo4jConnectionError on failure', async () => {
-      vi.mocked(apiClient.get).mockRejectedValueOnce(
+      vi.mocked(httpClient.get).mockRejectedValueOnce(
         new Error('Connection refused')
       );
 
@@ -237,7 +237,7 @@ describe('Neo4jClient', () => {
     });
 
     it('should throw Neo4jConnectionError with default message for unknown errors', async () => {
-      vi.mocked(apiClient.get).mockRejectedValueOnce('unknown error');
+      vi.mocked(httpClient.get).mockRejectedValueOnce('unknown error');
 
       try {
         await client.getSchema();
@@ -257,18 +257,18 @@ describe('Neo4jClient', () => {
 
   describe('testConnection', () => {
     it('should return true when connection is healthy', async () => {
-      vi.mocked(apiClient.get).mockResolvedValueOnce({ status: 'ok' });
+      vi.mocked(httpClient.get).mockResolvedValueOnce({ status: 'ok' });
 
       const result = await client.testConnection();
 
       expect(result).toBe(true);
-      expect(apiClient.get).toHaveBeenCalledWith(
+      expect(httpClient.get).toHaveBeenCalledWith(
         '/api/v1/gmcp/knowledge/health'
       );
     });
 
     it('should return false when connection fails', async () => {
-      vi.mocked(apiClient.get).mockRejectedValueOnce(new Error('timeout'));
+      vi.mocked(httpClient.get).mockRejectedValueOnce(new Error('timeout'));
 
       const result = await client.testConnection();
 
@@ -286,7 +286,7 @@ describe('Neo4jClient', () => {
     });
 
     it('should cancel pending request', async () => {
-      vi.mocked(apiClient.post).mockImplementation(
+      vi.mocked(httpClient.post).mockImplementation(
         () =>
           new Promise((resolve) =>
             setTimeout(
