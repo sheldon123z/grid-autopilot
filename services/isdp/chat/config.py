@@ -1,30 +1,70 @@
 """Configuration for ISDP Chat Service."""
 
+import os
 from enum import Enum
 from typing import Optional
+from urllib.parse import urlparse
 
 from pydantic import BaseModel, Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
-class DatabaseConfig(BaseModel):
-    """Database configuration."""
+def _convert_database_url(url: str, async_driver: bool = True) -> str:
+    """Convert database URL to use the appropriate driver."""
+    if not url:
+        return url
+    if async_driver:
+        if url.startswith("postgres://"):
+            return url.replace("postgres://", "postgresql+asyncpg://", 1)
+        elif url.startswith("postgresql://"):
+            return url.replace("postgresql://", "postgresql+asyncpg://", 1)
+    return url
 
+
+class DatabaseConfig(BaseModel):
+    """Database configuration with DATABASE_URL support."""
+
+    # Primary: Use DATABASE_URL if set (12-factor app standard)
+    database_url: Optional[str] = Field(default=None, alias="DATABASE_URL")
+
+    # Fallback: Individual connection parameters
     host: str = Field(default="localhost")
     port: int = Field(default=5432, ge=1, le=65535)
-    database: str = Field(default="gmcp")
-    user: str = Field(default="gmcp")
-    password: str = Field(default="")
+    database: str = Field(default="grid_autopilot")
+    user: str = Field(default="grid_user")
+    password: str = Field(default="grid_password_change_me")
     min_connections: int = Field(default=5, ge=1, le=100)
     max_connections: int = Field(default=20, ge=1, le=200)
 
+    def __init__(self, **data):
+        # Check environment variable first
+        env_url = os.environ.get("DATABASE_URL") or os.environ.get("CHAT_DATABASE_URL")
+        if env_url and "database_url" not in data:
+            data["database_url"] = env_url
+        super().__init__(**data)
+
     @property
     def dsn(self) -> str:
+        """Get database connection string (sync driver)."""
+        if self.database_url:
+            url = self.database_url
+            # Ensure sync driver for DSN
+            if url.startswith("postgresql+asyncpg://"):
+                url = url.replace("postgresql+asyncpg://", "postgresql://", 1)
+            elif url.startswith("postgres://"):
+                url = url.replace("postgres://", "postgresql://", 1)
+            return url
         if self.password:
-            return (
-                f"postgresql://{self.user}:{self.password}@{self.host}:{self.port}/{self.database}"
-            )
+            return f"postgresql://{self.user}:{self.password}@{self.host}:{self.port}/{self.database}"
         return f"postgresql://{self.user}@{self.host}:{self.port}/{self.database}"
+
+    @property
+    def async_dsn(self) -> str:
+        """Get database connection string (async driver)."""
+        if self.database_url:
+            return _convert_database_url(self.database_url, async_driver=True)
+        base = self.dsn
+        return _convert_database_url(base, async_driver=True)
 
 
 class LLMEngineConfig(BaseModel):

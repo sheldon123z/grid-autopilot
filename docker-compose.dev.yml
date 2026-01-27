@@ -13,7 +13,7 @@ services:
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-grid_autopilot}
       POSTGRES_USER: ${POSTGRES_USER:-grid_user}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-grid_password_dev_2024}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-grid_password_change_me}
       POSTGRES_INITDB_ARGS: "--encoding=UTF8 --locale=C"
     volumes:
       - grid_postgres_data:/var/lib/postgresql/data
@@ -37,7 +37,7 @@ services:
     container_name: grid-autopilot-timescale
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-grid_user}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-grid_password_dev_2024}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-grid_password_change_me}
       POSTGRES_DB: grid_autopilot_ts
     volumes:
       - grid_timescale_data:/var/lib/postgresql/data

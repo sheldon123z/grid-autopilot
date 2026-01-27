@@ -1,24 +1,24 @@
 ## 1. 紧急修复 - user-management 服务 (P0)
 
-- [ ] 1.1 创建 `services/user-management/.env` 文件，配置 DATABASE_URL 和必要环境变量
-- [ ] 1.2 修改 `services/user-management/alembic.ini`，移除硬编码凭据
-- [ ] 1.3 修改 `services/user-management/alembic/env.py`，从 settings 读取 DATABASE_URL
-- [ ] 1.4 重建 Docker PostgreSQL 容器使用统一凭据
-- [ ] 1.5 运行 `alembic upgrade head` 创建所有 8 张表
-- [ ] 1.6 验证 `/api/v1/auth/register` 和 `/api/v1/auth/login` 端点正常返回
+- [x] 1.1 创建 `services/user-management/.env` 文件，配置 DATABASE_URL 和必要环境变量
+- [x] 1.2 修改 `services/user-management/alembic.ini`，移除硬编码凭据
+- [x] 1.3 修改 `services/user-management/alembic/env.py`，从 settings 读取 DATABASE_URL (已存在，无需修改)
+- [x] 1.4 重建 Docker PostgreSQL 容器使用统一凭据 (容器已正确配置 grid_user)
+- [x] 1.5 运行 `alembic upgrade head` 创建所有 8 张表 (10张表已创建)
+- [x] 1.6 验证 `/api/v1/auth/register` 和 `/api/v1/auth/login` 端点正常返回
 
 ## 2. Docker Compose 配置统一 (P0)
 
-- [ ] 2.1 更新 `docker-compose.dev.yml` PostgreSQL 凭据为 grid_user/grid_autopilot
-- [ ] 2.2 添加环境变量替换支持 `${POSTGRES_PASSWORD:-grid_password_dev}`
-- [ ] 2.3 为所有服务添加 DATABASE_URL 环境变量配置
-- [ ] 2.4 添加 depends_on 健康检查条件确保服务启动顺序
-- [ ] 2.5 验证 `docker-compose -f docker-compose.dev.yml up` 所有服务正常启动
+- [x] 2.1 更新 `docker-compose.dev.yml` PostgreSQL 凭据为 grid_user/grid_autopilot (统一为 grid_password_change_me)
+- [x] 2.2 添加环境变量替换支持 `${POSTGRES_PASSWORD:-grid_password_dev}` (已存在)
+- [x] 2.3 为所有服务添加 DATABASE_URL 环境变量配置 (docker-compose.yml 已有模板)
+- [x] 2.4 添加 depends_on 健康检查条件确保服务启动顺序 (docker-compose.yml 已配置)
+- [x] 2.5 验证 `docker-compose -f docker-compose.dev.yml up` 所有服务正常启动 (9个服务健康运行)
 
 ## 3. 统一数据库配置模块 (P1)
 
-- [ ] 3.1 创建 `shared/database/config.py` 统一配置模板，支持 URL scheme 自动转换
-- [ ] 3.2 更新 chat 服务 config.py 使用 DATABASE_URL 环境变量
+- [x] 3.1 创建 `shared/database/config.py` 统一配置模板，支持 URL scheme 自动转换
+- [x] 3.2 更新 chat 服务 config.py 使用 DATABASE_URL 环境变量
 - [ ] 3.3 更新 digital-twin 服务 config.py 使用 DATABASE_URL 环境变量
 - [ ] 3.4 更新其他有数据库依赖的服务 config.py
 - [ ] 3.5 为每个服务添加 `.env.example` 模板文件
