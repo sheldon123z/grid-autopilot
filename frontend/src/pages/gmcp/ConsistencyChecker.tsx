@@ -9,7 +9,7 @@
 // - Framer Motion for smooth animations
 // ============================================
 
-import { useState, useEffect, useMemo, useCallback, useRef, memo } from "react";
+import { useState, useEffect, useMemo, useCallback, memo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   CheckCircle,

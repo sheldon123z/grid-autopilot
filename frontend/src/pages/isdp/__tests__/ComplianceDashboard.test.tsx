@@ -1,4 +1,4 @@
-import { render, screen, waitFor, cleanup, act } from "@testing-library/react";
+import { render, screen, waitFor, cleanup, act, fireEvent } from "@testing-library/react";
 import { vi, describe, it, expect, beforeEach, afterEach } from "vitest";
 import { BrowserRouter } from "react-router-dom";
 import React from "react";
@@ -10,11 +10,50 @@ const mockFeedbackApi = {
     correctionRate: 0.15,
     rejectionRate: 0.05,
   }),
-  getRecent: vi.fn().mockResolvedValue([]),
+  getRecent: vi.fn().mockResolvedValue([
+    {
+      feedback_id: "fb-001",
+      feedback_type: "rating",
+      session_id: "sess-123",
+      task_id: "task-001",
+      agent_id: "autopilot",
+      rating: { stars: 4, tags: ["helpful"], comment: "Good suggestion" },
+      timestamp: "2026-01-27T10:00:00Z",
+    },
+    {
+      feedback_id: "fb-002",
+      feedback_type: "correction",
+      session_id: "sess-124",
+      task_id: "task-002",
+      agent_id: "chat-agent",
+      correction: { original_suggestion: "old", user_correction: "new" },
+      timestamp: "2026-01-27T09:00:00Z",
+    },
+    {
+      feedback_id: "fb-003",
+      feedback_type: "rejection",
+      session_id: "sess-125",
+      task_id: "task-003",
+      agent_id: "autopilot",
+      rejection: { reason: "Not applicable" },
+      timestamp: "2026-01-27T08:00:00Z",
+    },
+  ]),
 };
 
 vi.mock("../../services/feedbackApi", () => ({
   feedbackApi: mockFeedbackApi,
+}));
+
+// Mock framer-motion to avoid animation issues in tests
+vi.mock("framer-motion", () => ({
+  motion: {
+    div: ({ children, ...props }: any) => <div {...props}>{children}</div>,
+    button: ({ children, ...props }: any) => <button {...props}>{children}</button>,
+    circle: (props: any) => <circle {...props} />,
+    span: ({ children, ...props }: any) => <span {...props}>{children}</span>,
+  },
+  AnimatePresence: ({ children }: any) => <>{children}</>,
 }));
 
 import { ComplianceDashboard } from "../ComplianceDashboard";
@@ -32,7 +71,17 @@ describe("ComplianceDashboard", () => {
       correctionRate: 0.15,
       rejectionRate: 0.05,
     });
-    mockFeedbackApi.getRecent.mockResolvedValue([]);
+    mockFeedbackApi.getRecent.mockResolvedValue([
+      {
+        feedback_id: "fb-001",
+        feedback_type: "rating",
+        session_id: "sess-123",
+        task_id: "task-001",
+        agent_id: "autopilot",
+        rating: { stars: 4, tags: ["helpful"], comment: "Good suggestion" },
+        timestamp: "2026-01-27T10:00:00Z",
+      },
+    ]);
   });
 
   afterEach(() => {
@@ -41,57 +90,113 @@ describe("ComplianceDashboard", () => {
 
   it("renders the page title", async () => {
     renderWithRouter(<ComplianceDashboard />);
-    
+
     await waitFor(() => {
-      expect(screen.getByText("合规反馈看板")).toBeInTheDocument();
+      expect(screen.getByText("Compliance Dashboard")).toBeInTheDocument();
     });
   });
 
   it("renders the subtitle", async () => {
     renderWithRouter(<ComplianceDashboard />);
-    
+
     await waitFor(() => {
-      expect(screen.getByText(/聚合用户反馈与合规指标/)).toBeInTheDocument();
+      expect(
+        screen.getByText(/Monitor AI agent feedback quality and compliance metrics/)
+      ).toBeInTheDocument();
     });
   });
 
   it("renders metric labels", async () => {
     renderWithRouter(<ComplianceDashboard />);
-    
+
     await waitFor(() => {
-      expect(screen.getByText("反馈总量")).toBeInTheDocument();
+      expect(screen.getByText("Total Feedback")).toBeInTheDocument();
     });
-    
-    expect(screen.getByText("平均评分")).toBeInTheDocument();
-    expect(screen.getByText("修正率")).toBeInTheDocument();
-    expect(screen.getByText("拒绝率")).toBeInTheDocument();
+
+    expect(screen.getByText("Avg Rating")).toBeInTheDocument();
+    expect(screen.getByText("Correction Rate")).toBeInTheDocument();
+    expect(screen.getByText("Rejection Rate")).toBeInTheDocument();
   });
 
   it("renders recent feedback section", async () => {
     renderWithRouter(<ComplianceDashboard />);
-    
+
     await waitFor(() => {
-      expect(screen.getByText("最新反馈记录")).toBeInTheDocument();
+      expect(screen.getByText("Recent Feedback")).toBeInTheDocument();
     });
   });
 
-  it("shows time period label", async () => {
+  it("renders filter tabs", async () => {
     renderWithRouter(<ComplianceDashboard />);
-    
+
     await waitFor(() => {
-      expect(screen.getAllByText("最近30天汇总").length).toBeGreaterThan(0);
+      expect(screen.getByText(/^All/)).toBeInTheDocument();
+    });
+
+    expect(screen.getByText(/Rating/)).toBeInTheDocument();
+    expect(screen.getByText(/Correction/)).toBeInTheDocument();
+    expect(screen.getByText(/Rejection/)).toBeInTheDocument();
+  });
+
+  it("renders refresh button", async () => {
+    renderWithRouter(<ComplianceDashboard />);
+
+    await waitFor(() => {
+      expect(screen.getByText("Refresh")).toBeInTheDocument();
     });
   });
 
-  it("renders feedback table headers", async () => {
+  it("calls API on mount", async () => {
     renderWithRouter(<ComplianceDashboard />);
-    
+
     await waitFor(() => {
-      expect(screen.getByText("时间")).toBeInTheDocument();
+      expect(mockFeedbackApi.getSummary).toHaveBeenCalled();
+      expect(mockFeedbackApi.getRecent).toHaveBeenCalledWith(30);
     });
-    
-    expect(screen.getByText("类型")).toBeInTheDocument();
-    expect(screen.getByText("评分/原因")).toBeInTheDocument();
-    expect(screen.getByText("会话")).toBeInTheDocument();
+  });
+
+  it("shows last 30 days label in footer", async () => {
+    renderWithRouter(<ComplianceDashboard />);
+
+    await waitFor(() => {
+      expect(screen.getByText("Last 30 days")).toBeInTheDocument();
+    });
+  });
+
+  it("shows compliance rate in footer", async () => {
+    renderWithRouter(<ComplianceDashboard />);
+
+    await waitFor(() => {
+      // 1 - 0.05 = 0.95 = 95.0%
+      expect(screen.getByText(/Compliance Rate:/)).toBeInTheDocument();
+    });
+  });
+
+  it("renders detail panel placeholder when no item selected", async () => {
+    renderWithRouter(<ComplianceDashboard />);
+
+    await waitFor(() => {
+      expect(
+        screen.getByText("Select a feedback item to view details")
+      ).toBeInTheDocument();
+    });
+  });
+
+  it("displays metric descriptions", async () => {
+    renderWithRouter(<ComplianceDashboard />);
+
+    await waitFor(() => {
+      expect(
+        screen.getByText("Total feedback submissions in period")
+      ).toBeInTheDocument();
+    });
+
+    expect(screen.getByText("Average star rating from users")).toBeInTheDocument();
+    expect(
+      screen.getByText("Percentage of corrected suggestions")
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Percentage of rejected suggestions")
+    ).toBeInTheDocument();
   });
 });

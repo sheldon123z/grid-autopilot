@@ -352,14 +352,16 @@ function SciFiPermissionCheckbox({
       groups[permission.resource].permissions.push(permission);
     });
 
-    // Auto-expand all groups initially
-    if (expandedGroups.size === 0) {
-      const allResources = Object.keys(groups);
-      setExpandedGroups(new Set(allResources));
-    }
-
     return Object.values(groups);
   }, [permissions]);
+
+  // Auto-expand all groups on initial load
+  useEffect(() => {
+    if (permissions.length > 0 && expandedGroups.size === 0) {
+      const allResources = [...new Set(permissions.map(p => p.resource))];
+      setExpandedGroups(new Set(allResources));
+    }
+  }, [permissions, expandedGroups.size]);
 
   // Filter groups by search query
   const filteredGroups = useMemo(() => {

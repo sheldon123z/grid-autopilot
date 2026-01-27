@@ -1,9 +1,9 @@
 // ============================================
 // Grid AutoPilot - Help & Documentation Page
-// With AI Assistant Integration
+// Electric Control Room v3.0 Design
 // ============================================
 
-import { useState, useMemo, useRef, useEffect } from "react";
+import { useState, useMemo, useRef, useEffect, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Search,
@@ -12,39 +12,25 @@ import {
   Code,
   Cpu,
   Database,
-  Network,
   Shield,
-  Zap,
   ChevronRight,
   ChevronDown,
   BookOpen,
   Lightbulb,
   Rocket,
-  Server,
-  GitBranch,
-  Terminal,
-  HelpCircle,
-  MessageSquare,
-  Keyboard,
   ArrowRight,
   Send,
   Bot,
   User,
   Sparkles,
-  Activity,
-  Eye,
-  Bell,
-  AlertTriangle,
-  LineChart,
-  CheckCircle,
-  Settings,
-  Layers,
-  Workflow,
-  Brain,
   X,
+  ExternalLink,
+  Clock,
+  Tag,
+  Hash,
 } from "lucide-react";
 import { useAppStore } from "../stores";
-import { useChatStore } from "../stores/chatStore";
+import { AnimatedGrid } from "../components/effects";
 
 // ============================================
 // Documentation Data Structure
@@ -56,6 +42,7 @@ interface DocSection {
   titleZh: string;
   icon: React.ElementType;
   color: string;
+  colorClass: string;
   items: DocItem[];
 }
 
@@ -65,6 +52,7 @@ interface DocItem {
   titleZh: string;
   descEn: string;
   descZh: string;
+  tags?: string[];
   content: DocContent;
 }
 
@@ -93,7 +81,8 @@ const docSections: DocSection[] = [
     titleEn: "Quick Start",
     titleZh: "快速入门",
     icon: Rocket,
-    color: "grid-accent",
+    color: "#00F0FF",
+    colorClass: "grid-accent",
     items: [
       {
         id: "intro",
@@ -101,6 +90,7 @@ const docSections: DocSection[] = [
         titleZh: "系统介绍",
         descEn: "Overview of Grid AutoPilot system architecture",
         descZh: "Grid AutoPilot 系统架构概述",
+        tags: ["overview", "architecture"],
         content: {
           titleEn: "Grid AutoPilot System Introduction",
           titleZh: "Grid AutoPilot 系统介绍",
@@ -143,6 +133,7 @@ const docSections: DocSection[] = [
         titleZh: "开始使用",
         descEn: "Quick setup guide for development environment",
         descZh: "开发环境快速设置指南",
+        tags: ["setup", "installation"],
         content: {
           titleEn: "Getting Started Guide",
           titleZh: "快速开始指南",
@@ -181,6 +172,7 @@ const docSections: DocSection[] = [
         titleZh: "控制台指南",
         descEn: "Navigate and use the main dashboard",
         descZh: "导航和使用主控制台",
+        tags: ["dashboard", "navigation"],
         content: {
           titleEn: "Dashboard User Guide",
           titleZh: "控制台使用指南",
@@ -208,7 +200,7 @@ const docSections: DocSection[] = [
               headingZh: "快捷键",
               bodyEn: "Use these shortcuts to work more efficiently:",
               bodyZh: "使用以下快捷键提高效率：",
-              code: "⌘ + K    Open Command Palette / 打开命令面板\n⌘ + B    Toggle Sidebar / 切换侧边栏\n⌘ + /    Open AI Chat / 打开AI对话\n⌘ + ,    Open Settings / 打开设置\nEsc      Close Modal / 关闭弹窗",
+              code: "Cmd + K    Open Command Palette / 打开命令面板\nCmd + B    Toggle Sidebar / 切换侧边栏\nCmd + /    Open AI Chat / 打开AI对话\nCmd + ,    Open Settings / 打开设置\nEsc        Close Modal / 关闭弹窗",
             },
           ],
         },
@@ -220,7 +212,8 @@ const docSections: DocSection[] = [
     titleEn: "GMCP Platform",
     titleZh: "GMCP 数据认知平台",
     icon: Database,
-    color: "grid-gmcp",
+    color: "#00D4AA",
+    colorClass: "grid-gmcp",
     items: [
       {
         id: "gmcp-overview",
@@ -228,6 +221,7 @@ const docSections: DocSection[] = [
         titleZh: "平台概述",
         descEn: "GMCP architecture and capabilities",
         descZh: "GMCP 架构与能力介绍",
+        tags: ["gmcp", "overview"],
         content: {
           titleEn: "GMCP Platform Overview",
           titleZh: "GMCP 平台概述",
@@ -262,6 +256,7 @@ const docSections: DocSection[] = [
         titleZh: "数据接入",
         descEn: "Connect and ingest data from various sources",
         descZh: "连接并接入各类数据源",
+        tags: ["data", "scada", "pmu"],
         content: {
           titleEn: "Data Ingestion Service",
           titleZh: "数据接入服务",
@@ -300,6 +295,7 @@ const docSections: DocSection[] = [
         titleZh: "时序分析",
         descEn: "Analyze temporal patterns in grid data",
         descZh: "分析电网数据的时序模式",
+        tags: ["timeseries", "anomaly"],
         content: {
           titleEn: "Time Series Analysis Service",
           titleZh: "时序分析服务",
@@ -332,6 +328,7 @@ const docSections: DocSection[] = [
         titleZh: "拓扑建模",
         descEn: "Grid topology visualization and GNN analysis",
         descZh: "电网拓扑可视化与GNN分析",
+        tags: ["topology", "gnn"],
         content: {
           titleEn: "Topology Modeling Service",
           titleZh: "拓扑建模服务",
@@ -363,6 +360,7 @@ const docSections: DocSection[] = [
         titleZh: "知识图谱",
         descEn: "Neo4j-based power grid knowledge graph",
         descZh: "基于Neo4j的电网知识图谱",
+        tags: ["knowledge", "neo4j"],
         content: {
           titleEn: "Knowledge Graph Service",
           titleZh: "知识图谱服务",
@@ -395,7 +393,8 @@ const docSections: DocSection[] = [
     titleEn: "ISDP Platform",
     titleZh: "ISDP 智能调度平台",
     icon: Cpu,
-    color: "grid-isdp",
+    color: "#A855F7",
+    colorClass: "grid-isdp",
     items: [
       {
         id: "isdp-overview",
@@ -403,6 +402,7 @@ const docSections: DocSection[] = [
         titleZh: "平台概述",
         descEn: "ISDP architecture and intelligent scheduling",
         descZh: "ISDP 架构与智能调度介绍",
+        tags: ["isdp", "overview"],
         content: {
           titleEn: "ISDP Platform Overview",
           titleZh: "ISDP 平台概述",
@@ -436,6 +436,7 @@ const docSections: DocSection[] = [
         titleZh: "AI 助手",
         descEn: "Interact with the scheduling AI assistant",
         descZh: "与调度AI助手交互",
+        tags: ["ai", "chat", "llm"],
         content: {
           titleEn: "AI Assistant Usage Guide",
           titleZh: "AI助手使用指南",
@@ -459,7 +460,7 @@ const docSections: DocSection[] = [
               bodyEn: "Access the AI assistant through multiple entry points:",
               bodyZh: "通过多种入口访问AI助手：",
               list: [
-                { en: "Press ⌘ + / to open the chat sidebar from anywhere", zh: "按 ⌘ + / 从任何位置打开对话侧边栏" },
+                { en: "Press Cmd + / to open the chat sidebar from anywhere", zh: "按 Cmd + / 从任何位置打开对话侧边栏" },
                 { en: "Navigate to ISDP > AI Assistant for full interface", zh: "导航至 ISDP > AI助手 使用完整界面" },
                 { en: "Select text and click 'Ask AI' to query about selection", zh: "选中文本后点击'询问AI'查询选中内容" },
                 { en: "Use the floating chat button in bottom-right corner", zh: "使用右下角的悬浮对话按钮" },
@@ -481,6 +482,7 @@ const docSections: DocSection[] = [
         titleZh: "调度计划",
         descEn: "Create and manage scheduling plans",
         descZh: "创建和管理调度计划",
+        tags: ["scheduling", "plans"],
         content: {
           titleEn: "Scheduling Plan Management",
           titleZh: "调度计划管理",
@@ -512,6 +514,7 @@ const docSections: DocSection[] = [
         titleZh: "风险评估",
         descEn: "N-1 contingency analysis and risk evaluation",
         descZh: "N-1风险分析与评估",
+        tags: ["risk", "n-1"],
         content: {
           titleEn: "Risk Assessment Module",
           titleZh: "风险评估模块",
@@ -550,7 +553,8 @@ const docSections: DocSection[] = [
     titleEn: "FCDS Platform",
     titleZh: "FCDS 故障处置系统",
     icon: Shield,
-    color: "grid-fcds",
+    color: "#F59E0B",
+    colorClass: "grid-fcds",
     items: [
       {
         id: "fcds-overview",
@@ -558,6 +562,7 @@ const docSections: DocSection[] = [
         titleZh: "平台概述",
         descEn: "FCDS architecture and fault handling",
         descZh: "FCDS 架构与故障处置介绍",
+        tags: ["fcds", "overview"],
         content: {
           titleEn: "FCDS Platform Overview",
           titleZh: "FCDS 平台概述",
@@ -591,6 +596,7 @@ const docSections: DocSection[] = [
         titleZh: "告警中心",
         descEn: "Monitor and manage system alarms",
         descZh: "监控和管理系统告警",
+        tags: ["alarm", "monitoring"],
         content: {
           titleEn: "Alarm Center Guide",
           titleZh: "告警中心指南",
@@ -628,6 +634,7 @@ const docSections: DocSection[] = [
         titleZh: "故障诊断",
         descEn: "AI-powered fault localization and analysis",
         descZh: "AI驱动的故障定位和分析",
+        tags: ["diagnosis", "ai"],
         content: {
           titleEn: "Fault Diagnosis Module",
           titleZh: "故障诊断模块",
@@ -660,6 +667,7 @@ const docSections: DocSection[] = [
         titleZh: "态势感知",
         descEn: "Real-time grid situation monitoring",
         descZh: "实时电网态势监控",
+        tags: ["situation", "monitoring"],
         content: {
           titleEn: "Situation Awareness Module",
           titleZh: "态势感知模块",
@@ -691,6 +699,7 @@ const docSections: DocSection[] = [
         titleZh: "处置决策",
         descEn: "MAPPO-based multi-agent decision system",
         descZh: "基于MAPPO的多智能体决策系统",
+        tags: ["decision", "mappo"],
         content: {
           titleEn: "Decision Making Module",
           titleZh: "处置决策模块",
@@ -723,7 +732,8 @@ const docSections: DocSection[] = [
     titleEn: "API Reference",
     titleZh: "API 参考",
     icon: Code,
-    color: "grid-warning",
+    color: "#F59E0B",
+    colorClass: "grid-warning",
     items: [
       {
         id: "rest-api",
@@ -731,6 +741,7 @@ const docSections: DocSection[] = [
         titleZh: "REST API",
         descEn: "HTTP API endpoints and usage",
         descZh: "HTTP API 端点和使用方法",
+        tags: ["api", "rest"],
         content: {
           titleEn: "REST API Reference",
           titleZh: "REST API 参考",
@@ -758,6 +769,7 @@ const docSections: DocSection[] = [
         titleZh: "WebSocket API",
         descEn: "Real-time data streaming",
         descZh: "实时数据流",
+        tags: ["api", "websocket"],
         content: {
           titleEn: "WebSocket API Reference",
           titleZh: "WebSocket API 参考",
@@ -801,6 +813,16 @@ interface ChatMessage {
 }
 
 // ============================================
+// Search Suggestion Interface
+// ============================================
+
+interface SearchSuggestion {
+  item: DocItem;
+  section: DocSection;
+  matchType: "title" | "description" | "content" | "tag";
+}
+
+// ============================================
 // Help Page Component
 // ============================================
 
@@ -809,6 +831,8 @@ export function HelpPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedItem, setSelectedItem] = useState<DocItem | null>(null);
   const [expandedSections, setExpandedSections] = useState<string[]>(["quickstart", "gmcp", "isdp", "fcds"]);
+  const [isSearchFocused, setIsSearchFocused] = useState(false);
+  const [scrollProgress, setScrollProgress] = useState(0);
 
   // AI Chat State
   const [showAIChat, setShowAIChat] = useState(false);
@@ -816,13 +840,77 @@ export function HelpPage() {
   const [chatInput, setChatInput] = useState("");
   const [isAITyping, setIsAITyping] = useState(false);
   const chatEndRef = useRef<HTMLDivElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
+  const sidebarRef = useRef<HTMLDivElement>(null);
 
   const t = (en: string, zh: string) => (language === "zh" ? zh : en);
+
+  // Track scroll progress
+  useEffect(() => {
+    const handleScroll = () => {
+      if (contentRef.current) {
+        const { scrollTop, scrollHeight, clientHeight } = contentRef.current;
+        const progress = scrollTop / (scrollHeight - clientHeight);
+        setScrollProgress(Math.min(Math.max(progress, 0), 1));
+      }
+    };
+
+    const content = contentRef.current;
+    if (content) {
+      content.addEventListener("scroll", handleScroll);
+      return () => content.removeEventListener("scroll", handleScroll);
+    }
+  }, [selectedItem]);
 
   // Auto-scroll chat
   useEffect(() => {
     chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [chatMessages]);
+
+  // Search suggestions with highlighting
+  const searchSuggestions = useMemo<SearchSuggestion[]>(() => {
+    if (!searchQuery.trim() || searchQuery.length < 2) return [];
+
+    const query = searchQuery.toLowerCase();
+    const suggestions: SearchSuggestion[] = [];
+
+    docSections.forEach((section) => {
+      section.items.forEach((item) => {
+        // Check tags first (highest priority)
+        if (item.tags?.some((tag) => tag.toLowerCase().includes(query))) {
+          suggestions.push({ item, section, matchType: "tag" });
+        }
+        // Check title
+        else if (
+          item.titleEn.toLowerCase().includes(query) ||
+          item.titleZh.includes(query)
+        ) {
+          suggestions.push({ item, section, matchType: "title" });
+        }
+        // Check description
+        else if (
+          item.descEn.toLowerCase().includes(query) ||
+          item.descZh.includes(query)
+        ) {
+          suggestions.push({ item, section, matchType: "description" });
+        }
+        // Check content
+        else if (
+          item.content.sections.some(
+            (s) =>
+              s.headingEn.toLowerCase().includes(query) ||
+              s.headingZh.includes(query) ||
+              s.bodyEn.toLowerCase().includes(query) ||
+              s.bodyZh.includes(query)
+          )
+        ) {
+          suggestions.push({ item, section, matchType: "content" });
+        }
+      });
+    });
+
+    return suggestions.slice(0, 8);
+  }, [searchQuery]);
 
   // Filter documentation based on search
   const filteredSections = useMemo(() => {
@@ -838,6 +926,7 @@ export function HelpPage() {
             item.titleZh.includes(query) ||
             item.descEn.toLowerCase().includes(query) ||
             item.descZh.includes(query) ||
+            item.tags?.some((tag) => tag.toLowerCase().includes(query)) ||
             item.content.sections.some(
               (s) =>
                 s.headingEn.toLowerCase().includes(query) ||
@@ -850,29 +939,38 @@ export function HelpPage() {
       .filter((section) => section.items.length > 0);
   }, [searchQuery]);
 
-  const toggleSection = (sectionId: string) => {
+  const toggleSection = useCallback((sectionId: string) => {
     setExpandedSections((prev) =>
       prev.includes(sectionId)
         ? prev.filter((id) => id !== sectionId)
         : [...prev, sectionId]
     );
-  };
+  }, []);
 
-  // Generate AI context from documentation
-  const getDocContext = () => {
-    let context = "Grid AutoPilot Documentation Summary:\n\n";
-    docSections.forEach((section) => {
-      context += `## ${section.titleZh} (${section.titleEn})\n`;
-      section.items.forEach((item) => {
-        context += `### ${item.titleZh}\n`;
-        item.content.sections.forEach((s) => {
-          context += `${s.bodyZh}\n`;
-        });
-      });
-      context += "\n";
-    });
-    return context;
-  };
+  const handleSelectSuggestion = useCallback((suggestion: SearchSuggestion) => {
+    setSelectedItem(suggestion.item);
+    setSearchQuery("");
+    setIsSearchFocused(false);
+    // Expand the section containing the item
+    if (!expandedSections.includes(suggestion.section.id)) {
+      setExpandedSections((prev) => [...prev, suggestion.section.id]);
+    }
+  }, [expandedSections]);
+
+  // Highlight search matches in text
+  const highlightText = useCallback((text: string, query: string) => {
+    if (!query.trim()) return text;
+    const parts = text.split(new RegExp(`(${query})`, "gi"));
+    return parts.map((part, i) =>
+      part.toLowerCase() === query.toLowerCase() ? (
+        <mark key={i} className="bg-grid-accent/30 text-grid-accent rounded px-0.5">
+          {part}
+        </mark>
+      ) : (
+        part
+      )
+    );
+  }, []);
 
   // Handle AI chat send
   const handleSendMessage = async () => {
@@ -901,8 +999,8 @@ export function HelpPage() {
           : "GMCP (Grid Multi-modal Cognition Platform) is the perception and cognition layer of Grid AutoPilot. It handles multi-source data ingestion, time-series analysis, computer vision, NLP, topology modeling, and knowledge graph construction.";
       } else if (query.includes("isdp") || query.includes("调度") || query.includes("ai助手")) {
         response = language === "zh"
-          ? "ISDP（智能调度决策平台）是Grid AutoPilot的决策核心。利用Qwen2.5-72B大语言模型提供智能调度建议。您可以通过以下方式使用AI助手：1）按 ⌘+/ 打开对话侧边栏；2）导航至 ISDP > AI助手；3）选中文本后点击'询问AI'。AI助手可以回答电网状态问题、生成调度计划、解释决策等。"
-          : "ISDP (Intelligent Scheduling Decision Platform) is the decision-making core powered by Qwen2.5-72B LLM. Access the AI assistant via: 1) Press ⌘+/ to open chat; 2) Navigate to ISDP > AI Assistant; 3) Select text and click 'Ask AI'.";
+          ? "ISDP（智能调度决策平台）是Grid AutoPilot的决策核心。利用Qwen2.5-72B大语言模型提供智能调度建议。您可以通过以下方式使用AI助手：1）按 Cmd+/ 打开对话侧边栏；2）导航至 ISDP > AI助手；3）选中文本后点击'询问AI'。AI助手可以回答电网状态问题、生成调度计划、解释决策等。"
+          : "ISDP (Intelligent Scheduling Decision Platform) is the decision-making core powered by Qwen2.5-72B LLM. Access the AI assistant via: 1) Press Cmd+/ to open chat; 2) Navigate to ISDP > AI Assistant; 3) Select text and click 'Ask AI'.";
       } else if (query.includes("fcds") || query.includes("故障") || query.includes("告警")) {
         response = language === "zh"
           ? "FCDS（故障协同处置系统）处理电网的实时故障检测、诊断和协同响应。主要功能包括：告警汇聚（使用Flink CEP实时处理告警）、态势感知（基于ST-GNN的状态预测）、故障诊断（AI驱动的根因分析）、处置决策（MAPPO多智能体决策）。导航至 FCDS > 告警中心 可以查看和管理系统告警。"
@@ -913,8 +1011,8 @@ export function HelpPage() {
           : "Grid AutoPilot provides REST API and WebSocket API. REST base URL is http://localhost:8000/api/v1 (dev). All requests require Authorization: Bearer <token> header. WebSocket supports real-time events for alarms, metrics, and chat.";
       } else if (query.includes("快捷键") || query.includes("shortcut")) {
         response = language === "zh"
-          ? "常用快捷键：⌘+K 打开命令面板，⌘+B 切换侧边栏，⌘+/ 打开AI对话，⌘+, 打开设置，Esc 关闭弹窗。您可以在设置中查看完整的快捷键列表。"
-          : "Keyboard shortcuts: ⌘+K for command palette, ⌘+B to toggle sidebar, ⌘+/ to open AI chat, ⌘+, for settings, Esc to close modals. View full list in Settings > Shortcuts.";
+          ? "常用快捷键：Cmd+K 打开命令面板，Cmd+B 切换侧边栏，Cmd+/ 打开AI对话，Cmd+, 打开设置，Esc 关闭弹窗。您可以在设置中查看完整的快捷键列表。"
+          : "Keyboard shortcuts: Cmd+K for command palette, Cmd+B to toggle sidebar, Cmd+/ to open AI chat, Cmd+, for settings, Esc to close modals. View full list in Settings > Shortcuts.";
       } else {
         response = language === "zh"
           ? `关于"${chatInput}"的问题，Grid AutoPilot系统由三大平台组成：GMCP（数据认知）、ISDP（智能调度）、FCDS（故障处置）。请告诉我您想了解哪个方面的详细信息，或者您可以在左侧文档目录中浏览相关主题。`
@@ -934,23 +1032,31 @@ export function HelpPage() {
   };
 
   return (
-    <div className="min-h-[calc(100vh-4rem)] p-6">
+    <div className="relative min-h-[calc(100vh-4rem)] p-6 overflow-hidden">
+      {/* Animated Grid Background (Subtle) */}
+      <AnimatedGrid opacity={0.015} animate={true} />
+
       {/* Header with centered search */}
-      <div className="mb-8">
+      <div className="relative z-10 mb-8">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           className="text-center mb-6"
         >
+          {/* Icon Container with Glow */}
           <div className="inline-flex items-center justify-center gap-4 mb-4">
-            <div className="relative">
-              <div className="absolute inset-0 bg-grid-accent/30 rounded-2xl blur-xl" />
-              <div className="relative p-4 bg-gradient-to-br from-grid-accent/20 to-grid-accent/5 rounded-2xl border border-grid-accent/30">
+            <motion.div
+              className="relative"
+              animate={{ scale: [1, 1.02, 1] }}
+              transition={{ duration: 3, repeat: Infinity, ease: "easeInOut" }}
+            >
+              <div className="absolute inset-0 bg-grid-accent/40 rounded-2xl blur-xl" />
+              <div className="relative p-4 bg-gradient-to-br from-grid-accent/20 to-grid-accent/5 rounded-2xl border border-grid-accent/40 shadow-electric">
                 <BookOpen className="w-8 h-8 text-grid-accent" />
               </div>
-            </div>
+            </motion.div>
           </div>
-          <h1 className="text-3xl font-display font-bold text-grid-text">
+          <h1 className="text-3xl font-display font-bold text-grid-text tracking-wide">
             {t("Help & Documentation", "帮助与文档")}
           </h1>
           <p className="text-grid-muted mt-2 max-w-xl mx-auto">
@@ -961,113 +1067,231 @@ export function HelpPage() {
           </p>
         </motion.div>
 
-        {/* Centered Search Bar */}
+        {/* Centered Search Bar with Glow Effect */}
         <motion.div
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.1 }}
-          className="max-w-2xl mx-auto"
+          className="max-w-2xl mx-auto relative"
         >
           <div className="relative">
-            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-grid-muted" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder={t("Search documentation...", "搜索文档...")}
-              className="
-                w-full pl-12 pr-24 py-4 bg-grid-panel/80 backdrop-blur-sm
-                border border-grid-border rounded-2xl text-grid-text
-                placeholder:text-grid-muted focus:outline-none
-                focus:ring-2 focus:ring-grid-accent/50 focus:border-grid-accent
-                transition-all duration-200
-              "
+            {/* Search Glow Effect */}
+            <motion.div
+              className="absolute -inset-1 rounded-2xl bg-grid-accent/20 blur-lg"
+              animate={{
+                opacity: isSearchFocused ? 0.6 : 0,
+                scale: isSearchFocused ? 1.02 : 1,
+              }}
+              transition={{ duration: 0.3 }}
             />
-            <div className="absolute right-4 top-1/2 -translate-y-1/2 flex items-center gap-2">
-              <button
-                onClick={() => setShowAIChat(true)}
-                className="flex items-center gap-1.5 px-3 py-1.5 bg-grid-accent/20 text-grid-accent rounded-lg text-sm font-medium hover:bg-grid-accent/30 transition-colors"
-              >
-                <Sparkles className="w-4 h-4" />
-                {t("Ask AI", "问 AI")}
-              </button>
+
+            <div className="relative">
+              <Search className={`absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 transition-colors duration-200 ${isSearchFocused ? "text-grid-accent" : "text-grid-muted"}`} />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                onFocus={() => setIsSearchFocused(true)}
+                onBlur={() => setTimeout(() => setIsSearchFocused(false), 200)}
+                placeholder={t("Search documentation...", "搜索文档...")}
+                className={`
+                  w-full pl-12 pr-24 py-4 bg-grid-panel/80 backdrop-blur-md
+                  border rounded-2xl text-grid-text
+                  placeholder:text-grid-muted focus:outline-none
+                  transition-all duration-300
+                  ${isSearchFocused
+                    ? "border-grid-accent shadow-electric"
+                    : "border-grid-border hover:border-grid-border-bright"
+                  }
+                `}
+              />
+              <div className="absolute right-4 top-1/2 -translate-y-1/2 flex items-center gap-2">
+                <motion.button
+                  onClick={() => setShowAIChat(true)}
+                  className="flex items-center gap-1.5 px-3 py-1.5 bg-grid-accent/20 text-grid-accent rounded-lg text-sm font-medium border border-grid-accent/30 transition-all duration-200"
+                  whileHover={{ scale: 1.05, backgroundColor: "rgba(0, 240, 255, 0.3)" }}
+                  whileTap={{ scale: 0.95 }}
+                >
+                  <Sparkles className="w-4 h-4" />
+                  {t("Ask AI", "问 AI")}
+                </motion.button>
+              </div>
             </div>
+
+            {/* Search Suggestions Dropdown */}
+            <AnimatePresence>
+              {isSearchFocused && searchSuggestions.length > 0 && (
+                <motion.div
+                  initial={{ opacity: 0, y: -10, scale: 0.98 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: -10, scale: 0.98 }}
+                  transition={{ duration: 0.2 }}
+                  className="absolute top-full left-0 right-0 mt-2 bg-grid-surface/95 backdrop-blur-lg border border-grid-border rounded-xl shadow-elevated overflow-hidden z-50"
+                >
+                  {searchSuggestions.map((suggestion, index) => (
+                    <motion.button
+                      key={`${suggestion.section.id}-${suggestion.item.id}`}
+                      initial={{ opacity: 0, x: -10 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      transition={{ delay: index * 0.03 }}
+                      onClick={() => handleSelectSuggestion(suggestion)}
+                      className="w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-grid-panel/50 transition-colors border-b border-grid-border/30 last:border-b-0 group"
+                    >
+                      <div
+                        className="p-2 rounded-lg transition-all duration-200 group-hover:scale-110"
+                        style={{ backgroundColor: `${suggestion.section.color}20` }}
+                      >
+                        <suggestion.section.icon
+                          className="w-4 h-4"
+                          style={{ color: suggestion.section.color }}
+                        />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2">
+                          <span className="text-sm font-medium text-grid-text truncate">
+                            {highlightText(t(suggestion.item.titleEn, suggestion.item.titleZh), searchQuery)}
+                          </span>
+                          {suggestion.matchType === "tag" && (
+                            <span className="px-1.5 py-0.5 text-2xs bg-grid-accent/20 text-grid-accent rounded">
+                              <Tag className="w-3 h-3 inline mr-0.5" />
+                              tag
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-xs text-grid-muted truncate">
+                          {t(suggestion.section.titleEn, suggestion.section.titleZh)} / {highlightText(t(suggestion.item.descEn, suggestion.item.descZh), searchQuery)}
+                        </p>
+                      </div>
+                      <ChevronRight className="w-4 h-4 text-grid-muted group-hover:text-grid-accent group-hover:translate-x-1 transition-all" />
+                    </motion.button>
+                  ))}
+                </motion.div>
+              )}
+            </AnimatePresence>
           </div>
         </motion.div>
       </div>
 
       {/* Main Content */}
-      <div className="grid grid-cols-12 gap-6">
+      <div className="relative z-10 grid grid-cols-12 gap-6">
         {/* Sidebar Navigation */}
         <motion.div
+          ref={sidebarRef}
           initial={{ opacity: 0, x: -20 }}
           animate={{ opacity: 1, x: 0 }}
           transition={{ delay: 0.2 }}
-          className="col-span-3 space-y-2 max-h-[calc(100vh-280px)] overflow-y-auto pr-2"
+          className="col-span-3 relative"
         >
-          {filteredSections.map((section) => {
-            const Icon = section.icon;
-            const isExpanded = expandedSections.includes(section.id);
+          {/* Scroll Progress Indicator */}
+          {selectedItem && (
+            <motion.div
+              className="absolute left-0 top-0 w-1 bg-grid-accent/30 rounded-full"
+              style={{ height: "calc(100vh - 280px)" }}
+            >
+              <motion.div
+                className="w-full bg-grid-accent rounded-full"
+                style={{ height: `${scrollProgress * 100}%` }}
+                initial={{ height: 0 }}
+                animate={{ height: `${scrollProgress * 100}%` }}
+              />
+            </motion.div>
+          )}
 
-            return (
-              <div key={section.id} className="rounded-xl overflow-hidden">
-                <button
-                  onClick={() => toggleSection(section.id)}
-                  className={`
-                    w-full flex items-center justify-between p-3
-                    bg-grid-panel/50 border border-grid-border
-                    hover:bg-grid-panel transition-all duration-200
-                    ${isExpanded ? "rounded-t-xl border-b-0" : "rounded-xl"}
-                  `}
+          <div className="space-y-2 max-h-[calc(100vh-280px)] overflow-y-auto pr-2 pl-3 custom-scrollbar">
+            {filteredSections.map((section, sectionIndex) => {
+              const Icon = section.icon;
+              const isExpanded = expandedSections.includes(section.id);
+
+              return (
+                <motion.div
+                  key={section.id}
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: sectionIndex * 0.05 }}
+                  className="rounded-xl overflow-hidden"
                 >
-                  <div className="flex items-center gap-2">
-                    <div className={`p-1.5 rounded-lg bg-${section.color}/20`}>
-                      <Icon className={`w-4 h-4 text-${section.color}`} />
-                    </div>
-                    <span className="text-sm font-semibold text-grid-text">
-                      {t(section.titleEn, section.titleZh)}
-                    </span>
-                  </div>
-                  <motion.div
-                    animate={{ rotate: isExpanded ? 180 : 0 }}
-                    transition={{ duration: 0.2 }}
+                  <motion.button
+                    onClick={() => toggleSection(section.id)}
+                    className={`
+                      w-full flex items-center justify-between p-3
+                      bg-grid-panel/60 backdrop-blur-sm border border-grid-border
+                      hover:bg-grid-panel/80 hover:border-grid-border-bright
+                      transition-all duration-200
+                      ${isExpanded ? "rounded-t-xl border-b-0" : "rounded-xl"}
+                    `}
+                    whileHover={{ scale: 1.01 }}
+                    whileTap={{ scale: 0.99 }}
                   >
-                    <ChevronDown className="w-4 h-4 text-grid-muted" />
-                  </motion.div>
-                </button>
-
-                <AnimatePresence>
-                  {isExpanded && (
+                    <div className="flex items-center gap-2">
+                      <motion.div
+                        className="p-1.5 rounded-lg"
+                        style={{ backgroundColor: `${section.color}20` }}
+                        whileHover={{ scale: 1.1, boxShadow: `0 0 12px ${section.color}40` }}
+                      >
+                        <Icon className="w-4 h-4" style={{ color: section.color }} />
+                      </motion.div>
+                      <span className="text-sm font-semibold text-grid-text">
+                        {t(section.titleEn, section.titleZh)}
+                      </span>
+                    </div>
                     <motion.div
-                      initial={{ height: 0, opacity: 0 }}
-                      animate={{ height: "auto", opacity: 1 }}
-                      exit={{ height: 0, opacity: 0 }}
-                      transition={{ duration: 0.2 }}
-                      className="bg-grid-bg/30 border border-grid-border border-t-0 rounded-b-xl overflow-hidden"
+                      animate={{ rotate: isExpanded ? 180 : 0 }}
+                      transition={{ duration: 0.2, ease: "easeOut" }}
                     >
-                      {section.items.map((item) => (
-                        <button
-                          key={item.id}
-                          onClick={() => setSelectedItem(item)}
-                          className={`
-                            w-full flex items-center gap-2 px-3 py-2.5 text-left
-                            hover:bg-grid-panel/50 transition-colors
-                            border-b border-grid-border/20 last:border-b-0
-                            ${selectedItem?.id === item.id ? "bg-grid-accent/10 border-l-2 border-l-grid-accent" : ""}
-                          `}
-                        >
-                          <FileText className={`w-3.5 h-3.5 flex-shrink-0 ${selectedItem?.id === item.id ? "text-grid-accent" : "text-grid-muted"}`} />
-                          <span className={`text-sm truncate ${selectedItem?.id === item.id ? "text-grid-accent font-medium" : "text-grid-text"}`}>
-                            {t(item.titleEn, item.titleZh)}
-                          </span>
-                        </button>
-                      ))}
+                      <ChevronDown className="w-4 h-4 text-grid-muted" />
                     </motion.div>
-                  )}
-                </AnimatePresence>
-              </div>
-            );
-          })}
+                  </motion.button>
+
+                  <AnimatePresence>
+                    {isExpanded && (
+                      <motion.div
+                        initial={{ height: 0, opacity: 0 }}
+                        animate={{ height: "auto", opacity: 1 }}
+                        exit={{ height: 0, opacity: 0 }}
+                        transition={{ duration: 0.25, ease: "easeOut" }}
+                        className="bg-grid-bg/50 backdrop-blur-sm border border-grid-border border-t-0 rounded-b-xl overflow-hidden"
+                      >
+                        {section.items.map((item, itemIndex) => {
+                          const isSelected = selectedItem?.id === item.id;
+                          return (
+                            <motion.button
+                              key={item.id}
+                              initial={{ opacity: 0, x: -10 }}
+                              animate={{ opacity: 1, x: 0 }}
+                              transition={{ delay: itemIndex * 0.03 }}
+                              onClick={() => setSelectedItem(item)}
+                              className={`
+                                w-full flex items-center gap-2 px-3 py-2.5 text-left
+                                transition-all duration-200
+                                border-b border-grid-border/20 last:border-b-0
+                                ${isSelected
+                                  ? "bg-grid-accent/10 border-l-2 border-l-grid-accent"
+                                  : "hover:bg-grid-panel/30"
+                                }
+                              `}
+                            >
+                              <FileText className={`w-3.5 h-3.5 flex-shrink-0 transition-colors ${isSelected ? "text-grid-accent" : "text-grid-muted"}`} />
+                              <span className={`text-sm truncate transition-colors ${isSelected ? "text-grid-accent font-medium" : "text-grid-text"}`}>
+                                {t(item.titleEn, item.titleZh)}
+                              </span>
+                              {isSelected && (
+                                <motion.div
+                                  layoutId="activeIndicator"
+                                  className="ml-auto w-1.5 h-1.5 rounded-full bg-grid-accent"
+                                  initial={{ scale: 0 }}
+                                  animate={{ scale: 1 }}
+                                />
+                              )}
+                            </motion.button>
+                          );
+                        })}
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </motion.div>
+              );
+            })}
+          </div>
         </motion.div>
 
         {/* Content Area */}
@@ -1077,7 +1301,16 @@ export function HelpPage() {
           transition={{ delay: 0.3 }}
           className="col-span-9"
         >
-          <div className="bg-grid-panel/30 backdrop-blur-sm border border-grid-border rounded-2xl p-8 min-h-[calc(100vh-280px)] overflow-y-auto">
+          <div
+            ref={contentRef}
+            className="relative bg-grid-panel/40 backdrop-blur-md border border-grid-border rounded-2xl p-8 min-h-[calc(100vh-280px)] max-h-[calc(100vh-280px)] overflow-y-auto shadow-panel custom-scrollbar"
+          >
+            {/* Corner Decorations */}
+            <div className="absolute top-0 left-0 w-8 h-8 border-t-2 border-l-2 border-grid-accent/30 rounded-tl-2xl" />
+            <div className="absolute top-0 right-0 w-8 h-8 border-t-2 border-r-2 border-grid-accent/30 rounded-tr-2xl" />
+            <div className="absolute bottom-0 left-0 w-8 h-8 border-b-2 border-l-2 border-grid-accent/30 rounded-bl-2xl" />
+            <div className="absolute bottom-0 right-0 w-8 h-8 border-b-2 border-r-2 border-grid-accent/30 rounded-br-2xl" />
+
             <AnimatePresence mode="wait">
               {selectedItem ? (
                 <motion.div
@@ -1085,21 +1318,49 @@ export function HelpPage() {
                   initial={{ opacity: 0, y: 20 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -20 }}
+                  transition={{ duration: 0.25 }}
                 >
-                  <h2 className="text-2xl font-display font-bold text-grid-text mb-2 flex items-center gap-3">
-                    <Lightbulb className="w-6 h-6 text-grid-accent" />
-                    {t(selectedItem.content.titleEn, selectedItem.content.titleZh)}
-                  </h2>
-                  <p className="text-grid-muted mb-6">
-                    {t(selectedItem.descEn, selectedItem.descZh)}
-                  </p>
+                  {/* Document Header */}
+                  <div className="flex items-start justify-between mb-6">
+                    <div>
+                      <h2 className="text-2xl font-display font-bold text-grid-text mb-2 flex items-center gap-3">
+                        <motion.div
+                          className="p-2 rounded-lg bg-grid-accent/20"
+                          animate={{ boxShadow: ["0 0 0 0 rgba(0, 240, 255, 0)", "0 0 20px 4px rgba(0, 240, 255, 0.3)", "0 0 0 0 rgba(0, 240, 255, 0)"] }}
+                          transition={{ duration: 2, repeat: Infinity }}
+                        >
+                          <Lightbulb className="w-6 h-6 text-grid-accent" />
+                        </motion.div>
+                        {t(selectedItem.content.titleEn, selectedItem.content.titleZh)}
+                      </h2>
+                      <p className="text-grid-muted">
+                        {t(selectedItem.descEn, selectedItem.descZh)}
+                      </p>
+                    </div>
 
+                    {/* Tags */}
+                    {selectedItem.tags && selectedItem.tags.length > 0 && (
+                      <div className="flex items-center gap-2 flex-wrap justify-end">
+                        {selectedItem.tags.map((tag) => (
+                          <span
+                            key={tag}
+                            className="flex items-center gap-1 px-2 py-1 text-xs font-mono bg-grid-surface/80 text-grid-muted rounded-lg border border-grid-border"
+                          >
+                            <Hash className="w-3 h-3" />
+                            {tag}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Document Content */}
                   {selectedItem.content.sections.map((section, index) => (
                     <motion.div
                       key={index}
                       initial={{ opacity: 0, y: 10 }}
                       animate={{ opacity: 1, y: 0 }}
-                      transition={{ delay: index * 0.1 }}
+                      transition={{ delay: index * 0.08 }}
                       className="mb-8"
                     >
                       <h3 className="text-lg font-semibold text-grid-text mb-3 flex items-center gap-2">
@@ -1110,36 +1371,91 @@ export function HelpPage() {
                         {t(section.bodyEn, section.bodyZh)}
                       </p>
 
+                      {/* List Items */}
                       {section.list && (
                         <ul className="space-y-2 mb-4">
                           {section.list.map((item, i) => (
-                            <li key={i} className="flex items-start gap-2 text-grid-muted">
-                              <ChevronRight className="w-4 h-4 text-grid-accent mt-0.5 flex-shrink-0" />
+                            <motion.li
+                              key={i}
+                              initial={{ opacity: 0, x: -10 }}
+                              animate={{ opacity: 1, x: 0 }}
+                              transition={{ delay: 0.1 + i * 0.05 }}
+                              className="flex items-start gap-2 text-grid-muted group"
+                            >
+                              <ChevronRight className="w-4 h-4 text-grid-accent mt-0.5 flex-shrink-0 group-hover:translate-x-1 transition-transform" />
                               <span>{t(item.en, item.zh)}</span>
-                            </li>
+                            </motion.li>
                           ))}
                         </ul>
                       )}
 
+                      {/* Code Block with Dark Theme */}
                       {section.code && (
-                        <div className="relative rounded-xl overflow-hidden">
-                          <div className="absolute top-0 left-0 right-0 h-8 bg-grid-bg flex items-center px-4 border-b border-grid-border">
-                            <div className="flex items-center gap-1.5">
-                              <div className="w-3 h-3 rounded-full bg-grid-danger/50" />
-                              <div className="w-3 h-3 rounded-full bg-grid-warning/50" />
-                              <div className="w-3 h-3 rounded-full bg-grid-success/50" />
+                        <motion.div
+                          initial={{ opacity: 0, scale: 0.98 }}
+                          animate={{ opacity: 1, scale: 1 }}
+                          transition={{ delay: 0.15 }}
+                          className="relative rounded-xl overflow-hidden border border-grid-border bg-[#0d1117]"
+                        >
+                          {/* Code Header */}
+                          <div className="absolute top-0 left-0 right-0 h-10 bg-[#161b22] flex items-center justify-between px-4 border-b border-grid-border/50">
+                            <div className="flex items-center gap-2">
+                              <div className="flex items-center gap-1.5">
+                                <div className="w-3 h-3 rounded-full bg-[#ff5f56]" />
+                                <div className="w-3 h-3 rounded-full bg-[#ffbd2e]" />
+                                <div className="w-3 h-3 rounded-full bg-[#27c93f]" />
+                              </div>
+                              <span className="ml-3 text-xs text-grid-dim font-mono">code</span>
                             </div>
-                            <span className="ml-4 text-xs text-grid-dim font-mono">code</span>
+                            <button
+                              className="text-xs text-grid-muted hover:text-grid-text transition-colors flex items-center gap-1"
+                              onClick={() => navigator.clipboard.writeText(section.code || "")}
+                            >
+                              <ExternalLink className="w-3 h-3" />
+                              copy
+                            </button>
                           </div>
-                          <pre className="bg-grid-bg p-4 pt-12 overflow-x-auto">
-                            <code className="text-sm font-mono text-grid-text whitespace-pre">
-                              {section.code}
+                          <pre className="p-4 pt-14 overflow-x-auto custom-scrollbar">
+                            <code className="text-sm font-mono text-[#e6edf3] whitespace-pre leading-relaxed">
+                              {section.code.split("\n").map((line, i) => (
+                                <div key={i} className="flex">
+                                  <span className="select-none text-grid-dim/50 w-8 flex-shrink-0 text-right pr-4">{i + 1}</span>
+                                  <span className={
+                                    line.startsWith("#") || line.startsWith("//")
+                                      ? "text-[#8b949e]"
+                                      : line.includes(":")
+                                        ? "text-[#7ee787]"
+                                        : "text-[#e6edf3]"
+                                  }>
+                                    {line}
+                                  </span>
+                                </div>
+                              ))}
                             </code>
                           </pre>
-                        </div>
+                        </motion.div>
                       )}
                     </motion.div>
                   ))}
+
+                  {/* Footer */}
+                  <div className="mt-8 pt-6 border-t border-grid-border/30 flex items-center justify-between text-sm text-grid-dim">
+                    <div className="flex items-center gap-4">
+                      <span className="flex items-center gap-1">
+                        <Clock className="w-4 h-4" />
+                        {t("Last updated", "最后更新")}: 2024-01-15
+                      </span>
+                    </div>
+                    <motion.button
+                      onClick={() => setShowAIChat(true)}
+                      className="flex items-center gap-2 px-3 py-1.5 bg-grid-accent/10 text-grid-accent rounded-lg border border-grid-accent/20 hover:bg-grid-accent/20 transition-colors"
+                      whileHover={{ scale: 1.02 }}
+                      whileTap={{ scale: 0.98 }}
+                    >
+                      <Sparkles className="w-4 h-4" />
+                      {t("Ask about this topic", "关于此主题提问")}
+                    </motion.button>
+                  </div>
                 </motion.div>
               ) : (
                 <motion.div
@@ -1149,12 +1465,16 @@ export function HelpPage() {
                   exit={{ opacity: 0 }}
                   className="flex flex-col items-center justify-center h-full text-center py-16"
                 >
-                  <div className="relative mb-6">
-                    <div className="absolute inset-0 bg-grid-accent/20 rounded-full blur-2xl animate-pulse-slow" />
-                    <div className="relative w-20 h-20 bg-gradient-to-br from-grid-accent/20 to-transparent rounded-2xl border border-grid-accent/30 flex items-center justify-center">
+                  <motion.div
+                    className="relative mb-6"
+                    animate={{ y: [0, -8, 0] }}
+                    transition={{ duration: 3, repeat: Infinity, ease: "easeInOut" }}
+                  >
+                    <div className="absolute inset-0 bg-grid-accent/30 rounded-full blur-2xl" />
+                    <div className="relative w-20 h-20 bg-gradient-to-br from-grid-accent/30 to-transparent rounded-2xl border border-grid-accent/40 flex items-center justify-center shadow-electric">
                       <Book className="w-10 h-10 text-grid-accent" />
                     </div>
-                  </div>
+                  </motion.div>
                   <h3 className="text-xl font-display font-bold text-grid-text mb-2">
                     {t("Select a topic", "选择一个主题")}
                   </h3>
@@ -1165,13 +1485,46 @@ export function HelpPage() {
                     )}
                   </p>
 
-                  <button
+                  <motion.button
                     onClick={() => setShowAIChat(true)}
                     className="flex items-center gap-2 px-5 py-2.5 bg-grid-accent/20 text-grid-accent rounded-xl border border-grid-accent/30 hover:bg-grid-accent/30 transition-colors font-medium"
+                    whileHover={{ scale: 1.05, boxShadow: "0 0 20px rgba(0, 240, 255, 0.3)" }}
+                    whileTap={{ scale: 0.95 }}
                   >
                     <Sparkles className="w-5 h-5" />
                     {t("Ask AI Assistant", "询问 AI 助手")}
-                  </button>
+                  </motion.button>
+
+                  {/* Quick Links */}
+                  <div className="mt-8 grid grid-cols-2 gap-3 w-full max-w-md">
+                    {docSections.slice(0, 4).map((section) => {
+                      const Icon = section.icon;
+                      return (
+                        <motion.button
+                          key={section.id}
+                          onClick={() => {
+                            if (!expandedSections.includes(section.id)) {
+                              setExpandedSections((prev) => [...prev, section.id]);
+                            }
+                            setSelectedItem(section.items[0]);
+                          }}
+                          className="flex items-center gap-2 p-3 bg-grid-panel/50 rounded-xl border border-grid-border hover:border-grid-border-bright hover:bg-grid-panel transition-all text-left group"
+                          whileHover={{ scale: 1.02, y: -2 }}
+                          whileTap={{ scale: 0.98 }}
+                        >
+                          <div
+                            className="p-2 rounded-lg transition-all group-hover:scale-110"
+                            style={{ backgroundColor: `${section.color}20` }}
+                          >
+                            <Icon className="w-4 h-4" style={{ color: section.color }} />
+                          </div>
+                          <span className="text-sm font-medium text-grid-text">
+                            {t(section.titleEn, section.titleZh)}
+                          </span>
+                        </motion.button>
+                      );
+                    })}
+                  </div>
                 </motion.div>
               )}
             </AnimatePresence>
@@ -1188,7 +1541,7 @@ export function HelpPage() {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50"
+              className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50"
               onClick={() => setShowAIChat(false)}
             />
 
@@ -1197,14 +1550,19 @@ export function HelpPage() {
               initial={{ opacity: 0, x: 100 }}
               animate={{ opacity: 1, x: 0 }}
               exit={{ opacity: 0, x: 100 }}
-              className="fixed right-0 top-0 h-screen w-[480px] bg-grid-surface border-l border-grid-border z-50 flex flex-col"
+              transition={{ type: "spring", damping: 25, stiffness: 300 }}
+              className="fixed right-0 top-0 h-screen w-[480px] bg-grid-surface border-l border-grid-border z-50 flex flex-col shadow-elevated"
             >
               {/* Chat Header */}
-              <div className="flex items-center justify-between p-4 border-b border-grid-border">
+              <div className="flex items-center justify-between p-4 border-b border-grid-border bg-grid-panel/50">
                 <div className="flex items-center gap-3">
-                  <div className="p-2 bg-grid-accent/20 rounded-xl">
+                  <motion.div
+                    className="p-2 bg-grid-accent/20 rounded-xl"
+                    animate={{ boxShadow: ["0 0 0 0 rgba(0, 240, 255, 0)", "0 0 15px 3px rgba(0, 240, 255, 0.3)", "0 0 0 0 rgba(0, 240, 255, 0)"] }}
+                    transition={{ duration: 2, repeat: Infinity }}
+                  >
                     <Sparkles className="w-5 h-5 text-grid-accent" />
-                  </div>
+                  </motion.div>
                   <div>
                     <h3 className="font-semibold text-grid-text">
                       {t("Documentation Assistant", "文档助手")}
@@ -1214,53 +1572,66 @@ export function HelpPage() {
                     </p>
                   </div>
                 </div>
-                <button
+                <motion.button
                   onClick={() => setShowAIChat(false)}
                   className="p-2 text-grid-muted hover:text-grid-text hover:bg-grid-panel rounded-lg transition-colors"
+                  whileHover={{ scale: 1.1 }}
+                  whileTap={{ scale: 0.9 }}
                 >
                   <X className="w-5 h-5" />
-                </button>
+                </motion.button>
               </div>
 
               {/* Chat Messages */}
-              <div className="flex-1 overflow-y-auto p-4 space-y-4">
+              <div className="flex-1 overflow-y-auto p-4 space-y-4 custom-scrollbar">
                 {chatMessages.length === 0 && (
                   <div className="text-center py-8">
-                    <Bot className="w-12 h-12 text-grid-accent/50 mx-auto mb-3" />
-                    <p className="text-grid-muted text-sm">
+                    <motion.div
+                      className="w-16 h-16 mx-auto mb-4 rounded-2xl bg-grid-accent/10 border border-grid-accent/20 flex items-center justify-center"
+                      animate={{ y: [0, -5, 0] }}
+                      transition={{ duration: 2, repeat: Infinity }}
+                    >
+                      <Bot className="w-8 h-8 text-grid-accent/60" />
+                    </motion.div>
+                    <p className="text-grid-muted text-sm mb-4">
                       {t(
                         "Ask me about GMCP, ISDP, FCDS, API usage, or any other topic!",
                         "询问关于GMCP、ISDP、FCDS、API使用或其他任何主题！"
                       )}
                     </p>
-                    <div className="mt-4 space-y-2">
+                    <div className="space-y-2">
                       {[
                         { en: "What is GMCP?", zh: "什么是GMCP？" },
                         { en: "How to use the AI assistant?", zh: "如何使用AI助手？" },
                         { en: "How does fault diagnosis work?", zh: "故障诊断如何工作？" },
                       ].map((q, i) => (
-                        <button
+                        <motion.button
                           key={i}
+                          initial={{ opacity: 0, y: 10 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          transition={{ delay: i * 0.1 }}
                           onClick={() => {
                             setChatInput(t(q.en, q.zh));
                           }}
-                          className="block w-full text-left px-3 py-2 bg-grid-panel/50 rounded-lg text-sm text-grid-muted hover:text-grid-text hover:bg-grid-panel transition-colors"
+                          className="block w-full text-left px-4 py-3 bg-grid-panel/50 rounded-xl text-sm text-grid-muted hover:text-grid-text hover:bg-grid-panel border border-grid-border/50 hover:border-grid-border transition-all"
                         >
+                          <ChevronRight className="w-4 h-4 inline mr-2 text-grid-accent" />
                           {t(q.en, q.zh)}
-                        </button>
+                        </motion.button>
                       ))}
                     </div>
                   </div>
                 )}
 
-                {chatMessages.map((msg) => (
+                {chatMessages.map((msg, index) => (
                   <motion.div
                     key={msg.id}
                     initial={{ opacity: 0, y: 10 }}
                     animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: index * 0.05 }}
                     className={`flex gap-3 ${msg.role === "user" ? "flex-row-reverse" : ""}`}
                   >
-                    <div className={`p-2 rounded-xl flex-shrink-0 ${msg.role === "user" ? "bg-grid-accent/20" : "bg-grid-panel"}`}>
+                    <div className={`p-2 rounded-xl flex-shrink-0 ${msg.role === "user" ? "bg-grid-accent/20" : "bg-grid-panel border border-grid-border"}`}>
                       {msg.role === "user" ? (
                         <User className="w-4 h-4 text-grid-accent" />
                       ) : (
@@ -1272,7 +1643,7 @@ export function HelpPage() {
                         max-w-[80%] px-4 py-3 rounded-2xl text-sm leading-relaxed
                         ${msg.role === "user"
                           ? "bg-grid-accent text-grid-bg rounded-tr-sm"
-                          : "bg-grid-panel text-grid-text rounded-tl-sm"
+                          : "bg-grid-panel text-grid-text rounded-tl-sm border border-grid-border/50"
                         }
                       `}
                     >
@@ -1282,25 +1653,34 @@ export function HelpPage() {
                 ))}
 
                 {isAITyping && (
-                  <div className="flex gap-3">
-                    <div className="p-2 rounded-xl bg-grid-panel">
+                  <motion.div
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    className="flex gap-3"
+                  >
+                    <div className="p-2 rounded-xl bg-grid-panel border border-grid-border">
                       <Bot className="w-4 h-4 text-grid-text" />
                     </div>
-                    <div className="bg-grid-panel px-4 py-3 rounded-2xl rounded-tl-sm">
+                    <div className="bg-grid-panel px-4 py-3 rounded-2xl rounded-tl-sm border border-grid-border/50">
                       <div className="flex items-center gap-1">
-                        <span className="w-2 h-2 bg-grid-accent rounded-full animate-bounce" style={{ animationDelay: "0ms" }} />
-                        <span className="w-2 h-2 bg-grid-accent rounded-full animate-bounce" style={{ animationDelay: "150ms" }} />
-                        <span className="w-2 h-2 bg-grid-accent rounded-full animate-bounce" style={{ animationDelay: "300ms" }} />
+                        {[0, 1, 2].map((i) => (
+                          <motion.span
+                            key={i}
+                            className="w-2 h-2 bg-grid-accent rounded-full"
+                            animate={{ y: [0, -6, 0] }}
+                            transition={{ duration: 0.6, repeat: Infinity, delay: i * 0.15 }}
+                          />
+                        ))}
                       </div>
                     </div>
-                  </div>
+                  </motion.div>
                 )}
 
                 <div ref={chatEndRef} />
               </div>
 
               {/* Chat Input */}
-              <div className="p-4 border-t border-grid-border">
+              <div className="p-4 border-t border-grid-border bg-grid-panel/30">
                 <div className="relative">
                   <input
                     type="text"
@@ -1309,12 +1689,13 @@ export function HelpPage() {
                     onKeyDown={(e) => e.key === "Enter" && handleSendMessage()}
                     placeholder={t("Ask a question...", "输入问题...")}
                     className="
-                      w-full pl-4 pr-12 py-3 bg-grid-panel border border-grid-border rounded-xl
+                      w-full pl-4 pr-12 py-3 bg-grid-surface border border-grid-border rounded-xl
                       text-grid-text placeholder:text-grid-muted
                       focus:outline-none focus:ring-2 focus:ring-grid-accent/50 focus:border-grid-accent
+                      transition-all duration-200
                     "
                   />
-                  <button
+                  <motion.button
                     onClick={handleSendMessage}
                     disabled={!chatInput.trim() || isAITyping}
                     className="
@@ -1323,9 +1704,11 @@ export function HelpPage() {
                       hover:bg-grid-accent-bright transition-colors
                       disabled:opacity-50 disabled:cursor-not-allowed
                     "
+                    whileHover={{ scale: 1.05 }}
+                    whileTap={{ scale: 0.95 }}
                   >
                     <Send className="w-4 h-4" />
-                  </button>
+                  </motion.button>
                 </div>
                 <p className="text-xs text-grid-dim mt-2 text-center">
                   {t(
@@ -1338,6 +1721,24 @@ export function HelpPage() {
           </>
         )}
       </AnimatePresence>
+
+      {/* Custom Scrollbar Styles */}
+      <style>{`
+        .custom-scrollbar::-webkit-scrollbar {
+          width: 6px;
+          height: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+          background: transparent;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+          background: rgba(0, 240, 255, 0.2);
+          border-radius: 3px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+          background: rgba(0, 240, 255, 0.4);
+        }
+      `}</style>
     </div>
   );
 }

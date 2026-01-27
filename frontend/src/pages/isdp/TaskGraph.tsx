@@ -18,7 +18,6 @@ import {
   XCircle,
   AlertTriangle,
   Loader2,
-  ChevronRight,
   Layers,
   Target,
   Activity,
@@ -78,7 +77,6 @@ interface Template {
 // ============================================
 
 const ISDP_PRIMARY = "#a78bfa";
-const ISDP_PRIMARY_DIM = "rgba(167, 139, 250, 0.3)";
 const ISDP_GLOW = "0 0 20px rgba(167, 139, 250, 0.5), 0 0 40px rgba(167, 139, 250, 0.2)";
 
 const statusConfig = {
