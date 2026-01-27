@@ -6,34 +6,34 @@
   - Indexes for user_id, session_id, status, created_at
   - NOTIFY trigger function and trigger
 
-- [ ] 1.2 Implement `ExecutionRepository` in `services/isdp/chat/repositories/execution_repository.py`:
+- [x] 1.2 Implement `ExecutionRepository` in `services/isdp/chat/repositories/execution_repository.py`:
   - CRUD operations for executions
   - Event append and query methods
   - Pagination support for list queries
   - Filter by status, user_id, time range
 
-- [ ] 1.3 Implement `PostgresExecutionStore` in `services/isdp/chat/executions/postgres_store.py`:
+- [x] 1.3 Implement `PostgresExecutionStore` in `services/isdp/chat/executions/postgres_store.py`:
   - Implement same interface as `InMemoryExecutionStore`
   - Delegate to `ExecutionRepository`
   - Handle connection errors gracefully
 
 ## 2. WebSocket Infrastructure
 
-- [ ] 2.1 Implement `NotificationManager` in `services/isdp/chat/services/notification_manager.py`:
+- [x] 2.1 Implement `NotificationManager` in `services/isdp/chat/services/notification_manager.py`:
   - User connection pool: `Dict[str, Set[WebSocket]]`
   - Add/remove connection methods
   - Broadcast to user method
   - Connection limit enforcement (5 per user)
   - PostgreSQL LISTEN loop with asyncpg
 
-- [ ] 2.2 Implement WebSocket endpoint in `services/isdp/chat/api/v1/websocket_routes.py`:
+- [x] 2.2 Implement WebSocket endpoint in `services/isdp/chat/api/v1/websocket_routes.py`:
   - `/ws/notifications` endpoint
   - JWT token validation from query param
   - Heartbeat ping/pong (30s interval)
   - Message handling (subscribe/unsubscribe)
   - Graceful disconnection handling
 
-- [ ] 2.3 Integrate NotificationManager with application lifecycle:
+- [x] 2.3 Integrate NotificationManager with application lifecycle:
   - Start LISTEN on application startup
   - Route NOTIFY payloads to WebSocket broadcast
   - Clean shutdown on application stop

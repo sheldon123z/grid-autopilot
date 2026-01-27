@@ -36,22 +36,27 @@ from .api.v1.file_routes import file_router
 from .api.v1.llm_routes import router as llm_router
 from .api.v1.project_routes import router as project_router
 from .api.v1.routes import router as chat_router
+from .api.v1.websocket_routes import router as websocket_router, set_notification_manager
 from .config import get_settings
-from .database.connection import apply_schema, close_pool, init_pool
+from .database.connection import apply_schema, close_pool, get_pool, init_pool
+from .executions import PostgresExecutionStore, get_execution_config
 from .repositories.message_repository import MessageRepository
 from .repositories.session_repository import SessionRepository
 from .services.chat_service import ChatService
 from .services.dependencies import set_chat_service, set_feedback_service, set_llm_client
 from .services.feedback_service import FeedbackService, FeedbackServiceConfig
 from .services.llm_client import LLMEngineClient, UnifiedLLMClient, create_llm_client
+from .services.notification_manager import NotificationManager
 
 _start_time: Optional[datetime] = None
 _llm_client: Optional[Union[LLMEngineClient, UnifiedLLMClient]] = None
+_notification_manager: Optional[NotificationManager] = None
+_postgres_execution_store: Optional[PostgresExecutionStore] = None
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
-    global _start_time, _llm_client
+    global _start_time, _llm_client, _notification_manager, _postgres_execution_store
     settings = get_settings()
     _start_time = datetime.now()
 
@@ -69,6 +74,29 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
             storage_path=settings.feedback.storage_path,
         )
     )
+
+    # Initialize PostgresExecutionStore for durable execution persistence
+    exec_config = get_execution_config()
+    _postgres_execution_store = PostgresExecutionStore(
+        pool=pool,
+        config=exec_config,
+        retention_days=getattr(settings, "execution_retention_days", 30),
+    )
+
+    # Recover stale executions from previous service instance
+    recovered = await _postgres_execution_store.recover_stale_executions()
+    if recovered > 0:
+        print(f"Recovered {recovered} stale executions on startup")
+
+    # Initialize NotificationManager for WebSocket broadcasting
+    _notification_manager = NotificationManager(
+        pool=pool,
+        max_connections_per_user=5,
+        channel="execution_updates",
+    )
+    set_notification_manager(_notification_manager)
+    await _notification_manager.start_listening()
+    print("WebSocket notification manager started")
 
     # Create LLM client based on configuration
     # use_unified_llm=True uses the multi-provider UnifiedLLMClient
@@ -91,6 +119,11 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     set_feedback_service(feedback_service)
 
     yield
+
+    # Shutdown
+    if _notification_manager:
+        await _notification_manager.stop_listening()
+        print("WebSocket notification manager stopped")
 
     if _llm_client:
         await _llm_client.close()
@@ -118,6 +151,7 @@ app.include_router(agent_router, prefix="/api/v1/agent")
 app.include_router(feedback_router)
 app.include_router(project_router, prefix="/api/v1")
 app.include_router(file_router, prefix="/api/v1")
+app.include_router(websocket_router)
 
 
 @app.get("/health")

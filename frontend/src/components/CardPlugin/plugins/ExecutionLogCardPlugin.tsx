@@ -3,6 +3,8 @@
  *
  * Displays real-time execution logs with progress tracking
  * and tool invocation details.
+ *
+ * Design System: Electric Control Room v3.0
  */
 
 import { useState } from 'react';
@@ -49,13 +51,13 @@ export interface ExecutionLogData {
 /**
  * Status configuration mapping
  */
-const statusConfig: Record<ExecutionStatus, { icon: typeof Clock; color: string; bgColor: string }> = {
-  pending: { icon: Clock, color: 'text-gray-400', bgColor: 'bg-gray-100 dark:bg-gray-700' },
-  running: { icon: Loader2, color: 'text-blue-500', bgColor: 'bg-blue-100 dark:bg-blue-900/30' },
-  success: { icon: CheckCircle, color: 'text-green-500', bgColor: 'bg-green-100 dark:bg-green-900/30' },
-  failure: { icon: XCircle, color: 'text-red-500', bgColor: 'bg-red-100 dark:bg-red-900/30' },
-  timeout: { icon: Clock, color: 'text-orange-500', bgColor: 'bg-orange-100 dark:bg-orange-900/30' },
-  cancelled: { icon: XCircle, color: 'text-gray-500', bgColor: 'bg-gray-100 dark:bg-gray-700' },
+const statusConfig: Record<ExecutionStatus, { icon: typeof Clock; color: string; bgColor: string; glow?: string }> = {
+  pending: { icon: Clock, color: 'text-grid-muted', bgColor: 'bg-grid-surface/50' },
+  running: { icon: Loader2, color: 'text-grid-accent', bgColor: 'bg-grid-accent/10', glow: 'shadow-[0_0_10px_rgba(0,240,255,0.2)]' },
+  success: { icon: CheckCircle, color: 'text-grid-success', bgColor: 'bg-grid-success/10' },
+  failure: { icon: XCircle, color: 'text-grid-danger', bgColor: 'bg-grid-danger/10' },
+  timeout: { icon: Clock, color: 'text-grid-warning', bgColor: 'bg-grid-warning/10' },
+  cancelled: { icon: XCircle, color: 'text-grid-dim', bgColor: 'bg-grid-surface/50' },
 };
 
 /**
@@ -63,12 +65,12 @@ const statusConfig: Record<ExecutionStatus, { icon: typeof Clock; color: string;
  */
 function getCardVariant(failed?: number, isRunning?: boolean): string {
   if (failed && failed > 0) {
-    return 'border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-900/20';
+    return 'border-grid-danger/40 bg-grid-danger/5 shadow-[0_0_20px_rgba(255,55,90,0.1)]';
   }
   if (isRunning) {
-    return 'border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-900/20';
+    return 'border-grid-accent/40 bg-grid-accent/5 shadow-[0_0_20px_rgba(0,240,255,0.1)]';
   }
-  return 'border-gray-200 dark:border-gray-700';
+  return 'border-grid-border/50';
 }
 
 /**
@@ -112,7 +114,8 @@ export function ExecutionLogCardComponent({
     <article
       id={cardId}
       className={`
-        rounded-lg border shadow-sm overflow-hidden
+        rounded-lg border shadow-lg overflow-hidden
+        bg-grid-panel/80 backdrop-blur-sm
         ${variant}
       `}
       aria-labelledby={titleId}
@@ -121,8 +124,8 @@ export function ExecutionLogCardComponent({
       <header
         className={`
           flex items-center justify-between px-4 py-3
-          ${expandable ? 'cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-800' : ''}
-          bg-white dark:bg-gray-900
+          ${expandable ? 'cursor-pointer hover:bg-grid-surface/30' : ''}
+          bg-grid-panel/60 border-b border-grid-border/20
         `}
         onClick={handleToggle}
         onKeyDown={handleKeyDown}
@@ -131,12 +134,12 @@ export function ExecutionLogCardComponent({
         aria-expanded={expandable ? isExpanded : undefined}
         aria-controls={expandable ? contentId : undefined}
       >
-        <h3 id={titleId} className="font-medium text-gray-900 dark:text-gray-100">
+        <h3 id={titleId} className="font-medium text-grid-text font-display">
           {data.title || 'Execution Log'}
         </h3>
         {expandable && (
           <button
-            className="p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
+            className="p-1 rounded hover:bg-grid-surface/50 focus:outline-none focus:ring-2 focus:ring-grid-accent/50"
             aria-label={isExpanded ? 'Collapse card' : 'Expand card'}
             onClick={(e) => {
               e.stopPropagation();
@@ -146,9 +149,9 @@ export function ExecutionLogCardComponent({
             type="button"
           >
             {isExpanded ? (
-              <ChevronUp className="w-4 h-4 text-gray-500" aria-hidden="true" />
+              <ChevronUp className="w-4 h-4 text-grid-muted" aria-hidden="true" />
             ) : (
-              <ChevronDown className="w-4 h-4 text-gray-500" aria-hidden="true" />
+              <ChevronDown className="w-4 h-4 text-grid-muted" aria-hidden="true" />
             )}
           </button>
         )}
@@ -158,14 +161,14 @@ export function ExecutionLogCardComponent({
       {(!expandable || isExpanded) && (
         <div
           id={contentId}
-          className="px-4 py-3 border-t border-gray-100 dark:border-gray-800"
+          className="px-4 py-3"
           role="region"
           aria-labelledby={titleId}
         >
           <div className="space-y-4">
             {/* Step Info */}
             {data.step_title && (
-              <div className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400">
+              <div className="flex items-center gap-2 text-sm text-grid-muted font-mono">
                 <ChevronRight className="w-4 h-4" />
                 <span>
                   Step {data.step_id}: {data.step_title}
@@ -176,23 +179,23 @@ export function ExecutionLogCardComponent({
             {/* Summary Stats */}
             <div className="flex gap-4 text-sm">
               <div className="flex items-center gap-2">
-                <Terminal className="w-4 h-4 text-gray-400" />
-                <span className="text-gray-600 dark:text-gray-400">
+                <Terminal className="w-4 h-4 text-grid-muted" />
+                <span className="text-grid-muted font-mono">
                   Total: {data.total_tools || logs.length}
                 </span>
               </div>
               {data.successful !== undefined && (
                 <div className="flex items-center gap-2">
-                  <CheckCircle className="w-4 h-4 text-green-500" />
-                  <span className="text-green-600 dark:text-green-400">
+                  <CheckCircle className="w-4 h-4 text-grid-success" />
+                  <span className="text-grid-success font-mono">
                     {data.successful} successful
                   </span>
                 </div>
               )}
               {data.failed !== undefined && data.failed > 0 && (
                 <div className="flex items-center gap-2">
-                  <XCircle className="w-4 h-4 text-red-500" />
-                  <span className="text-red-600 dark:text-red-400">
+                  <XCircle className="w-4 h-4 text-grid-danger" />
+                  <span className="text-grid-danger font-mono">
                     {data.failed} failed
                   </span>
                 </div>
@@ -208,35 +211,35 @@ export function ExecutionLogCardComponent({
                 return (
                   <div
                     key={log.trace_id || index}
-                    className={`p-2 rounded ${config.bgColor}`}
+                    className={`p-2 rounded border border-grid-border/20 ${config.bgColor} ${config.glow || ''}`}
                   >
                     <div className="flex items-center gap-2">
                       <StatusIcon
                         className={`w-4 h-4 ${config.color} ${log.status === 'running' ? 'animate-spin' : ''}`}
                       />
-                      <span className="font-semibold text-gray-700 dark:text-gray-300">
+                      <span className="font-semibold text-grid-text">
                         {log.tool_name}
                       </span>
                       {log.duration_ms !== undefined && log.status !== 'running' && (
-                        <span className="text-gray-500 dark:text-gray-400">
+                        <span className="text-grid-muted">
                           ({log.duration_ms.toFixed(0)}ms)
                         </span>
                       )}
                       {log.started_at && (
-                        <span className="text-gray-400 dark:text-gray-500 ml-auto">
+                        <span className="text-grid-dim ml-auto">
                           {new Date(log.started_at).toLocaleTimeString()}
                         </span>
                       )}
                     </div>
 
                     {log.error && (
-                      <div className="mt-1 pl-6 text-red-600 dark:text-red-400">
+                      <div className="mt-1 pl-6 text-grid-danger">
                         Error: {log.error}
                       </div>
                     )}
 
                     {log.output_summary && log.status === 'success' && (
-                      <div className="mt-1 pl-6 text-gray-500 dark:text-gray-400 truncate">
+                      <div className="mt-1 pl-6 text-grid-muted truncate">
                         {log.output_summary}
                       </div>
                     )}
@@ -247,9 +250,9 @@ export function ExecutionLogCardComponent({
 
             {/* Running Indicator */}
             {isRunning && (
-              <div className="flex items-center gap-2 text-sm text-blue-600 dark:text-blue-400">
+              <div className="flex items-center gap-2 text-sm text-grid-accent">
                 <Loader2 className="w-4 h-4 animate-spin" />
-                <span>Execution in progress...</span>
+                <span className="font-mono">Execution in progress...</span>
               </div>
             )}
           </div>
@@ -259,7 +262,7 @@ export function ExecutionLogCardComponent({
       {/* Action Bar */}
       {actions.length > 0 && (!expandable || isExpanded) && (
         <footer
-          className="px-4 py-3 border-t border-gray-100 dark:border-gray-800 bg-gray-50 dark:bg-gray-800/50 flex gap-2 flex-wrap"
+          className="px-4 py-3 border-t border-grid-border/20 bg-grid-surface/30 flex gap-2 flex-wrap"
           role="toolbar"
           aria-label="Card actions"
         >
@@ -271,13 +274,13 @@ export function ExecutionLogCardComponent({
                 handleAction(action.id);
               }}
               className={`
-                px-3 py-1.5 rounded-md text-sm font-medium transition-colors
-                focus:outline-none focus:ring-2 focus:ring-offset-1
+                px-3 py-1.5 rounded-md text-sm font-medium transition-colors cursor-pointer
+                focus:outline-none focus:ring-2 focus:ring-offset-1 focus:ring-offset-grid-bg
                 ${action.style === 'primary'
-                  ? 'bg-blue-600 text-white hover:bg-blue-700 focus:ring-blue-500'
+                  ? 'bg-grid-accent text-grid-bg hover:bg-grid-accent-bright focus:ring-grid-accent shadow-[0_0_10px_rgba(0,240,255,0.3)]'
                   : action.style === 'danger'
-                  ? 'bg-red-600 text-white hover:bg-red-700 focus:ring-red-500'
-                  : 'bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-200 border border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-600 focus:ring-gray-400'
+                  ? 'bg-grid-danger text-white hover:bg-grid-danger/80 focus:ring-grid-danger shadow-[0_0_10px_rgba(255,55,90,0.3)]'
+                  : 'bg-grid-surface text-grid-text border border-grid-border/30 hover:bg-grid-elevated focus:ring-grid-accent'
                 }
               `}
               aria-label={action.label}

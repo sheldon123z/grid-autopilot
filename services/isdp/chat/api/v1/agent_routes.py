@@ -6,13 +6,15 @@ Provides REST API endpoints for agent execution control:
 - Query execution status
 - Pause/Resume/Cancel execution
 - Confirm pending operations
+- Paginated list with time range filters
+- Estimated execution duration
 """
 
 import json
 import sys
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any, Optional, Union
 from uuid import uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -32,8 +34,10 @@ from ...agent import (
 from ...executions import (
     ExecutionLimitError,
     InMemoryExecutionStore,
+    PostgresExecutionStore,
     get_execution_config,
 )
+from ...services.duration_estimator import get_duration_estimator
 
 router = APIRouter(prefix="/executions", tags=["Agent Executions"])
 
@@ -89,6 +93,19 @@ class ExecutionSummaryResponse(BaseModel):
     updated_at: str
     completed_at: Optional[str] = None
     progress: Optional[dict] = None
+    estimated_duration_seconds: Optional[int] = None
+    actual_duration_seconds: Optional[int] = None
+    estimated_remaining_seconds: Optional[int] = None
+
+
+class PaginatedExecutionListResponse(BaseModel):
+    """Paginated list of executions."""
+
+    items: list[ExecutionSummaryResponse]
+    total: int
+    page: int
+    page_size: int
+    total_pages: int
 
 
 class ExecutionDetailResponse(BaseModel):
@@ -125,7 +142,7 @@ class ActionResponse(BaseModel):
 # ========== Dependency ==========
 
 _orchestrator: Optional[ChatAgentOrchestrator] = None
-_execution_store: Optional[InMemoryExecutionStore] = None
+_execution_store: Optional[Union[InMemoryExecutionStore, PostgresExecutionStore]] = None
 
 
 def get_orchestrator() -> ChatAgentOrchestrator:
@@ -136,13 +153,19 @@ def get_orchestrator() -> ChatAgentOrchestrator:
     return _orchestrator
 
 
-def get_execution_store() -> InMemoryExecutionStore:
+def get_execution_store() -> Union[InMemoryExecutionStore, PostgresExecutionStore]:
     """Get or create execution store instance."""
     global _execution_store
     if _execution_store is None:
         config = get_execution_config()
         _execution_store = InMemoryExecutionStore(config)
     return _execution_store
+
+
+def set_execution_store(store: Union[InMemoryExecutionStore, PostgresExecutionStore]) -> None:
+    """Set the execution store instance (called from main.py during startup)."""
+    global _execution_store
+    _execution_store = store
 
 
 # ========== Endpoints ==========

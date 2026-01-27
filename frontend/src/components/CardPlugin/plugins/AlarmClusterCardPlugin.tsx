@@ -3,6 +3,8 @@
  *
  * Displays clustered alarms grouped by severity or region
  * with actions to expand details, mark false positives, etc.
+ *
+ * Design System: Electric Control Room v3.0
  */
 
 import { useState } from 'react';
@@ -54,11 +56,41 @@ export interface AlarmClusterData {
 /**
  * Severity configuration mapping
  */
-const severityConfig: Record<SeverityLevel, { icon: typeof AlertTriangle; color: string; bgColor: string }> = {
-  critical: { icon: AlertTriangle, color: 'text-red-500', bgColor: 'bg-red-100 dark:bg-red-900/30' },
-  high: { icon: AlertTriangle, color: 'text-orange-500', bgColor: 'bg-orange-100 dark:bg-orange-900/30' },
-  warning: { icon: AlertCircle, color: 'text-yellow-500', bgColor: 'bg-yellow-100 dark:bg-yellow-900/30' },
-  info: { icon: Info, color: 'text-blue-500', bgColor: 'bg-blue-100 dark:bg-blue-900/30' },
+const severityConfig: Record<SeverityLevel, {
+  icon: typeof AlertTriangle;
+  color: string;
+  bgColor: string;
+  borderColor: string;
+  glow: string;
+}> = {
+  critical: {
+    icon: AlertTriangle,
+    color: 'text-grid-danger',
+    bgColor: 'bg-grid-danger/10',
+    borderColor: 'border-grid-danger/40',
+    glow: 'shadow-[0_0_15px_rgba(255,55,90,0.2)]',
+  },
+  high: {
+    icon: AlertTriangle,
+    color: 'text-orange-400',
+    bgColor: 'bg-orange-500/10',
+    borderColor: 'border-orange-500/40',
+    glow: 'shadow-[0_0_10px_rgba(249,115,22,0.15)]',
+  },
+  warning: {
+    icon: AlertCircle,
+    color: 'text-grid-warning',
+    bgColor: 'bg-grid-warning/10',
+    borderColor: 'border-grid-warning/40',
+    glow: '',
+  },
+  info: {
+    icon: Info,
+    color: 'text-grid-accent',
+    bgColor: 'bg-grid-accent/10',
+    borderColor: 'border-grid-accent/40',
+    glow: '',
+  },
 };
 
 /**
@@ -66,9 +98,9 @@ const severityConfig: Record<SeverityLevel, { icon: typeof AlertTriangle; color:
  */
 function getCardVariant(hasCritical: boolean): string {
   if (hasCritical) {
-    return 'border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-900/20';
+    return 'border-grid-danger/40 bg-grid-danger/5 shadow-[0_0_20px_rgba(255,55,90,0.1)]';
   }
-  return 'border-yellow-200 dark:border-yellow-800 bg-yellow-50 dark:bg-yellow-900/20';
+  return 'border-grid-warning/40 bg-grid-warning/5';
 }
 
 /**
@@ -118,7 +150,8 @@ export function AlarmClusterCardComponent({
     <article
       id={cardId}
       className={`
-        rounded-lg border shadow-sm overflow-hidden
+        rounded-lg border shadow-lg overflow-hidden
+        bg-grid-panel/80 backdrop-blur-sm
         ${variant}
       `}
       aria-labelledby={titleId}
@@ -127,8 +160,8 @@ export function AlarmClusterCardComponent({
       <header
         className={`
           flex items-center justify-between px-4 py-3
-          ${expandable ? 'cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-800' : ''}
-          bg-white dark:bg-gray-900
+          ${expandable ? 'cursor-pointer hover:bg-grid-surface/30' : ''}
+          bg-grid-panel/60 border-b border-grid-border/20
         `}
         onClick={handleToggle}
         onKeyDown={handleKeyDown}
@@ -137,12 +170,12 @@ export function AlarmClusterCardComponent({
         aria-expanded={expandable ? isExpanded : undefined}
         aria-controls={expandable ? contentId : undefined}
       >
-        <h3 id={titleId} className="font-medium text-gray-900 dark:text-gray-100">
+        <h3 id={titleId} className="font-medium text-grid-text font-display">
           {data.title || 'Alarm Clusters'}
         </h3>
         {expandable && (
           <button
-            className="p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
+            className="p-1 rounded hover:bg-grid-surface/50 focus:outline-none focus:ring-2 focus:ring-grid-accent/50"
             aria-label={isExpanded ? 'Collapse card' : 'Expand card'}
             onClick={(e) => {
               e.stopPropagation();
@@ -152,9 +185,9 @@ export function AlarmClusterCardComponent({
             type="button"
           >
             {isExpanded ? (
-              <ChevronUp className="w-4 h-4 text-gray-500" aria-hidden="true" />
+              <ChevronUp className="w-4 h-4 text-grid-muted" aria-hidden="true" />
             ) : (
-              <ChevronDown className="w-4 h-4 text-gray-500" aria-hidden="true" />
+              <ChevronDown className="w-4 h-4 text-grid-muted" aria-hidden="true" />
             )}
           </button>
         )}
@@ -164,7 +197,7 @@ export function AlarmClusterCardComponent({
       {(!expandable || isExpanded) && (
         <div
           id={contentId}
-          className="px-4 py-3 border-t border-gray-100 dark:border-gray-800"
+          className="px-4 py-3"
           role="region"
           aria-labelledby={titleId}
         >
@@ -172,13 +205,13 @@ export function AlarmClusterCardComponent({
             {/* Summary */}
             <div className="flex items-center justify-between text-sm">
               <div className="flex items-center gap-2">
-                <Bell className="w-4 h-4 text-gray-400" />
-                <span className="text-gray-600 dark:text-gray-400">
+                <Bell className="w-4 h-4 text-grid-muted" />
+                <span className="text-grid-muted font-mono">
                   {data.total_alarms || 0} total alarms in {clusters.length} clusters
                 </span>
               </div>
               {data.noise_rate !== undefined && (
-                <span className="text-gray-500 dark:text-gray-400">
+                <span className="text-grid-dim font-mono">
                   Noise rate: {(data.noise_rate * 100).toFixed(1)}%
                 </span>
               )}
@@ -186,8 +219,8 @@ export function AlarmClusterCardComponent({
 
             {/* Analysis Summary */}
             {data.analysis_summary && (
-              <div className="p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
-                <p className="text-sm text-gray-600 dark:text-gray-400">
+              <div className="p-3 bg-grid-surface/50 rounded-lg border border-grid-border/30">
+                <p className="text-sm text-grid-muted font-body">
                   {data.analysis_summary}
                 </p>
               </div>
@@ -202,16 +235,16 @@ export function AlarmClusterCardComponent({
                 return (
                   <div
                     key={cluster.cluster_id}
-                    className={`p-3 rounded-lg border ${config.bgColor} border-${cluster.severity === 'critical' ? 'red' : cluster.severity === 'high' ? 'orange' : 'gray'}-200 dark:border-gray-700`}
+                    className={`p-3 rounded-lg border ${config.bgColor} ${config.borderColor} ${config.glow}`}
                   >
                     <div className="flex items-start justify-between">
                       <div className="flex items-start gap-3">
                         <SeverityIcon className={`w-5 h-5 mt-0.5 ${config.color}`} />
                         <div>
-                          <div className="font-medium text-gray-900 dark:text-gray-100">
+                          <div className="font-medium text-grid-text font-display">
                             {cluster.root_cause || `Cluster ${cluster.cluster_id}`}
                           </div>
-                          <div className="flex items-center gap-3 mt-1 text-xs text-gray-500 dark:text-gray-400">
+                          <div className="flex items-center gap-3 mt-1 text-xs text-grid-muted font-mono">
                             <span className="flex items-center gap-1">
                               <Bell className="w-3 h-3" />
                               {cluster.alarm_count} alarms
@@ -236,17 +269,17 @@ export function AlarmClusterCardComponent({
                       <div className="flex gap-1">
                         <button
                           onClick={() => handleClusterAction(cluster.cluster_id, 'mark_false_positive')}
-                          className="p-1 rounded hover:bg-gray-200 dark:hover:bg-gray-600"
+                          className="p-1 rounded hover:bg-grid-surface/50 transition-colors cursor-pointer"
                           title="Mark as false positive"
                         >
-                          <EyeOff className="w-4 h-4 text-gray-400" />
+                          <EyeOff className="w-4 h-4 text-grid-muted hover:text-grid-text" />
                         </button>
                         <button
                           onClick={() => handleClusterAction(cluster.cluster_id, 'add_to_whitelist')}
-                          className="p-1 rounded hover:bg-gray-200 dark:hover:bg-gray-600"
+                          className="p-1 rounded hover:bg-grid-surface/50 transition-colors cursor-pointer"
                           title="Add to whitelist"
                         >
-                          <Plus className="w-4 h-4 text-gray-400" />
+                          <Plus className="w-4 h-4 text-grid-muted hover:text-grid-text" />
                         </button>
                       </div>
                     </div>
@@ -254,17 +287,17 @@ export function AlarmClusterCardComponent({
                     {/* Individual Alarms (collapsed by default) */}
                     {cluster.alarms && cluster.alarms.length > 0 && (
                       <details className="mt-2">
-                        <summary className="text-xs text-gray-500 dark:text-gray-400 cursor-pointer hover:text-gray-700 dark:hover:text-gray-300">
+                        <summary className="text-xs text-grid-muted cursor-pointer hover:text-grid-text font-mono">
                           Show {cluster.alarms.length} alarms
                         </summary>
-                        <div className="mt-2 space-y-1 pl-4 border-l-2 border-gray-200 dark:border-gray-600">
+                        <div className="mt-2 space-y-1 pl-4 border-l-2 border-grid-border/30">
                           {cluster.alarms.slice(0, 5).map((alarm, i) => (
-                            <div key={alarm.alarm_id || i} className="text-xs text-gray-600 dark:text-gray-400">
-                              <span className="font-mono">{alarm.alarm_id}</span>: {alarm.message}
+                            <div key={alarm.alarm_id || i} className="text-xs text-grid-muted font-mono">
+                              <span className="text-grid-accent">{alarm.alarm_id}</span>: {alarm.message}
                             </div>
                           ))}
                           {cluster.alarms.length > 5 && (
-                            <div className="text-xs text-gray-400">
+                            <div className="text-xs text-grid-dim font-mono">
                               ... and {cluster.alarms.length - 5} more
                             </div>
                           )}
@@ -282,7 +315,7 @@ export function AlarmClusterCardComponent({
       {/* Action Bar */}
       {actions.length > 0 && (!expandable || isExpanded) && (
         <footer
-          className="px-4 py-3 border-t border-gray-100 dark:border-gray-800 bg-gray-50 dark:bg-gray-800/50 flex gap-2 flex-wrap"
+          className="px-4 py-3 border-t border-grid-border/20 bg-grid-surface/30 flex gap-2 flex-wrap"
           role="toolbar"
           aria-label="Card actions"
         >
@@ -294,13 +327,13 @@ export function AlarmClusterCardComponent({
                 handleAction(action.id);
               }}
               className={`
-                px-3 py-1.5 rounded-md text-sm font-medium transition-colors
-                focus:outline-none focus:ring-2 focus:ring-offset-1
+                px-3 py-1.5 rounded-md text-sm font-medium transition-colors cursor-pointer
+                focus:outline-none focus:ring-2 focus:ring-offset-1 focus:ring-offset-grid-bg
                 ${action.style === 'primary'
-                  ? 'bg-blue-600 text-white hover:bg-blue-700 focus:ring-blue-500'
+                  ? 'bg-grid-accent text-grid-bg hover:bg-grid-accent-bright focus:ring-grid-accent shadow-[0_0_10px_rgba(0,240,255,0.3)]'
                   : action.style === 'danger'
-                  ? 'bg-red-600 text-white hover:bg-red-700 focus:ring-red-500'
-                  : 'bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-200 border border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-600 focus:ring-gray-400'
+                  ? 'bg-grid-danger text-white hover:bg-grid-danger/80 focus:ring-grid-danger shadow-[0_0_10px_rgba(255,55,90,0.3)]'
+                  : 'bg-grid-surface text-grid-text border border-grid-border/30 hover:bg-grid-elevated focus:ring-grid-accent'
                 }
               `}
               aria-label={action.label}

@@ -9,6 +9,7 @@ from .models import (
     ExecutionSource,
     ExecutionSummary,
 )
+from .postgres_store import PostgresExecutionStore
 from .store import ExecutionLimitError, InMemoryExecutionStore
 
 __all__ = [
@@ -21,6 +22,7 @@ __all__ = [
     "ExecutionSource",
     "ExecutionSummary",
     "InMemoryExecutionStore",
+    "PostgresExecutionStore",
     "get_execution_config",
     "reload_execution_config",
 ]
