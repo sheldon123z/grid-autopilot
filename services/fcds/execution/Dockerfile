@@ -1,32 +1,56 @@
+# ==============================================================================
 # FCDS Execution Service Dockerfile
-FROM python:3.11-slim
+# ==============================================================================
+# Build:
+#   docker build -f services/fcds/execution/Dockerfile -t grid-autopilot/fcds-execution:latest .
+#
+# Run:
+#   docker run -p 8114:8114 -e JWT_SECRET_KEY=your-secret grid-autopilot/fcds-execution:latest
+# ==============================================================================
 
-# Set working directory
-WORKDIR /app
+FROM python:3.11-slim AS builder
 
-# Install system dependencies
+WORKDIR /build
+
 RUN apt-get update && apt-get install -y --no-install-recommends \
     gcc \
+    g++ \
+    libpq-dev \
     && rm -rf /var/lib/apt/lists/*
 
-# Copy requirements first for better caching
-COPY requirements.txt .
+COPY services/fcds/execution/requirements.txt ./requirements.txt
+RUN pip install --no-cache-dir --prefix=/install -r requirements.txt
 
-# Install Python dependencies
-RUN pip install --no-cache-dir -r requirements.txt
+FROM python:3.11-slim
 
-# Copy application code
-COPY . .
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONPATH=/app/shared:/app/service \
+    SERVICE_NAME=fcds-execution \
+    SERVICE_PORT=8114
 
-# Copy shared modules
-COPY ../../../shared /app/shared
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    curl \
+    libpq5 \
+    && rm -rf /var/lib/apt/lists/*
 
-# Expose port
+RUN useradd -m -u 1000 -s /bin/bash appuser
+
+WORKDIR /app
+
+COPY --from=builder /install /usr/local
+COPY shared /app/shared
+COPY services/fcds/execution /app/service
+
+RUN chown -R appuser:appuser /app
+
+USER appuser
+
+HEALTHCHECK --interval=30s --timeout=10s --start-period=30s --retries=3 \
+    CMD curl -f http://localhost:8114/health/live || curl -f http://localhost:8114/health || exit 1
+
 EXPOSE 8114
 
-# Health check
-HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
-    CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:8114/health/live')"
+WORKDIR /app/service
 
-# Run the application
-CMD ["python", "-m", "uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8114"]
+CMD ["python", "main.py"]

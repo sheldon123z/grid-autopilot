@@ -5,6 +5,7 @@ Provides real-time grid situation assessment and risk prediction.
 """
 
 import logging
+import os
 import sys
 from contextlib import asynccontextmanager
 from datetime import datetime
@@ -15,12 +16,19 @@ from fastapi import Depends, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
-# Add shared module paths first
-shared_path = str((Path(__file__).parents[3] / "shared").resolve())
-if shared_path not in sys.path:
-    sys.path.append(shared_path)
-# Fix: Add local path before shared to ensure local config.py is found first
-sys.path.insert(0, str(Path(__file__).parent.resolve()))
+# ==============================================================================
+# Path Configuration (Backward Compatibility Shim)
+# ==============================================================================
+# In production (Docker), PYTHONPATH is set via environment variable.
+# This shim provides backward compatibility for local development without Docker.
+if not os.environ.get("PYTHONPATH"):
+    _service_dir = Path(__file__).parent.resolve()
+    _shared_dir = _service_dir.parents[2] / "shared"
+    if str(_shared_dir) not in sys.path:
+        sys.path.append(str(_shared_dir))
+    if str(_service_dir) not in sys.path:
+        sys.path.insert(0, str(_service_dir))
+# ==============================================================================
 
 from errors import (
     ServiceUnavailableError,

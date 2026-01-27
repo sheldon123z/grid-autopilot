@@ -19,6 +19,7 @@ Performance targets:
 
 import asyncio
 import json
+import os
 import signal
 import sys
 from collections import defaultdict
@@ -32,10 +33,20 @@ from fastapi import Depends, FastAPI, HTTPException, Query, WebSocket, WebSocket
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
-# Fix: Add local path before shared to ensure local config.py is found first
-sys.path.insert(0, str(Path(__file__).parent.resolve()))
-# Add shared module paths
-sys.path.insert(0, str((Path(__file__).parents[3] / "shared").resolve()))
+# ==============================================================================
+# Path Configuration (Backward Compatibility Shim)
+# ==============================================================================
+# In production (Docker), PYTHONPATH is set via environment variable.
+# This shim provides backward compatibility for local development without Docker.
+# Once all services are migrated, consider removing this shim.
+if not os.environ.get("PYTHONPATH"):
+    _service_dir = Path(__file__).parent.resolve()
+    _shared_dir = _service_dir.parents[2] / "shared"
+    if str(_shared_dir) not in sys.path:
+        sys.path.append(str(_shared_dir))
+    if str(_service_dir) not in sys.path:
+        sys.path.insert(0, str(_service_dir))
+# ==============================================================================
 
 from errors import (
     ServiceUnavailableError,

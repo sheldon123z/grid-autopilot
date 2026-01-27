@@ -16,6 +16,7 @@ Performance targets:
 
 import asyncio
 import logging
+import os
 import signal
 import sys
 from contextlib import asynccontextmanager
@@ -29,12 +30,20 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
-# Fix: Add shared module paths first, then local path
-# This ensures local modules (config.py, models.py) are found before shared/config/
-shared_path = str((Path(__file__).parents[3] / "shared").resolve())
-if shared_path not in sys.path:
-    sys.path.append(shared_path)  # append to end, lower priority
-sys.path.insert(0, str(Path(__file__).parent.resolve()))  # insert at 0, highest priority
+# ==============================================================================
+# Path Configuration (Backward Compatibility Shim)
+# ==============================================================================
+# In production (Docker), PYTHONPATH is set via environment variable.
+# This shim provides backward compatibility for local development without Docker.
+# Once all services are migrated, consider removing this shim.
+if not os.environ.get("PYTHONPATH"):
+    _service_dir = Path(__file__).parent.resolve()
+    _shared_dir = _service_dir.parents[2] / "shared"
+    if str(_shared_dir) not in sys.path:
+        sys.path.append(str(_shared_dir))
+    if str(_service_dir) not in sys.path:
+        sys.path.insert(0, str(_service_dir))
+# ==============================================================================
 
 from config import ServiceConfig, get_config
 from inference_service import (

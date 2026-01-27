@@ -1,33 +1,56 @@
+# ==============================================================================
 # ISDP Chat Service Dockerfile
+# ==============================================================================
+# Build:
+#   docker build -f services/isdp/chat/Dockerfile -t grid-autopilot/isdp-chat:latest .
+#
+# Run:
+#   docker run -p 8110:8110 -e JWT_SECRET_KEY=your-secret -e DATABASE_URL=... grid-autopilot/isdp-chat:latest
+# ==============================================================================
 
-FROM python:3.11-slim
+FROM python:3.11-slim AS builder
 
-WORKDIR /app
-
-ENV PYTHONUNBUFFERED=1 \
-    PYTHONDONTWRITEBYTECODE=1 \
-    PIP_NO_CACHE_DIR=1 \
-    PIP_DISABLE_PIP_VERSION_CHECK=1
+WORKDIR /build
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     gcc \
+    g++ \
+    libpq-dev \
     && rm -rf /var/lib/apt/lists/*
 
-COPY requirements.txt .
+COPY services/isdp/chat/requirements.txt ./requirements.txt
+RUN pip install --no-cache-dir --prefix=/install -r requirements.txt
 
-RUN pip install --upgrade pip && \
-    pip install -r requirements.txt
+FROM python:3.11-slim
 
-COPY . .
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONPATH=/app/shared:/app/service \
+    SERVICE_NAME=isdp-chat \
+    SERVICE_PORT=8110
 
-RUN useradd -m -u 1000 appuser && \
-    chown -R appuser:appuser /app
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    curl \
+    libpq5 \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN useradd -m -u 1000 -s /bin/bash appuser
+
+WORKDIR /app
+
+COPY --from=builder /install /usr/local
+COPY shared /app/shared
+COPY services/isdp/chat /app/service
+
+RUN chown -R appuser:appuser /app
 
 USER appuser
 
-EXPOSE 8102
+HEALTHCHECK --interval=30s --timeout=10s --start-period=30s --retries=3 \
+    CMD curl -f http://localhost:8110/health/live || curl -f http://localhost:8110/health || exit 1
 
-HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
-    CMD python -c "import requests; requests.get('http://localhost:8102/health')"
+EXPOSE 8110
+
+WORKDIR /app/service
 
 CMD ["python", "main.py"]
