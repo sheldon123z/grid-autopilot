@@ -10,8 +10,8 @@ from typing import Any
 import numpy as np
 from pydantic import BaseModel, Field
 
-from .config import EnvironmentConfig
-from .reward import GridMetrics, RewardCalculator
+from config import EnvironmentConfig
+from reward import GridMetrics, RewardCalculator
 
 
 class OperationType(str, Enum):

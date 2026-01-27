@@ -9,8 +9,8 @@ from typing import Any
 import numpy as np
 from pydantic import BaseModel, Field
 
-from .config import MAPPOConfig
-from .environment import Action, OperationType
+from config import MAPPOConfig
+from environment import Action, OperationType
 
 
 class ActorNetwork(BaseModel):

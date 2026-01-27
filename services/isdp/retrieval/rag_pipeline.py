@@ -9,10 +9,10 @@ from typing import Any, Optional, Union
 
 from pydantic import BaseModel, Field
 
-from .config import LLMConfig, RetrievalConfig
-from .retriever.dense_retriever import DenseRetriever, RetrievalResponse, RetrievalResult
-from .retriever.hybrid_retriever import HybridRetriever
-from .retriever.reranker import Reranker
+from config import LLMConfig, RetrievalConfig
+from retriever.dense_retriever import DenseRetriever, RetrievalResponse, RetrievalResult
+from retriever.hybrid_retriever import HybridRetriever
+from retriever.reranker import Reranker
 
 
 class RAGContext(BaseModel):

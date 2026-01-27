@@ -390,3 +390,23 @@ def create_temporal_transformer(config: dict[str, Any] | None = None) -> Tempora
         default_config.update(config)
 
     return TemporalTransformer(default_config)
+
+
+# Aliases for backward compatibility
+TemporalAttention = MultiHeadAttention
+TemporalTransformerBlock = TransformerEncoderLayer
+TemporalTransformerEncoder = TemporalTransformer
+
+
+def get_default_config() -> dict[str, Any]:
+    """Get default configuration for temporal transformer."""
+    return {
+        "input_dim": 64,
+        "hidden_dim": 256,
+        "output_dim": 128,
+        "num_heads": 8,
+        "num_layers": 6,
+        "dropout": 0.1,
+        "max_seq_length": 512,
+        "positional_encoding": "learned",
+    }

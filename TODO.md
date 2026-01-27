@@ -30,7 +30,7 @@
 - **AI模型集成**: YOLOv8、PaddleOCR、BERT NER、PandaPower仿真引擎
 
 ### Phase 4: 故障处置与基础设施 ✅ 100%
-- **FCDS 核心服务**: 7个服务完成 (alarm-fusion, situation, diagnosis, decision, evaluation, explanation, execution)
+- **FCDS 核心服务**: 6个服务完成 (alarm-fusion, situation, diagnosis, decision, explanation, execution)
 - **基础设施集成**: 23/23 服务完成 (health checks, error handling, distributed tracing)
 - **Kubernetes部署**: 完整的K8s manifests + Kustomize overlays (dev/prod)
 - **Helm Charts**: 生产级Helm chart，包含所有依赖 (Jaeger, PostgreSQL, Redis, Kafka, Neo4j, Milvus)
@@ -128,10 +128,11 @@
 
 ---
 
-## 微服务启动修复 (进行中)
+## 微服务启动修复 (基本完成 ✅)
 
 > **更新日期**: 2026-01-27
 > **问题**: Python 模块导入路径冲突 (`shared/config/` 包覆盖本地 `config.py` 文件)
+> **状态**: 所有可运行服务导入问题已修复
 
 ### 已修复服务
 
@@ -151,18 +152,23 @@
   - [x] `situation_evaluator.py` - 相对导入改为绝对导入
   - [x] `risk_predictor.py` - 相对导入改为绝对导入
 
+- [x] **execution** (FCDS) ✅ 已启动成功
+  - [x] `main.py` - 修复 sys.path 顺序 (shared 路径 append 而非 insert)
+  - [x] `monitor.py` - 相对导入改为绝对导入
+  - [x] `rollback.py` - 相对导入改为绝对导入
+  - [x] `executor.py` - 相对导入改为绝对导入
+
+- [x] **explanation** (FCDS) ✅ 已启动成功
+  - [x] `main.py` - 修复 sys.path 顺序 (shared 路径 append 而非 insert)
+  - [x] `explainer.py` - 相对导入改为绝对导入
+  - [x] `reasoning_chain.py` - 相对导入改为绝对导入
+
+- [x] **risk-check** (ISDP) ✅ 已启动成功
+  - [x] `main.py` - 修复 sys.path 顺序 (shared 路径 append 而非 insert)
+
 ### 待修复服务
 
-- [ ] **execution** (FCDS)
-  - [ ] `monitor.py` - 相对导入 `from .models import ...`
-  - [ ] `rollback.py` - 相对导入 `from .models import ...`
-  - [ ] `executor.py` - 相对导入 `from .config import ...`
-
-- [ ] **explanation** (FCDS)
-  - [ ] `explainer.py` - 相对导入 `from .config/.models/.reasoning_chain import ...`
-  - [ ] `reasoning_chain.py` - 相对导入 `from .models import ...`
-
-- [ ] **fault-assistant** (FCDS)
+- [ ] **fault-assistant** (FCDS) - 库模块，非独立服务
   - [ ] `aggregation/*.py` - 多个相对导入
   - [ ] `recommendation/*.py` - 多个相对导入
   - [ ] `service.py` - 多个相对导入

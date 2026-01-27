@@ -1,6 +1,6 @@
 """Data quality management for ingestion service."""
 
-from .checker import DataQualityChecker, QualityCheckResult
+from .checker import QualityChecker as DataQualityChecker, QualityCheckResult
 from .reporter import QualityReport, QualityReporter
 from .rules import QualityLevel, QualityRule, QualityRuleEngine
 

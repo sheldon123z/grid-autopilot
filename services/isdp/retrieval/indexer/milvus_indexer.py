@@ -13,7 +13,7 @@ from typing import Any, Optional
 import numpy as np
 from pydantic import BaseModel, Field
 
-from ..config import MilvusConfig, SearchMetric
+from config import MilvusConfig, SearchMetric
 
 
 class SearchResult(BaseModel):

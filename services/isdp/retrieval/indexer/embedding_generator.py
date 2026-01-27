@@ -11,7 +11,7 @@ from typing import Optional, Protocol, Sequence
 import numpy as np
 from pydantic import BaseModel, Field
 
-from ..config import EmbeddingConfig
+from config import EmbeddingConfig
 
 
 class EmbeddingResult(BaseModel):

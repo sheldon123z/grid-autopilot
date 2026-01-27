@@ -11,8 +11,8 @@ from typing import Any, Optional
 
 from pydantic import BaseModel, Field
 
-from .constraint_checker import ConstraintChecker
-from .optimizer import MockOptimizer, TaskInput
+from constraint_checker import ConstraintChecker
+from optimizer import MockOptimizer, TaskInput
 
 
 class TaskType(str, Enum):

@@ -10,7 +10,7 @@ from typing import Any
 
 from pydantic import BaseModel, Field
 
-from .environment import Action, GridState, OperationType
+from environment import Action, GridState, OperationType
 
 
 class ViolationType(str, Enum):

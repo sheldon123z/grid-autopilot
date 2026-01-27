@@ -28,6 +28,18 @@ class PublishMetrics:
     errors: list[str] = field(default_factory=list)
 
 
+@dataclass
+class PublishResult:
+    """Result of a publish operation."""
+
+    success: bool = True
+    topic: str = ""
+    partition: int = 0
+    offset: int = 0
+    timestamp: datetime | None = None
+    error: str | None = None
+
+
 class KafkaPublisher:
     """
     Publishes normalized data points to Kafka.

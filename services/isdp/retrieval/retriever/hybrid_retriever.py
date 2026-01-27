@@ -13,8 +13,8 @@ from typing import Any, Optional
 
 from pydantic import BaseModel, Field
 
-from ..config import RetrievalConfig
-from .dense_retriever import DenseRetriever, RetrievalResponse, RetrievalResult
+from config import RetrievalConfig
+from dense_retriever import DenseRetriever, RetrievalResponse, RetrievalResult
 
 
 class BM25Config(BaseModel):

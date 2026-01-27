@@ -10,8 +10,8 @@ from typing import Any, Optional, Protocol, Sequence
 import numpy as np
 from pydantic import BaseModel, Field
 
-from ..config import RerankerConfig
-from .dense_retriever import RetrievalResult
+from config import RerankerConfig
+from dense_retriever import RetrievalResult
 
 
 class RerankResult(BaseModel):

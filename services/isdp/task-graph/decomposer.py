@@ -10,7 +10,7 @@ import uuid
 from datetime import datetime, timedelta
 from typing import Any, Optional
 
-from .models import (
+from models import (
     Dependency,
     DependencyType,
     Resource,

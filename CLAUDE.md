@@ -28,13 +28,13 @@
 - Phase 1: 基础设施与数据接入 ✅ 100%
 - Phase 2: 感知认知层 (GMCP) ✅ 100% (8个服务)
 - Phase 3: 决策层 (ISDP) ✅ 100% (8个服务)
-- Phase 4: 故障处置 (FCDS) ✅ 100% (7个服务)
+- Phase 4: 故障处置 (FCDS) ✅ 100% (6个服务)
 - Phase 5: 智能增强与智能体扩展 ✅ 100%
 - Phase 6: 前后端集成 ✅ 100%
 - Phase 7: Chat-Driven Agent ✅ 100%
 
 核心能力:
-- 23个微服务全部实现 (GMCP 8个 + ISDP 8个 + FCDS 7个)
+- 23个微服务全部实现 (基础服务 1个 + GMCP 8个 + ISDP 8个 + FCDS 6个)
 - AI模型集成完成 (YOLOv8, OCR, BERT, GAT, PPO, LLM)
 - 完整的监控告警体系 (Jaeger, Prometheus, Grafana)
 - 426+ 单元测试 + 90+ 集成测试 + 10+ 性能测试
@@ -89,7 +89,7 @@ git commit -m "feat(scope): description"  # 提交
 
 - **GMCP** (Grid Multi-modal Cognition Platform) - 电网多模态认知平台 (8个服务)
 - **ISDP** (Intelligent Scheduling Decision Platform) - 智能调度决策平台 (8个服务)
-- **FCDS** (Fault Collaborative Decision System) - 故障协同处置系统 (7个服务)
+- **FCDS** (Fault Collaborative Decision System) - 故障协同处置系统 (6个服务)
 
 ### 服务清单
 
@@ -118,9 +118,8 @@ git commit -m "feat(scope): description"  # 提交
 | | situation | 8202 | ✅ | 态势感知 (GAT) |
 | | diagnosis | 8203 | ✅ | 故障诊断与定位 |
 | | decision | 8204 | ✅ | 处置决策生成 (PPO/LLM) |
-| | evaluation | 8205 | ✅ | 方案评估与打分 |
-| | explanation | 8113 | ✅ | 方案解释与推理链 |
-| | execution | 8114 | ✅ | 执行监控与回滚 |
+| | explanation | 8205 | ✅ | 方案解释与推理链 |
+| | execution | 8206 | ✅ | 执行监控与回滚 |
 
 **图例**: ✅ 完整实现 | ⚪ 框架完成，待集成外部依赖
 
@@ -152,7 +151,6 @@ grid-autopilot/
 │       ├── situation/          # 态势感知服务
 │       ├── diagnosis/          # 故障诊断服务
 │       ├── decision/           # 处置决策服务
-│       ├── evaluation/         # 方案评估服务
 │       ├── explanation/        # 方案解释服务
 │       └── execution/          # 执行监控服务
 ├── shared/                      # 共享代码
@@ -368,9 +366,7 @@ llm-engine ──┬──▶ retrieval ──────▶ scheduling ──�
 ### FCDS (故障处置) 处理流程
 
 ```
-alarm-fusion ──▶ situation ──▶ diagnosis ──┬──▶ decision ──┬──▶ evaluation
-                                            │              │
-                                            │              ├──▶ explanation
+alarm-fusion ──▶ situation ──▶ diagnosis ──┬──▶ decision ──┬──▶ explanation
                                             │              │   (推理链、风险分析)
                                             │              │
                                             │              └──▶ execution
@@ -394,7 +390,7 @@ ISDP (autopilot) ◀───────── FCDS (execution) ◀────
 开发顺序建议:
 1. **GMCP基础层**: data-ingestion → time-series/vision/nlp (并行) → topology → consistency/knowledge/digital-twin
 2. **ISDP决策层**: llm-engine → retrieval → scheduling/task-graph (并行) → autopilot → human-ai
-3. **FCDS故障处置**: alarm-fusion → situation → diagnosis → decision → evaluation/explanation/execution (并行)
+3. **FCDS故障处置**: alarm-fusion → situation → diagnosis → decision → explanation/execution (并行)
 4. **跨平台集成**: 基于 Kafka 事件总线和 gRPC 服务调用实现协同
 
 ## 质量标准

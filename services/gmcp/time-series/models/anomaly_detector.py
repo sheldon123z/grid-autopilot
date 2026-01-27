@@ -375,3 +375,7 @@ class AnomalyDetector:
         self._running_mean = 0.0
         self._running_std = 1.0
         self._sample_count = 0
+
+
+# Alias for backward compatibility
+TimeSeriesAnomalyDetector = AnomalyDetector

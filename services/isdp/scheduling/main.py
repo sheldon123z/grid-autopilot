@@ -24,10 +24,12 @@ from fastapi import (
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
-# Fix: Add local path before shared to ensure local config.py is found first
-sys.path.insert(0, str(Path(__file__).parent.resolve()))
-# Add shared module paths
-sys.path.insert(0, str((Path(__file__).parents[3] / "shared").resolve()))
+# Fix: Add shared module paths first, then local path
+# This ensures local modules (config.py, models.py) are found before shared/config/
+shared_path = str((Path(__file__).parents[3] / "shared").resolve())
+if shared_path not in sys.path:
+    sys.path.append(shared_path)  # append to end, lower priority
+sys.path.insert(0, str(Path(__file__).parent.resolve()))  # insert at 0, highest priority
 
 from config import get_config
 from agent import SchedulingAgent, PlanState, PlanningPhase

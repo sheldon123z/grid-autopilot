@@ -8,7 +8,7 @@ from collections import defaultdict, deque
 from datetime import datetime, timedelta
 from typing import Any, Optional
 
-from .models import (
+from models import (
     DependencyType,
     TaskGraph,
     TaskNode,
