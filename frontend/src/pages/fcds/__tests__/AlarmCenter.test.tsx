@@ -6,7 +6,7 @@ import React from "react";
 vi.mock("framer-motion", () => ({
   motion: {
     div: ({ children, ...props }: { children?: React.ReactNode; [key: string]: unknown }) => {
-      const { variants, initial, animate, exit, whileHover, whileTap, layout, ...validProps } = props;
+      const { variants, initial, animate, exit, whileHover, whileTap, layout, custom, ...validProps } = props;
       return <div {...validProps}>{children}</div>;
     },
     span: ({ children, ...props }: { children?: React.ReactNode; [key: string]: unknown }) => {
@@ -14,7 +14,7 @@ vi.mock("framer-motion", () => ({
       return <span {...validProps}>{children}</span>;
     },
     tr: ({ children, ...props }: { children?: React.ReactNode; [key: string]: unknown }) => {
-      const { variants, initial, animate, exit, ...validProps } = props;
+      const { variants, initial, animate, exit, layout, custom, ...validProps } = props;
       return <tr {...validProps}>{children}</tr>;
     },
     tbody: ({ children, ...props }: { children?: React.ReactNode; [key: string]: unknown }) => {
@@ -22,11 +22,52 @@ vi.mock("framer-motion", () => ({
       return <tbody {...validProps}>{children}</tbody>;
     },
     button: ({ children, ...props }: { children?: React.ReactNode; [key: string]: unknown }) => {
-      const { variants, initial, animate, exit, whileHover, whileTap, ...validProps } = props;
+      const { variants, initial, animate, exit, whileHover, whileTap, custom, ...validProps } = props;
       return <button {...validProps}>{children}</button>;
+    },
+    input: ({ children, ...props }: { children?: React.ReactNode; [key: string]: unknown }) => {
+      const { variants, initial, animate, exit, whileFocus, ...validProps } = props;
+      return <input {...validProps}>{children}</input>;
     },
   },
   AnimatePresence: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+}));
+
+// Mock AnimatedGrid component
+vi.mock("../../../components/effects", () => ({
+  AnimatedGrid: ({ className }: { className?: string }) => (
+    <div data-testid="animated-grid" className={className} />
+  ),
+}));
+
+// Mock PageHeader component
+vi.mock("../../../components/ui/PageHeader", () => ({
+  PageHeader: ({ title, subtitle, actions, badge }: {
+    title: string;
+    subtitle?: string;
+    actions?: React.ReactNode;
+    badge?: { text: string; variant?: string };
+  }) => (
+    <div data-testid="page-header">
+      <h1>{title}</h1>
+      {subtitle && <p>{subtitle}</p>}
+      {badge && <span>{badge.text}</span>}
+      {actions}
+    </div>
+  ),
+}));
+
+// Mock StatCard and StatGrid components
+vi.mock("../../../components/ui/StatCard", () => ({
+  StatCard: ({ label, value }: { label: string; value: string | number }) => (
+    <div data-testid="stat-card">
+      <span>{label}</span>
+      <span>{value}</span>
+    </div>
+  ),
+  StatGrid: ({ children }: { children: React.ReactNode }) => (
+    <div data-testid="stat-grid">{children}</div>
+  ),
 }));
 
 const mockAlarmState = {
@@ -75,7 +116,7 @@ describe("AlarmCenter", () => {
 
   it("renders the page title", async () => {
     renderWithRouter(<AlarmCenter />);
-    
+
     await waitFor(() => {
       expect(screen.getByText("Alarm Center")).toBeInTheDocument();
     });
@@ -83,7 +124,7 @@ describe("AlarmCenter", () => {
 
   it("renders the subtitle", async () => {
     renderWithRouter(<AlarmCenter />);
-    
+
     await waitFor(() => {
       expect(screen.getByText(/Real-time alarms/)).toBeInTheDocument();
     });
@@ -91,7 +132,7 @@ describe("AlarmCenter", () => {
 
   it("renders search input", async () => {
     renderWithRouter(<AlarmCenter />);
-    
+
     await waitFor(() => {
       expect(screen.getByPlaceholderText(/Search alarms/)).toBeInTheDocument();
     });
@@ -99,11 +140,11 @@ describe("AlarmCenter", () => {
 
   it("renders severity statistics cards", async () => {
     renderWithRouter(<AlarmCenter />);
-    
+
     await waitFor(() => {
       expect(screen.getByText("Critical")).toBeInTheDocument();
     });
-    
+
     expect(screen.getByText("Warning")).toBeInTheDocument();
     expect(screen.getByText("Major")).toBeInTheDocument();
     expect(screen.getByText("Minor")).toBeInTheDocument();
@@ -112,7 +153,7 @@ describe("AlarmCenter", () => {
 
   it("renders empty state when no alarms", async () => {
     renderWithRouter(<AlarmCenter />);
-    
+
     await waitFor(() => {
       expect(screen.getByText("No alarms")).toBeInTheDocument();
     });
@@ -120,7 +161,7 @@ describe("AlarmCenter", () => {
 
   it("renders CEP Matches section", async () => {
     renderWithRouter(<AlarmCenter />);
-    
+
     await waitFor(() => {
       expect(screen.getByText("CEP Matches")).toBeInTheDocument();
     });
@@ -128,15 +169,31 @@ describe("AlarmCenter", () => {
 
   it("renders table headers", async () => {
     renderWithRouter(<AlarmCenter />);
-    
+
     await waitFor(() => {
       expect(screen.getByText("Severity")).toBeInTheDocument();
     });
-    
+
     expect(screen.getByText("Device")).toBeInTheDocument();
     expect(screen.getByText("Description")).toBeInTheDocument();
     expect(screen.getByText("Time")).toBeInTheDocument();
     expect(screen.getByText("Status")).toBeInTheDocument();
     expect(screen.getByText("Actions")).toBeInTheDocument();
+  });
+
+  it("renders animated grid background", async () => {
+    renderWithRouter(<AlarmCenter />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId("animated-grid")).toBeInTheDocument();
+    });
+  });
+
+  it("renders page header component", async () => {
+    renderWithRouter(<AlarmCenter />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId("page-header")).toBeInTheDocument();
+    });
   });
 });
