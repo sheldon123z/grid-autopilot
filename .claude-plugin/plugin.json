@@ -1,0 +1,9 @@
+{
+  "name": "grid-autopilot-docs",
+  "version": "1.0.0",
+  "description": "Grid AutoPilot 项目文档同步插件 - 一键检测代码变化并更新对应文档",
+  "author": {
+    "name": "Grid AutoPilot Team"
+  },
+  "keywords": ["documentation", "sync", "automation", "grid-autopilot"]
+}
