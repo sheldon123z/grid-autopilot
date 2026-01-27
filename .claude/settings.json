@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash -c 'FILE=\"$CLAUDE_FILE_PATH\"; [[ \"$FILE\" =~ \\.py$ ]] && ruff check \"$FILE\" --fix --select=E,W,F,I,B,C4,UP --ignore=E501,B008,C901 2>/dev/null && ruff format \"$FILE\" --line-length=100 2>/dev/null; exit 0'"
+            "command": "bash -c 'FILE=\"$CLAUDE_FILE_PATH\"; RUFF=/home/zhengxiaodong/miniconda3/envs/ele/bin/ruff; [[ \"$FILE\" =~ \\.py$ ]] && $RUFF check \"$FILE\" --fix --select=E,W,F,I,B,C4,UP --ignore=E501,B008,C901 2>/dev/null && $RUFF format \"$FILE\" --line-length=100 2>/dev/null; exit 0'"
           }
         ]
       }
@@ -17,14 +17,6 @@
           {
             "type": "command",
             "command": "cd /home/zhengxiaodong/exps/grid-autopilot && python3 .claude/smart_commit.py"
-          }
-        ]
-      },
-      {
-        "hooks": [
-          {
-            "type": "prompt",
-            "prompt": "CRITICAL: Output ONLY valid JSON, no markdown, no explanation, no code blocks.\n\nAnalyze if major project changes occurred. Check:\n1. Files: >=5 files modified/created/deleted?\n2. Code: Major refactoring or significant code changes?\n3. Architecture: Project structure, tech stack, or core modules changed?\n4. Features: Important features added/removed?\n\nReturn EXACTLY this JSON (nothing else before or after):\n{\"ok\":true,\"hasMajorChanges\":false,\"reason\":\"brief reason\"}\n\nSet hasMajorChanges to true only if any indicator triggered."
           }
         ]
       }

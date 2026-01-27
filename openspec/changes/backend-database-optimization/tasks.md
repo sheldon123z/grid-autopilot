@@ -1,0 +1,83 @@
+## 1. 紧急修复 - user-management 服务 (P0)
+
+- [ ] 1.1 创建 `services/user-management/.env` 文件，配置 DATABASE_URL 和必要环境变量
+- [ ] 1.2 修改 `services/user-management/alembic.ini`，移除硬编码凭据
+- [ ] 1.3 修改 `services/user-management/alembic/env.py`，从 settings 读取 DATABASE_URL
+- [ ] 1.4 重建 Docker PostgreSQL 容器使用统一凭据
+- [ ] 1.5 运行 `alembic upgrade head` 创建所有 8 张表
+- [ ] 1.6 验证 `/api/v1/auth/register` 和 `/api/v1/auth/login` 端点正常返回
+
+## 2. Docker Compose 配置统一 (P0)
+
+- [ ] 2.1 更新 `docker-compose.dev.yml` PostgreSQL 凭据为 grid_user/grid_autopilot
+- [ ] 2.2 添加环境变量替换支持 `${POSTGRES_PASSWORD:-grid_password_dev}`
+- [ ] 2.3 为所有服务添加 DATABASE_URL 环境变量配置
+- [ ] 2.4 添加 depends_on 健康检查条件确保服务启动顺序
+- [ ] 2.5 验证 `docker-compose -f docker-compose.dev.yml up` 所有服务正常启动
+
+## 3. 统一数据库配置模块 (P1)
+
+- [ ] 3.1 创建 `shared/database/config.py` 统一配置模板，支持 URL scheme 自动转换
+- [ ] 3.2 更新 chat 服务 config.py 使用 DATABASE_URL 环境变量
+- [ ] 3.3 更新 digital-twin 服务 config.py 使用 DATABASE_URL 环境变量
+- [ ] 3.4 更新其他有数据库依赖的服务 config.py
+- [ ] 3.5 为每个服务添加 `.env.example` 模板文件
+
+## 4. Alembic 迁移标准化 (P1)
+
+- [ ] 4.1 创建 `shared/alembic/` 目录，提供 env.py 和 script.py.mako 模板
+- [ ] 4.2 将 chat 服务 `schema.sql` 转换为 Alembic 初始迁移
+- [ ] 4.3 将 digital-twin 服务 SQL 脚本转换为 Alembic 迁移
+- [ ] 4.4 确保所有迁移包含 upgrade() 和 downgrade() 函数
+- [ ] 4.5 验证 `alembic upgrade head` 和 `alembic downgrade -1` 正常工作
+
+## 5. 不完整服务补全 (P1)
+
+- [ ] 5.1 为 `gmcp/fusion` 创建 main.py FastAPI 入口和基础 HTTP 端点
+- [ ] 5.2 为 `isdp/autopilot` 创建 main.py HTTP 包装层
+- [ ] 5.3 为 `isdp/evaluation` 创建 main.py 评估服务入口
+- [ ] 5.4 为 `isdp/retrieval` 生成 requirements.txt（分析现有 imports）
+- [ ] 5.5 为 `isdp/risk-check` 生成 requirements.txt
+- [ ] 5.6 为 `isdp/ticket-gen` 生成 requirements.txt
+- [ ] 5.7 验证所有服务 `uvicorn main:app` 可正常启动
+
+## 6. 服务容器化 - Dockerfile 标准化 (P1)
+
+- [ ] 6.1 创建 `infrastructure/docker/Dockerfile.template` 多阶段构建模板
+- [ ] 6.2 为 GMCP 8 个服务添加 Dockerfile（data-ingestion, time-series, vision, nlp, topology, consistency, knowledge, digital-twin）
+- [ ] 6.3 为 ISDP 8 个服务添加 Dockerfile（llm-engine, retrieval, scheduling, risk-check, ticket-gen, task-graph, autopilot, human-ai）
+- [ ] 6.4 为 FCDS 7 个服务添加 Dockerfile（alarm-fusion, situation, diagnosis, decision, evaluation, explanation, execution）
+- [ ] 6.5 配置所有 Dockerfile 的 HEALTHCHECK 指令
+- [ ] 6.6 验证所有 `docker build` 成功完成
+
+## 7. 健康检查端点标准化 (P1)
+
+- [ ] 7.1 创建 `shared/health/` 模块提供标准健康检查实现
+- [ ] 7.2 确保所有服务 `/health` 返回 `{"status": "healthy"}` 和 HTTP 200
+- [ ] 7.3 添加数据库连接健康检查（对有 DB 依赖的服务）
+- [ ] 7.4 添加外部依赖健康检查（Redis, Kafka 等）
+- [ ] 7.5 更新 docker-compose 使用健康检查作为依赖条件
+
+## 8. 测试与验证 (P1)
+
+- [ ] 8.1 编写 user-management 数据库连接集成测试
+- [ ] 8.2 编写 docker-compose 服务启动集成测试
+- [ ] 8.3 验证所有 Alembic 迁移的升级和回滚
+- [ ] 8.4 验证所有 Docker 镜像构建成功
+- [ ] 8.5 验证所有服务健康检查正常
+
+## 9. 文档更新 (P2)
+
+- [ ] 9.1 更新 CLAUDE.md 反映新的数据库配置方式
+- [ ] 9.2 创建 `docs/database-configuration.md` 数据库配置指南
+- [ ] 9.3 创建 `docs/alembic-guide.md` Alembic 迁移使用指南
+- [ ] 9.4 更新 README.md 开发环境设置说明
+- [ ] 9.5 更新服务依赖关系图
+
+## 10. 技术债务清理 (P2)
+
+- [ ] 10.1 审查未使用的 gRPC proto 文件，添加 TODO 注释或删除
+- [ ] 10.2 审查禁用的 Kafka 集成代码，清理或标记
+- [ ] 10.3 统一 telemetry 共享代码采用（30% → 100%）
+- [ ] 10.4 统一 error handling 共享代码采用（40% → 100%）
+- [ ] 10.5 移除各服务中的重复代码
