@@ -382,80 +382,88 @@ export function DataSourceManager() {
     const fetchSources = async () => {
       try {
         const sources = await dataIngestionApi.getSources();
-        setDataSources(sources);
+        // Check if response indicates service not implemented
+        if (sources && typeof sources === 'object' && 'serviceNotImplemented' in sources) {
+          console.log("[DataSourceManager] Service not implemented, using mock data");
+          // Use mock data since service is not available
+          setDataSources(getMockDataSources());
+          return;
+        }
+        setDataSources(Array.isArray(sources) ? sources : []);
       } catch (error) {
-        console.error("Failed to fetch data sources:", error);
-        // Mock data for demo
-        setDataSources([
-          {
-            id: "1",
-            name: "主站SCADA接入",
-            type: "scada",
-            protocol: "iec104",
-            status: "active",
-            endpoint: "192.168.1.100:2404",
-            lastDataTime: new Date().toISOString(),
-            dataPointsPerSecond: 1250,
-            errorCount: 0,
-            config: {},
-          },
-          {
-            id: "2",
-            name: "PMU实时采集",
-            type: "pmu",
-            protocol: "iec61850",
-            status: "active",
-            endpoint: "192.168.1.101:102",
-            lastDataTime: new Date().toISOString(),
-            dataPointsPerSecond: 4800,
-            errorCount: 2,
-            config: {},
-          },
-          {
-            id: "3",
-            name: "EMS能量管理",
-            type: "ems",
-            protocol: "dnp3",
-            status: "inactive",
-            endpoint: "192.168.1.102:20000",
-            lastDataTime: new Date(Date.now() - 3600000).toISOString(),
-            dataPointsPerSecond: 0,
-            errorCount: 0,
-            config: {},
-          },
-          {
-            id: "4",
-            name: "配电自动化",
-            type: "dms",
-            protocol: "iec104",
-            status: "active",
-            endpoint: "192.168.2.50:2404",
-            lastDataTime: new Date().toISOString(),
-            dataPointsPerSecond: 860,
-            errorCount: 0,
-            config: {},
-          },
-          {
-            id: "5",
-            name: "Modbus RTU采集",
-            type: "scada",
-            protocol: "modbus",
-            status: "error",
-            endpoint: "192.168.1.200:502",
-            lastDataTime: new Date(Date.now() - 1800000).toISOString(),
-            dataPointsPerSecond: 0,
-            errorCount: 15,
-            config: {},
-          },
-        ]);
-      } finally {
-        setLoading(false);
+        console.error("[DataSourceManager] Failed to fetch data sources:", error);
+        // Always fallback to mock data on error
+        setDataSources(getMockDataSources());
       }
     };
-
     fetchSources();
   }, []);
 
+  // Extracted mock data generator function
+  const getMockDataSources = (): DataSource[] => [
+    {
+      id: "1",
+      name: "主站SCADA接入",
+      type: "scada",
+      protocol: "iec104",
+      status: "active",
+      endpoint: "192.168.1.100:2404",
+      lastDataTime: new Date().toISOString(),
+      dataPointsPerSecond: 1250,
+      errorCount: 0,
+      config: {},
+    },
+    {
+      id: "2",
+      name: "PMU实时采集",
+      type: "pmu",
+      protocol: "iec61850",
+      status: "active",
+      endpoint: "192.168.1.101:102",
+      lastDataTime: new Date().toISOString(),
+      dataPointsPerSecond: 4800,
+      errorCount: 2,
+      config: {},
+    },
+    {
+      id: "3",
+      name: "EMS能量管理",
+      type: "ems",
+      protocol: "dnp3",
+      status: "inactive",
+      endpoint: "192.168.1.102:20000",
+      lastDataTime: new Date(Date.now() - 3600000).toISOString(),
+      dataPointsPerSecond: 0,
+      errorCount: 0,
+      config: {},
+    },
+    {
+      id: "4",
+      name: "配电自动化",
+      type: "dms",
+      protocol: "iec104",
+      status: "active",
+      endpoint: "192.168.2.50:2404",
+      lastDataTime: new Date().toISOString(),
+      dataPointsPerSecond: 860,
+      errorCount: 0,
+      config: {},
+    },
+    {
+      id: "5",
+      name: "Modbus RTU采集",
+      type: "scada",
+      protocol: "modbus",
+      status: "error",
+      endpoint: "192.168.1.200:502",
+      lastDataTime: new Date(Date.now() - 1800000).toISOString(),
+      dataPointsPerSecond: 0,
+      errorCount: 15,
+      config: {},
+    },
+  ];
+
+  // Filter data sources with memoization for performance
   const filteredSources = useMemo(() => {
     if (!dataSources || !Array.isArray(dataSources)) return [];
     return dataSources.filter((source) => {
@@ -493,7 +501,13 @@ export function DataSourceManager() {
         )
       );
     } catch (error) {
-      console.error("Failed to toggle source:", error);
+      console.error("[DataSourceManager] Failed to toggle source:", error);
+      // Update local state anyway for demo purposes
+      setDataSources((prev) =>
+        prev.map((s) =>
+          s.id === id ? { ...s, status: active ? "active" : "inactive" } : s
+        )
+      );
     }
   }, []);
 

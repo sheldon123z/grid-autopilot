@@ -278,6 +278,52 @@ async def get_messages(
     }
 
 
+@router.get("/llm/providers")
+async def list_llm_providers():
+    """列出可用的LLM提供商 (前端兼容性端点)"""
+    providers = []
+
+    if USE_DEEPSEEK:
+        providers.append({
+            "id": "openai_compatible",
+            "name": "DeepSeek",
+            "description": "DeepSeek AI - OpenAI Compatible API",
+            "models": [
+                {
+                    "id": DEEPSEEK_MODEL,
+                    "name": "DeepSeek Chat",
+                    "contextLength": 64000
+                }
+            ],
+            "isConfigured": True
+        })
+    else:
+        providers.append({
+            "id": "legacy",
+            "name": "Mock Provider",
+            "description": "Mock responses for development",
+            "models": [
+                {
+                    "id": "mock-model",
+                    "name": "Mock Model",
+                    "contextLength": 4096
+                }
+            ],
+            "isConfigured": True
+        })
+
+    return {"providers": providers}
+
+
+@router.get("/llm/ollama/status")
+async def get_ollama_status():
+    """Ollama状态检查 (前端兼容性端点)"""
+    return {
+        "available": False,
+        "message": "Ollama not configured in development mode"
+    }
+
+
 @router.post("/sessions/{session_id}/messages")
 async def send_message(session_id: str, request: SendMessageRequest):
     if session_id not in _sessions:
