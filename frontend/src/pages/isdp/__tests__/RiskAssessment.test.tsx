@@ -23,8 +23,8 @@ describe("RiskAssessment", () => {
       await vi.advanceTimersByTimeAsync(100);
     });
 
-    expect(screen.getByText("风险评估")).toBeInTheDocument();
-    expect(screen.getByText(/潮流计算、N-1分析/)).toBeInTheDocument();
+    expect(screen.getByText("Risk Assessment Center")).toBeInTheDocument();
+    expect(screen.getByText(/N-1 Security Analysis/)).toBeInTheDocument();
   });
 
   it("renders power flow calculation button", async () => {
@@ -34,7 +34,7 @@ describe("RiskAssessment", () => {
       await vi.advanceTimersByTimeAsync(100);
     });
 
-    expect(screen.getByRole("button", { name: /运行潮流计算/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Run Analysis/ })).toBeInTheDocument();
   });
 
   it("displays summary metrics", async () => {
@@ -109,11 +109,11 @@ describe("RiskAssessment", () => {
       await vi.advanceTimersByTimeAsync(100);
     });
 
-    const runButton = screen.getByRole("button", { name: /运行潮流计算/ });
+    const runButton = screen.getByRole("button", { name: /Run Analysis/ });
     fireEvent.click(runButton);
 
     // Button should show calculating state
-    expect(screen.getByText(/计算中/)).toBeInTheDocument();
+    expect(screen.getByText(/Analyzing/)).toBeInTheDocument();
 
     // Wait for calculation to complete
     await act(async () => {
@@ -121,7 +121,7 @@ describe("RiskAssessment", () => {
     });
 
     // Should return to normal state
-    expect(screen.getByRole("button", { name: /运行潮流计算/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Run Analysis/ })).toBeInTheDocument();
   });
 
   it("can switch to safety rules tab", async () => {

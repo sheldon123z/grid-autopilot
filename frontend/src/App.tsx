@@ -16,6 +16,11 @@ import {
   PlatformChatProvider,
 } from "./components/Chat";
 import { Spinner } from "./components/ui/LoadingState";
+import {
+  AIAssistantSkeleton,
+  DataSourceManagerSkeleton,
+  GenericPageSkeleton,
+} from "./components/ui/PageSkeleton";
 import { RoutePreloader, Preload3DResources } from "./components/ui/Preload";
 
 // ============================================
@@ -108,12 +113,25 @@ function PageLoadingFallback() {
 // Lazy Route Wrapper with Suspense
 // ============================================
 
-function LazyRoute({ element }: { element: React.ReactNode }) {
+function LazyRoute({ element, skeleton }: { element: React.ReactNode; skeleton?: React.ReactNode }) {
   return (
-    <Suspense fallback={<PageLoadingFallback />}>
+    <Suspense fallback={skeleton || <PageLoadingFallback />}>
       {element}
     </Suspense>
   );
+}
+
+// Route-specific lazy wrappers with appropriate skeletons
+function AIAssistantRoute({ element }: { element: React.ReactNode }) {
+  return <LazyRoute element={element} skeleton={<AIAssistantSkeleton />} />;
+}
+
+function DataSourceRoute({ element }: { element: React.ReactNode }) {
+  return <LazyRoute element={element} skeleton={<DataSourceManagerSkeleton />} />;
+}
+
+function GenericRoute({ element }: { element: React.ReactNode }) {
+  return <LazyRoute element={element} skeleton={<GenericPageSkeleton />} />;
 }
 
 // ============================================
@@ -134,14 +152,14 @@ export default function App() {
           <Routes>
             {/* Public Routes - Not wrapped in Layout */}
             <Route path="/login" element={
-              <LazyRoute element={
+              <GenericRoute element={
                 <PublicRoute>
                   <LoginPage />
                 </PublicRoute>
               } />
             } />
             <Route path="/register" element={
-              <LazyRoute element={
+              <GenericRoute element={
                 <PublicRoute>
                   <RegisterPage />
                 </PublicRoute>
@@ -160,41 +178,41 @@ export default function App() {
               {/* GMCP Routes - Lazy loaded */}
               <Route path="gmcp">
                 <Route index element={<Navigate to="ai-assistant" replace />} />
-                <Route path="ai-assistant" element={<LazyRoute element={<GMCPAIAssistant />} />} />
-                <Route path="data-sources" element={<LazyRoute element={<DataSourceManager />} />} />
-                <Route path="time-series" element={<LazyRoute element={<TimeSeriesAnalyzer />} />} />
-                <Route path="topology" element={<LazyRoute element={<TopologyViewer />} />} />
-                <Route path="knowledge" element={<LazyRoute element={<KnowledgeGraphExplorer />} />} />
-                <Route path="consistency" element={<LazyRoute element={<ConsistencyChecker />} />} />
-                <Route path="digital-twin" element={<LazyRoute element={<DigitalTwin />} />} />
+                <Route path="ai-assistant" element={<AIAssistantRoute element={<GMCPAIAssistant />} />} />
+                <Route path="data-sources" element={<DataSourceRoute element={<DataSourceManager />} />} />
+                <Route path="time-series" element={<GenericRoute element={<TimeSeriesAnalyzer />} />} />
+                <Route path="topology" element={<GenericRoute element={<TopologyViewer />} />} />
+                <Route path="knowledge" element={<GenericRoute element={<KnowledgeGraphExplorer />} />} />
+                <Route path="consistency" element={<GenericRoute element={<ConsistencyChecker />} />} />
+                <Route path="digital-twin" element={<GenericRoute element={<DigitalTwin />} />} />
               </Route>
 
               {/* ISDP Routes - Lazy loaded */}
               <Route path="isdp">
                 <Route index element={<Navigate to="llm-assistant" replace />} />
-                <Route path="llm-assistant" element={<LazyRoute element={<LLMAssistant />} />} />
-                <Route path="task-graph" element={<LazyRoute element={<TaskGraph />} />} />
-                <Route path="executions" element={<LazyRoute element={<ExecutionCenter />} />} />
-                <Route path="scheduling" element={<LazyRoute element={<SchedulingPanel />} />} />
-                <Route path="retrieval" element={<LazyRoute element={<RetrievalSearch />} />} />
-                <Route path="risk" element={<LazyRoute element={<RiskAssessment />} />} />
-                <Route path="tickets" element={<LazyRoute element={<TicketManager />} />} />
-                <Route path="compliance" element={<LazyRoute element={<ComplianceDashboard />} />} />
+                <Route path="llm-assistant" element={<AIAssistantRoute element={<LLMAssistant />} />} />
+                <Route path="task-graph" element={<GenericRoute element={<TaskGraph />} />} />
+                <Route path="executions" element={<GenericRoute element={<ExecutionCenter />} />} />
+                <Route path="scheduling" element={<GenericRoute element={<SchedulingPanel />} />} />
+                <Route path="retrieval" element={<GenericRoute element={<RetrievalSearch />} />} />
+                <Route path="risk" element={<GenericRoute element={<RiskAssessment />} />} />
+                <Route path="tickets" element={<GenericRoute element={<TicketManager />} />} />
+                <Route path="compliance" element={<GenericRoute element={<ComplianceDashboard />} />} />
               </Route>
 
               {/* FCDS Routes - Lazy loaded */}
               <Route path="fcds">
                 <Route index element={<Navigate to="ai-assistant" replace />} />
-                <Route path="ai-assistant" element={<LazyRoute element={<FCDSAIAssistant />} />} />
-                <Route path="alarms" element={<LazyRoute element={<AlarmCenter />} />} />
-                <Route path="diagnosis" element={<LazyRoute element={<DiagnosisPanel />} />} />
-                <Route path="situation" element={<LazyRoute element={<SituationAwareness />} />} />
-                <Route path="decision" element={<LazyRoute element={<DecisionCenter />} />} />
+                <Route path="ai-assistant" element={<AIAssistantRoute element={<FCDSAIAssistant />} />} />
+                <Route path="alarms" element={<GenericRoute element={<AlarmCenter />} />} />
+                <Route path="diagnosis" element={<GenericRoute element={<DiagnosisPanel />} />} />
+                <Route path="situation" element={<GenericRoute element={<SituationAwareness />} />} />
+                <Route path="decision" element={<GenericRoute element={<DecisionCenter />} />} />
               </Route>
 
               {/* User Profile - Lazy loaded */}
               <Route path="profile" element={
-                <LazyRoute element={
+                <GenericRoute element={
                   <AuthGuard>
                     <ProfilePage />
                   </AuthGuard>
@@ -204,28 +222,28 @@ export default function App() {
               {/* Admin Routes - Lazy loaded with permission checks */}
               <Route path="admin">
                 <Route path="users" element={
-                  <LazyRoute element={
+                  <GenericRoute element={
                     <AuthGuard requiredPermissions={['users:read']}>
                       <UsersPage />
                     </AuthGuard>
                   } />
                 } />
                 <Route path="roles" element={
-                  <LazyRoute element={
+                  <GenericRoute element={
                     <AuthGuard requiredPermissions={['roles:read']}>
                       <RolesPage />
                     </AuthGuard>
                   } />
                 } />
                 <Route path="organizations" element={
-                  <LazyRoute element={
+                  <GenericRoute element={
                     <AuthGuard requiredPermissions={['organizations:read']}>
                       <OrganizationsPage />
                     </AuthGuard>
                   } />
                 } />
                 <Route path="audit-logs" element={
-                  <LazyRoute element={
+                  <GenericRoute element={
                     <AuthGuard requiredPermissions={['audit:read']}>
                       <AuditLogsPage />
                     </AuthGuard>
@@ -234,7 +252,7 @@ export default function App() {
               </Route>
 
               {/* Help & Documentation - Lazy loaded */}
-              <Route path="help" element={<LazyRoute element={<HelpPage />} />} />
+              <Route path="help" element={<GenericRoute element={<HelpPage />} />} />
 
               {/* 404 */}
               <Route

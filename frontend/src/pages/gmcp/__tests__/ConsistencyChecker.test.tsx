@@ -7,16 +7,16 @@ describe("ConsistencyChecker", () => {
     vi.useFakeTimers();
     render(<ConsistencyChecker />);
 
-    expect(screen.getByText("图实校验")).toBeInTheDocument();
+    expect(screen.getByText("Model-Reality Consistency Checker")).toBeInTheDocument();
 
-    const runButton = screen.getByRole("button", { name: "运行校验" });
+    const runButton = screen.getByRole("button", { name: /Run Check/i });
     fireEvent.click(runButton);
-    expect(screen.getByText("校验中...")).toBeInTheDocument();
+    expect(screen.getByText(/Checking/i)).toBeInTheDocument();
 
     await act(async () => {
       await vi.advanceTimersByTimeAsync(3000);
     });
-    expect(screen.getByRole("button", { name: "运行校验" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Run Check/i })).toBeInTheDocument();
 
     vi.useRealTimers();
   });

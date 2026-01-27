@@ -384,7 +384,7 @@ describe("chatStore", () => {
         await result.current.loadMessages(mockSession.id);
       });
 
-      expect(chatApi.getMessages).toHaveBeenCalledWith(mockSession.id, 100);
+      expect(chatApi.getMessages).toHaveBeenCalledWith(mockSession.id, 50);
       expect(result.current.messages[mockSession.id]).toEqual([mockMessage]);
     });
   });

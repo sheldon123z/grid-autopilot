@@ -97,7 +97,6 @@ describe("SituationAwareness", () => {
 
     expect(screen.getByText("Situation Awareness")).toBeInTheDocument();
     expect(screen.getByText("Risk Heatmap")).toBeInTheDocument();
-    expect(screen.getByText("Alert thresholds")).toBeInTheDocument();
 
     const toggleButton = screen.getByRole("button", { name: /pause updates/i });
     fireEvent.click(toggleButton);

@@ -1,9 +1,14 @@
 // ============================================
-// Grid AutoPilot - ISDP LLM Assistant
+// Grid AutoPilot - ISDP LLM Assistant (Optimized)
 // ============================================
+// Performance optimizations:
+// - React.memo for message components
+// - useMemo for computed values
+// - Debounced localStorage writes
 
-import { useState, useRef, useEffect, useCallback } from "react";
+import { useState, useRef, useEffect, useCallback, useMemo, memo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import { useDebouncedCallback } from "use-debounce";
 import {
   Bot,
   User,
@@ -170,7 +175,7 @@ const messageVariants = {
 };
 
 // ============================================
-// Message Component
+// Message Component (memoized for performance)
 // ============================================
 
 interface MessageProps {
@@ -179,22 +184,25 @@ interface MessageProps {
   onRetry?: () => void;
 }
 
-function Message({ message, onCopy, onRetry }: MessageProps) {
+const Message = memo(function Message({ message, onCopy, onRetry }: MessageProps) {
   const [copied, setCopied] = useState(false);
   const [showThinking, setShowThinking] = useState(false);
   const { language } = useAppStore();
 
-  const handleCopy = () => {
+  const handleCopy = useCallback(() => {
     onCopy(message.content);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
-  };
+  }, [message.content, onCopy]);
 
   const isUser = message.role === "user";
   const isSystem = message.role === "system";
 
-  // Process assistant messages to extract thinking tags
-  const processed = !isUser ? processLLMResponse(message.content) : { main: message.content };
+  // Process assistant messages to extract thinking tags (memoized)
+  const processed = useMemo(
+    () => (!isUser ? processLLMResponse(message.content) : { main: message.content }),
+    [isUser, message.content]
+  );
 
   if (isSystem) return null;
 
@@ -287,7 +295,7 @@ function Message({ message, onCopy, onRetry }: MessageProps) {
       </div>
     </motion.div>
   );
-}
+});
 
 // ============================================
 // Template Selector
@@ -759,8 +767,10 @@ function SessionSidebar({
   const { language } = useAppStore();
   const [deleteConfirm, setDeleteConfirm] = useState<string | null>(null);
 
-  const sortedSessions = [...sessions].sort(
-    (a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()
+  // Memoized sorted sessions
+  const sortedSessions = useMemo(
+    () => [...sessions].sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()),
+    [sessions]
   );
 
   if (!isOpen) {
@@ -1015,10 +1025,16 @@ export function LLMAssistant() {
   const [temperature, setTemperature] = useState(persistedState?.temperature ?? defaultSettings.temperature ?? 0.7);
   const [maxTokens, setMaxTokens] = useState(persistedState?.maxTokens ?? defaultSettings.maxTokens ?? 4096);
 
+  // Debounced persist state (300ms delay to reduce localStorage writes)
+  const debouncedSaveState = useDebouncedCallback(
+    (state: PersistedState) => saveState(state),
+    300
+  );
+
   // Persist session state when it changes
   // Note: Provider/model selection is now managed by the LLM config store with its own persistence
   useEffect(() => {
-    saveState({
+    debouncedSaveState({
       sessions,
       currentSessionId,
       provider: selectedProvider, // Still save for backwards compatibility
@@ -1027,7 +1043,7 @@ export function LLMAssistant() {
       temperature,
       maxTokens,
     });
-  }, [sessions, currentSessionId, selectedProvider, selectedModel, systemPrompt, temperature, maxTokens]);
+  }, [sessions, currentSessionId, selectedProvider, selectedModel, systemPrompt, temperature, maxTokens, debouncedSaveState]);
 
   // Session management handlers
   const handleNewSession = useCallback(() => {

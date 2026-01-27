@@ -18,8 +18,8 @@ describe("TicketManager", () => {
       await vi.advanceTimersByTimeAsync(100);
     });
 
-    expect(screen.getByText("票据管理")).toBeInTheDocument();
-    expect(screen.getByText(/工作票、倒闸操作票/)).toBeInTheDocument();
+    expect(screen.getByText("Ticket Management Center")).toBeInTheDocument();
+    expect(screen.getByText(/Intelligent Operation/)).toBeInTheDocument();
   });
 
   it("renders new ticket button", async () => {
@@ -29,7 +29,7 @@ describe("TicketManager", () => {
       await vi.advanceTimersByTimeAsync(100);
     });
 
-    expect(screen.getByRole("button", { name: /新建票据/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /New Ticket/ })).toBeInTheDocument();
   });
 
   it("displays summary statistics", async () => {
@@ -152,7 +152,7 @@ describe("TicketManager", () => {
       await vi.advanceTimersByTimeAsync(100);
     });
 
-    const newTicketButton = screen.getByRole("button", { name: /新建票据/ });
+    const newTicketButton = screen.getByRole("button", { name: /New Ticket/ });
     fireEvent.click(newTicketButton);
 
     await act(async () => {
@@ -198,7 +198,7 @@ describe("TicketManager", () => {
     });
 
     // Open modal
-    const newTicketButton = screen.getByRole("button", { name: /新建票据/ });
+    const newTicketButton = screen.getByRole("button", { name: /New Ticket/ });
     fireEvent.click(newTicketButton);
 
     await act(async () => {

@@ -124,20 +124,20 @@ describe('Login Flow Integration Tests', () => {
         </BrowserRouter>
       );
 
-      // Wait for form to render
+      // Wait for form to render (Chinese text)
       await waitFor(() => {
-        expect(screen.getByLabelText(/username/i)).toBeInTheDocument();
+        expect(screen.getByLabelText(/用户名/)).toBeInTheDocument();
       });
 
       // Fill in login form
-      const usernameInput = screen.getByLabelText(/username/i);
-      const passwordInput = screen.getByLabelText(/password/i);
+      const usernameInput = screen.getByLabelText(/用户名/);
+      const passwordInput = screen.getByLabelText(/密码/);
 
       fireEvent.change(usernameInput, { target: { value: 'testuser' } });
       fireEvent.change(passwordInput, { target: { value: 'password123' } });
 
-      // Submit form
-      const submitButton = screen.getByRole('button', { name: /sign in/i });
+      // Submit form (Chinese: "登录")
+      const submitButton = screen.getByRole('button', { name: /登录/ });
       fireEvent.click(submitButton);
 
       // Verify login was called with correct data
@@ -184,14 +184,14 @@ describe('Login Flow Integration Tests', () => {
       );
 
       await waitFor(() => {
-        expect(screen.getByLabelText(/username/i)).toBeInTheDocument();
+        expect(screen.getByLabelText(/用户名/)).toBeInTheDocument();
       });
 
       // Fill and submit form
-      fireEvent.change(screen.getByLabelText(/username/i), { target: { value: 'testuser' } });
-      fireEvent.change(screen.getByLabelText(/password/i), { target: { value: 'password123' } });
+      fireEvent.change(screen.getByLabelText(/用户名/), { target: { value: 'testuser' } });
+      fireEvent.change(screen.getByLabelText(/密码/), { target: { value: 'password123' } });
 
-      const submitButton = screen.getByRole('button', { name: /sign in/i });
+      const submitButton = screen.getByRole('button', { name: /登录/ });
       fireEvent.click(submitButton);
 
       // Button should be disabled during loading
@@ -300,14 +300,14 @@ describe('Login Flow Integration Tests', () => {
       );
 
       await waitFor(() => {
-        expect(screen.getByLabelText(/username/i)).toBeInTheDocument();
+        expect(screen.getByLabelText(/用户名/)).toBeInTheDocument();
       });
 
       // Fill form
-      fireEvent.change(screen.getByLabelText(/username/i), { target: { value: 'testuser' } });
-      fireEvent.change(screen.getByLabelText(/password/i), { target: { value: 'password123' } });
+      fireEvent.change(screen.getByLabelText(/用户名/), { target: { value: 'testuser' } });
+      fireEvent.change(screen.getByLabelText(/密码/), { target: { value: 'password123' } });
 
-      const submitButton = screen.getByRole('button', { name: /sign in/i });
+      const submitButton = screen.getByRole('button', { name: /登录/ });
 
       // Click submit multiple times rapidly
       fireEvent.click(submitButton);
@@ -332,7 +332,7 @@ describe('Login Flow Integration Tests', () => {
         </BrowserRouter>
       );
 
-      const submitButton = screen.getByRole('button', { name: /sign in/i });
+      const submitButton = screen.getByRole('button', { name: /登录/ });
 
       // Button is not disabled - validation happens on submit
       expect(submitButton).not.toBeDisabled();
@@ -361,7 +361,7 @@ describe('Login Flow Integration Tests', () => {
         </BrowserRouter>
       );
 
-      const submitButton = screen.getByRole('button', { name: /sign in/i });
+      const submitButton = screen.getByRole('button', { name: /登录/ });
 
       // Try to submit with empty form
       fireEvent.click(submitButton);
@@ -380,14 +380,14 @@ describe('Login Flow Integration Tests', () => {
       );
 
       // Fill only password
-      fireEvent.change(screen.getByLabelText(/password/i), { target: { value: 'password123' } });
+      fireEvent.change(screen.getByLabelText(/密码/), { target: { value: 'password123' } });
 
       // Submit form
-      fireEvent.click(screen.getByRole('button', { name: /sign in/i }));
+      fireEvent.click(screen.getByRole('button', { name: /登录/ }));
 
-      // Should show username error
+      // Should show username error (Chinese: "请输入用户名")
       await waitFor(() => {
-        expect(screen.getByText(/username is required/i)).toBeInTheDocument();
+        expect(screen.getByText(/请输入用户名/)).toBeInTheDocument();
       });
     });
 
@@ -399,14 +399,14 @@ describe('Login Flow Integration Tests', () => {
       );
 
       // Fill only username
-      fireEvent.change(screen.getByLabelText(/username/i), { target: { value: 'testuser' } });
+      fireEvent.change(screen.getByLabelText(/用户名/), { target: { value: 'testuser' } });
 
       // Submit form
-      fireEvent.click(screen.getByRole('button', { name: /sign in/i }));
+      fireEvent.click(screen.getByRole('button', { name: /登录/ }));
 
-      // Should show password error
+      // Should show password error (Chinese: "请输入密码")
       await waitFor(() => {
-        expect(screen.getByText(/password is required/i)).toBeInTheDocument();
+        expect(screen.getByText(/请输入密码/)).toBeInTheDocument();
       });
     });
   });
@@ -419,7 +419,7 @@ describe('Login Flow Integration Tests', () => {
         </BrowserRouter>
       );
 
-      const rememberCheckbox = screen.getByRole('checkbox', { name: /remember me/i });
+      const rememberCheckbox = screen.getByRole('checkbox', { name: /记住我/ });
       expect(rememberCheckbox).toBeInTheDocument();
       expect(rememberCheckbox).not.toBeChecked();
     });
@@ -431,7 +431,7 @@ describe('Login Flow Integration Tests', () => {
         </BrowserRouter>
       );
 
-      const rememberCheckbox = screen.getByRole('checkbox', { name: /remember me/i });
+      const rememberCheckbox = screen.getByRole('checkbox', { name: /记住我/ });
 
       // Initially unchecked
       expect(rememberCheckbox).not.toBeChecked();
@@ -457,13 +457,13 @@ describe('Login Flow Integration Tests', () => {
       );
 
       await waitFor(() => {
-        expect(screen.getByLabelText(/username/i)).toBeInTheDocument();
+        expect(screen.getByLabelText(/用户名/)).toBeInTheDocument();
       });
 
       // Fill and submit form
-      fireEvent.change(screen.getByLabelText(/username/i), { target: { value: 'testuser' } });
-      fireEvent.change(screen.getByLabelText(/password/i), { target: { value: 'password123' } });
-      fireEvent.click(screen.getByRole('button', { name: /sign in/i }));
+      fireEvent.change(screen.getByLabelText(/用户名/), { target: { value: 'testuser' } });
+      fireEvent.change(screen.getByLabelText(/密码/), { target: { value: 'password123' } });
+      fireEvent.click(screen.getByRole('button', { name: /登录/ }));
 
       // Wait for login call
       await waitFor(() => {

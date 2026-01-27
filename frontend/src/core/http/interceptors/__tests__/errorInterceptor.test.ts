@@ -30,13 +30,8 @@ describe('ErrorInterceptor', () => {
 
   describe('errorInterceptor - onRejected', () => {
     it('should handle 401 Unauthorized error', () => {
-      const error = new ApiError('Unauthorized', {
-        status: 401,
-        statusText: 'Unauthorized',
-        data: null,
-        headers: new Headers(),
-        url: '/api/test',
-      } as any);
+      const mockResponse = { url: '/api/test' } as Response;
+      const error = new ApiError(401, 'Unauthorized', null, mockResponse);
 
       expect(() => errorInterceptor.onRejected(error)).toThrow(error);
       expect(consoleErrorSpy).toHaveBeenCalledWith(
@@ -45,26 +40,16 @@ describe('ErrorInterceptor', () => {
     });
 
     it('should handle 403 Forbidden error', () => {
-      const error = new ApiError('Forbidden', {
-        status: 403,
-        statusText: 'Forbidden',
-        data: { message: 'Access denied' },
-        headers: new Headers(),
-        url: '/api/test',
-      } as any);
+      const mockResponse = { url: '/api/test' } as Response;
+      const error = new ApiError(403, 'Forbidden', { message: 'Access denied' }, mockResponse);
 
       expect(() => errorInterceptor.onRejected(error)).toThrow(error);
       expect(consoleErrorSpy).toHaveBeenCalled();
     });
 
     it('should handle 404 Not Found error', () => {
-      const error = new ApiError('Not Found', {
-        status: 404,
-        statusText: 'Not Found',
-        data: null,
-        headers: new Headers(),
-        url: '/api/test',
-      } as any);
+      const mockResponse = { url: '/api/test' } as Response;
+      const error = new ApiError(404, 'Not Found', null, mockResponse);
 
       expect(() => errorInterceptor.onRejected(error)).toThrow(error);
       expect(consoleErrorSpy).toHaveBeenCalledWith(
@@ -76,14 +61,8 @@ describe('ErrorInterceptor', () => {
     it('should handle 429 Rate Limit error', () => {
       const headers = new Headers();
       headers.set('Retry-After', '60');
-
-      const error = new ApiError('Too Many Requests', {
-        status: 429,
-        statusText: 'Too Many Requests',
-        data: null,
-        headers,
-        url: '/api/test',
-      } as any);
+      const mockResponse = { url: '/api/test', headers } as unknown as Response;
+      const error = new ApiError(429, 'Too Many Requests', null, mockResponse);
 
       expect(() => errorInterceptor.onRejected(error)).toThrow(error);
       expect(consoleWarnSpy).toHaveBeenCalledWith(
@@ -93,13 +72,8 @@ describe('ErrorInterceptor', () => {
     });
 
     it('should handle 500 Server Error', () => {
-      const error = new ApiError('Internal Server Error', {
-        status: 500,
-        statusText: 'Internal Server Error',
-        data: { error: 'Server crashed' },
-        headers: new Headers(),
-        url: '/api/test',
-      } as any);
+      const mockResponse = { url: '/api/test' } as Response;
+      const error = new ApiError(500, 'Internal Server Error', { error: 'Server crashed' }, mockResponse);
 
       expect(() => errorInterceptor.onRejected(error)).toThrow(error);
       expect(consoleErrorSpy).toHaveBeenCalledWith(
@@ -109,52 +83,32 @@ describe('ErrorInterceptor', () => {
     });
 
     it('should handle 502 Bad Gateway error', () => {
-      const error = new ApiError('Bad Gateway', {
-        status: 502,
-        statusText: 'Bad Gateway',
-        data: null,
-        headers: new Headers(),
-        url: '/api/test',
-      } as any);
+      const mockResponse = { url: '/api/test' } as Response;
+      const error = new ApiError(502, 'Bad Gateway', null, mockResponse);
 
       expect(() => errorInterceptor.onRejected(error)).toThrow(error);
       expect(consoleErrorSpy).toHaveBeenCalled();
     });
 
     it('should handle 503 Service Unavailable error', () => {
-      const error = new ApiError('Service Unavailable', {
-        status: 503,
-        statusText: 'Service Unavailable',
-        data: null,
-        headers: new Headers(),
-        url: '/api/test',
-      } as any);
+      const mockResponse = { url: '/api/test' } as Response;
+      const error = new ApiError(503, 'Service Unavailable', null, mockResponse);
 
       expect(() => errorInterceptor.onRejected(error)).toThrow(error);
       expect(consoleErrorSpy).toHaveBeenCalled();
     });
 
     it('should handle 504 Gateway Timeout error', () => {
-      const error = new ApiError('Gateway Timeout', {
-        status: 504,
-        statusText: 'Gateway Timeout',
-        data: null,
-        headers: new Headers(),
-        url: '/api/test',
-      } as any);
+      const mockResponse = { url: '/api/test' } as Response;
+      const error = new ApiError(504, 'Gateway Timeout', null, mockResponse);
 
       expect(() => errorInterceptor.onRejected(error)).toThrow(error);
       expect(consoleErrorSpy).toHaveBeenCalled();
     });
 
     it('should handle network error (status 0)', () => {
-      const error = new ApiError('Network Error', {
-        status: 0,
-        statusText: 'Network Error',
-        data: null,
-        headers: new Headers(),
-        url: '/api/test',
-      } as any);
+      const mockResponse = { url: '/api/test' } as Response;
+      const error = new ApiError(0, 'Network Error', null, mockResponse);
 
       expect(() => errorInterceptor.onRejected(error)).toThrow(error);
       expect(consoleErrorSpy).toHaveBeenCalledWith(
@@ -163,26 +117,16 @@ describe('ErrorInterceptor', () => {
     });
 
     it('should handle 408 Request Timeout error', () => {
-      const error = new ApiError('Request Timeout', {
-        status: 408,
-        statusText: 'Request Timeout',
-        data: null,
-        headers: new Headers(),
-        url: '/api/test',
-      } as any);
+      const mockResponse = { url: '/api/test' } as Response;
+      const error = new ApiError(408, 'Request Timeout', null, mockResponse);
 
       expect(() => errorInterceptor.onRejected(error)).toThrow(error);
       expect(consoleErrorSpy).toHaveBeenCalledWith('[HttpClient] Request timeout');
     });
 
     it('should handle unhandled error codes', () => {
-      const error = new ApiError('Teapot', {
-        status: 418,
-        statusText: "I'm a teapot",
-        data: null,
-        headers: new Headers(),
-        url: '/api/test',
-      } as any);
+      const mockResponse = { url: '/api/test' } as Response;
+      const error = new ApiError(418, "I'm a teapot", null, mockResponse);
 
       expect(() => errorInterceptor.onRejected(error)).toThrow(error);
       expect(consoleErrorSpy).toHaveBeenCalledWith(
@@ -196,14 +140,8 @@ describe('ErrorInterceptor', () => {
     it('should call custom onUnauthorized handler for 401', () => {
       const onUnauthorized = vi.fn();
       const interceptor = createErrorInterceptor({ onUnauthorized });
-
-      const error = new ApiError('Unauthorized', {
-        status: 401,
-        statusText: 'Unauthorized',
-        data: null,
-        headers: new Headers(),
-        url: '/api/test',
-      } as any);
+      const mockResponse = { url: '/api/test' } as Response;
+      const error = new ApiError(401, 'Unauthorized', null, mockResponse);
 
       expect(() => interceptor.onRejected(error)).toThrow(error);
       expect(onUnauthorized).toHaveBeenCalled();
@@ -212,14 +150,8 @@ describe('ErrorInterceptor', () => {
     it('should call custom onForbidden handler for 403', () => {
       const onForbidden = vi.fn();
       const interceptor = createErrorInterceptor({ onForbidden });
-
-      const error = new ApiError('Forbidden', {
-        status: 403,
-        statusText: 'Forbidden',
-        data: null,
-        headers: new Headers(),
-        url: '/api/test',
-      } as any);
+      const mockResponse = { url: '/api/test' } as Response;
+      const error = new ApiError(403, 'Forbidden', null, mockResponse);
 
       expect(() => interceptor.onRejected(error)).toThrow(error);
       expect(onForbidden).toHaveBeenCalledWith(error);
@@ -228,14 +160,8 @@ describe('ErrorInterceptor', () => {
     it('should call custom onNotFound handler for 404', () => {
       const onNotFound = vi.fn();
       const interceptor = createErrorInterceptor({ onNotFound });
-
-      const error = new ApiError('Not Found', {
-        status: 404,
-        statusText: 'Not Found',
-        data: null,
-        headers: new Headers(),
-        url: '/api/test',
-      } as any);
+      const mockResponse = { url: '/api/test' } as Response;
+      const error = new ApiError(404, 'Not Found', null, mockResponse);
 
       expect(() => interceptor.onRejected(error)).toThrow(error);
       expect(onNotFound).toHaveBeenCalledWith(error);
@@ -244,14 +170,8 @@ describe('ErrorInterceptor', () => {
     it('should call custom onServerError handler for 500', () => {
       const onServerError = vi.fn();
       const interceptor = createErrorInterceptor({ onServerError });
-
-      const error = new ApiError('Internal Server Error', {
-        status: 500,
-        statusText: 'Internal Server Error',
-        data: null,
-        headers: new Headers(),
-        url: '/api/test',
-      } as any);
+      const mockResponse = { url: '/api/test' } as Response;
+      const error = new ApiError(500, 'Internal Server Error', null, mockResponse);
 
       expect(() => interceptor.onRejected(error)).toThrow(error);
       expect(onServerError).toHaveBeenCalledWith(error);
@@ -260,14 +180,8 @@ describe('ErrorInterceptor', () => {
     it('should call custom onNetworkError handler for status 0', () => {
       const onNetworkError = vi.fn();
       const interceptor = createErrorInterceptor({ onNetworkError });
-
-      const error = new ApiError('Network Error', {
-        status: 0,
-        statusText: 'Network Error',
-        data: null,
-        headers: new Headers(),
-        url: '/api/test',
-      } as any);
+      const mockResponse = { url: '/api/test' } as Response;
+      const error = new ApiError(0, 'Network Error', null, mockResponse);
 
       expect(() => interceptor.onRejected(error)).toThrow(error);
       expect(onNetworkError).toHaveBeenCalled();
@@ -280,14 +194,8 @@ describe('ErrorInterceptor', () => {
         onNotFound: vi.fn(),
       };
       const interceptor = createErrorInterceptor(handlers);
-
-      const error403 = new ApiError('Forbidden', {
-        status: 403,
-        statusText: 'Forbidden',
-        data: null,
-        headers: new Headers(),
-        url: '/api/test',
-      } as any);
+      const mockResponse = { url: '/api/test' } as Response;
+      const error403 = new ApiError(403, 'Forbidden', null, mockResponse);
 
       expect(() => interceptor.onRejected(error403)).toThrow(error403);
       expect(handlers.onForbidden).toHaveBeenCalled();
