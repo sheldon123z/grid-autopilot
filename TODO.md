@@ -1,8 +1,8 @@
 # Grid AutoPilot - 项目任务清单
 
-> **文档版本**: v2.18.0
-> **更新日期**: 2026-01-25
-> **项目状态**: 服务完善与集成 100% 完成 ✅🎉 - 全部服务已实现!
+> **文档版本**: v2.19.0
+> **更新日期**: 2026-01-27
+> **项目状态**: 多模型时序预测功能规划中 🚧
 > **测试覆盖**: 426+ 单元测试 + 90+ 集成测试 + 10+ 性能/压力测试
 
 ---
@@ -55,6 +55,91 @@
 - **工具层**: 55+ 服务工具包装器 (GridToolRegistry)、执行监控API (pause/resume/cancel)
 - **前端交互**: QuickAction系统 (70+操作)、SSE事件流、CardActionHandler、React Hooks
 - **测试覆盖**: 单元测试、集成测试、端到端测试、前端组件测试 (全通过)
+
+---
+
+## Phase 8: 多模型时序预测功能 🚧 规划中
+
+> **计划文档**: `docs/plans/MULTI_MODEL_FORECASTING_PLAN.md`
+> **目标**: 为时序分析页面添加多种预测模型支持，整合 Time-Series-Library 和 HuggingFace 模型
+
+### 概述
+
+集成 30+ 时序预测模型，支持负荷预测、电压预测、故障趋势预测等电网场景。
+
+| 模型类别 | 模型数量 | 代表模型 |
+|---------|---------|---------|
+| 经典统计 | 3 | Prophet, ARIMA, ETS |
+| 深度学习 | 8+ | PatchTST, iTransformer, TimeMixer, Informer |
+| 基础大模型 | 2+ | TimesFM, Chronos |
+
+### Sprint 1: 后端预测引擎基础 (Week 1-2)
+
+- [ ] **预测模块骨架**
+  - [x] 基类定义 (`forecasting/base.py`)
+  - [x] 模型注册表 (`forecasting/registry.py`)
+  - [x] 自动模型选择 (`forecasting/auto_select.py`)
+
+- [ ] **经典模型集成**
+  - [x] Prophet 适配器 (`forecasting/classical/prophet_forecaster.py`)
+  - [x] ARIMA 适配器 (`forecasting/classical/arima_forecaster.py`)
+  - [x] ETS 适配器 (`forecasting/classical/ets_forecaster.py`)
+
+- [ ] **预测 API**
+  - [x] 路由定义 (`routers/forecast.py`)
+  - [ ] 集成到 main.py
+  - [ ] API 测试
+
+### Sprint 2: 深度学习模型 (Week 3-4)
+
+- [ ] **Time-Series-Library 集成**
+  - [x] 基类适配器 (`forecasting/deep/base_deep_forecaster.py`)
+  - [x] DLinear 实现 (`forecasting/deep/dlinear_forecaster.py`)
+  - [ ] PatchTST 实现
+  - [ ] iTransformer 实现
+  - [ ] TimeMixer 实现
+  - [ ] Informer 实现
+  - [ ] Autoformer 实现
+  - [ ] TimesNet 实现
+
+- [ ] **前端预测组件**
+  - [x] 类型定义 (`frontend/src/types/forecast.ts`)
+  - [x] API 客户端 (`frontend/src/api/forecast.ts`)
+  - [ ] 模型选择器组件
+  - [ ] 预测图表组件
+  - [ ] 配置面板组件
+
+### Sprint 3: 基础大模型 & AutoML (Week 5-6)
+
+- [ ] **HuggingFace 模型集成**
+  - [ ] TimesFM 适配器
+  - [ ] Chronos 适配器
+
+- [ ] **自动模型选择引擎**
+  - [x] 数据特征分析器
+  - [x] 模型评分算法
+  - [ ] 集成测试
+
+- [ ] **电网场景优化**
+  - [ ] 负荷预测配置
+  - [ ] 电压预测配置
+  - [ ] 节假日效应处理
+
+### Sprint 4: 优化与测试 (Week 7-8)
+
+- [ ] **性能优化**
+  - [ ] GPU 加速
+  - [ ] 模型缓存
+  - [ ] 批量推理
+
+- [ ] **测试**
+  - [ ] 单元测试 (各模型)
+  - [ ] 集成测试 (API)
+  - [ ] 性能基准测试
+
+- [ ] **文档**
+  - [ ] API 文档
+  - [ ] 模型使用指南
 
 ---
 
