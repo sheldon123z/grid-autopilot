@@ -1,0 +1,228 @@
+version: '3.8'
+
+# Grid AutoPilot - Development Infrastructure
+# Usage: docker-compose -f docker-compose.dev.yml up -d
+
+services:
+  # ===========================================
+  # PostgreSQL Database (Main)
+  # ===========================================
+  postgres:
+    image: postgres:15-alpine
+    container_name: grid-autopilot-postgres
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-grid_autopilot}
+      POSTGRES_USER: ${POSTGRES_USER:-grid_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-grid_password_dev_2024}
+      POSTGRES_INITDB_ARGS: "--encoding=UTF8 --locale=C"
+    volumes:
+      - grid_postgres_data:/var/lib/postgresql/data
+      - ./scripts/init-db.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    networks:
+      - grid-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-grid_user} -d ${POSTGRES_DB:-grid_autopilot}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  # ===========================================
+  # TimescaleDB (Time Series Data)
+  # ===========================================
+  timescaledb:
+    image: timescale/timescaledb:latest-pg15
+    container_name: grid-autopilot-timescale
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-grid_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-grid_password_dev_2024}
+      POSTGRES_DB: grid_autopilot_ts
+    volumes:
+      - grid_timescale_data:/var/lib/postgresql/data
+    ports:
+      - "${TIMESCALE_PORT:-5433}:5432"
+    networks:
+      - grid-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-grid_user}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  # ===========================================
+  # Redis Cache
+  # ===========================================
+  redis:
+    image: redis:7-alpine
+    container_name: grid-autopilot-redis
+    command: redis-server --appendonly yes --requirepass ${REDIS_PASSWORD:-redis_password_dev_2024}
+    volumes:
+      - grid_redis_data:/data
+    ports:
+      - "${REDIS_PORT:-16379}:6379"
+    networks:
+      - grid-network
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD:-redis_password_dev_2024}", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  # ===========================================
+  # Neo4j Graph Database
+  # ===========================================
+  neo4j:
+    image: neo4j:5-community
+    container_name: grid-autopilot-neo4j
+    environment:
+      NEO4J_AUTH: neo4j/${NEO4J_PASSWORD:-neo4j_password_dev_2024}
+      NEO4J_PLUGINS: '["apoc"]'
+      NEO4J_dbms_security_procedures_unrestricted: apoc.*
+      NEO4J_dbms_security_procedures_allowlist: apoc.*
+    volumes:
+      - grid_neo4j_data:/data
+      - grid_neo4j_logs:/logs
+    ports:
+      - "${NEO4J_HTTP_PORT:-7474}:7474"
+      - "${NEO4J_BOLT_PORT:-7687}:7687"
+    networks:
+      - grid-network
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://localhost:7474 || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+    restart: unless-stopped
+
+  # ===========================================
+  # Kafka & Zookeeper
+  # ===========================================
+  zookeeper:
+    image: confluentinc/cp-zookeeper:7.5.0
+    container_name: grid-autopilot-zookeeper
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
+    volumes:
+      - grid_zookeeper_data:/var/lib/zookeeper/data
+      - grid_zookeeper_log:/var/lib/zookeeper/log
+    ports:
+      - "${ZOOKEEPER_PORT:-2181}:2181"
+    networks:
+      - grid-network
+    restart: unless-stopped
+
+  kafka:
+    image: confluentinc/cp-kafka:7.5.0
+    container_name: grid-autopilot-kafka
+    depends_on:
+      - zookeeper
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://localhost:${KAFKA_PORT:-9092},PLAINTEXT_INTERNAL://kafka:9093
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_INTERNAL:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT_INTERNAL
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+    volumes:
+      - grid_kafka_data:/var/lib/kafka/data
+    ports:
+      - "${KAFKA_PORT:-9092}:9092"
+    networks:
+      - grid-network
+    restart: unless-stopped
+
+  # ===========================================
+  # Milvus Vector Database (with dependencies)
+  # ===========================================
+  etcd:
+    image: quay.io/coreos/etcd:v3.5.5
+    container_name: grid-autopilot-etcd
+    environment:
+      ETCD_AUTO_COMPACTION_MODE: revision
+      ETCD_AUTO_COMPACTION_RETENTION: "1000"
+      ETCD_QUOTA_BACKEND_BYTES: "4294967296"
+      ETCD_SNAPSHOT_COUNT: "50000"
+    command: etcd -advertise-client-urls=http://127.0.0.1:2379 -listen-client-urls http://0.0.0.0:2379 --data-dir /etcd
+    volumes:
+      - grid_etcd_data:/etcd
+    networks:
+      - grid-network
+    healthcheck:
+      test: ["CMD", "etcdctl", "endpoint", "health"]
+      interval: 30s
+      timeout: 20s
+      retries: 3
+    restart: unless-stopped
+
+  minio-grid:
+    image: minio/minio:RELEASE.2023-09-04T19-57-37Z
+    container_name: grid-autopilot-minio
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin123}
+    command: minio server /data --console-address ":9001"
+    volumes:
+      - grid_minio_data:/data
+    ports:
+      - "${MINIO_PORT:-9000}:9000"
+      - "${MINIO_CONSOLE_PORT:-9001}:9001"
+    networks:
+      - grid-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 30s
+      timeout: 20s
+      retries: 3
+    restart: unless-stopped
+
+  milvus:
+    image: milvusdb/milvus:v2.3.0
+    container_name: grid-autopilot-milvus
+    command: ["milvus", "run", "standalone"]
+    environment:
+      ETCD_ENDPOINTS: etcd:2379
+      MINIO_ADDRESS: minio-grid:9000
+      MINIO_ACCESS_KEY_ID: ${MINIO_ROOT_USER:-minioadmin}
+      MINIO_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD:-minioadmin123}
+    depends_on:
+      - etcd
+      - minio-grid
+    volumes:
+      - grid_milvus_data:/var/lib/milvus
+    ports:
+      - "${MILVUS_PORT:-19530}:19530"
+      - "19091:9091"
+    networks:
+      - grid-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9091/healthz"]
+      interval: 30s
+      timeout: 20s
+      retries: 3
+    restart: unless-stopped
+
+networks:
+  grid-network:
+    name: grid-autopilot-network
+    driver: bridge
+
+volumes:
+  grid_postgres_data:
+  grid_timescale_data:
+  grid_redis_data:
+  grid_neo4j_data:
+  grid_neo4j_logs:
+  grid_zookeeper_data:
+  grid_zookeeper_log:
+  grid_kafka_data:
+  grid_etcd_data:
+  grid_minio_data:
+  grid_milvus_data:

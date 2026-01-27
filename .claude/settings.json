@@ -16,7 +16,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 /Users/xiaodongzheng/exps/grid-autopilot/.claude/smart_commit.py"
+            "command": "python3 .claude/smart_commit.py"
           }
         ]
       },
