@@ -1,7 +1,7 @@
 # Grid AutoPilot 系统架构文档 (System Architecture Documentation)
 
-> **文档版本 (Document Version)**: v1.0.0
-> **最后更新 (Last Updated)**: 2026-01-04
+> **文档版本 (Document Version)**: v1.1.0
+> **最后更新 (Last Updated)**: 2026-01-25
 > **文档状态 (Status)**: 正式版 (Official Release)
 
 ---
@@ -603,7 +603,7 @@ graph TB
 | 票据生成服务 | isdp-ticket-gen | 8105 | 操作票生成、格式校验 | LLM + 模板引擎 |
 | 任务图谱服务 | isdp-task-graph | 8106 | 任务建模、执行调度 | 状态机, DAG |
 | 自主巡航服务 | isdp-autopilot | 8107 | 执行监护、风险预警 | Multi-Agent RL |
-| 人机协同服务 | isdp-human-ai | 8108 | 授权管理、交互界面 | WebSocket, React |
+| 人机协同服务 | isdp-human-ai | 8112 | 授权管理、交互界面 | WebSocket, React |
 
 #### 4.2.3 Multi-Agent协同流程
 
@@ -758,8 +758,8 @@ graph TB
 | 故障诊断服务 | fcds-diagnosis | 8203 | 故障类型判别、因果推理 | 神经符号融合 |
 | 处置决策服务 | fcds-decision | 8204 | 多方案生成、协同优化 | MAPPO, 数字孪生 |
 | 方案评估服务 | fcds-evaluation | 8205 | 安全校核、效果评估 | 潮流计算 |
-| 方案解释服务 | fcds-explanation | 8206 | 自然语言解释 | LLM, 决策链追踪 |
-| 执行监控服务 | fcds-execution | 8207 | 处置跟踪、动态调整 | 状态机, WebSocket |
+| 方案解释服务 | fcds-explanation | 8113 | 自然语言解释 | LLM, 决策链追踪 |
+| 执行监控服务 | fcds-execution | 8114 | 处置跟踪、动态调整 | 状态机, WebSocket |
 
 #### 4.3.3 故障处置流程
 

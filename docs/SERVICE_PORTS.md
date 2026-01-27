@@ -1,6 +1,6 @@
 # Service Port Reference
 
-> **Last Updated**: 2026-01-11
+> **Last Updated**: 2026-01-26
 > **Frontend Dev Server**: http://localhost:3000
 
 ## Port Allocation Overview
@@ -10,7 +10,7 @@
 | 3000 | Frontend | Vite dev server |
 | 8000 | Gateway | API Gateway |
 | 8088 | Model Forge | 3D model generation service |
-| 8102-8111 | ISDP/FCDS | Core platform services |
+| 8102-8114 | ISDP/FCDS | Core platform services |
 | 8201-8207 | GMCP | Multimodal cognition services |
 
 ## ISDP Services (Intelligent Scheduling Decision Platform)
@@ -23,6 +23,7 @@
 | 8108 | isdp-retrieval | `/api/isdp/retrieval` | RAG retrieval service |
 | 8109 | isdp-risk-check | `/api/isdp/risk` | Risk evaluation service |
 | 8110 | isdp-ticket-gen | `/api/isdp/ticket` | Ticket generation service |
+| 8112 | isdp-human-ai | `/api/isdp/human-ai` | Human-AI collaboration & approval (SSE/WebSocket) |
 
 ## FCDS Services (Fault Collaborative Decision System)
 
@@ -32,6 +33,8 @@
 | 8105 | fcds-diagnosis | `/api/v1/diagnosis`, `/api/fcds/diagnosis` | Fault diagnosis engine |
 | 8106 | fcds-situation | `/api/v1/situation`, `/api/fcds/situation` | Situation awareness |
 | 8111 | fcds-decision | `/api/fcds/decision` | Decision generation (MAPPO) |
+| 8113 | fcds-explanation | `/api/fcds/explanation` | Explanation and reasoning (LLM-powered) |
+| 8114 | fcds-execution | `/api/fcds/execution` | Execution monitoring and state machine |
 
 ## GMCP Services (Grid Multimodal Cognition Platform)
 

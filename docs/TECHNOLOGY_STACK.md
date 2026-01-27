@@ -1,8 +1,8 @@
 # Grid AutoPilot 技术栈详细说明 (Technology Stack Specification)
 
-> **文档版本 (Document Version)**: v1.0.0
-> **最后更新 (Last Updated)**: 2026-01-04
-> **文档状态 (Status)**: 正式版 (Official Release)
+> **文档版本 (Document Version)**: v1.1.0
+> **最后更新 (Last Updated)**: 2026-01-25
+> **文档状态 (Status)**: 正式版 (Official Release) 
 
 ---
 
