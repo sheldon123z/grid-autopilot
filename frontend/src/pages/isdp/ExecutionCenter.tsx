@@ -10,7 +10,7 @@
 // - Progress rings with gradient animations
 // ══════════════════════════════════════════════════════════════════════════════
 
-import { useEffect, useMemo, useState, useRef, useCallback } from "react";
+import { useEffect, useMemo, useState, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Activity,
@@ -26,7 +26,6 @@ import {
   ChevronRight,
   Filter,
   Play,
-  RotateCcw,
 } from "lucide-react";
 import { useExecutionStore } from "../../stores/executionStore";
 import type { ExecutionDetail, ExecutionSummary } from "../../types/execution";
@@ -114,36 +113,6 @@ const filters = [
 
 const formatTimestamp = (value?: string) =>
   value ? new Date(value).toLocaleString() : "-";
-
-// ══════════════════════════════════════════════════════════════════════════════
-// Animated Number Component
-// ══════════════════════════════════════════════════════════════════════════════
-
-function AnimatedNumber({ value, className = "" }: { value: number; className?: string }) {
-  const [displayValue, setDisplayValue] = useState(value);
-
-  useEffect(() => {
-    const duration = 500;
-    const startTime = Date.now();
-    const startValue = displayValue;
-    const diff = value - startValue;
-
-    const animate = () => {
-      const elapsed = Date.now() - startTime;
-      const progress = Math.min(elapsed / duration, 1);
-      const eased = 1 - Math.pow(1 - progress, 3); // Ease out cubic
-      setDisplayValue(Math.round(startValue + diff * eased));
-
-      if (progress < 1) {
-        requestAnimationFrame(animate);
-      }
-    };
-
-    requestAnimationFrame(animate);
-  }, [value]);
-
-  return <span className={className}>{displayValue}</span>;
-}
 
 // ══════════════════════════════════════════════════════════════════════════════
 // Progress Ring Component
@@ -817,10 +786,10 @@ function ExecutionDetailView({ summary, detail }: ExecutionDetailViewProps) {
                 className="p-4 rounded-xl bg-grid-panel/60 border border-grid-border/40 hover:border-purple-500/30 transition-colors"
               >
                 <p className="text-sm font-medium text-grid-text">
-                  {String((card as any).title || (card as any).card_type || "Card")}
+                  {String(card.title || card.card_type || "Card")}
                 </p>
                 <p className="text-2xs text-grid-dim mt-1 font-mono">
-                  {String((card as any).card_type || "")}
+                  {String(card.card_type || "")}
                 </p>
               </motion.div>
             ))}

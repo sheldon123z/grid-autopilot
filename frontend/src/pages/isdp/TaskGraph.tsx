@@ -695,7 +695,8 @@ interface TaskDetailPanelProps {
 function TaskDetailPanel({ task, graphId: _graphId, onRetry, onClose }: TaskDetailPanelProps) {
   if (!task) return null;
 
-  const config = statusConfig[task.status as keyof typeof statusConfig] || statusConfig.pending;
+  // Config can be used for extending with status-specific styling
+  const _config = statusConfig[task.status as keyof typeof statusConfig] || statusConfig.pending;
 
   return (
     <motion.div

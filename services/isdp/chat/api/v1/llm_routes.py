@@ -211,6 +211,113 @@ class LLMConfig(BaseModel):
     max_tokens: Optional[int] = None
 
 
+class ModelCapabilitiesInfo(BaseModel):
+    """Model capabilities information."""
+
+    vision: bool = False
+    streaming: bool = True
+    function_calling: bool = False
+    json_mode: bool = False
+    max_context_length: int = 4096
+
+
+class CapabilitiesResponse(BaseModel):
+    """Response for model capabilities endpoint."""
+
+    provider: str
+    model: str
+    capabilities: ModelCapabilitiesInfo
+
+
+# ============================================
+# Model Capabilities Mapping
+# ============================================
+
+# Models that support vision (image input)
+VISION_CAPABLE_MODELS = {
+    # OpenAI
+    "gpt-4o", "gpt-4o-mini", "gpt-4-turbo", "gpt-4-vision-preview",
+    # Anthropic
+    "claude-3-5-sonnet-20241022", "claude-3-opus-20240229", "claude-3-sonnet-20240229",
+    "claude-3-haiku-20240307",
+    # OpenRouter prefixed models
+    "openai/gpt-4o", "openai/gpt-4-turbo", "anthropic/claude-3.5-sonnet",
+    "anthropic/claude-3-opus", "anthropic/claude-3-sonnet", "anthropic/claude-3-haiku",
+    "google/gemini-pro-1.5", "google/gemini-pro-vision",
+    # Ollama vision models
+    "llava", "llava:latest", "llava:13b", "llava:34b",
+    "bakllava", "bakllava:latest",
+    "moondream", "moondream:latest",
+}
+
+# Models that support function calling
+FUNCTION_CALLING_MODELS = {
+    "gpt-4o", "gpt-4o-mini", "gpt-4-turbo", "gpt-3.5-turbo",
+    "claude-3-5-sonnet-20241022", "claude-3-opus-20240229", "claude-3-sonnet-20240229",
+    "openai/gpt-4o", "openai/gpt-4-turbo", "anthropic/claude-3.5-sonnet",
+}
+
+# Models that support JSON mode
+JSON_MODE_MODELS = {
+    "gpt-4o", "gpt-4o-mini", "gpt-4-turbo", "gpt-3.5-turbo",
+    "openai/gpt-4o", "openai/gpt-4-turbo",
+}
+
+# Default context lengths by model
+MODEL_CONTEXT_LENGTHS = {
+    "gpt-4o": 128000,
+    "gpt-4-turbo": 128000,
+    "gpt-3.5-turbo": 16385,
+    "claude-3-5-sonnet-20241022": 200000,
+    "claude-3-opus-20240229": 200000,
+    "claude-3-haiku-20240307": 200000,
+    "deepseek-chat": 128000,
+    "deepseek-reasoner": 64000,
+    "llama3.3": 128000,
+    "qwen2.5": 32768,
+}
+
+
+def _get_model_capabilities(provider: str, model: str) -> ModelCapabilitiesInfo:
+    """Get capabilities for a specific model."""
+    # Normalize model name for lookup
+    model_lower = model.lower()
+
+    # Check vision support
+    vision = any(
+        m.lower() in model_lower or model_lower in m.lower()
+        for m in VISION_CAPABLE_MODELS
+    ) or model in VISION_CAPABLE_MODELS
+
+    # Check function calling
+    function_calling = any(
+        m.lower() in model_lower or model_lower in m.lower()
+        for m in FUNCTION_CALLING_MODELS
+    ) or model in FUNCTION_CALLING_MODELS
+
+    # Check JSON mode
+    json_mode = any(
+        m.lower() in model_lower or model_lower in m.lower()
+        for m in JSON_MODE_MODELS
+    ) or model in JSON_MODE_MODELS
+
+    # Get context length
+    context_length = MODEL_CONTEXT_LENGTHS.get(model, 4096)
+    # Try partial match for context length
+    for m, length in MODEL_CONTEXT_LENGTHS.items():
+        if m.lower() in model_lower or model_lower in m.lower():
+            context_length = length
+            break
+
+    return ModelCapabilitiesInfo(
+        vision=vision,
+        streaming=True,  # Most models support streaming
+        function_calling=function_calling,
+        json_mode=json_mode,
+        max_context_length=context_length,
+    )
+
+
 # ============================================
 # Provider definitions
 # ============================================
@@ -571,6 +678,47 @@ async def fetch_provider_models(
         "count": len(models),
         "error": error,
     }
+
+
+@router.get("/capabilities", response_model=CapabilitiesResponse)
+async def get_model_capabilities(
+    current_user: TokenData = Depends(get_current_user_with_org),
+) -> CapabilitiesResponse:
+    """
+    Get capabilities of the currently configured LLM model.
+
+    Returns information about what the current model supports:
+    - vision: Can the model understand images?
+    - streaming: Does the model support streaming responses?
+    - function_calling: Can the model call functions/tools?
+    - json_mode: Can the model output structured JSON?
+    - max_context_length: Maximum context window size
+    """
+    add_span_attribute("user_id", current_user.user_id)
+    add_span_attribute("organization_id", str(current_user.organization_id))
+
+    settings = get_settings()
+    llm = settings.llm
+
+    # Determine the current model based on provider
+    model_map = {
+        LLMProviderType.OPENAI: llm.openai_model,
+        LLMProviderType.ANTHROPIC: llm.anthropic_model,
+        LLMProviderType.AZURE_OPENAI: llm.azure_deployment,
+        LLMProviderType.OPENROUTER: llm.openrouter_model,
+        LLMProviderType.OPENAI_COMPATIBLE: llm.compatible_model,
+        LLMProviderType.OLLAMA: llm.ollama_model,
+    }
+    current_model = model_map.get(llm.provider, "default") or "default"
+
+    # Get capabilities for the current model
+    capabilities = _get_model_capabilities(llm.provider.value, current_model)
+
+    return CapabilitiesResponse(
+        provider=llm.provider.value,
+        model=current_model,
+        capabilities=capabilities,
+    )
 
 
 @router.get("/config")

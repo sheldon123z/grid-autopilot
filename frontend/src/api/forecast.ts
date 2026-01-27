@@ -4,7 +4,7 @@
  * @module api/forecast
  */
 
-import { apiClient } from "./client";
+import { httpClient } from "../core/http";
 import type {
   ForecastRequest,
   ForecastResponse,
@@ -38,11 +38,7 @@ export const forecastApi = {
    * ```
    */
   async forecast(request: ForecastRequest): Promise<ForecastResponse> {
-    const response = await apiClient.post<ForecastResponse>(
-      `${BASE_URL}/forecast`,
-      request
-    );
-    return response.data;
+    return httpClient.post<ForecastResponse>(`${BASE_URL}/forecast`, request);
   },
 
   /**
@@ -65,10 +61,9 @@ export const forecastApi = {
       params.append("supports_probabilistic", String(filters.supports_probabilistic));
     }
 
-    const response = await apiClient.get<{ models: ForecastModelInfo[]; total: number }>(
+    return httpClient.get<{ models: ForecastModelInfo[]; total: number }>(
       `${BASE_URL}/models?${params.toString()}`
     );
-    return response.data;
   },
 
   /**
@@ -78,11 +73,7 @@ export const forecastApi = {
    * @returns 模型推荐结果
    */
   async autoSelect(request: AutoSelectRequest): Promise<AutoSelectResponse> {
-    const response = await apiClient.post<AutoSelectResponse>(
-      `${BASE_URL}/autoselect`,
-      request
-    );
-    return response.data;
+    return httpClient.post<AutoSelectResponse>(`${BASE_URL}/autoselect`, request);
   },
 
   /**
@@ -96,11 +87,10 @@ export const forecastApi = {
     modelId: string,
     request: BenchmarkRequest
   ): Promise<BenchmarkResponse> {
-    const response = await apiClient.post<BenchmarkResponse>(
+    return httpClient.post<BenchmarkResponse>(
       `${BASE_URL}/models/${modelId}/benchmark`,
       request
     );
-    return response.data;
   },
 
   /**

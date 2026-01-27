@@ -53,6 +53,9 @@ class ExecuteRequest(BaseModel):
         None, description="Quick action ID if triggered by button"
     )
     params: dict[str, Any] = Field(default_factory=dict, description="Additional parameters")
+    file_ids: Optional[list[str]] = Field(
+        None, description="List of uploaded file IDs for multimodal messages"
+    )
 
 
 class ExecutionStatusResponse(BaseModel):
@@ -174,6 +177,7 @@ async def execute_agent(
                 session_id=session_id,
                 user_message=request.message,
                 user_id=request.user_id,
+                file_ids=request.file_ids,
             ):
                 # Format as SSE
                 event_data = event.model_dump()

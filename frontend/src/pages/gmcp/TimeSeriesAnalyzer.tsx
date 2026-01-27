@@ -723,8 +723,8 @@ export function TimeSeriesAnalyzer() {
           color: GMCP_COLORS.grid.text,
           fontFamily: "'JetBrains Mono', monospace",
         },
-        formatter: (params) => {
-          const data = (params as { data: number[] }).data;
+        formatter: (params: { data: number[] }) => {
+          const data = params.data;
           if (!Array.isArray(data)) return "";
           const [x, y, value] = data;
           const corrColor =
@@ -1248,6 +1248,18 @@ export function TimeSeriesAnalyzer() {
             </div>
           </motion.div>
         </div>
+
+        {/* Time Series Forecast Panel */}
+        {displayData && displayData.values.length >= 10 && (
+          <div className="mt-6">
+            <ForecastPanel
+              historicalData={displayData.values}
+              timestamps={displayData.timestamps}
+              unit={displayData.unit}
+              isZh={isZh}
+            />
+          </div>
+        )}
 
         {/* Collapsible Statistics Drawer */}
         <div className="mt-6">

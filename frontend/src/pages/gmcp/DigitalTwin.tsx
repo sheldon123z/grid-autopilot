@@ -4,7 +4,7 @@
 // GMCP Platform Color: #00ffd0 (Cyan-Green)
 // ============================================
 
-import React, { useEffect, useCallback, Suspense, useState, Component, type ReactNode, useMemo } from "react";
+import React, { useEffect, useCallback, Suspense, useState, Component, type ReactNode, useRef } from "react";
 import { Canvas } from "@react-three/fiber";
 import { motion, AnimatePresence } from "framer-motion";
 import { useLocale } from "../../hooks/useLocale";
@@ -183,7 +183,6 @@ import {
   useProgress,
 } from "@react-three/drei";
 import {
-  Eye,
   Zap,
   ZapOff,
   Tag,
@@ -211,7 +210,6 @@ import {
   Layers,
   Box,
   Monitor,
-  Settings,
 } from "lucide-react";
 import {
   useDigitalTwinStore,
@@ -243,11 +241,13 @@ import {
 
 function AnimatedNumber({ value, suffix = "" }: { value: number; suffix?: string }) {
   const [displayValue, setDisplayValue] = useState(value);
+  const prevValueRef = useRef(value);
 
   useEffect(() => {
     const duration = 500;
-    const startValue = displayValue;
+    const startValue = prevValueRef.current;
     const startTime = Date.now();
+    let animationId: number;
 
     const animate = () => {
       const elapsed = Date.now() - startTime;
@@ -256,11 +256,17 @@ function AnimatedNumber({ value, suffix = "" }: { value: number; suffix?: string
       setDisplayValue(startValue + (value - startValue) * easeOut);
 
       if (progress < 1) {
-        requestAnimationFrame(animate);
+        animationId = requestAnimationFrame(animate);
+      } else {
+        prevValueRef.current = value;
       }
     };
 
-    requestAnimationFrame(animate);
+    animationId = requestAnimationFrame(animate);
+
+    return () => {
+      cancelAnimationFrame(animationId);
+    };
   }, [value]);
 
   return (
@@ -1474,37 +1480,35 @@ export function DigitalTwin() {
   const selectedEquipment = useDigitalTwinStore(selectSelectedEquipment);
   const focusOnEquipment = useDigitalTwinStore((s) => s.focusOnEquipment);
 
-  // Modal state - show when equipment is selected
-  const [showDetailModal, setShowDetailModal] = useState(false);
+  // Modal state - controlled by user dismissal, auto-opens when equipment is selected
+  const [modalDismissed, setModalDismissed] = useState(false);
+  const prevEquipmentIdRef = useRef<string | null>(null);
 
-  // Open modal when equipment is selected
-  useEffect(() => {
-    if (selectedEquipment) {
-      setShowDetailModal(true);
+  // Reset dismissal state when equipment changes
+  const currentEquipmentId = selectedEquipment?.id ?? null;
+  if (currentEquipmentId !== prevEquipmentIdRef.current) {
+    prevEquipmentIdRef.current = currentEquipmentId;
+    if (currentEquipmentId !== null && modalDismissed) {
+      setModalDismissed(false);
     }
-  }, [selectedEquipment]);
+  }
+
+  // Modal is open when equipment is selected and not dismissed
+  const modalOpen = selectedEquipment !== null && !modalDismissed;
 
   const handleCloseModal = useCallback(() => {
-    setShowDetailModal(false);
+    setModalDismissed(true);
   }, []);
 
   const handleLocateEquipment = useCallback(() => {
     if (selectedEquipment) {
       focusOnEquipment(selectedEquipment.id);
-      setShowDetailModal(false);
+      setModalDismissed(true);
     }
   }, [selectedEquipment, focusOnEquipment]);
 
   useEffect(() => {
     initializeScene();
-
-    return () => {
-      try {
-        console.log("[DigitalTwin] Component unmounted, resources will be garbage collected");
-      } catch (e) {
-        console.warn("[DigitalTwin] Cleanup warning:", e);
-      }
-    };
   }, [initializeScene]);
 
   if (error) {
@@ -1666,7 +1670,7 @@ export function DigitalTwin() {
       {selectedEquipment && (
         <EquipmentDetailModal
           equipment={selectedEquipment}
-          isOpen={showDetailModal}
+          isOpen={modalOpen}
           onClose={handleCloseModal}
           onLocate={handleLocateEquipment}
         />

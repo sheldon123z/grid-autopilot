@@ -336,29 +336,8 @@ function SciFiPermissionCheckbox({
   disabled,
 }: SciFiPermissionCheckboxProps) {
   const [searchQuery, setSearchQuery] = useState('');
-
-  // Initialize expanded groups with all resources from permissions (lazy initialization)
-  const [expandedGroups, setExpandedGroups] = useState<Set<string>>(() => {
-    const resources = [...new Set(permissions.map(p => p.resource))];
-    return new Set(resources);
-  });
-
-  // Track if we've initialized based on permissions prop changes
-  const [hasInitialized, setHasInitialized] = useState(false);
-
-  // Re-initialize when permissions change and we haven't initialized yet
-  const resourcesKey = useMemo(() => {
-    return [...new Set(permissions.map(p => p.resource))].sort().join(',');
-  }, [permissions]);
-
-  // When permissions change, expand all new groups
-  useMemo(() => {
-    if (!hasInitialized && permissions.length > 0) {
-      const resources = [...new Set(permissions.map(p => p.resource))];
-      setExpandedGroups(new Set(resources));
-      setHasInitialized(true);
-    }
-  }, [resourcesKey, hasInitialized, permissions]);
+  // Track explicitly collapsed groups (all are expanded by default)
+  const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(new Set());
 
   // Group permissions by resource
   const permissionGroups = useMemo(() => {
@@ -376,6 +355,9 @@ function SciFiPermissionCheckbox({
 
     return Object.values(groups);
   }, [permissions]);
+
+  // Check if group is expanded (inverse of collapsed)
+  const isGroupExpanded = (resource: string) => !collapsedGroups.has(resource);
 
   // Filter groups by search query
   const filteredGroups = useMemo(() => {
@@ -430,13 +412,13 @@ function SciFiPermissionCheckbox({
   };
 
   const toggleExpandGroup = (resource: string) => {
-    const newExpanded = new Set(expandedGroups);
-    if (newExpanded.has(resource)) {
-      newExpanded.delete(resource);
+    const newCollapsed = new Set(collapsedGroups);
+    if (newCollapsed.has(resource)) {
+      newCollapsed.delete(resource);
     } else {
-      newExpanded.add(resource);
+      newCollapsed.add(resource);
     }
-    setExpandedGroups(newExpanded);
+    setCollapsedGroups(newCollapsed);
   };
 
   const selectAll = () => {
@@ -536,7 +518,7 @@ function SciFiPermissionCheckbox({
                     </span>
                   </div>
                   <motion.div
-                    animate={{ rotate: expandedGroups.has(group.resource) ? 90 : 0 }}
+                    animate={{ rotate: isGroupExpanded(group.resource) ? 90 : 0 }}
                     transition={{ duration: 0.2 }}
                   >
                     <ChevronRight className="w-4 h-4 text-grid-muted" />
@@ -545,7 +527,7 @@ function SciFiPermissionCheckbox({
 
                 {/* Group Permissions */}
                 <AnimatePresence>
-                  {expandedGroups.has(group.resource) && (
+                  {isGroupExpanded(group.resource) && (
                     <motion.div
                       initial={{ height: 0, opacity: 0 }}
                       animate={{ height: 'auto', opacity: 1 }}

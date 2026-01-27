@@ -3,11 +3,38 @@ import { vi } from "vitest";
 
 vi.mock("framer-motion", async () => {
   const React = await import("react");
+
+  // Create a proper mock that handles motion components
+  const createMotionComponent = () => {
+    return React.forwardRef((props: Record<string, unknown>, ref) => {
+      // Filter out framer-motion specific props
+      const {
+        initial: _initial,
+        animate: _animate,
+        exit: _exit,
+        transition: _transition,
+        variants: _variants,
+        whileHover: _whileHover,
+        whileTap: _whileTap,
+        whileFocus: _whileFocus,
+        whileDrag: _whileDrag,
+        whileInView: _whileInView,
+        drag: _drag,
+        dragConstraints: _dragConstraints,
+        layout: _layout,
+        layoutId: _layoutId,
+        onAnimationStart: _onAnimationStart,
+        onAnimationComplete: _onAnimationComplete,
+        ...validProps
+      } = props;
+      return React.createElement("div", { ...validProps, ref });
+    });
+  };
+
   const MockMotion = new Proxy(
     {},
     {
-      get: () => (props: Record<string, unknown>) =>
-        React.createElement("div", props),
+      get: () => createMotionComponent(),
     }
   );
 
@@ -71,7 +98,7 @@ vi.mock("../../../stores/decisionStore", () => ({
 }));
 
 describe("DecisionCenter", () => {
-  it("renders decision overview and execution monitoring", () => {
+  beforeEach(() => {
     if (!window.matchMedia) {
       Object.defineProperty(window, "matchMedia", {
         writable: true,
@@ -87,12 +114,65 @@ describe("DecisionCenter", () => {
         })),
       });
     }
+  });
 
+  it("renders decision center page with main elements", () => {
     render(<DecisionCenter />);
 
+    // Page title
     expect(screen.getByText("Decision Center")).toBeInTheDocument();
-    expect(screen.getByText("Decision tree")).toBeInTheDocument();
-    expect(screen.getByText("Execution monitoring")).toBeInTheDocument();
-    expect(screen.getByText("Plan comparison")).toBeInTheDocument();
+
+    // Decision Tree section - using regex to match translation key or actual text
+    expect(
+      screen.getByText(/Decision Tree|decisionCenter\.decisionTree/i)
+    ).toBeInTheDocument();
+  });
+
+  it("renders stat cards", () => {
+    render(<DecisionCenter />);
+
+    // Confidence stat (85%)
+    expect(screen.getByText("85%")).toBeInTheDocument();
+
+    // Situation level
+    expect(screen.getByText("warning")).toBeInTheDocument();
+  });
+
+  it("renders decision tree steps", () => {
+    render(<DecisionCenter />);
+
+    // Check for step indicators (Step 1, Step 2, etc.) - using regex for flexibility
+    expect(screen.getByText(/Step 1|decisionCenter\.step 1/)).toBeInTheDocument();
+    expect(screen.getByText(/Step 2|decisionCenter\.step 2/)).toBeInTheDocument();
+    expect(screen.getByText(/Step 3|decisionCenter\.step 3/)).toBeInTheDocument();
+    expect(screen.getByText(/Step 4|decisionCenter\.step 4/)).toBeInTheDocument();
+    expect(screen.getByText(/Step 5|decisionCenter\.step 5/)).toBeInTheDocument();
+  });
+
+  it("renders execution timeline with actions", () => {
+    render(<DecisionCenter />);
+
+    // Check for action targets
+    expect(screen.getByText("CB-110-09")).toBeInTheDocument();
+    expect(screen.getByText("Feeder F-07")).toBeInTheDocument();
+    expect(screen.getByText("GEN-02")).toBeInTheDocument();
+    expect(screen.getByText("Substation A")).toBeInTheDocument();
+  });
+
+  it("renders action bar with buttons", () => {
+    render(<DecisionCenter />);
+
+    // Look for buttons using regex for flexibility with translations
+    expect(
+      screen.getByText(/Approve Plan|decisionCenter\.approvePlan/i)
+    ).toBeInTheDocument();
+
+    // There are multiple "Validate" elements (button and decision tree step)
+    // so use getAllByText
+    const validateElements = screen.getAllByText(/Validate|decisionCenter\.validate/i);
+    expect(validateElements.length).toBeGreaterThanOrEqual(1);
+
+    // Policy version
+    expect(screen.getByText(/3\.4\.2/)).toBeInTheDocument();
   });
 });

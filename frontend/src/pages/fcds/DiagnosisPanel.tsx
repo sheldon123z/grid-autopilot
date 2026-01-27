@@ -710,11 +710,11 @@ export function DiagnosisPanel() {
   }, [faults, search, statusFilter]);
 
   const activeFault = useMemo(() => {
-    if (useMock) {
+    if (shouldUseMock) {
       return mockFaults.find((fault) => fault.id === selectedId) ?? null;
     }
     return selectedFault ?? null;
-  }, [selectedId, selectedFault, useMock]);
+  }, [selectedId, selectedFault, shouldUseMock]);
 
   const stats = useMemo(() => {
     const total = faults.length;
@@ -726,12 +726,12 @@ export function DiagnosisPanel() {
   }, [faults]);
 
   const handleSelect = useCallback((faultId: string) => {
-    if (useMock) {
+    if (shouldUseMock) {
       setLocalSelectedId(faultId);
     } else {
       selectFault(faultId);
     }
-  }, [useMock, selectFault]);
+  }, [shouldUseMock, selectFault]);
 
   const similarFaults: SimilarFault[] = useMemo(() => {
     if (!activeFault) return [];
@@ -767,7 +767,7 @@ export function DiagnosisPanel() {
             title={t('diagnosisPanel.title')}
             subtitle={t('diagnosisPanel.subtitle')}
             platform="fcds"
-            badge={useMock ? { text: t('decisionCenter.mockData'), variant: 'warning' } : undefined}
+            badge={shouldUseMock ? { text: t('decisionCenter.mockData'), variant: 'warning' } : undefined}
             actions={
               <motion.button
                 onClick={() => fetchDiagnosisHistory(12)}
@@ -812,7 +812,7 @@ export function DiagnosisPanel() {
         </motion.div>
 
         <AnimatePresence>
-          {error && !useMock && (
+          {error && !shouldUseMock && (
             <motion.div
               className="panel p-4 border border-orange-500/30 bg-orange-500/10"
               initial={{ opacity: 0, y: -20 }}
@@ -995,7 +995,7 @@ export function DiagnosisPanel() {
                   initial="hidden"
                   animate="visible"
                 >
-                  {faults.slice(0, 6).map((fault, index) => {
+                  {faults.slice(0, 6).map((fault) => {
                     const severity = severityStyles[fault.severity];
                     const Icon = severity.icon;
                     const StatusIcon = statusIcons[fault.status];
@@ -1074,12 +1074,12 @@ export function DiagnosisPanel() {
                         animate="visible"
                         exit="hidden"
                       >
-                        {activeFault.diagnosticChain.map((step, index) => (
+                        {activeFault.diagnosticChain.map((step, index, arr) => (
                           <DiagnosisTreeNode
                             key={step.step}
                             step={step}
-                            isActive={index === activeFault.diagnosticChain!.length - 1}
-                            isLast={index === activeFault.diagnosticChain!.length - 1}
+                            isActive={index === arr.length - 1}
+                            isLast={index === arr.length - 1}
                             isFaultPath={step.confidence >= 0.8}
                           />
                         ))}

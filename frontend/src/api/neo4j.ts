@@ -5,7 +5,7 @@
  * and schema operations via the backend knowledge service.
  */
 
-import { apiClient } from './client';
+import { httpClient } from '../core/http';
 
 // ============================================
 // Types
@@ -147,7 +147,7 @@ export class Neo4jClient {
     this.abortController = new AbortController();
 
     try {
-      const response = await apiClient.post<QueryResult>(
+      const response = await httpClient.post<QueryResult>(
         `${NEO4J_API_BASE}/query`,
         {
           query: params.query,
@@ -189,7 +189,7 @@ export class Neo4jClient {
    */
   async getSchema(): Promise<Neo4jSchema> {
     try {
-      const response = await apiClient.get<Neo4jSchema>(
+      const response = await httpClient.get<Neo4jSchema>(
         `${NEO4J_API_BASE}/schema`
       );
       return response;
@@ -206,7 +206,7 @@ export class Neo4jClient {
    */
   async testConnection(): Promise<boolean> {
     try {
-      await apiClient.get(`${NEO4J_API_BASE}/health`);
+      await httpClient.get(`${NEO4J_API_BASE}/health`);
       return true;
     } catch {
       return false;

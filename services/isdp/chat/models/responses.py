@@ -46,3 +46,21 @@ class MessageListResponse(BaseModel):
     messages: list[MessageResponse]
     total: int
     has_more: bool
+
+
+class ModelCapabilities(BaseModel):
+    """Model capabilities information."""
+
+    vision: bool = False
+    streaming: bool = True
+    function_calling: bool = False
+    json_mode: bool = False
+    max_context_length: int = 4096
+
+
+class CapabilitiesResponse(BaseModel):
+    """Response for model capabilities endpoint."""
+
+    provider: str
+    model: str
+    capabilities: ModelCapabilities

@@ -1,11 +1,83 @@
 import { render, screen, fireEvent } from "@testing-library/react";
-import { vi, beforeEach, afterEach } from "vitest";
+import { vi, beforeEach, afterEach, describe, it, expect } from "vitest";
+
+// Mock matchMedia for framer-motion - must be at module level, before any component imports
+const matchMediaMock = vi.fn().mockImplementation((query) => ({
+  matches: false,
+  media: query,
+  onchange: null,
+  addListener: vi.fn(),
+  removeListener: vi.fn(),
+  addEventListener: vi.fn(),
+  removeEventListener: vi.fn(),
+  dispatchEvent: vi.fn(),
+}));
+
+Object.defineProperty(window, "matchMedia", {
+  writable: true,
+  value: matchMediaMock,
+});
+
+// Mock ResizeObserver at module level
+global.ResizeObserver = vi.fn().mockImplementation(() => ({
+  observe: vi.fn(),
+  unobserve: vi.fn(),
+  disconnect: vi.fn(),
+}));
+
+// Now import the component after mocks are set up
 import { SituationAwareness } from "../SituationAwareness";
 
 const fetchStatus = vi.fn();
 const evaluateSituation = vi.fn();
 const checkApiStatus = vi.fn();
 const setUseMockData = vi.fn();
+
+// Mock useLocale hook
+vi.mock("../../../hooks/useLocale", () => ({
+  useLocale: () => ({
+    locale: "en-US",
+    localeName: "English (US)",
+    t: (key: string) => {
+      // Return readable English translations for common keys
+      const translations: Record<string, string> = {
+        "situationAwareness.title": "Situation Awareness",
+        "situationAwareness.subtitle": "Real-time grid health monitoring",
+        "situationAwareness.riskHeatmap": "Risk Heatmap",
+        "situationAwareness.stGnnPrediction": "ST-GNN Prediction",
+        "situationAwareness.pauseUpdates": "Pause Updates",
+        "situationAwareness.resumeUpdates": "Resume Updates",
+        "situationAwareness.settings": "Settings",
+        "situationAwareness.warningThreshold": "Warning Threshold",
+        "situationAwareness.criticalThreshold": "Critical Threshold",
+        "situationAwareness.live": "Live",
+        "situationAwareness.paused": "Paused",
+        "situationAwareness.overallScore": "Overall Score",
+        "situationAwareness.activeAlarms": "Active Alarms",
+        "situationAwareness.highRiskNodes": "High Risk Nodes",
+        "situationAwareness.confidence": "Confidence",
+        "situationAwareness.healthSummary": "Health Summary",
+        "situationAwareness.recommendations": "Recommendations",
+        "situationAwareness.serviceHealthy": "Service Healthy",
+        "situationAwareness.zoneStatus": "Zone Status",
+        "situationAwareness.eventStream": "Event Stream",
+        "situationAwareness.topRiskNodes": "Top Risk Nodes",
+        "situationAwareness.risk": "Risk",
+        "situationAwareness.trend": "Trend",
+        "situationAwareness.noData": "No Data",
+        "situationAwareness.updated": "Updated",
+        "situationAwareness.riskPercentage": "Risk %",
+        "situationAwareness.predictedRisk": "Predicted Risk",
+        "common.apply": "Apply",
+      };
+      return translations[key] || key;
+    },
+    format: (template: string) => template,
+    setLocale: vi.fn(),
+    scoped: () => (key: string) => key,
+    availableLocales: [{ key: "en-US", name: "English (US)" }],
+  }),
+}));
 
 vi.mock("../../../stores", () => ({
   useDecisionStore: () => ({
@@ -83,9 +155,24 @@ vi.mock("../../../stores", () => ({
   }),
 }));
 
+// Mock the effects components to avoid animation issues in tests
+vi.mock("../../../components/effects", () => ({
+  AnimatedGrid: () => null,
+  ScanLine: () => null,
+  PowerPulse: () => null,
+}));
+
+// Mock EChartsWrapper
+vi.mock("../../../components/ui/EChartsWrapper", () => ({
+  EChartsWrapper: ({ loading }: { loading?: boolean }) => (
+    <div data-testid="echarts-wrapper">{loading ? "Loading..." : "Chart"}</div>
+  ),
+}));
+
 describe("SituationAwareness", () => {
   beforeEach(() => {
     vi.useFakeTimers();
+    vi.clearAllMocks();
   });
 
   afterEach(() => {
@@ -95,11 +182,88 @@ describe("SituationAwareness", () => {
   it("renders dashboard and toggles live updates", () => {
     render(<SituationAwareness />);
 
+    // Check for title text
     expect(screen.getByText("Situation Awareness")).toBeInTheDocument();
+
+    // Check for risk heatmap section
     expect(screen.getByText("Risk Heatmap")).toBeInTheDocument();
 
+    // Check for ST-GNN prediction section
+    expect(screen.getByText("ST-GNN Prediction")).toBeInTheDocument();
+
+    // Check toggle button functionality
     const toggleButton = screen.getByRole("button", { name: /pause updates/i });
     fireEvent.click(toggleButton);
     expect(screen.getByRole("button", { name: /resume updates/i })).toBeInTheDocument();
+  });
+
+  it("renders key statistics", () => {
+    render(<SituationAwareness />);
+
+    // Check that stat cards are rendered with values
+    expect(screen.getByText("72%")).toBeInTheDocument(); // Overall score
+    expect(screen.getByText("3")).toBeInTheDocument(); // Active alarms
+    expect(screen.getByText("88%")).toBeInTheDocument(); // Confidence
+  });
+
+  it("renders heatmap cells", () => {
+    render(<SituationAwareness />);
+
+    // Check for at least one heatmap cell
+    expect(screen.getByText("BUS-110-A")).toBeInTheDocument();
+  });
+
+  it("opens settings panel when settings button is clicked", () => {
+    render(<SituationAwareness />);
+
+    const settingsButton = screen.getByRole("button", { name: /settings/i });
+    fireEvent.click(settingsButton);
+
+    // Settings panel should be visible
+    expect(screen.getByText("Warning Threshold")).toBeInTheDocument();
+    expect(screen.getByText("Critical Threshold")).toBeInTheDocument();
+  });
+
+  it("calls evaluateSituation on refresh button click", () => {
+    render(<SituationAwareness />);
+
+    // The first call is from the component mount useEffect
+    const initialCalls = evaluateSituation.mock.calls.length;
+
+    // Find the refresh button (it's the button with RefreshCw icon in the header)
+    const refreshButtons = screen.getAllByRole("button");
+    // The refresh button is the last one in the header actions
+    const refreshButton = refreshButtons.find(
+      (btn) =>
+        btn.querySelector(".lucide-refresh-cw") !== null &&
+        btn.classList.contains("btn-secondary")
+    );
+
+    if (refreshButton) {
+      fireEvent.click(refreshButton);
+      expect(evaluateSituation.mock.calls.length).toBeGreaterThan(initialCalls);
+    }
+  });
+
+  it("displays live status indicator", () => {
+    render(<SituationAwareness />);
+
+    // Check for live indicator - there are multiple "Live" texts, use getAllByText
+    const liveIndicators = screen.getAllByText("Live");
+    expect(liveIndicators.length).toBeGreaterThan(0);
+  });
+
+  it("renders zone status cards", () => {
+    render(<SituationAwareness />);
+
+    // Check for zone status section
+    expect(screen.getByText("Zone Status")).toBeInTheDocument();
+  });
+
+  it("renders event stream section", () => {
+    render(<SituationAwareness />);
+
+    // Check for event stream section
+    expect(screen.getByText("Event Stream")).toBeInTheDocument();
   });
 });

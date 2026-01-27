@@ -6,7 +6,7 @@
 // Platform Color: #a78bfa (ISDP Purple)
 // ============================================
 
-import { useState, useEffect, useMemo, useCallback } from "react";
+import { useState, useMemo, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   FileText,
@@ -1211,10 +1211,10 @@ const TemplateEditor = ({
 export const TicketManager = () => {
   const { t } = useTranslation("ticketManagement");
 
-  // State
-  const [tickets, setTickets] = useState<GeneratedTicket[]>([]);
+  // State - using lazy initialization for mock data
+  const [tickets, setTickets] = useState<GeneratedTicket[]>(() => generateMockTickets());
   const [templates, setTemplates] = useState<TicketTemplate[]>(mockTemplates);
-  const [validationRules, setValidationRules] = useState<ValidationRule[]>([]);
+  const [validationRules, setValidationRules] = useState<ValidationRule[]>(() => generateMockValidationRules());
   const [selectedTicket, setSelectedTicket] = useState<GeneratedTicket | null>(null);
   const [activeTab, setActiveTab] = useState<"tickets" | "templates" | "rules">("tickets");
   const [searchQuery, setSearchQuery] = useState("");
@@ -1227,12 +1227,6 @@ export const TicketManager = () => {
   const [isEditingTemplate, setIsEditingTemplate] = useState(false);
   const [editingTemplateData, setEditingTemplateData] = useState<TicketTemplate | null>(null);
   const [searchFocused, setSearchFocused] = useState(false);
-
-  // Initialize data
-  useEffect(() => {
-    setTickets(generateMockTickets());
-    setValidationRules(generateMockValidationRules());
-  }, []);
 
   // Filtered tickets
   const filteredTickets = useMemo(() => {
@@ -1567,7 +1561,7 @@ export const TicketManager = () => {
                     initial="hidden"
                     animate="visible"
                   >
-                    {templates.map((template, index) => (
+                    {templates.map((template) => (
                       <motion.div key={template.type} className="relative group" variants={itemVariants}>
                         <TemplateCard
                           template={template}
@@ -1613,7 +1607,7 @@ export const TicketManager = () => {
                     initial="hidden"
                     animate="visible"
                   >
-                    {validationRules.map((rule, index) => (
+                    {validationRules.map((rule) => (
                       <motion.div
                         key={rule.id}
                         variants={itemVariants}
@@ -2012,7 +2006,7 @@ export const TicketManager = () => {
                       initial="hidden"
                       animate="visible"
                     >
-                      {templates.map((template, index) => (
+                      {templates.map((template) => (
                         <motion.div key={template.type} variants={itemVariants}>
                           <TemplateCard
                             template={template}

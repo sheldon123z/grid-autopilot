@@ -64,7 +64,8 @@ const GMCP_STORAGE_KEY = "grid-gmcp-assistant-state";
 // ============================================
 
 // Reserved for future use (e.g., dropdown menus)
-function _useClickOutside<T extends HTMLElement>(
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+function useClickOutsideHandler<T extends HTMLElement>(
   ref: React.RefObject<T>,
   handler: () => void,
   enabled: boolean = true
@@ -470,34 +471,34 @@ const StreamingMessage = memo(function StreamingMessage({ content, isZh }: Strea
 export function GMCPAIAssistant() {
   const { language } = useAppStore();
 
-  // Create welcome message
-  const createWelcomeMessage = (): ChatMessage => ({
+  // Create welcome message - memoized to prevent unnecessary recreations
+  const createWelcomeMessage = useCallback((): ChatMessage => ({
     role: "assistant",
     content: language === "zh"
       ? "您好！我是 GMCP 数据认知助手。我可以帮助您进行数据查询、拓扑分析、知识图谱探索和数字孪生分析等工作。请问有什么可以帮助您的？"
       : "Hello! I'm the GMCP Data Cognition Assistant. I can help you with data queries, topology analysis, knowledge graph exploration, and digital twin analysis. How can I assist you?",
     timestamp: new Date().toISOString(),
-  });
+  }), [language]);
 
-  // Create default session
-  const createDefaultSession = (): LocalSession => ({
+  // Create default session - memoized to prevent unnecessary recreations
+  const createDefaultSession = useCallback((): LocalSession => ({
     id: generateSessionId(),
     title: language === "zh" ? "新对话" : "New Chat",
     messages: [createWelcomeMessage()],
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
-  });
+  }), [language, createWelcomeMessage]);
 
-  // Load persisted state
-  const loadPersistedState = () => {
+  // Load persisted state - only run once on mount
+  const persistedState = useMemo(() => {
     try {
       const stored = localStorage.getItem(GMCP_STORAGE_KEY);
       if (stored) return JSON.parse(stored);
-    } catch {}
+    } catch {
+      // Ignore localStorage errors (e.g., quota exceeded, parsing error)
+    }
     return null;
-  };
-
-  const persistedState = loadPersistedState();
+  }, []); // Only run once on mount
 
   // State
   const [sessions, setSessions] = useState<LocalSession[]>(
@@ -531,9 +532,15 @@ export function GMCPAIAssistant() {
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const messagesContainerRef = useRef<HTMLDivElement>(null);
 
-  // Get current session
-  const currentSession = sessions.find(s => s.id === currentSessionId);
-  const messages = currentSession?.messages || [createWelcomeMessage()];
+  // Get current session - memoized to prevent unnecessary recreations
+  const currentSession = useMemo(
+    () => sessions.find(s => s.id === currentSessionId),
+    [sessions, currentSessionId]
+  );
+  const messages = useMemo(
+    () => currentSession?.messages || [createWelcomeMessage()],
+    [currentSession, createWelcomeMessage]
+  );
 
   // Memoized sorted sessions
   const sortedSessions = useMemo(
@@ -570,7 +577,9 @@ export function GMCPAIAssistant() {
     (data: { sessions: LocalSession[]; currentSessionId: string | null; provider: LLMProvider; model: string }) => {
       try {
         localStorage.setItem(GMCP_STORAGE_KEY, JSON.stringify(data));
-      } catch {}
+      } catch {
+        // Ignore localStorage errors (e.g., quota exceeded)
+      }
     },
     300
   );
@@ -598,7 +607,9 @@ export function GMCPAIAssistant() {
         if (response.providers?.length) {
           setAvailableProviders(response.providers);
         }
-      } catch {}
+      } catch {
+        // Silently ignore provider fetch errors - will use defaults
+      }
     };
     fetchProviders();
   }, []);
@@ -609,7 +620,7 @@ export function GMCPAIAssistant() {
     setSessions(prev => [newSession, ...prev]);
     setCurrentSessionId(newSession.id);
     setLastUserMessage(null);
-  }, [language]);
+  }, [createDefaultSession]);
 
   const handleSelectSession = useCallback((sessionId: string) => {
     setCurrentSessionId(sessionId);
@@ -629,7 +640,7 @@ export function GMCPAIAssistant() {
       }
       return filtered;
     });
-  }, [currentSessionId, language]);
+  }, [currentSessionId, createDefaultSession]);
 
   // Send message
   const handleSend = useCallback(async (retryMessage?: string) => {
@@ -701,7 +712,7 @@ export function GMCPAIAssistant() {
           setIsLoading(false);
         }
       );
-    } catch (error) {
+    } catch {
       setMessages((prev) => [
         ...prev,
         {
@@ -735,7 +746,7 @@ export function GMCPAIAssistant() {
       return session;
     }));
     setLastUserMessage(null);
-  }, [language, currentSessionId]);
+  }, [language, currentSessionId, createWelcomeMessage]);
 
   // Retry handler
   const handleRetry = useCallback(() => {

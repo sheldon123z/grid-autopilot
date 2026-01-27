@@ -543,17 +543,16 @@ export function SchedulingPanel() {
     };
   }, []);
 
-  // Reset page when filters change - using ref to avoid render loop
-  const prevFiltersRef = useRef({ statusFilter, searchTerm });
-  useEffect(() => {
-    if (
-      prevFiltersRef.current.statusFilter !== statusFilter ||
-      prevFiltersRef.current.searchTerm !== searchTerm
-    ) {
-      prevFiltersRef.current = { statusFilter, searchTerm };
-      setCurrentPage(1);
-    }
-  });
+  // Reset page when filters change - handle during filter setter
+  const handleStatusFilterChange = useCallback((value: string) => {
+    setStatusFilter(value);
+    setCurrentPage(1);
+  }, []);
+
+  const handleSearchTermChange = useCallback((value: string) => {
+    setSearchTerm(value);
+    setCurrentPage(1);
+  }, []);
 
   // Handle task execution via agent
   const handleExecuteTask = useCallback(async (task: SchedulingTask) => {
@@ -691,7 +690,7 @@ export function SchedulingPanel() {
               <input
                 type="text"
                 value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
+                onChange={(e) => handleSearchTermChange(e.target.value)}
                 placeholder="搜索任务名称或编号..."
                 className="input w-full pl-11 border-[var(--isdp-color)]/20 focus:border-[var(--isdp-color)]/50"
               />
@@ -699,7 +698,7 @@ export function SchedulingPanel() {
             </div>
             <select
               value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
+              onChange={(e) => handleStatusFilterChange(e.target.value)}
               className="input w-48 border-[var(--isdp-color)]/20 focus:border-[var(--isdp-color)]/50"
             >
               <option value="all">全部状态</option>
@@ -1448,17 +1447,21 @@ interface StepDependencyGraphProps {
 }
 
 function StepDependencyGraph({ task, onStepsChange }: StepDependencyGraphProps) {
-  const [steps, setSteps] = useState<ExtendedStep[]>([]);
+  // Use a key-based reset pattern: store task.id to detect when to reset
+  const [taskId, setTaskId] = useState(task.id);
+  const [steps, setSteps] = useState<ExtendedStep[]>(
+    task.steps && task.steps.length > 0 ? (task.steps as ExtendedStep[]) : []
+  );
   const [draggedStep, setDraggedStep] = useState<string | null>(null);
   const [dragOverStep, setDragOverStep] = useState<string | null>(null);
   const [editingDependency, setEditingDependency] = useState<string | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    if (task.steps && task.steps.length > 0) {
-      setSteps(task.steps as ExtendedStep[]);
-    }
-  }, [task.steps]);
+  // Reset steps when task changes - using derived state pattern
+  if (task.id !== taskId) {
+    setTaskId(task.id);
+    setSteps(task.steps && task.steps.length > 0 ? (task.steps as ExtendedStep[]) : []);
+  }
 
   const getStepStatusColor = (status: string) => {
     switch (status) {
@@ -1542,9 +1545,8 @@ function StepDependencyGraph({ task, onStepsChange }: StepDependencyGraphProps) 
     setEditingDependency(null);
   };
 
-  const getDependencyPaths = () => {
-    if (!containerRef.current) return [];
-
+  // Calculate dependency paths using useMemo (no ref access during render)
+  const dependencyPaths = useMemo(() => {
     const paths: { from: string; to: string; path: string }[] = [];
 
     steps.forEach((step) => {
@@ -1571,7 +1573,7 @@ function StepDependencyGraph({ task, onStepsChange }: StepDependencyGraphProps) 
     });
 
     return paths;
-  };
+  }, [steps]);
 
   if (!steps || steps.length === 0) {
     return (
@@ -1602,7 +1604,7 @@ function StepDependencyGraph({ task, onStepsChange }: StepDependencyGraphProps) 
           className="absolute left-0 top-0 w-8 h-full pointer-events-none overflow-visible"
           style={{ zIndex: 0 }}
         >
-          {getDependencyPaths().map((dep, idx) => (
+          {dependencyPaths.map((dep, idx) => (
             <g key={idx}>
               <motion.path
                 d={dep.path}

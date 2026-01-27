@@ -26,3 +26,7 @@ class SendMessageRequest(BaseModel):
     content: str = Field(..., min_length=1, max_length=32000)
     stream: bool = Field(default=True)
     context: Optional[dict[str, Any]] = Field(default=None)
+    file_ids: Optional[list[str]] = Field(
+        default=None,
+        description="List of uploaded file IDs to attach to the message (for multimodal support)"
+    )
