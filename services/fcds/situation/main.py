@@ -15,8 +15,12 @@ from fastapi import Depends, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
-# Add shared module paths
-sys.path.insert(0, str((Path(__file__).parents[3] / "shared").resolve()))
+# Add shared module paths first
+shared_path = str((Path(__file__).parents[3] / "shared").resolve())
+if shared_path not in sys.path:
+    sys.path.append(shared_path)
+# Fix: Add local path before shared to ensure local config.py is found first
+sys.path.insert(0, str(Path(__file__).parent.resolve()))
 
 from errors import (
     ServiceUnavailableError,
@@ -34,11 +38,11 @@ from auth import (
 )
 from auth.integration_template import setup_service_auth
 
-from .config import config
-from .stgnn import MockSTGNN
-from .situation_encoder import SituationEncoder, GridSituation
-from .situation_evaluator import SituationEvaluator, SituationScore, SituationLevel
-from .risk_predictor import RiskPredictor, RiskPrediction, TimeHorizon
+from config import config
+from stgnn import MockSTGNN
+from situation_encoder import SituationEncoder, GridSituation
+from situation_evaluator import SituationEvaluator, SituationScore, SituationLevel
+from risk_predictor import RiskPredictor, RiskPrediction, TimeHorizon
 
 # Configure logging
 logging.basicConfig(

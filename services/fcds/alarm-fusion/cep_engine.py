@@ -10,10 +10,15 @@ Provides a mock CEP engine that simulates Flink-like pattern matching:
 
 import asyncio
 import re
+import sys
 from collections import defaultdict
 from datetime import datetime, timedelta
 from enum import Enum
+from pathlib import Path
 from typing import Any, Callable, Optional
+
+# Fix: Ensure local config.py is found before shared/config package
+sys.path.insert(0, str(Path(__file__).parent.resolve()))
 
 from alarm_processor import AlarmEvent
 from config import PatternCondition, PatternOperator, PatternRule
@@ -126,6 +131,14 @@ class MockCEPEngine:
         # Pattern rules
         self._rules: dict[str, PatternRule] = {}
 
+        # Metrics (must be initialized before _create_window())
+        self._metrics = {
+            "events_processed": 0,
+            "patterns_matched": 0,
+            "patterns_expired": 0,
+            "windows_created": 0,
+        }
+
         # Event windows
         self._current_window: EventWindow = self._create_window()
         self._windows: list[EventWindow] = [self._current_window]
@@ -141,14 +154,6 @@ class MockCEPEngine:
 
         # Lock for thread safety
         self._lock = asyncio.Lock()
-
-        # Metrics
-        self._metrics = {
-            "events_processed": 0,
-            "patterns_matched": 0,
-            "patterns_expired": 0,
-            "windows_created": 0,
-        }
 
         # Background task for window sliding
         self._sliding_task: Optional[asyncio.Task] = None

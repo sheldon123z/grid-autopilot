@@ -7,13 +7,18 @@ for temporal processing. Falls back to mock when PyTorch Geometric is unavailabl
 """
 
 import logging
+import sys
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Dict, Optional, Tuple
 
 import numpy as np
 
-from .config import STGNNConfig
+# Fix: Ensure local config.py is found before shared/config package
+sys.path.insert(0, str(Path(__file__).parent.resolve()))
+
+from config import STGNNConfig
 
 logger = logging.getLogger(__name__)
 

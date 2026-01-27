@@ -17,6 +17,8 @@ from fastapi import Depends, FastAPI, HTTPException, Query, Path
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
+# Fix: Add local path before shared to ensure local config.py is found first
+sys.path.insert(0, str(FilePath(__file__).parent.resolve()))
 # Add shared module paths
 sys.path.insert(0, str((FilePath(__file__).parents[3] / "shared").resolve()))
 
@@ -41,8 +43,8 @@ from auth import (
 )
 from auth.integration_template import setup_service_auth
 
-from .config import get_config
-from .models import (
+from config import get_config
+from models import (
     TaskGraph,
     TaskNode,
     TaskStatus,
@@ -50,8 +52,8 @@ from .models import (
     Dependency,
     DependencyType,
 )
-from .scheduler import DAGScheduler, CycleDetectedError
-from .decomposer import TaskDecomposer
+from scheduler import DAGScheduler, CycleDetectedError
+from decomposer import TaskDecomposer
 
 
 # Configure logging

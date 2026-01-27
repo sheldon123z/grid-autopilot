@@ -15,6 +15,8 @@ from fastapi import Depends, FastAPI, HTTPException, status, Query
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
+# Fix: Add local path before shared to ensure local config.py is found first
+sys.path.insert(0, str(Path(__file__).parent.resolve()))
 # Add shared module paths
 sys.path.insert(0, str((Path(__file__).parents[3] / "shared").resolve()))
 
@@ -34,10 +36,10 @@ from auth import (
 )
 from auth.integration_template import setup_service_auth
 
-from .config import config
-from .diagnosis_engine import DiagnosisEngine, DiagnosisRequest, DiagnosisResult, DiagnosisStatus
-from .fault_classifier import FaultType, ElectricalFeatures, AlarmInfo
-from .fault_locator import MeasurementData, TopologyInfo, FaultLocation
+from config import config
+from diagnosis_engine import DiagnosisEngine, DiagnosisRequest, DiagnosisResult, DiagnosisStatus
+from fault_classifier import FaultType, ElectricalFeatures, AlarmInfo
+from fault_locator import MeasurementData, TopologyInfo, FaultLocation
 
 # 配置日志
 logging.basicConfig(

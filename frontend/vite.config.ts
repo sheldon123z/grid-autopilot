@@ -73,30 +73,30 @@ export default defineConfig({
     },
     proxy: {
       // ============================================
-      // User Management Service (用户管理服务)
+      // User Management Service (用户管理服务) - port 8000
       // ============================================
 
-      // Auth endpoints (port 8001)
+      // Auth endpoints (port 8000)
       "/api/v1/auth": {
-        target: "http://localhost:8001",
+        target: "http://localhost:8000",
         changeOrigin: true,
       },
 
-      // User management endpoints (port 8001)
+      // User management endpoints (port 8000)
       "/api/v1/users": {
-        target: "http://localhost:8001",
+        target: "http://localhost:8000",
         changeOrigin: true,
       },
 
-      // Role management endpoints (port 8001)
+      // Role management endpoints (port 8000)
       "/api/v1/roles": {
-        target: "http://localhost:8001",
+        target: "http://localhost:8000",
         changeOrigin: true,
       },
 
-      // Organization management endpoints (port 8001)
+      // Organization management endpoints (port 8000)
       "/api/v1/organizations": {
-        target: "http://localhost:8001",
+        target: "http://localhost:8000",
         changeOrigin: true,
       },
 
@@ -104,9 +104,9 @@ export default defineConfig({
       // ISDP Services (智能调度决策平台)
       // ============================================
 
-      // Chat service proxy (port 8102)
+      // Chat service proxy (port 8113)
       "/api/v1/chat": {
-        target: "http://localhost:8102",
+        target: "http://localhost:8113",
         changeOrigin: true,
       },
 

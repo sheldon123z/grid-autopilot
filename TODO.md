@@ -128,6 +128,72 @@
 
 ---
 
+## 微服务启动修复 (进行中)
+
+> **更新日期**: 2026-01-27
+> **问题**: Python 模块导入路径冲突 (`shared/config/` 包覆盖本地 `config.py` 文件)
+
+### 已修复服务
+
+- [x] **前端代理配置** (vite.config.ts)
+  - [x] 修复 `/api/v1/auth` 端口: 8001 → 8000 (user-management)
+  - [x] 修复 `/api/v1/chat` 端口: 8102 → 8113 (chat service)
+
+- [x] **alarm-fusion** (FCDS) ✅ 已启动成功
+  - [x] `cep_engine.py` - 添加 sys.path.insert 修复
+  - [x] `__init__.py` - 添加 sys.path.insert 修复
+  - [x] `cep_engine.py:135` - 修复 `_metrics` 属性初始化顺序 bug
+
+- [x] **situation** (FCDS) ✅ 已启动成功
+  - [x] `main.py` - 修复 sys.path 顺序 (shared 路径 append 而非 insert)
+  - [x] `stgnn.py` - 相对导入改为绝对导入
+  - [x] `situation_encoder.py` - 相对导入改为绝对导入
+  - [x] `situation_evaluator.py` - 相对导入改为绝对导入
+  - [x] `risk_predictor.py` - 相对导入改为绝对导入
+
+### 待修复服务
+
+- [ ] **execution** (FCDS)
+  - [ ] `monitor.py` - 相对导入 `from .models import ...`
+  - [ ] `rollback.py` - 相对导入 `from .models import ...`
+  - [ ] `executor.py` - 相对导入 `from .config import ...`
+
+- [ ] **explanation** (FCDS)
+  - [ ] `explainer.py` - 相对导入 `from .config/.models/.reasoning_chain import ...`
+  - [ ] `reasoning_chain.py` - 相对导入 `from .models import ...`
+
+- [ ] **fault-assistant** (FCDS)
+  - [ ] `aggregation/*.py` - 多个相对导入
+  - [ ] `recommendation/*.py` - 多个相对导入
+  - [ ] `service.py` - 多个相对导入
+
+### 修复模式
+
+```python
+# 在文件开头添加:
+import sys
+from pathlib import Path
+
+# 确保本地模块路径在 shared 之前
+sys.path.insert(0, str(Path(__file__).parent.resolve()))
+
+# 将相对导入改为绝对导入:
+# from .config import X  →  from config import X
+# from .models import Y  →  from models import Y
+```
+
+### 验证命令
+
+```bash
+# 测试单个服务导入
+source venv/bin/activate
+export JWT_SECRET_KEY="dev_jwt_secret_key_for_local_development_only_2024_very_long_string"
+cd services/fcds/[service-name]
+python -c "from main import app; print('✅ 导入成功')"
+```
+
+---
+
 ## 待完成任务
 
 ### Phase 4: 系统集成与部署 (100% 完成) ✅

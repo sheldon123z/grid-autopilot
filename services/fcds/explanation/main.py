@@ -14,6 +14,8 @@ from fastapi import Depends, FastAPI, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
+# Fix: Add local path before shared to ensure local config.py is found first
+sys.path.insert(0, str(Path(__file__).parent.resolve()))
 # Add shared module paths
 sys.path.insert(0, str((Path(__file__).parents[3] / "shared").resolve()))
 
@@ -23,9 +25,9 @@ from errors import ServiceUnavailableError, setup_fastapi_error_handlers
 from health import HealthChecker
 from telemetry import add_span_attribute, setup_fastapi_tracing, setup_tracing
 
-from .config import check_security_config, config
-from .explainer import DecisionExplainer
-from .models import (
+from config import check_security_config, config
+from explainer import DecisionExplainer
+from models import (
     ComparisonRequest,
     ComparisonResponse,
     ExplanationRequest,
@@ -244,7 +246,7 @@ async def get_reasoning_chain(
         logger.info(f"Building reasoning chain for decision {request.decision_id}")
 
         # 构建推理链
-        from .reasoning_chain import ReasoningChainBuilder
+        from reasoning_chain import ReasoningChainBuilder
 
         reasoning_chain = app_state.explainer.build_reasoning_chain(
             request.decision_data, {}

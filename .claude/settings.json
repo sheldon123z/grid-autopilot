@@ -41,7 +41,9 @@
     "code-documentation@claude-code-workflows": true,
     "ralph-loop@claude-plugins-official": true,
     "pyright-lsp@claude-plugins-official": true,
-    "hookify@claude-plugins-official": true
+    "hookify@claude-plugins-official": true,
+    "feature-dev@claude-plugins-official": true,
+    "vercel@claude-plugins-official": true
   },
   "project": {
     "name": "Grid AutoPilot",

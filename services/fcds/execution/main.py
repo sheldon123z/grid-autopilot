@@ -15,6 +15,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
+# Fix: Add local path before shared to ensure local config.py is found first
+sys.path.insert(0, str(Path(__file__).parent.resolve()))
 # Add shared module paths
 sys.path.insert(0, str((Path(__file__).parents[3] / "shared").resolve()))
 
@@ -34,9 +36,9 @@ from auth import (
 )
 from auth.integration_template import setup_service_auth
 
-from .config import ServiceConfig, check_security_config, config
-from .executor import ExecutionEngine
-from .models import (
+from config import ServiceConfig, check_security_config, config
+from executor import ExecutionEngine
+from models import (
     ExecutionLogsResponse,
     ExecutionResponse,
     ExecutionStatus,
@@ -46,8 +48,8 @@ from .models import (
     StartExecutionRequest,
     StepConfirmRequest,
 )
-from .monitor import ExecutionMonitor
-from .rollback import RollbackManager
+from monitor import ExecutionMonitor
+from rollback import RollbackManager
 
 # Configure logging
 logging.basicConfig(

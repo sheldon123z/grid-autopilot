@@ -12,6 +12,12 @@ Key capabilities:
 - Real-time alarm streaming via WebSocket
 """
 
+import sys
+from pathlib import Path
+
+# Fix: Ensure local config.py is found before shared/config package
+sys.path.insert(0, str(Path(__file__).parent.resolve()))
+
 from config import AlarmConfig, CEPConfig, ServiceSettings, get_settings
 
 __version__ = "1.0.0"

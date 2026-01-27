@@ -14,6 +14,8 @@ from fastapi import Depends, FastAPI, HTTPException, status
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
+# Fix: Add local path before shared to ensure local config.py is found first
+sys.path.insert(0, str(Path(__file__).parent.resolve()))
 # Add shared module paths
 sys.path.insert(0, str((Path(__file__).parents[3] / "shared").resolve()))
 
@@ -33,11 +35,11 @@ from auth import (
 )
 from auth.integration_template import setup_service_auth
 
-from .action_validator import ActionValidator
-from .config import ServiceConfig, config
-from .decision_generator import Decision, DecisionGenerator, DecisionRequest
-from .environment import GridState, MockGridEnvironment
-from .mappo_agent import MAPPOCoordinator
+from action_validator import ActionValidator
+from config import ServiceConfig, config
+from decision_generator import Decision, DecisionGenerator, DecisionRequest
+from environment import GridState, MockGridEnvironment
+from mappo_agent import MAPPOCoordinator
 
 # Configure logging
 logging.basicConfig(

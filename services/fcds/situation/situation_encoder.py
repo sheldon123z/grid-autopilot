@@ -5,14 +5,19 @@ Encodes grid situation from multi-source data into feature representations
 for ST-GNN processing.
 """
 
+import sys
 from datetime import datetime
 from enum import Enum
+from pathlib import Path
 from typing import Dict, List, Optional
 
 import numpy as np
 from pydantic import BaseModel, Field
 
-from .stgnn import GraphData
+# Fix: Ensure local modules are found
+sys.path.insert(0, str(Path(__file__).parent.resolve()))
+
+from stgnn import GraphData
 
 
 class DeviceType(str, Enum):

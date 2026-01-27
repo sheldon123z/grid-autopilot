@@ -24,18 +24,20 @@ from fastapi import (
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
+# Fix: Add local path before shared to ensure local config.py is found first
+sys.path.insert(0, str(Path(__file__).parent.resolve()))
 # Add shared module paths
 sys.path.insert(0, str((Path(__file__).parents[3] / "shared").resolve()))
 
-from .config import get_config
-from .agent import SchedulingAgent, PlanState, PlanningPhase
-from .plan_generator import (
+from config import get_config
+from agent import SchedulingAgent, PlanState, PlanningPhase
+from plan_generator import (
     PlanGenerator,
     PlanGenerationRequest,
     SchedulingPlan,
     SchedulingTask,
 )
-from .constraint_checker import ConstraintChecker
+from constraint_checker import ConstraintChecker
 
 # Shared infrastructure modules
 from errors import (
@@ -856,7 +858,7 @@ def _convert_agent_state_to_plan(state: PlanState, request: ScheduleRequest) -> 
     Returns:
         Scheduling plan created from agent state.
     """
-    from .plan_generator import TaskType, TaskStatus
+    from plan_generator import TaskType, TaskStatus
 
     plan = SchedulingPlan(
         name=f"AI Plan - {request.operation_type.title()}",
