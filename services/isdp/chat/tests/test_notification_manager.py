@@ -16,7 +16,7 @@ from typing import Any
 
 import pytest
 
-from ..services.notification_manager import ConnectionInfo, NotificationManager
+from chat.services.notification_manager import ConnectionInfo, NotificationManager
 
 
 # ============================================================================

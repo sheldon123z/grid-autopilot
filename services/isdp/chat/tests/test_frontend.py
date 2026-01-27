@@ -6,12 +6,12 @@ Tests cover quick actions, card actions, and event models.
 
 import pytest
 
-from ..agent.frontend.card_actions import (
+from chat.agent.frontend.card_actions import (
     CardActionResult,
     CardActionType,
     get_card_action_registry,
 )
-from ..agent.frontend.events import (
+from chat.agent.frontend.events import (
     CardEvent,
     DoneEvent,
     ErrorEvent,
@@ -23,7 +23,7 @@ from ..agent.frontend.events import (
     ToolResultEvent,
     create_event,
 )
-from ..agent.frontend.quick_actions import (
+from chat.agent.frontend.quick_actions import (
     QuickAction,
     QuickActionCategory,
     get_quick_action_registry,

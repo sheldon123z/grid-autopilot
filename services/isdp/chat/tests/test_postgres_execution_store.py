@@ -16,14 +16,14 @@ from uuid import UUID, uuid4
 
 import pytest
 
-from ..executions.config import ExecutionConfig
-from ..executions.models import (
+from chat.executions.config import ExecutionConfig
+from chat.executions.models import (
     ExecutionProgress,
     ExecutionSource,
     ExecutionSummary,
 )
-from ..executions.postgres_store import PostgresExecutionStore
-from ..executions.store import ExecutionLimitError
+from chat.executions.postgres_store import PostgresExecutionStore
+from chat.executions.store import ExecutionLimitError
 
 
 # ============================================================================

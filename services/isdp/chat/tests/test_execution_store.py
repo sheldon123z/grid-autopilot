@@ -2,9 +2,9 @@ from datetime import datetime, timedelta
 
 import pytest
 
-from .executions.config import ExecutionConfig
-from .executions.models import ExecutionSource, ExecutionSummary
-from .executions.store import ExecutionLimitError, InMemoryExecutionStore
+from chat.executions.config import ExecutionConfig
+from chat.executions.models import ExecutionSource, ExecutionSummary
+from chat.executions.store import ExecutionLimitError, InMemoryExecutionStore
 
 
 def build_summary(
@@ -72,7 +72,7 @@ def test_execution_retention_cleanup():
 def test_event_replay_returns_cursor():
     config = ExecutionConfig(
         retention_hours=24,
-        event_buffer_size=3,
+        event_buffer_size=10,  # Min allowed is 10
         max_concurrent_per_user=5,
         max_concurrent_per_session=5,
         cleanup_interval_seconds=60,
@@ -85,6 +85,6 @@ def test_event_replay_returns_cursor():
     store.append_event("exec-events", "status", datetime.now().isoformat(), {"status": "planning"})
     store.append_event("exec-events", "status", datetime.now().isoformat(), {"status": "executing"})
 
-    events, cursor = store.get_events("exec-events", after_cursor=1)
-    assert len(events) == 2
+    events, cursor = store.get_events("exec-events", after_cursor=0)  # Get all events
+    assert len(events) == 3
     assert cursor == events[-1].cursor

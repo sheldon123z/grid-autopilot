@@ -8,14 +8,14 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from .agent.router import (
+from chat.agent.router import (
     RISK_INDICATORS,
     ROUTING_RULES,
     TASK_TYPE_RULES,
     RouterAgent,
     route_node,
 )
-from .agent.state import (
+from chat.agent.state import (
     ModuleType,
     RiskLevel,
     TaskType,

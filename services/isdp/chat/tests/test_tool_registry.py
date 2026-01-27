@@ -6,12 +6,12 @@ Tests cover tool registration, lookup, and execution.
 
 import pytest
 
-from ..tools.base import (
+from chat.tools.base import (
     MockTool,
     RiskLevel,
     ToolCategory,
 )
-from ..tools.registry import (
+from chat.tools.registry import (
     GridToolRegistry,
     ToolDefinition,
 )
