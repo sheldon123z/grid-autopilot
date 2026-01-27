@@ -29,7 +29,6 @@ import {
   Clock,
   Mail,
   Phone,
-  Building2,
   ChevronLeft,
   ChevronRight,
   X
@@ -39,7 +38,7 @@ import { roleApi } from '../../api/roleApi';
 import { orgApi } from '../../api/orgApi';
 import type { User, UserCreate, UserUpdate, Role, Organization } from '../../types/auth';
 import { DataTable, ColumnDef, SortState } from '../../components/ui/DataTable';
-import { Modal, ModalCancelButton, ModalConfirmButton } from '../../components/ui/Modal';
+import { Modal, ModalCancelButton } from '../../components/ui/Modal';
 import { TextInput, PasswordInput, Select } from '../../components/ui/FormInput';
 import { MultiSelect, MultiSelectOption } from '../../components/ui/MultiSelect';
 import { PasswordStrength } from '../../components/auth/PasswordStrength';
@@ -89,24 +88,6 @@ const cardVariants = {
   },
 };
 
-const tableRowVariants = {
-  hidden: { opacity: 0, x: -20 },
-  visible: (index: number) => ({
-    opacity: 1,
-    x: 0,
-    transition: {
-      delay: index * 0.05,
-      type: 'spring',
-      stiffness: 100,
-      damping: 15,
-    },
-  }),
-  hover: {
-    scale: 1.002,
-    boxShadow: '0 0 20px rgba(0, 240, 255, 0.15)',
-    transition: { duration: 0.2 },
-  },
-};
 
 // ============================================
 // Types
@@ -345,67 +326,6 @@ function StatsCard({
   );
 }
 
-// Glassmorphism Modal Content
-function GlassModalContent({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="relative">
-      {/* Animated border */}
-      <motion.div
-        className="absolute -inset-px rounded-lg bg-gradient-to-r from-cyan-500/50 via-purple-500/50 to-cyan-500/50"
-        animate={{
-          backgroundPosition: ['0% 50%', '100% 50%', '0% 50%'],
-        }}
-        transition={{
-          duration: 5,
-          repeat: Infinity,
-          ease: 'linear',
-        }}
-        style={{ backgroundSize: '200% 200%' }}
-      />
-      <div className="relative bg-grid-panel/90 backdrop-blur-xl rounded-lg p-1">
-        {children}
-      </div>
-    </div>
-  );
-}
-
-// Form Field with Grid Style
-function GridFormField({
-  label,
-  children,
-  required,
-  error
-}: {
-  label: string;
-  children: React.ReactNode;
-  required?: boolean;
-  error?: string;
-}) {
-  return (
-    <motion.div
-      className="space-y-2"
-      initial={{ opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
-    >
-      <label className="flex items-center gap-2 text-sm font-medium text-grid-text">
-        <Zap className="w-3 h-3 text-cyan-400" />
-        {label}
-        {required && <span className="text-red-400">*</span>}
-      </label>
-      {children}
-      {error && (
-        <motion.p
-          initial={{ opacity: 0, x: -10 }}
-          animate={{ opacity: 1, x: 0 }}
-          className="text-xs text-red-400 flex items-center gap-1"
-        >
-          <X className="w-3 h-3" />
-          {error}
-        </motion.p>
-      )}
-    </motion.div>
-  );
-}
 
 // ============================================
 // Main Component

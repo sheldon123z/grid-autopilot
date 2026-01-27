@@ -24,13 +24,11 @@ import {
   Users,
   Key,
   Sparkles,
-  Zap,
   ChevronRight,
   Search,
   CheckSquare,
   Square,
   MinusSquare,
-  X,
   Save,
   AlertTriangle,
   Check,
@@ -94,22 +92,6 @@ const itemVariants = {
   },
 };
 
-const cardHoverVariants = {
-  rest: {
-    scale: 1,
-    boxShadow: '0 4px 28px rgba(0, 0, 0, 0.3)',
-  },
-  hover: {
-    scale: 1.02,
-    boxShadow: '0 12px 45px rgba(0, 0, 0, 0.4), 0 0 40px rgba(0, 240, 255, 0.08)',
-    transition: {
-      type: 'spring',
-      stiffness: 400,
-      damping: 25,
-    },
-  },
-};
-
 const pulseVariants = {
   pulse: {
     scale: [1, 1.05, 1],
@@ -118,32 +100,6 @@ const pulseVariants = {
       duration: 2,
       repeat: Infinity,
       ease: 'easeInOut',
-    },
-  },
-};
-
-const modalVariants = {
-  hidden: {
-    opacity: 0,
-    scale: 0.9,
-    y: 20,
-  },
-  visible: {
-    opacity: 1,
-    scale: 1,
-    y: 0,
-    transition: {
-      type: 'spring',
-      stiffness: 300,
-      damping: 25,
-    },
-  },
-  exit: {
-    opacity: 0,
-    scale: 0.95,
-    y: -10,
-    transition: {
-      duration: 0.2,
     },
   },
 };

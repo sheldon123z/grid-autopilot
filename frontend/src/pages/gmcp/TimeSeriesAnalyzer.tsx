@@ -19,14 +19,12 @@ import {
   AlertTriangle,
   BarChart3,
   ChevronDown,
-  ChevronUp,
   Zap,
   RefreshCw,
   Play,
   Pause,
   TrendingUp,
   TrendingDown,
-  Minus,
   Wifi,
   WifiOff,
   Calendar,
@@ -34,9 +32,8 @@ import {
   Target,
   Waves,
   X,
-  ChevronLeft,
-  ChevronRight,
 } from "lucide-react";
+// Note: Minus icon removed as getTrendIcon function was removed
 import type { TimeSeriesData, TimeSeriesAnalysis, AnomalyResult } from "../../types";
 import { useTranslation } from "../../hooks/useTranslation";
 import { PageHeader } from "../../components/ui/PageHeader";
@@ -286,8 +283,8 @@ export function TimeSeriesAnalyzer() {
     }
   };
 
-  // Handle device change
-  const handleDeviceChange = useCallback(
+  // Handle device change (reserved for future device selector implementation)
+  const _handleDeviceChange = useCallback(
     (newDeviceId: string) => {
       setSelectedDevice(newDeviceId);
       clearWsData();
@@ -874,18 +871,6 @@ export function TimeSeriesAnalyzer() {
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
   }, [analysis, displayData, selectedRange, isLive, useWebSocket, wsConnected]);
-
-  // Get trend icon
-  const getTrendIcon = (direction: string) => {
-    switch (direction) {
-      case "up":
-        return <TrendingUp className="w-4 h-4" />;
-      case "down":
-        return <TrendingDown className="w-4 h-4" />;
-      default:
-        return <Minus className="w-4 h-4" />;
-    }
-  };
 
   // Get severity style
   const getSeverityStyle = (severity: string) => {

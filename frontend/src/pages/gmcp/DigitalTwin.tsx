@@ -332,7 +332,7 @@ function HUDPanel({
             }}
             whileHover={{ scale: 1.05, boxShadow: `0 0 15px ${accentColor}40` }}
           >
-            <Icon className="w-4 h-4" style={{ color: accentColor }} />
+            <Icon className="w-4 h-4 text-grid-gmcp" />
           </motion.div>
           <h3
             className="font-display text-sm font-medium tracking-wide"
@@ -593,8 +593,7 @@ function ToggleSwitch({ active, onChange, label, icon: Icon }: ToggleSwitchProps
       whileTap={{ scale: 0.98 }}
     >
       <Icon
-        className="w-4 h-4 transition-colors"
-        style={{ color: active ? "var(--gmcp-color)" : "rgb(120, 140, 165)" }}
+        className={`w-4 h-4 transition-colors ${active ? "text-grid-gmcp" : "text-grid-muted"}`}
       />
       <span
         className="flex-1 text-left font-body transition-colors"
@@ -986,8 +985,7 @@ function MeasurementRow({ label, value, unit, icon: Icon, warning }: Measurement
     >
       <div className="flex items-center gap-2">
         <Icon
-          className="w-3.5 h-3.5"
-          style={{ color: warning ? "rgb(255, 200, 0)" : "var(--gmcp-color)" }}
+          className={`w-3.5 h-3.5 ${warning ? "text-grid-warning" : "text-grid-gmcp"}`}
         />
         <span className="text-xs text-grid-muted font-body">{label}</span>
       </div>
@@ -1457,8 +1455,7 @@ function ToolbarButton({
       whileTap={{ scale: 0.9 }}
     >
       <Icon
-        className="w-4 h-4"
-        style={{ color: active ? "var(--gmcp-color)" : "rgb(120, 140, 165)" }}
+        className={`w-4 h-4 ${active ? "text-grid-gmcp" : "text-grid-muted"}`}
       />
     </motion.button>
   );

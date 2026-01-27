@@ -36,7 +36,6 @@ import {
 import { auditApi } from '../../api/auditApi';
 import type { AuditLog, AuditLogFilters } from '../../types/auth';
 import { DataTable, ColumnDef, SortState } from '../../components/ui/DataTable';
-import { Select } from '../../components/ui/FormInput';
 import { useAuthStore } from '../../stores/authStore';
 import { AnimatedGrid, DataStream, ScanLine } from '../../components/effects';
 
@@ -85,20 +84,6 @@ const containerVariants = {
     opacity: 1,
     transition: {
       staggerChildren: 0.05,
-    },
-  },
-};
-
-const itemVariants = {
-  hidden: { opacity: 0, y: 20, scale: 0.95 },
-  visible: {
-    opacity: 1,
-    y: 0,
-    scale: 1,
-    transition: {
-      type: 'spring',
-      stiffness: 300,
-      damping: 24,
     },
   },
 };

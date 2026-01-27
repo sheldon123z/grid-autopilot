@@ -2117,11 +2117,22 @@
   box-shadow: 0 0 15px rgba(var(--grid-accent-rgb), 0.3);
 }
 
-/* Typing Cursor */
+/* Typing Cursor - Enhanced for AI Chat */
 .typing-cursor::after {
-  content: '|';
-  animation: blink 1s step-end infinite;
-  color: rgb(var(--grid-accent-rgb));
+  content: '';
+  display: inline-block;
+  width: 2px;
+  height: 1.1em;
+  margin-left: 2px;
+  vertical-align: text-bottom;
+  background: linear-gradient(180deg, rgb(var(--isdp-rgb)) 0%, rgb(var(--grid-accent-rgb)) 100%);
+  animation: typingCursorBlink 0.8s ease-in-out infinite;
+  box-shadow: 0 0 8px rgba(var(--isdp-rgb), 0.6);
+}
+
+@keyframes typingCursorBlink {
+  0%, 50% { opacity: 1; }
+  51%, 100% { opacity: 0; }
 }
 
 @keyframes blink {
