@@ -63,7 +63,8 @@ const GMCP_STORAGE_KEY = "grid-gmcp-assistant-state";
 // Custom Hooks
 // ============================================
 
-function useClickOutside<T extends HTMLElement>(
+// Reserved for future use (e.g., dropdown menus)
+function _useClickOutside<T extends HTMLElement>(
   ref: React.RefObject<T>,
   handler: () => void,
   enabled: boolean = true

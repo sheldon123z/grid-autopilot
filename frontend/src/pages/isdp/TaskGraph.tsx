@@ -221,17 +221,18 @@ const AnimatedNumber = memo(function AnimatedNumber({
   suffix?: string
 }) {
   const [displayValue, setDisplayValue] = useState(0);
+  const startValueRef = useRef(0);
 
   useEffect(() => {
     const duration = 800;
     const startTime = Date.now();
-    const startValue = displayValue;
+    startValueRef.current = displayValue;
 
     const animate = () => {
       const elapsed = Date.now() - startTime;
       const progress = Math.min(elapsed / duration, 1);
       const easeOut = 1 - Math.pow(1 - progress, 3);
-      const current = startValue + (value - startValue) * easeOut;
+      const current = startValueRef.current + (value - startValueRef.current) * easeOut;
 
       setDisplayValue(Math.round(current));
 
@@ -241,6 +242,7 @@ const AnimatedNumber = memo(function AnimatedNumber({
     };
 
     requestAnimationFrame(animate);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [value]);
 
   return <span>{displayValue}{suffix}</span>;

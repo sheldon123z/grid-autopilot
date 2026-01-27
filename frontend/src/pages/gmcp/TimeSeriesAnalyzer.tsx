@@ -42,6 +42,7 @@ import { FilterChip, FilterChipGroup } from "../../components/ui/FilterBar";
 import { Spinner } from "../../components/ui/LoadingState";
 import { useTimeSeriesStream } from "../../api/websocket";
 import { AnimatedGrid, EnergyParticles, ScanLine } from "../../components/effects";
+import { ForecastPanel } from "../../components/gmcp";
 
 // ============================================================================
 // GMCP Theme Constants

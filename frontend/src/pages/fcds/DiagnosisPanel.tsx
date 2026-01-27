@@ -10,7 +10,6 @@ import {
   AlertTriangle,
   CheckCircle2,
   ChevronDown,
-  ChevronRight,
   Clock,
   ClipboardList,
   FileSearch,
@@ -40,7 +39,6 @@ import type { FaultDiagnosisView, FaultStatus, RiskLevel } from "../../types/fau
 // ============================================
 
 const FCDS_CORAL = "#ff6b8a";
-const FCDS_CORAL_LIGHT = "rgba(255, 107, 138, 0.2)";
 const FCDS_CORAL_GLOW = "rgba(255, 107, 138, 0.4)";
 
 // ============================================

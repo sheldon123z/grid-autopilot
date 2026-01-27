@@ -33,8 +33,6 @@ import {
   TrendingUp,
   MapPin,
   ChevronDown,
-  ChevronRight,
-  Shield,
   Layers,
   CircleDot,
 } from "lucide-react";
