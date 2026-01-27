@@ -2,13 +2,14 @@ version: '3.8'
 
 services:
   # PostgreSQL Database
+  # REQUIRED: Set POSTGRES_PASSWORD environment variable before starting
   postgres:
     image: postgres:15-alpine
     container_name: grid-autopilot-postgres
     environment:
       POSTGRES_DB: grid_autopilot
       POSTGRES_USER: grid_user
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-grid_password_change_me}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
       POSTGRES_INITDB_ARGS: "--encoding=UTF8 --locale=C"
     volumes:
       - postgres_data:/var/lib/postgresql/data
@@ -25,10 +26,11 @@ services:
     restart: unless-stopped
 
   # Redis for caching and rate limiting
+  # REQUIRED: Set REDIS_PASSWORD environment variable before starting
   redis:
     image: redis:7-alpine
     container_name: grid-autopilot-redis
-    command: redis-server --appendonly yes --requirepass ${REDIS_PASSWORD:-redis_password_change_me}
+    command: redis-server --appendonly yes --requirepass ${REDIS_PASSWORD:?REDIS_PASSWORD is required}
     volumes:
       - redis_data:/data
     ports:
@@ -43,17 +45,18 @@ services:
     restart: unless-stopped
 
   # User Management Service
+  # REQUIRED: Set JWT_SECRET_KEY, POSTGRES_PASSWORD, REDIS_PASSWORD environment variables
   user-management:
     build:
       context: ./services/user-management
       dockerfile: Dockerfile
     container_name: grid-autopilot-user-management
     environment:
-      # Database
-      DATABASE_URL: postgresql://grid_user:${POSTGRES_PASSWORD:-grid_password_change_me}@postgres:5432/grid_autopilot
+      # Database (requires POSTGRES_PASSWORD)
+      DATABASE_URL: postgresql://grid_user:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}@postgres:5432/grid_autopilot
 
-      # JWT
-      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-your-secret-key-change-in-production}
+      # JWT (requires JWT_SECRET_KEY - must be at least 32 characters)
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:?JWT_SECRET_KEY is required}
       JWT_ALGORITHM: HS256
       ACCESS_TOKEN_EXPIRE_MINUTES: 30
       REFRESH_TOKEN_EXPIRE_DAYS: 7
@@ -61,10 +64,10 @@ services:
       # CORS
       CORS_ORIGINS: ${CORS_ORIGINS:-["http://localhost:5173","http://localhost:3000"]}
 
-      # Rate Limiting
+      # Rate Limiting (requires REDIS_PASSWORD)
       RATE_LIMIT_PER_MINUTE: 100
       LOGIN_RATE_LIMIT_PER_MINUTE: 5
-      REDIS_URL: redis://:${REDIS_PASSWORD:-redis_password_change_me}@redis:6379/0
+      REDIS_URL: redis://:${REDIS_PASSWORD:?REDIS_PASSWORD is required}@redis:6379/0
 
       # Account Security
       MAX_FAILED_LOGIN_ATTEMPTS: 5

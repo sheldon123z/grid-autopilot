@@ -50,9 +50,10 @@ class DatabaseConfig(BaseSettings):
 
     neo4j_uri: str = Field(default="bolt://localhost:7687", description="Neo4j connection URI")
     neo4j_user: str = Field(default="neo4j", description="Neo4j username")
-    neo4j_password: str = Field(default="password", description="Neo4j password")
+    # WARNING: Must be set via environment variable in production
+    neo4j_password: str = Field(default="DEV_ONLY_PASSWORD", description="Neo4j password")
     postgres_dsn: str = Field(
-        default="postgresql+asyncpg://grid_user:grid_password_change_me@localhost:5432/grid_autopilot",
+        default="postgresql+asyncpg://grid_user:DEV_ONLY_PASSWORD@localhost:5432/grid_autopilot",
         description="PostgreSQL connection string",
     )
     milvus_host: str = Field(default="localhost", description="Milvus host")
@@ -113,8 +114,9 @@ class ServiceConfig(BaseSettings):
     debug: bool = Field(default=False, description="Debug mode")
 
     # JWT Authentication
+    # WARNING: Must be set via environment variable in production!
     jwt_secret_key: str = Field(
-        default="dev-secret-key-change-in-production",
+        default="DEV_ONLY_INSECURE_KEY_DO_NOT_USE_IN_PRODUCTION",
         env="JWT_SECRET_KEY",
         description="JWT secret key for token verification",
     )

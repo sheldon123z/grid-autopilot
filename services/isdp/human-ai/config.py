@@ -30,11 +30,12 @@ def _get_database_url() -> str:
     env_url = os.environ.get("DATABASE_URL")
     if env_url:
         return _convert_database_url(env_url)
-    return "postgresql+asyncpg://grid_user:grid_password_change_me@localhost:5432/grid_autopilot"
+    return "postgresql+asyncpg://grid_user:DEV_ONLY_PASSWORD@localhost:5432/grid_autopilot"
 
 
 # Default insecure JWT key - triggers warning at startup
-_DEFAULT_JWT_SECRET = "dev-secret-key-change-in-production"
+# WARNING: This default is for LOCAL DEVELOPMENT ONLY
+_DEFAULT_JWT_SECRET = "DEV_ONLY_INSECURE_KEY_DO_NOT_USE_IN_PRODUCTION"
 
 
 class HumanAISettings(BaseSettings):

@@ -18,7 +18,8 @@ from pydantic import BaseModel, Field, field_validator
 
 
 # Default insecure JWT key - triggers warning at startup
-_DEFAULT_JWT_SECRET = "dev-secret-key-change-in-production"
+# WARNING: This default is for LOCAL DEVELOPMENT ONLY
+_DEFAULT_JWT_SECRET = "DEV_ONLY_INSECURE_KEY_DO_NOT_USE_IN_PRODUCTION"
 
 
 class ExecutionConfig(BaseModel):

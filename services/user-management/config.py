@@ -48,7 +48,8 @@ class Settings(BaseSettings):
     DEBUG: bool = False
 
     # Database
-    DATABASE_URL: str = "postgresql+asyncpg://grid_user:grid_password_change_me@localhost:5432/grid_autopilot"
+    # SECURITY: Must be set via environment variable - no production default
+    DATABASE_URL: str = "postgresql+asyncpg://grid_user:DEV_ONLY_PASSWORD@localhost:5432/grid_autopilot"
     DB_POOL_SIZE: int = 20
     DB_MAX_OVERFLOW: int = 10
     DB_POOL_RECYCLE: int = 3600
@@ -61,9 +62,10 @@ class Settings(BaseSettings):
     RW_ENABLE: bool = False  # Enable read-write split
 
     # JWT Token
-    # SECURITY: Must be set via environment variable in production
+    # SECURITY: Must be set via environment variable in production!
     # Generate with: python -c "import secrets; print(secrets.token_urlsafe(64))"
-    JWT_SECRET_KEY: str = "CHANGE_THIS_IN_PRODUCTION_GENERATE_SECURE_KEY"
+    # WARNING: This default is for LOCAL DEVELOPMENT ONLY
+    JWT_SECRET_KEY: str = "DEV_ONLY_INSECURE_KEY_DO_NOT_USE_IN_PRODUCTION"
     JWT_ALGORITHM: str = "HS256"
     JWT_ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
     JWT_REFRESH_TOKEN_EXPIRE_DAYS: int = 7
@@ -75,6 +77,8 @@ class Settings(BaseSettings):
         insecure_defaults = [
             "your-secret-key-change-this-in-production",
             "CHANGE_THIS_IN_PRODUCTION_GENERATE_SECURE_KEY",
+            "DEV_ONLY_INSECURE_KEY_DO_NOT_USE_IN_PRODUCTION",
+            "dev-secret-key-change-in-production",
             "secret",
             "changeme",
         ]

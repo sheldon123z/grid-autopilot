@@ -228,15 +228,10 @@ export function useAgentExecution(): UseAgentExecutionReturn {
   const [executionTimeMs, setExecutionTimeMs] = useState(0);
 
   // Refs
-  const eventSourceRef = useRef<EventSource | null>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
 
-  // Cleanup function
+  // Cleanup function - abort any ongoing fetch request
   const cleanup = useCallback(() => {
-    if (eventSourceRef.current) {
-      eventSourceRef.current.close();
-      eventSourceRef.current = null;
-    }
     if (abortControllerRef.current) {
       abortControllerRef.current.abort();
       abortControllerRef.current = null;
@@ -389,7 +384,61 @@ export function useAgentExecution(): UseAgentExecutionReturn {
     }
   }, [cleanup]);
 
-  // Execute agent with SSE streaming
+  // Parse SSE stream from fetch response
+  const parseSSEStream = useCallback(
+    async (reader: ReadableStreamDefaultReader<Uint8Array>) => {
+      const decoder = new TextDecoder();
+      let buffer = '';
+
+      try {
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+
+          buffer += decoder.decode(value, { stream: true });
+          const lines = buffer.split('\n');
+
+          // Keep incomplete line in buffer
+          buffer = lines.pop() || '';
+
+          let currentEventType = '';
+          for (const line of lines) {
+            if (line.startsWith('event:')) {
+              currentEventType = line.slice(6).trim();
+            } else if (line.startsWith('data:')) {
+              const data = line.slice(5).trim();
+              if (data && data !== '{}') {
+                try {
+                  const event = new MessageEvent(currentEventType || 'message', {
+                    data,
+                  });
+                  handleEvent(event);
+
+                  // Handle done event to exit loop
+                  if (currentEventType === 'done') {
+                    return;
+                  }
+                } catch (parseError) {
+                  console.error('Failed to parse SSE data:', parseError);
+                }
+              }
+              currentEventType = ''; // Reset for next event
+            }
+          }
+        }
+      } catch (streamError) {
+        // Check if this is an abort
+        if (streamError instanceof Error && streamError.name === 'AbortError') {
+          console.log('SSE stream aborted');
+          return;
+        }
+        throw streamError;
+      }
+    },
+    [handleEvent]
+  );
+
+  // Execute agent with SSE streaming using POST + ReadableStream
   const execute = useCallback(
     async (sessionId: string, message: string): Promise<void> => {
       // Reset state
@@ -407,47 +456,42 @@ export function useAgentExecution(): UseAgentExecutionReturn {
       // Cleanup any existing connection
       cleanup();
 
-      // Create abort controller
+      // Create abort controller for request cancellation
       abortControllerRef.current = new AbortController();
 
       try {
-        // Start SSE connection
-        const url = new URL(`${window.location.origin}${API_BASE}/execute`);
-        url.searchParams.set('session_id', sessionId);
-        url.searchParams.set('message', message);
-
-        const eventSource = new EventSource(url.toString());
-        eventSourceRef.current = eventSource;
-
-        eventSource.onmessage = handleEvent;
-
-        // Handle specific event types
-        eventSource.addEventListener('status', handleEvent);
-        eventSource.addEventListener('progress', handleEvent);
-        eventSource.addEventListener('tool_call', handleEvent);
-        eventSource.addEventListener('tool_result', handleEvent);
-        eventSource.addEventListener('card', handleEvent);
-        eventSource.addEventListener('message', handleEvent);
-        eventSource.addEventListener('thinking', handleEvent);
-        eventSource.addEventListener('confirmation_required', handleEvent);
-        eventSource.addEventListener('error', (e) => {
-          handleEvent(e as MessageEvent);
-        });
-        eventSource.addEventListener('done', (e) => {
-          handleEvent(e as MessageEvent);
-          eventSource.close();
+        // Start SSE connection using POST with fetch
+        const response = await fetch(`${API_BASE}/execute`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'text/event-stream',
+          },
+          body: JSON.stringify({
+            session_id: sessionId,
+            message: message,
+          }),
+          signal: abortControllerRef.current.signal,
         });
 
-        eventSource.onerror = (e) => {
-          console.error('SSE connection error:', e);
-          setError({
-            code: 'CONNECTION_ERROR',
-            message: 'Lost connection to server',
-          });
-          setStatus('failed');
-          cleanup();
-        };
+        if (!response.ok) {
+          const errorData = await response.json().catch(() => ({ detail: 'Request failed' }));
+          throw new Error(errorData.detail || `HTTP ${response.status}`);
+        }
+
+        if (!response.body) {
+          throw new Error('No response body');
+        }
+
+        // Read the SSE stream
+        const reader = response.body.getReader();
+        await parseSSEStream(reader);
       } catch (e) {
+        // Ignore abort errors (user-initiated cancellation)
+        if (e instanceof Error && e.name === 'AbortError') {
+          return;
+        }
+
         const errorMessage = e instanceof Error ? e.message : 'Unknown error';
         setError({
           code: 'EXECUTION_ERROR',
@@ -456,7 +500,7 @@ export function useAgentExecution(): UseAgentExecutionReturn {
         setStatus('failed');
       }
     },
-    [cleanup, handleEvent]
+    [cleanup, parseSSEStream]
   );
 
   // Pause execution
@@ -500,14 +544,23 @@ export function useAgentExecution(): UseAgentExecutionReturn {
   }, [executionId, cleanup]);
 
   // Confirm action
+  // Maps frontend option selection to backend ConfirmRequest format
   const confirm = useCallback(
     async (confirmationId: string, optionId: string): Promise<void> => {
       if (!executionId) return;
 
       try {
+        // Map optionId to backend expected format
+        // Backend expects: { confirmed: bool, note?: string }
+        // Common patterns: "confirm", "yes", "approve" -> true; "cancel", "no", "reject" -> false
+        const confirmPatterns = ['confirm', 'yes', 'approve', 'accept', 'ok', 'proceed'];
+        const isConfirmed = confirmPatterns.some(
+          (pattern) => optionId.toLowerCase().includes(pattern)
+        );
+
         await postRequest(`/${executionId}/confirm`, {
-          confirmation_id: confirmationId,
-          option_id: optionId,
+          confirmed: isConfirmed,
+          note: `Selected option: ${optionId} (confirmation_id: ${confirmationId})`,
         });
         setConfirmation(null);
         setStatus('executing');
