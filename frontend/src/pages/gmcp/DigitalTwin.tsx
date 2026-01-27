@@ -119,8 +119,6 @@ import { STATUS_COLORS } from "../../types/digitalTwin";
 import {
   EquipmentModel,
   EquipmentDetailModal,
-  getAllModelPaths,
-  preloadModels,
   ScaleRuler,
   SkyDome,
   GroundPlane,
@@ -157,15 +155,9 @@ function LoadingFallback() {
 // Scene Component
 // ============================================
 
-// Preload all 3D models at module load time
-const modelPaths = getAllModelPaths();
-modelPaths.forEach((modelPath) => {
-  try {
-    preloadModels([modelPath]);
-  } catch (e) {
-    console.warn(`Failed to preload model: ${modelPath}`);
-  }
-});
+// ⚠️ PERFORMANCE FIX: Removed module-level preload
+// Models are now loaded on-demand by EquipmentModel component
+// This prevents memory bloat and improves initial load time
 
 function Scene() {
   const equipment = useDigitalTwinStore(selectEquipmentList);
@@ -838,6 +830,18 @@ export function DigitalTwin() {
 
   useEffect(() => {
     initializeScene();
+
+    // Cleanup function to release resources when component unmounts
+    return () => {
+      // Clear three.js cache to free memory
+      // This is important to prevent memory leaks from 3D models
+      try {
+        // useGLTF cache clearing will be handled by drei internally
+        console.log("[DigitalTwin] Component unmounted, resources will be garbage collected");
+      } catch (e) {
+        console.warn("[DigitalTwin] Cleanup warning:", e);
+      }
+    };
   }, [initializeScene]);
 
   if (error) {

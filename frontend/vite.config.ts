@@ -50,6 +50,18 @@ export default defineConfig({
   publicDir: "public",
   server: {
     port: 3000,
+    host: true, // 监听所有网络接口
+    strictPort: false,
+    // 允许的主机列表（用于反向代理、内网穿透等场景）
+    allowedHosts: [
+      "localhost",
+      ".localhost",
+      "127.0.0.1",
+      "192.168.110.18",
+      "192.168.64.1",
+      "32344p806n.vicp.fun",
+      ".vicp.fun", // 允许所有 vicp.fun 子域名
+    ],
     // Serve 3D model files from data directory
     fs: {
       allow: [

@@ -30,6 +30,11 @@ export function AuthGuard({
   requiredRoles,
   fallback,
 }: AuthGuardProps): React.ReactElement {
+  // ⚠️ TEMPORARY: 临时关闭认证检查，允许直接访问
+  // TODO: 恢复生产环境时需要移除这个临时绕过
+  return <>{children}</>;
+
+  /* 原认证逻辑已临时禁用
   const location = useLocation();
   const {
     isAuthenticated,
@@ -67,6 +72,7 @@ export function AuthGuard({
   }
 
   return <>{children}</>;
+  */
 }
 
 // 403 Forbidden Page

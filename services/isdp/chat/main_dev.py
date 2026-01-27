@@ -13,7 +13,39 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from sse_starlette.sse import EventSourceResponse
 
+# DeepSeek API Integration
+import os
+from openai import OpenAI
+
+
 # ============================================
+
+# ============================================
+# DeepSeek LLM Client
+# ============================================
+
+# 从环境变量读取配置
+DEEPSEEK_API_KEY = os.getenv("CHAT_LLM__COMPATIBLE_API_KEY", "sk-b4d7860003834112a44f842536b490da")
+DEEPSEEK_BASE_URL = os.getenv("CHAT_LLM__COMPATIBLE_BASE_URL", "https://api.deepseek.com/v1")
+DEEPSEEK_MODEL = os.getenv("CHAT_LLM__COMPATIBLE_MODEL", "deepseek-chat")
+USE_DEEPSEEK = os.getenv("CHAT_USE_UNIFIED_LLM", "true").lower() == "true"
+
+# 初始化 DeepSeek 客户端
+if USE_DEEPSEEK:
+    try:
+        deepseek_client = OpenAI(
+            api_key=DEEPSEEK_API_KEY,
+            base_url=DEEPSEEK_BASE_URL
+        )
+        print(f"✅ DeepSeek API 已配置: {DEEPSEEK_MODEL}")
+    except Exception as e:
+        print(f"⚠️  DeepSeek API 初始化失败: {e}")
+        USE_DEEPSEEK = False
+else:
+    deepseek_client = None
+    print("ℹ️  使用 Mock 响应模式")
+
+
 # In-Memory Storage
 # ============================================
 
@@ -78,9 +110,26 @@ MOCK_RESPONSES = [
 
 
 def get_mock_response(content: str) -> str:
-    """Generate a mock LLM response based on input."""
+    """Generate response using DeepSeek or fallback to mock."""
+    if USE_DEEPSEEK and deepseek_client:
+        try:
+            response = deepseek_client.chat.completions.create(
+                model=DEEPSEEK_MODEL,
+                messages=[
+                    {"role": "system", "content": "你是Grid AutoPilot电网调度助手，基于DeepSeek大模型，帮助调度员分析和处理电网相关问题。"},
+                    {"role": "user", "content": content}
+                ],
+                temperature=0.7,
+                max_tokens=4096,
+                stream=False
+            )
+            return response.choices[0].message.content
+        except Exception as e:
+            print(f"⚠️  DeepSeek API 调用失败: {e}")
+            return f"抱歉，当前服务繁忙，请稍后再试。(错误: {str(e)})"
+    
+    # Fallback to mock response
     import random
-
     if "你好" in content or "您好" in content:
         return MOCK_RESPONSES[0]
     elif "检查" in content or "故障" in content:
@@ -92,9 +141,32 @@ def get_mock_response(content: str) -> str:
 
 
 async def stream_mock_response(content: str) -> AsyncGenerator[str, None]:
-    """Stream mock response character by character."""
+    """Stream response using DeepSeek or fallback to mock."""
     import asyncio
-
+    
+    if USE_DEEPSEEK and deepseek_client:
+        try:
+            response = deepseek_client.chat.completions.create(
+                model=DEEPSEEK_MODEL,
+                messages=[
+                    {"role": "system", "content": "你是Grid AutoPilot电网调度助手，基于DeepSeek大模型，帮助调度员分析和处理电网相关问题。"},
+                    {"role": "user", "content": content}
+                ],
+                temperature=0.7,
+                max_tokens=4096,
+                stream=True
+            )
+            for chunk in response:
+                if chunk.choices[0].delta.content:
+                    yield chunk.choices[0].delta.content
+                    await asyncio.sleep(0.01)
+            return
+        except Exception as e:
+            print(f"⚠️  DeepSeek API 流式调用失败: {e}")
+            yield f"抱歉，当前服务繁忙，请稍后再试。"
+            return
+    
+    # Fallback to mock streaming
     response = get_mock_response(content)
     for char in response:
         yield char
