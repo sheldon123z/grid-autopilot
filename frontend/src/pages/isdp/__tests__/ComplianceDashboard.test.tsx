@@ -48,10 +48,10 @@ vi.mock("../../services/feedbackApi", () => ({
 // Mock framer-motion to avoid animation issues in tests
 vi.mock("framer-motion", () => ({
   motion: {
-    div: ({ children, ...props }: any) => <div {...props}>{children}</div>,
-    button: ({ children, ...props }: any) => <button {...props}>{children}</button>,
-    circle: (props: any) => <circle {...props} />,
-    span: ({ children, ...props }: any) => <span {...props}>{children}</span>,
+    div: ({ children, whileHover, whileTap, variants, layout, layoutId, initial, animate, exit, transition, ...props }: any) => <div {...props}>{children}</div>,
+    button: ({ children, whileHover, whileTap, variants, layout, layoutId, initial, animate, exit, transition, ...props }: any) => <button {...props}>{children}</button>,
+    circle: ({ initial, animate, transition, ...props }: any) => <circle {...props} />,
+    span: ({ children, whileHover, whileTap, variants, layout, layoutId, initial, animate, exit, transition, ...props }: any) => <span {...props}>{children}</span>,
   },
   AnimatePresence: ({ children }: any) => <>{children}</>,
 }));
@@ -126,16 +126,23 @@ describe("ComplianceDashboard", () => {
     });
   });
 
-  it("renders filter tabs", async () => {
+  it("renders filter tabs with counts", async () => {
     renderWithRouter(<ComplianceDashboard />);
 
     await waitFor(() => {
-      expect(screen.getByText(/^All/)).toBeInTheDocument();
+      // Check for All filter tab which includes the count
+      expect(screen.getByText(/^All \(/)).toBeInTheDocument();
     });
 
-    expect(screen.getByText(/Rating/)).toBeInTheDocument();
-    expect(screen.getByText(/Correction/)).toBeInTheDocument();
-    expect(screen.getByText(/Rejection/)).toBeInTheDocument();
+    // Check for type-specific filter tabs - use getAllByText for duplicates
+    const ratingButtons = screen.getAllByText(/Rating/);
+    expect(ratingButtons.length).toBeGreaterThan(0);
+
+    const correctionButtons = screen.getAllByText(/Correction/);
+    expect(correctionButtons.length).toBeGreaterThan(0);
+
+    const rejectionButtons = screen.getAllByText(/Rejection/);
+    expect(rejectionButtons.length).toBeGreaterThan(0);
   });
 
   it("renders refresh button", async () => {
@@ -149,10 +156,14 @@ describe("ComplianceDashboard", () => {
   it("calls API on mount", async () => {
     renderWithRouter(<ComplianceDashboard />);
 
+    // Wait for loading to complete by checking for content
     await waitFor(() => {
-      expect(mockFeedbackApi.getSummary).toHaveBeenCalled();
-      expect(mockFeedbackApi.getRecent).toHaveBeenCalledWith(30);
-    });
+      expect(screen.getByText("Recent Feedback")).toBeInTheDocument();
+    }, { timeout: 3000 });
+
+    // Verify API was called
+    expect(mockFeedbackApi.getSummary).toHaveBeenCalled();
+    expect(mockFeedbackApi.getRecent).toHaveBeenCalledWith(30);
   });
 
   it("shows last 30 days label in footer", async () => {

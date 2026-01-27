@@ -12,7 +12,9 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import ReactECharts from "echarts-for-react";
-import type { EChartsOption } from "echarts";
+// Using loose typing for ECharts to support dynamic chart configurations
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type EChartsOption = Record<string, any>;
 import {
   Download,
   Activity,

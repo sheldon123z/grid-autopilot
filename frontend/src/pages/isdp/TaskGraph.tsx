@@ -1304,7 +1304,7 @@ export function TaskGraph() {
 
   // Delete graph
   const handleDelete = async (id: string) => {
-    if (!confirm("确定要删除这个任务图谱吗？")) return;
+    if (!window.confirm("确定要删除这个任务图谱吗？")) return;
     try {
       await taskGraphApi.deleteGraph(id);
       if (selectedGraph?.id === id) {

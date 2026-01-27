@@ -507,13 +507,14 @@ export function GMCPAIAssistant() {
     persistedState?.currentSessionId || sessions[0]?.id || null
   );
   const [showSidebar, setShowSidebar] = useState(true);
-  const [selectedProvider, setSelectedProvider] = useState<LLMProvider>(
+  // Provider/Model state (setters reserved for future provider selector UI)
+  const [selectedProvider, _setSelectedProvider] = useState<LLMProvider>(
     persistedState?.provider || "ollama"
   );
-  const [selectedModel, setSelectedModel] = useState(
+  const [selectedModel, _setSelectedModel] = useState(
     persistedState?.model || "deepseek-r1:latest"
   );
-  const [availableProviders, setAvailableProviders] = useState<LLMProviderInfo[]>([]);
+  const [_availableProviders, setAvailableProviders] = useState<LLMProviderInfo[]>([]);
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [streamingContent, setStreamingContent] = useState("");

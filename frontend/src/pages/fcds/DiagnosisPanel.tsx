@@ -428,7 +428,7 @@ function DiagnosisTreeNode({ step, isActive, isLast, isFaultPath }: DiagnosisTre
                     initial="hidden"
                     animate="visible"
                   >
-                    {step.evidence.map((ev, idx) => (
+                    {step.evidence.map((ev) => (
                       <motion.li
                         key={ev}
                         variants={itemVariants}
@@ -657,32 +657,43 @@ export function DiagnosisPanel() {
   const [showDiagnosticChain, setShowDiagnosticChain] = useState(true);
   const [showSimilarSection, setShowSimilarSection] = useState(false);
 
+  // Fetch diagnosis history on mount
   useEffect(() => {
     fetchDiagnosisHistory(12);
   }, [fetchDiagnosisHistory]);
 
+  // Derive useMock from error state - use useMemo for derived state instead of useEffect
+  const shouldUseMock = useMemo(() => {
+    if (error && faultViews.length === 0) return true;
+    if (!error && faultViews.length > 0) return false;
+    return useMock; // Keep current state if neither condition matches
+  }, [error, faultViews.length, useMock]);
+
+  // Sync useMock state with derived value only when explicitly changed
   useEffect(() => {
-    if (error && faultViews.length === 0) {
-      setUseMock(true);
+    if (shouldUseMock !== useMock) {
+      // Use requestAnimationFrame to avoid synchronous setState in effect
+      requestAnimationFrame(() => setUseMock(shouldUseMock));
     }
-    if (!error && faultViews.length > 0) {
-      setUseMock(false);
-    }
-  }, [error, faultViews.length]);
+  }, [shouldUseMock, useMock]);
 
-  const faults = useMock ? mockFaults : faultViews;
-  const selectedId = useMock ? localSelectedId : selectedFault?.id ?? null;
+  const faults = shouldUseMock ? mockFaults : faultViews;
+  const selectedId = shouldUseMock ? localSelectedId : selectedFault?.id ?? null;
 
+  // Auto-select first fault when list changes
   useEffect(() => {
     if (!faults.length) return;
     if (selectedId) return;
     const firstId = faults[0].id;
-    if (useMock) {
-      setLocalSelectedId(firstId);
-    } else {
-      selectFault(firstId);
-    }
-  }, [faults, selectedId, selectFault, useMock]);
+    // Use requestAnimationFrame to avoid synchronous setState in effect
+    requestAnimationFrame(() => {
+      if (shouldUseMock) {
+        setLocalSelectedId(firstId);
+      } else {
+        selectFault(firstId);
+      }
+    });
+  }, [faults, selectedId, selectFault, shouldUseMock]);
 
   const filteredFaults = useMemo(() => {
     return faults.filter((fault) => {

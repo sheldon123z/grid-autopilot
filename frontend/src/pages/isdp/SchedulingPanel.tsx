@@ -527,20 +527,33 @@ export function SchedulingPanel() {
     reset: resetExecution,
   } = useAgentExecution();
 
-  const loadTasks = useCallback(async () => {
-    setLoading(true);
-    await new Promise((r) => setTimeout(r, 500));
-    setTasks(mockTasks);
-    setLoading(false);
+  // Load tasks on mount
+  useEffect(() => {
+    let isMounted = true;
+    const fetchTasks = async () => {
+      await new Promise((r) => setTimeout(r, 500));
+      if (isMounted) {
+        setTasks(mockTasks);
+        setLoading(false);
+      }
+    };
+    fetchTasks();
+    return () => {
+      isMounted = false;
+    };
   }, []);
 
+  // Reset page when filters change - using ref to avoid render loop
+  const prevFiltersRef = useRef({ statusFilter, searchTerm });
   useEffect(() => {
-    loadTasks();
-  }, [loadTasks]);
-
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [statusFilter, searchTerm]);
+    if (
+      prevFiltersRef.current.statusFilter !== statusFilter ||
+      prevFiltersRef.current.searchTerm !== searchTerm
+    ) {
+      prevFiltersRef.current = { statusFilter, searchTerm };
+      setCurrentPage(1);
+    }
+  });
 
   // Handle task execution via agent
   const handleExecuteTask = useCallback(async (task: SchedulingTask) => {

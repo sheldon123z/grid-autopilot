@@ -36,7 +36,6 @@ import {
   Shield,
   Tag,
   Zap,
-  ArrowRight,
 } from "lucide-react";
 import { useTranslation } from "../../hooks/useTranslation";
 import { PageHeader } from "../../components/ui/PageHeader";
@@ -74,7 +73,7 @@ const cardHoverVariants = {
   },
 };
 
-const glowPulse = {
+const _glowPulse = {
   initial: { boxShadow: "0 0 0px rgba(167, 139, 250, 0)" },
   animate: {
     boxShadow: [
@@ -292,7 +291,7 @@ const statusConfig: Record<TicketStatus, {
   },
 };
 
-const priorityConfig = {
+const _priorityConfig = {
   high: { label: "高", color: "bg-red-500/20 text-red-400 border-red-500/40", glow: "shadow-[0_0_10px_rgba(239,68,68,0.5)]" },
   medium: { label: "中", color: "bg-yellow-500/20 text-yellow-400 border-yellow-500/40", glow: "shadow-[0_0_10px_rgba(234,179,8,0.5)]" },
   low: { label: "低", color: "bg-green-500/20 text-green-400 border-green-500/40", glow: "shadow-[0_0_10px_rgba(34,197,94,0.5)]" },
