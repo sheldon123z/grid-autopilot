@@ -8,8 +8,8 @@ import logging
 from datetime import datetime
 from typing import Any, Optional
 
-from .config import ExplanationConfig
-from .models import (
+from config import ExplanationConfig
+from models import (
     AlternativeOption,
     ComparisonRequest,
     ComparisonResponse,
@@ -25,7 +25,7 @@ from .models import (
     RiskFactor,
     SeverityLevel,
 )
-from .reasoning_chain import ReasoningChainBuilder
+from reasoning_chain import ReasoningChainBuilder
 
 logger = logging.getLogger(__name__)
 

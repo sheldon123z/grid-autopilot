@@ -8,7 +8,7 @@ import logging
 from datetime import datetime
 from typing import Any, Optional
 
-from .models import ReasoningStep
+from models import ReasoningStep
 
 logger = logging.getLogger(__name__)
 
