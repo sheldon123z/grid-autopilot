@@ -34,29 +34,34 @@ async def lifespan(app: FastAPI):
     """Lifespan context manager for startup and shutdown events."""
     # Startup
     logger.info(f"Starting {settings.SERVICE_NAME} v{settings.VERSION}")
+    logger.info(f"Environment: {settings.ENVIRONMENT}")
 
-    # SECURITY: Validate JWT secret configuration
+    # SECURITY: Validate configuration for production environment
+    # OWASP Reference: A05:2021 - Security Misconfiguration
     # OWASP Reference: A07:2021 - Identification and Authentication Failures
-    if not settings.is_jwt_secret_secure:
-        if not settings.DEBUG:
-            # P0 SECURITY FIX: Block startup in production with insecure JWT secret
-            # This prevents deployment with default/weak secrets that could lead to
-            # authentication bypass via JWT forgery attacks
-            logger.critical(
-                "SECURITY CRITICAL: JWT_SECRET_KEY is insecure! "
-                "Production mode requires a secure secret key. "
-                'Generate with: python -c "import secrets; print(secrets.token_urlsafe(64))"'
-            )
+    if settings.is_production:
+        # In production, all security checks must pass
+        security_errors = settings.validate_production_security()
+        if security_errors:
+            for error in security_errors:
+                logger.critical(f"SECURITY CRITICAL: {error}")
             raise RuntimeError(
-                "SECURITY CRITICAL: Production requires secure JWT_SECRET_KEY. "
-                "Set a strong secret (min 32 chars) via environment variable."
+                "SECURITY CRITICAL: Production security validation failed. "
+                f"Errors: {'; '.join(security_errors)}"
             )
-        else:
-            # Allow insecure secrets only in DEBUG mode with warning
+        logger.info("Production security validation passed")
+    else:
+        # In development/staging, warn about insecure settings but allow startup
+        if not settings.is_jwt_secret_secure:
             logger.warning(
                 "SECURITY WARNING: JWT_SECRET_KEY is using an insecure default value! "
                 "This is acceptable for development but MUST be changed for production. "
                 'Generate with: python -c "import secrets; print(secrets.token_urlsafe(64))"'
+            )
+        if not settings.is_database_url_secure:
+            logger.warning(
+                "SECURITY WARNING: DATABASE_URL contains a development password! "
+                "This is acceptable for local development but MUST be changed for production."
             )
 
     yield

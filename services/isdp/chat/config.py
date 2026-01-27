@@ -32,7 +32,7 @@ class DatabaseConfig(BaseModel):
     port: int = Field(default=5432, ge=1, le=65535)
     database: str = Field(default="grid_autopilot")
     user: str = Field(default="grid_user")
-    password: str = Field(default="grid_password_change_me")
+    password: str = Field(default="DEV_ONLY_PASSWORD")
     min_connections: int = Field(default=5, ge=1, le=100)
     max_connections: int = Field(default=20, ge=1, le=200)
 
@@ -162,9 +162,13 @@ class ServiceSettings(BaseSettings):
     host: str = Field(default="0.0.0.0")
     port: int = Field(default=8102, ge=1, le=65535)
     debug: bool = Field(default=False)
+    # Environment (development, staging, production)
+    environment: str = Field(default="development", env="ENVIRONMENT")
+
     # JWT Authentication
+    # WARNING: Must be set via environment variable in production!
     jwt_secret_key: str = Field(
-        default="dev-secret-key-change-in-production",
+        default="DEV_ONLY_INSECURE_KEY_DO_NOT_USE_IN_PRODUCTION",
         env="JWT_SECRET_KEY",
         description="JWT secret key for token verification",
     )
@@ -185,6 +189,41 @@ class ServiceSettings(BaseSettings):
     default_system_prompt: str = Field(
         default="你是Grid AutoPilot电网调度助手，帮助调度员分析和处理电网相关问题。"
     )
+
+    # Security validation properties
+    @property
+    def is_jwt_secret_secure(self) -> bool:
+        """Check if JWT secret is properly configured."""
+        insecure_defaults = [
+            "dev-secret-key-change-in-production",
+            "DEV_ONLY_INSECURE_KEY_DO_NOT_USE_IN_PRODUCTION",
+            "secret",
+            "changeme",
+        ]
+        return self.jwt_secret_key not in insecure_defaults and len(self.jwt_secret_key) >= 32
+
+    @property
+    def is_database_password_secure(self) -> bool:
+        """Check if database password is not an insecure default."""
+        insecure_patterns = ["DEV_ONLY_PASSWORD", "grid_password_change_me", "changeme"]
+        return self.database.password not in insecure_patterns
+
+    @property
+    def is_production(self) -> bool:
+        """Check if running in production environment."""
+        return self.environment.lower() == "production"
+
+    def validate_production_security(self) -> list[str]:
+        """Validate all security settings for production."""
+        errors = []
+        if not self.is_jwt_secret_secure:
+            errors.append(
+                "JWT_SECRET_KEY is insecure. Generate with: "
+                'python -c "import secrets; print(secrets.token_urlsafe(64))"'
+            )
+        if not self.is_database_password_secure:
+            errors.append("Database password is insecure. Set via environment variable.")
+        return errors
 
 
 _settings: Optional[ServiceSettings] = None

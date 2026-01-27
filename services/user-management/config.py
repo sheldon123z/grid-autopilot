@@ -47,6 +47,10 @@ class Settings(BaseSettings):
     VERSION: str = "0.1.0"
     DEBUG: bool = False
 
+    # Environment (development, staging, production)
+    # IMPORTANT: Set to "production" to enable strict security checks
+    ENVIRONMENT: str = "development"
+
     # Database
     # SECURITY: Must be set via environment variable - no production default
     DATABASE_URL: str = "postgresql+asyncpg://grid_user:DEV_ONLY_PASSWORD@localhost:5432/grid_autopilot"
@@ -83,6 +87,46 @@ class Settings(BaseSettings):
             "changeme",
         ]
         return self.JWT_SECRET_KEY not in insecure_defaults and len(self.JWT_SECRET_KEY) >= 32
+
+    @property
+    def is_database_url_secure(self) -> bool:
+        """Check if database URL doesn't contain insecure default passwords."""
+        insecure_patterns = [
+            "DEV_ONLY_PASSWORD",
+            "grid_password_change_me",
+            "password123",
+            "changeme",
+        ]
+        db_url_lower = self.DATABASE_URL.lower()
+        return not any(pattern.lower() in db_url_lower for pattern in insecure_patterns)
+
+    @property
+    def is_production(self) -> bool:
+        """Check if running in production environment."""
+        return self.ENVIRONMENT.lower() == "production"
+
+    def validate_production_security(self) -> list[str]:
+        """
+        Validate all security settings for production.
+
+        Returns:
+            List of security validation error messages. Empty if all checks pass.
+        """
+        errors = []
+
+        if not self.is_jwt_secret_secure:
+            errors.append(
+                "JWT_SECRET_KEY is insecure. Generate a secure key with: "
+                'python -c "import secrets; print(secrets.token_urlsafe(64))"'
+            )
+
+        if not self.is_database_url_secure:
+            errors.append(
+                "DATABASE_URL contains an insecure default password. "
+                "Set a strong password via environment variable."
+            )
+
+        return errors
 
     # Password
     PASSWORD_MIN_LENGTH: int = 8

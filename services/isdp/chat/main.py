@@ -62,6 +62,29 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     settings = get_settings()
     _start_time = datetime.now()
 
+    # SECURITY: Validate configuration for production environment
+    # OWASP Reference: A05:2021 - Security Misconfiguration
+    print(f"Starting {settings.service_name} in {settings.environment} environment")
+
+    if settings.is_production:
+        security_errors = settings.validate_production_security()
+        if security_errors:
+            for error in security_errors:
+                print(f"SECURITY CRITICAL: {error}", file=sys.stderr)
+            raise RuntimeError(
+                f"SECURITY CRITICAL: Production security validation failed. "
+                f"Errors: {'; '.join(security_errors)}"
+            )
+        print("Production security validation passed")
+    else:
+        # In development, warn but allow startup
+        if not settings.is_jwt_secret_secure:
+            print(
+                "SECURITY WARNING: JWT_SECRET_KEY is using an insecure default! "
+                "This is OK for development but MUST be changed for production.",
+                file=sys.stderr
+            )
+
     # Initialize authentication
     setup_service_auth(app, jwt_secret_key=settings.jwt_secret_key, service_name="isdp-chat")
 
