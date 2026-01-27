@@ -10,6 +10,7 @@ The system SHALL persist execution records to PostgreSQL for long-term retention
 - **WHEN** a new execution is started
 - **THEN** a record is inserted into the `executions` table
 - **AND** the record includes user_id, session_id, title, source, and status="pending"
+- **AND** the record includes estimated_duration_seconds if available
 
 #### Scenario: Update execution progress
 - **WHEN** execution progress changes
@@ -19,6 +20,30 @@ The system SHALL persist execution records to PostgreSQL for long-term retention
 #### Scenario: Complete execution
 - **WHEN** an execution completes (success or failure)
 - **THEN** the record is updated with final status, completed_at, final_response, result_cards, and errors
+
+### Requirement: Execution Duration Estimation
+
+The system SHALL provide estimated execution duration to help users understand task completion time.
+
+#### Scenario: Estimate based on task type
+- **WHEN** an execution is created with a known task_type (e.g., diagnosis, report, query)
+- **THEN** the system sets `estimated_duration_seconds` based on historical averages for that task type
+- **AND** the estimate is included in the API response
+
+#### Scenario: Update estimate during execution
+- **WHEN** execution planning phase completes and total_steps is known
+- **THEN** the system may refine `estimated_duration_seconds` based on step count
+- **AND** broadcasts the updated estimate via WebSocket
+
+#### Scenario: No estimate available
+- **WHEN** task type is unknown or no historical data exists
+- **THEN** `estimated_duration_seconds` is set to NULL
+- **AND** frontend displays "估计时间未知" instead of a specific duration
+
+#### Scenario: Track actual duration for future estimates
+- **WHEN** an execution completes successfully
+- **THEN** the system records actual_duration_seconds = completed_at - created_at
+- **AND** this data can be used to improve future estimates (out of scope for initial implementation)
 
 ### Requirement: Execution Event Stream
 

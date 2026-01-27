@@ -114,6 +114,25 @@ Default retention period of 30 days, configurable via environment variable.
 - Power grid compliance may require longer retention
 - Daily cleanup job prevents unbounded growth
 
+### Decision 7: Fallback Polling with Degraded Mode
+
+When WebSocket connection fails after max retries, frontend falls back to REST polling.
+
+**Rationale:**
+- Ensures users receive updates even when WebSocket is blocked (corporate firewalls, network issues)
+- 60-second polling interval balances freshness with server load
+- Degraded mode indicator keeps users informed
+- Background WebSocket retry (every 5 minutes) allows automatic recovery
+
+### Decision 8: Execution Duration Estimation
+
+Provide estimated task duration based on task type, with actual duration tracking.
+
+**Rationale:**
+- Users want to know how long tasks will take before deciding to wait or leave
+- Historical data (actual_duration_seconds) enables future ML-based estimation
+- Graceful handling of unknown estimates (display "估计时间未知")
+
 ## Database Schema
 
 ### executions Table
@@ -132,6 +151,8 @@ CREATE TABLE executions (
     current_step INT,
     total_steps INT,
     step_title VARCHAR(200),
+    estimated_duration_seconds INT,          -- 预估执行时长（秒）
+    actual_duration_seconds INT,             -- 实际执行时长（秒），完成后计算
     final_response TEXT,
     result_cards JSONB DEFAULT '[]',
     errors JSONB DEFAULT '[]',

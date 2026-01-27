@@ -1,7 +1,7 @@
 ## 1. Database Layer
 
 - [ ] 1.1 Create database migration script `007_add_executions_tables.sql`:
-  - `executions` table with all fields
+  - `executions` table with all fields (including estimated_duration_seconds, actual_duration_seconds)
   - `execution_events` table
   - Indexes for user_id, session_id, status, created_at
   - NOTIFY trigger function and trigger
@@ -44,17 +44,24 @@
   - Replace InMemoryExecutionStore injection
   - Verify all execution lifecycle methods work
 
-- [ ] 3.2 Update execution API routes to support new features:
+- [ ] 3.2 Implement execution duration estimation:
+  - Add `DurationEstimator` service with task_type → estimated_seconds mapping
+  - Default estimates: query=30s, diagnosis=120s, report=180s, ticket=60s
+  - Calculate actual_duration_seconds on completion
+  - Include estimated_duration_seconds in API responses
+
+- [ ] 3.3 Update execution API routes to support new features:
   - Add pagination parameters (page, page_size) to list endpoint
   - Add time range filter support
   - Add soft delete endpoint
+  - Include estimated_duration_seconds in response
 
-- [ ] 3.3 Add service recovery on startup:
+- [ ] 3.4 Add service recovery on startup:
   - Query stale running executions
   - Mark as failed with "Service restarted" error
   - Log recovery actions
 
-- [ ] 3.4 Add daily cleanup job:
+- [ ] 3.5 Add daily cleanup job:
   - Delete executions where expires_at < NOW()
   - Use APScheduler or similar for scheduling
   - Log cleanup statistics
@@ -65,16 +72,19 @@
   - WebSocket connection management
   - Reconnection with exponential backoff (1s, 2s, 4s, 8s, 16s, max 5 retries)
   - Context for child components
+  - Degraded mode indicator when WebSocket unavailable
 
 - [ ] 4.2 Implement `useNotifications` hook in `frontend/src/hooks/useNotifications.ts`:
   - Subscribe to execution updates
   - Handle message types (update, complete, error)
   - Sync with executionStore on reconnect
+  - Fallback polling every 60s when WebSocket fails after max retries
 
 - [ ] 4.3 Implement `useWebSocket` hook in `frontend/src/hooks/useWebSocket.ts`:
   - Generic WebSocket hook with auto-reconnect
-  - Connection state tracking
+  - Connection state tracking (connected, connecting, disconnected, degraded)
   - Send message helper
+  - Background WebSocket retry every 5 minutes in degraded mode
 
 ## 5. Frontend UI Components
 
@@ -87,6 +97,7 @@
   - Real-time progress updates
   - New task appears immediately
   - Completion notification inline
+  - Display estimated remaining time (estimated_duration - elapsed)
 
 - [ ] 5.3 Update `TaskCenter` page:
   - Add pagination controls
@@ -120,6 +131,8 @@
   - Start task → leave page → receive notification on return
   - Multi-tab: start task in tab A, see update in tab B
   - Reconnection: disconnect → reconnect → sync state
+  - Fallback polling: block WebSocket → verify polling kicks in after 5 retries
+  - Duration estimation: verify estimated time displays and updates
 
 ## 7. Documentation
 

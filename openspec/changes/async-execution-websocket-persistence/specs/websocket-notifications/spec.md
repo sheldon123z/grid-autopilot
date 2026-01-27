@@ -90,3 +90,25 @@ The system SHALL allow clients to subscribe to specific executions.
 #### Scenario: Unsubscribe resets to all
 - **WHEN** a client sends `{"type": "unsubscribe"}`
 - **THEN** the client receives notifications for all user's executions again
+
+### Requirement: Reconnection and Fallback Strategy
+
+The system SHALL provide robust reconnection handling and fallback mechanisms when WebSocket is unavailable.
+
+#### Scenario: Exponential backoff reconnection
+- **WHEN** a WebSocket connection is lost unexpectedly
+- **THEN** the client attempts to reconnect with exponential backoff (1s, 2s, 4s, 8s, 16s)
+- **AND** maximum retry attempts is 5
+- **AND** after successful reconnect, client syncs missed updates via REST API
+
+#### Scenario: Fallback polling when WebSocket unavailable
+- **WHEN** WebSocket connection fails after maximum retries (5 attempts)
+- **THEN** the frontend falls back to polling `/api/v1/executions?status=running` every 60 seconds
+- **AND** a degraded mode indicator is shown to the user
+- **AND** WebSocket reconnection is retried every 5 minutes in background
+
+#### Scenario: State sync on reconnection
+- **WHEN** WebSocket connection is re-established after disconnection
+- **THEN** the client immediately calls `/api/v1/executions?status=running` to sync state
+- **AND** any executions completed during disconnection are shown as notifications
+- **AND** the fallback polling is disabled
