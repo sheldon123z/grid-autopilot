@@ -9,6 +9,7 @@ import { useState, FormEvent, useEffect } from 'react';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { LogIn, AlertCircle, Zap, Shield, Activity, ChevronRight } from 'lucide-react';
+import { useMobile } from '../../hooks/useMobile';
 import { useAuthStore } from '../../stores/authStore';
 import { TextInput, PasswordInput, Checkbox } from '../../components/ui/FormInput';
 import {
@@ -128,6 +129,7 @@ function PlatformStats() {
 export function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
+  const { isMobile } = useMobile();
   const login = useAuthStore((state) => state.login);
   const error = useAuthStore((state) => state.error);
   const isLoading = useAuthStore((state) => state.isLoading);
@@ -185,27 +187,40 @@ export function LoginPage() {
 
   return (
     <div className="min-h-screen flex items-center justify-center relative overflow-hidden bg-grid-bg">
-      {/* Background Effects */}
-      <AnimatedGrid opacity={0.03} animate />
-      <NeuralNetwork nodeCount={15} className="opacity-30" />
-      <EnergyParticles count={25} />
-      <ScanLine speed={10} />
+      {/* Background Effects - simplified on mobile for performance */}
+      {!isMobile && (
+        <>
+          <AnimatedGrid opacity={0.03} animate />
+          <NeuralNetwork nodeCount={15} className="opacity-30" />
+          <EnergyParticles count={25} />
+          <ScanLine speed={10} />
+        </>
+      )}
+      {isMobile && <AnimatedGrid opacity={0.02} animate={false} />}
 
-      {/* Corner Power Pulses */}
-      <div className="absolute top-20 left-20 opacity-20">
-        <PowerPulse size={150} />
-      </div>
-      <div className="absolute bottom-20 right-20 opacity-20">
-        <PowerPulse size={120} color="rgba(167, 139, 250, 0.3)" />
-      </div>
+      {/* Corner Power Pulses - hidden on mobile */}
+      {!isMobile && (
+        <>
+          <div className="absolute top-20 left-20 opacity-20">
+            <PowerPulse size={150} />
+          </div>
+          <div className="absolute bottom-20 right-20 opacity-20">
+            <PowerPulse size={120} color="rgba(167, 139, 250, 0.3)" />
+          </div>
+        </>
+      )}
 
       {/* Gradient Overlays */}
       <div className="absolute inset-0 bg-gradient-to-br from-grid-accent/5 via-transparent to-grid-isdp/5" />
       <div className="absolute inset-0 bg-[radial-gradient(ellipse_80%_50%_at_50%_-20%,rgba(0,240,255,0.12),transparent)]" />
 
-      {/* System Status */}
-      <SystemStatus />
-      <PlatformStats />
+      {/* System Status - hidden on mobile */}
+      {!isMobile && (
+        <>
+          <SystemStatus />
+          <PlatformStats />
+        </>
+      )}
 
       {/* Main Content */}
       <motion.div

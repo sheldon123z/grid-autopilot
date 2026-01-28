@@ -5,6 +5,7 @@
 
 import { useState, useMemo, useRef, useEffect, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import { useMobile } from "../hooks/useMobile";
 import {
   Search,
   Book,
@@ -828,6 +829,7 @@ interface SearchSuggestion {
 
 export function HelpPage() {
   const { language } = useAppStore();
+  const { isMobile, isTablet } = useMobile();
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedItem, setSelectedItem] = useState<DocItem | null>(null);
   const [expandedSections, setExpandedSections] = useState<string[]>(["quickstart", "gmcp", "isdp", "fcds"]);
@@ -1033,8 +1035,8 @@ export function HelpPage() {
 
   return (
     <div className="relative min-h-[calc(100vh-4rem)] p-6 overflow-hidden">
-      {/* Animated Grid Background (Subtle) */}
-      <AnimatedGrid opacity={0.015} animate={true} />
+      {/* Animated Grid Background (Subtle) - disabled on mobile for performance */}
+      {!isMobile && <AnimatedGrid opacity={0.015} animate={true} />}
 
       {/* Header with centered search */}
       <div className="relative z-10 mb-8">
@@ -1173,14 +1175,14 @@ export function HelpPage() {
       </div>
 
       {/* Main Content */}
-      <div className="relative z-10 grid grid-cols-12 gap-6">
+      <div className={`relative z-10 ${isMobile ? 'flex flex-col gap-4' : 'grid grid-cols-12 gap-6'}`}>
         {/* Sidebar Navigation */}
         <motion.div
           ref={sidebarRef}
           initial={{ opacity: 0, x: -20 }}
           animate={{ opacity: 1, x: 0 }}
           transition={{ delay: 0.2 }}
-          className="col-span-3 relative"
+          className={`${isMobile ? 'w-full' : 'col-span-3'} relative`}
         >
           {/* Scroll Progress Indicator */}
           {selectedItem && (
@@ -1299,7 +1301,7 @@ export function HelpPage() {
           initial={{ opacity: 0, x: 20 }}
           animate={{ opacity: 1, x: 0 }}
           transition={{ delay: 0.3 }}
-          className="col-span-9"
+          className={isMobile ? 'w-full' : 'col-span-9'}
         >
           <div
             ref={contentRef}
@@ -1551,7 +1553,7 @@ export function HelpPage() {
               animate={{ opacity: 1, x: 0 }}
               exit={{ opacity: 0, x: 100 }}
               transition={{ type: "spring", damping: 25, stiffness: 300 }}
-              className="fixed right-0 top-0 h-screen w-[480px] bg-grid-surface border-l border-grid-border z-50 flex flex-col shadow-elevated"
+              className={`fixed right-0 top-0 h-screen ${isMobile ? 'w-full' : 'w-[480px]'} bg-grid-surface border-l border-grid-border z-50 flex flex-col shadow-elevated`}
             >
               {/* Chat Header */}
               <div className="flex items-center justify-between p-4 border-b border-grid-border bg-grid-panel/50">

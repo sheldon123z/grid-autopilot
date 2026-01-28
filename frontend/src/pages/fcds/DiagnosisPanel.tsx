@@ -32,6 +32,7 @@ import { PageHeader } from "../../components/ui/PageHeader";
 import { StatCard, StatGrid } from "../../components/ui/StatCard";
 import { FilterBar } from "../../components/ui/FilterBar";
 import { AnimatedGrid } from "../../components/effects";
+import { useMobile } from "../../hooks/useMobile";
 import type { FaultDiagnosisView, FaultStatus, RiskLevel } from "../../types/fault";
 
 // ============================================

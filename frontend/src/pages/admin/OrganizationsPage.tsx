@@ -41,6 +41,7 @@ import { TextInput, Textarea } from '../../components/ui/FormInput';
 import { useAuthStore } from '../../stores/authStore';
 import { formatApiError } from '../../utils/errorHandler';
 import { AnimatedGrid, DataStream } from '../../components/effects';
+import { useMobile } from '../../hooks/useMobile';
 
 // ============================================
 // Types

@@ -8,6 +8,7 @@ import React, { useEffect, useCallback, Suspense, useState, Component, type Reac
 import { Canvas } from "@react-three/fiber";
 import { motion, AnimatePresence } from "framer-motion";
 import { useLocale } from "../../hooks/useLocale";
+import { useMobile } from "../../hooks/useMobile";
 import { AnimatedGrid, EnergyParticles, ScanLine } from "../../components/effects";
 
 // ============================================
@@ -1472,6 +1473,7 @@ function ToolbarButton({
 // ============================================
 
 export function DigitalTwin() {
+  const { isMobile, isTablet } = useMobile();
   const initializeScene = useDigitalTwinStore((s) => s.initializeScene);
   const isLoading = useDigitalTwinStore((s) => s.isLoading);
   const isInitialized = useDigitalTwinStore((s) => s.isInitialized);
@@ -1479,6 +1481,9 @@ export function DigitalTwin() {
   const loadingProgress = useDigitalTwinStore((s) => s.loadingProgress);
   const selectedEquipment = useDigitalTwinStore(selectSelectedEquipment);
   const focusOnEquipment = useDigitalTwinStore((s) => s.focusOnEquipment);
+
+  // Mobile panel state
+  const [mobilePanel, setMobilePanel] = useState<'none' | 'left' | 'right'>('none');
 
   // Modal state - controlled by user dismissal, auto-opens when equipment is selected
   const [modalDismissed, setModalDismissed] = useState(false);
@@ -1570,84 +1575,126 @@ export function DigitalTwin() {
 
   return (
     <motion.div
-      className="h-[calc(100vh-8rem)] flex gap-4 relative"
+      className={`${isMobile ? 'h-[calc(100vh-4rem)]' : 'h-[calc(100vh-8rem)]'} flex gap-4 relative`}
       variants={containerVariants}
       initial="hidden"
       animate="visible"
     >
-      {/* Background Effects */}
-      <div className="absolute inset-0 pointer-events-none overflow-hidden rounded-xl -z-10">
-        <AnimatedGrid
-          opacity={0.015}
-          color="rgba(0, 255, 208, VAR)"
-          animate={true}
-        />
-        <EnergyParticles count={10} />
-      </div>
+      {/* Background Effects - Simplified on mobile */}
+      {!isMobile && (
+        <div className="absolute inset-0 pointer-events-none overflow-hidden rounded-xl -z-10">
+          <AnimatedGrid
+            opacity={0.015}
+            color="rgba(0, 255, 208, VAR)"
+            animate={!isTablet}
+          />
+          {!isTablet && <EnergyParticles count={10} />}
+        </div>
+      )}
 
       {/* GMCP Gradient Overlay */}
-      <div
-        className="absolute inset-0 pointer-events-none rounded-xl -z-10"
-        style={{
-          background: `
-            radial-gradient(ellipse 80% 50% at 20% 0%, rgba(0, 255, 208, 0.03), transparent),
-            radial-gradient(ellipse 80% 50% at 80% 100%, rgba(0, 255, 208, 0.02), transparent)
-          `,
-        }}
-      />
+      {!isMobile && (
+        <div
+          className="absolute inset-0 pointer-events-none rounded-xl -z-10"
+          style={{
+            background: `
+              radial-gradient(ellipse 80% 50% at 20% 0%, rgba(0, 255, 208, 0.03), transparent),
+              radial-gradient(ellipse 80% 50% at 80% 100%, rgba(0, 255, 208, 0.02), transparent)
+            `,
+          }}
+        />
+      )}
 
-      {/* Left Sidebar */}
-      <motion.div
-        className="w-72 flex-shrink-0 space-y-4 overflow-y-auto scrollbar-thin"
-        variants={slideInLeft}
-      >
-        <ViewControls />
-        <EquipmentInfoPanel />
-      </motion.div>
+      {/* Mobile Control Bar */}
+      {isMobile && (
+        <div className="absolute top-2 left-2 right-2 z-20 flex justify-between">
+          <motion.button
+            whileTap={{ scale: 0.95 }}
+            onClick={() => setMobilePanel(mobilePanel === 'left' ? 'none' : 'left')}
+            className="px-3 py-2 rounded-lg text-xs font-medium flex items-center gap-1.5"
+            style={{
+              background: mobilePanel === 'left' ? "rgba(0, 255, 208, 0.2)" : "rgba(14, 20, 32, 0.9)",
+              border: mobilePanel === 'left' ? "1px solid rgba(0, 255, 208, 0.4)" : "1px solid rgba(48, 68, 100, 0.4)",
+              color: mobilePanel === 'left' ? "rgb(0, 255, 208)" : "rgb(120, 140, 165)",
+            }}
+          >
+            <Layers className="w-4 h-4" />
+            控制
+          </motion.button>
+          <motion.button
+            whileTap={{ scale: 0.95 }}
+            onClick={() => setMobilePanel(mobilePanel === 'right' ? 'none' : 'right')}
+            className="px-3 py-2 rounded-lg text-xs font-medium flex items-center gap-1.5"
+            style={{
+              background: mobilePanel === 'right' ? "rgba(0, 255, 208, 0.2)" : "rgba(14, 20, 32, 0.9)",
+              border: mobilePanel === 'right' ? "1px solid rgba(0, 255, 208, 0.4)" : "1px solid rgba(48, 68, 100, 0.4)",
+              color: mobilePanel === 'right' ? "rgb(0, 255, 208)" : "rgb(120, 140, 165)",
+            }}
+          >
+            <Monitor className="w-4 h-4" />
+            状态
+          </motion.button>
+        </div>
+      )}
+
+      {/* Left Sidebar - Hidden on mobile, shown in overlay */}
+      {!isMobile && (
+        <motion.div
+          className="w-72 flex-shrink-0 space-y-4 overflow-y-auto scrollbar-thin"
+          variants={slideInLeft}
+        >
+          <ViewControls />
+          <EquipmentInfoPanel />
+        </motion.div>
+      )}
 
       {/* Main 3D Canvas */}
       <motion.div
-        className="flex-1 relative rounded-xl overflow-hidden"
+        className={`flex-1 relative ${isMobile ? 'rounded-lg' : 'rounded-xl'} overflow-hidden`}
         style={{
           background: "linear-gradient(145deg, rgba(14, 20, 32, 0.95), rgba(10, 14, 24, 0.9))",
           border: "1px solid rgba(0, 255, 208, 0.15)",
-          boxShadow: `
+          boxShadow: isMobile ? 'none' : `
             0 4px 40px rgba(0, 0, 0, 0.4),
             inset 0 0 60px rgba(0, 255, 208, 0.02)
           `,
         }}
         variants={fadeInScale}
       >
-        {/* Scan line effect */}
-        <ScanLine speed={12} color="rgba(0, 255, 208, 0.15)" />
+        {/* Scan line effect - simplified on mobile */}
+        {!isMobile && <ScanLine speed={12} color="rgba(0, 255, 208, 0.15)" />}
 
-        {/* Corner accents */}
-        <div
-          className="absolute top-0 left-0 w-20 h-20 pointer-events-none"
-          style={{
-            background: "linear-gradient(135deg, rgba(0, 255, 208, 0.1), transparent 50%)",
-          }}
-        />
-        <div
-          className="absolute bottom-0 right-0 w-20 h-20 pointer-events-none"
-          style={{
-            background: "linear-gradient(315deg, rgba(0, 255, 208, 0.1), transparent 50%)",
-          }}
-        />
+        {/* Corner accents - hidden on mobile */}
+        {!isMobile && (
+          <>
+            <div
+              className="absolute top-0 left-0 w-20 h-20 pointer-events-none"
+              style={{
+                background: "linear-gradient(135deg, rgba(0, 255, 208, 0.1), transparent 50%)",
+              }}
+            />
+            <div
+              className="absolute bottom-0 right-0 w-20 h-20 pointer-events-none"
+              style={{
+                background: "linear-gradient(315deg, rgba(0, 255, 208, 0.1), transparent 50%)",
+              }}
+            />
+          </>
+        )}
 
-        {/* Toolbar */}
-        <Toolbar />
+        {/* Toolbar - repositioned on mobile */}
+        {!isMobile && <Toolbar />}
 
         <CanvasErrorBoundary>
           <Canvas
-            shadows
+            shadows={!isMobile}
             gl={{
-              antialias: true,
+              antialias: !isMobile,
               alpha: false,
-              precision: "highp",
-              powerPreference: "high-performance",
+              precision: isMobile ? "mediump" : "highp",
+              powerPreference: isMobile ? "low-power" : "high-performance",
             }}
-            dpr={[1, 2]}
+            dpr={isMobile ? 1 : [1, 2]}
             style={{ background: "#0a0e18" }}
           >
             <Suspense fallback={<LoadingFallback />}>
@@ -1657,14 +1704,64 @@ export function DigitalTwin() {
         </CanvasErrorBoundary>
       </motion.div>
 
-      {/* Right Sidebar */}
-      <motion.div
-        className="w-72 flex-shrink-0 space-y-4 overflow-y-auto scrollbar-thin"
-        variants={slideInRight}
-      >
-        <SystemStatus />
-        <ScenarioControls />
-      </motion.div>
+      {/* Right Sidebar - Hidden on mobile, shown in overlay */}
+      {!isMobile && (
+        <motion.div
+          className="w-72 flex-shrink-0 space-y-4 overflow-y-auto scrollbar-thin"
+          variants={slideInRight}
+        >
+          <SystemStatus />
+          <ScenarioControls />
+        </motion.div>
+      )}
+
+      {/* Mobile Overlay Panels */}
+      <AnimatePresence>
+        {isMobile && mobilePanel !== 'none' && (
+          <>
+            {/* Backdrop */}
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="absolute inset-0 bg-black/50 z-30"
+              onClick={() => setMobilePanel('none')}
+            />
+            {/* Panel */}
+            <motion.div
+              initial={{ y: '100%' }}
+              animate={{ y: 0 }}
+              exit={{ y: '100%' }}
+              transition={{ type: 'spring', damping: 25, stiffness: 300 }}
+              className="absolute bottom-0 left-0 right-0 z-40 max-h-[70vh] overflow-y-auto rounded-t-2xl"
+              style={{
+                background: 'linear-gradient(150deg, rgba(14, 20, 32, 0.98), rgba(10, 14, 24, 0.95))',
+                border: '1px solid rgba(0, 255, 208, 0.2)',
+                borderBottom: 'none',
+              }}
+            >
+              {/* Handle */}
+              <div className="flex justify-center py-3">
+                <div className="w-10 h-1 rounded-full bg-grid-muted/50" />
+              </div>
+              <div className="px-4 pb-6 space-y-4">
+                {mobilePanel === 'left' && (
+                  <>
+                    <ViewControls />
+                    <EquipmentInfoPanel />
+                  </>
+                )}
+                {mobilePanel === 'right' && (
+                  <>
+                    <SystemStatus />
+                    <ScenarioControls />
+                  </>
+                )}
+              </div>
+            </motion.div>
+          </>
+        )}
+      </AnimatePresence>
 
       {/* Equipment Detail Modal */}
       {selectedEquipment && (

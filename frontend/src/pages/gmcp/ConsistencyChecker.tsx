@@ -37,6 +37,7 @@ import {
   CircleDot,
 } from "lucide-react";
 import { useTranslation } from "../../hooks/useTranslation";
+import { useMobile } from "../../hooks/useMobile";
 import { PageHeader } from "../../components/ui/PageHeader";
 import { AnimatedGrid } from "../../components/effects";
 
@@ -925,6 +926,7 @@ const TopologyOverlay = memo(function TopologyOverlay({
 
 export const ConsistencyChecker = () => {
   const { t } = useTranslation("consistency");
+  const { isMobile, isTablet } = useMobile();
 
   // State
   const [discrepancies, setDiscrepancies] = useState<Discrepancy[]>([]);
@@ -1334,25 +1336,24 @@ export const ConsistencyChecker = () => {
         </motion.div>
 
         {/* Tab Navigation */}
-        <div className="flex items-center gap-2 p-1.5 bg-grid-surface/50 rounded-xl border border-grid-border/40 backdrop-blur-sm">
+        <div className={`flex items-center gap-2 p-1.5 bg-grid-surface/50 rounded-xl border border-grid-border/40 backdrop-blur-sm ${isMobile ? 'overflow-x-auto scrollbar-hide -mx-3 px-3' : ''}`}>
           {[
-            { id: "discrepancies", label: "差异列表", icon: AlertTriangle },
-            { id: "topology", label: "拓扑分布", icon: MapPin },
-            { id: "history", label: "校验历史", icon: Clock },
-            { id: "report", label: "分析报告", icon: BarChart3 },
+            { id: "discrepancies", label: isMobile ? "差异" : "差异列表", icon: AlertTriangle },
+            { id: "topology", label: isMobile ? "拓扑" : "拓扑分布", icon: MapPin },
+            { id: "history", label: isMobile ? "历史" : "校验历史", icon: Clock },
+            { id: "report", label: isMobile ? "报告" : "分析报告", icon: BarChart3 },
           ].map((tab) => (
             <motion.button
               key={tab.id}
               onClick={() => setActiveTab(tab.id as typeof activeTab)}
-              whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.98 }}
-              className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all ${
+              className={`flex items-center gap-1.5 ${isMobile ? 'px-3 py-1.5 text-xs' : 'px-4 py-2 text-sm'} rounded-lg font-medium transition-all flex-shrink-0 ${
                 activeTab === tab.id
                   ? "bg-[#00ffd0]/20 text-[#00ffd0] border border-[#00ffd0]/30 shadow-[0_0_15px_rgba(0,255,208,0.15)]"
                   : "text-grid-muted hover:text-grid-text hover:bg-grid-panel/50"
               }`}
             >
-              <tab.icon className="w-4 h-4" />
+              <tab.icon className={isMobile ? "w-3.5 h-3.5" : "w-4 h-4"} />
               {tab.label}
             </motion.button>
           ))}

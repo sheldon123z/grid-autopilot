@@ -38,6 +38,7 @@ import type { AuditLog, AuditLogFilters } from '../../types/auth';
 import { DataTable, ColumnDef, SortState } from '../../components/ui/DataTable';
 import { useAuthStore } from '../../stores/authStore';
 import { AnimatedGrid, DataStream, ScanLine } from '../../components/effects';
+import { useMobile } from '../../hooks/useMobile';
 
 // ============================================
 // Constants

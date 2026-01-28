@@ -43,6 +43,7 @@ import type { Alarm, AlarmSeverity, CEPMatch } from "../../types";
 import { AnimatedGrid } from "../../components/effects";
 import { PageHeader } from "../../components/ui/PageHeader";
 import { StatCard, StatGrid } from "../../components/ui/StatCard";
+import { useMobile } from "../../hooks/useMobile";
 
 // ============================================
 // FCDS Theme Colors (Coral Red: #ff6b8a)

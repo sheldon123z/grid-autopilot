@@ -41,6 +41,7 @@ import { TextInput, Textarea, Checkbox } from '../../components/ui/FormInput';
 import { useAuthStore } from '../../stores/authStore';
 import { formatApiError } from '../../utils/errorHandler';
 import { AnimatedGrid, ScanLine, EnergyParticles } from '../../components/effects';
+import { useMobile } from '../../hooks/useMobile';
 
 // ============================================
 // Types

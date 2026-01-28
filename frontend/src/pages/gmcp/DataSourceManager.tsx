@@ -37,6 +37,7 @@ import {
 } from "lucide-react";
 import { dataIngestionApi } from "../../api/client";
 import { useAppStore } from "../../stores";
+import { useMobile } from "../../hooks/useMobile";
 import { AnimatedGrid, DataStream } from "../../components/effects";
 import type { DataSource } from "../../types";
 
@@ -1028,6 +1029,7 @@ type ViewMode = "grid" | "table";
 
 export function DataSourceManager() {
   const { language } = useAppStore();
+  const { isMobile, isTablet } = useMobile();
   const [dataSources, setDataSources] = useState<DataSource[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");

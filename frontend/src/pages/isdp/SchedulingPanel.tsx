@@ -42,6 +42,7 @@ import { FilterChip, FilterChipGroup } from "../../components/ui/FilterBar";
 import { StatCard, StatGrid } from "../../components/ui/StatCard";
 import { useAgentExecution } from "../../hooks/useAgentExecution";
 import { AnimatedGrid } from "../../components/effects";
+import { useMobile } from "../../hooks/useMobile";
 
 // ══════════════════════════════════════════════════════════════════════════════
 // Mock Data

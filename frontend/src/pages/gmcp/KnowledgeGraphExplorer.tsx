@@ -19,6 +19,7 @@ import {
 import { CypherEditor } from "../../components/CypherEditor";
 import type { KnowledgeEntity, KnowledgeRelation, KnowledgeQueryResult } from "../../types";
 import { useTranslation } from "../../hooks/useTranslation";
+import { useMobile } from "../../hooks/useMobile";
 import { PageHeader } from "../../components/ui/PageHeader";
 import { useNeo4jMutation, useNeo4jHealth } from "../../hooks/useNeo4jQuery";
 import { useQueryHistory, formatQueryTimestamp, truncateQuery } from "../../hooks/useQueryHistory";
@@ -756,6 +757,7 @@ function SearchPanel({
 
 export function KnowledgeGraphExplorer() {
   const { t } = useTranslation("knowledgeGraph");
+  const { isMobile, isTablet } = useMobile();
 
   // ═══════════════════════════════════════════════════════════════════════════
   // Neo4j API Integration
@@ -1190,12 +1192,12 @@ export function KnowledgeGraphExplorer() {
         />
 
         {/* Main content */}
-        <div className="relative grid grid-cols-12 gap-6 mt-6">
+        <div className={`relative grid ${isMobile ? 'grid-cols-1 gap-4' : 'grid-cols-12 gap-6'} mt-6`}>
           {/* Collapsible Query panel - Left sidebar */}
           <AnimatePresence>
             {!sidebarCollapsed && (
               <motion.div
-                className="col-span-12 lg:col-span-4 xl:col-span-3 space-y-4"
+                className={isMobile ? 'space-y-4' : 'col-span-12 lg:col-span-4 xl:col-span-3 space-y-4'}
                 initial={{ opacity: 0, x: -20 }}
                 animate={{ opacity: 1, x: 0 }}
                 exit={{ opacity: 0, x: -20 }}
@@ -1476,7 +1478,7 @@ export function KnowledgeGraphExplorer() {
           </AnimatePresence>
 
           {/* Results panel */}
-          <div className={`col-span-12 transition-all duration-300 ${
+          <div className={isMobile ? '' : `col-span-12 transition-all duration-300 ${
             sidebarCollapsed ? "lg:col-span-12" : "lg:col-span-8 xl:col-span-9"
           }`}>
             <motion.div

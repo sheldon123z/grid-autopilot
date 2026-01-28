@@ -28,6 +28,7 @@ import {
 } from "lucide-react";
 import { feedbackApi, FeedbackRecord, FeedbackSummary } from "../../services/feedbackApi";
 import { AnimatedGrid } from "../../components/effects";
+import { useMobile } from "../../hooks/useMobile";
 
 // ============================================
 // Types & Constants

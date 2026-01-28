@@ -43,6 +43,7 @@ import { useAppStore, useLLMConfigStore } from "../../stores";
 import type { ChatMessage, LLMTemplate } from "../../types";
 import { PROVIDER_DISPLAY_CONFIG } from "../../types/llm";
 import { AnimatedGrid } from "../../components/effects";
+import { useMobile } from "../../hooks/useMobile";
 
 // Default user ID for demo (in production, this would come from auth)
 const DEFAULT_USER_ID = "demo-user";

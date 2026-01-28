@@ -39,6 +39,7 @@ import { useLocale } from "../../hooks/useLocale";
 import { StatCard, StatGrid } from "../../components/ui/StatCard";
 import { EChartsWrapper } from "../../components/ui/EChartsWrapper";
 import { AnimatedGrid, ScanLine, PowerPulse } from "../../components/effects";
+import { useMobile } from "../../hooks/useMobile";
 import type { EChartsOption } from "echarts";
 
 // ============================================

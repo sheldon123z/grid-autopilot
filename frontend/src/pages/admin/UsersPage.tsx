@@ -46,6 +46,7 @@ import { validatePassword } from '../../utils/passwordStrength';
 import { useAuthStore } from '../../stores/authStore';
 import { formatApiError } from '../../utils/errorHandler';
 import { AnimatedGrid, ScanLine, DataStream } from '../../components/effects';
+import { useMobile } from '../../hooks/useMobile';
 
 // ============================================
 // Animation Variants

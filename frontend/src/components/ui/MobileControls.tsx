@@ -11,7 +11,13 @@ import { useMobile } from "../../hooks/useMobile";
 // Touch Button
 // ============================================
 
-interface TouchButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
+// Omit conflicting drag event handlers that clash with Framer Motion
+type ButtonBaseProps = Omit<
+  React.ButtonHTMLAttributes<HTMLButtonElement>,
+  "onDrag" | "onDragEnd" | "onDragStart" | "onAnimationStart" | "onAnimationEnd"
+>;
+
+interface TouchButtonProps extends ButtonBaseProps {
   variant?: "primary" | "secondary" | "ghost" | "danger";
   size?: "sm" | "md" | "lg";
   icon?: React.ReactNode;

@@ -11,6 +11,7 @@
 
 import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence, useMotionValue, useTransform, animate } from 'framer-motion';
+import { useMobile } from '../../hooks/useMobile';
 import {
   User,
   Mail,
@@ -448,6 +449,7 @@ function RoleBadge({ name, index }: { name: string; index: number }) {
 
 export function ProfilePage() {
   const { user, updateUser } = useAuthStore();
+  const { isMobile, isTablet } = useMobile();
 
   // Edit mode state
   const [isEditing, setIsEditing] = useState(false);
@@ -661,17 +663,26 @@ export function ProfilePage() {
 
   return (
     <div className="min-h-[calc(100vh-4rem)] p-6 relative overflow-hidden">
-      {/* Background Effects */}
-      <AnimatedGrid opacity={0.015} animate />
-      <EnergyParticles count={15} className="opacity-30" />
+      {/* Background Effects - simplified on mobile for performance */}
+      {!isMobile && (
+        <>
+          <AnimatedGrid opacity={0.015} animate />
+          <EnergyParticles count={15} className="opacity-30" />
+        </>
+      )}
+      {isMobile && <AnimatedGrid opacity={0.01} animate={false} />}
 
-      {/* Corner decorations */}
-      <div className="absolute top-20 left-10 opacity-10 pointer-events-none">
-        <PowerPulse size={120} />
-      </div>
-      <div className="absolute bottom-20 right-10 opacity-10 pointer-events-none">
-        <PowerPulse size={100} color="rgba(167, 139, 250, 0.3)" />
-      </div>
+      {/* Corner decorations - hidden on mobile */}
+      {!isMobile && (
+        <>
+          <div className="absolute top-20 left-10 opacity-10 pointer-events-none">
+            <PowerPulse size={120} />
+          </div>
+          <div className="absolute bottom-20 right-10 opacity-10 pointer-events-none">
+            <PowerPulse size={100} color="rgba(167, 139, 250, 0.3)" />
+          </div>
+        </>
+      )}
 
       {/* Gradient overlays */}
       <div className="absolute inset-0 bg-gradient-to-br from-grid-accent/5 via-transparent to-purple-500/5 pointer-events-none" />
@@ -727,7 +738,7 @@ export function ProfilePage() {
         </motion.div>
 
         {/* Activity Statistics */}
-        <motion.div variants={itemVariants} className="grid grid-cols-4 gap-4">
+        <motion.div variants={itemVariants} className={`grid ${isMobile ? 'grid-cols-2' : 'grid-cols-4'} gap-4`}>
           <StatCard
             icon={Calendar}
             label="Days Active"
@@ -762,9 +773,9 @@ export function ProfilePage() {
         </motion.div>
 
         {/* Main Content Grid */}
-        <div className="grid grid-cols-3 gap-6">
+        <div className={`grid ${isMobile ? 'grid-cols-1' : 'grid-cols-3'} gap-6`}>
           {/* Left Column - Profile Card */}
-          <motion.div variants={itemVariants} className="col-span-2 space-y-6">
+          <motion.div variants={itemVariants} className={`${isMobile ? '' : 'col-span-2'} space-y-6`}>
             {/* Profile Information */}
             <SectionPanel
               title="Identity Profile"

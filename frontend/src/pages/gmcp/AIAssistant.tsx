@@ -43,6 +43,7 @@ import { llmApi, type LLMProvider, type LLMProviderInfo } from "../../api/client
 import { useAppStore } from "../../stores";
 import type { ChatMessage } from "../../types";
 import { AnimatedGrid } from "../../components/effects";
+import { useMobile } from "../../hooks/useMobile";
 
 // ============================================
 // Types

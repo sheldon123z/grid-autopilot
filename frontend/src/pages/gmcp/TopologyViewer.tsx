@@ -16,6 +16,7 @@ import type { EChartsOption } from "echarts";
 import { Network, RefreshCw, Search, Layers, ZoomIn, ZoomOut, RotateCcw, Map, X, ChevronRight, Activity, Zap, Share2 } from "lucide-react";
 import type { TopologyGraph, TopologyNode, TopologyEdge } from "../../types";
 import { useTranslation } from "../../hooks/useTranslation";
+import { useMobile } from "../../hooks/useMobile";
 import { PageHeader } from "../../components/ui/PageHeader";
 import { FilterChip, FilterChipGroup } from "../../components/ui/FilterBar";
 import { AnimatedGrid, EnergyParticles } from "../../components/effects";
@@ -198,6 +199,7 @@ interface GraphEdge {
 
 export function TopologyViewer() {
   const { t } = useTranslation("topology");
+  const { isMobile, isTablet } = useMobile();
 
   const [topology, setTopology] = useState<TopologyGraph | null>(null);
   const [loading, setLoading] = useState(true);
@@ -541,26 +543,31 @@ export function TopologyViewer() {
   // Render
   // ═══════════════════════════════════════════════════════════════════════════
 
+  // Responsive graph height
+  const graphHeight = isMobile ? 320 : isTablet ? 420 : 580;
+
   return (
     <div className="min-h-screen relative overflow-hidden">
-      {/* Background Effects */}
-      <div className="fixed inset-0 pointer-events-none">
-        <AnimatedGrid opacity={0.015} color={`rgba(${GMCP_COLORS.primaryRgb}, VAR)`} animate={true} />
-        <EnergyParticles count={12} className="opacity-30" />
-        {/* GMCP Gradient Overlay */}
-        <div
-          className="absolute inset-0"
-          style={{
-            background: `
-              radial-gradient(ellipse 80% 50% at 20% 0%, rgba(${GMCP_COLORS.primaryRgb}, 0.08), transparent 50%),
-              radial-gradient(ellipse 60% 40% at 80% 100%, rgba(${GMCP_COLORS.primaryRgb}, 0.05), transparent 50%)
-            `
-          }}
-        />
-      </div>
+      {/* Background Effects - Simplified on mobile */}
+      {!isMobile && (
+        <div className="fixed inset-0 pointer-events-none">
+          <AnimatedGrid opacity={0.015} color={`rgba(${GMCP_COLORS.primaryRgb}, VAR)`} animate={!isTablet} />
+          <EnergyParticles count={isTablet ? 6 : 12} className="opacity-30" />
+          {/* GMCP Gradient Overlay */}
+          <div
+            className="absolute inset-0"
+            style={{
+              background: `
+                radial-gradient(ellipse 80% 50% at 20% 0%, rgba(${GMCP_COLORS.primaryRgb}, 0.08), transparent 50%),
+                radial-gradient(ellipse 60% 40% at 80% 100%, rgba(${GMCP_COLORS.primaryRgb}, 0.05), transparent 50%)
+              `
+            }}
+          />
+        </div>
+      )}
 
       <motion.div
-        className="relative z-10 p-6"
+        className={`relative z-10 ${isMobile ? 'p-3' : 'p-6'}`}
         variants={containerVariants}
         initial="hidden"
         animate="visible"
@@ -599,20 +606,20 @@ export function TopologyViewer() {
         {/* Search bar */}
         <motion.div
           variants={itemVariants}
-          className="panel-elevated rounded-xl p-4 mb-6"
+          className={`panel-elevated rounded-xl mb-4 ${isMobile ? 'p-3 mb-3' : 'p-4 mb-6'}`}
           style={{
             borderColor: searchFocused ? GMCP_COLORS.primary : undefined,
             boxShadow: searchFocused ? `0 0 30px ${GMCP_COLORS.glowSoft}` : undefined,
             transition: 'all 0.3s ease'
           }}
         >
-          <div className="flex items-center gap-4">
+          <div className={`flex ${isMobile ? 'flex-col gap-2' : 'items-center gap-4'}`}>
             <div className="relative flex-1">
               <motion.div
                 animate={{ scale: searchFocused ? 1.1 : 1 }}
-                className="absolute left-4 top-1/2 -translate-y-1/2"
+                className={`absolute top-1/2 -translate-y-1/2 ${isMobile ? 'left-3' : 'left-4'}`}
               >
-                <Search className="w-5 h-5" style={{ color: searchFocused ? GMCP_COLORS.primary : 'rgb(var(--grid-muted-rgb))' }} />
+                <Search className={isMobile ? 'w-4 h-4' : 'w-5 h-5'} style={{ color: searchFocused ? GMCP_COLORS.primary : 'rgb(var(--grid-muted-rgb))' }} />
               </motion.div>
               <input
                 type="text"
@@ -621,9 +628,10 @@ export function TopologyViewer() {
                 onFocus={() => setSearchFocused(true)}
                 onBlur={() => setSearchFocused(false)}
                 placeholder={t("searchPlaceholder")}
-                className="input w-full pl-12"
+                className={`input w-full ${isMobile ? 'pl-9 text-sm' : 'pl-12'}`}
                 style={{
                   borderColor: searchFocused ? GMCP_COLORS.primary : undefined,
+                  fontSize: isMobile ? '16px' : undefined, // Prevent iOS zoom
                 }}
               />
               <AnimatePresence>
@@ -633,26 +641,26 @@ export function TopologyViewer() {
                     animate={{ opacity: 1, scale: 1 }}
                     exit={{ opacity: 0, scale: 0.8 }}
                     onClick={() => setSearchTerm("")}
-                    className="absolute right-4 top-1/2 -translate-y-1/2 p-1 rounded-full hover:bg-grid-panel/50"
+                    className={`absolute top-1/2 -translate-y-1/2 p-1 rounded-full active:bg-grid-panel/50 ${isMobile ? 'right-3' : 'right-4 hover:bg-grid-panel/50'}`}
                   >
-                    <X className="w-4 h-4 text-grid-muted" />
+                    <X className={isMobile ? 'w-3.5 h-3.5' : 'w-4 h-4'} style={{ color: 'rgb(var(--grid-muted-rgb))' }} />
                   </motion.button>
                 )}
               </AnimatePresence>
             </div>
-            <div className="flex items-center gap-2 text-sm font-mono text-grid-muted">
+            <div className={`flex items-center gap-2 font-mono text-grid-muted ${isMobile ? 'text-xs justify-center' : 'text-sm'}`}>
               <motion.span
-                className="px-3 py-1.5 rounded-lg bg-grid-surface border border-grid-border flex items-center gap-2"
-                whileHover={{ borderColor: GMCP_COLORS.primary }}
+                className={`rounded-lg bg-grid-surface border border-grid-border flex items-center gap-1.5 ${isMobile ? 'px-2 py-1' : 'px-3 py-1.5 gap-2'}`}
+                whileHover={isMobile ? undefined : { borderColor: GMCP_COLORS.primary }}
               >
-                <Activity className="w-3.5 h-3.5" style={{ color: GMCP_COLORS.primary }} />
+                <Activity className={isMobile ? 'w-3 h-3' : 'w-3.5 h-3.5'} style={{ color: GMCP_COLORS.primary }} />
                 {topology?.nodes.length || 0} {t("nodes")}
               </motion.span>
               <motion.span
-                className="px-3 py-1.5 rounded-lg bg-grid-surface border border-grid-border flex items-center gap-2"
-                whileHover={{ borderColor: GMCP_COLORS.primary }}
+                className={`rounded-lg bg-grid-surface border border-grid-border flex items-center gap-1.5 ${isMobile ? 'px-2 py-1' : 'px-3 py-1.5 gap-2'}`}
+                whileHover={isMobile ? undefined : { borderColor: GMCP_COLORS.primary }}
               >
-                <Share2 className="w-3.5 h-3.5" style={{ color: GMCP_COLORS.primary }} />
+                <Share2 className={isMobile ? 'w-3 h-3' : 'w-3.5 h-3.5'} style={{ color: GMCP_COLORS.primary }} />
                 {topology?.edges.length || 0} {t("edges")}
               </motion.span>
             </div>
@@ -660,9 +668,9 @@ export function TopologyViewer() {
         </motion.div>
 
         {/* Main content grid */}
-        <div className="grid grid-cols-12 gap-6">
-          {/* Graph visualization - 80% width */}
-          <motion.div variants={itemVariants} className="col-span-12 xl:col-span-9">
+        <div className={`grid gap-4 ${isMobile ? 'grid-cols-1' : isTablet ? 'grid-cols-1 gap-5' : 'grid-cols-12 gap-6'}`}>
+          {/* Graph visualization - 80% width on desktop */}
+          <motion.div variants={itemVariants} className={isMobile || isTablet ? '' : 'col-span-12 xl:col-span-9'}>
             <div
               className="panel-neural rounded-2xl relative overflow-hidden"
               style={{
@@ -703,7 +711,7 @@ export function TopologyViewer() {
               </motion.div>
 
               {/* SVG Graph */}
-              <div className="relative overflow-hidden rounded-xl" style={{ height: 580 }}>
+              <div className="relative overflow-hidden rounded-xl" style={{ height: graphHeight }}>
                 {loading ? (
                   <div className="flex items-center justify-center h-full">
                     <motion.div
@@ -954,7 +962,7 @@ export function TopologyViewer() {
                   initial={{ opacity: 0, x: 20 }}
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ delay: 0.4 }}
-                  className="absolute top-4 right-4 z-20 flex flex-col gap-2"
+                  className={`absolute z-20 flex flex-col gap-1.5 ${isMobile ? 'top-2 right-2' : 'top-4 right-4 gap-2'}`}
                 >
                   {[
                     { icon: ZoomIn, action: () => setZoom(Math.min(zoom * 1.2, 3)), title: t("zoomIn") },
@@ -964,12 +972,12 @@ export function TopologyViewer() {
                     <motion.button
                       key={title}
                       onClick={action}
-                      className="w-9 h-9 rounded-lg border flex items-center justify-center text-grid-muted"
+                      className={`rounded-lg border flex items-center justify-center text-grid-muted ${isMobile ? 'w-8 h-8' : 'w-9 h-9'}`}
                       style={{
                         background: GMCP_COLORS.surface,
                         borderColor: `rgba(${GMCP_COLORS.primaryRgb}, 0.2)`,
                       }}
-                      whileHover={{
+                      whileHover={isMobile ? undefined : {
                         borderColor: GMCP_COLORS.primary,
                         color: GMCP_COLORS.primary,
                         boxShadow: `0 0 15px ${GMCP_COLORS.glowSoft}`
@@ -980,7 +988,7 @@ export function TopologyViewer() {
                       transition={{ delay: 0.5 + idx * 0.1 }}
                       title={title}
                     >
-                      <Icon className="w-4 h-4" />
+                      <Icon className={isMobile ? 'w-3.5 h-3.5' : 'w-4 h-4'} />
                     </motion.button>
                   ))}
 
@@ -1175,7 +1183,7 @@ export function TopologyViewer() {
           </motion.div>
 
           {/* Side panels */}
-          <div className="col-span-12 xl:col-span-3 space-y-6">
+          <div className={`space-y-4 ${isMobile ? '' : isTablet ? 'grid grid-cols-2 gap-4 space-y-0' : 'col-span-12 xl:col-span-3 space-y-6'}`}>
             {/* Node details */}
             <motion.div
               variants={itemVariants}

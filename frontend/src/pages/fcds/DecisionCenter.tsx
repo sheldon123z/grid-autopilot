@@ -35,6 +35,7 @@ import { useLocale } from "../../hooks/useLocale";
 import { PageHeader } from "../../components/ui/PageHeader";
 import { StatCard, StatGrid } from "../../components/ui/StatCard";
 import { AnimatedGrid } from "../../components/effects";
+import { useMobile } from "../../hooks/useMobile";
 
 // ============================================
 // Types & Interfaces

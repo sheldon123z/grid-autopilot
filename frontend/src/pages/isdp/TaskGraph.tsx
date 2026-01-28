@@ -23,6 +23,7 @@ import {
   Activity,
 } from "lucide-react";
 import { AnimatedGrid } from "../../components/effects";
+import { useMobile } from "../../hooks/useMobile";
 
 // ============================================
 // Types

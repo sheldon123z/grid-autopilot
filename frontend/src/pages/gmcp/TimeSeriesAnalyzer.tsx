@@ -38,6 +38,7 @@ import {
 // Note: Minus icon removed as getTrendIcon function was removed
 import type { TimeSeriesData, TimeSeriesAnalysis, AnomalyResult } from "../../types";
 import { useTranslation } from "../../hooks/useTranslation";
+import { useMobile } from "../../hooks/useMobile";
 import { PageHeader } from "../../components/ui/PageHeader";
 import { StatCard, StatGrid } from "../../components/ui/StatCard";
 import { FilterChip, FilterChipGroup } from "../../components/ui/FilterBar";
@@ -164,6 +165,7 @@ const TIME_RANGES = [
 
 export function TimeSeriesAnalyzer() {
   const { t, isZh } = useTranslation("timeSeries");
+  const { isMobile, isTablet } = useMobile();
   const [timeSeriesData, setTimeSeriesData] = useState<TimeSeriesData | null>(null);
   const [analysis, setAnalysis] = useState<TimeSeriesAnalysis | null>(null);
   const [loading, setLoading] = useState(true);
@@ -906,15 +908,22 @@ export function TimeSeriesAnalyzer() {
   // Render
   // ============================================================================
 
+  // Responsive chart height
+  const chartHeight = isMobile ? 280 : isTablet ? 360 : 450;
+
   return (
     <div className="relative min-h-screen overflow-hidden">
-      {/* Background Effects */}
-      <AnimatedGrid opacity={0.02} color={`rgba(${GMCP_COLORS.primaryRgb}, VAR)`} animate={true} />
-      {isLive && <EnergyParticles count={12} className="opacity-40" />}
-      {isLive && <ScanLine speed={6} color={`rgba(${GMCP_COLORS.primaryRgb}, 0.2)`} />}
+      {/* Background Effects - Simplified on mobile */}
+      {!isMobile && (
+        <>
+          <AnimatedGrid opacity={0.02} color={`rgba(${GMCP_COLORS.primaryRgb}, VAR)`} animate={!isTablet} />
+          {isLive && <EnergyParticles count={isTablet ? 6 : 12} className="opacity-40" />}
+          {isLive && <ScanLine speed={6} color={`rgba(${GMCP_COLORS.primaryRgb}, 0.2)`} />}
+        </>
+      )}
 
       {/* Main Content */}
-      <div className="relative z-10 p-6 space-y-6 animate-fade-in">
+      <div className={`relative z-10 animate-fade-in ${isMobile ? 'p-3 space-y-4' : 'p-6 space-y-6'}`}>
         {/* Page Header */}
         <PageHeader
           icon={<Waves className="w-6 h-6" />}
@@ -983,7 +992,7 @@ export function TimeSeriesAnalyzer() {
                           <X className="w-4 h-4" />
                         </button>
                       </div>
-                      <div className="grid grid-cols-2 gap-4 min-w-[320px]">
+                      <div className={`grid ${isMobile ? 'grid-cols-1 gap-3' : 'grid-cols-2 gap-4'} min-w-[280px]`}>
                         <div>
                           <label className="block text-xs text-grid-muted mb-2">
                             {isZh ? "开始时间" : "Start Time"}
@@ -1116,19 +1125,18 @@ export function TimeSeriesAnalyzer() {
         {/* Main Chart Area */}
         <div className="mt-6">
           {/* Tab Navigation */}
-          <div className="flex items-center justify-between mb-4">
-            <div className="flex gap-2">
+          <div className={`flex ${isMobile ? 'flex-col gap-3' : 'items-center justify-between'} mb-4`}>
+            <div className={`flex gap-2 ${isMobile ? 'overflow-x-auto pb-2 -mx-3 px-3 scrollbar-hide' : ''}`}>
               {[
-                { id: "waveform", icon: Activity, label: t("waveformMonitor") },
-                { id: "spectrum", icon: BarChart3, label: t("fftSpectrum") },
-                { id: "correlation", icon: Target, label: t("correlationMatrix") },
+                { id: "waveform", icon: Activity, label: isMobile ? (isZh ? "波形" : "Wave") : t("waveformMonitor") },
+                { id: "spectrum", icon: BarChart3, label: isMobile ? "FFT" : t("fftSpectrum") },
+                { id: "correlation", icon: Target, label: isMobile ? (isZh ? "相关" : "Corr") : t("correlationMatrix") },
               ].map((tab) => (
                 <motion.button
                   key={tab.id}
-                  whileHover={{ scale: 1.02 }}
                   whileTap={{ scale: 0.98 }}
                   onClick={() => setActiveTab(tab.id as typeof activeTab)}
-                  className={`flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium transition-all duration-300 ${
+                  className={`flex items-center gap-1.5 ${isMobile ? 'px-3 py-2 text-xs' : 'px-4 py-2.5 text-sm'} rounded-lg font-medium transition-all duration-300 flex-shrink-0 ${
                     activeTab === tab.id
                       ? "text-grid-text"
                       : "bg-grid-panel/50 border border-grid-border text-grid-muted hover:text-grid-text hover:border-grid-border-active"
@@ -1146,13 +1154,13 @@ export function TimeSeriesAnalyzer() {
                       : {}
                   }
                 >
-                  <tab.icon className="w-4 h-4" />
+                  <tab.icon className={isMobile ? "w-3.5 h-3.5" : "w-4 h-4"} />
                   {tab.label}
                 </motion.button>
               ))}
             </div>
 
-            <div className="flex items-center gap-4 text-xs font-mono text-grid-muted">
+            <div className={`flex items-center ${isMobile ? 'gap-2 text-3xs flex-wrap' : 'gap-4 text-xs'} font-mono text-grid-muted`}>
               <span className="flex items-center gap-1.5">
                 <span
                   className="w-2 h-2 rounded-full"
@@ -1200,8 +1208,9 @@ export function TimeSeriesAnalyzer() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.4 }}
-            className="relative rounded-xl overflow-hidden h-[450px]"
+            className="relative rounded-xl overflow-hidden"
             style={{
+              height: chartHeight,
               backgroundColor: GMCP_COLORS.grid.surface,
               border: `1px solid rgba(${GMCP_COLORS.primaryRgb}, 0.15)`,
               boxShadow: `0 10px 40px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(${GMCP_COLORS.primaryRgb}, 0.05)`,
@@ -1320,10 +1329,10 @@ export function TimeSeriesAnalyzer() {
                   borderColor: `rgba(${GMCP_COLORS.primaryRgb}, 0.15)`,
                 }}
               >
-                <div className="p-6">
-                  <div className="grid grid-cols-12 gap-6">
+                <div className={isMobile ? "p-4" : "p-6"}>
+                  <div className={`grid ${isMobile ? 'grid-cols-1 gap-4' : 'grid-cols-12 gap-6'}`}>
                     {/* Live Metrics */}
-                    <div className="col-span-12 lg:col-span-4">
+                    <div className={isMobile ? '' : 'col-span-12 lg:col-span-4'}>
                       <div className="flex items-center gap-2 mb-4">
                         <Activity className="w-4 h-4" style={{ color: GMCP_COLORS.primary }} />
                         <h3 className="text-sm font-display font-bold text-grid-text">{t("liveMetrics")}</h3>
@@ -1354,7 +1363,7 @@ export function TimeSeriesAnalyzer() {
                     </div>
 
                     {/* Statistical Features */}
-                    <div className="col-span-12 lg:col-span-4">
+                    <div className={isMobile ? '' : 'col-span-12 lg:col-span-4'}>
                       <div className="flex items-center justify-between mb-4">
                         <div className="flex items-center gap-2">
                           <BarChart3 className="w-4 h-4" style={{ color: GMCP_COLORS.primary }} />
@@ -1376,7 +1385,7 @@ export function TimeSeriesAnalyzer() {
                           <span>{t("export")}</span>
                         </motion.button>
                       </div>
-                      <div className="grid grid-cols-3 gap-3">
+                      <div className={`grid ${isMobile ? 'grid-cols-2' : 'grid-cols-3'} gap-3`}>
                         <FeatureBox label={t("skewness")} value={analysis.features.skewness.toFixed(3)} />
                         <FeatureBox label={t("kurtosis")} value={analysis.features.kurtosis.toFixed(3)} />
                         <FeatureBox label={t("range")} value={(analysis.features.max - analysis.features.min).toFixed(2)} />
@@ -1387,7 +1396,7 @@ export function TimeSeriesAnalyzer() {
                     </div>
 
                     {/* Anomaly Alerts */}
-                    <div className="col-span-12 lg:col-span-4">
+                    <div className={isMobile ? '' : 'col-span-12 lg:col-span-4'}>
                       <div className="flex items-center justify-between mb-4">
                         <div className="flex items-center gap-2">
                           <AlertTriangle className="w-4 h-4" style={{ color: GMCP_COLORS.danger }} />

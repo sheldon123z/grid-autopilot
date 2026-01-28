@@ -40,6 +40,7 @@ import { useAppStore } from "../../stores";
 import { useLocale } from "../../hooks/useLocale";
 import type { ChatMessage } from "../../types";
 import { AnimatedGrid, DataStream } from "../../components/effects";
+import { useMobile } from "../../hooks/useMobile";
 
 // ============================================
 // Types

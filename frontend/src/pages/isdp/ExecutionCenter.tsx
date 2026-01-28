@@ -39,6 +39,7 @@ import {
   DegradedModeBanner,
   useNotificationContextSafe,
 } from "../../components/notifications";
+import { useMobile } from "../../hooks/useMobile";
 
 // ══════════════════════════════════════════════════════════════════════════════
 // Status Configuration
