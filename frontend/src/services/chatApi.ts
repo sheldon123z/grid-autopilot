@@ -363,14 +363,18 @@ export const chatApi = {
 
     const reader = res.body.getReader();
     const decoder = new TextDecoder();
+    let lineBuffer = ""; // Buffer for incomplete lines from network chunking
 
     try {
       while (true) {
         const { done, value } = await reader.read();
         if (done) break;
 
-        const text = decoder.decode(value);
-        const lines = text.split("\n");
+        // Append new data to buffer and split into lines
+        lineBuffer += decoder.decode(value, { stream: true });
+        const lines = lineBuffer.split("\n");
+        // Keep the last potentially incomplete line in buffer
+        lineBuffer = lines.pop() || "";
 
         for (const line of lines) {
           if (!line.startsWith("data: ")) continue;

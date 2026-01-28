@@ -85,11 +85,6 @@ async function request<T>(
     httpConfig.body = typeof body === "string" ? JSON.parse(body) : body;
   }
 
-  // Parse body if needed
-  if (body && method !== "GET" && method !== "DELETE") {
-    httpConfig.body = typeof body === "string" ? JSON.parse(body) : body;
-  }
-
   // Use service-aware client
   return serviceAwareRequest<T>(endpoint, httpConfig);
 }
@@ -345,13 +340,17 @@ export const chatSessionApi = {
       const reader = res.body.getReader();
       const decoder = new TextDecoder();
       let fullContent = "";
+      let lineBuffer = ""; // Buffer for incomplete lines from network chunking
 
       while (true) {
         const { done, value } = await reader.read();
         if (done) break;
 
-        const text = decoder.decode(value);
-        const lines = text.split("\n");
+        // Append new data to buffer and split into lines
+        lineBuffer += decoder.decode(value, { stream: true });
+        const lines = lineBuffer.split("\n");
+        // Keep the last potentially incomplete line in buffer
+        lineBuffer = lines.pop() || "";
 
         for (const line of lines) {
           if (!line.startsWith("data: ")) continue;
@@ -467,13 +466,17 @@ export const llmApi = {
       const reader = res.body.getReader();
       const decoder = new TextDecoder();
       let usage: { promptTokens: number; completionTokens: number; totalTokens: number } | undefined;
+      let lineBuffer = ""; // Buffer for incomplete lines from network chunking
 
       while (true) {
         const { done, value } = await reader.read();
         if (done) break;
 
-        const text = decoder.decode(value);
-        const lines = text.split("\n");
+        // Append new data to buffer and split into lines
+        lineBuffer += decoder.decode(value, { stream: true });
+        const lines = lineBuffer.split("\n");
+        // Keep the last potentially incomplete line in buffer
+        lineBuffer = lines.pop() || "";
 
         for (const line of lines) {
           if (!line.startsWith("data: ")) continue;
@@ -622,13 +625,17 @@ export const llmApi = {
 
       const reader = res.body.getReader();
       const decoder = new TextDecoder();
+      let lineBuffer = ""; // Buffer for incomplete lines from network chunking
 
       while (true) {
         const { done, value } = await reader.read();
         if (done) break;
 
-        const text = decoder.decode(value);
-        const lines = text.split("\n");
+        // Append new data to buffer and split into lines
+        lineBuffer += decoder.decode(value, { stream: true });
+        const lines = lineBuffer.split("\n");
+        // Keep the last potentially incomplete line in buffer
+        lineBuffer = lines.pop() || "";
 
         for (const line of lines) {
           if (!line.startsWith("data: ")) continue;
