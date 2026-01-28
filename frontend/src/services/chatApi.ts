@@ -341,7 +341,8 @@ export const chatApi = {
     onComplete: () => void,
     onError: (error: Error) => void,
     context?: ChatSession["contextData"],
-    fileIds?: string[]
+    fileIds?: string[],
+    signal?: AbortSignal
   ): Promise<void> => {
     const res = await fetch(`${API_BASE}/sessions/${sessionId}/messages`, {
       method: "POST",
@@ -352,6 +353,7 @@ export const chatApi = {
         context,
         file_ids: fileIds,
       }),
+      signal,
     });
 
     if (!res.ok || !res.body) {
@@ -397,6 +399,10 @@ export const chatApi = {
       }
       onComplete();
     } catch (error) {
+      // Don't report abort errors as they are intentional cancellations
+      if (error instanceof Error && error.name === "AbortError") {
+        return;
+      }
       onError(error as Error);
     }
   },

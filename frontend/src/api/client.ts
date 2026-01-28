@@ -326,13 +326,15 @@ export const chatSessionApi = {
     content: string,
     onChunk: (content: string) => void,
     onComplete: (message: ChatSessionMessage) => void,
-    onError: (error: Error) => void
+    onError: (error: Error) => void,
+    signal?: AbortSignal
   ): Promise<void> => {
     try {
       const res = await fetch(`${API_BASE}/v1/chat/sessions/${sessionId}/messages`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ content, stream: true }),
+        signal,
       });
 
       if (!res.ok || !res.body) {
@@ -376,6 +378,10 @@ export const chatSessionApi = {
         }
       }
     } catch (error) {
+      // Don't report abort errors as they are intentional cancellations
+      if (error instanceof Error && error.name === "AbortError") {
+        return;
+      }
       onError(error as Error);
     }
   },
@@ -435,7 +441,8 @@ export const llmApi = {
     },
     onChunk: (content: string) => void,
     onComplete: (usage?: { promptTokens: number; completionTokens: number; totalTokens: number }) => void,
-    onError: (error: Error) => void
+    onError: (error: Error) => void,
+    signal?: AbortSignal
   ): Promise<void> => {
     try {
       const res = await fetch(`${API_BASE}/isdp/llm/v1/chat/completions`, {
@@ -449,6 +456,7 @@ export const llmApi = {
           max_tokens: params.max_tokens,
           stream: true,
         }),
+        signal,
       });
 
       if (!res.ok || !res.body) {
@@ -505,6 +513,10 @@ export const llmApi = {
       }
       onComplete(usage);
     } catch (error) {
+      // Don't report abort errors as they are intentional cancellations
+      if (error instanceof Error && error.name === "AbortError") {
+        return;
+      }
       onError(error as Error);
     }
   },
