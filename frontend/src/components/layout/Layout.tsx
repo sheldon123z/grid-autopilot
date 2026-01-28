@@ -2,14 +2,18 @@
 // Grid AutoPilot - Main Layout
 // ============================================
 
-import { useEffect, useLayoutEffect } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import { Outlet } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Sidebar } from "./Sidebar";
 import { Header } from "./Header";
+import { MobileHeader } from "./MobileHeader";
+import { MobileDrawer } from "./MobileDrawer";
+import { MobileBottomNav } from "./MobileBottomNav";
 import { SettingsModal } from "./SettingsModal";
 import { CommandPalette } from "./CommandPalette";
 import { useAppStore, useServiceStore, useAlarmStore } from "../../stores";
+import { useMobile, useMobileDrawer } from "../../hooks/useMobile";
 
 // ============================================
 // Theme Application Hook
@@ -112,6 +116,10 @@ export function Layout() {
   const { connectWebSocket, disconnectWebSocket, fetchActiveAlarms, fetchCEPPatterns } =
     useAlarmStore();
 
+  // Mobile detection
+  const { isMobile, isTablet } = useMobile();
+  const mobileDrawer = useMobileDrawer();
+
   // Apply theme to document
   useThemeEffect();
 
@@ -133,6 +141,95 @@ export function Layout() {
     };
   }, []);
 
+  // Mobile layout
+  if (isMobile) {
+    return (
+      <div className="min-h-screen bg-grid-bg">
+        {/* Background effects - simplified for mobile */}
+        <div className="fixed inset-0 pointer-events-none overflow-hidden z-0">
+          <div className="absolute inset-0 bg-gradient-to-br from-grid-accent/5 via-transparent to-grid-isdp/5" />
+        </div>
+
+        {/* Global modals */}
+        <SettingsModal />
+        <CommandPalette />
+
+        {/* Mobile drawer navigation */}
+        <MobileDrawer isOpen={mobileDrawer.isOpen} onClose={mobileDrawer.close} />
+
+        {/* Mobile header */}
+        <MobileHeader onMenuClick={mobileDrawer.open} />
+
+        {/* Alarm storm banner */}
+        <AlarmStormBanner />
+
+        {/* Main content area */}
+        <main className="relative z-10 flex-1 p-4 pb-20">
+          <Outlet />
+        </main>
+
+        {/* Mobile bottom navigation */}
+        <MobileBottomNav onMoreClick={mobileDrawer.open} />
+      </div>
+    );
+  }
+
+  // Tablet layout - sidebar collapsed by default
+  if (isTablet) {
+    return (
+      <div className="min-h-screen bg-grid-bg">
+        {/* Background effects */}
+        <BackgroundEffects />
+
+        {/* Global modals */}
+        <SettingsModal />
+        <CommandPalette />
+
+        {/* Mobile drawer for tablet */}
+        <MobileDrawer isOpen={mobileDrawer.isOpen} onClose={mobileDrawer.close} />
+
+        {/* Sidebar - hidden on tablet, use drawer instead */}
+        <div className="hidden lg:block">
+          <Sidebar />
+        </div>
+
+        {/* Main content area */}
+        <motion.div
+          initial={false}
+          animate={{
+            marginLeft: 0,
+          }}
+          className="relative z-10 min-h-screen flex flex-col lg:ml-[72px]"
+        >
+          {/* Alarm storm banner */}
+          <AlarmStormBanner />
+
+          {/* Header with menu button for tablet */}
+          <div className="lg:hidden">
+            <MobileHeader onMenuClick={mobileDrawer.open} />
+          </div>
+          <div className="hidden lg:block">
+            <Header />
+          </div>
+
+          {/* Page content */}
+          <main className="flex-1 p-4 lg:p-6">
+            <Outlet />
+          </main>
+
+          {/* Footer */}
+          <footer className="border-t border-grid-border px-4 lg:px-6 py-3 lg:py-4">
+            <div className="flex items-center justify-between text-xs text-grid-muted">
+              <span>Grid AutoPilot v1.0.0</span>
+              <span className="hidden sm:inline">Powered by AI-Driven Grid Intelligence</span>
+            </div>
+          </footer>
+        </motion.div>
+      </div>
+    );
+  }
+
+  // Desktop layout
   return (
     <div className="min-h-screen bg-grid-bg">
       {/* Background effects */}

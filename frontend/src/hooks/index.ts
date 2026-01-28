@@ -74,3 +74,14 @@ export {
   type UseMemoryMonitorOptions,
   type UseMemoryMonitorReturn,
 } from './useMemoryMonitor';
+
+// Mobile and responsive
+export {
+  useMobile,
+  useMediaQuery,
+  useBreakpoint,
+  useMobileDrawer,
+  useSwipeGesture,
+  BREAKPOINTS,
+  type Breakpoint,
+} from './useMobile';

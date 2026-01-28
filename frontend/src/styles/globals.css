@@ -1249,6 +1249,168 @@
 
 @layer utilities {
   /* ═══════════════════════════════════════════════════════════════════════
+     MOBILE & TOUCH UTILITIES
+     ═══════════════════════════════════════════════════════════════════════ */
+
+  /* Safe area insets for notched devices (iPhone X+, etc.) */
+  .safe-area-inset-top {
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+
+  .safe-area-inset-bottom {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  .safe-area-inset-left {
+    padding-left: env(safe-area-inset-left, 0px);
+  }
+
+  .safe-area-inset-right {
+    padding-right: env(safe-area-inset-right, 0px);
+  }
+
+  .safe-area-inset-x {
+    padding-left: env(safe-area-inset-left, 0px);
+    padding-right: env(safe-area-inset-right, 0px);
+  }
+
+  .safe-area-inset-y {
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  /* Touch-friendly tap targets (minimum 44x44px recommended by Apple) */
+  .touch-target {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .touch-target-lg {
+    min-width: 48px;
+    min-height: 48px;
+  }
+
+  /* Prevent text selection on touch (useful for buttons/nav) */
+  .touch-none {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  /* Improve scrolling on touch devices */
+  .touch-scroll {
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+  }
+
+  /* Prevent pull-to-refresh on mobile */
+  .no-overscroll {
+    overscroll-behavior: none;
+  }
+
+  /* Hide scrollbar but keep functionality (mobile-friendly) */
+  .scrollbar-hide {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+
+  .scrollbar-hide::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* Mobile-optimized focus states */
+  .focus-visible-mobile:focus-visible {
+    outline: 2px solid rgb(var(--grid-accent-rgb));
+    outline-offset: 2px;
+  }
+
+  /* Prevent zoom on input focus (iOS) */
+  @media screen and (max-width: 767px) {
+    input[type="text"],
+    input[type="email"],
+    input[type="password"],
+    input[type="number"],
+    input[type="tel"],
+    input[type="url"],
+    input[type="search"],
+    textarea,
+    select {
+      font-size: 16px !important;
+    }
+  }
+
+  /* ═══════════════════════════════════════════════════════════════════════
+     MOBILE RESPONSIVE UTILITIES
+     ═══════════════════════════════════════════════════════════════════════ */
+
+  /* Stack layout on mobile */
+  .mobile-stack {
+    @apply flex flex-col gap-4;
+  }
+
+  @media (min-width: 768px) {
+    .mobile-stack {
+      @apply flex-row;
+    }
+  }
+
+  /* Full width on mobile, auto on desktop */
+  .mobile-full {
+    @apply w-full;
+  }
+
+  @media (min-width: 768px) {
+    .mobile-full {
+      @apply w-auto;
+    }
+  }
+
+  /* Hide on mobile, show on desktop */
+  .mobile-hidden {
+    @apply hidden md:block;
+  }
+
+  /* Show on mobile, hide on desktop */
+  .desktop-hidden {
+    @apply block md:hidden;
+  }
+
+  /* Responsive padding */
+  .p-responsive {
+    @apply p-3 sm:p-4 md:p-5 lg:p-6;
+  }
+
+  .px-responsive {
+    @apply px-3 sm:px-4 md:px-5 lg:px-6;
+  }
+
+  .py-responsive {
+    @apply py-3 sm:py-4 md:py-5 lg:py-6;
+  }
+
+  /* Responsive text sizes */
+  .text-responsive-sm {
+    @apply text-xs sm:text-sm;
+  }
+
+  .text-responsive-base {
+    @apply text-sm sm:text-base;
+  }
+
+  .text-responsive-lg {
+    @apply text-base sm:text-lg md:text-xl;
+  }
+
+  .text-responsive-xl {
+    @apply text-lg sm:text-xl md:text-2xl lg:text-3xl;
+  }
+
+  /* Responsive gaps */
+  .gap-responsive {
+    @apply gap-3 sm:gap-4 md:gap-5 lg:gap-6;
+  }
+
+  /* ═══════════════════════════════════════════════════════════════════════
      TEXT UTILITIES
      ═══════════════════════════════════════════════════════════════════════ */
 
