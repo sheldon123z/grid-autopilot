@@ -28,6 +28,7 @@ export class WebSocketManager {
   private messageHandlers: Map<string, Set<WSMessageHandler>> = new Map();
   private subscribedTopics: Set<WSSubscriptionTopic> = new Set();
   private isConnecting = false;
+  private lastPongTime: number = Date.now(); // Track last pong for timeout detection
 
   constructor(config: WSConnectionConfig) {
     this.config = {
@@ -141,8 +142,17 @@ export class WebSocketManager {
 
   private startHeartbeat(): void {
     this.stopHeartbeat();
+    this.lastPongTime = Date.now(); // Reset on connection start
     this.heartbeatInterval = setInterval(() => {
       if (this.ws?.readyState === WebSocket.OPEN) {
+        // Check if we received a pong within 2x heartbeat interval
+        const pongTimeout = this.config.heartbeatInterval * 2;
+        if (Date.now() - this.lastPongTime > pongTimeout) {
+          console.warn("[WS] Pong timeout detected, reconnecting...");
+          this.ws?.close();
+          this.scheduleReconnect();
+          return;
+        }
         this.send({ type: "ping" });
       }
     }, this.config.heartbeatInterval);
@@ -163,8 +173,9 @@ export class WebSocketManager {
     try {
       const message = JSON.parse(data) as WSMessage;
 
-      // Handle pong
+      // Handle pong - update last pong time for timeout detection
       if (message.type === "pong") {
+        this.lastPongTime = Date.now();
         return;
       }
 
