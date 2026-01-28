@@ -65,6 +65,10 @@ llm = [
     "langgraph>=0.2.0",
     "langgraph-checkpoint>=2.0.0",
     "langgraph-checkpoint-postgres>=2.0.0",
+    # LangGraph Multi-Agent Supervisor
+    "langgraph-supervisor>=0.0.31",
+    # Deep Research Agent 框架
+    "deepagents>=0.1.0",
     # LLM Providers
     "langchain-openai>=0.2.0",
     "langchain-anthropic>=0.2.0",

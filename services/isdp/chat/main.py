@@ -31,6 +31,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
 from .api.v1.agent_routes import router as agent_router, set_execution_store
+from .api.v1.multi_agent_routes import router as multi_agent_router, set_agent_repo
 from .api.v1.feedback_routes import router as feedback_router
 from .api.v1.file_routes import file_router
 from .api.v1.llm_routes import router as llm_router
@@ -40,6 +41,7 @@ from .api.v1.websocket_routes import router as websocket_router, set_notificatio
 from .config import get_settings
 from .database.connection import apply_schema, close_pool, get_pool, init_pool
 from .executions import PostgresExecutionStore, get_execution_config
+from .repositories.agent_repository import AgentRepository
 from .repositories.message_repository import MessageRepository
 from .repositories.session_repository import SessionRepository
 from .services.chat_service import ChatService
@@ -93,6 +95,10 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
 
     session_repo = SessionRepository(pool)
     message_repo = MessageRepository(pool)
+    agent_repo = AgentRepository(pool)
+    set_agent_repo(agent_repo)
+    print("AgentRepository configured for multi-agent routes")
+
     feedback_service = FeedbackService(
         config=FeedbackServiceConfig(
             enabled=settings.feedback.enabled,
@@ -199,6 +205,7 @@ app.add_middleware(
 app.include_router(chat_router)
 app.include_router(llm_router)
 app.include_router(agent_router, prefix="/api/v1/agent")
+app.include_router(multi_agent_router, prefix="/api/v1")
 app.include_router(feedback_router)
 app.include_router(project_router, prefix="/api/v1")
 app.include_router(file_router, prefix="/api/v1")
