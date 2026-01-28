@@ -396,9 +396,13 @@ async def pause_execution(
     add_span_attribute("user_id", current_user.user_id)
     add_span_attribute("organization_id", str(current_user.organization_id))
 
+    # SECURITY FIX (P1-2): Verify ownership before pause operation
+    execution_store = get_execution_store()
+    await verify_execution_ownership(execution_id, current_user, execution_store)
+
     success = await orchestrator.pause_execution(execution_id)
     if not success:
-        raise HTTPException(status_code=404, detail="Execution not found or cannot be paused")
+        raise HTTPException(status_code=400, detail="Execution cannot be paused")
 
     return ActionResponse(
         success=True,
@@ -419,9 +423,13 @@ async def resume_execution(
     add_span_attribute("user_id", current_user.user_id)
     add_span_attribute("organization_id", str(current_user.organization_id))
 
+    # SECURITY FIX (P1-2): Verify ownership before resume operation
+    execution_store = get_execution_store()
+    await verify_execution_ownership(execution_id, current_user, execution_store)
+
     success = await orchestrator.resume_execution(execution_id)
     if not success:
-        raise HTTPException(status_code=404, detail="Execution not found or not paused")
+        raise HTTPException(status_code=400, detail="Execution not paused or cannot be resumed")
 
     return ActionResponse(
         success=True,
@@ -442,9 +450,13 @@ async def cancel_execution(
     add_span_attribute("user_id", current_user.user_id)
     add_span_attribute("organization_id", str(current_user.organization_id))
 
+    # SECURITY FIX (P1-2): Verify ownership before cancel operation
+    execution_store = get_execution_store()
+    await verify_execution_ownership(execution_id, current_user, execution_store)
+
     success = await orchestrator.cancel_execution(execution_id)
     if not success:
-        raise HTTPException(status_code=404, detail="Execution not found")
+        raise HTTPException(status_code=400, detail="Execution cannot be cancelled")
 
     return ActionResponse(
         success=True,
@@ -466,9 +478,13 @@ async def confirm_execution(
     add_span_attribute("user_id", current_user.user_id)
     add_span_attribute("organization_id", str(current_user.organization_id))
 
+    # SECURITY FIX (P1-2): Verify ownership before confirm operation
+    execution_store = get_execution_store()
+    await verify_execution_ownership(execution_id, current_user, execution_store)
+
     success = await orchestrator.confirm_execution(execution_id, request.confirmed)
     if not success:
-        raise HTTPException(status_code=404, detail="Execution not found")
+        raise HTTPException(status_code=400, detail="No pending confirmation")
 
     action = "confirmed" if request.confirmed else "rejected"
     return ActionResponse(
@@ -487,12 +503,29 @@ async def list_executions(
 ):
     """
     List executions with optional filters.
+
+    SECURITY NOTE: Only returns executions owned by the current user.
     """
     add_span_attribute("user_id", current_user.user_id)
     add_span_attribute("organization_id", str(current_user.organization_id))
 
     execution_store = get_execution_store()
-    summaries = execution_store.list(session_id=session_id, status=status, limit=limit)
+
+    # SECURITY FIX (P1-2): Filter by current user to prevent IDOR
+    # Use async method for PostgresExecutionStore
+    if isinstance(execution_store, PostgresExecutionStore):
+        # Use paginated method with user filter
+        summaries, _ = await execution_store.list_by_user_async(
+            user_id=current_user.user_id,
+            page=1,
+            page_size=limit,
+            status=status,
+        )
+    else:
+        # Fallback: filter in memory (less efficient but secure)
+        all_summaries = execution_store.list(session_id=session_id, status=status, limit=limit * 10)
+        summaries = [s for s in all_summaries if s.user_id == current_user.user_id][:limit]
+
     results: list[ExecutionStatusResponse] = []
 
     for summary in summaries:
@@ -529,7 +562,16 @@ async def get_execution_detail(
     add_span_attribute("organization_id", str(current_user.organization_id))
 
     execution_store = get_execution_store()
-    detail = execution_store.get_detail(execution_id)
+
+    # SECURITY FIX (P1-2): Verify ownership before returning detail
+    await verify_execution_ownership(execution_id, current_user, execution_store)
+
+    # Use async method for PostgresExecutionStore
+    if isinstance(execution_store, PostgresExecutionStore):
+        detail = await execution_store.get_detail_async(execution_id)
+    else:
+        detail = execution_store.get_detail(execution_id)
+
     if not detail:
         raise HTTPException(status_code=404, detail="Execution not found")
 
@@ -570,11 +612,24 @@ async def get_execution_events(
     add_span_attribute("organization_id", str(current_user.organization_id))
 
     execution_store = get_execution_store()
-    events, next_cursor = execution_store.get_events(
-        execution_id=execution_id,
-        after_cursor=after_cursor,
-        limit=limit,
-    )
+
+    # SECURITY FIX (P1-2): Verify ownership before returning events
+    await verify_execution_ownership(execution_id, current_user, execution_store)
+
+    # Use async method for PostgresExecutionStore
+    if isinstance(execution_store, PostgresExecutionStore):
+        events, next_cursor = await execution_store.get_events_async(
+            execution_id=execution_id,
+            after_cursor=after_cursor,
+            limit=limit,
+        )
+    else:
+        events, next_cursor = execution_store.get_events(
+            execution_id=execution_id,
+            after_cursor=after_cursor,
+            limit=limit,
+        )
+
     return ExecutionEventBatchResponse(
         events=[event.model_dump() for event in events],
         next_cursor=next_cursor,

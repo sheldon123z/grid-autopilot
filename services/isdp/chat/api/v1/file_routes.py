@@ -3,14 +3,24 @@ File API Routes
 
 Handles file upload, download, and management.
 Supports multimodal chat with image processing.
+
+SECURITY: All endpoints require authentication.
+OWASP Reference: A01:2021 - Broken Access Control
 """
 
 import logging
+import sys
+from pathlib import Path
 from typing import Optional
 
-from fastapi import APIRouter, File, HTTPException, Query, UploadFile, status
+from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
+
+# Add shared module paths
+sys.path.insert(0, str((Path(__file__).parents[5] / "shared").resolve()))
+
+from auth import TokenData, get_current_user_with_org
 
 from ...services.file_storage import FileMetadata, file_storage
 
@@ -67,17 +77,28 @@ class DeleteResponse(BaseModel):
 # TODO: Move to database
 # ============================================
 
-_file_metadata_store: dict[str, FileMetadata] = {}
+# Store both metadata and ownership: {file_id: {"metadata": FileMetadata, "user_id": str}}
+_file_metadata_store: dict[str, dict] = {}
 
 
-def _store_metadata(metadata: FileMetadata) -> None:
-    """Store file metadata."""
-    _file_metadata_store[metadata.id] = metadata
+def _store_metadata(metadata: FileMetadata, user_id: str) -> None:
+    """Store file metadata with ownership."""
+    _file_metadata_store[metadata.id] = {
+        "metadata": metadata,
+        "user_id": user_id,
+    }
 
 
 def _get_metadata(file_id: str) -> Optional[FileMetadata]:
     """Get file metadata."""
-    return _file_metadata_store.get(file_id)
+    entry = _file_metadata_store.get(file_id)
+    return entry["metadata"] if entry else None
+
+
+def _get_file_owner(file_id: str) -> Optional[str]:
+    """Get file owner user_id."""
+    entry = _file_metadata_store.get(file_id)
+    return entry["user_id"] if entry else None
 
 
 def _delete_metadata(file_id: str) -> bool:
@@ -86,6 +107,33 @@ def _delete_metadata(file_id: str) -> bool:
         del _file_metadata_store[file_id]
         return True
     return False
+
+
+def _verify_file_ownership(file_id: str, user_id: str) -> FileMetadata:
+    """
+    Verify file ownership and return metadata.
+
+    SECURITY FIX (P1-3): Prevent IDOR by checking ownership.
+    OWASP Reference: A01:2021 - Broken Access Control
+
+    Raises:
+        HTTPException: 404 if not found, 403 if not authorized
+    """
+    metadata = _get_metadata(file_id)
+    if not metadata:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="File not found",
+        )
+
+    owner_id = _get_file_owner(file_id)
+    if owner_id != user_id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Not authorized to access this file",
+        )
+
+    return metadata
 
 
 # ============================================
@@ -98,12 +146,15 @@ async def upload_file(
     file: UploadFile = File(...),
     session_id: Optional[str] = Query(None, description="Associated chat session ID"),
     project_id: Optional[str] = Query(None, description="Associated project ID"),
+    current_user: TokenData = Depends(get_current_user_with_org),
 ):
     """
     Upload a file.
 
     Supports documents (PDF, DOCX, XLSX, etc.) and images (PNG, JPG, etc.).
     Returns file metadata including ID for later reference.
+
+    SECURITY: Requires authentication. Files are associated with the uploading user.
     """
     if not file.filename:
         raise HTTPException(
@@ -112,8 +163,10 @@ async def upload_file(
         )
 
     try:
-        # Additional metadata
-        extra_metadata = {}
+        # Additional metadata including user_id for tracking
+        extra_metadata = {
+            "user_id": current_user.user_id,  # Track ownership
+        }
         if session_id:
             extra_metadata["session_id"] = session_id
         if project_id:
@@ -127,10 +180,10 @@ async def upload_file(
             metadata=extra_metadata,
         )
 
-        # Store metadata
-        _store_metadata(metadata)
+        # Store metadata with ownership
+        _store_metadata(metadata, current_user.user_id)
 
-        logger.info(f"File uploaded: {metadata.id} - {metadata.filename}")
+        logger.info(f"File uploaded: {metadata.id} - {metadata.filename} by user {current_user.user_id}")
 
         return FileUploadResponse(data=metadata)
 
@@ -148,35 +201,37 @@ async def upload_file(
 
 
 @router.get("/{file_id}", response_model=FileInfoResponse)
-async def get_file_info(file_id: str):
+async def get_file_info(
+    file_id: str,
+    current_user: TokenData = Depends(get_current_user_with_org),
+):
     """
     Get file information by ID.
 
     Returns file metadata without the actual content.
+
+    SECURITY: Requires authentication and ownership verification.
     """
-    metadata = _get_metadata(file_id)
-    if not metadata:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="File not found",
-        )
+    # SECURITY FIX (P1-3): Verify ownership before returning info
+    metadata = _verify_file_ownership(file_id, current_user.user_id)
 
     return FileInfoResponse(data=metadata)
 
 
 @router.get("/{file_id}/download")
-async def download_file(file_id: str):
+async def download_file(
+    file_id: str,
+    current_user: TokenData = Depends(get_current_user_with_org),
+):
     """
     Download a file by ID.
 
     Returns the file content with appropriate headers.
+
+    SECURITY: Requires authentication and ownership verification.
     """
-    metadata = _get_metadata(file_id)
-    if not metadata:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="File not found",
-        )
+    # SECURITY FIX (P1-3): Verify ownership before allowing download
+    metadata = _verify_file_ownership(file_id, current_user.user_id)
 
     try:
         content = await file_storage.read(metadata.storage_path)
@@ -207,19 +262,18 @@ async def download_file(file_id: str):
 async def get_file_url(
     file_id: str,
     expires_hours: int = Query(1, ge=1, le=24, description="URL expiration in hours"),
+    current_user: TokenData = Depends(get_current_user_with_org),
 ):
     """
     Get a presigned URL for file download.
 
     For MinIO/S3 storage, returns a presigned URL.
     For local storage, returns API endpoint URL.
+
+    SECURITY: Requires authentication and ownership verification.
     """
-    metadata = _get_metadata(file_id)
-    if not metadata:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="File not found",
-        )
+    # SECURITY FIX (P1-3): Verify ownership before generating URL
+    metadata = _verify_file_ownership(file_id, current_user.user_id)
 
     url = await file_storage.get_url(metadata.storage_path, expires_hours)
     if not url:
@@ -232,7 +286,11 @@ async def get_file_url(
 
 
 @router.post("/{file_id}/process-image", response_model=ImageProcessResponse)
-async def process_image(file_id: str, request: ImageProcessRequest):
+async def process_image(
+    file_id: str,
+    request: ImageProcessRequest,
+    current_user: TokenData = Depends(get_current_user_with_org),
+):
     """
     Process an image file with AI.
 
@@ -242,13 +300,11 @@ async def process_image(file_id: str, request: ImageProcessRequest):
     - extract: Extract structured data
 
     This endpoint requires a multimodal LLM integration.
+
+    SECURITY: Requires authentication and ownership verification.
     """
-    metadata = _get_metadata(file_id)
-    if not metadata:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="File not found",
-        )
+    # SECURITY FIX (P1-3): Verify ownership before processing
+    metadata = _verify_file_ownership(file_id, current_user.user_id)
 
     # Validate it's an image
     if not metadata.content_type.startswith("image/"):
@@ -288,18 +344,19 @@ async def process_image(file_id: str, request: ImageProcessRequest):
 
 
 @router.delete("/{file_id}", response_model=DeleteResponse)
-async def delete_file(file_id: str):
+async def delete_file(
+    file_id: str,
+    current_user: TokenData = Depends(get_current_user_with_org),
+):
     """
     Delete a file by ID.
 
     Removes both the file content and metadata.
+
+    SECURITY: Requires authentication and ownership verification.
     """
-    metadata = _get_metadata(file_id)
-    if not metadata:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="File not found",
-        )
+    # SECURITY FIX (P1-3): Verify ownership before deletion
+    metadata = _verify_file_ownership(file_id, current_user.user_id)
 
     try:
         # Delete from storage
@@ -308,7 +365,7 @@ async def delete_file(file_id: str):
         # Delete metadata
         _delete_metadata(file_id)
 
-        logger.info(f"File deleted: {file_id}")
+        logger.info(f"File deleted: {file_id} by user {current_user.user_id}")
 
         return DeleteResponse()
 
