@@ -150,7 +150,7 @@ export class WebSocketManager {
         if (Date.now() - this.lastPongTime > pongTimeout) {
           console.warn("[WS] Pong timeout detected, reconnecting...");
           this.ws?.close();
-          this.scheduleReconnect();
+          this.handleReconnect();
           return;
         }
         this.send({ type: "ping" });
