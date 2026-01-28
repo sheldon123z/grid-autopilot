@@ -180,12 +180,20 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+# SECURITY FIX (P0-1): Configure CORS with explicit origins instead of wildcard
+# OWASP Reference: A05:2021 - Security Misconfiguration
+# Wildcard (*) with credentials=True is a security vulnerability
+_cors_origins = os.environ.get(
+    "CORS_ALLOWED_ORIGINS",
+    "http://localhost:3000,http://localhost:5173,http://127.0.0.1:3000,http://127.0.0.1:5173"
+).split(",")
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=[origin.strip() for origin in _cors_origins if origin.strip()],
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type", "X-Request-ID"],
 )
 
 app.include_router(chat_router)

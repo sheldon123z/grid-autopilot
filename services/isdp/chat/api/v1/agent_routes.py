@@ -168,6 +168,49 @@ def set_execution_store(store: Union[InMemoryExecutionStore, PostgresExecutionSt
     _execution_store = store
 
 
+# ========== Security Helpers ==========
+
+
+async def verify_execution_ownership(
+    execution_id: str,
+    current_user: TokenData,
+    execution_store: Union[InMemoryExecutionStore, PostgresExecutionStore],
+) -> Any:
+    """
+    Verify that the current user owns the execution.
+
+    SECURITY FIX (P1-2): Prevent IDOR by checking ownership before any operation.
+    OWASP Reference: A01:2021 - Broken Access Control
+
+    Args:
+        execution_id: The execution ID to verify
+        current_user: The authenticated user from JWT
+        execution_store: The execution store instance
+
+    Returns:
+        The execution summary if ownership verified
+
+    Raises:
+        HTTPException: 404 if not found, 403 if not authorized
+    """
+    # Use async method for PostgresExecutionStore to avoid deadlock
+    if isinstance(execution_store, PostgresExecutionStore):
+        summary = await execution_store.get_async(execution_id)
+    else:
+        summary = execution_store.get(execution_id)
+
+    if not summary:
+        raise HTTPException(status_code=404, detail="Execution not found")
+
+    if summary.user_id != current_user.user_id:
+        raise HTTPException(
+            status_code=403,
+            detail="Not authorized to access this execution"
+        )
+
+    return summary
+
+
 # ========== Endpoints ==========
 
 
@@ -188,8 +231,16 @@ async def execute_agent(
     session_id = request.session_id or str(uuid4())
     execution_store = get_execution_store()
 
+    # SECURITY FIX (P0-2): Use current_user.user_id instead of request.user_id
+    # OWASP Reference: A01:2021 - Broken Access Control (IDOR prevention)
+    user_id = current_user.user_id
+
+    # FIX (P0-3): Use async method to avoid sync/async deadlock
     try:
-        execution_store.ensure_can_start(request.user_id, session_id)
+        if isinstance(execution_store, PostgresExecutionStore):
+            await execution_store.ensure_can_start_async(user_id, session_id)
+        else:
+            execution_store.ensure_can_start(user_id, session_id)
     except ExecutionLimitError as exc:
         raise HTTPException(status_code=429, detail=str(exc)) from exc
 
@@ -199,7 +250,7 @@ async def execute_agent(
             async for event in orchestrator.run(
                 session_id=session_id,
                 user_message=request.message,
-                user_id=request.user_id,
+                user_id=user_id,  # SECURITY FIX: Use JWT user_id, not request body
                 file_ids=request.file_ids,
             ):
                 # Format as SSE
@@ -244,9 +295,20 @@ async def get_execution_status(
     add_span_attribute("organization_id", str(current_user.organization_id))
 
     execution_store = get_execution_store()
-    summary = execution_store.get(execution_id)
+
+    # FIX (P0-3): Use async method for PostgresExecutionStore
+    if isinstance(execution_store, PostgresExecutionStore):
+        summary = await execution_store.get_async(execution_id)
+    else:
+        summary = execution_store.get(execution_id)
+
     if not summary:
         raise HTTPException(status_code=404, detail="Execution not found")
+
+    # SECURITY FIX (P1-2): Verify ownership before returning data
+    # OWASP Reference: A01:2021 - Broken Access Control
+    if summary.user_id != current_user.user_id:
+        raise HTTPException(status_code=403, detail="Not authorized to access this execution")
 
     state = orchestrator.get_execution_state(execution_id) or {}
     state_values = state.get("state", {})
@@ -284,15 +346,22 @@ async def start_background_execution(
     session_id = request.session_id or str(uuid4())
     execution_store = get_execution_store()
 
+    # SECURITY FIX (P0-2): Use current_user.user_id instead of request.user_id
+    user_id = current_user.user_id
+
+    # FIX (P0-3): Use async method to avoid sync/async deadlock
     try:
-        execution_store.ensure_can_start(request.user_id, session_id)
+        if isinstance(execution_store, PostgresExecutionStore):
+            await execution_store.ensure_can_start_async(user_id, session_id)
+        else:
+            execution_store.ensure_can_start(user_id, session_id)
     except ExecutionLimitError as exc:
         raise HTTPException(status_code=429, detail=str(exc)) from exc
 
     execution_id = await orchestrator.start_background_execution(
         session_id=session_id,
         user_message=request.message,
-        user_id=request.user_id,
+        user_id=user_id,  # SECURITY FIX: Use JWT user_id
         file_ids=request.file_ids,
     )
 

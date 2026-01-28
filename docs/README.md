@@ -74,6 +74,14 @@
 | [API 规范](api/API_SPECIFICATION.md) | 完整 API 规范 |
 | [Phase 5 服务速览](api/PHASE5_SERVICES.md) | Phase 5 服务接口速览 |
 
+### 质量与债务管理
+
+| 文档 | 说明 | 适合读者 |
+|------|------|---------|
+| [技术债务仪表板](tech-debt/index.md) | 债务状态总览与追踪 | 开发者、Tech Lead |
+| [技术债务追踪规范](tech-debt/TRACKING_GUIDE.md) | 债务管理流程与模板 | 开发者 |
+| [综合审查报告](reviews/COMPREHENSIVE_REVIEW_2026-01-27.md) | 代码审查与债务识别 | 开发者、架构师 |
+
 ### 技术规范
 
 详细技术规范请参阅项目根目录:
