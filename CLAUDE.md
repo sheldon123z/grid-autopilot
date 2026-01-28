@@ -496,6 +496,87 @@ import { NotificationProvider } from '@/components/notifications/NotificationPro
 - [WebSocket API 文档](docs/api/websocket-notifications-api.md)
 - [前端集成指南](docs/guides/websocket-integration-guide.md)
 
+## Multi-Agent System (多智能体系统)
+
+基于 LangGraph 的多智能体协同系统，支持复杂任务的自动分解、执行和验证。
+
+### 核心架构
+
+```
+用户请求 → Supervisor Agent → 任务分解 → Sub-Agents 执行
+                  ↑                              ↓
+              人工干预 ←──── 结果聚合 ←──── 验证闭环
+```
+
+### 组件列表
+
+| 组件 | 位置 | 功能 |
+|-----|------|-----|
+| Supervisor | `shared/agent/supervisor/` | 任务编排、Agent 调度 |
+| Deep Research | `shared/agent/agents/deep_research.py` | 深度研究、信息收集 |
+| Knowledge Retrieval | `shared/agent/agents/knowledge_retrieval.py` | 知识检索、规程查询 |
+| Brainstorm | `shared/agent/agents/brainstorm.py` | 方案生成、评估对比 |
+| Loop Closure | `shared/agent/loop_closure/` | 结果验证、循环检测 |
+
+### 后端 API
+
+| 端点 | 方法 | 说明 |
+|-----|------|-----|
+| `/api/v1/agent/run` | POST | 同步执行 Agent 任务 |
+| `/api/v1/agent/stream` | WebSocket | 实时流式执行 |
+| `/api/v1/agent/state/{session_id}` | GET | 查询会话状态 |
+| `/api/v1/agent/intervention/{session_id}/resolve` | POST | 提交人工干预响应 |
+| `/api/v1/agent/cancel/{session_id}` | POST | 取消执行 |
+
+### 前端集成
+
+```tsx
+import { useAgentStream, useAgentIntervention } from '@/hooks';
+import { AgentModeWrapper } from '@/components/Chat/AgentModeWrapper';
+import { useAgentModePreference } from '@/hooks/useAgentModePreference';
+
+function ChatWorkspace() {
+  const { agentMode, toggleAgentMode } = useAgentModePreference();
+
+  return (
+    <AgentModeWrapper
+      agentMode={agentMode}
+      onToggleAgentMode={toggleAgentMode}
+    >
+      <ChatContent />
+    </AgentModeWrapper>
+  );
+}
+```
+
+### Generative UI 组件
+
+Agent 执行过程中动态生成的 UI 组件:
+
+| 组件 | 用途 |
+|-----|------|
+| `DiagnosisCard` | 故障诊断结果展示 |
+| `SolutionComparison` | 方案对比表格 |
+| `KnowledgeGraph` | 知识图谱可视化 |
+| `HumanConfirmation` | 人工确认对话框 |
+| `ProgressTracker` | 执行进度跟踪 |
+| `TodoListView` | 任务列表视图 |
+| `AgentTimeline` | 事件时间线 |
+
+### 人工干预机制
+
+触发条件:
+- 关键操作 (停电、倒闸、跳闸等)
+- 低置信度结果 (< 0.7)
+- 连续失败 (> 2 次)
+- 用户显式请求
+- LLM 建议干预
+
+### 相关文档
+
+- [前端 Agent 集成指南](docs/guides/frontend-agent-integration.md)
+- [Agent API 文档](docs/api/agent-api.md)
+
 ## 服务依赖关系
 
 ### GMCP (感知认知层) 数据流向

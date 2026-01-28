@@ -25,6 +25,7 @@ export {
   useAgentStore,
   useAgent,
   useAgentPolling,
+  useAgentInteraction,
   selectAgentsByType,
   selectRunningAgents,
   selectCompletedAgents,
@@ -34,6 +35,23 @@ export {
   selectAgentToolCalls,
   selectAgentCountByStatus,
   selectActiveAgentCount,
+  // Interaction selectors
+  selectPhase,
+  selectIsProcessing,
+  selectIsWaitingHuman,
+  selectIntervention,
+  selectMessages,
+  selectMessagesByRole,
+  selectLastAssistantMessage,
+  selectAgentExecutions,
+  selectRunningSubAgents,
+  selectTodoProgress,
+  selectTodoPercentage,
+  // Types
+  type AgentMessage,
+  type InterventionRequest,
+  type SupervisorPhase,
+  type AgentExecInfo,
 } from "./agentStore";
 export {
   useDecisionStore,

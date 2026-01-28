@@ -32,6 +32,13 @@
 - **说明**: 存在可被生产环境使用的不安全默认值
 - **修复**: 添加生产环境启动验证，拒绝不安全默认值
 
+### ~~TD-004: AuthGuard 认证完全绕过~~ 🟢
+
+- **状态**: 已完成
+- **修复日期**: 2026-01-28
+- **说明**: AuthGuard 组件中存在临时调试代码，直接绕过所有认证和权限检查
+- **修复**: 移除绕过代码，恢复完整认证逻辑（认证检查 → 角色检查 → 权限检查）
+
 ### TD-003: JWT Token 存储在 localStorage 🔴
 
 - **状态**: 待处理
@@ -191,19 +198,46 @@
 - **问题**: Kubernetes 部署缺少服务隔离策略
 - **预估工时**: 4h
 
+### TD-307: 缺少错误监控服务 (Sentry) 🔴
+
+- **状态**: 待处理
+- **优先级**: 低
+- **预估工时**: 4h
+- **位置**: `frontend/src/App.tsx:139`
+- **问题**: 前端 ErrorBoundary 仅输出 console，需集成 Sentry 等错误监控服务
+- **修复方案**: 集成 Sentry，在 ErrorBoundary 和全局 unhandledrejection 中上报异常
+
+### TD-308: LegacyAdapter Provider 迁移待办 🔴
+
+- **状态**: 待处理
+- **优先级**: 低
+- **预估工时**: 2h
+- **位置**: `frontend/src/features/llm/stores/legacyAdapter.ts:62`
+- **问题**: `availableProviders` 字段设为空数组，需迁移到 `providerStore`
+- **修复方案**: 将逻辑迁移到 providerStore，移除 legacyAdapter 中的占位代码
+
+### TD-309: 测试 MultiSelect 交互问题 🔴
+
+- **状态**: 待处理
+- **优先级**: 低
+- **预估工时**: 2h
+- **位置**: `frontend/src/pages/admin/__tests__/UsersPage.test.tsx:419,516`
+- **问题**: 两处 MultiSelect 交互测试被标记为 TODO，onChange 回调未正确触发
+- **修复方案**: 使用 `userEvent` 或模拟 change 事件正确触发回调
+
 ---
 
 ## 统计摘要
 
 | 优先级 | 总数 | 已完成 | 待处理 |
 |--------|------|--------|--------|
-| P0 Critical | 3 | 2 | 1 |
+| P0 Critical | 4 | 3 | 1 |
 | P1 High | 6 | 6 | 0 |
 | P2 Medium | 9 | 4 | 5 |
-| P3 Low | 6 | 0 | 6 |
-| **合计** | **24** | **12** | **12** |
+| P3 Low | 9 | 0 | 9 |
+| **合计** | **28** | **13** | **15** |
 
-**完成率**: 50%
+**完成率**: 46%
 
 ---
 

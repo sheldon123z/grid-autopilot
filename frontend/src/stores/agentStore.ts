@@ -1,15 +1,17 @@
 /**
- * Agent Store - Zustand state management for agent monitoring
+ * Agent Store - Zustand state management for agent monitoring and interaction
  *
  * Manages:
- * - Active agent sessions list
- * - Polling interval for real-time updates
+ * - Active agent sessions list (polling-based monitoring)
+ * - Real-time WebSocket state (streaming interaction)
+ * - Human intervention requests
+ * - Agent phase tracking
  * - Tool call history
  * - Agent logs streaming
  */
 
 import { create } from "zustand";
-import { subscribeWithSelector } from "zustand/middleware";
+import { subscribeWithSelector, persist, createJSONStorage } from "zustand/middleware";
 import { agentApi, AgentPollingManager } from "../services/agentApi";
 import type {
   AgentSession,
@@ -21,10 +23,68 @@ import { mapSessionToExecution } from "../types/agent";
 import type { AgentType } from "../types";
 
 // ============================================
+// Types for WebSocket/Streaming State
+// ============================================
+
+/**
+ * Message from agent (for real-time chat)
+ */
+export interface AgentMessage {
+  id: string;
+  role: 'user' | 'assistant' | 'system' | 'tool';
+  content: string;
+  agent?: string;
+  timestamp: string;
+  metadata?: Record<string, unknown>;
+}
+
+/**
+ * Human intervention request
+ */
+export interface InterventionRequest {
+  id: string;
+  reason: string;
+  options: string[];
+  context?: Record<string, unknown>;
+  timeout?: number;
+  createdAt: string;
+}
+
+/**
+ * Supervisor phase for multi-agent orchestration
+ */
+export type SupervisorPhase =
+  | 'idle'
+  | 'analyzing'
+  | 'dispatching'
+  | 'executing'
+  | 'waiting_human'
+  | 'aggregating'
+  | 'completed'
+  | 'failed'
+  | 'cancelled';
+
+/**
+ * Individual agent execution info
+ */
+export interface AgentExecInfo {
+  agentName: string;
+  status: 'pending' | 'running' | 'completed' | 'failed';
+  startedAt?: string;
+  completedAt?: string;
+  result?: unknown;
+  error?: string;
+}
+
+// ============================================
 // Store Interface
 // ============================================
 
 interface AgentState {
+  // ============================================
+  // Monitoring State (Polling-based)
+  // ============================================
+
   // Agent sessions
   agents: AgentExecutionState[];
   agentsBySessionId: Record<string, AgentExecutionState>;
@@ -49,7 +109,39 @@ interface AgentState {
   logs: AgentLogEntry[];
   maxLogsHistory: number;
 
-  // Actions
+  // ============================================
+  // Interaction State (WebSocket/Streaming)
+  // ============================================
+
+  // Current session ID for real-time interaction
+  activeSessionId: string | null;
+
+  // Supervisor orchestration phase
+  phase: SupervisorPhase;
+
+  // Messages in current conversation
+  messages: AgentMessage[];
+
+  // Active sub-agent executions
+  agentExecutions: Record<string, AgentExecInfo>;
+
+  // Human intervention state
+  intervention: InterventionRequest | null;
+
+  // TodoList progress (from supervisor)
+  todoProgress: {
+    completed: number;
+    total: number;
+    items: Array<{
+      id: string;
+      subject: string;
+      status: 'pending' | 'in_progress' | 'completed' | 'blocked';
+    }>;
+  } | null;
+
+  // ============================================
+  // Monitoring Actions
+  // ============================================
   loadAgents: () => Promise<void>;
   loadAgent: (sessionId: string) => Promise<void>;
   startPolling: () => void;
@@ -60,13 +152,44 @@ interface AgentState {
   addLog: (log: AgentLogEntry) => void;
   addToolCall: (toolCall: AgentToolCall) => void;
   reset: () => void;
+
+  // ============================================
+  // Interaction Actions (for WebSocket hooks)
+  // ============================================
+
+  /** Set the active session ID */
+  setActiveSession: (sessionId: string | null) => void;
+
+  /** Update supervisor phase */
+  setAgentPhase: (phase: SupervisorPhase | string) => void;
+
+  /** Add a message to the conversation */
+  addAgentMessage: (message: Omit<AgentMessage, 'id' | 'timestamp'>) => void;
+
+  /** Set human intervention request */
+  setIntervention: (intervention: Omit<InterventionRequest, 'createdAt'> | null) => void;
+
+  /** Clear intervention (after resolution) */
+  clearIntervention: () => void;
+
+  /** Update agent execution info */
+  updateAgentExecution: (agentName: string, info: Partial<AgentExecInfo>) => void;
+
+  /** Update todo progress */
+  setTodoProgress: (progress: AgentState['todoProgress']) => void;
+
+  /** Clear messages and start fresh conversation */
+  clearMessages: () => void;
+
+  /** Reset interaction state (keep monitoring state) */
+  resetInteraction: () => void;
 }
 
 // ============================================
 // Initial State
 // ============================================
 
-const initialState = {
+const initialMonitoringState = {
   agents: [],
   agentsBySessionId: {},
   isLoading: false,
@@ -80,6 +203,27 @@ const initialState = {
   logs: [],
   maxLogsHistory: 500,
 };
+
+const initialInteractionState = {
+  activeSessionId: null,
+  phase: 'idle' as SupervisorPhase,
+  messages: [],
+  agentExecutions: {},
+  intervention: null,
+  todoProgress: null,
+};
+
+const initialState = {
+  ...initialMonitoringState,
+  ...initialInteractionState,
+};
+
+/**
+ * Generate unique ID for messages
+ */
+function generateMessageId(): string {
+  return `msg_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
+}
 
 // ============================================
 // Helper Functions
@@ -360,6 +504,117 @@ export const useAgentStore = create<AgentState>()(
       }
       set(initialState);
     },
+
+    // ============================================
+    // Interaction Actions
+    // ============================================
+
+    /**
+     * Set active session ID for real-time interaction
+     */
+    setActiveSession: (sessionId: string | null) => {
+      set({ activeSessionId: sessionId });
+    },
+
+    /**
+     * Update supervisor phase
+     */
+    setAgentPhase: (phase: SupervisorPhase | string) => {
+      // Validate phase is a valid SupervisorPhase
+      const validPhases: SupervisorPhase[] = [
+        'idle', 'analyzing', 'dispatching', 'executing',
+        'waiting_human', 'aggregating', 'completed', 'failed', 'cancelled'
+      ];
+
+      const normalizedPhase = validPhases.includes(phase as SupervisorPhase)
+        ? (phase as SupervisorPhase)
+        : 'executing'; // Default fallback for unknown phases
+
+      set({ phase: normalizedPhase });
+    },
+
+    /**
+     * Add a message to the conversation
+     */
+    addAgentMessage: (message: Omit<AgentMessage, 'id' | 'timestamp'>) => {
+      const newMessage: AgentMessage = {
+        ...message,
+        id: generateMessageId(),
+        timestamp: new Date().toISOString(),
+      };
+
+      set((state) => ({
+        messages: [...state.messages, newMessage],
+      }));
+    },
+
+    /**
+     * Set human intervention request
+     */
+    setIntervention: (intervention: Omit<InterventionRequest, 'createdAt'> | null) => {
+      if (intervention === null) {
+        set({ intervention: null });
+        return;
+      }
+
+      const fullIntervention: InterventionRequest = {
+        ...intervention,
+        createdAt: new Date().toISOString(),
+      };
+
+      set({
+        intervention: fullIntervention,
+        phase: 'waiting_human',
+      });
+    },
+
+    /**
+     * Clear intervention after resolution
+     */
+    clearIntervention: () => {
+      set((state) => ({
+        intervention: null,
+        // Return to executing phase if we were waiting
+        phase: state.phase === 'waiting_human' ? 'executing' : state.phase,
+      }));
+    },
+
+    /**
+     * Update agent execution info
+     */
+    updateAgentExecution: (agentName: string, info: Partial<AgentExecInfo>) => {
+      set((state) => ({
+        agentExecutions: {
+          ...state.agentExecutions,
+          [agentName]: {
+            ...state.agentExecutions[agentName],
+            agentName,
+            ...info,
+          } as AgentExecInfo,
+        },
+      }));
+    },
+
+    /**
+     * Update todo progress
+     */
+    setTodoProgress: (progress: AgentState['todoProgress']) => {
+      set({ todoProgress: progress });
+    },
+
+    /**
+     * Clear messages and start fresh conversation
+     */
+    clearMessages: () => {
+      set({ messages: [] });
+    },
+
+    /**
+     * Reset interaction state (keep monitoring state)
+     */
+    resetInteraction: () => {
+      set(initialInteractionState);
+    },
   }))
 );
 
@@ -450,6 +705,73 @@ export const selectActiveAgentCount = (state: AgentState) =>
   ).length;
 
 // ============================================
+// Interaction Selectors
+// ============================================
+
+/**
+ * Select current supervisor phase
+ */
+export const selectPhase = (state: AgentState) => state.phase;
+
+/**
+ * Select whether agent is actively processing
+ */
+export const selectIsProcessing = (state: AgentState) =>
+  ['analyzing', 'dispatching', 'executing', 'aggregating'].includes(state.phase);
+
+/**
+ * Select whether waiting for human intervention
+ */
+export const selectIsWaitingHuman = (state: AgentState) =>
+  state.phase === 'waiting_human';
+
+/**
+ * Select current intervention request
+ */
+export const selectIntervention = (state: AgentState) => state.intervention;
+
+/**
+ * Select all messages in current conversation
+ */
+export const selectMessages = (state: AgentState) => state.messages;
+
+/**
+ * Select messages by role
+ */
+export const selectMessagesByRole = (role: AgentMessage['role']) => (state: AgentState) =>
+  state.messages.filter((m) => m.role === role);
+
+/**
+ * Select the last assistant message
+ */
+export const selectLastAssistantMessage = (state: AgentState) =>
+  [...state.messages].reverse().find((m) => m.role === 'assistant');
+
+/**
+ * Select agent executions
+ */
+export const selectAgentExecutions = (state: AgentState) => state.agentExecutions;
+
+/**
+ * Select running sub-agents
+ */
+export const selectRunningSubAgents = (state: AgentState) =>
+  Object.values(state.agentExecutions).filter((e) => e.status === 'running');
+
+/**
+ * Select todo progress
+ */
+export const selectTodoProgress = (state: AgentState) => state.todoProgress;
+
+/**
+ * Select todo completion percentage
+ */
+export const selectTodoPercentage = (state: AgentState) => {
+  if (!state.todoProgress || state.todoProgress.total === 0) return 0;
+  return Math.round((state.todoProgress.completed / state.todoProgress.total) * 100);
+};
+
+// ============================================
 // Hooks for React
 // ============================================
 
@@ -478,6 +800,39 @@ export const useAgentPolling = () => {
     cleanup: () => {
       stopPolling();
     },
+  };
+};
+
+/**
+ * Hook for agent interaction state
+ */
+export const useAgentInteraction = () => {
+  const phase = useAgentStore((state) => state.phase);
+  const messages = useAgentStore((state) => state.messages);
+  const intervention = useAgentStore((state) => state.intervention);
+  const todoProgress = useAgentStore((state) => state.todoProgress);
+  const agentExecutions = useAgentStore((state) => state.agentExecutions);
+  const addAgentMessage = useAgentStore((state) => state.addAgentMessage);
+  const setAgentPhase = useAgentStore((state) => state.setAgentPhase);
+  const setIntervention = useAgentStore((state) => state.setIntervention);
+  const clearIntervention = useAgentStore((state) => state.clearIntervention);
+  const resetInteraction = useAgentStore((state) => state.resetInteraction);
+
+  return {
+    phase,
+    messages,
+    intervention,
+    todoProgress,
+    agentExecutions,
+    addAgentMessage,
+    setAgentPhase,
+    setIntervention,
+    clearIntervention,
+    resetInteraction,
+    isProcessing: ['analyzing', 'dispatching', 'executing', 'aggregating'].includes(phase),
+    isWaitingHuman: phase === 'waiting_human',
+    isCompleted: phase === 'completed',
+    isFailed: phase === 'failed',
   };
 };
 

@@ -51,6 +51,15 @@ Grid AutoPilot 是面向新型电力系统建设需求的智能调度技术系�
 - 📝 **票据生成** - 操作票智能生成与安全校核
 - 🚀 **自主巡航** - 任务图谱驱动的自主执行引擎
 - 👥 **人机协同** - 分级授权的人机协同决策
+- 🤖 **多智能体系统** - LangGraph 驱动的 Supervisor + Sub-Agent 架构
+
+### 多智能体系统 (Multi-Agent)
+- 🎯 **Supervisor 协调** - 中央调度器自动路由任务到专业子 Agent
+- 🔬 **深度研究 Agent** - TodoList 驱动的多轮深度分析
+- 📚 **知识检索 Agent** - 知识图谱 + 向量检索混合查询
+- 💡 **头脑风暴 Agent** - 四阶段方案生成（发散/评估/收敛/精炼）
+- 🔄 **闭环机制** - 结果校验、循环检测、状态检查点、审计日志
+- ⚡ **实时通信** - WebSocket 流式响应，Generative UI 动态渲染
 
 ### 故障协同处置 (FCDS)
 - 🚨 **告警融合** - 多源告警智能汇聚与关联分析
@@ -280,6 +289,9 @@ grid-autopilot/
 | [部署指南](docs/guides/DEPLOYMENT.md) | 生产环境部署 |
 | [系统架构](docs/ARCHITECTURE.md) | 系统架构详解 |
 | [API 文档](docs/api/API_SPECIFICATION.md) | RESTful API 规范 |
+| [Agent API](docs/api/agent-api.md) | 多智能体系统 API |
+| [Agent 开发指南](docs/guides/agent-development.md) | 创建和扩展 Agent |
+| [前端 Agent 集成](docs/guides/frontend-agent-integration.md) | 前端 Agent 模式集成 |
 | [技术规范](specs/) | 各子系统技术规范 |
 | [文档索引](docs/INDEX.md) | 自动生成的文档索引 |
 
