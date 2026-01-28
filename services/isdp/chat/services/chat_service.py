@@ -54,9 +54,20 @@ class ChatService:
         self,
         session_id: str,
         limit: int,
-        offset: int,
+        offset: int = 0,
+        before_id: Optional[str] = None,
     ) -> tuple[list[dict], int]:
-        return await self._message_repo.get_messages(session_id, limit, offset)
+        """Get messages with optional cursor-based pagination.
+
+        Args:
+            session_id: The session to get messages from
+            limit: Maximum number of messages to return
+            offset: Offset for pagination (ignored if before_id is provided)
+            before_id: Return messages older than this message ID (cursor-based)
+        """
+        return await self._message_repo.get_messages(
+            session_id, limit, offset, before_id
+        )
 
     async def send_message_stream(
         self,

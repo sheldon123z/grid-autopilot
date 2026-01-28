@@ -3,7 +3,7 @@
 import json
 import sys
 from pathlib import Path
-from typing import Any
+from typing import Any, Optional
 
 # Add shared module paths
 sys.path.insert(0, str((Path(__file__).parents[5] / "shared").resolve()))
@@ -143,12 +143,25 @@ async def get_messages(
     service: ChatService = Depends(get_chat_service),
     limit: int = Query(50, ge=1, le=200),
     offset: int = Query(0, ge=0),
+    before: Optional[str] = Query(None, description="Cursor: return messages older than this ID"),
 ) -> MessageListResponse:
+    """Get messages for a session with pagination.
+
+    Supports two pagination modes:
+    - Offset-based: Use `offset` parameter (default)
+    - Cursor-based: Use `before` parameter (recommended for chat UIs)
+    """
     add_span_attribute("user_id", current_user.user_id)
     add_span_attribute("organization_id", str(current_user.organization_id))
 
-    messages, total = await service.get_messages(session_id, limit, offset)
-    has_more = total > offset + limit
+    messages, total = await service.get_messages(
+        session_id, limit, offset, before_id=before
+    )
+    # For cursor-based pagination, check if there are more messages before the oldest returned
+    if before:
+        has_more = len(messages) == limit  # If we got full limit, likely more exist
+    else:
+        has_more = total > offset + limit
     return MessageListResponse(
         messages=[_message_to_response(m) for m in messages],
         total=total,
