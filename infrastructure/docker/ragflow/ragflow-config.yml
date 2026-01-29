@@ -1,0 +1,49 @@
+# RAGFlow Service Configuration
+# Grid AutoPilot 知识库服务配置
+
+ragflow:
+  host: 0.0.0.0
+  port: 9380
+
+  # 文件存储
+  storage:
+    type: minio
+    endpoint: minio:9000
+    access_key: ${MINIO_ROOT_USER:-minioadmin}
+    secret_key: ${MINIO_ROOT_PASSWORD:-minioadmin}
+    bucket: ragflow
+    secure: false
+
+  # Elasticsearch 配置
+  elasticsearch:
+    hosts:
+      - es01:9200
+
+  # Redis 配置
+  redis:
+    host: redis
+    port: 6379
+    db: 0
+
+  # 解析配置
+  parser:
+    # 默认分块大小
+    chunk_token_num: 512
+    # 默认分隔符
+    delimiter: "\n"
+    # 启用版面识别
+    layout_recognize: true
+
+  # 检索配置
+  retrieval:
+    # 默认返回数量
+    top_k: 6
+    # 相似度阈值
+    similarity_threshold: 0.2
+    # 向量权重 (关键词权重 = 1 - vector_similarity_weight)
+    vector_similarity_weight: 0.3
+
+  # 日志配置
+  logging:
+    level: INFO
+    format: "%(asctime)s - %(name)s - %(levelname)s - %(message)s"

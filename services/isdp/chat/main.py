@@ -37,8 +37,10 @@ from .api.v1.feedback_routes import router as feedback_router
 from .api.v1.file_routes import file_router
 from .api.v1.llm_routes import router as llm_router
 from .api.v1.project_routes import router as project_router
+from .api.v1.ragflow_routes import router as ragflow_router
 from .api.v1.routes import router as chat_router
 from .api.v1.websocket_routes import router as websocket_router, set_notification_manager
+from .services.ragflow_service import close_ragflow_service
 from .config import get_settings
 from .database.connection import apply_schema, close_pool, get_pool, init_pool
 from .executions import PostgresExecutionStore, get_execution_config
@@ -190,6 +192,11 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
 
     if _llm_client:
         await _llm_client.close()
+
+    # Close RAGFlow service
+    await close_ragflow_service()
+    print("RAGFlow service closed")
+
     await close_pool()
 
 
@@ -224,6 +231,7 @@ app.include_router(feedback_router)
 app.include_router(project_router, prefix="/api/v1")
 app.include_router(file_router, prefix="/api/v1")
 app.include_router(websocket_router)
+app.include_router(ragflow_router, prefix="/api/v1")
 
 
 @app.get("/health")

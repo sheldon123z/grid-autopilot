@@ -146,6 +146,60 @@ class FeedbackConfig(BaseModel):
     storage_path: str = Field(default="data/feedback/feedback.json")
 
 
+class RAGFlowConfig(BaseModel):
+    """RAGFlow knowledge base integration configuration."""
+
+    # RAGFlow API endpoint
+    api_url: str = Field(
+        default="http://localhost:9380/api/v1",
+        description="RAGFlow API base URL",
+    )
+
+    # RAGFlow API key (generated in RAGFlow Web UI)
+    api_key: Optional[str] = Field(
+        default=None,
+        description="RAGFlow API key for authentication",
+    )
+
+    # Request configuration
+    timeout: float = Field(default=60.0, ge=1.0, le=300.0)
+    max_retries: int = Field(default=3, ge=0, le=10)
+
+    # Circuit breaker configuration
+    circuit_breaker_threshold: int = Field(
+        default=5,
+        ge=1,
+        le=20,
+        description="Number of consecutive failures before opening circuit",
+    )
+    circuit_breaker_timeout: float = Field(
+        default=60.0,
+        ge=10.0,
+        le=300.0,
+        description="Seconds to wait before attempting recovery",
+    )
+
+    # Retrieval defaults
+    default_top_k: int = Field(default=6, ge=1, le=100)
+    default_similarity_threshold: float = Field(default=0.2, ge=0.0, le=1.0)
+    default_vector_similarity_weight: float = Field(default=0.3, ge=0.0, le=1.0)
+
+    # File upload limits
+    max_file_size_mb: int = Field(default=50, ge=1, le=500)
+    allowed_extensions: list[str] = Field(
+        default_factory=lambda: [
+            ".pdf", ".docx", ".doc", ".txt", ".md", ".html",
+            ".xlsx", ".xls", ".csv", ".json", ".pptx", ".ppt",
+            ".png", ".jpg", ".jpeg", ".gif", ".bmp"
+        ]
+    )
+
+    @property
+    def is_configured(self) -> bool:
+        """Check if RAGFlow is properly configured."""
+        return bool(self.api_key)
+
+
 class ServiceSettings(BaseSettings):
     """Chat service settings with environment variable support."""
 
@@ -178,6 +232,7 @@ class ServiceSettings(BaseSettings):
     llm_engine: LLMEngineConfig = Field(default_factory=LLMEngineConfig)
     llm: UnifiedLLMConfig = Field(default_factory=UnifiedLLMConfig)
     feedback: FeedbackConfig = Field(default_factory=FeedbackConfig)
+    ragflow: RAGFlowConfig = Field(default_factory=RAGFlowConfig)
 
     # Whether to use unified multi-provider LLM client
     use_unified_llm: bool = Field(

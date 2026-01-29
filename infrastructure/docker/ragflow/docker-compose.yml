@@ -1,0 +1,114 @@
+# RAGFlow Docker Compose Configuration
+# Grid AutoPilot 知识库集成
+#
+# 使用方法:
+#   cd infrastructure/docker/ragflow
+#   docker-compose up -d
+#
+# 访问地址: http://localhost:9380
+# API 地址: http://localhost:9380/api/v1
+
+version: '3.8'
+
+services:
+  ragflow:
+    image: infiniflow/ragflow:v0.15.1
+    container_name: ragflow
+    restart: unless-stopped
+    ports:
+      - "9380:9380"  # Web UI & API
+      - "9381:9381"  # gRPC (可选)
+    volumes:
+      - ragflow_data:/ragflow/data
+      - ragflow_logs:/ragflow/logs
+      - ./ragflow-config.yml:/ragflow/conf/service_conf.yaml:ro
+    environment:
+      # RAGFlow 基础配置
+      - RAGFLOW_HOST=0.0.0.0
+      - RAGFLOW_PORT=9380
+      # 数据库配置 (使用内置 SQLite，生产环境建议换 MySQL/PostgreSQL)
+      - DB_TYPE=sqlite
+      # Elasticsearch 配置 (使用内置)
+      - ES_HOST=es01
+      - ES_PORT=9200
+      # 模型配置 (使用 Ollama 或其他 LLM)
+      - LLM_MODEL_NAME=${RAGFLOW_LLM_MODEL:-gpt-oss}
+      - EMBEDDING_MODEL_NAME=${RAGFLOW_EMBEDDING_MODEL:-BAAI/bge-large-zh-v1.5}
+    depends_on:
+      - es01
+      - minio
+    networks:
+      - ragflow-net
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9380/api/v1/datasets?page=1&page_size=1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+
+  es01:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.11.3
+    container_name: ragflow-es
+    restart: unless-stopped
+    environment:
+      - discovery.type=single-node
+      - xpack.security.enabled=false
+      - "ES_JAVA_OPTS=-Xms1g -Xmx1g"
+    volumes:
+      - es_data:/usr/share/elasticsearch/data
+    networks:
+      - ragflow-net
+    healthcheck:
+      test: ["CMD-SHELL", "curl -s http://localhost:9200 | grep -q 'cluster_name'"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+
+  minio:
+    image: minio/minio:RELEASE.2024-01-16T16-07-38Z
+    container_name: ragflow-minio
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    environment:
+      - MINIO_ROOT_USER=${MINIO_ROOT_USER:-minioadmin}
+      - MINIO_ROOT_PASSWORD=${MINIO_ROOT_PASSWORD:-minioadmin}
+    volumes:
+      - minio_data:/data
+    networks:
+      - ragflow-net
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Redis 用于任务队列
+  redis:
+    image: redis:7-alpine
+    container_name: ragflow-redis
+    restart: unless-stopped
+    volumes:
+      - redis_data:/data
+    networks:
+      - ragflow-net
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+volumes:
+  ragflow_data:
+    driver: local
+  ragflow_logs:
+    driver: local
+  es_data:
+    driver: local
+  minio_data:
+    driver: local
+  redis_data:
+    driver: local
+
+networks:
+  ragflow-net:
+    driver: bridge

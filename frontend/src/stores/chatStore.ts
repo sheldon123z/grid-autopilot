@@ -8,6 +8,7 @@ import type {
 } from "../types/chat";
 import { chatApi } from "../services/chatApi";
 import { executionApi } from "../services/executionApi";
+import { ragflowApi, type Dataset, type Document, type HealthStatus } from "../services/ragflowApi";
 
 // ============ Ollama Status Types ============
 
@@ -24,6 +25,33 @@ export interface OllamaState {
   currentModel: string | null;
   /** Whether auto-start is enabled */
   autoStart: boolean;
+}
+
+// ============ Knowledge Base Types ============
+
+export type KnowledgeBaseStatus = "idle" | "loading" | "ready" | "error";
+
+export interface KnowledgeBaseState {
+  /** Current knowledge base service status */
+  status: KnowledgeBaseStatus;
+  /** RAGFlow health status */
+  health: HealthStatus | null;
+  /** List of available datasets */
+  datasets: Dataset[];
+  /** Currently selected dataset IDs for chat context */
+  selectedDatasetIds: string[];
+  /** Documents in the currently viewed dataset */
+  currentDatasetDocuments: Document[];
+  /** Currently viewing dataset ID */
+  viewingDatasetId: string | null;
+  /** Whether knowledge base panel is open */
+  isPanelOpen: boolean;
+  /** Loading state for datasets */
+  isLoadingDatasets: boolean;
+  /** Loading state for documents */
+  isLoadingDocuments: boolean;
+  /** Error message if any */
+  errorMessage: string | null;
 }
 
 const DEFAULT_USER_ID = "default";
@@ -117,6 +145,24 @@ interface ChatState {
   checkOllamaStatus: () => Promise<void>;
   ensureOllamaReady: (model?: string) => Promise<boolean>;
   setOllamaAutoStart: (enabled: boolean) => void;
+
+  /** Knowledge Base state */
+  knowledgeBase: KnowledgeBaseState;
+
+  /** Knowledge Base management */
+  checkKnowledgeBaseHealth: () => Promise<void>;
+  loadDatasets: () => Promise<void>;
+  loadDatasetDocuments: (datasetId: string) => Promise<void>;
+  selectDataset: (datasetId: string) => void;
+  deselectDataset: (datasetId: string) => void;
+  clearSelectedDatasets: () => void;
+  setViewingDataset: (datasetId: string | null) => void;
+  toggleKnowledgeBasePanel: () => void;
+  openKnowledgeBasePanel: () => void;
+  closeKnowledgeBasePanel: () => void;
+  refreshDatasets: () => Promise<void>;
+  deleteDataset: (datasetId: string) => Promise<void>;
+  deleteDocument: (datasetId: string, documentId: string) => Promise<void>;
 }
 
 export const useChatStore = create<ChatState>()(
@@ -138,6 +184,19 @@ export const useChatStore = create<ChatState>()(
         progress: null,
         currentModel: null,
         autoStart: true, // Auto-start Ollama by default
+      },
+
+      knowledgeBase: {
+        status: "idle",
+        health: null,
+        datasets: [],
+        selectedDatasetIds: [],
+        currentDatasetDocuments: [],
+        viewingDatasetId: null,
+        isPanelOpen: false,
+        isLoadingDatasets: false,
+        isLoadingDocuments: false,
+        errorMessage: null,
       },
 
       createSession: async (title = "新对话", context = {}) => {
@@ -616,6 +675,224 @@ export const useChatStore = create<ChatState>()(
           ollama: { ...state.ollama, autoStart: enabled },
         }));
       },
+
+      // ============ Knowledge Base Management ============
+
+      checkKnowledgeBaseHealth: async () => {
+        set((state) => ({
+          knowledgeBase: {
+            ...state.knowledgeBase,
+            status: "loading",
+            errorMessage: null,
+          },
+        }));
+
+        try {
+          const health = await ragflowApi.getHealth();
+          set((state) => ({
+            knowledgeBase: {
+              ...state.knowledgeBase,
+              status: health.status === "healthy" ? "ready" : "error",
+              health,
+              errorMessage: health.status !== "healthy" ? health.message : null,
+            },
+          }));
+        } catch (error) {
+          set((state) => ({
+            knowledgeBase: {
+              ...state.knowledgeBase,
+              status: "error",
+              errorMessage: error instanceof Error ? error.message : "知识库服务连接失败",
+            },
+          }));
+        }
+      },
+
+      loadDatasets: async () => {
+        const state = get();
+        if (state.knowledgeBase.isLoadingDatasets) return;
+
+        set((s) => ({
+          knowledgeBase: {
+            ...s.knowledgeBase,
+            isLoadingDatasets: true,
+            errorMessage: null,
+          },
+        }));
+
+        try {
+          const datasets = await ragflowApi.listDatasets();
+          set((s) => ({
+            knowledgeBase: {
+              ...s.knowledgeBase,
+              datasets,
+              isLoadingDatasets: false,
+              status: "ready",
+            },
+          }));
+        } catch (error) {
+          set((s) => ({
+            knowledgeBase: {
+              ...s.knowledgeBase,
+              isLoadingDatasets: false,
+              errorMessage: error instanceof Error ? error.message : "加载知识库列表失败",
+            },
+          }));
+        }
+      },
+
+      loadDatasetDocuments: async (datasetId: string) => {
+        set((state) => ({
+          knowledgeBase: {
+            ...state.knowledgeBase,
+            isLoadingDocuments: true,
+            viewingDatasetId: datasetId,
+            errorMessage: null,
+          },
+        }));
+
+        try {
+          const documents = await ragflowApi.listDocuments(datasetId);
+          set((state) => ({
+            knowledgeBase: {
+              ...state.knowledgeBase,
+              currentDatasetDocuments: documents,
+              isLoadingDocuments: false,
+            },
+          }));
+        } catch (error) {
+          set((state) => ({
+            knowledgeBase: {
+              ...state.knowledgeBase,
+              isLoadingDocuments: false,
+              errorMessage: error instanceof Error ? error.message : "加载文档列表失败",
+            },
+          }));
+        }
+      },
+
+      selectDataset: (datasetId: string) => {
+        set((state) => {
+          const currentIds = state.knowledgeBase.selectedDatasetIds;
+          if (currentIds.includes(datasetId)) return state;
+          return {
+            knowledgeBase: {
+              ...state.knowledgeBase,
+              selectedDatasetIds: [...currentIds, datasetId],
+            },
+          };
+        });
+      },
+
+      deselectDataset: (datasetId: string) => {
+        set((state) => ({
+          knowledgeBase: {
+            ...state.knowledgeBase,
+            selectedDatasetIds: state.knowledgeBase.selectedDatasetIds.filter(
+              (id) => id !== datasetId
+            ),
+          },
+        }));
+      },
+
+      clearSelectedDatasets: () => {
+        set((state) => ({
+          knowledgeBase: {
+            ...state.knowledgeBase,
+            selectedDatasetIds: [],
+          },
+        }));
+      },
+
+      setViewingDataset: (datasetId: string | null) => {
+        set((state) => ({
+          knowledgeBase: {
+            ...state.knowledgeBase,
+            viewingDatasetId: datasetId,
+            currentDatasetDocuments: datasetId === null ? [] : state.knowledgeBase.currentDatasetDocuments,
+          },
+        }));
+      },
+
+      toggleKnowledgeBasePanel: () => {
+        set((state) => ({
+          knowledgeBase: {
+            ...state.knowledgeBase,
+            isPanelOpen: !state.knowledgeBase.isPanelOpen,
+          },
+        }));
+      },
+
+      openKnowledgeBasePanel: () => {
+        set((state) => ({
+          knowledgeBase: {
+            ...state.knowledgeBase,
+            isPanelOpen: true,
+          },
+        }));
+      },
+
+      closeKnowledgeBasePanel: () => {
+        set((state) => ({
+          knowledgeBase: {
+            ...state.knowledgeBase,
+            isPanelOpen: false,
+          },
+        }));
+      },
+
+      refreshDatasets: async () => {
+        await get().loadDatasets();
+      },
+
+      deleteDataset: async (datasetId: string) => {
+        try {
+          await ragflowApi.deleteDataset(datasetId);
+          set((state) => ({
+            knowledgeBase: {
+              ...state.knowledgeBase,
+              datasets: state.knowledgeBase.datasets.filter((d) => d.id !== datasetId),
+              selectedDatasetIds: state.knowledgeBase.selectedDatasetIds.filter(
+                (id) => id !== datasetId
+              ),
+              viewingDatasetId:
+                state.knowledgeBase.viewingDatasetId === datasetId
+                  ? null
+                  : state.knowledgeBase.viewingDatasetId,
+            },
+          }));
+        } catch (error) {
+          set((state) => ({
+            knowledgeBase: {
+              ...state.knowledgeBase,
+              errorMessage: error instanceof Error ? error.message : "删除知识库失败",
+            },
+          }));
+          throw error;
+        }
+      },
+
+      deleteDocument: async (datasetId: string, documentId: string) => {
+        try {
+          await ragflowApi.deleteDocument(datasetId, documentId);
+          set((state) => ({
+            knowledgeBase: {
+              ...state.knowledgeBase,
+              currentDatasetDocuments: state.knowledgeBase.currentDatasetDocuments.filter(
+                (d) => d.id !== documentId
+              ),
+            },
+          }));
+        } catch (error) {
+          set((state) => ({
+            knowledgeBase: {
+              ...state.knowledgeBase,
+              errorMessage: error instanceof Error ? error.message : "删除文档失败",
+            },
+          }));
+          throw error;
+        }
+      },
     }),
     {
       name: "grid-chat-storage",
@@ -623,6 +900,11 @@ export const useChatStore = create<ChatState>()(
       partialize: (state) => ({
         activeSessionId: state.activeSessionId,
         isSidebarOpen: state.isSidebarOpen,
+        // Persist knowledge base selections
+        knowledgeBase: {
+          selectedDatasetIds: state.knowledgeBase.selectedDatasetIds,
+          isPanelOpen: state.knowledgeBase.isPanelOpen,
+        },
       }),
     }
   )

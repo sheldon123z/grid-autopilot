@@ -8,3 +8,4 @@ export { MobileChatPage, default as MobileChatPageComponent } from "./MobileChat
 export { MobileChatSessionDrawer } from "./MobileChatSessionDrawer";
 export { MobileArtifactViewer } from "./MobileArtifactViewer";
 export { MobileAgentModePanel } from "./MobileAgentModePanel";
+export { MobileKnowledgeBaseDrawer } from "./MobileKnowledgeBaseDrawer";

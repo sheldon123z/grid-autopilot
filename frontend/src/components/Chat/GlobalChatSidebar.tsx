@@ -6,6 +6,7 @@ import { ChatInput } from "./ChatInput";
 import { useChatStore } from "../../stores/chatStore";
 import { useMobile } from "../../hooks/useMobile";
 import { MobileChatPage } from "./mobile";
+import { KnowledgeBasePanel } from "./knowledge";
 
 /**
  * GlobalChatSidebar - 全局 Chat 侧边栏
@@ -65,6 +66,9 @@ export function GlobalChatSidebar() {
             <ChatMessageList />
             <ChatInput />
           </motion.aside>
+
+          {/* Knowledge Base Panel */}
+          <KnowledgeBasePanel />
         </>
       )}
     </AnimatePresence>
