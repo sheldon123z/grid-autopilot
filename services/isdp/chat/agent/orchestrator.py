@@ -3,17 +3,25 @@ Chat Agent Orchestrator
 
 Main LangGraph-based orchestration for the chat-driven agent system.
 Implements the flow: route → plan → execute → observe → format → deliver
+
+MEMORY MANAGEMENT:
+- Execution states are stored in _executions dict with TTL-based expiration
+- Completed/failed/cancelled executions are cleaned up after retention period
+- Periodic cleanup task removes stale entries to prevent memory leaks
 """
 
 import asyncio
+import logging
 import sys
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, AsyncGenerator, Callable, Optional
 
 from langgraph.checkpoint.memory import MemorySaver
 from langgraph.graph import END, StateGraph
 from pydantic import BaseModel
+
+logger = logging.getLogger(__name__)
 
 # Add project root to path
 sys.path.insert(0, str(Path(__file__).parent.parent.parent.parent.parent))
@@ -52,6 +60,21 @@ class ExecutionEvent(BaseModel):
         super().__init__(**data)
 
 
+class ExecutionEntry(BaseModel):
+    """
+    Entry in the in-memory execution tracking dictionary.
+
+    Tracks execution state along with metadata for TTL-based cleanup.
+    """
+
+    state: dict[str, Any]
+    status: str
+    created_at: datetime
+    updated_at: datetime
+    # Terminal states: completed, failed, cancelled - eligible for cleanup after retention
+    is_terminal: bool = False
+
+
 class ChatAgentOrchestrator:
     """
     Main orchestrator for the chat-driven agent system.
@@ -63,12 +86,20 @@ class ChatAgentOrchestrator:
     - Execution control (pause/resume/cancel)
     """
 
+    # Memory management constants
+    DEFAULT_RETENTION_SECONDS = 3600  # 1 hour retention for completed executions
+    DEFAULT_MAX_ENTRIES = 1000  # Maximum entries before forced cleanup
+    DEFAULT_CLEANUP_INTERVAL_SECONDS = 300  # Run cleanup every 5 minutes
+
     def __init__(
         self,
         llm_client: Optional[Any] = None,
         tool_registry: Optional[Any] = None,
         checkpointer: Optional[Any] = None,
         execution_store: Optional[InMemoryExecutionStore] = None,
+        retention_seconds: int = DEFAULT_RETENTION_SECONDS,
+        max_entries: int = DEFAULT_MAX_ENTRIES,
+        cleanup_interval_seconds: int = DEFAULT_CLEANUP_INTERVAL_SECONDS,
     ):
         """
         Initialize the orchestrator.
@@ -77,16 +108,152 @@ class ChatAgentOrchestrator:
             llm_client: LLM client for agent reasoning
             tool_registry: Registry of available tools
             checkpointer: LangGraph checkpointer for state persistence
+            execution_store: Persistent execution store (PostgresExecutionStore)
+            retention_seconds: How long to keep completed executions in memory (default: 1 hour)
+            max_entries: Maximum entries before forced cleanup (default: 1000)
+            cleanup_interval_seconds: Interval between cleanup runs (default: 5 minutes)
         """
         self._llm_client = llm_client
         self._tool_registry = tool_registry
         self._checkpointer = checkpointer or MemorySaver()
         self._graph = None
-        self._executions: dict[str, dict] = {}  # execution_id -> state
+
+        # FIX (P0-4): Use ExecutionEntry with TTL tracking instead of plain dict
+        self._executions: dict[str, ExecutionEntry] = {}
         self._execution_store = execution_store
+
+        # Memory management configuration
+        self._retention_seconds = retention_seconds
+        self._max_entries = max_entries
+        self._cleanup_interval_seconds = cleanup_interval_seconds
+        self._cleanup_task: Optional[asyncio.Task] = None
+        self._shutdown = False
 
         # Event callbacks for SSE streaming
         self._event_callbacks: list[Callable[[ExecutionEvent], None]] = []
+
+    # ========== Lifecycle Methods ==========
+
+    async def start(self) -> None:
+        """
+        Start the orchestrator and its background tasks.
+
+        Should be called during application startup (e.g., in FastAPI lifespan).
+        """
+        if self._cleanup_task is None:
+            self._shutdown = False
+            self._cleanup_task = asyncio.create_task(self._cleanup_loop())
+            logger.info(
+                f"Orchestrator started: cleanup every {self._cleanup_interval_seconds}s, "
+                f"retention {self._retention_seconds}s, max entries {self._max_entries}"
+            )
+
+    async def stop(self) -> None:
+        """
+        Stop the orchestrator and its background tasks.
+
+        Should be called during application shutdown.
+        """
+        self._shutdown = True
+        if self._cleanup_task:
+            self._cleanup_task.cancel()
+            try:
+                await self._cleanup_task
+            except asyncio.CancelledError:
+                pass
+            self._cleanup_task = None
+            logger.info("Orchestrator cleanup task stopped")
+
+    # ========== Memory Management Methods ==========
+
+    async def _cleanup_loop(self) -> None:
+        """
+        Background task that periodically cleans up stale execution entries.
+
+        FIX (P0-4): Prevents memory leak by removing completed executions after retention period.
+        """
+        while not self._shutdown:
+            try:
+                await asyncio.sleep(self._cleanup_interval_seconds)
+                if self._shutdown:
+                    break
+                cleaned = self._cleanup_stale_executions()
+                if cleaned > 0:
+                    logger.info(f"Cleaned up {cleaned} stale execution entries")
+            except asyncio.CancelledError:
+                break
+            except Exception as e:
+                logger.error(f"Error in cleanup loop: {e}")
+
+    def _cleanup_stale_executions(self) -> int:
+        """
+        Remove stale execution entries from memory.
+
+        Returns:
+            Number of entries removed
+        """
+        now = datetime.now(timezone.utc)
+        cutoff = now - timedelta(seconds=self._retention_seconds)
+        to_remove = []
+
+        for execution_id, entry in self._executions.items():
+            # Remove terminal executions older than retention period
+            if entry.is_terminal:
+                # Handle timezone-aware comparison
+                updated_at = entry.updated_at
+                if updated_at.tzinfo is None:
+                    updated_at = updated_at.replace(tzinfo=timezone.utc)
+                if updated_at < cutoff:
+                    to_remove.append(execution_id)
+
+        # Force cleanup if we exceed max entries
+        if len(self._executions) > self._max_entries:
+            # Sort by updated_at and remove oldest terminal entries first
+            terminal_entries = [
+                (eid, e) for eid, e in self._executions.items()
+                if e.is_terminal and eid not in to_remove
+            ]
+            terminal_entries.sort(key=lambda x: x[1].updated_at)
+            excess = len(self._executions) - self._max_entries
+            for eid, _ in terminal_entries[:excess]:
+                if eid not in to_remove:
+                    to_remove.append(eid)
+
+        # Remove entries
+        for execution_id in to_remove:
+            del self._executions[execution_id]
+
+        return len(to_remove)
+
+    def _mark_execution_terminal(self, execution_id: str, status: str) -> None:
+        """
+        Mark an execution as terminal (completed/failed/cancelled).
+
+        Terminal executions are eligible for cleanup after retention period.
+        """
+        if execution_id in self._executions:
+            entry = self._executions[execution_id]
+            entry.status = status
+            entry.is_terminal = status in ("completed", "failed", "cancelled")
+            entry.updated_at = datetime.now(timezone.utc)
+
+    def get_memory_stats(self) -> dict[str, Any]:
+        """
+        Get memory usage statistics for monitoring.
+
+        Returns:
+            Dictionary with memory stats
+        """
+        total = len(self._executions)
+        terminal = sum(1 for e in self._executions.values() if e.is_terminal)
+        running = total - terminal
+        return {
+            "total_entries": total,
+            "running_entries": running,
+            "terminal_entries": terminal,
+            "max_entries": self._max_entries,
+            "retention_seconds": self._retention_seconds,
+        }
 
     def add_event_callback(self, callback: Callable[[ExecutionEvent], None]):
         """Add callback for execution events"""
@@ -161,10 +328,16 @@ class ChatAgentOrchestrator:
         state["messages"] = [user_msg]
 
         execution_id = state["execution_id"]
-        self._executions[execution_id] = {
-            "state": state,
-            "status": "running",
-        }
+        now = datetime.now(timezone.utc)
+
+        # FIX (P0-4): Use ExecutionEntry with TTL tracking
+        self._executions[execution_id] = ExecutionEntry(
+            state=state,
+            status="running",
+            created_at=now,
+            updated_at=now,
+            is_terminal=False,
+        )
 
         if self._execution_store:
             summary = ExecutionSummary(
@@ -213,7 +386,8 @@ class ChatAgentOrchestrator:
                 if isinstance(step_output, dict):
                     for node_output in step_output.values():
                         if isinstance(node_output, dict):
-                            self._executions[execution_id]["state"].update(node_output)
+                            # FIX (P0-4): Access state via ExecutionEntry attribute
+                            self._executions[execution_id].state.update(node_output)
 
                 if yield_events:
                     while events_queue:
@@ -225,8 +399,9 @@ class ChatAgentOrchestrator:
                 while events_queue:
                     yield events_queue.pop(0)
 
-            final_state = self._executions[execution_id]["state"]
-            self._executions[execution_id]["status"] = "completed"
+            # FIX (P0-4): Access via ExecutionEntry attributes
+            final_state = self._executions[execution_id].state
+            self._mark_execution_terminal(execution_id, "completed")
 
             if self._execution_store:
                 status_value = final_state.get("status", "completed")
@@ -255,7 +430,8 @@ class ChatAgentOrchestrator:
                 )
 
         except Exception as e:
-            self._executions[execution_id]["status"] = "failed"
+            # FIX (P0-4): Mark as terminal for cleanup
+            self._mark_execution_terminal(execution_id, "failed")
             if self._execution_store:
                 self._execution_store.update(
                     execution_id=execution_id,
@@ -1083,13 +1259,24 @@ class ChatAgentOrchestrator:
         return execution_id
 
     def get_execution_state(self, execution_id: str) -> Optional[dict]:
-        """Get current state of an execution"""
-        return self._executions.get(execution_id)
+        """
+        Get current state of an execution.
+
+        Returns:
+            Dictionary with 'state' and 'status' keys, or None if not found
+        """
+        entry = self._executions.get(execution_id)
+        if entry:
+            # Return dict-like structure for backwards compatibility
+            return {"state": entry.state, "status": entry.status}
+        return None
 
     async def pause_execution(self, execution_id: str) -> bool:
         """Pause an execution"""
         if execution_id in self._executions:
-            self._executions[execution_id]["status"] = "paused"
+            entry = self._executions[execution_id]
+            entry.status = "paused"
+            entry.updated_at = datetime.now(timezone.utc)
             if self._execution_store:
                 self._execution_store.update(
                     execution_id=execution_id,
@@ -1102,8 +1289,10 @@ class ChatAgentOrchestrator:
     async def resume_execution(self, execution_id: str) -> bool:
         """Resume a paused execution"""
         if execution_id in self._executions:
-            if self._executions[execution_id]["status"] == "paused":
-                self._executions[execution_id]["status"] = "running"
+            entry = self._executions[execution_id]
+            if entry.status == "paused":
+                entry.status = "running"
+                entry.updated_at = datetime.now(timezone.utc)
                 if self._execution_store:
                     self._execution_store.update(
                         execution_id=execution_id,
@@ -1116,7 +1305,8 @@ class ChatAgentOrchestrator:
     async def cancel_execution(self, execution_id: str) -> bool:
         """Cancel an execution"""
         if execution_id in self._executions:
-            self._executions[execution_id]["status"] = "cancelled"
+            # FIX (P0-4): Mark as terminal for cleanup
+            self._mark_execution_terminal(execution_id, "cancelled")
             if self._execution_store:
                 self._execution_store.update(
                     execution_id=execution_id,
@@ -1129,7 +1319,9 @@ class ChatAgentOrchestrator:
     async def confirm_execution(self, execution_id: str, confirmed: bool = True) -> bool:
         """Confirm or reject a pending confirmation"""
         if execution_id in self._executions:
-            self._executions[execution_id]["state"]["user_confirmed"] = confirmed
+            entry = self._executions[execution_id]
+            entry.state["user_confirmed"] = confirmed
+            entry.updated_at = datetime.now(timezone.utc)
             if self._execution_store:
                 status = "confirmed" if confirmed else "rejected"
                 self._execution_store.append_event(

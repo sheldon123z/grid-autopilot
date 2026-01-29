@@ -30,7 +30,8 @@ from auth.integration_template import setup_service_auth
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
-from .api.v1.agent_routes import router as agent_router, set_execution_store
+from .api.v1.agent_routes import router as agent_router, set_execution_store, set_orchestrator, stop_orchestrator
+from .agent import create_chat_agent_graph, ChatAgentOrchestrator
 from .api.v1.multi_agent_routes import router as multi_agent_router, set_agent_repo
 from .api.v1.feedback_routes import router as feedback_router
 from .api.v1.file_routes import file_router
@@ -56,11 +57,12 @@ _llm_client: Optional[Union[LLMEngineClient, UnifiedLLMClient]] = None
 _notification_manager: Optional[NotificationManager] = None
 _postgres_execution_store: Optional[PostgresExecutionStore] = None
 _cleanup_scheduler: Optional[CleanupScheduler] = None
+_orchestrator: Optional[ChatAgentOrchestrator] = None
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
-    global _start_time, _llm_client, _notification_manager, _postgres_execution_store, _cleanup_scheduler
+    global _start_time, _llm_client, _notification_manager, _postgres_execution_store, _cleanup_scheduler, _orchestrator
     settings = get_settings()
     _start_time = datetime.now()
 
@@ -123,6 +125,13 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     set_execution_store(_postgres_execution_store)
     print("PostgresExecutionStore configured for agent routes")
 
+    # FIX (P0-4): Initialize ChatAgentOrchestrator with proper lifecycle management
+    # This enables memory cleanup of stale execution entries
+    _orchestrator = create_chat_agent_graph(execution_store=_postgres_execution_store)
+    set_orchestrator(_orchestrator)
+    await _orchestrator.start()
+    print("ChatAgentOrchestrator started with memory cleanup task")
+
     # Initialize NotificationManager for WebSocket broadcasting
     _notification_manager = NotificationManager(
         pool=pool,
@@ -166,6 +175,11 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     yield
 
     # Shutdown
+    # FIX (P0-4): Stop orchestrator cleanup task first
+    if _orchestrator:
+        await _orchestrator.stop()
+        print("ChatAgentOrchestrator stopped")
+
     if _cleanup_scheduler:
         await _cleanup_scheduler.stop()
         print("Execution cleanup scheduler stopped")

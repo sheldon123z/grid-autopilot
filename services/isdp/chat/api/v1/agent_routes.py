@@ -153,6 +153,27 @@ def get_orchestrator() -> ChatAgentOrchestrator:
     return _orchestrator
 
 
+def set_orchestrator(orchestrator: ChatAgentOrchestrator) -> None:
+    """
+    Set the orchestrator instance (called from main.py during startup).
+
+    FIX (P0-4): Allows proper lifecycle management with cleanup task.
+    """
+    global _orchestrator
+    _orchestrator = orchestrator
+
+
+async def stop_orchestrator() -> None:
+    """
+    Stop the orchestrator (called from main.py during shutdown).
+
+    FIX (P0-4): Ensures cleanup task is properly stopped.
+    """
+    global _orchestrator
+    if _orchestrator is not None:
+        await _orchestrator.stop()
+
+
 def get_execution_store() -> Union[InMemoryExecutionStore, PostgresExecutionStore]:
     """Get or create execution store instance."""
     global _execution_store

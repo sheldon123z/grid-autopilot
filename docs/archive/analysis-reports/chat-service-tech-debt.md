@@ -13,9 +13,9 @@ Chat 服务的全面安全审查识别出多个安全漏洞和代码质量问题
 
 ### Key Metrics
 
-- **已修复 P0 问题**: 3/4 (75%)
+- **已修复 P0 问题**: 4/4 (100%) ✅
 - **已修复 P1 问题**: 3/8 (38%)
-- **总体风险评级**: 中等 (从高降低)
+- **总体风险评级**: 低 (从中降低)
 
 ---
 
@@ -70,18 +70,27 @@ if isinstance(execution_store, PostgresExecutionStore):
 
 ---
 
-### P0-4: 执行状态内存泄漏 ⏳ 待修复
+### P0-4: 执行状态内存泄漏 ✅ 已修复
 
-**文件**: `services/isdp/chat/agent/orchestrator.py:85`
+**文件**: `services/isdp/chat/agent/orchestrator.py`
 
-**问题**: `_active_executions` 字典没有清理机制，长期运行会内存泄漏
+**问题**: `_executions` 字典没有清理机制，长期运行会内存泄漏
 
-**建议修复**:
-- 添加 TTL 过期机制
-- 在执行完成/失败时移除条目
-- 定期清理僵尸执行
+**修复方案**:
+- 添加 `ExecutionEntry` 模型跟踪创建时间和终端状态
+- 实现 `_cleanup_loop()` 后台任务定期清理过期条目
+- 添加 `_mark_execution_terminal()` 标记已完成执行
+- 配置参数：保留时间 1 小时，最大条目 1000，清理间隔 5 分钟
+- 在 `main.py` lifespan 中正确启动/停止清理任务
 
-**估计工时**: 4 小时
+```python
+class ExecutionEntry(BaseModel):
+    state: dict[str, Any]
+    status: str
+    created_at: datetime
+    updated_at: datetime
+    is_terminal: bool = False  # completed/failed/cancelled
+```
 
 ---
 
@@ -181,42 +190,49 @@ async with httpx.AsyncClient(timeout=httpx.Timeout(60.0)) as client:
 
 | 优先级 | 总数 | 已修复 | 进行中 | 待修复 |
 |--------|------|--------|--------|--------|
-| P0     | 4    | 3      | 0      | 1      |
+| P0     | 4    | 4      | 0      | 0      |
 | P1     | 8    | 3      | 0      | 5      |
-| **合计** | **12** | **6** | **0** | **6** |
+| **合计** | **12** | **7** | **0** | **5** |
 
 ---
 
 ## 🔧 已修复项目清单
 
+### 2026-01-29 修复批次
+
+6. ✅ **P0-4**: 执行状态内存泄漏
+   - 文件: `agent/orchestrator.py`, `main.py`, `api/v1/agent_routes.py`
+   - 修复: 添加 ExecutionEntry 模型、后台清理任务、TTL 过期机制
+   - 提交: (pending)
+
 ### 2026-01-28 修复批次
 
 1. ✅ **P0-1**: CORS 通配符配置
    - 文件: `main.py`
-   - 提交: (pending)
+   - 提交: 已提交
 
 2. ✅ **P0-2**: 用户 ID 欺骗
    - 文件: `agent_routes.py`
-   - 提交: (pending)
+   - 提交: 已提交
 
 3. ✅ **P0-3**: 同步/异步死锁
    - 文件: `agent_routes.py`
-   - 提交: (pending)
+   - 提交: 已提交
 
 4. ✅ **P1-2**: 授权检查缺失
    - 文件: `agent_routes.py`
-   - 提交: (pending)
+   - 提交: 已提交
 
 5. ✅ **P1-3**: 文件上传缺少认证
    - 文件: `file_routes.py`
-   - 提交: (pending)
+   - 提交: 已提交
 
 ---
 
 ## 📋 下一步行动计划
 
 ### 立即 (本周)
-- [ ] P0-4: 执行状态内存泄漏修复
+- [x] P0-4: 执行状态内存泄漏修复 ✅
 - [ ] P1-4: LLM 调用超时配置
 
 ### 短期 (2周内)
