@@ -21,15 +21,45 @@ from pathlib import Path
 from typing import Any, Optional
 from uuid import uuid4
 
-from fastapi import APIRouter, Depends, HTTPException, WebSocket, WebSocketDisconnect
+from fastapi import APIRouter, Depends, HTTPException, Query, WebSocket, WebSocketDisconnect
 from pydantic import BaseModel, Field
 
 # Add shared module paths
 sys.path.insert(0, str((Path(__file__).parents[5] / "shared").resolve()))
 
-from auth import TokenData, get_current_user_with_org
+from auth import TokenData, get_current_user_with_org, decode_access_token
 
 logger = logging.getLogger(__name__)
+
+
+async def get_websocket_user(
+    websocket: WebSocket,
+    token: Optional[str] = Query(None),
+) -> Optional[TokenData]:
+    """
+    Authenticate WebSocket connection via JWT token in query param.
+
+    WebSocket connections cannot use standard HTTP headers for auth,
+    so we accept the token as a query parameter: /ws/stream?token=<jwt>
+
+    Returns TokenData if valid, None if no token provided (anonymous mode).
+    Raises WebSocketDisconnect if token is invalid.
+    """
+    if not token:
+        # Allow anonymous connections for development/testing
+        logger.warning("WebSocket connection without authentication token")
+        return None
+
+    try:
+        user_data = decode_access_token(token)
+        if user_data is None:
+            await websocket.close(code=4001, reason="Invalid or expired token")
+            raise WebSocketDisconnect(code=4001)
+        return user_data
+    except Exception as e:
+        logger.error(f"WebSocket auth error: {e}")
+        await websocket.close(code=4001, reason="Authentication failed")
+        raise WebSocketDisconnect(code=4001)
 
 router = APIRouter(prefix="/agent", tags=["Multi-Agent System"])
 
@@ -426,20 +456,45 @@ async def cancel_agent(
 @router.get("/history/{session_id}", response_model=AgentHistoryResponse)
 async def get_agent_history(
     session_id: str,
+    page: int = 1,
+    page_size: int = 50,
+    trace_id: Optional[str] = None,
     current_user: TokenData = Depends(get_current_user_with_org),
     repo=Depends(get_agent_repo),
 ) -> AgentHistoryResponse:
-    """Get full execution history for a session."""
-    audit_logs = await repo.get_audit_logs_by_session(session_id, limit=100)
+    """
+    Get execution history for a session with pagination and filtering.
+
+    Args:
+        session_id: Session identifier
+        page: Page number (1-indexed)
+        page_size: Items per page (default 50, max 200)
+        trace_id: Optional trace ID to filter by
+    """
+    # Validate pagination params
+    page = max(1, page)
+    page_size = min(max(1, page_size), 200)
+    offset = (page - 1) * page_size
+
+    # Fetch audit logs with pagination
+    if trace_id:
+        audit_logs = await repo.get_audit_logs_by_trace(trace_id)
+    else:
+        audit_logs = await repo.get_audit_logs_by_session(
+            session_id, limit=page_size, offset=offset
+        )
+
     interventions = await repo.get_pending_interventions(session_id)
-    # Also get resolved interventions via metrics
-    metrics = await repo.get_intervention_metrics(session_id)
+
+    # Get total count for pagination metadata
+    all_logs = await repo.get_audit_logs_by_session(session_id, limit=10000)
+    total_logs = len(all_logs) if all_logs else 0
 
     return AgentHistoryResponse(
         session_id=session_id,
         audit_logs=audit_logs,
         interventions=interventions,
-        total_logs=len(audit_logs),
+        total_logs=total_logs,
     )
 
 

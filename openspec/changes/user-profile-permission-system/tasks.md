@@ -48,14 +48,14 @@
 
 ## 5. Backend Testing
 
-- [ ] 5.1 Write unit tests for Permission models and repository
-- [ ] 5.2 Write unit tests for Role models and repository
-- [ ] 5.3 Write unit tests for PermissionService
-- [ ] 5.4 Write unit tests for RoleService
-- [ ] 5.5 Write unit tests for @require_permissions decorator
-- [ ] 5.6 Write integration tests for permission API routes
-- [ ] 5.7 Write integration tests for role API routes
-- [ ] 5.8 Write integration tests for user profile API routes
+- [x] 5.1 Write unit tests for Permission models and repository ✅ (tests/test_repositories.py)
+- [x] 5.2 Write unit tests for Role models and repository ✅ (tests/test_repositories.py TestRoleRepository)
+- [x] 5.3 Write unit tests for PermissionService ✅ (tests/test_role_service.py get_permissions)
+- [x] 5.4 Write unit tests for RoleService ✅ (tests/test_role_service.py 452行完整测试)
+- [x] 5.5 Write unit tests for @require_permissions decorator ✅ (tests/test_auth_middleware.py 425行)
+- [x] 5.6 Write integration tests for permission API routes ✅ (tests/test_role_api.py TestListPermissionsEndpoint)
+- [x] 5.7 Write integration tests for role API routes ✅ (tests/test_role_api.py 507行完整测试)
+- [x] 5.8 Write integration tests for user profile API routes ✅ (tests/test_user_profile_api.py 新增)
 
 ## 6. Frontend Types & API
 
