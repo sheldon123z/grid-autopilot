@@ -271,9 +271,16 @@ async def run_agent(
 
 
 @router.websocket("/stream")
-async def agent_stream(websocket: WebSocket) -> None:
+async def agent_stream(
+    websocket: WebSocket,
+    token: Optional[str] = Query(None),
+) -> None:
     """
     WebSocket endpoint for streaming agent execution.
+
+    Authentication:
+    - Pass JWT token as query param: /agent/stream?token=<jwt>
+    - Anonymous connections allowed but limited functionality
 
     Protocol:
     - Client sends: {type: "user_message", payload: {message: str, session_id?: str}}
@@ -281,6 +288,10 @@ async def agent_stream(websocket: WebSocket) -> None:
     - Event types: text, tool_call, tool_result, ui, intervention, progress, error, done, heartbeat
     - Client can send: user_message, intervention_response, cancel_request
     """
+    # Authenticate before accepting connection
+    current_user = await get_websocket_user(websocket, token)
+    user_id = current_user.user_id if current_user else "anonymous"
+
     await websocket.accept()
 
     session_id = str(uuid4())
