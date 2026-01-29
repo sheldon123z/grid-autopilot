@@ -6,16 +6,19 @@ from enum import Enum
 from typing import Optional
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query, Request
+from fastapi import APIRouter, Depends, Query, Request, UploadFile, File, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from database import get_db
-from middleware.auth import require_permission, CurrentUser
+from middleware.auth import require_permission, get_current_user, CurrentUser
 from models.schemas import (
     UserCreate,
     UserUpdate,
     UserResponse,
     UserListResponse,
+    UserProfileResponse,
+    UserProfileUpdate,
+    AvatarUploadResponse,
 )
 from services.user_service import UserService
 
@@ -33,6 +36,115 @@ class UserSortField(str, Enum):
 
 
 router = APIRouter(prefix="/api/v1/users", tags=["Users"])
+
+# Maximum avatar file size: 2MB
+MAX_AVATAR_SIZE = 2 * 1024 * 1024
+# Allowed image MIME types
+ALLOWED_AVATAR_TYPES = {"image/jpeg", "image/png", "image/gif"}
+
+
+# ==========================================
+# Current User Profile Endpoints
+# ==========================================
+
+
+@router.get("/me/profile", response_model=UserProfileResponse)
+async def get_my_profile(
+    current_user: CurrentUser = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """
+    Get current user's profile.
+
+    Returns complete user profile including roles and permissions.
+    """
+    user_service = UserService(db)
+    profile = await user_service.get_user_profile(current_user.user_id)
+
+    if not profile:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="User not found",
+        )
+
+    return profile
+
+
+@router.put("/me/profile", response_model=UserProfileResponse)
+async def update_my_profile(
+    request: Request,
+    profile_update: UserProfileUpdate,
+    current_user: CurrentUser = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """
+    Update current user's profile.
+
+    Users can update their own basic information (display name, phone, email, settings).
+    """
+    user_service = UserService(db)
+
+    # Get client info
+    ip_address = request.client.host if request.client else None
+    user_agent = request.headers.get("user-agent")
+
+    return await user_service.update_user_profile(
+        user_id=current_user.user_id,
+        profile_update=profile_update,
+        ip_address=ip_address,
+        user_agent=user_agent,
+    )
+
+
+@router.post("/me/avatar", response_model=AvatarUploadResponse)
+async def upload_my_avatar(
+    request: Request,
+    file: UploadFile = File(...),
+    current_user: CurrentUser = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """
+    Upload current user's avatar.
+
+    Supported formats: JPG, PNG, GIF
+    Maximum file size: 2MB
+    """
+    # Validate file type
+    if file.content_type not in ALLOWED_AVATAR_TYPES:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="仅支持 JPG, PNG, GIF 格式的图片",
+        )
+
+    # Read and validate file size
+    content = await file.read()
+    if len(content) > MAX_AVATAR_SIZE:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="图片大小不能超过 2MB",
+        )
+
+    user_service = UserService(db)
+
+    # Get client info
+    ip_address = request.client.host if request.client else None
+    user_agent = request.headers.get("user-agent")
+
+    avatar_url = await user_service.upload_user_avatar(
+        user_id=current_user.user_id,
+        file_content=content,
+        file_name=file.filename or "avatar",
+        content_type=file.content_type,
+        ip_address=ip_address,
+        user_agent=user_agent,
+    )
+
+    return AvatarUploadResponse(avatar_url=avatar_url)
+
+
+# ==========================================
+# User Management Endpoints (Admin)
+# ==========================================
 
 
 @router.get("", response_model=UserListResponse)

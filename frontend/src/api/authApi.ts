@@ -11,9 +11,13 @@ import type {
   TokenResponse,
   RefreshTokenRequest,
   ChangePasswordRequest,
+  UserProfile,
+  UserProfileUpdate,
+  AvatarUploadResponse,
 } from '../types/auth';
 
 const AUTH_BASE_URL = '/v1/auth';
+const USER_BASE_URL = '/v1/users';
 
 export const authApi = {
   /**
@@ -60,6 +64,32 @@ export const authApi = {
     return apiClient.post<{ message: string }>(
       `${AUTH_BASE_URL}/change-password`,
       request
+    );
+  },
+
+  /**
+   * Get current user profile
+   */
+  async getProfile(): Promise<UserProfile> {
+    return apiClient.get<UserProfile>(`${USER_BASE_URL}/me/profile`);
+  },
+
+  /**
+   * Update current user profile
+   */
+  async updateProfile(data: UserProfileUpdate): Promise<UserProfile> {
+    return apiClient.put<UserProfile>(`${USER_BASE_URL}/me/profile`, data);
+  },
+
+  /**
+   * Upload user avatar
+   */
+  async uploadAvatar(file: File): Promise<AvatarUploadResponse> {
+    const formData = new FormData();
+    formData.append('file', file);
+    return apiClient.postForm<AvatarUploadResponse>(
+      `${USER_BASE_URL}/me/avatar`,
+      formData
     );
   },
 };

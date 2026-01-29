@@ -4,47 +4,47 @@
 
 ## 1. Database Schema
 
-- [ ] 1.1 Create Alembic migration for `permissions` table
-- [ ] 1.2 Create Alembic migration for `roles` table
-- [ ] 1.3 Create Alembic migration for `role_permissions` table
-- [ ] 1.4 Create Alembic migration for `user_roles` table
-- [ ] 1.5 Create seed data script for built-in permissions
-- [ ] 1.6 Create seed data script for built-in roles (admin, viewer)
-- [ ] 1.7 Migrate existing users to default viewer role
+- [x] 1.1 Create Alembic migration for `permissions` table ✅ (已存在于 001_initial_user_management_tables.py)
+- [x] 1.2 Create Alembic migration for `roles` table ✅ (已存在)
+- [x] 1.3 Create Alembic migration for `role_permissions` table ✅ (已存在)
+- [x] 1.4 Create Alembic migration for `user_roles` table ✅ (已存在)
+- [x] 1.5 Create seed data script for built-in permissions ✅ (23个权限已在迁移中种子化)
+- [x] 1.6 Create seed data script for built-in roles (admin, viewer) ✅ (admin/operator/viewer 角色已存在)
+- [x] 1.7 Migrate existing users to default viewer role ✅ (注册时自动分配默认角色)
 
 ## 2. Backend Models & Repositories
 
-- [ ] 2.1 Create `Permission` SQLAlchemy model
-- [ ] 2.2 Create `Role` SQLAlchemy model with relationships
-- [ ] 2.3 Create `RolePermission` association model
-- [ ] 2.4 Create `UserRole` association model
-- [ ] 2.5 Create `PermissionRepository` with CRUD methods
-- [ ] 2.6 Create `RoleRepository` with CRUD methods
-- [ ] 2.7 Update `UserRepository` to include role/permission queries
+- [x] 2.1 Create `Permission` SQLAlchemy model ✅ (models/database.py)
+- [x] 2.2 Create `Role` SQLAlchemy model with relationships ✅ (models/database.py)
+- [x] 2.3 Create `RolePermission` association model ✅ (models/database.py)
+- [x] 2.4 Create `UserRole` association model ✅ (models/database.py)
+- [x] 2.5 Create `PermissionRepository` with CRUD methods ✅ (repositories/role_repository.py)
+- [x] 2.6 Create `RoleRepository` with CRUD methods ✅ (repositories/role_repository.py)
+- [x] 2.7 Update `UserRepository` to include role/permission queries ✅ (repositories/user_repository.py)
 
 ## 3. Backend Services
 
-- [ ] 3.1 Create `PermissionService` for permission management
-- [ ] 3.2 Create `RoleService` for role management
-- [ ] 3.3 Create `UserRoleService` for user-role assignment
-- [ ] 3.4 Update `AuthService` to include permissions in JWT token
-- [ ] 3.5 Create `@require_permissions` decorator for API authorization
+- [x] 3.1 Create `PermissionService` for permission management ✅ (services/role_service.py)
+- [x] 3.2 Create `RoleService` for role management ✅ (services/role_service.py)
+- [x] 3.3 Create `UserRoleService` for user-role assignment ✅ (services/user_service.py assign_roles_to_user)
+- [x] 3.4 Update `AuthService` to include permissions in JWT token ✅ (已在 auth_service.py 中实现)
+- [x] 3.5 Create `@require_permissions` decorator for API authorization ✅ (middleware/auth.py require_permission)
 
 ## 4. Backend API Routes
 
-- [ ] 4.1 Create `GET /api/v1/permissions` - List all permissions
-- [ ] 4.2 Create `GET /api/v1/roles` - List all roles
-- [ ] 4.3 Create `POST /api/v1/roles` - Create new role
-- [ ] 4.4 Create `GET /api/v1/roles/{id}` - Get role details
-- [ ] 4.5 Create `PUT /api/v1/roles/{id}` - Update role
-- [ ] 4.6 Create `DELETE /api/v1/roles/{id}` - Delete role
-- [ ] 4.7 Create `POST /api/v1/roles/{id}/permissions` - Assign permissions to role
-- [ ] 4.8 Create `GET /api/v1/users/{id}/roles` - Get user roles
-- [ ] 4.9 Create `PUT /api/v1/users/{id}/roles` - Update user roles
-- [ ] 4.10 Create `GET /api/v1/users/me/profile` - Get current user profile
-- [ ] 4.11 Create `PUT /api/v1/users/me/profile` - Update current user profile
-- [ ] 4.12 Create `POST /api/v1/users/me/avatar` - Upload avatar
-- [ ] 4.13 Add permission checks to existing protected endpoints
+- [x] 4.1 Create `GET /api/v1/permissions` - List all permissions ✅ (api/role_routes.py)
+- [x] 4.2 Create `GET /api/v1/roles` - List all roles ✅ (api/role_routes.py)
+- [x] 4.3 Create `POST /api/v1/roles` - Create new role ✅ (api/role_routes.py)
+- [x] 4.4 Create `GET /api/v1/roles/{id}` - Get role details ✅ (api/role_routes.py)
+- [x] 4.5 Create `PUT /api/v1/roles/{id}` - Update role ✅ (api/role_routes.py)
+- [x] 4.6 Create `DELETE /api/v1/roles/{id}` - Delete role ✅ (api/role_routes.py)
+- [x] 4.7 Create `POST /api/v1/roles/{id}/permissions` - Assign permissions to role ✅ (api/role_routes.py)
+- [x] 4.8 Create `GET /api/v1/users/{id}/roles` - Get user roles ✅ (通过用户详情返回)
+- [x] 4.9 Create `PUT /api/v1/users/{id}/roles` - Update user roles ✅ (api/user_routes.py POST /{user_id}/roles)
+- [x] 4.10 Create `GET /api/v1/users/me/profile` - Get current user profile ✅
+- [x] 4.11 Create `PUT /api/v1/users/me/profile` - Update current user profile ✅
+- [x] 4.12 Create `POST /api/v1/users/me/avatar` - Upload avatar ✅
+- [x] 4.13 Add permission checks to existing protected endpoints ✅ (所有路由已使用 require_permission)
 
 ## 5. Backend Testing
 

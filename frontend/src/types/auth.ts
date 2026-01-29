@@ -293,3 +293,38 @@ export interface PasswordStrength {
   hasSpecialChar: boolean;
   minLength: boolean;
 }
+
+// ============================================
+// User Profile Types
+// ============================================
+
+export interface UserProfile {
+  id: string;
+  username: string;
+  email: string;
+  full_name: string | null;
+  phone: string | null;
+  avatar_url: string | null;
+  settings: Record<string, any>;
+  organization_id: number;
+  organization_name: string | null;
+  is_active: boolean;
+  is_locked: boolean;
+  last_login_at: string | null;
+  created_at: string;
+  updated_at: string;
+  roles: Role[];
+  permissions: string[];
+}
+
+export interface UserProfileUpdate {
+  full_name?: string;
+  phone?: string;
+  email?: string;
+  settings?: Record<string, any>;
+}
+
+export interface AvatarUploadResponse {
+  avatar_url: string;
+  message: string;
+}

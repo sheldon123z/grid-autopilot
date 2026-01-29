@@ -370,3 +370,55 @@ class AuditLogListResponse(PaginatedResponse[AuditLogResponse]):
     """Audit log list response."""
 
     pass
+
+
+# ==========================================
+# User Profile Schemas
+# ==========================================
+
+
+class UserProfileResponse(BaseModel):
+    """User profile response schema for /users/me/profile endpoint."""
+
+    id: UUID
+    username: str
+    email: EmailStr
+    full_name: Optional[str] = None
+    phone: Optional[str] = None
+    avatar_url: Optional[str] = None
+    settings: dict[str, Any] = Field(default_factory=dict)
+    organization_id: int
+    organization_name: Optional[str] = None
+    is_active: bool
+    is_locked: bool
+    last_login_at: Optional[datetime] = None
+    created_at: datetime
+    updated_at: datetime
+    roles: List[RoleResponse] = Field(default_factory=list)
+    permissions: List[str] = Field(default_factory=list)
+
+    model_config = {"from_attributes": True}
+
+
+class UserProfileUpdate(BaseModel):
+    """User profile update schema for /users/me/profile endpoint."""
+
+    full_name: Optional[str] = Field(None, max_length=100, description="显示名称不能超过 100 字符")
+    phone: Optional[str] = Field(None, max_length=50)
+    email: Optional[EmailStr] = None
+    settings: Optional[dict[str, Any]] = None
+
+    @field_validator("full_name")
+    @classmethod
+    def validate_full_name_length(cls, v: Optional[str]) -> Optional[str]:
+        """Validate full_name length."""
+        if v is not None and len(v) > 100:
+            raise ValueError("显示名称不能超过 100 字符")
+        return v
+
+
+class AvatarUploadResponse(BaseModel):
+    """Avatar upload response schema."""
+
+    avatar_url: str
+    message: str = "Avatar uploaded successfully"
