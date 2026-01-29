@@ -30,3 +30,6 @@ export {
 export { AgentModeWrapper } from "./AgentModeWrapper";
 export { AgentMessageRenderer } from "./AgentMessageRenderer";
 export { AgentInputExtension } from "./AgentInputExtension";
+
+// Ollama status components
+export { OllamaStatusBanner, OllamaStatusIndicator } from "./OllamaStatusBanner";

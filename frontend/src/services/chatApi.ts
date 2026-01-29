@@ -437,4 +437,110 @@ export const chatApi = {
     if (!res.ok) throw new Error("Failed to get model capabilities");
     return res.json();
   },
+
+  // ============================================
+  // Ollama Management
+  // ============================================
+
+  /**
+   * Ollama service and model status
+   * @interface
+   */
+
+  /**
+   * Get current Ollama service status without starting anything
+   *
+   * @returns Current Ollama status including service state, model availability
+   *
+   * @example
+   * ```typescript
+   * const status = await chatApi.getOllamaStatus();
+   * if (status.service_status === 'stopped') {
+   *   // Show "Start Ollama" button
+   * }
+   * ```
+   */
+  getOllamaStatus: async (): Promise<OllamaStatus> => {
+    const res = await fetch(`${LLM_API_BASE}/ollama/ensure-status`);
+    if (!res.ok) {
+      throw new Error("Failed to get Ollama status");
+    }
+    return res.json();
+  },
+
+  /**
+   * Ensure Ollama is ready with the specified model
+   *
+   * This will:
+   * 1. Start Ollama service if not running
+   * 2. Pull the model if not available
+   * 3. Wait until everything is ready
+   *
+   * @param model - Optional specific model to ensure (uses default if not specified)
+   * @returns Final Ollama status when ready
+   * @throws {Error} If Ollama cannot be started or model cannot be pulled
+   *
+   * @example
+   * ```typescript
+   * try {
+   *   const status = await chatApi.ensureOllamaReady('gpt-oss');
+   *   if (status.service_status === 'running' && status.model_status === 'ready') {
+   *     // Safe to send messages
+   *   }
+   * } catch (error) {
+   *   // Show error to user
+   * }
+   * ```
+   */
+  ensureOllamaReady: async (model?: string): Promise<OllamaStatus> => {
+    const res = await fetch(`${LLM_API_BASE}/ollama/ensure-ready`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ model }),
+    });
+    if (!res.ok) {
+      const error = await res.json().catch(() => ({}));
+      throw new Error(error.detail || "Failed to ensure Ollama is ready");
+    }
+    return res.json();
+  },
+
+  /**
+   * Check if Ollama is ready to accept chat requests
+   *
+   * Quick check that returns true if service is running and model is available.
+   * Does NOT start the service or pull models.
+   *
+   * @returns true if ready, false otherwise
+   */
+  isOllamaReady: async (): Promise<boolean> => {
+    try {
+      const status = await chatApi.getOllamaStatus();
+      return (
+        status.service_status === "running" && status.model_status === "ready"
+      );
+    } catch {
+      return false;
+    }
+  },
 };
+
+/**
+ * Ollama service status response
+ */
+export interface OllamaStatus {
+  /** Service status: running, stopped, starting, error, not_installed */
+  service_status: "running" | "stopped" | "starting" | "error" | "not_installed";
+  /** Model status: ready, pulling, not_found, error */
+  model_status: "ready" | "pulling" | "not_found" | "error";
+  /** Currently configured model */
+  current_model: string | null;
+  /** List of installed models */
+  installed_models: string[];
+  /** List of currently running/loaded models */
+  running_models: string[];
+  /** Human-readable status message */
+  message: string | null;
+  /** Model pull progress (0.0 to 1.0) when pulling */
+  progress: number | null;
+}

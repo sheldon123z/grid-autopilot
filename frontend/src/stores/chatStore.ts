@@ -9,6 +9,23 @@ import type {
 import { chatApi } from "../services/chatApi";
 import { executionApi } from "../services/executionApi";
 
+// ============ Ollama Status Types ============
+
+export type OllamaServiceStatus = "idle" | "checking" | "starting" | "pulling" | "ready" | "error";
+
+export interface OllamaState {
+  /** Current Ollama service status */
+  status: OllamaServiceStatus;
+  /** Human-readable message about current status */
+  message: string | null;
+  /** Model pull progress (0-100) when pulling */
+  progress: number | null;
+  /** Current model being used/pulled */
+  currentModel: string | null;
+  /** Whether auto-start is enabled */
+  autoStart: boolean;
+}
+
 const DEFAULT_USER_ID = "default";
 
 // ============ Pagination & Memory Configuration ============
@@ -61,6 +78,9 @@ interface ChatState {
 
   streamingMessageId: string | null;
 
+  /** Ollama service state */
+  ollama: OllamaState;
+
   createSession: (title?: string, context?: ChatSession["contextData"]) => Promise<string>;
   deleteSession: (sessionId: string) => Promise<void>;
   setActiveSession: (sessionId: string) => void;
@@ -92,6 +112,11 @@ interface ChatState {
   getPagination: (sessionId: string) => MessagePaginationState | null;
   /** Check if session has more messages to load */
   hasMoreMessages: (sessionId: string) => boolean;
+
+  /** Ollama management */
+  checkOllamaStatus: () => Promise<void>;
+  ensureOllamaReady: (model?: string) => Promise<boolean>;
+  setOllamaAutoStart: (enabled: boolean) => void;
 }
 
 export const useChatStore = create<ChatState>()(
@@ -107,6 +132,13 @@ export const useChatStore = create<ChatState>()(
       selectionContext: null,
       quickChat: { isOpen: false, position: { x: 0, y: 0 } },
       streamingMessageId: null,
+      ollama: {
+        status: "idle",
+        message: null,
+        progress: null,
+        currentModel: null,
+        autoStart: true, // Auto-start Ollama by default
+      },
 
       createSession: async (title = "新对话", context = {}) => {
         const session = await chatApi.createSession({
@@ -162,6 +194,32 @@ export const useChatStore = create<ChatState>()(
 
       sendMessage: async (content, sessionId, context, fileIds) => {
         const state = get();
+
+        // Auto-start Ollama if enabled
+        if (state.ollama.autoStart) {
+          const isReady = await state.ensureOllamaReady();
+          if (!isReady) {
+            // If Ollama failed to start, show error in chat
+            const errorMessage: ChatMessage = {
+              id: createId(),
+              sessionId: sessionId || state.activeSessionId || "",
+              role: "assistant",
+              content: `⚠️ ${state.ollama.message || "无法启动 AI 服务，请检查 Ollama 是否正确安装。"}`,
+              createdAt: new Date().toISOString(),
+            };
+            const targetId = sessionId || state.activeSessionId;
+            if (targetId) {
+              set((current) => ({
+                messages: {
+                  ...current.messages,
+                  [targetId]: [...(current.messages[targetId] || []), errorMessage],
+                },
+              }));
+            }
+            return;
+          }
+        }
+
         const targetSessionId = sessionId || state.activeSessionId || (await state.createSession());
         const userMessage: ChatMessage = {
           id: createId(),
@@ -444,6 +502,119 @@ export const useChatStore = create<ChatState>()(
       hasMoreMessages: (sessionId: string) => {
         const pagination = get().pagination[sessionId];
         return pagination?.hasMore ?? false;
+      },
+
+      // ============ Ollama Management ============
+
+      checkOllamaStatus: async () => {
+        set((state) => ({
+          ollama: { ...state.ollama, status: "checking" },
+        }));
+
+        try {
+          const status = await chatApi.getOllamaStatus();
+          const ollamaStatus: OllamaServiceStatus =
+            status.service_status === "running" && status.model_status === "ready"
+              ? "ready"
+              : status.service_status === "starting"
+                ? "starting"
+                : status.model_status === "pulling"
+                  ? "pulling"
+                  : "idle";
+
+          set((state) => ({
+            ollama: {
+              ...state.ollama,
+              status: ollamaStatus,
+              message: status.message,
+              progress: status.progress ? status.progress * 100 : null,
+              currentModel: status.current_model,
+            },
+          }));
+        } catch (error) {
+          set((state) => ({
+            ollama: {
+              ...state.ollama,
+              status: "error",
+              message: error instanceof Error ? error.message : "检查 Ollama 状态失败",
+            },
+          }));
+        }
+      },
+
+      ensureOllamaReady: async (model?: string) => {
+        const state = get();
+
+        // If already ready, return immediately
+        if (state.ollama.status === "ready") {
+          return true;
+        }
+
+        set((s) => ({
+          ollama: {
+            ...s.ollama,
+            status: "starting",
+            message: "正在启动 AI 服务...",
+          },
+        }));
+
+        try {
+          const status = await chatApi.ensureOllamaReady(model);
+
+          if (status.service_status === "running" && status.model_status === "ready") {
+            set((s) => ({
+              ollama: {
+                ...s.ollama,
+                status: "ready",
+                message: "AI 服务已就绪",
+                progress: null,
+                currentModel: status.current_model,
+              },
+            }));
+            return true;
+          }
+
+          // Handle pulling state
+          if (status.model_status === "pulling") {
+            set((s) => ({
+              ollama: {
+                ...s.ollama,
+                status: "pulling",
+                message: `正在下载模型 ${status.current_model}...`,
+                progress: status.progress ? status.progress * 100 : 0,
+                currentModel: status.current_model,
+              },
+            }));
+            // Wait and retry
+            await new Promise((resolve) => setTimeout(resolve, 2000));
+            return await get().ensureOllamaReady(model);
+          }
+
+          // Handle error states
+          set((s) => ({
+            ollama: {
+              ...s.ollama,
+              status: "error",
+              message: status.message || "AI 服务启动失败",
+            },
+          }));
+          return false;
+        } catch (error) {
+          set((s) => ({
+            ollama: {
+              ...s.ollama,
+              status: "error",
+              message: error instanceof Error ? error.message : "AI 服务启动失败",
+            },
+          }));
+          return false;
+        }
+      },
+
+      setOllamaAutoStart: (enabled: boolean) => {
+        set((state) => ({
+          ollama: { ...state.ollama, autoStart: enabled },
+        }));
       },
     }),
     {

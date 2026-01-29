@@ -604,6 +604,74 @@ async def ollama_status(
         return {"status": "error", "message": str(e)}
 
 
+class EnsureOllamaReadyRequest(BaseModel):
+    """Request to ensure Ollama is ready with a specific model."""
+
+    model: Optional[str] = Field(
+        default=None,
+        description="Model to ensure is available. Uses default if not specified.",
+    )
+
+
+@router.post("/ollama/ensure-ready")
+async def ensure_ollama_ready(
+    request: EnsureOllamaReadyRequest = EnsureOllamaReadyRequest(),
+    current_user: TokenData = Depends(get_current_user_with_org),
+) -> dict:
+    """
+    Ensure Ollama service is running and model is available.
+
+    This endpoint will:
+    1. Check if Ollama is installed
+    2. Start Ollama service if not running
+    3. Pull the requested model if not available
+    4. Return status when ready
+
+    Use this before sending chat messages to ensure the LLM backend is ready.
+    """
+    add_span_attribute("user_id", current_user.user_id)
+    add_span_attribute("organization_id", str(current_user.organization_id))
+
+    from ...services.ollama_manager import get_ollama_manager
+
+    settings = get_settings()
+    manager = get_ollama_manager(
+        base_url=settings.llm.ollama_base_url,
+        default_model=request.model or settings.llm.ollama_model or "gpt-oss",
+    )
+
+    state = await manager.ensure_ready(model=request.model)
+    return state.to_dict()
+
+
+@router.get("/ollama/ensure-status")
+async def get_ollama_ensure_status(
+    current_user: TokenData = Depends(get_current_user_with_org),
+) -> dict:
+    """
+    Get current Ollama service and model status without starting anything.
+
+    Returns the current state including:
+    - service_status: running, stopped, starting, error, not_installed
+    - model_status: ready, pulling, not_found, error
+    - installed_models: list of available models
+    - running_models: list of currently loaded models
+    """
+    add_span_attribute("user_id", current_user.user_id)
+    add_span_attribute("organization_id", str(current_user.organization_id))
+
+    from ...services.ollama_manager import get_ollama_manager
+
+    settings = get_settings()
+    manager = get_ollama_manager(
+        base_url=settings.llm.ollama_base_url,
+        default_model=settings.llm.ollama_model or "gpt-oss",
+    )
+
+    state = await manager.get_status()
+    return state.to_dict()
+
+
 class FetchModelsRequest(BaseModel):
     """Request to fetch models from a provider."""
 
