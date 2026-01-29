@@ -37,7 +37,8 @@
     "feature-dev@claude-plugins-official": true,
     "vercel@claude-plugins-official": true,
     "superpowers-chrome@superpowers-marketplace": true,
-    "frontend-mobile-development@claude-code-workflows": true
+    "frontend-mobile-development@claude-code-workflows": true,
+    "error-debugging@claude-code-workflows": true
   },
   "project": {
     "name": "Grid AutoPilot",

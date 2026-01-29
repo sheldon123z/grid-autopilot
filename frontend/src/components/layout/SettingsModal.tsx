@@ -273,9 +273,12 @@ export function SettingsModal() {
               onClick={(e) => e.stopPropagation()}
               className="
                 w-full max-w-2xl max-h-[85vh]
+                mx-4 sm:mx-auto
                 bg-grid-surface border border-grid-border rounded-2xl
                 shadow-[0_0_60px_rgba(0,229,255,0.15)]
                 overflow-hidden
+                max-sm:max-h-[95vh] max-sm:rounded-t-2xl max-sm:rounded-b-none
+                max-sm:fixed max-sm:bottom-0 max-sm:left-0 max-sm:right-0 max-sm:mx-0
               "
           >
             {/* Header with gradient line */}
@@ -312,8 +315,8 @@ export function SettingsModal() {
             </div>
 
             {/* Tab Navigation */}
-            <div className="px-6 border-b border-grid-border">
-              <div className="flex gap-1">
+            <div className="px-4 sm:px-6 border-b border-grid-border overflow-x-auto">
+              <div className="flex gap-1 min-w-max">
                 {settingsTabs.map((tab) => {
                   const isActive = activeTab === tab.id;
                   const Icon = tab.icon;
@@ -346,7 +349,7 @@ export function SettingsModal() {
             </div>
 
             {/* Content */}
-            <div className="p-6 overflow-y-auto max-h-[calc(85vh-200px)] custom-scrollbar">
+            <div className="p-4 sm:p-6 overflow-y-auto max-h-[calc(85vh-200px)] max-sm:max-h-[calc(95vh-180px)] custom-scrollbar">
               <AnimatePresence mode="wait">
                 {/* Appearance Tab */}
                 {activeTab === "appearance" && (

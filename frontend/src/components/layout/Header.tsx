@@ -18,6 +18,9 @@ import {
   Activity,
   AlertTriangle,
   ChevronRight,
+  User,
+  LogOut,
+  ChevronDown,
 } from "lucide-react";
 import {
   useAppStore,
@@ -30,6 +33,7 @@ import {
   selectCriticalAlarms,
   useExecutionStore,
 } from "../../stores";
+import { useAuthStore } from "../../stores/authStore";
 import type { Breadcrumb, Alarm } from "../../types";
 import type { ExecutionNotification } from "../../types/execution";
 
@@ -248,7 +252,11 @@ export function Header() {
   const location = useLocation();
   const navigate = useNavigate();
   const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [currentTime, setCurrentTime] = useState(new Date());
+
+  // Auth state
+  const { user, isAuthenticated, logout } = useAuthStore();
 
   const { theme, setTheme, language, setLanguage, setCommandPaletteOpen, sidebarCollapsed } =
     useAppStore();
@@ -291,6 +299,17 @@ export function Header() {
     markExecutionNotificationRead(notification.id);
     setNotificationsOpen(false);
     navigate("/isdp/executions");
+  };
+
+  // Handle logout
+  const handleLogout = async () => {
+    try {
+      await logout();
+      setUserMenuOpen(false);
+      navigate("/login");
+    } catch (error) {
+      console.error("Logout failed:", error);
+    }
   };
 
   // Update time every second
@@ -455,6 +474,112 @@ export function Header() {
             )}
           </AnimatePresence>
         </div>
+
+        {/* User Profile Dropdown */}
+        {isAuthenticated && user ? (
+          <div className="relative">
+            <button
+              onClick={() => setUserMenuOpen(!userMenuOpen)}
+              className="
+                flex items-center gap-2 px-3 py-2 rounded-lg
+                text-grid-muted hover:text-grid-text
+                hover:bg-grid-panel transition-colors
+              "
+              aria-label="User menu"
+              aria-expanded={userMenuOpen}
+            >
+              <div className="w-8 h-8 rounded-full bg-grid-accent/20 flex items-center justify-center">
+                <User className="w-4 h-4 text-grid-accent" />
+              </div>
+              <span className="hidden md:inline text-sm font-medium text-grid-text">
+                {user.username}
+              </span>
+              <ChevronDown className={`w-4 h-4 transition-transform ${userMenuOpen ? 'rotate-180' : ''}`} />
+            </button>
+
+            <AnimatePresence>
+              {userMenuOpen && (
+                <>
+                  <div
+                    className="fixed inset-0 z-40"
+                    onClick={() => setUserMenuOpen(false)}
+                  />
+                  <motion.div
+                    initial={{ opacity: 0, y: -10, scale: 0.95 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: -10, scale: 0.95 }}
+                    transition={{ duration: 0.2 }}
+                    className="
+                      absolute right-0 top-full mt-2 w-56
+                      bg-grid-elevated border border-grid-border rounded-xl
+                      shadow-elevated overflow-hidden z-50
+                    "
+                  >
+                    {/* User Info */}
+                    <div className="p-4 border-b border-grid-border">
+                      <p className="font-medium text-grid-text">{user.username}</p>
+                      <p className="text-sm text-grid-muted truncate">{user.email}</p>
+                      {user.roles && user.roles.length > 0 && (
+                        <div className="flex flex-wrap gap-1 mt-2">
+                          {user.roles.map((role) => (
+                            <span
+                              key={role}
+                              className="px-2 py-0.5 text-2xs bg-grid-accent/20 text-grid-accent rounded-full"
+                            >
+                              {role}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Menu Items */}
+                    <div className="p-2">
+                      <button
+                        onClick={() => {
+                          setUserMenuOpen(false);
+                          navigate("/admin/profile");
+                        }}
+                        className="
+                          w-full flex items-center gap-3 px-3 py-2 rounded-lg
+                          text-grid-muted hover:text-grid-text hover:bg-grid-panel
+                          transition-colors text-left
+                        "
+                      >
+                        <Settings className="w-4 h-4" />
+                        <span className="text-sm">个人设置</span>
+                      </button>
+
+                      <button
+                        onClick={handleLogout}
+                        className="
+                          w-full flex items-center gap-3 px-3 py-2 rounded-lg
+                          text-grid-danger hover:bg-grid-danger/10
+                          transition-colors text-left
+                        "
+                      >
+                        <LogOut className="w-4 h-4" />
+                        <span className="text-sm">退出登录</span>
+                      </button>
+                    </div>
+                  </motion.div>
+                </>
+              )}
+            </AnimatePresence>
+          </div>
+        ) : (
+          <button
+            onClick={() => navigate("/login")}
+            className="
+              flex items-center gap-2 px-4 py-2 rounded-lg
+              bg-grid-accent text-white hover:bg-grid-accent-bright
+              transition-colors text-sm font-medium
+            "
+          >
+            <User className="w-4 h-4" />
+            <span>登录</span>
+          </button>
+        )}
       </div>
     </header>
   );

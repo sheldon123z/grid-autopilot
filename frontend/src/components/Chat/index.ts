@@ -17,3 +17,16 @@ export { ChatCard, ChatCards, useChatCardRenderer } from "./ChatCardIntegration"
 
 // Model capabilities
 export { ModelCapabilities } from "./parts/ModelCapabilities";
+
+// Mobile components
+export {
+  MobileChatPage,
+  MobileChatSessionDrawer,
+  MobileArtifactViewer,
+  MobileAgentModePanel,
+} from "./mobile";
+
+// Agent mode components
+export { AgentModeWrapper } from "./AgentModeWrapper";
+export { AgentMessageRenderer } from "./AgentMessageRenderer";
+export { AgentInputExtension } from "./AgentInputExtension";
