@@ -3,6 +3,7 @@
 // ============================================
 
 export { useAppStore, navigationItems, useKeyboardShortcuts } from "./appStore";
+export { useAuthStore } from "./authStore";
 export {
   useServiceStore,
   serviceConfigs,

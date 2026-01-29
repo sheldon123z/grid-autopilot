@@ -28,8 +28,12 @@ import {
   PanelLeft,
   Settings,
   BookOpen,
+  Users,
+  Building2,
+  ScrollText,
+  KeyRound,
 } from "lucide-react";
-import { useAppStore, navigationItems, useAlarmStore, selectUnacknowledgedCount } from "../../stores";
+import { useAppStore, navigationItems, useAlarmStore, selectUnacknowledgedCount, useAuthStore } from "../../stores";
 import type { NavItem, Platform } from "../../types";
 
 // ============================================
@@ -55,6 +59,11 @@ const iconMap: Record<string, React.ElementType> = {
   Activity,
   Eye,
   Zap,
+  Users,
+  Building2,
+  ScrollText,
+  KeyRound,
+  Settings,
 };
 
 // ============================================
@@ -99,11 +108,53 @@ function SidebarNavItem({ item, collapsed, depth = 0 }: NavItemProps) {
   const location = useLocation();
   const { sidebarExpandedItems, toggleSidebarItem, language } = useAppStore();
   const alarmCount = useAlarmStore(selectUnacknowledgedCount);
+  const { hasAnyPermission, hasAllPermissions, hasRole } = useAuthStore();
+
+  // Check permission requirements
+  const hasPermission = () => {
+    // Check role requirements
+    if (item.requiredRoles && item.requiredRoles.length > 0) {
+      const hasRequiredRole = item.requiredRoles.some((role) => hasRole(role));
+      if (!hasRequiredRole) return false;
+    }
+
+    // Check permission requirements (any)
+    if (item.requiredPermissions && item.requiredPermissions.length > 0) {
+      if (!hasAnyPermission(item.requiredPermissions)) return false;
+    }
+
+    // Check permission requirements (all)
+    if (item.requiredAllPermissions && item.requiredAllPermissions.length > 0) {
+      if (!hasAllPermissions(item.requiredAllPermissions)) return false;
+    }
+
+    return true;
+  };
+
+  // Don't render if user doesn't have permission
+  if (!hasPermission()) {
+    return null;
+  }
+
+  // Filter children by permission
+  const filteredChildren = item.children?.filter((child) => {
+    if (child.requiredRoles && child.requiredRoles.length > 0) {
+      const hasRequiredRole = child.requiredRoles.some((role) => hasRole(role));
+      if (!hasRequiredRole) return false;
+    }
+    if (child.requiredPermissions && child.requiredPermissions.length > 0) {
+      if (!hasAnyPermission(child.requiredPermissions)) return false;
+    }
+    if (child.requiredAllPermissions && child.requiredAllPermissions.length > 0) {
+      if (!hasAllPermissions(child.requiredAllPermissions)) return false;
+    }
+    return true;
+  });
 
   const isExpanded = sidebarExpandedItems.includes(item.id);
-  const hasChildren = item.children && item.children.length > 0;
+  const hasChildren = filteredChildren && filteredChildren.length > 0;
   const isActive = location.pathname === item.path;
-  const isChildActive = item.children?.some(
+  const isChildActive = filteredChildren?.some(
     (child) => location.pathname === child.path || location.pathname.startsWith(child.path + "/")
   );
 
@@ -261,7 +312,7 @@ function SidebarNavItem({ item, collapsed, depth = 0 }: NavItemProps) {
             className="overflow-hidden"
           >
             <div className="pt-1 space-y-1">
-              {item.children!.map((child) => (
+              {filteredChildren!.map((child) => (
                 <SidebarNavItem
                   key={child.id}
                   item={child}

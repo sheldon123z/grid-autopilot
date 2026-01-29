@@ -85,3 +85,14 @@ export {
   BREAKPOINTS,
   type Breakpoint,
 } from './useMobile';
+
+// Permission checking
+export {
+  usePermission,
+  useAnyPermission,
+  useAllPermissions,
+  useRole,
+  useAnyRole,
+  useUserPermissions,
+  usePermissions,
+} from './usePermission';

@@ -62,9 +62,10 @@ export const userApi = {
 
   /**
    * Update current user's profile
+   * @deprecated Use authApi.updateProfile instead
    */
   async updateProfile(user: UserUpdate): Promise<User> {
-    return apiClient.put<User>(`${USER_BASE_URL}/me`, user);
+    return apiClient.put<User>(`${USER_BASE_URL}/me/profile`, user);
   },
 
   /**

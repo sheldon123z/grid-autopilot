@@ -36,9 +36,8 @@ import {
   Edit3,
   X,
 } from 'lucide-react';
-import { userApi } from '../../api/userApi';
 import { authApi } from '../../api/authApi';
-import type { UserUpdate, UserResponse } from '../../types/auth';
+import type { UserUpdate, UserResponse, UserProfileUpdate } from '../../types/auth';
 import { TextInput, PasswordInput } from '../../components/ui/FormInput';
 import { PasswordStrength } from '../../components/auth/PasswordStrength';
 import { validatePassword } from '../../utils/passwordStrength';
@@ -128,12 +127,20 @@ function GlowingAvatar({
   user,
   isEditing,
   onAvatarChange,
+  fileInputRef,
 }: {
   user: any;
   isEditing: boolean;
   onAvatarChange: () => void;
+  fileInputRef?: React.RefObject<HTMLInputElement>;
 }) {
   const [isHovered, setIsHovered] = useState(false);
+
+  const handleClick = () => {
+    if (isEditing && fileInputRef?.current) {
+      fileInputRef.current.click();
+    }
+  };
 
   return (
     <div className="relative">
@@ -166,7 +173,7 @@ function GlowingAvatar({
         className="relative w-24 h-24 rounded-full overflow-hidden cursor-pointer"
         onHoverStart={() => setIsHovered(true)}
         onHoverEnd={() => setIsHovered(false)}
-        onClick={onAvatarChange}
+        onClick={handleClick}
         whileHover={{ scale: 1.05 }}
         whileTap={{ scale: 0.98 }}
       >
@@ -191,9 +198,10 @@ function GlowingAvatar({
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="absolute inset-0 bg-black/60 flex items-center justify-center"
+              className="absolute inset-0 bg-black/60 flex flex-col items-center justify-center gap-1"
             >
-              <Camera className="w-8 h-8 text-grid-accent" />
+              <Camera className="w-6 h-6 text-grid-accent" />
+              <span className="text-grid-accent text-xs">上传头像</span>
             </motion.div>
           )}
         </AnimatePresence>
@@ -454,6 +462,9 @@ export function ProfilePage() {
   // Edit mode state
   const [isEditing, setIsEditing] = useState(false);
 
+  // File input ref for avatar upload
+  const avatarInputRef = useRef<HTMLInputElement>(null);
+
   // State
   const [profileData, setProfileData] = useState<ProfileFormData>({
     email: user?.email || '',
@@ -560,22 +571,34 @@ export function ProfilePage() {
 
     setProfileLoading(true);
     try {
-      const updateData: UserUpdate = {
+      const updateData: UserProfileUpdate = {
         email: profileData.email,
         full_name: profileData.full_name || undefined,
         phone: profileData.phone || undefined,
-        avatar_url: profileData.avatar_url || undefined,
       };
 
-      const updatedUser = await userApi.updateProfile(updateData);
-      // Convert User to UserResponse if needed
+      const updatedProfile = await authApi.updateProfile(updateData);
+      // Convert UserProfile to UserResponse for store update
       const userResponse: UserResponse = {
-        ...updatedUser,
-        roles: user?.roles || [],
-        permissions: user?.permissions || [],
+        id: updatedProfile.id,
+        username: updatedProfile.username,
+        email: updatedProfile.email,
+        full_name: updatedProfile.full_name,
+        phone: updatedProfile.phone,
+        avatar_url: updatedProfile.avatar_url,
+        organization_id: updatedProfile.organization_id,
+        is_active: updatedProfile.is_active,
+        is_locked: updatedProfile.is_locked,
+        failed_login_attempts: 0,
+        last_login_at: updatedProfile.last_login_at,
+        settings: updatedProfile.settings,
+        created_at: updatedProfile.created_at,
+        updated_at: updatedProfile.updated_at,
+        roles: updatedProfile.roles.map(r => r.slug),
+        permissions: updatedProfile.permissions,
         current_organization: user?.current_organization || {
-          id: updatedUser.organization_id,
-          name: '',
+          id: updatedProfile.organization_id,
+          name: updatedProfile.organization_name || '',
           slug: '',
           description: null,
           logo_url: null,
@@ -591,6 +614,43 @@ export function ProfilePage() {
       setIsEditing(false);
     } catch (error: any) {
       showToast('error', error.response?.data?.detail || 'Failed to update profile');
+    } finally {
+      setProfileLoading(false);
+    }
+  };
+
+  // Handle avatar file upload
+  const handleAvatarUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    // Validate file type
+    if (!['image/jpeg', 'image/png', 'image/gif'].includes(file.type)) {
+      showToast('error', '仅支持 JPG, PNG, GIF 格式的图片');
+      return;
+    }
+
+    // Validate file size (2MB max)
+    if (file.size > 2 * 1024 * 1024) {
+      showToast('error', '图片大小不能超过 2MB');
+      return;
+    }
+
+    setProfileLoading(true);
+    try {
+      const response = await authApi.uploadAvatar(file);
+      // Update local state and store
+      if (user) {
+        const updatedUser: UserResponse = {
+          ...user,
+          avatar_url: response.avatar_url,
+        };
+        updateUser(updatedUser);
+        setProfileData(prev => ({ ...prev, avatar_url: response.avatar_url }));
+      }
+      showToast('success', '头像上传成功');
+    } catch (error: any) {
+      showToast('error', error.response?.data?.detail || '头像上传失败');
     } finally {
       setProfileLoading(false);
     }
@@ -814,16 +874,19 @@ export function ProfilePage() {
               <div className="flex items-start gap-8">
                 {/* Avatar Section */}
                 <div className="flex flex-col items-center gap-4">
+                  {/* Hidden file input for avatar upload */}
+                  <input
+                    ref={avatarInputRef}
+                    type="file"
+                    accept="image/jpeg,image/png,image/gif"
+                    onChange={handleAvatarUpload}
+                    className="hidden"
+                  />
                   <GlowingAvatar
                     user={user}
                     isEditing={isEditing}
-                    onAvatarChange={() => {
-                      if (isEditing) {
-                        // Focus on avatar URL input
-                        const input = document.querySelector('input[name="avatar_url"]') as HTMLInputElement;
-                        input?.focus();
-                      }
-                    }}
+                    onAvatarChange={() => {}}
+                    fileInputRef={avatarInputRef}
                   />
                   <div className="text-center">
                     <div className="text-lg font-bold text-grid-text">{user.username}</div>
@@ -1043,6 +1106,31 @@ export function ProfilePage() {
                   <div className="text-center py-4">
                     <Shield className="w-8 h-8 text-grid-muted/30 mx-auto mb-2" />
                     <p className="text-grid-muted text-sm">No roles assigned</p>
+                  </div>
+                )}
+              </div>
+            </SectionPanel>
+
+            {/* Permissions */}
+            <SectionPanel title="Permissions" icon={Key} iconColor="grid-warning">
+              <div className="space-y-2 max-h-48 overflow-y-auto custom-scrollbar">
+                {user.permissions && user.permissions.length > 0 ? (
+                  user.permissions.map((permission, index) => (
+                    <motion.div
+                      key={index}
+                      initial={{ opacity: 0, x: -10 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      transition={{ delay: index * 0.05 }}
+                      className="flex items-center gap-2 px-3 py-2 bg-grid-bg/50 rounded-lg border border-grid-border/30 text-sm"
+                    >
+                      <CheckCircle className="w-3.5 h-3.5 text-grid-success flex-shrink-0" />
+                      <span className="text-grid-text font-mono text-xs truncate">{permission}</span>
+                    </motion.div>
+                  ))
+                ) : (
+                  <div className="text-center py-4">
+                    <Key className="w-8 h-8 text-grid-muted/30 mx-auto mb-2" />
+                    <p className="text-grid-muted text-sm">No permissions assigned</p>
                   </div>
                 )}
               </div>

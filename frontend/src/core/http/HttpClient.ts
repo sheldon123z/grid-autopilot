@@ -115,19 +115,40 @@ export class HttpClient {
     });
   }
 
+  /**
+   * POST request with FormData (for file uploads)
+   * Does not set Content-Type header to let browser set it with boundary
+   */
+  async postForm<T = any>(url: string, formData: FormData, config?: RequestConfig): Promise<T> {
+    return this.request<T>({
+      ...config,
+      url,
+      method: "POST",
+      body: formData,
+      headers: {
+        ...config?.headers,
+        // Remove Content-Type to let browser set it with boundary for multipart
+      },
+      skipContentType: true,
+    });
+  }
+
   // ============================================
   // Core Request Handler
   // ============================================
 
   async request<T>(config: RequestConfig): Promise<T> {
     // 1. Merge with default config
+    const baseHeaders: Record<string, string> = config.skipContentType
+      ? { ...this.config.headers }
+      : { "Content-Type": "application/json", ...this.config.headers };
+
     let finalConfig: RequestConfig = {
       ...config,
       baseURL: config.baseURL || this.config.baseURL,
       timeout: config.timeout || this.config.timeout,
       headers: {
-        "Content-Type": "application/json",
-        ...this.config.headers,
+        ...baseHeaders,
         ...config.headers,
       },
     };

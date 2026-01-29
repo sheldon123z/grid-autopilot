@@ -10,6 +10,8 @@ export interface RequestConfig extends RequestInit {
   currentRetry?: number;
   baseURL?: string;
   responseType?: 'json' | 'text' | 'blob' | 'arraybuffer';
+  /** Skip setting Content-Type header (useful for FormData uploads) */
+  skipContentType?: boolean;
 }
 
 export interface HttpClientConfig {

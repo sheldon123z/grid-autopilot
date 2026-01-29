@@ -212,6 +212,48 @@ export const navigationItems: NavItem[] = [
       },
     ],
   },
+  {
+    id: "admin",
+    label: "Administration",
+    labelZh: "系统管理",
+    icon: "Settings",
+    path: "/admin",
+    requiredPermissions: ["users:read", "roles:read", "organizations:read", "audit:read"],
+    children: [
+      {
+        id: "admin-users",
+        label: "Users",
+        labelZh: "用户管理",
+        icon: "Users",
+        path: "/admin/users",
+        requiredPermissions: ["users:read"],
+      },
+      {
+        id: "admin-roles",
+        label: "Roles",
+        labelZh: "角色权限",
+        icon: "KeyRound",
+        path: "/admin/roles",
+        requiredPermissions: ["roles:read"],
+      },
+      {
+        id: "admin-organizations",
+        label: "Organizations",
+        labelZh: "组织管理",
+        icon: "Building2",
+        path: "/admin/organizations",
+        requiredPermissions: ["organizations:read"],
+      },
+      {
+        id: "admin-audit-logs",
+        label: "Audit Logs",
+        labelZh: "审计日志",
+        icon: "ScrollText",
+        path: "/admin/audit-logs",
+        requiredPermissions: ["audit:read"],
+      },
+    ],
+  },
 ];
 
 // ============================================

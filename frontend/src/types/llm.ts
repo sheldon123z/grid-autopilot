@@ -617,6 +617,7 @@ export const DEFAULT_PROVIDER_MODELS: Record<LLMProviderType, LLMModel[]> = {
     { id: "deepseek/deepseek-chat", name: "DeepSeek Chat (via OpenRouter)", contextLength: 64000, capabilities: ["chat", "streaming"] },
   ],
   ollama: [
+    { id: "gpt-oss", name: "GPT-OSS", contextLength: 32000, capabilities: ["chat", "streaming"] },
     { id: "llama3.3:latest", name: "Llama 3.3", contextLength: 128000, capabilities: ["chat", "streaming"] },
     { id: "deepseek-r1:latest", name: "DeepSeek R1", contextLength: 64000, capabilities: ["chat", "reasoning", "streaming"] },
     { id: "deepseek-r1:1.5b", name: "DeepSeek R1 1.5B", contextLength: 32000, capabilities: ["chat", "reasoning", "streaming"] },
@@ -751,7 +752,7 @@ export const PROVIDER_CONFIG_SCHEMA: Record<LLMProviderType, {
  */
 export const DEFAULT_LLM_CONFIG: Omit<LLMConfigState, keyof LLMConfigActions> = {
   activeProvider: "ollama",
-  activeModel: "deepseek-r1:latest",
+  activeModel: "gpt-oss",
   providers: Object.fromEntries(
     Object.keys(PROVIDER_DISPLAY_CONFIG).map(id => [
       id,

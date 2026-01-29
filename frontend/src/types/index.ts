@@ -643,6 +643,12 @@ export interface NavItem {
   children?: NavItem[];
   badge?: number;
   badgeType?: "info" | "warning" | "danger";
+  /** Required permissions to view this nav item (user needs ANY of these) */
+  requiredPermissions?: string[];
+  /** Required permissions to view this nav item (user needs ALL of these) */
+  requiredAllPermissions?: string[];
+  /** Required roles to view this nav item */
+  requiredRoles?: string[];
 }
 
 export interface Breadcrumb {

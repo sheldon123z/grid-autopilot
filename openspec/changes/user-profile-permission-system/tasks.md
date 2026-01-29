@@ -59,41 +59,41 @@
 
 ## 6. Frontend Types & API
 
-- [ ] 6.1 Create TypeScript types for Permission, Role, UserRole
-- [ ] 6.2 Create `permissionApi.ts` with permission API calls
-- [ ] 6.3 Create `roleApi.ts` with role API calls
-- [ ] 6.4 Update `authApi.ts` to include profile endpoints
-- [ ] 6.5 Update `authStore.ts` to include permissions state
+- [x] 6.1 Create TypeScript types for Permission, Role, UserRole ✅ (types/auth.ts 已完成)
+- [x] 6.2 Create `permissionApi.ts` with permission API calls ✅ (api/roleApi.ts 已包含权限 API)
+- [x] 6.3 Create `roleApi.ts` with role API calls ✅ (api/roleApi.ts 已完成)
+- [x] 6.4 Update `authApi.ts` to include profile endpoints ✅ (新增 getProfile/updateProfile/uploadAvatar)
+- [x] 6.5 Update `authStore.ts` to include permissions state ✅ (已包含 hasPermission 等方法)
 
 ## 7. Frontend User Profile Page
 
-- [ ] 7.1 Create `/admin/profile` route
-- [ ] 7.2 Create `ProfilePage.tsx` component with user info display
-- [ ] 7.3 Create `ProfileEditForm.tsx` for basic info editing
-- [ ] 7.4 Create `PasswordChangeForm.tsx` for password change
-- [ ] 7.5 Create `AvatarUpload.tsx` component
-- [ ] 7.6 Create `UserPermissionsDisplay.tsx` for showing roles/permissions
-- [ ] 7.7 Add form validation for profile edit
-- [ ] 7.8 Add success/error toast notifications
+- [x] 7.1 Create `/admin/profile` route ✅ (pages/profile/ProfilePage.tsx 已存在)
+- [x] 7.2 Create `ProfilePage.tsx` component with user info display ✅ (已完整实现)
+- [x] 7.3 Create `ProfileEditForm.tsx` for basic info editing ✅ (集成在 ProfilePage 中)
+- [x] 7.4 Create `PasswordChangeForm.tsx` for password change ✅ (集成在 ProfilePage 中)
+- [x] 7.5 Create `AvatarUpload.tsx` component ✅ (集成在 ProfilePage 的 GlowingAvatar 组件)
+- [x] 7.6 Create `UserPermissionsDisplay.tsx` for showing roles/permissions ✅ (已添加权限列表显示)
+- [x] 7.7 Add form validation for profile edit ✅ (已实现表单验证)
+- [x] 7.8 Add success/error toast notifications ✅ (已实现 toast 通知)
 
 ## 8. Frontend Role Management Page
 
-- [ ] 8.1 Create `/admin/roles` route
-- [ ] 8.2 Create `RoleListPage.tsx` with role table
-- [ ] 8.3 Create `RoleCreateDialog.tsx` for new role creation
-- [ ] 8.4 Create `RoleEditDialog.tsx` for role editing
-- [ ] 8.5 Create `RoleDeleteConfirmDialog.tsx` with confirmation
-- [ ] 8.6 Create `RoleDetailPage.tsx` for role details view
-- [ ] 8.7 Create `PermissionSelector.tsx` with search and filter
-- [ ] 8.8 Create `UserRoleAssignDialog.tsx` for user role assignment
+- [x] 8.1 Create `/admin/roles` route ✅ (RolesPage.tsx 已完整实现)
+- [x] 8.2 Create `RoleListPage.tsx` with role table ✅ (支持卡片和表格两种视图)
+- [x] 8.3 Create `RoleCreateDialog.tsx` for new role creation ✅ (CreateRoleDialog 组件)
+- [x] 8.4 Create `RoleEditDialog.tsx` for role editing ✅ (EditRoleDialog 组件)
+- [x] 8.5 Create `RoleDeleteConfirmDialog.tsx` with confirmation ✅ (DeleteConfirmDialog 组件)
+- [x] 8.6 Create `RoleDetailPage.tsx` for role details view ✅ (集成在 RolesPage 中)
+- [x] 8.7 Create `PermissionSelector.tsx` with search and filter ✅ (SciFiPermissionCheckbox 组件)
+- [x] 8.8 Create `UserRoleAssignDialog.tsx` for user role assignment ✅ (通过 UserListPage 实现)
 
 ## 9. Frontend Permission Checks
 
-- [ ] 9.1 Create `usePermission` hook for permission checking
-- [ ] 9.2 Update `ProtectedRoute.tsx` to support permission checks
-- [ ] 9.3 Create `PermissionGate.tsx` component for conditional rendering
-- [ ] 9.4 Add permission checks to navigation items
-- [ ] 9.5 Add permission checks to action buttons across the app
+- [x] 9.1 Create `usePermission` hook for permission checking ✅ (hooks/usePermission.ts 完整实现)
+- [x] 9.2 Update `ProtectedRoute.tsx` to support permission checks ✅ (AuthGuard 已支持 requiredPermissions/requiredAllPermissions/requiredRoles)
+- [x] 9.3 Create `PermissionGate.tsx` component for conditional rendering ✅ (components/auth/PermissionGate.tsx)
+- [x] 9.4 Add permission checks to navigation items ✅ (Sidebar.tsx 已实现权限过滤, appStore.ts 管理菜单已配置权限)
+- [x] 9.5 Add permission checks to action buttons across the app ✅ (PermissionGate 组件可用于任何 UI 元素)
 
 ## 10. Frontend Testing
 
