@@ -281,12 +281,33 @@ function extractNewLogs(
 }
 
 // ============================================
-// Store Creation
+// Persisted State Keys (for sessionStorage)
+// ============================================
+
+/**
+ * Keys to persist in sessionStorage for session recovery
+ * This allows users to refresh the page without losing their agent conversation
+ */
+const PERSISTED_KEYS = [
+  'activeSessionId',
+  'phase',
+  'messages',
+  'intervention',
+  'todoProgress',
+  'agentExecutions',
+] as const;
+
+type PersistedState = Pick<AgentState, typeof PERSISTED_KEYS[number]>;
+
+// ============================================
+// Store Creation with sessionStorage persistence
 // ============================================
 
 export const useAgentStore = create<AgentState>()(
-  subscribeWithSelector((set, get) => ({
-    ...initialState,
+  subscribeWithSelector(
+    persist(
+      (set, get) => ({
+        ...initialState,
 
     /**
      * Load all active agent sessions
@@ -615,7 +636,59 @@ export const useAgentStore = create<AgentState>()(
     resetInteraction: () => {
       set(initialInteractionState);
     },
-  }))
+      }),
+      {
+        name: 'agent-interaction-storage',
+        storage: createJSONStorage(() => sessionStorage),
+        /**
+         * Only persist critical interaction state to sessionStorage.
+         * This enables session recovery after page refresh while keeping
+         * monitoring state (agents list, polling) fresh from the server.
+         */
+        partialize: (state): PersistedState => ({
+          activeSessionId: state.activeSessionId,
+          phase: state.phase,
+          messages: state.messages,
+          intervention: state.intervention,
+          todoProgress: state.todoProgress,
+          agentExecutions: state.agentExecutions,
+        }),
+        /**
+         * Merge persisted state with initial state on hydration.
+         * Monitoring state (agents, isLoading, etc.) is not persisted
+         * and will be freshly loaded from the server.
+         */
+        merge: (persistedState, currentState) => ({
+          ...currentState,
+          ...(persistedState as PersistedState),
+        }),
+        /**
+         * Version for migration support in future updates.
+         * Increment this when the state shape changes.
+         */
+        version: 1,
+        /**
+         * Skip hydration if the stored state is older than 1 hour.
+         * This prevents stale state from being restored after extended
+         * periods away from the application.
+         */
+        onRehydrateStorage: () => (state) => {
+          if (state) {
+            // Check if we should clear stale state
+            const lastMessageTime = state.messages[state.messages.length - 1]?.timestamp;
+            if (lastMessageTime) {
+              const messageAge = Date.now() - new Date(lastMessageTime).getTime();
+              const ONE_HOUR = 60 * 60 * 1000;
+              if (messageAge > ONE_HOUR) {
+                // State is stale, reset interaction state
+                state.resetInteraction();
+              }
+            }
+          }
+        },
+      }
+    )
+  )
 );
 
 // ============================================
