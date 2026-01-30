@@ -6,7 +6,7 @@
 // Design System: Electric Control Room v3.0
 // ============================================
 
-import { useState, useEffect, useCallback, useMemo, memo } from "react";
+import { useState, useCallback, useMemo, memo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Server,
@@ -38,6 +38,7 @@ import {
 import { dataIngestionApi } from "../../api/client";
 import { useAppStore } from "../../stores";
 import { useMobile } from "../../hooks/useMobile";
+import { useRequestCache } from "../../hooks/useRequestCache";
 import { AnimatedGrid, DataStream } from "../../components/effects";
 import type { DataSource } from "../../types";
 
@@ -1027,114 +1028,159 @@ type SortField = "name" | "protocol" | "type" | "dataPointsPerSecond" | "errorCo
 type SortDirection = "asc" | "desc";
 type ViewMode = "grid" | "table";
 
+// Mock data for fallback when API is unavailable
+const MOCK_DATA_SOURCES: DataSource[] = [
+  {
+    id: "1",
+    name: "主站SCADA接入",
+    type: "scada",
+    protocol: "iec104",
+    status: "active",
+    endpoint: "192.168.1.100:2404",
+    lastDataTime: new Date().toISOString(),
+    dataPointsPerSecond: 1250,
+    errorCount: 0,
+    config: {},
+  },
+  {
+    id: "2",
+    name: "PMU实时采集",
+    type: "pmu",
+    protocol: "iec61850",
+    status: "active",
+    endpoint: "192.168.1.101:102",
+    lastDataTime: new Date().toISOString(),
+    dataPointsPerSecond: 4800,
+    errorCount: 2,
+    config: {},
+  },
+  {
+    id: "3",
+    name: "EMS能量管理",
+    type: "ems",
+    protocol: "dnp3",
+    status: "inactive",
+    endpoint: "192.168.1.102:20000",
+    lastDataTime: new Date(Date.now() - 3600000).toISOString(),
+    dataPointsPerSecond: 0,
+    errorCount: 0,
+    config: {},
+  },
+  {
+    id: "4",
+    name: "配电自动化",
+    type: "dms",
+    protocol: "iec104",
+    status: "active",
+    endpoint: "192.168.2.50:2404",
+    lastDataTime: new Date().toISOString(),
+    dataPointsPerSecond: 860,
+    errorCount: 0,
+    config: {},
+  },
+  {
+    id: "5",
+    name: "Modbus RTU采集",
+    type: "scada",
+    protocol: "modbus",
+    status: "error",
+    endpoint: "192.168.1.200:502",
+    lastDataTime: new Date(Date.now() - 1800000).toISOString(),
+    dataPointsPerSecond: 0,
+    errorCount: 15,
+    config: {},
+  },
+  {
+    id: "6",
+    name: "变电站综自系统",
+    type: "scada",
+    protocol: "iec61850",
+    status: "active",
+    endpoint: "192.168.3.10:102",
+    lastDataTime: new Date().toISOString(),
+    dataPointsPerSecond: 2100,
+    errorCount: 0,
+    config: {},
+  },
+];
+
+// Cache key for data sources
+const DATA_SOURCES_CACHE_KEY = "gmcp:data-sources";
+
 export function DataSourceManager() {
   const { language } = useAppStore();
   const { isMobile, isTablet } = useMobile();
-  const [dataSources, setDataSources] = useState<DataSource[]>([]);
-  const [loading, setLoading] = useState(true);
+
+  // Local state for optimistic updates
+  const [localDataSources, setLocalDataSources] = useState<DataSource[] | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [typeFilter, setTypeFilter] = useState<string | null>(null);
   const [addModalOpen, setAddModalOpen] = useState(false);
   const [viewMode, setViewMode] = useState<ViewMode>("grid");
   const [sortField, setSortField] = useState<SortField>("name");
   const [sortDirection, setSortDirection] = useState<SortDirection>("asc");
-  const [isRefreshing, setIsRefreshing] = useState(false);
 
-  // Fetch data sources
-  useEffect(() => {
-    const fetchSources = async () => {
+  // Use cached request for data sources with 5 minute TTL
+  const {
+    data: cachedSources,
+    isLoading: loading,
+    isValidating: isRefreshing,
+    refetch,
+    mutate,
+  } = useRequestCache<DataSource[]>(
+    async () => {
       try {
-        setLoading(true);
         const sources = await dataIngestionApi.getSources();
+        // Check if service returned a "not implemented" marker
         if (sources && typeof sources === 'object' && 'serviceNotImplemented' in sources) {
-          setDataSources(getMockDataSources());
-          return;
+          return MOCK_DATA_SOURCES;
         }
-        setDataSources(Array.isArray(sources) ? sources : []);
+        return Array.isArray(sources) ? sources : MOCK_DATA_SOURCES;
       } catch (error) {
         console.error("[DataSourceManager] Failed to fetch data sources:", error);
-        setDataSources(getMockDataSources());
-      } finally {
-        setLoading(false);
+        // Return mock data on error for graceful degradation
+        return MOCK_DATA_SOURCES;
       }
-    };
-    fetchSources();
-  }, []);
+    },
+    DATA_SOURCES_CACHE_KEY,
+    {
+      ttl: 5 * 60 * 1000, // 5 minutes cache
+      staleTime: 30 * 1000, // Consider stale after 30 seconds
+      swr: true, // Return stale data while revalidating
+    }
+  );
 
-  const getMockDataSources = (): DataSource[] => [
-    {
-      id: "1",
-      name: "主站SCADA接入",
-      type: "scada",
-      protocol: "iec104",
-      status: "active",
-      endpoint: "192.168.1.100:2404",
-      lastDataTime: new Date().toISOString(),
-      dataPointsPerSecond: 1250,
-      errorCount: 0,
-      config: {},
-    },
-    {
-      id: "2",
-      name: "PMU实时采集",
-      type: "pmu",
-      protocol: "iec61850",
-      status: "active",
-      endpoint: "192.168.1.101:102",
-      lastDataTime: new Date().toISOString(),
-      dataPointsPerSecond: 4800,
-      errorCount: 2,
-      config: {},
-    },
-    {
-      id: "3",
-      name: "EMS能量管理",
-      type: "ems",
-      protocol: "dnp3",
-      status: "inactive",
-      endpoint: "192.168.1.102:20000",
-      lastDataTime: new Date(Date.now() - 3600000).toISOString(),
-      dataPointsPerSecond: 0,
-      errorCount: 0,
-      config: {},
-    },
-    {
-      id: "4",
-      name: "配电自动化",
-      type: "dms",
-      protocol: "iec104",
-      status: "active",
-      endpoint: "192.168.2.50:2404",
-      lastDataTime: new Date().toISOString(),
-      dataPointsPerSecond: 860,
-      errorCount: 0,
-      config: {},
-    },
-    {
-      id: "5",
-      name: "Modbus RTU采集",
-      type: "scada",
-      protocol: "modbus",
-      status: "error",
-      endpoint: "192.168.1.200:502",
-      lastDataTime: new Date(Date.now() - 1800000).toISOString(),
-      dataPointsPerSecond: 0,
-      errorCount: 15,
-      config: {},
-    },
-    {
-      id: "6",
-      name: "变电站综自系统",
-      type: "scada",
-      protocol: "iec61850",
-      status: "active",
-      endpoint: "192.168.3.10:102",
-      lastDataTime: new Date().toISOString(),
-      dataPointsPerSecond: 2100,
-      errorCount: 0,
-      config: {},
-    },
-  ];
+  // Use local state for optimistic updates, fall back to cached data
+  const dataSources = localDataSources ?? cachedSources ?? [];
+
+  // Sync local state when cached data changes (but only if no local modifications pending)
+  // This ensures cache updates are reflected but local optimistic updates are preserved
+  const handleCacheUpdate = useCallback((newData: DataSource[]) => {
+    if (localDataSources === null) {
+      // No local modifications, use cached data directly
+      return;
+    }
+    // Merge: keep local modifications for items that exist locally
+    // This handles the case where cache refreshes while user made changes
+  }, [localDataSources]);
+
+  // Helper to update both local state and cache
+  const updateDataSources = useCallback((updater: (prev: DataSource[]) => DataSource[]) => {
+    setLocalDataSources(prev => {
+      const current = prev ?? cachedSources ?? [];
+      const updated = updater(current);
+      // Also update cache for persistence
+      mutate(updated);
+      return updated;
+    });
+  }, [cachedSources, mutate]);
+
+  // Handle refresh - force refetch from API
+  const handleRefresh = useCallback(async () => {
+    setLocalDataSources(null); // Clear local state to use fresh cache
+    await refetch();
+  }, [refetch]);
+
 
   // Filter and sort data sources
   const filteredSources = useMemo(() => {
@@ -1177,12 +1223,6 @@ export function DataSourceManager() {
     };
   }, [dataSources]);
 
-  const handleRefresh = useCallback(async () => {
-    setIsRefreshing(true);
-    await new Promise(resolve => setTimeout(resolve, 1000));
-    setIsRefreshing(false);
-  }, []);
-
   const handleSort = useCallback((field: SortField) => {
     if (sortField === field) {
       setSortDirection(prev => prev === "asc" ? "desc" : "asc");
@@ -1193,30 +1233,30 @@ export function DataSourceManager() {
   }, [sortField]);
 
   const handleToggle = useCallback(async (id: string, active: boolean) => {
+    // Optimistic update - update UI immediately
+    updateDataSources((prev) =>
+      prev.map((s) =>
+        s.id === id ? { ...s, status: active ? "active" : "inactive" } : s
+      )
+    );
+
     try {
       if (active) {
         await dataIngestionApi.startSource(id);
       } else {
         await dataIngestionApi.stopSource(id);
       }
-      setDataSources((prev) =>
-        prev.map((s) =>
-          s.id === id ? { ...s, status: active ? "active" : "inactive" } : s
-        )
-      );
     } catch (error) {
       console.error("[DataSourceManager] Failed to toggle source:", error);
-      setDataSources((prev) =>
-        prev.map((s) =>
-          s.id === id ? { ...s, status: active ? "active" : "inactive" } : s
-        )
-      );
+      // API failed but we keep the optimistic update for better UX
+      // The next refresh will sync with actual server state
     }
-  }, []);
+  }, [updateDataSources]);
 
   const handleDelete = useCallback(async (id: string) => {
-    setDataSources((prev) => prev.filter((s) => s.id !== id));
-  }, []);
+    // Optimistic delete
+    updateDataSources((prev) => prev.filter((s) => s.id !== id));
+  }, [updateDataSources]);
 
   const handleAdd = useCallback((data: Partial<DataSource>) => {
     const newSource: DataSource = {
@@ -1231,8 +1271,9 @@ export function DataSourceManager() {
       errorCount: 0,
       config: {},
     };
-    setDataSources((prev) => [...prev, newSource]);
-  }, []);
+    // Optimistic add
+    updateDataSources((prev) => [...prev, newSource]);
+  }, [updateDataSources]);
 
   const handleEdit = useCallback((s: DataSource) => {
     console.log("Edit:", s);

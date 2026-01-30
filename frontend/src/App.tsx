@@ -51,6 +51,8 @@ const SchedulingPanel = lazy(() => import("./pages/isdp/SchedulingPanel").then(m
 const RetrievalSearch = lazy(() => import("./pages/isdp/RetrievalSearch").then(m => ({ default: m.RetrievalSearch })));
 const RiskAssessment = lazy(() => import("./pages/isdp/RiskAssessment").then(m => ({ default: m.RiskAssessment })));
 const TicketManager = lazy(() => import("./pages/isdp/TicketManager").then(m => ({ default: m.TicketManager })));
+const KnowledgeQuery = lazy(() => import("./pages/isdp/KnowledgeQuery").then(m => ({ default: m.KnowledgeQuery })));
+const KnowledgeManage = lazy(() => import("./pages/isdp/KnowledgeManage").then(m => ({ default: m.KnowledgeManage })));
 
 // FCDS Pages - Lazy loaded
 const AlarmCenter = lazy(() => import("./pages/fcds/AlarmCenter").then(m => ({ default: m.AlarmCenter })));
@@ -80,19 +82,19 @@ import "./styles/globals.css";
 
 // Route preload configuration with priorities
 // Priority 1: AI Assistants (most frequently accessed)
-// Priority 2: GMCP data pages (heavy dependencies)
-// Priority 3: Other commonly used pages
+// Priority 2: GMCP core pages (commonly accessed data pages)
+// Priority 3: Heavy visualization pages (loaded last due to large dependencies)
 const ROUTE_PRELOADS = [
-  // Priority 1: AI Assistants
+  // Priority 1: AI Assistants - 最常访问
   { importFn: () => import("./pages/gmcp/AIAssistant"), key: "gmcp-ai" },
   { importFn: () => import("./pages/isdp/LLMAssistant"), key: "isdp-llm" },
   { importFn: () => import("./pages/fcds/AIAssistant"), key: "fcds-ai" },
-  // Priority 2: GMCP data pages (loaded after 3s + 1s delay each)
+  // Priority 2: GMCP 核心数据页面 - 提升 DataSourceManager 优先级
+  { importFn: () => import("./pages/gmcp/DataSourceManager"), key: "gmcp-data-sources" },
   { importFn: () => import("./pages/gmcp/TimeSeriesAnalyzer"), key: "gmcp-time-series" },
+  // Priority 3: 重型可视化页面 (依赖大型库如 Three.js, ECharts)
   { importFn: () => import("./pages/gmcp/KnowledgeGraphExplorer"), key: "gmcp-knowledge" },
   { importFn: () => import("./pages/gmcp/TopologyViewer"), key: "gmcp-topology" },
-  // Priority 3: Other common pages
-  { importFn: () => import("./pages/gmcp/DataSourceManager"), key: "gmcp-data-sources" },
 ];
 
 // ============================================
@@ -234,6 +236,8 @@ export default function App() {
                 <Route path="executions" element={<GenericRoute element={<ExecutionCenter />} />} />
                 <Route path="scheduling" element={<GenericRoute element={<SchedulingPanel />} />} />
                 <Route path="retrieval" element={<GenericRoute element={<RetrievalSearch />} />} />
+                <Route path="knowledge-query" element={<GenericRoute element={<KnowledgeQuery />} />} />
+                <Route path="knowledge-manage" element={<GenericRoute element={<KnowledgeManage />} />} />
                 <Route path="risk" element={<GenericRoute element={<RiskAssessment />} />} />
                 <Route path="tickets" element={<GenericRoute element={<TicketManager />} />} />
                 <Route path="compliance" element={<GenericRoute element={<ComplianceDashboard />} />} />

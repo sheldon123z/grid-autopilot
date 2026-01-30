@@ -16,6 +16,8 @@ from typing import Any, Optional
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
 from pydantic import BaseModel, Field
 
+from auth import TokenData, get_current_user_with_org
+
 from ...services.ragflow_service import (
     RAGFlowAuthError,
     RAGFlowError,
@@ -140,7 +142,10 @@ async def health_check():
 
 
 @router.post("/datasets", response_model=RAGFlowAPIResponse, summary="创建知识库")
-async def create_dataset(request: CreateDatasetRequest):
+async def create_dataset(
+    request: CreateDatasetRequest,
+    _current_user: TokenData = Depends(get_current_user_with_org),
+):
     """Create a new knowledge base (dataset)."""
     try:
         service = get_ragflow_service()
@@ -162,6 +167,7 @@ async def list_datasets(
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=20, ge=1, le=100),
     name: Optional[str] = Query(default=None, description="Filter by name"),
+    _current_user: TokenData = Depends(get_current_user_with_org),
 ):
     """List all knowledge bases with pagination."""
     try:
@@ -173,7 +179,10 @@ async def list_datasets(
 
 
 @router.get("/datasets/{dataset_id}", response_model=RAGFlowAPIResponse, summary="获取知识库详情")
-async def get_dataset(dataset_id: str):
+async def get_dataset(
+    dataset_id: str,
+    _current_user: TokenData = Depends(get_current_user_with_org),
+):
     """Get a specific knowledge base by ID."""
     try:
         service = get_ragflow_service()
@@ -188,7 +197,11 @@ async def get_dataset(dataset_id: str):
 
 
 @router.put("/datasets/{dataset_id}", response_model=RAGFlowAPIResponse, summary="更新知识库")
-async def update_dataset(dataset_id: str, request: UpdateDatasetRequest):
+async def update_dataset(
+    dataset_id: str,
+    request: UpdateDatasetRequest,
+    _current_user: TokenData = Depends(get_current_user_with_org),
+):
     """Update knowledge base configuration."""
     try:
         service = get_ragflow_service()
@@ -204,7 +217,10 @@ async def update_dataset(dataset_id: str, request: UpdateDatasetRequest):
 
 
 @router.delete("/datasets/{dataset_id}", response_model=RAGFlowAPIResponse, summary="删除知识库")
-async def delete_dataset(dataset_id: str):
+async def delete_dataset(
+    dataset_id: str,
+    _current_user: TokenData = Depends(get_current_user_with_org),
+):
     """Delete a knowledge base and all its documents."""
     try:
         service = get_ragflow_service()
@@ -225,6 +241,7 @@ async def delete_dataset(dataset_id: str):
 async def upload_document(
     dataset_id: str,
     file: UploadFile = File(..., description="Document file to upload"),
+    _current_user: TokenData = Depends(get_current_user_with_org),
 ):
     """Upload a document to a knowledge base."""
     try:
@@ -272,6 +289,7 @@ async def list_documents(
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=30, ge=1, le=100),
     keywords: Optional[str] = Query(default=None),
+    _current_user: TokenData = Depends(get_current_user_with_org),
 ):
     """List documents in a knowledge base."""
     try:
@@ -292,7 +310,11 @@ async def list_documents(
     response_model=RAGFlowAPIResponse,
     summary="删除文档",
 )
-async def delete_document(dataset_id: str, document_id: str):
+async def delete_document(
+    dataset_id: str,
+    document_id: str,
+    _current_user: TokenData = Depends(get_current_user_with_org),
+):
     """Delete a document from knowledge base."""
     try:
         service = get_ragflow_service()
@@ -313,6 +335,7 @@ async def delete_document(dataset_id: str, document_id: str):
 async def parse_documents(
     dataset_id: str,
     document_ids: Optional[list[str]] = None,
+    _current_user: TokenData = Depends(get_current_user_with_org),
 ):
     """Trigger document parsing (chunking)."""
     try:
@@ -328,7 +351,10 @@ async def parse_documents(
     response_model=RAGFlowAPIResponse,
     summary="停止文档解析",
 )
-async def stop_parsing(dataset_id: str):
+async def stop_parsing(
+    dataset_id: str,
+    _current_user: TokenData = Depends(get_current_user_with_org),
+):
     """Stop document parsing."""
     try:
         service = get_ragflow_service()
@@ -349,6 +375,7 @@ async def list_chunks(
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=30, ge=1, le=100),
     keywords: Optional[str] = Query(default=None),
+    _current_user: TokenData = Depends(get_current_user_with_org),
 ):
     """List chunks of a document."""
     try:
@@ -375,6 +402,7 @@ async def update_chunk(
     document_id: str,
     chunk_id: str,
     request: UpdateChunkRequest,
+    _current_user: TokenData = Depends(get_current_user_with_org),
 ):
     """Update chunk content or availability."""
     try:
@@ -395,7 +423,10 @@ async def update_chunk(
 
 
 @router.post("/retrieval", response_model=RAGFlowAPIResponse, summary="语义检索")
-async def retrieve(request: RetrievalRequest):
+async def retrieve(
+    request: RetrievalRequest,
+    _current_user: TokenData = Depends(get_current_user_with_org),
+):
     """
     Search for relevant chunks across knowledge bases.
 
@@ -438,7 +469,10 @@ async def retrieve(request: RetrievalRequest):
     response_model=RAGFlowAPIResponse,
     summary="构建知识图谱",
 )
-async def run_graphrag(dataset_id: str):
+async def run_graphrag(
+    dataset_id: str,
+    _current_user: TokenData = Depends(get_current_user_with_org),
+):
     """Trigger knowledge graph construction."""
     try:
         service = get_ragflow_service()
@@ -453,7 +487,10 @@ async def run_graphrag(dataset_id: str):
     response_model=RAGFlowAPIResponse,
     summary="知识图谱构建状态",
 )
-async def trace_graphrag(dataset_id: str):
+async def trace_graphrag(
+    dataset_id: str,
+    _current_user: TokenData = Depends(get_current_user_with_org),
+):
     """Check knowledge graph construction status."""
     try:
         service = get_ragflow_service()
@@ -468,7 +505,10 @@ async def trace_graphrag(dataset_id: str):
     response_model=RAGFlowAPIResponse,
     summary="获取知识图谱",
 )
-async def get_knowledge_graph(dataset_id: str):
+async def get_knowledge_graph(
+    dataset_id: str,
+    _current_user: TokenData = Depends(get_current_user_with_org),
+):
     """Get knowledge graph data for visualization."""
     try:
         service = get_ragflow_service()
@@ -482,7 +522,10 @@ async def get_knowledge_graph(dataset_id: str):
 
 
 @router.post("/chats", response_model=RAGFlowAPIResponse, summary="创建聊天助手")
-async def create_chat(request: CreateChatRequest):
+async def create_chat(
+    request: CreateChatRequest,
+    _current_user: TokenData = Depends(get_current_user_with_org),
+):
     """Create a chat assistant linked to knowledge bases."""
     try:
         service = get_ragflow_service()
@@ -501,6 +544,7 @@ async def create_chat(request: CreateChatRequest):
 async def list_chats(
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=20, ge=1, le=100),
+    _current_user: TokenData = Depends(get_current_user_with_org),
 ):
     """List all chat assistants."""
     try:
@@ -512,7 +556,10 @@ async def list_chats(
 
 
 @router.delete("/chats/{chat_id}", response_model=RAGFlowAPIResponse, summary="删除聊天助手")
-async def delete_chat(chat_id: str):
+async def delete_chat(
+    chat_id: str,
+    _current_user: TokenData = Depends(get_current_user_with_org),
+):
     """Delete a chat assistant."""
     try:
         service = get_ragflow_service()
@@ -527,7 +574,11 @@ async def delete_chat(chat_id: str):
     response_model=RAGFlowAPIResponse,
     summary="创建聊天会话",
 )
-async def create_session(chat_id: str, request: CreateSessionRequest):
+async def create_session(
+    chat_id: str,
+    request: CreateSessionRequest,
+    _current_user: TokenData = Depends(get_current_user_with_org),
+):
     """Create a chat session."""
     try:
         service = get_ragflow_service()
@@ -546,6 +597,7 @@ async def list_sessions(
     chat_id: str,
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=20, ge=1, le=100),
+    _current_user: TokenData = Depends(get_current_user_with_org),
 ):
     """List sessions for a chat assistant."""
     try:

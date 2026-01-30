@@ -321,7 +321,8 @@ export default defineConfig({
   },
   build: {
     outDir: "dist",
-    sourcemap: true,
+    // 仅在开发环境启用 sourcemap，生产环境关闭以减少 ~30% 构建体积
+    sourcemap: process.env.NODE_ENV !== "production",
     // Production build optimizations
     rollupOptions: {
       output: {
@@ -410,16 +411,16 @@ export default defineConfig({
         },
       },
     },
-    // Chunk size warning limit (300kb for better initial load)
-    chunkSizeWarningLimit: 300,
+    // Chunk size warning limit (200kb for stricter monitoring)
+    chunkSizeWarningLimit: 200,
     // Minification options
     minify: "terser",
     terserOptions: {
       compress: {
         drop_console: true, // Remove console.log in production
         drop_debugger: true,
-        // Additional optimizations
-        passes: 2, // Run compression twice for better results
+        // Single pass compression (sufficient for most cases, faster build)
+        passes: 1,
         pure_funcs: ["console.info", "console.debug", "console.warn"],
       },
       mangle: {

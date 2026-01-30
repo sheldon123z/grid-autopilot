@@ -20,6 +20,8 @@ export { TaskGraph } from "./isdp/TaskGraph";
 export { ExecutionCenter } from "./isdp/ExecutionCenter";
 export { SchedulingPanel } from "./isdp/SchedulingPanel";
 export { RetrievalSearch } from "./isdp/RetrievalSearch";
+export { KnowledgeQuery } from "./isdp/KnowledgeQuery";
+export { KnowledgeManage } from "./isdp/KnowledgeManage";
 export { RiskAssessment } from "./isdp/RiskAssessment";
 export { TicketManager } from "./isdp/TicketManager";
 

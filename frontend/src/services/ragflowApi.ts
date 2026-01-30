@@ -5,7 +5,29 @@
  * All requests are proxied through the backend Chat Service.
  */
 
+import { useAuthStore } from "../stores/authStore";
+
 const API_BASE = "/api/v1/ragflow";
+
+/**
+ * Get authentication headers for API requests
+ */
+function getAuthHeaders(): Record<string, string> {
+  const token = useAuthStore.getState().accessToken || localStorage.getItem("auth_token");
+  const currentOrg = useAuthStore.getState().currentOrganization;
+
+  const headers: Record<string, string> = {};
+
+  if (token) {
+    headers["Authorization"] = `Bearer ${token}`;
+  }
+
+  if (currentOrg) {
+    headers["X-Organization-ID"] = currentOrg.id.toString();
+  }
+
+  return headers;
+}
 
 // ==================== Types ====================
 
@@ -174,6 +196,7 @@ async function request<T>(
     ...options,
     headers: {
       "Content-Type": "application/json",
+      ...getAuthHeaders(),
       ...options.headers,
     },
   });
@@ -301,6 +324,13 @@ export const ragflowApi = {
 
       xhr.onerror = () => reject(new Error("Upload failed"));
       xhr.open("POST", `${API_BASE}/datasets/${datasetId}/documents`);
+
+      // Add authentication headers
+      const authHeaders = getAuthHeaders();
+      Object.entries(authHeaders).forEach(([key, value]) => {
+        xhr.setRequestHeader(key, value);
+      });
+
       xhr.send(formData);
     });
   },

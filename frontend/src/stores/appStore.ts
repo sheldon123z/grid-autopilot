@@ -135,6 +135,22 @@ export const navigationItems: NavItem[] = [
         platform: "isdp",
       },
       {
+        id: "knowledge-query",
+        label: "Knowledge Query",
+        labelZh: "知识库查询",
+        icon: "BookOpen",
+        path: "/isdp/knowledge-query",
+        platform: "isdp",
+      },
+      {
+        id: "knowledge-manage",
+        label: "Knowledge Management",
+        labelZh: "知识库管理",
+        icon: "Library",
+        path: "/isdp/knowledge-manage",
+        platform: "isdp",
+      },
+      {
         id: "risk",
         label: "Risk Assessment",
         labelZh: "风险评估",
