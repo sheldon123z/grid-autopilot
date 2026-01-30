@@ -27,3 +27,10 @@ export {
   type NetworkStatus,
   type NetworkEffectiveType,
 } from "./useNetworkStatus";
+
+export {
+  OfflineQueue,
+  type QueuedMessage,
+  type OfflineQueueOptions,
+  type OfflineQueueEvents,
+} from "./OfflineQueue";
