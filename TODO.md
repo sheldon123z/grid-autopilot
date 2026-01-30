@@ -1,8 +1,8 @@
 # Grid AutoPilot - 项目任务清单
 
-> **文档版本**: v2.19.0
-> **更新日期**: 2026-01-27
-> **项目状态**: 多模型时序预测功能规划中 🚧
+> **文档版本**: v2.20.0
+> **更新日期**: 2026-01-30
+> **项目状态**: RAGFlow 知识库集成与前端稳定性优化 95% ✅
 > **测试覆盖**: 426+ 单元测试 + 90+ 集成测试 + 10+ 性能/压力测试
 
 ---
@@ -55,6 +55,19 @@
 - **工具层**: 55+ 服务工具包装器 (GridToolRegistry)、执行监控API (pause/resume/cancel)
 - **前端交互**: QuickAction系统 (70+操作)、SSE事件流、CardActionHandler、React Hooks
 - **测试覆盖**: 单元测试、集成测试、端到端测试、前端组件测试 (全通过)
+
+### RAGFlow 知识库集成与前端稳定性优化 ✅ 95%
+- **RAGFlow 部署**: Docker Compose 配置、健康检查脚本、环境变量配置
+- **后端 API 代理**: ragflow_service.py (HTTP 客户端)、ragflow_routes.py (代理路由)、熔断器和超时配置
+- **前端知识库 UI**:
+  - 核心组件: KnowledgeBasePanel, KnowledgeBaseList, KnowledgeBaseCard, DocumentUploader, DocumentList
+  - 高级功能: ChunkViewer (块编辑)、RetrievalTestDialog (检索测试)、KnowledgeGraphViewer (图谱可视化)
+  - 集成: KnowledgeBaseSelector (聊天选择器)、CitationDisplay (引用显示)
+- **网络弹性层**: retryFetch (指数退避)、WebSocketManager (心跳重连)、OfflineQueue (IndexedDB)、NetworkStatus (状态监测)
+- **性能优化**: LazyComponent (懒加载)、RequestCache (请求缓存)、TruncatedText (长文本截断)、LazyImage (图片懒加载)
+- **状态一致性**: idbStorage (IndexedDB 持久化)、stateVersioning (版本控制与迁移)、useStateConsistency (一致性检查)、useOptimisticUpdate (乐观更新)、useCrossTabSync (跨标签页同步)
+- **前端监控**: ErrorBoundary、errorReporter、metricsCollector、Core Web Vitals、后端 metrics API
+- **文档**: RAGFlow Proxy API 文档、知识库使用指南
 
 ---
 
@@ -467,6 +480,7 @@ python -m pytest tests/unit/gmcp/test_digital_twin_simulation.py -v
 | 2026-01-16 | v2.16.0 | 完成安全扫描集成 (GitHub Actions workflow, pre-commit hooks, 本地扫描脚本) |
 | 2026-01-16 | v2.17.0 | 完成模型推理优化 (batching + caching + async) - **技术债务与优化 100% 完成** 🎉 |
 | 2026-01-25 | v2.18.0 | 新增服务: isdp-human-ai, fcds-explanation, fcds-execution; 更新完成度统计 (23个服务全部完成) |
+| 2026-01-30 | v2.20.0 | RAGFlow 知识库集成与前端稳定性优化 (95%): 后端代理API、知识库UI组件、网络弹性层、性能优化、状态一致性、监控可观测性 |
 
 ---
 

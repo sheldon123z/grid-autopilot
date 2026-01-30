@@ -1,0 +1,156 @@
+/**
+ * MermaidRenderer - Lazy-loaded Mermaid diagram renderer
+ *
+ * This component is lazy-loaded to reduce initial bundle size.
+ * Mermaid diagrams are rendered client-side using the mermaid library.
+ */
+
+import { memo, useEffect, useRef, useState, useId } from "react";
+
+interface MermaidRendererProps {
+  /** Mermaid diagram code */
+  code: string;
+  /** Additional class name */
+  className?: string;
+}
+
+// Mermaid instance (lazy loaded)
+let mermaidInstance: typeof import("mermaid") | null = null;
+let mermaidLoading = false;
+const mermaidQueue: Array<() => void> = [];
+
+async function loadMermaid(): Promise<typeof import("mermaid")> {
+  if (mermaidInstance) return mermaidInstance;
+
+  if (mermaidLoading) {
+    return new Promise((resolve) => {
+      mermaidQueue.push(() => resolve(mermaidInstance!));
+    });
+  }
+
+  mermaidLoading = true;
+
+  try {
+    // Dynamic import mermaid
+    const mermaid = await import("mermaid");
+    mermaid.default.initialize({
+      startOnLoad: false,
+      theme: "dark",
+      securityLevel: "loose",
+      fontFamily: "ui-monospace, monospace",
+    });
+    mermaidInstance = mermaid.default;
+    mermaidLoading = false;
+
+    // Resolve queued promises
+    mermaidQueue.forEach((resolve) => resolve());
+    mermaidQueue.length = 0;
+
+    return mermaidInstance;
+  } catch {
+    mermaidLoading = false;
+    throw new Error("Failed to load mermaid library");
+  }
+}
+
+export const MermaidRenderer = memo(function MermaidRenderer({
+  code,
+  className = "",
+}: MermaidRendererProps) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [svg, setSvg] = useState<string>("");
+  const [error, setError] = useState<string>("");
+  const [loading, setLoading] = useState(true);
+  const uniqueId = useId().replace(/:/g, "-");
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function renderDiagram() {
+      if (!code.trim()) {
+        setLoading(false);
+        return;
+      }
+
+      try {
+        setLoading(true);
+        setError("");
+
+        const mermaid = await loadMermaid();
+
+        if (cancelled) return;
+
+        // Validate the diagram first
+        const isValid = await mermaid.parse(code);
+        if (!isValid) {
+          throw new Error("Invalid mermaid syntax");
+        }
+
+        // Render the diagram
+        const { svg: renderedSvg } = await mermaid.render(
+          `mermaid-${uniqueId}`,
+          code
+        );
+
+        if (cancelled) return;
+
+        setSvg(renderedSvg);
+      } catch (err) {
+        if (cancelled) return;
+        setError(err instanceof Error ? err.message : "Failed to render diagram");
+      } finally {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      }
+    }
+
+    renderDiagram();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [code, uniqueId]);
+
+  if (loading) {
+    return (
+      <div
+        className={`p-4 bg-grid-surface rounded-lg flex items-center justify-center ${className}`}
+      >
+        <div className="flex items-center gap-2 text-sm text-grid-muted">
+          <div className="w-4 h-4 border-2 border-grid-accent/30 border-t-grid-accent rounded-full animate-spin" />
+          <span>加载图表...</span>
+        </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div
+        className={`p-4 bg-grid-surface rounded-lg border border-grid-error/20 ${className}`}
+      >
+        <div className="text-sm text-grid-error mb-2">图表渲染失败</div>
+        <pre className="text-xs text-grid-muted overflow-auto">{error}</pre>
+        <details className="mt-2">
+          <summary className="text-xs text-grid-muted cursor-pointer">
+            查看源代码
+          </summary>
+          <pre className="mt-2 p-2 bg-grid-panel rounded text-xs overflow-auto">
+            {code}
+          </pre>
+        </details>
+      </div>
+    );
+  }
+
+  return (
+    <div
+      ref={containerRef}
+      className={`mermaid-container p-4 bg-grid-surface rounded-lg overflow-auto ${className}`}
+      dangerouslySetInnerHTML={{ __html: svg }}
+    />
+  );
+});
+
+export default MermaidRenderer;

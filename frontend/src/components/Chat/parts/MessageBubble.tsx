@@ -1,5 +1,6 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, memo } from "react";
 import { Bot, User, Copy, Check } from "lucide-react";
+import { MarkdownRenderer } from "./MarkdownRenderer";
 
 /**
  * Message type for MessageBubble - compatible with both store-based and local messages.
@@ -25,7 +26,10 @@ interface MessageBubbleProps {
   isLatest?: boolean;
 }
 
-export function MessageBubble({ message, isCompact, index = 0, isLatest = false }: MessageBubbleProps) {
+// Long message truncation threshold (characters)
+const TRUNCATE_THRESHOLD = 2000;
+
+export const MessageBubble = memo(function MessageBubble({ message, isCompact, index = 0, isLatest = false }: MessageBubbleProps) {
   const [copied, setCopied] = useState(false);
   const isUser = message.role === "user";
   const messageRef = useRef<HTMLDivElement>(null);
@@ -103,15 +107,24 @@ export function MessageBubble({ message, isCompact, index = 0, isLatest = false 
         <div
           id={contentId}
           className={`
-            px-4 py-3 rounded-2xl text-sm whitespace-pre-wrap break-words
+            px-4 py-3 rounded-2xl text-sm break-words
             ${isUser
-              ? "bg-grid-accent/15 text-grid-text rounded-tr-md"
+              ? "bg-grid-accent/15 text-grid-text rounded-tr-md whitespace-pre-wrap"
               : "bg-grid-panel text-grid-text rounded-tl-md"}
           `}
           role="region"
           aria-label={authorLabel}
         >
-          {message.content || ""}
+          {isUser ? (
+            message.content || ""
+          ) : (
+            <MarkdownRenderer
+              content={message.content || ""}
+              isStreaming={message.streaming}
+              truncateAt={TRUNCATE_THRESHOLD}
+              enableHighlighting={true}
+            />
+          )}
         </div>
         {!isUser && message.content && (
           <button
@@ -132,4 +145,6 @@ export function MessageBubble({ message, isCompact, index = 0, isLatest = false 
       </div>
     </div>
   );
-}
+});
+
+export default MessageBubble;

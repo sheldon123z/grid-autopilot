@@ -18,6 +18,10 @@ export { ChatCard, ChatCards, useChatCardRenderer } from "./ChatCardIntegration"
 // Model capabilities
 export { ModelCapabilities } from "./parts/ModelCapabilities";
 
+// Markdown rendering
+export { MarkdownRenderer } from "./parts/MarkdownRenderer";
+export { MermaidRenderer } from "./parts/MermaidRenderer";
+
 // Mobile components
 export {
   MobileChatPage,

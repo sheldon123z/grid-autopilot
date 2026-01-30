@@ -466,11 +466,28 @@ export const ragflowApi = {
   /**
    * Get knowledge graph data
    */
-  getKnowledgeGraph: async (datasetId: string): Promise<KnowledgeGraph> => {
+  getKnowledgeGraph: async (
+    datasetId: string
+  ): Promise<{ nodes: GraphNode[]; edges: GraphEdge[] }> => {
     const res = await request<KnowledgeGraph>(
       `/datasets/${datasetId}/knowledge-graph`
     );
-    return res.data;
+    // Transform to viewer format
+    const nodes: GraphNode[] = (res.data?.graph?.nodes || []).map((n) => ({
+      id: n.id,
+      name: n.entity_name,
+      label: n.entity_name,
+      type: n.entity_type,
+      description: n.description,
+      properties: { pagerank: n.pagerank },
+    }));
+    const edges: GraphEdge[] = (res.data?.graph?.edges || []).map((e) => ({
+      source: e.source,
+      target: e.target,
+      label: e.description,
+      weight: e.weight,
+    }));
+    return { nodes, edges };
   },
 
   // ==================== Chat APIs ====================

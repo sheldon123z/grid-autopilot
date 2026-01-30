@@ -19,8 +19,9 @@ import {
   useState,
 } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { Bot, Loader2, ChevronDown } from "lucide-react";
+import { Bot, Loader2, ChevronDown, ArrowDown } from "lucide-react";
 import { MessageBubble } from "./parts/MessageBubble";
+import { useHeightCache } from "@/utils/heightCache";
 
 // ============ Types ============
 
@@ -83,6 +84,12 @@ export interface VirtualChatMessageListRef {
   scrollToIndex: (index: number, options?: { align?: "start" | "center" | "end" }) => void;
   /** Get the current scroll position */
   getScrollPosition: () => { scrollTop: number; scrollHeight: number; clientHeight: number } | null;
+  /** Jump to latest message (with visual feedback) */
+  jumpToLatest: () => void;
+  /** Check if currently at bottom */
+  isAtBottom: () => boolean;
+  /** Get new message count since last scroll */
+  getUnreadCount: () => number;
 }
 
 // ============ Constants ============
@@ -153,18 +160,27 @@ function LoadMoreIndicator({ isLoading, isZh }: LoadMoreIndicatorProps) {
 interface ScrollToBottomButtonProps {
   onClick: () => void;
   isZh?: boolean;
+  unreadCount?: number;
 }
 
-function ScrollToBottomButton({ onClick, isZh }: ScrollToBottomButtonProps) {
+function ScrollToBottomButton({ onClick, isZh, unreadCount = 0 }: ScrollToBottomButtonProps) {
   return (
     <button
       onClick={onClick}
-      className="absolute bottom-16 right-4 p-2 rounded-full bg-grid-panel border border-grid-border
-                 shadow-lg hover:bg-grid-surface transition-all z-10"
-      title={isZh ? "滚动到底部" : "Scroll to bottom"}
-      aria-label={isZh ? "滚动到底部" : "Scroll to bottom"}
+      className="absolute bottom-16 right-4 flex items-center gap-2 px-3 py-2 rounded-full bg-grid-panel border border-grid-border
+                 shadow-lg hover:bg-grid-surface transition-all z-10 group"
+      title={isZh ? "跳转到最新消息" : "Jump to latest message"}
+      aria-label={isZh ? "跳转到最新消息" : "Jump to latest message"}
     >
-      <ChevronDown className="w-4 h-4 text-grid-text" />
+      {unreadCount > 0 && (
+        <span className="min-w-5 h-5 flex items-center justify-center px-1.5 rounded-full bg-grid-accent text-xs text-white font-medium">
+          {unreadCount > 99 ? "99+" : unreadCount}
+        </span>
+      )}
+      <span className="text-xs text-grid-muted group-hover:text-grid-text transition-colors hidden sm:inline">
+        {isZh ? "最新" : "Latest"}
+      </span>
+      <ArrowDown className="w-4 h-4 text-grid-text" />
     </button>
   );
 }
@@ -191,8 +207,16 @@ export const VirtualChatMessageList = forwardRef<VirtualChatMessageListRef, Virt
   ) {
     const parentRef = useRef<HTMLDivElement>(null);
     const [showScrollButton, setShowScrollButton] = useState(false);
+    const [unreadCount, setUnreadCount] = useState(0);
     const isAtBottomRef = useRef(true);
     const lastMessageCountRef = useRef(messages.length);
+    const lastSeenIndexRef = useRef(messages.length - 1);
+
+    // Height cache for better performance
+    const { getHeight, setHeight, estimateHeight, defaultHeight } = useHeightCache({
+      maxSize: 500,
+      defaultHeight: estimatedMessageHeight,
+    });
 
     // Filter out system messages
     const displayMessages = useMemo(
@@ -208,18 +232,32 @@ export const VirtualChatMessageList = forwardRef<VirtualChatMessageListRef, Virt
       return count;
     }, [displayMessages.length, isLoading, hasMore]);
 
-    // Create virtualizer instance
+    // Create virtualizer instance with height caching
     const virtualizer = useVirtualizer({
       count: totalItems,
       getScrollElement: () => parentRef.current,
-      estimateSize: (index) => {
+      estimateSize: useCallback((index: number) => {
         // Load more indicator at top
         if (hasMore && index === 0) return 40;
         // Loading indicator at bottom
         if (isLoading && index === totalItems - 1) return 60;
-        // Regular messages
-        return estimatedMessageHeight;
-      },
+
+        // Calculate message index
+        const messageIndex = hasMore ? index - 1 : index;
+        const message = displayMessages[messageIndex];
+
+        if (!message) return defaultHeight;
+
+        // Try to get cached height
+        const messageKey = message.id || `msg-${messageIndex}`;
+        const cachedHeight = getHeight(messageKey, message.content);
+        if (cachedHeight !== undefined) {
+          return cachedHeight;
+        }
+
+        // Estimate height based on content
+        return estimateHeight(message.content);
+      }, [hasMore, isLoading, totalItems, displayMessages, defaultHeight, getHeight, estimateHeight]),
       overscan,
       // Enable smooth scrolling behavior
       scrollPaddingStart: hasMore ? 40 : 0,
@@ -233,6 +271,8 @@ export const VirtualChatMessageList = forwardRef<VirtualChatMessageListRef, Virt
         virtualizer.scrollToIndex(totalItems - 1, { align: "end", behavior });
         isAtBottomRef.current = true;
         setShowScrollButton(false);
+        setUnreadCount(0);
+        lastSeenIndexRef.current = displayMessages.length - 1;
       },
       scrollToIndex: (index: number, options?: { align?: "start" | "center" | "end" }) => {
         const adjustedIndex = hasMore ? index + 1 : index;
@@ -247,6 +287,16 @@ export const VirtualChatMessageList = forwardRef<VirtualChatMessageListRef, Virt
           clientHeight: element.clientHeight,
         };
       },
+      jumpToLatest: () => {
+        if (displayMessages.length === 0) return;
+        virtualizer.scrollToIndex(totalItems - 1, { align: "end", behavior: "smooth" });
+        isAtBottomRef.current = true;
+        setShowScrollButton(false);
+        setUnreadCount(0);
+        lastSeenIndexRef.current = displayMessages.length - 1;
+      },
+      isAtBottom: () => isAtBottomRef.current,
+      getUnreadCount: () => unreadCount,
     }));
 
     // Handle scroll events
@@ -274,14 +324,20 @@ export const VirtualChatMessageList = forwardRef<VirtualChatMessageListRef, Virt
     useEffect(() => {
       const messageCount = displayMessages.length;
       const didAddMessage = messageCount > lastMessageCountRef.current;
+      const newMessageCount = messageCount - lastMessageCountRef.current;
       lastMessageCountRef.current = messageCount;
 
-      // Only auto-scroll if we were at bottom before new message
-      if (didAddMessage && isAtBottomRef.current) {
-        // Use requestAnimationFrame to ensure DOM has updated
-        requestAnimationFrame(() => {
-          virtualizer.scrollToIndex(totalItems - 1, { align: "end", behavior: "smooth" });
-        });
+      if (didAddMessage) {
+        if (isAtBottomRef.current) {
+          // Auto-scroll if at bottom
+          requestAnimationFrame(() => {
+            virtualizer.scrollToIndex(totalItems - 1, { align: "end", behavior: "smooth" });
+          });
+          lastSeenIndexRef.current = messageCount - 1;
+        } else {
+          // Track unread messages when not at bottom
+          setUnreadCount((prev) => prev + newMessageCount);
+        }
       }
     }, [displayMessages.length, totalItems, virtualizer]);
 
@@ -392,7 +448,16 @@ export const VirtualChatMessageList = forwardRef<VirtualChatMessageListRef, Virt
                 <div
                   key={messageKey}
                   data-index={index}
-                  ref={virtualizer.measureElement}
+                  ref={(el) => {
+                    // Measure and cache height
+                    virtualizer.measureElement(el);
+                    if (el) {
+                      const height = el.getBoundingClientRect().height;
+                      if (height > 0) {
+                        setHeight(messageKey, height, message.content);
+                      }
+                    }
+                  }}
                   style={{
                     position: "absolute",
                     top: 0,
@@ -409,15 +474,18 @@ export const VirtualChatMessageList = forwardRef<VirtualChatMessageListRef, Virt
           </div>
         </div>
 
-        {/* Scroll to bottom button */}
+        {/* Jump to latest button with unread count */}
         {showScrollButton && (
           <ScrollToBottomButton
             onClick={() => {
               virtualizer.scrollToIndex(totalItems - 1, { align: "end", behavior: "smooth" });
               isAtBottomRef.current = true;
               setShowScrollButton(false);
+              setUnreadCount(0);
+              lastSeenIndexRef.current = displayMessages.length - 1;
             }}
             isZh={isZh}
+            unreadCount={unreadCount}
           />
         )}
       </div>

@@ -29,10 +29,10 @@
 - [x] 3.6 创建 CreateKnowledgeBaseDialog 组件 - 创建对话框（含高级配置）
 - [x] 3.7 创建 DocumentUploader 组件 - 文档上传（拖拽+进度）
 - [x] 3.8 创建 DocumentList 组件 - 文档列表及解析状态
-- [ ] 3.9 创建 ChunkViewer 组件 - 查看和编辑 chunks
+- [x] 3.9 创建 ChunkViewer 组件 - 查看和编辑 chunks
 - [x] 3.10 创建 KnowledgeBaseSelector 组件 - 聊天输入框选择器
-- [ ] 3.11 创建 RetrievalTestDialog 组件 - 检索测试界面
-- [ ] 3.12 创建 KnowledgeGraphViewer 组件 - 知识图谱可视化 (D3.js)
+- [x] 3.11 创建 RetrievalTestDialog 组件 - 检索测试界面
+- [x] 3.12 创建 KnowledgeGraphViewer 组件 - 知识图谱可视化 (Canvas)
 - [x] 3.13 创建 CitationDisplay 组件 - 引用来源显示
 - [x] 3.14 集成到 ChatWorkspace - 添加知识库面板入口
 - [x] 3.15 移动端适配 - 知识库抽屉模式
@@ -65,13 +65,13 @@
 
 - [x] 6.1 配置 Zustand persist middleware - IndexedDB 存储 (createIDBStorage)
 - [x] 6.2 添加依赖 idb-keyval (使用原生 IndexedDB 实现，无需额外依赖)
-- [ ] 6.3 实现状态持久化 - 会话列表、当前会话、知识库选择
-- [ ] 6.4 实现消息持久化限制（每会话最多 100 条）
+- [x] 6.3 实现状态持久化 - 会话列表、当前会话、知识库选择
+- [x] 6.4 实现消息持久化限制（每会话最多 100 条）
 - [x] 6.5 创建 useOptimisticUpdate hook - 乐观更新
-- [ ] 6.6 实现消息发送乐观更新和回滚 (已集成到 chatStore 离线队列)
+- [x] 6.6 实现消息发送乐观更新和回滚 (已集成到 chatStore 离线队列)
 - [x] 6.7 创建 useCrossTabSync hook - 跨标签页同步 (BroadcastChannel)
-- [ ] 6.8 实现状态版本控制和迁移
-- [ ] 6.9 实现定期状态一致性校验
+- [x] 6.8 实现状态版本控制和迁移 (stateVersioning.ts)
+- [x] 6.9 实现定期状态一致性校验 (useStateConsistency.ts)
 
 ## 7. 前端监控可观测性
 
@@ -97,6 +97,6 @@
 ## 9. 文档与清理
 
 - [x] 9.1 更新 CLAUDE.md - 添加 RAGFlow 集成说明
-- [ ] 9.2 更新 API 文档 - RAGFlow 代理 API
-- [ ] 9.3 编写知识库使用指南
-- [ ] 9.4 更新 TODO.md - 标记完成状态
+- [x] 9.2 更新 API 文档 - RAGFlow 代理 API (docs/api/ragflow-proxy-api.md)
+- [x] 9.3 编写知识库使用指南 (docs/guides/knowledge-base-guide.md)
+- [x] 9.4 更新 TODO.md - 标记完成状态
