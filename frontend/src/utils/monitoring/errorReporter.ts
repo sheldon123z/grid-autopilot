@@ -120,6 +120,10 @@ class ErrorReporter {
   private reportedFingerprints = new Set<string>();
   private sessionId: string;
 
+  // Event listener references for cleanup
+  private visibilityHandler: (() => void) | null = null;
+  private pagehideHandler: (() => void) | null = null;
+
   constructor() {
     this.options = { ...DEFAULT_OPTIONS };
     this.sessionId = getSessionId();
@@ -282,15 +286,30 @@ class ErrorReporter {
   }
 
   /**
-   * Destroy the reporter
+   * Destroy the reporter and cleanup all resources
    */
   destroy(): void {
     this.flush();
+
+    // Clear flush timer
     if (this.flushTimer) {
       clearInterval(this.flushTimer);
       this.flushTimer = null;
     }
+
+    // Remove global error handlers
     this.removeGlobalHandlers();
+
+    // Remove flush-related event listeners
+    if (this.visibilityHandler) {
+      window.removeEventListener("visibilitychange", this.visibilityHandler);
+      this.visibilityHandler = null;
+    }
+    if (this.pagehideHandler) {
+      window.removeEventListener("pagehide", this.pagehideHandler);
+      this.pagehideHandler = null;
+    }
+
     this.isInitialized = false;
   }
 
@@ -365,15 +384,17 @@ class ErrorReporter {
 
     // Flush on page unload
     if (typeof window !== "undefined") {
-      window.addEventListener("visibilitychange", () => {
+      this.visibilityHandler = () => {
         if (document.visibilityState === "hidden") {
           this.flush();
         }
-      });
+      };
+      window.addEventListener("visibilitychange", this.visibilityHandler);
 
-      window.addEventListener("pagehide", () => {
+      this.pagehideHandler = () => {
         this.flush();
-      });
+      };
+      window.addEventListener("pagehide", this.pagehideHandler);
     }
   }
 }

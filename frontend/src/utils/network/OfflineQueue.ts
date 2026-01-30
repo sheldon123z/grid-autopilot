@@ -94,6 +94,10 @@ export class OfflineQueue {
   private processTimer: ReturnType<typeof setInterval> | null = null;
   private isOnline = true;
 
+  // Event listener references for cleanup
+  private onlineHandler: (() => void) | null = null;
+  private offlineHandler: (() => void) | null = null;
+
   constructor(options?: OfflineQueueOptions, events?: OfflineQueueEvents) {
     this.options = { ...DEFAULT_OPTIONS, ...options };
     this.events = events || {};
@@ -120,14 +124,29 @@ export class OfflineQueue {
   private setupNetworkListeners(): void {
     if (typeof window === "undefined") return;
 
-    window.addEventListener("online", () => {
+    this.onlineHandler = () => {
       this.isOnline = true;
       this.processQueue();
-    });
+    };
+    window.addEventListener("online", this.onlineHandler);
 
-    window.addEventListener("offline", () => {
+    this.offlineHandler = () => {
       this.isOnline = false;
-    });
+    };
+    window.addEventListener("offline", this.offlineHandler);
+  }
+
+  private removeNetworkListeners(): void {
+    if (typeof window === "undefined") return;
+
+    if (this.onlineHandler) {
+      window.removeEventListener("online", this.onlineHandler);
+      this.onlineHandler = null;
+    }
+    if (this.offlineHandler) {
+      window.removeEventListener("offline", this.offlineHandler);
+      this.offlineHandler = null;
+    }
   }
 
   // ============================================
@@ -300,10 +319,11 @@ export class OfflineQueue {
   }
 
   /**
-   * Close database connection
+   * Close database connection and cleanup all resources
    */
   close(): void {
     this.stop();
+    this.removeNetworkListeners();
     if (this.db) {
       this.db.close();
       this.db = null;

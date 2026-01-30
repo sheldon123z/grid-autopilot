@@ -28,46 +28,62 @@ class CircuitState(Enum):
 
 @dataclass
 class CircuitBreaker:
-    """Simple circuit breaker implementation."""
+    """Thread-safe circuit breaker implementation for async environments."""
 
     threshold: int = 5
     timeout: float = 60.0
     failure_count: int = 0
     last_failure_time: float = 0.0
     state: CircuitState = CircuitState.CLOSED
+    _lock: asyncio.Lock = field(default_factory=asyncio.Lock, repr=False)
+    _half_open_allowed: bool = True  # Allow one request in half-open state
 
-    def record_success(self) -> None:
-        """Record a successful request."""
-        self.failure_count = 0
-        self.state = CircuitState.CLOSED
+    async def record_success(self) -> None:
+        """Record a successful request (thread-safe)."""
+        async with self._lock:
+            self.failure_count = 0
+            self.state = CircuitState.CLOSED
+            self._half_open_allowed = True
 
-    def record_failure(self) -> None:
-        """Record a failed request."""
-        self.failure_count += 1
-        self.last_failure_time = time.time()
-        if self.failure_count >= self.threshold:
-            self.state = CircuitState.OPEN
-            logger.warning(f"Circuit breaker opened after {self.failure_count} failures")
+    async def record_failure(self) -> None:
+        """Record a failed request (thread-safe)."""
+        async with self._lock:
+            self.failure_count += 1
+            self.last_failure_time = time.time()
+            if self.failure_count >= self.threshold:
+                self.state = CircuitState.OPEN
+                logger.warning(f"Circuit breaker opened after {self.failure_count} failures")
 
-    def can_proceed(self) -> bool:
-        """Check if request can proceed."""
-        if self.state == CircuitState.CLOSED:
-            return True
+    async def can_proceed(self) -> bool:
+        """Check if request can proceed (thread-safe)."""
+        async with self._lock:
+            if self.state == CircuitState.CLOSED:
+                return True
 
-        if self.state == CircuitState.OPEN:
-            # Check if timeout has elapsed
-            if time.time() - self.last_failure_time >= self.timeout:
-                self.state = CircuitState.HALF_OPEN
-                logger.info("Circuit breaker entering half-open state")
+            if self.state == CircuitState.OPEN:
+                # Check if timeout has elapsed
+                if time.time() - self.last_failure_time >= self.timeout:
+                    self.state = CircuitState.HALF_OPEN
+                    self._half_open_allowed = True
+                    logger.info("Circuit breaker entering half-open state")
+                    return True
+                return False
+
+            # HALF_OPEN: allow only one request to test
+            if self._half_open_allowed:
+                self._half_open_allowed = False
                 return True
             return False
 
-        # HALF_OPEN: allow one request to test
-        return True
-
-    def is_open(self) -> bool:
-        """Check if circuit is open."""
-        return self.state == CircuitState.OPEN and not self.can_proceed()
+    async def is_open(self) -> bool:
+        """Check if circuit is open (thread-safe)."""
+        async with self._lock:
+            if self.state != CircuitState.OPEN:
+                return False
+            # Check if we should transition to half-open
+            if time.time() - self.last_failure_time >= self.timeout:
+                return False
+            return True
 
 
 class RAGFlowError(Exception):
@@ -184,7 +200,7 @@ class RAGFlowService:
             RAGFlowAuthError: If authentication fails
             RAGFlowError: For other API errors
         """
-        if self._circuit_breaker.is_open():
+        if await self._circuit_breaker.is_open():
             raise RAGFlowServiceUnavailable(
                 "RAGFlow service is unavailable (circuit breaker open)",
                 code=503,
@@ -215,13 +231,13 @@ class RAGFlowService:
                 data = response.json()
                 result = RAGFlowResponse.from_dict(data)
 
-                self._circuit_breaker.record_success()
+                await self._circuit_breaker.record_success()
                 return result
 
             except httpx.HTTPStatusError as e:
                 last_error = e
                 if e.response.status_code >= 500:
-                    self._circuit_breaker.record_failure()
+                    await self._circuit_breaker.record_failure()
                     if attempt < self.config.max_retries:
                         await asyncio.sleep(2 ** attempt)  # Exponential backoff
                         continue
@@ -232,14 +248,14 @@ class RAGFlowService:
 
             except httpx.TimeoutException:
                 last_error = httpx.TimeoutException("Request timeout")
-                self._circuit_breaker.record_failure()
+                await self._circuit_breaker.record_failure()
                 if attempt < self.config.max_retries:
                     await asyncio.sleep(2 ** attempt)
                     continue
 
             except httpx.RequestError as e:
                 last_error = e
-                self._circuit_breaker.record_failure()
+                await self._circuit_breaker.record_failure()
                 if attempt < self.config.max_retries:
                     await asyncio.sleep(2 ** attempt)
                     continue

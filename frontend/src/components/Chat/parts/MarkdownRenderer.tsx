@@ -19,6 +19,14 @@ import {
   useCallback,
 } from "react";
 import { Copy, Check, ChevronDown, ChevronUp } from "lucide-react";
+import DOMPurify from "dompurify";
+
+// Configure DOMPurify for safe SVG and HTML rendering
+const DOMPURIFY_CONFIG = {
+  USE_PROFILES: { svg: true, svgFilters: true, html: true },
+  ADD_TAGS: ["use", "animate", "animateTransform"],
+  FORBID_ATTR: ["onclick", "onload", "onerror", "onmouseover", "onfocus", "onblur"],
+};
 
 // ============ Types ============
 
@@ -144,10 +152,13 @@ function MermaidDiagram({ code }: { code: string }) {
     );
   }
 
+  // Sanitize SVG output to prevent XSS attacks
+  const sanitizedSvg = DOMPurify.sanitize(svg, DOMPURIFY_CONFIG);
+
   return (
     <div
       className="mermaid-container p-4 bg-grid-surface rounded-lg overflow-auto"
-      dangerouslySetInnerHTML={{ __html: svg }}
+      dangerouslySetInnerHTML={{ __html: sanitizedSvg }}
     />
   );
 }
@@ -444,7 +455,11 @@ const CodeBlock = memo(function CodeBlock({
       </button>
       <pre className="p-4 pt-7 bg-grid-surface rounded-lg overflow-auto text-xs font-mono">
         {highlightedCode ? (
-          <code dangerouslySetInnerHTML={{ __html: highlightedCode }} />
+          <code
+            dangerouslySetInnerHTML={{
+              __html: DOMPurify.sanitize(highlightedCode, DOMPURIFY_CONFIG),
+            }}
+          />
         ) : (
           <code>{code}</code>
         )}

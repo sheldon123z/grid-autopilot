@@ -107,6 +107,10 @@ class MetricsCollector {
   private sessionId: string;
   private isInitialized = false;
 
+  // Event listener references for cleanup
+  private clsVisibilityHandler: (() => void) | null = null;
+  private flushVisibilityHandler: (() => void) | null = null;
+
   constructor() {
     this.options = { ...DEFAULT_OPTIONS };
     this.sessionId = getSessionId();
@@ -290,15 +294,37 @@ class MetricsCollector {
   }
 
   /**
-   * Destroy the collector
+   * Destroy the collector and cleanup all resources
+   * Call this when the collector is no longer needed (e.g., HMR, tests)
    */
   destroy(): void {
+    // Flush any remaining metrics first
     this.flush();
+
+    // Clear flush timer
     if (this.flushTimer) {
       clearInterval(this.flushTimer);
       this.flushTimer = null;
     }
+
+    // Remove event listeners to prevent memory leaks
+    if (this.clsVisibilityHandler) {
+      document.removeEventListener("visibilitychange", this.clsVisibilityHandler);
+      this.clsVisibilityHandler = null;
+    }
+
+    if (this.flushVisibilityHandler) {
+      window.removeEventListener("visibilitychange", this.flushVisibilityHandler);
+      this.flushVisibilityHandler = null;
+    }
+
+    // Reset state
+    this.buffer = [];
     this.isInitialized = false;
+
+    if (this.options.enableConsoleLog) {
+      console.log("[MetricsCollector] Destroyed");
+    }
   }
 
   // ============================================
@@ -334,11 +360,12 @@ class MetricsCollector {
     });
 
     // Report CLS on visibilitychange
-    document.addEventListener("visibilitychange", () => {
+    this.clsVisibilityHandler = () => {
       if (document.visibilityState === "hidden" && clsValue > 0) {
         this.record("CLS", clsValue, { type: "CLS", unit: "score" });
       }
-    });
+    };
+    document.addEventListener("visibilitychange", this.clsVisibilityHandler);
 
     // FCP
     this.observeEntry("paint", (entry) => {
@@ -379,11 +406,12 @@ class MetricsCollector {
 
     // Flush on page unload
     if (typeof window !== "undefined") {
-      window.addEventListener("visibilitychange", () => {
+      this.flushVisibilityHandler = () => {
         if (document.visibilityState === "hidden") {
           this.flush();
         }
-      });
+      };
+      window.addEventListener("visibilitychange", this.flushVisibilityHandler);
     }
   }
 }

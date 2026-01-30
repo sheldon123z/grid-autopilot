@@ -211,13 +211,33 @@ export const useFeedbackStore = create<FeedbackStoreState>()(
 // Auto-sync on page visibility
 // ========================================
 
-if (typeof document !== "undefined") {
-  document.addEventListener("visibilitychange", () => {
+// Store handler reference for cleanup (HMR, tests)
+let visibilityHandler: (() => void) | null = null;
+
+function setupVisibilitySync(): void {
+  if (typeof document === "undefined" || visibilityHandler) return;
+
+  visibilityHandler = () => {
     if (!document.hidden) {
       const store = useFeedbackStore.getState();
       if (store.pendingSync.length > 0) {
         store.syncAllPending();
       }
     }
-  });
+  };
+  document.addEventListener("visibilitychange", visibilityHandler);
 }
+
+/**
+ * Cleanup function for tests and HMR
+ * Removes the visibility change listener
+ */
+export function cleanupFeedbackStore(): void {
+  if (visibilityHandler) {
+    document.removeEventListener("visibilitychange", visibilityHandler);
+    visibilityHandler = null;
+  }
+}
+
+// Initialize on module load
+setupVisibilitySync();

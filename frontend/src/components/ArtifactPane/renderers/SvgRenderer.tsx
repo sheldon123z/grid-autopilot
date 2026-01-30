@@ -6,7 +6,15 @@
 
 import { useState, useRef, useCallback, useEffect } from "react";
 import { ZoomIn, ZoomOut, Maximize2, RotateCcw } from "lucide-react";
+import DOMPurify from "dompurify";
 import type { Artifact } from "../../../stores/artifactStore";
+
+// DOMPurify configuration for safe SVG rendering
+const DOMPURIFY_SVG_CONFIG = {
+  USE_PROFILES: { svg: true, svgFilters: true },
+  ADD_TAGS: ["use", "animate", "animateTransform", "foreignObject"],
+  FORBID_ATTR: ["onclick", "onload", "onerror", "onmouseover", "onfocus", "onblur"],
+};
 
 interface SvgRendererProps {
   artifact: Artifact;
@@ -197,7 +205,9 @@ export function SvgRenderer({ artifact }: SvgRendererProps) {
         >
           <div
             className="svg-container"
-            dangerouslySetInnerHTML={{ __html: svgContent }}
+            dangerouslySetInnerHTML={{
+              __html: DOMPurify.sanitize(svgContent, DOMPURIFY_SVG_CONFIG),
+            }}
             style={{
               display: "inline-block",
             }}

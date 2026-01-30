@@ -6,6 +6,13 @@
 
 import { useState, useCallback } from "react";
 import { AnimatePresence, motion } from "framer-motion";
+import DOMPurify from "dompurify";
+
+// DOMPurify configuration for safe HTML rendering (highlights)
+const DOMPURIFY_HTML_CONFIG = {
+  ALLOWED_TAGS: ["mark", "em", "strong", "b", "i", "span"],
+  ALLOWED_ATTR: ["class"],
+};
 
 // ============================================
 // Types
@@ -177,7 +184,12 @@ export function CitationDisplay({
                           {citation.highlight ? (
                             <div
                               className="text-sm text-grid-text-secondary leading-relaxed prose prose-sm max-w-none"
-                              dangerouslySetInnerHTML={{ __html: citation.highlight }}
+                              dangerouslySetInnerHTML={{
+                                __html: DOMPurify.sanitize(
+                                  citation.highlight,
+                                  DOMPURIFY_HTML_CONFIG
+                                ),
+                              }}
                             />
                           ) : (
                             <p className="text-sm text-grid-text-secondary leading-relaxed">

@@ -100,8 +100,9 @@ export const useAlarmStore = create<AlarmState>((set, get) => ({
         status: acknowledged === false ? "active" : undefined,
       });
 
-      // Flatten alarms from groups
-      const allAlarms = groups.flatMap(g => g.alarms);
+      // Flatten alarms from groups (handle mock data gracefully)
+      const groupsArray = Array.isArray(groups) ? groups : (groups as any)?.data || [];
+      const allAlarms = groupsArray.flatMap((g: any) => g.alarms || []);
       const startIdx = (page - 1) * pageSize;
       const paginatedAlarms = allAlarms.slice(startIdx, startIdx + pageSize);
 
@@ -124,7 +125,9 @@ export const useAlarmStore = create<AlarmState>((set, get) => ({
   fetchActiveAlarms: async () => {
     try {
       const groups = await alarmApi.getAggregated({ status: "active" });
-      const activeAlarms = groups.flatMap(g => g.alarms).filter(a => !a.resolved);
+      // Handle mock data gracefully
+      const groupsArray = Array.isArray(groups) ? groups : (groups as any)?.data || [];
+      const activeAlarms = groupsArray.flatMap((g: any) => g.alarms || []).filter((a: any) => !a.resolved);
       set({ activeAlarms });
     } catch (error) {
       console.error("Failed to fetch active alarms:", error);

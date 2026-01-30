@@ -6,6 +6,14 @@
  */
 
 import { memo, useEffect, useRef, useState, useId } from "react";
+import DOMPurify from "dompurify";
+
+// DOMPurify configuration for safe SVG rendering
+const DOMPURIFY_SVG_CONFIG = {
+  USE_PROFILES: { svg: true, svgFilters: true },
+  ADD_TAGS: ["use", "animate", "animateTransform"],
+  FORBID_ATTR: ["onclick", "onload", "onerror", "onmouseover", "onfocus", "onblur"],
+};
 
 export interface MermaidRendererProps {
   /** Mermaid diagram code */
@@ -44,7 +52,7 @@ async function loadMermaid(): Promise<MermaidAPI> {
     mermaid.default.initialize({
       startOnLoad: false,
       theme: "dark",
-      securityLevel: "loose",
+      securityLevel: "strict", // Use strict mode to prevent XSS
       fontFamily: "ui-monospace, monospace",
     });
     mermaidInstance = mermaid.default as MermaidAPI;
@@ -152,11 +160,14 @@ export const MermaidRenderer = memo(function MermaidRenderer({
     );
   }
 
+  // Sanitize SVG output to prevent XSS attacks
+  const sanitizedSvg = DOMPurify.sanitize(svg, DOMPURIFY_SVG_CONFIG);
+
   return (
     <div
       ref={containerRef}
       className={`mermaid-container p-4 bg-grid-surface rounded-lg overflow-auto ${className}`}
-      dangerouslySetInnerHTML={{ __html: svg }}
+      dangerouslySetInnerHTML={{ __html: sanitizedSvg }}
     />
   );
 });

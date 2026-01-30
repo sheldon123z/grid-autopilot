@@ -347,7 +347,7 @@ export const useChatStore = create<ChatState>()(
             });
 
             // Update pending count
-            const allQueued = await queue.getQueue();
+            const allQueued = await queue.getAll();
             set((s) => ({
               offline: { ...s.offline, pendingCount: allQueued.length },
             }));
@@ -1022,7 +1022,7 @@ export const useChatStore = create<ChatState>()(
 
         try {
           const queue = await getOfflineQueue();
-          const pendingMessages = await queue.getQueue();
+          const pendingMessages = await queue.getAll();
 
           for (const queuedMsg of pendingMessages) {
             try {
@@ -1049,7 +1049,7 @@ export const useChatStore = create<ChatState>()(
               await queue.remove(queuedMsg.id);
 
               // Update pending count
-              const remaining = await queue.getQueue();
+              const remaining = await queue.getAll();
               set((s) => ({
                 offline: { ...s.offline, pendingCount: remaining.length },
               }));
@@ -1076,7 +1076,7 @@ export const useChatStore = create<ChatState>()(
 
       getQueuedMessages: async () => {
         const queue = await getOfflineQueue();
-        return queue.getQueue();
+        return queue.getAll();
       },
 
       clearOfflineQueue: async () => {
