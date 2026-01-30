@@ -34,3 +34,15 @@ export {
   type OfflineQueueOptions,
   type OfflineQueueEvents,
 } from "./OfflineQueue";
+
+export {
+  RequestCache,
+  requestCache,
+  useCachedFetch,
+  type CacheEntry,
+  type RequestCacheOptions,
+  type CachedFetchOptions,
+  type CacheStats,
+  type UseCachedFetchOptions,
+  type UseCachedFetchResult,
+} from "./RequestCache";

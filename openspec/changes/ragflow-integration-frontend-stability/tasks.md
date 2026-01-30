@@ -56,9 +56,9 @@
 - [x] 5.4 创建 LazyComponent 高阶组件 - 组件懒加载
 - [x] 5.5 对知识库面板实施懒加载
 - [ ] 5.6 优化 Markdown 渲染 - 增量渲染 + 异步代码高亮
-- [ ] 5.7 实现长消息截断和展开
-- [ ] 5.8 实现图片懒加载 (IntersectionObserver)
-- [ ] 5.9 创建 RequestCache.ts - 请求去重和缓存
+- [x] 5.7 实现长消息截断和展开
+- [x] 5.8 实现图片懒加载 (IntersectionObserver)
+- [x] 5.9 创建 RequestCache.ts - 请求去重和缓存
 - [ ] 5.10 添加依赖 @tanstack/react-virtual
 
 ## 6. 状态一致性
