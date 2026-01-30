@@ -315,9 +315,15 @@ class TestErrorRecoveryWorkflow:
     @pytest.mark.asyncio
     async def test_retry_on_failure(self):
         """Test automatic retry on agent failure."""
-        from shared.agent.loop_closure.executor import AgentExecutor
+        from shared.agent.loop_closure.executor import AgentExecutor, RetryConfig
 
-        executor = AgentExecutor(max_retries=2, timeout_seconds=10)
+        executor = AgentExecutor(
+            retry_config=RetryConfig(
+                max_attempts=3,
+                base_delay_seconds=0.01,
+                max_delay_seconds=0.1,
+            )
+        )
         call_count = 0
 
         async def flaky_operation():
@@ -329,11 +335,12 @@ class TestErrorRecoveryWorkflow:
 
         result = await executor.retry_with_backoff(
             flaky_operation,
-            retry_exceptions=(ValueError,),
-            backoff_factor=0.01,
+            agent_name="test_agent",
+            retryable_exceptions=(ValueError,),
         )
 
-        assert result == "Success after retry"
+        assert result.success
+        assert result.result == "Success after retry"
         assert call_count == 2
 
     @pytest.mark.asyncio
@@ -368,16 +375,27 @@ class TestErrorRecoveryWorkflow:
     @pytest.mark.asyncio
     async def test_graceful_timeout_handling(self):
         """Test graceful handling of operation timeout."""
-        from shared.agent.loop_closure.executor import AgentExecutor
+        from shared.agent.loop_closure.executor import AgentExecutor, TimeoutConfig
 
-        executor = AgentExecutor(timeout_seconds=0.1)
+        executor = AgentExecutor(
+            timeout_config=TimeoutConfig(
+                timeout_seconds=0.1,
+                grace_period_seconds=0.1,
+            )
+        )
 
         async def slow_operation():
             await asyncio.sleep(10)
             return "Should not reach here"
 
-        with pytest.raises(asyncio.TimeoutError):
-            await executor.execute_with_timeout(slow_operation())
+        result = await executor.execute_with_timeout(
+            slow_operation(),
+            timeout=0.1,
+            agent_name="slow_agent",
+        )
+
+        assert not result.success
+        assert result.was_timeout
 
     @pytest.mark.asyncio
     async def test_partial_result_on_failure(self, mock_agents):
@@ -396,21 +414,29 @@ class TestErrorRecoveryWorkflow:
     @pytest.mark.asyncio
     async def test_circuit_breaker_activation(self):
         """Test circuit breaker activates after repeated failures."""
-        from shared.agent.loop_closure.executor import CircuitBreaker
+        from shared.agent.loop_closure.executor import CircuitBreaker, CircuitBreakerConfig, CircuitState
 
-        breaker = CircuitBreaker(failure_threshold=2, recovery_timeout=0.1)
+        breaker = CircuitBreaker(
+            "test_agent",
+            CircuitBreakerConfig(
+                failure_threshold=2,
+                timeout_seconds=0.1,
+            )
+        )
 
         # Trigger failures
         breaker.record_failure()
         breaker.record_failure()
 
-        assert breaker.is_open()
+        assert breaker.state == CircuitState.OPEN
+        assert not breaker.can_execute()
 
         # Wait for recovery
         await asyncio.sleep(0.15)
 
         # Should be half-open now (allows one attempt)
-        assert not breaker.is_open()
+        assert breaker.state == CircuitState.HALF_OPEN
+        assert breaker.can_execute()
 
 
 # ============ E2E Test: Complete User Journey ============

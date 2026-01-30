@@ -9,6 +9,7 @@ import type {
 import { chatApi } from "../services/chatApi";
 import { executionApi } from "../services/executionApi";
 import { ragflowApi, type Dataset, type Document, type HealthStatus } from "../services/ragflowApi";
+import { OfflineQueue, type QueuedMessage } from "../utils/network/OfflineQueue";
 
 // ============ Ollama Status Types ============
 
@@ -54,7 +55,36 @@ export interface KnowledgeBaseState {
   errorMessage: string | null;
 }
 
+// ============ Offline Queue Types ============
+
+export interface OfflineState {
+  /** Whether currently offline */
+  isOffline: boolean;
+  /** Number of pending messages in queue */
+  pendingCount: number;
+  /** Whether currently processing queue */
+  isProcessing: boolean;
+  /** Last sync timestamp */
+  lastSyncAt: number | null;
+}
+
 const DEFAULT_USER_ID = "default";
+
+// ============ Offline Queue Instance ============
+
+let offlineQueueInstance: OfflineQueue | null = null;
+
+async function getOfflineQueue(): Promise<OfflineQueue> {
+  if (!offlineQueueInstance) {
+    offlineQueueInstance = new OfflineQueue({
+      maxQueueSize: 100,
+      defaultTtl: 24 * 60 * 60 * 1000, // 24 hours
+      maxRetries: 5,
+    });
+    await offlineQueueInstance.init();
+  }
+  return offlineQueueInstance;
+}
 
 // ============ Pagination & Memory Configuration ============
 
@@ -163,6 +193,15 @@ interface ChatState {
   refreshDatasets: () => Promise<void>;
   deleteDataset: (datasetId: string) => Promise<void>;
   deleteDocument: (datasetId: string, documentId: string) => Promise<void>;
+
+  /** Offline queue state */
+  offline: OfflineState;
+
+  /** Offline queue management */
+  setOfflineStatus: (isOffline: boolean) => void;
+  processOfflineQueue: () => Promise<void>;
+  getQueuedMessages: () => Promise<QueuedMessage[]>;
+  clearOfflineQueue: () => Promise<void>;
 }
 
 export const useChatStore = create<ChatState>()(
@@ -197,6 +236,13 @@ export const useChatStore = create<ChatState>()(
         isLoadingDatasets: false,
         isLoadingDocuments: false,
         errorMessage: null,
+      },
+
+      offline: {
+        isOffline: typeof navigator !== "undefined" ? !navigator.onLine : false,
+        pendingCount: 0,
+        isProcessing: false,
+        lastSyncAt: null,
       },
 
       createSession: async (title = "新对话", context = {}) => {
@@ -253,6 +299,63 @@ export const useChatStore = create<ChatState>()(
 
       sendMessage: async (content, sessionId, context, fileIds) => {
         const state = get();
+
+        // Check offline status first
+        if (state.offline.isOffline) {
+          const targetSessionId = sessionId || state.activeSessionId || (await state.createSession());
+
+          // Add optimistic user message
+          const userMessage: ChatMessage = {
+            id: createId(),
+            sessionId: targetSessionId,
+            role: "user",
+            content,
+            createdAt: new Date().toISOString(),
+          };
+
+          // Add pending indicator message
+          const pendingMessage: ChatMessage = {
+            id: createId(),
+            sessionId: targetSessionId,
+            role: "assistant",
+            content: "📴 消息已保存到离线队列，将在网络恢复后自动发送",
+            createdAt: new Date().toISOString(),
+          };
+
+          set((current) => ({
+            messages: {
+              ...current.messages,
+              [targetSessionId]: [
+                ...(current.messages[targetSessionId] || []),
+                userMessage,
+                pendingMessage,
+              ],
+            },
+          }));
+
+          // Queue the message for later
+          try {
+            const queue = await getOfflineQueue();
+            await queue.enqueue({
+              type: "chat_message",
+              payload: {
+                content,
+                sessionId: targetSessionId,
+                context,
+                fileIds,
+              },
+            });
+
+            // Update pending count
+            const allQueued = await queue.getQueue();
+            set((s) => ({
+              offline: { ...s.offline, pendingCount: allQueued.length },
+            }));
+          } catch (error) {
+            console.error("[OfflineQueue] Failed to queue message:", error);
+          }
+          return;
+        }
 
         // Auto-start Ollama if enabled
         if (state.ollama.autoStart) {
@@ -892,6 +995,96 @@ export const useChatStore = create<ChatState>()(
           }));
           throw error;
         }
+      },
+
+      // ============ Offline Queue Management ============
+
+      setOfflineStatus: (isOffline: boolean) => {
+        set((state) => ({
+          offline: { ...state.offline, isOffline },
+        }));
+
+        // When coming back online, process queue
+        if (!isOffline) {
+          get().processOfflineQueue();
+        }
+      },
+
+      processOfflineQueue: async () => {
+        const state = get();
+        if (state.offline.isProcessing || state.offline.isOffline) {
+          return;
+        }
+
+        set((s) => ({
+          offline: { ...s.offline, isProcessing: true },
+        }));
+
+        try {
+          const queue = await getOfflineQueue();
+          const pendingMessages = await queue.getQueue();
+
+          for (const queuedMsg of pendingMessages) {
+            try {
+              // Reconstruct the message and send it
+              const payload = queuedMsg.payload as {
+                content: string;
+                sessionId: string;
+                context?: ChatSession["contextData"];
+                fileIds?: string[];
+              };
+
+              // Send without offline queue (to avoid loop)
+              await chatApi.sendMessage(
+                payload.sessionId,
+                payload.content,
+                (chunk) => get().appendToStreamingMessage(chunk),
+                () => get().finalizeStreamingMessage(),
+                () => get().finalizeStreamingMessage(),
+                payload.context,
+                payload.fileIds
+              );
+
+              // Remove from queue on success
+              await queue.remove(queuedMsg.id);
+
+              // Update pending count
+              const remaining = await queue.getQueue();
+              set((s) => ({
+                offline: { ...s.offline, pendingCount: remaining.length },
+              }));
+            } catch (error) {
+              // Mark as failed, will be retried later
+              await queue.markFailed(queuedMsg.id, error instanceof Error ? error.message : "发送失败");
+            }
+          }
+
+          set((s) => ({
+            offline: {
+              ...s.offline,
+              isProcessing: false,
+              lastSyncAt: Date.now(),
+            },
+          }));
+        } catch (error) {
+          console.error("[OfflineQueue] Processing failed:", error);
+          set((s) => ({
+            offline: { ...s.offline, isProcessing: false },
+          }));
+        }
+      },
+
+      getQueuedMessages: async () => {
+        const queue = await getOfflineQueue();
+        return queue.getQueue();
+      },
+
+      clearOfflineQueue: async () => {
+        const queue = await getOfflineQueue();
+        await queue.clear();
+        set((state) => ({
+          offline: { ...state.offline, pendingCount: 0 },
+        }));
       },
     }),
     {

@@ -1,0 +1,112 @@
+# Brainstorm Agent Configuration
+# 电网智能调度系统 - 头脑风暴 Agent 配置
+
+# 基本配置
+name: brainstorm
+description: >-
+  头脑风暴Agent：生成多种解决方案并评估比较，
+  采用发散-评估-收敛-精炼四阶段流程，
+  适用于处置方案设计、优化建议、策略制定等创意性场景
+
+# LLM 配置
+model: qwen2.5-72b
+temperature: 0.7
+max_tokens: 4096
+
+# 执行配置
+timeout_seconds: 120
+max_retries: 2
+enabled: true
+
+# 方案生成配置
+solution_generation:
+  min_solutions: 3
+  max_solutions: 5
+  diversity_score_min: 0.3  # 方案间最小差异度
+
+# 四阶段配置
+phases:
+  # 发散阶段
+  diverge:
+    enabled: true
+    creativity_temperature: 0.9
+    include_unconventional: true
+    reference_cases: true
+
+  # 评估阶段
+  evaluate:
+    enabled: true
+    dimensions:
+      feasibility:
+        weight: 0.25
+        description: 技术上是否可实现
+      safety:
+        weight: 0.30
+        description: 对人员和设备的影响
+      efficiency:
+        weight: 0.20
+        description: 执行时间和资源消耗
+      cost:
+        weight: 0.15
+        description: 直接和间接成本
+      reversibility:
+        weight: 0.10
+        description: 是否可回退
+    # 高风险操作时的权重调整
+    high_risk_adjustments:
+      safety: 0.40
+      reversibility: 0.15
+
+  # 收敛阶段
+  converge:
+    enabled: true
+    top_n: 3
+    consider_complementary: true
+    identify_prerequisites: true
+
+  # 精炼阶段
+  refine:
+    enabled: true
+    add_execution_details: true
+    identify_risks: true
+    create_contingency: true
+    define_acceptance_criteria: true
+
+# 风险评估配置
+risk_assessment:
+  enabled: true
+  probability_levels:
+    - low
+    - medium
+    - high
+  impact_levels:
+    - low
+    - medium
+    - high
+  require_mitigation: true
+
+# 紧急模式配置
+emergency_mode:
+  simplify_evaluation: true
+  skip_diverge: false
+  prioritize_speed: true
+  max_solutions: 2
+
+# 关键操作检测
+critical_operations:
+  keywords:
+    - 停电
+    - 切除
+    - 跳闸
+    - 合闸
+    - 分闸
+  require_human_confirmation: true
+  require_rollback_plan: true
+
+# 输出配置
+output:
+  format: markdown
+  include_scores: true
+  include_reasoning: true
+  include_risks: true
+  include_acceptance_criteria: true

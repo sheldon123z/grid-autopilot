@@ -26,6 +26,8 @@ import {
 import { WebSocketState } from '../../hooks/useWebSocket';
 import { useExecutionStore } from '../../stores/executionStore';
 import { useAuthStore } from '../../stores/authStore';
+import { useChatStore } from '../../stores/chatStore';
+import { useNetworkStatus } from '../../utils/network/useNetworkStatus';
 
 // Notification context types
 export interface NotificationContextValue {
@@ -37,6 +39,10 @@ export interface NotificationContextValue {
   isDegraded: boolean;
   /** Whether currently connected */
   isConnected: boolean;
+  /** Whether device is offline */
+  isOffline: boolean;
+  /** Number of messages pending in offline queue */
+  offlineQueueCount: number;
   /** Subscribe to specific execution IDs */
   subscribe: (executionIds: string[]) => void;
   /** Unsubscribe (receive all updates) */
@@ -49,6 +55,8 @@ export interface NotificationContextValue {
   lastError: string | null;
   /** Clear the last error */
   clearError: () => void;
+  /** Process offline queue manually */
+  processOfflineQueue: () => Promise<void>;
 }
 
 const NotificationContext = createContext<NotificationContextValue | null>(null);
@@ -91,6 +99,26 @@ export function NotificationProvider({
 
   // Get execution store actions
   const loadExecutions = useExecutionStore((state) => state.loadExecutions);
+
+  // Get network status
+  const networkStatus = useNetworkStatus();
+
+  // Get chat store offline management
+  const setOfflineStatus = useChatStore((state) => state.setOfflineStatus);
+  const processOfflineQueue = useChatStore((state) => state.processOfflineQueue);
+  const offlineState = useChatStore((state) => state.offline);
+
+  // Sync offline status with network status
+  useEffect(() => {
+    setOfflineStatus(!networkStatus.isOnline);
+  }, [networkStatus.isOnline, setOfflineStatus]);
+
+  // Process offline queue when coming back online
+  useEffect(() => {
+    if (networkStatus.isOnline && offlineState.pendingCount > 0) {
+      processOfflineQueue();
+    }
+  }, [networkStatus.isOnline, offlineState.pendingCount, processOfflineQueue]);
 
   // Handle execution update from WebSocket
   const handleExecutionUpdate = useCallback(
@@ -175,12 +203,15 @@ export function NotificationProvider({
       isPolling: notifications.isPolling,
       isDegraded,
       isConnected,
+      isOffline: offlineState.isOffline,
+      offlineQueueCount: offlineState.pendingCount,
       subscribe: notifications.subscribe,
       unsubscribe: notifications.unsubscribe,
       syncNow: notifications.syncNow,
       ping: notifications.ping,
       lastError,
       clearError,
+      processOfflineQueue,
     }),
     [
       notifications.connectionState,
@@ -191,8 +222,11 @@ export function NotificationProvider({
       notifications.ping,
       isDegraded,
       isConnected,
+      offlineState.isOffline,
+      offlineState.pendingCount,
       lastError,
       clearError,
+      processOfflineQueue,
     ]
   );
 

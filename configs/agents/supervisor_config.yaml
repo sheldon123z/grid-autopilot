@@ -1,0 +1,80 @@
+# Supervisor Agent Configuration
+# 电网智能调度系统 - Supervisor Agent 配置
+
+# 基本配置
+model: qwen2.5-72b
+temperature: 0.3  # 偏低以保持稳定决策
+max_iterations: 20
+timeout_seconds: 300
+
+# 调度模式
+dispatch_mode: mixed  # direct_handoff | supervisor | mixed
+handoff_threshold: 0.5  # 混合模式下判断复杂度的阈值
+
+# 人工干预配置
+human_intervention:
+  confidence_threshold: 0.7  # 置信度阈值，低于此值触发人工干预
+  max_failures: 2  # 最大失败次数，超过触发人工干预
+  critical_keywords:
+    - 停电
+    - 倒闸
+    - 跳闸
+    - 紧急处置
+    - 切除
+    - 隔离
+    - 投运
+    - 退运
+    - 合闸
+    - 分闸
+  confirmation_keywords:
+    - 请确认
+    - 需要审批
+    - 帮我检查
+  escalation_timeout_minutes: 5  # 首次升级超时时间
+  supervisor_escalation_minutes: 15  # 主管级别升级超时时间
+  default_options:
+    - 批准
+    - 拒绝
+    - 修改
+    - 延后
+
+# 审计配置
+enable_audit_logging: true
+audit_input_max_chars: 500
+audit_output_max_chars: 500
+
+# 检查点配置
+enable_checkpoints: true
+checkpoint_compression_threshold: 102400  # 字节
+
+# 子 Agent 配置
+agents:
+  deep_research:
+    enabled: true
+    model: qwen2.5-72b
+    temperature: 0.7
+    max_tokens: 4096
+    timeout_seconds: 120
+    max_retries: 2
+
+  knowledge_retrieval:
+    enabled: true
+    model: qwen2.5-72b
+    temperature: 0.7
+    max_tokens: 4096
+    timeout_seconds: 120
+    max_retries: 2
+
+  brainstorm:
+    enabled: true
+    model: qwen2.5-72b
+    temperature: 0.7
+    max_tokens: 4096
+    timeout_seconds: 120
+    max_retries: 2
+
+# 日志配置
+logging:
+  level: INFO
+  format: "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+  audit_log_file: logs/agent_audit.log

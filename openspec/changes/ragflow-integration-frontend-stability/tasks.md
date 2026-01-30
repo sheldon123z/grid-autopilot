@@ -41,11 +41,11 @@
 
 - [x] 4.1 创建 retryFetch.ts - HTTP 请求重试封装（指数退避）
 - [x] 4.2 创建 WebSocketManager.ts - 心跳检测和自动重连
-- [ ] 4.3 创建 OfflineQueue.ts - 离线消息队列 (IndexedDB)
+- [x] 4.3 创建 OfflineQueue.ts - 离线消息队列 (IndexedDB)
 - [x] 4.4 创建 NetworkStatus.tsx - 网络状态监测组件
 - [x] 4.5 创建 useNetworkStatus hook - 网络状态 hook
-- [ ] 4.6 更新 chatStore.ts - 集成离线队列
-- [ ] 4.7 更新 NotificationProvider - 使用新的 WebSocketManager
+- [x] 4.6 更新 chatStore.ts - 集成离线队列
+- [x] 4.7 更新 NotificationProvider - 集成网络状态监测和离线队列
 - [x] 4.8 添加请求超时配置（普通/上传/流式）
 
 ## 5. 前端性能优化
@@ -53,8 +53,8 @@
 - [ ] 5.1 重构 VirtualChatMessageList - 使用 @tanstack/react-virtual
 - [ ] 5.2 实现动态高度测量和缓存
 - [ ] 5.3 添加 "跳转到最新" 功能
-- [ ] 5.4 创建 LazyComponent 高阶组件 - 组件懒加载
-- [ ] 5.5 对知识库面板实施懒加载
+- [x] 5.4 创建 LazyComponent 高阶组件 - 组件懒加载
+- [x] 5.5 对知识库面板实施懒加载
 - [ ] 5.6 优化 Markdown 渲染 - 增量渲染 + 异步代码高亮
 - [ ] 5.7 实现长消息截断和展开
 - [ ] 5.8 实现图片懒加载 (IntersectionObserver)
@@ -75,14 +75,14 @@
 
 ## 7. 前端监控可观测性
 
-- [ ] 7.1 创建 ErrorBoundary 组件 - React 错误边界
-- [ ] 7.2 创建 errorReporter.ts - 全局错误捕获
-- [ ] 7.3 创建 metricsCollector.ts - 性能指标采集
-- [ ] 7.4 添加依赖 web-vitals
-- [ ] 7.5 采集 Core Web Vitals (LCP, FID, CLS, TTFB)
-- [ ] 7.6 采集自定义业务指标（消息发送耗时、API 错误率）
-- [ ] 7.7 实现批量上报机制（缓冲区 + 定时刷新 + sendBeacon）
-- [ ] 7.8 创建后端指标接收端点 (/api/v1/metrics/*)
+- [x] 7.1 创建 ErrorBoundary 组件 - React 错误边界
+- [x] 7.2 创建 errorReporter.ts - 全局错误捕获
+- [x] 7.3 创建 metricsCollector.ts - 性能指标采集
+- [x] 7.4 添加依赖 web-vitals (使用 PerformanceObserver 原生实现)
+- [x] 7.5 采集 Core Web Vitals (LCP, FID, CLS, TTFB)
+- [x] 7.6 采集自定义业务指标（消息发送耗时、API 错误率）
+- [x] 7.7 实现批量上报机制（缓冲区 + 定时刷新 + sendBeacon）
+- [x] 7.8 创建后端指标接收端点 (/api/v1/metrics/*)
 - [ ] 7.9 可选 Sentry 集成配置
 
 ## 8. 测试

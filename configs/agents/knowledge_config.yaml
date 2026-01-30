@@ -1,0 +1,97 @@
+# Knowledge Retrieval Agent Configuration
+# 电网智能调度系统 - 知识检索 Agent 配置
+
+# 基本配置
+name: knowledge_retrieval
+description: >-
+  知识检索Agent：从Neo4j知识图谱、Milvus向量数据库和Web搜索中检索信息，
+  支持多路召回和融合排序，擅长法规查询、案例检索、设备信息查询等场景
+
+# LLM 配置
+model: qwen2.5-72b
+temperature: 0.7
+max_tokens: 4096
+
+# 执行配置
+timeout_seconds: 120
+max_retries: 2
+enabled: true
+
+# 检索配置
+retrieval:
+  # 多路召回
+  multi_recall:
+    enabled: true
+    sources:
+      - knowledge_graph
+      - vector_database
+      - web_search
+    parallel: true
+    merge_strategy: weighted  # weighted | interleave | cascade
+
+  # 融合排序
+  fusion:
+    enabled: true
+    algorithm: reciprocal_rank  # reciprocal_rank | linear | borda
+    weights:
+      knowledge_graph: 0.4
+      vector_database: 0.4
+      web_search: 0.2
+
+  # 去重
+  deduplication:
+    enabled: true
+    similarity_threshold: 0.9
+
+# 数据源配置
+sources:
+  knowledge_graph:
+    enabled: true
+    type: neo4j
+    timeout_seconds: 30
+    max_results: 50
+    # 连接配置从环境变量读取
+    # NEO4J_URI, NEO4J_USER, NEO4J_PASSWORD
+
+  vector_database:
+    enabled: true
+    type: milvus
+    timeout_seconds: 30
+    default_top_k: 10
+    similarity_threshold: 0.7
+    collections:
+      - case_history
+      - technical_docs
+      - operation_knowledge
+    # 连接配置从环境变量读取
+    # MILVUS_HOST, MILVUS_PORT
+
+  web_search:
+    enabled: true
+    timeout_seconds: 30
+    max_results: 5
+    safe_search: true
+    site_filters:
+      - gov.cn
+      - sgcc.com.cn
+
+# 查询扩展配置
+query_expansion:
+  enabled: true
+  synonyms: true
+  hypernyms: false
+  max_expanded_terms: 5
+
+# 缓存配置
+cache:
+  enabled: true
+  ttl_seconds: 3600
+  max_size: 1000
+
+# 输出配置
+output:
+  format: markdown
+  include_sources: true
+  include_scores: true
+  max_results: 20
+  summarize: true

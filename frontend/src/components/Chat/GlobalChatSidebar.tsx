@@ -6,7 +6,15 @@ import { ChatInput } from "./ChatInput";
 import { useChatStore } from "../../stores/chatStore";
 import { useMobile } from "../../hooks/useMobile";
 import { MobileChatPage } from "./mobile";
-import { KnowledgeBasePanel } from "./knowledge";
+import { lazyWithFallback } from "../common/LazyComponent";
+
+// Lazy load KnowledgeBasePanel for better initial load performance
+const KnowledgeBasePanel = lazyWithFallback(
+  () => import("./knowledge").then((mod) => ({ default: mod.KnowledgeBasePanel })),
+  {
+    fallback: null, // Panel has its own animation, no loading indicator needed
+  }
+);
 
 /**
  * GlobalChatSidebar - 全局 Chat 侧边栏
