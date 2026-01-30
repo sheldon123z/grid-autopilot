@@ -163,3 +163,78 @@ export {
 
 // 响应式调试组件
 export { ResponsiveDebug } from "./ResponsiveDebug";
+
+// ============================================
+// 状态徽章组件
+// ============================================
+export {
+  RiskLevelBadge,
+  SeverityBadge,
+  TicketStatusBadge,
+  ValidationStatusBadge,
+  DiscrepancyStatusBadge,
+  DiscrepancyTypeBadge,
+  getRiskColor,
+  getRiskLevelLabel,
+  riskLevelConfig,
+  severityConfig,
+  ticketStatusConfig,
+  validationStatusConfig,
+  type RiskLevel,
+  type SeverityLevel,
+  type ValidationStatus,
+  type TicketStatus,
+  type DiscrepancyStatus,
+  type DiscrepancyType,
+} from "./StatusBadges";
+
+// ============================================
+// 动画指标组件
+// ============================================
+export {
+  useAnimatedCounter,
+  AnimatedNumber,
+  LoadingBar,
+  AnimatedProgressBar,
+  RiskGauge,
+  MetricCard,
+  containerVariants,
+  cardVariants,
+  pulseVariants,
+  itemVariants,
+} from "./AnimatedMetrics";
+
+// ============================================
+// HUD Sci-Fi 组件
+// ============================================
+export {
+  HUDPanel,
+  ToggleSwitch,
+  ControlButton,
+  MeasurementRow,
+  AnimatedNumber as HUDAnimatedNumber,
+  HUDStatCard,
+  HUDDivider,
+  SectionLabel,
+  ModeButtonGroup,
+  HUDDropdown,
+  THEME_COLORS,
+  panelVariants,
+  slideInLeft,
+  slideInRight,
+  fadeInScale,
+  type ThemeVariant,
+} from "./HUDComponents";
+
+// ============================================
+// 通用按钮组件
+// ============================================
+export { GlowButton } from "./GlowButton";
+export { IconButton } from "./IconButton";
+
+// ============================================
+// 搜索和分页组件
+// ============================================
+export { SearchInput } from "./SearchInput";
+export { Pagination } from "./Pagination";
+export { ConfidenceBar } from "./ConfidenceBar";

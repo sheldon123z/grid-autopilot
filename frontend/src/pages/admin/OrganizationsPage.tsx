@@ -20,7 +20,6 @@ import {
   Building2,
   Search,
   ChevronRight,
-  ChevronDown,
   Users,
   Activity,
   Settings,
@@ -42,6 +41,14 @@ import { useAuthStore } from '../../stores/authStore';
 import { formatApiError } from '../../utils/errorHandler';
 import { AnimatedGrid, DataStream } from '../../components/effects';
 import { useMobile } from '../../hooks/useMobile';
+import {
+  containerVariants as sharedContainerVariants,
+  itemSpringVariants,
+  expandVariants as sharedExpandVariants,
+  slideInLeftVariants,
+  createGlowAnimation,
+  PLATFORM_COLORS,
+} from '../../utils/animations';
 
 // ============================================
 // Types
@@ -64,13 +71,13 @@ interface OrgTreeNode extends Organization {
 }
 
 // ============================================
-// Animation Variants
+// Animation Variants (using shared base with local extensions)
 // ============================================
 
 const containerVariants = {
-  hidden: { opacity: 0 },
+  ...sharedContainerVariants,
   visible: {
-    opacity: 1,
+    ...sharedContainerVariants.visible,
     transition: {
       staggerChildren: 0.08,
       delayChildren: 0.1,
@@ -79,10 +86,9 @@ const containerVariants = {
 };
 
 const itemVariants = {
-  hidden: { opacity: 0, y: 20 },
+  ...itemSpringVariants,
   visible: {
-    opacity: 1,
-    y: 0,
+    ...itemSpringVariants.visible,
     transition: {
       type: 'spring',
       stiffness: 300,
@@ -92,16 +98,7 @@ const itemVariants = {
 };
 
 const treeNodeVariants = {
-  hidden: { opacity: 0, x: -20 },
-  visible: {
-    opacity: 1,
-    x: 0,
-    transition: {
-      type: 'spring',
-      stiffness: 400,
-      damping: 25,
-    },
-  },
+  ...slideInLeftVariants,
   exit: {
     opacity: 0,
     x: -20,
@@ -110,10 +107,9 @@ const treeNodeVariants = {
 };
 
 const expandVariants = {
-  collapsed: { height: 0, opacity: 0 },
+  collapsed: sharedExpandVariants.collapsed,
   expanded: {
-    height: 'auto',
-    opacity: 1,
+    ...sharedExpandVariants.expanded,
     transition: {
       height: { type: 'spring', stiffness: 300, damping: 30 },
       opacity: { duration: 0.2, delay: 0.1 },
@@ -141,21 +137,8 @@ const detailPanelVariants = {
   },
 };
 
-const glowPulse = {
-  initial: { boxShadow: '0 0 0 0 rgba(0, 240, 255, 0)' },
-  animate: {
-    boxShadow: [
-      '0 0 0 0 rgba(0, 240, 255, 0.4)',
-      '0 0 20px 4px rgba(0, 240, 255, 0.2)',
-      '0 0 0 0 rgba(0, 240, 255, 0)',
-    ],
-    transition: {
-      duration: 2,
-      repeat: Infinity,
-      ease: 'easeInOut',
-    },
-  },
-};
+// Use shared glow animation creator for consistency
+const glowPulse = createGlowAnimation(PLATFORM_COLORS.gmcp.primaryRgb, 0, 0.4);
 
 // ============================================
 // Sub Components

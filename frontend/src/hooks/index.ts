@@ -126,3 +126,9 @@ export {
   type UseStateRecoveryOptions,
   type UseStateRecoveryResult,
 } from './useStateConsistency';
+
+// UI interaction hooks
+export { useClickOutside } from './useClickOutside';
+
+// Graph visualization hooks
+export { useGraphDrag } from './useGraphDrag';

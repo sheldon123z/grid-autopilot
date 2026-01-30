@@ -40,13 +40,14 @@ import { useAppStore } from "../../stores";
 import { useMobile } from "../../hooks/useMobile";
 import { useRequestCache } from "../../hooks/useRequestCache";
 import { AnimatedGrid, DataStream } from "../../components/effects";
+import { containerVariants, itemVariants, PLATFORM_COLORS } from "../../utils/animations";
 import type { DataSource } from "../../types";
 
 // ============================================
 // GMCP Platform Colors
 // ============================================
-const GMCP_COLOR = "#00ffd0";
-const GMCP_RGB = "0, 255, 208";
+const GMCP_COLOR = PLATFORM_COLORS.gmcp.primary;
+const GMCP_RGB = PLATFORM_COLORS.gmcp.primaryRgb;
 
 // ============================================
 // Protocol Icons & Colors
@@ -70,24 +71,6 @@ const typeConfig: Record<string, { label: string; labelZh: string }> = {
 // ============================================
 // Animation Variants
 // ============================================
-
-const containerVariants = {
-  hidden: { opacity: 0 },
-  visible: {
-    opacity: 1,
-    transition: { staggerChildren: 0.06, delayChildren: 0.1 },
-  },
-};
-
-const itemVariants = {
-  hidden: { opacity: 0, y: 24, scale: 0.95 },
-  visible: {
-    opacity: 1,
-    y: 0,
-    scale: 1,
-    transition: { type: "spring", stiffness: 300, damping: 24 }
-  },
-};
 
 const glowPulse = {
   animate: {

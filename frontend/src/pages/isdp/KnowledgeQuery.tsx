@@ -13,13 +13,9 @@ import { motion, AnimatePresence } from "framer-motion";
 import {
   Search,
   Database,
-  Zap,
   Loader2,
   X,
-  Filter,
   ChevronDown,
-  ChevronRight,
-  BookOpen,
   FileText,
   Star,
   StarOff,
@@ -29,11 +25,9 @@ import {
   Tag,
   Network,
   Layers,
-  TrendingUp,
   RefreshCw,
   Settings2,
   Sparkles,
-  Eye,
   BarChart3,
   Circle,
   ArrowRight,
@@ -47,51 +41,27 @@ import DOMPurify from "dompurify";
 import ragflowApi, {
   Dataset,
   RetrievalResult,
-  KnowledgeGraph,
   GraphNode,
   GraphEdge,
 } from "../../services/ragflowApi";
+import {
+  containerFastVariants,
+  itemSpringVariants,
+  PLATFORM_COLORS,
+} from "../../utils/animations";
 
-// ============================================
-// ISDP Theme Colors (Purple: #a78bfa)
-// ============================================
-
+// Use shared ISDP colors from PLATFORM_COLORS
 const ISDP_COLORS = {
-  primary: "#a78bfa",
-  primaryRgb: "167, 139, 250",
-  secondary: "#c4b5fd",
-  dark: "#7c3aed",
-  glow: "rgba(167, 139, 250, 0.4)",
-  accent: "rgba(167, 139, 250, 0.15)",
+  ...PLATFORM_COLORS.isdp,
+  dark: PLATFORM_COLORS.isdp.dim,
+  accent: PLATFORM_COLORS.isdp.glowSoft,
 };
 
-// ============================================
-// Animation Variants
-// ============================================
-
-const containerVariants = {
-  hidden: { opacity: 0 },
-  visible: {
-    opacity: 1,
-    transition: {
-      staggerChildren: 0.05,
-      delayChildren: 0.1,
-    },
-  },
-};
+// Use shared animation variants
+const containerVariants = containerFastVariants;
 
 const itemVariants = {
-  hidden: { opacity: 0, y: 20, scale: 0.95 },
-  visible: {
-    opacity: 1,
-    y: 0,
-    scale: 1,
-    transition: {
-      type: "spring",
-      stiffness: 300,
-      damping: 25,
-    },
-  },
+  ...itemSpringVariants,
   exit: {
     opacity: 0,
     y: -20,

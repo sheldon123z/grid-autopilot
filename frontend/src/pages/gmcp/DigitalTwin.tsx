@@ -10,68 +10,85 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useLocale } from "../../hooks/useLocale";
 import { useMobile } from "../../hooks/useMobile";
 import { AnimatedGrid, EnergyParticles, ScanLine } from "../../components/effects";
+import {
+  HUDPanel,
+  ToggleSwitch,
+  ControlButton,
+  MeasurementRow,
+  AnimatedNumber,
+  HUDDivider,
+  SectionLabel,
+  ModeButtonGroup,
+  HUDDropdown,
+  slideInLeft,
+  slideInRight,
+  fadeInScale,
+} from "../../components/ui/HUDComponents";
+import { containerVariants } from "../../components/ui/AnimatedMetrics";
+
+import {
+  OrbitControls,
+  Environment,
+  Grid,
+  PerspectiveCamera,
+  Html,
+  useProgress,
+} from "@react-three/drei";
+import {
+  Zap,
+  ZapOff,
+  Tag,
+  Grid3X3,
+  Play,
+  Pause,
+  Square,
+  SkipBack,
+  SkipForward,
+  AlertTriangle,
+  Activity,
+  Thermometer,
+  Gauge,
+  RotateCcw,
+  Wifi,
+  WifiOff,
+  Clock,
+  Info,
+  Ruler,
+  Building,
+  Camera,
+  Maximize,
+  X,
+  Layers,
+  Box,
+  Monitor,
+} from "lucide-react";
+import {
+  useDigitalTwinStore,
+  selectEquipmentList,
+  selectSelectedEquipment,
+  selectEquipmentCount,
+} from "../../stores/digitalTwinStore";
+import {
+  useScenarioStore,
+  selectPlaybackProgress,
+  selectIsPlaying,
+  selectTimeFormatted,
+} from "../../stores/scenarioStore";
+import { STATUS_COLORS } from "../../types/digitalTwin";
+import {
+  EquipmentModel,
+  EquipmentDetailModal,
+  ScaleRuler,
+  SkyDome,
+  GroundPlane,
+  PowerLines,
+  ControlBuilding,
+  Fence,
+} from "../../components/3d";
 
 // ============================================
 // Animation Variants
 // ============================================
-
-const containerVariants = {
-  hidden: { opacity: 0 },
-  visible: {
-    opacity: 1,
-    transition: {
-      staggerChildren: 0.08,
-      delayChildren: 0.1,
-    },
-  },
-};
-
-const panelVariants = {
-  hidden: { opacity: 0, y: 20, scale: 0.95 },
-  visible: {
-    opacity: 1,
-    y: 0,
-    scale: 1,
-    transition: {
-      type: "spring",
-      stiffness: 300,
-      damping: 25,
-    },
-  },
-  exit: {
-    opacity: 0,
-    y: -10,
-    scale: 0.98,
-    transition: { duration: 0.2 },
-  },
-};
-
-const slideInLeft = {
-  hidden: { opacity: 0, x: -30 },
-  visible: {
-    opacity: 1,
-    x: 0,
-    transition: { type: "spring", stiffness: 260, damping: 20 },
-  },
-};
-
-const slideInRight = {
-  hidden: { opacity: 0, x: 30 },
-  visible: {
-    opacity: 1,
-    x: 0,
-    transition: { type: "spring", stiffness: 260, damping: 20 },
-  },
-};
-
-const fadeInScale = {
-  hidden: { opacity: 0, scale: 0.9 },
-  visible: {
-    opacity: 1,
-    scale: 1,
-    transition: { type: "spring", stiffness: 300, damping: 25 },
-  },
-};
 
 const glowPulse = {
   initial: { boxShadow: "0 0 10px rgba(0, 255, 208, 0.2)" },
@@ -175,207 +192,6 @@ class CanvasErrorBoundary extends Component<CanvasErrorBoundaryProps, CanvasErro
   }
 }
 
-import {
-  OrbitControls,
-  Environment,
-  Grid,
-  PerspectiveCamera,
-  Html,
-  useProgress,
-} from "@react-three/drei";
-import {
-  Zap,
-  ZapOff,
-  Tag,
-  Grid3X3,
-  Play,
-  Pause,
-  Square,
-  SkipBack,
-  SkipForward,
-  AlertTriangle,
-  Activity,
-  Thermometer,
-  Gauge,
-  RotateCcw,
-  ChevronDown,
-  Wifi,
-  WifiOff,
-  Clock,
-  Info,
-  Ruler,
-  Building,
-  Camera,
-  Maximize,
-  X,
-  Layers,
-  Box,
-  Monitor,
-} from "lucide-react";
-import {
-  useDigitalTwinStore,
-  selectEquipmentList,
-  selectSelectedEquipment,
-  selectEquipmentCount,
-} from "../../stores/digitalTwinStore";
-import {
-  useScenarioStore,
-  selectPlaybackProgress,
-  selectIsPlaying,
-  selectTimeFormatted,
-} from "../../stores/scenarioStore";
-import { STATUS_COLORS } from "../../types/digitalTwin";
-import {
-  EquipmentModel,
-  EquipmentDetailModal,
-  ScaleRuler,
-  SkyDome,
-  GroundPlane,
-  PowerLines,
-  ControlBuilding,
-  Fence,
-} from "../../components/3d";
-
-// ============================================
-// Animated Number Component
-// ============================================
-
-function AnimatedNumber({ value, suffix = "" }: { value: number; suffix?: string }) {
-  const [displayValue, setDisplayValue] = useState(value);
-  const prevValueRef = useRef(value);
-
-  useEffect(() => {
-    const duration = 500;
-    const startValue = prevValueRef.current;
-    const startTime = Date.now();
-    let animationId: number;
-
-    const animate = () => {
-      const elapsed = Date.now() - startTime;
-      const progress = Math.min(elapsed / duration, 1);
-      const easeOut = 1 - Math.pow(1 - progress, 3);
-      setDisplayValue(startValue + (value - startValue) * easeOut);
-
-      if (progress < 1) {
-        animationId = requestAnimationFrame(animate);
-      } else {
-        prevValueRef.current = value;
-      }
-    };
-
-    animationId = requestAnimationFrame(animate);
-
-    return () => {
-      cancelAnimationFrame(animationId);
-    };
-  }, [value]);
-
-  return (
-    <span className="font-display tabular-nums">
-      {displayValue.toFixed(suffix === "%" ? 1 : 0)}{suffix}
-    </span>
-  );
-}
-
-// ============================================
-// HUD Panel Component
-// ============================================
-
-interface HUDPanelProps {
-  title: string;
-  icon: React.ComponentType<{ className?: string }>;
-  children: React.ReactNode;
-  className?: string;
-  collapsible?: boolean;
-  defaultCollapsed?: boolean;
-  accentColor?: string;
-}
-
-function HUDPanel({
-  title,
-  icon: Icon,
-  children,
-  className = "",
-  collapsible = false,
-  defaultCollapsed = false,
-  accentColor = "var(--gmcp-color)",
-}: HUDPanelProps) {
-  const [isCollapsed, setIsCollapsed] = useState(defaultCollapsed);
-
-  return (
-    <motion.div
-      variants={panelVariants}
-      className={`relative overflow-hidden rounded-xl ${className}`}
-      style={{
-        background: "linear-gradient(150deg, rgba(14, 20, 32, 0.95), rgba(10, 14, 24, 0.9))",
-        border: "1px solid rgba(0, 255, 208, 0.15)",
-        backdropFilter: "blur(16px)",
-        boxShadow: `
-          0 4px 28px rgba(0, 0, 0, 0.35),
-          inset 0 1px 0 rgba(255, 255, 255, 0.04),
-          0 0 40px rgba(0, 255, 208, 0.03)
-        `,
-      }}
-    >
-      {/* Top accent line */}
-      <div
-        className="absolute top-0 left-[10%] right-[10%] h-px"
-        style={{
-          background: `linear-gradient(90deg, transparent, ${accentColor}40, transparent)`,
-        }}
-      />
-
-      {/* Header */}
-      <div
-        className={`flex items-center justify-between px-4 py-3 ${collapsible ? "cursor-pointer" : ""}`}
-        onClick={collapsible ? () => setIsCollapsed(!isCollapsed) : undefined}
-      >
-        <div className="flex items-center gap-2">
-          <motion.div
-            className="w-8 h-8 rounded-lg flex items-center justify-center"
-            style={{
-              background: `linear-gradient(145deg, ${accentColor}20, ${accentColor}08)`,
-              border: `1px solid ${accentColor}30`,
-            }}
-            whileHover={{ scale: 1.05, boxShadow: `0 0 15px ${accentColor}40` }}
-          >
-            <Icon className="w-4 h-4 text-grid-gmcp" />
-          </motion.div>
-          <h3
-            className="font-display text-sm font-medium tracking-wide"
-            style={{ color: "rgb(235, 245, 255)" }}
-          >
-            {title}
-          </h3>
-        </div>
-        {collapsible && (
-          <motion.div
-            animate={{ rotate: isCollapsed ? 0 : 180 }}
-            transition={{ duration: 0.2 }}
-          >
-            <ChevronDown className="w-4 h-4 text-grid-muted" />
-          </motion.div>
-        )}
-      </div>
-
-      {/* Content */}
-      <AnimatePresence>
-        {!isCollapsed && (
-          <motion.div
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: "auto", opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: 0.25, ease: "easeInOut" }}
-            className="overflow-hidden"
-          >
-            <div className="px-4 pb-4">{children}</div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </motion.div>
-  );
-}
-
 // ============================================
 // Loading Fallback Component
 // ============================================
@@ -450,13 +266,13 @@ function Scene() {
         maxDistance={200}
       />
 
-      {/* Lighting - Enhanced for better visibility */}
+      {/* Lighting */}
       <ambientLight intensity={0.6} />
       <directionalLight position={[50, 50, 50]} intensity={1.0} castShadow />
       <directionalLight position={[-50, 50, -50]} intensity={0.5} />
       <hemisphereLight args={["#87ceeb", "#333333", 0.3]} />
 
-      {/* Environment - Enhanced with Phase 2 elements */}
+      {/* Environment */}
       {viewSettings.showEnvironment ? (
         <>
           <SkyDome sunPosition={[100, 20, 100]} />
@@ -469,7 +285,7 @@ function Scene() {
         <Environment preset="city" background={false} />
       )}
 
-      {/* Scale Ruler - Phase 2 */}
+      {/* Scale Ruler */}
       {viewSettings.showScaleRuler && (
         <ScaleRuler position={[-40, 0.1, -40]} length={20} unit="m" divisions={4} />
       )}
@@ -539,7 +355,7 @@ function Scene() {
         );
       })}
 
-      {/* Equipment - Using real 3D models */}
+      {/* Equipment */}
       {equipment.map((eq) => (
         <EquipmentModel
           key={eq.id}
@@ -567,75 +383,6 @@ function Scene() {
 }
 
 // ============================================
-// Toggle Switch Component
-// ============================================
-
-interface ToggleSwitchProps {
-  active: boolean;
-  onChange: () => void;
-  label: string;
-  icon: React.ComponentType<{ className?: string }>;
-}
-
-function ToggleSwitch({ active, onChange, label, icon: Icon }: ToggleSwitchProps) {
-  return (
-    <motion.button
-      type="button"
-      onClick={onChange}
-      className="flex items-center gap-3 w-full px-3 py-2.5 rounded-lg text-sm transition-all cursor-pointer group"
-      style={{
-        background: active
-          ? "linear-gradient(135deg, rgba(0, 255, 208, 0.15), rgba(0, 255, 208, 0.05))"
-          : "rgba(32, 45, 68, 0.3)",
-        border: active
-          ? "1px solid rgba(0, 255, 208, 0.3)"
-          : "1px solid transparent",
-      }}
-      whileHover={{
-        scale: 1.02,
-        background: active
-          ? "linear-gradient(135deg, rgba(0, 255, 208, 0.2), rgba(0, 255, 208, 0.08))"
-          : "rgba(32, 45, 68, 0.5)",
-      }}
-      whileTap={{ scale: 0.98 }}
-    >
-      <Icon
-        className={`w-4 h-4 transition-colors ${active ? "text-grid-gmcp" : "text-grid-muted"}`}
-      />
-      <span
-        className="flex-1 text-left font-body transition-colors"
-        style={{ color: active ? "rgb(235, 245, 255)" : "rgb(120, 140, 165)" }}
-      >
-        {label}
-      </span>
-
-      {/* Toggle indicator */}
-      <div
-        className="w-10 h-5 rounded-full relative transition-all"
-        style={{
-          background: active
-            ? "linear-gradient(90deg, rgba(0, 255, 208, 0.3), rgba(0, 255, 208, 0.5))"
-            : "rgba(60, 75, 100, 0.5)",
-          boxShadow: active ? "0 0 10px rgba(0, 255, 208, 0.3)" : "none",
-        }}
-      >
-        <motion.div
-          className="absolute top-0.5 w-4 h-4 rounded-full"
-          style={{
-            background: active
-              ? "linear-gradient(145deg, rgb(0, 255, 208), rgb(0, 200, 170))"
-              : "rgb(100, 120, 140)",
-            boxShadow: active ? "0 0 8px rgba(0, 255, 208, 0.5)" : "none",
-          }}
-          animate={{ left: active ? "calc(100% - 18px)" : "2px" }}
-          transition={{ type: "spring", stiffness: 500, damping: 30 }}
-        />
-      </div>
-    </motion.button>
-  );
-}
-
-// ============================================
 // View Controls Panel
 // ============================================
 
@@ -648,14 +395,14 @@ function ViewControls() {
   const resetCamera = useDigitalTwinStore((s) => s.resetCamera);
 
   const colorModes = [
-    { id: "status", label: t("digitalTwin.normal"), icon: AlertTriangle },
-    { id: "voltage", label: t("digitalTwin.voltage"), icon: Zap },
-    { id: "loading", label: t("digitalTwin.power"), icon: Gauge },
-    { id: "temperature", label: t("digitalTwin.temperature"), icon: Thermometer },
-  ] as const;
+    { id: "status" as const, label: t("digitalTwin.normal"), icon: AlertTriangle },
+    { id: "voltage" as const, label: t("digitalTwin.voltage"), icon: Zap },
+    { id: "loading" as const, label: t("digitalTwin.power"), icon: Gauge },
+    { id: "temperature" as const, label: t("digitalTwin.temperature"), icon: Thermometer },
+  ];
 
   return (
-    <HUDPanel title={t("digitalTwin.layer")} icon={Layers}>
+    <HUDPanel title={t("digitalTwin.layer")} icon={Layers} theme="gmcp">
       {/* Layer Toggles */}
       <div className="space-y-2 mb-4">
         <ToggleSwitch
@@ -663,130 +410,76 @@ function ViewControls() {
           onChange={() => toggleLayer("showGrid")}
           icon={Grid3X3}
           label={t("digitalTwin.showGrid")}
+          theme="gmcp"
         />
         <ToggleSwitch
           active={viewSettings.showLabels}
           onChange={() => toggleLayer("showLabels")}
           icon={Tag}
           label={t("digitalTwin.showLabels")}
+          theme="gmcp"
         />
         <ToggleSwitch
           active={viewSettings.showPowerFlow}
           onChange={() => toggleLayer("showPowerFlow")}
           icon={viewSettings.showPowerFlow ? Zap : ZapOff}
           label={t("digitalTwin.power")}
+          theme="gmcp"
         />
         <ToggleSwitch
           active={viewSettings.showFaultZones}
           onChange={() => toggleLayer("showFaultZones")}
           icon={AlertTriangle}
           label={t("digitalTwin.fault")}
+          theme="gmcp"
         />
         <ToggleSwitch
           active={viewSettings.showScaleRuler}
           onChange={() => toggleLayer("showScaleRuler")}
           icon={Ruler}
           label="Scale Ruler"
+          theme="gmcp"
         />
         <ToggleSwitch
           active={viewSettings.showEnvironment}
           onChange={() => toggleLayer("showEnvironment")}
           icon={Building}
           label="Environment"
+          theme="gmcp"
         />
       </div>
 
-      {/* Divider */}
-      <div
-        className="h-px my-4"
-        style={{
-          background: "linear-gradient(90deg, transparent, rgba(0, 255, 208, 0.2), transparent)",
-        }}
-      />
+      <HUDDivider theme="gmcp" />
 
       {/* Color Mode */}
       <div className="mb-4">
-        <label className="text-2xs uppercase tracking-widest font-mono text-grid-muted mb-2 block">
-          {t("digitalTwin.layer")}
-        </label>
-        <div className="grid grid-cols-2 gap-2">
-          {colorModes.map((mode, index) => (
-            <motion.button
-              key={mode.id}
-              onClick={() => setColorMode(mode.id)}
-              className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs transition-all font-body"
-              style={{
-                background: viewSettings.colorMode === mode.id
-                  ? "linear-gradient(135deg, rgba(0, 255, 208, 0.2), rgba(0, 255, 208, 0.08))"
-                  : "rgba(32, 45, 68, 0.4)",
-                border: viewSettings.colorMode === mode.id
-                  ? "1px solid rgba(0, 255, 208, 0.4)"
-                  : "1px solid rgba(48, 68, 100, 0.3)",
-                color: viewSettings.colorMode === mode.id
-                  ? "var(--gmcp-color)"
-                  : "rgb(120, 140, 165)",
-              }}
-              whileHover={{
-                scale: 1.03,
-                boxShadow: viewSettings.colorMode === mode.id
-                  ? "0 0 15px rgba(0, 255, 208, 0.3)"
-                  : "none",
-              }}
-              whileTap={{ scale: 0.97 }}
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: index * 0.05 }}
-            >
-              <mode.icon className="w-3 h-3" />
-              {mode.label}
-            </motion.button>
-          ))}
-        </div>
+        <SectionLabel>{t("digitalTwin.layer")}</SectionLabel>
+        <ModeButtonGroup
+          options={colorModes}
+          value={viewSettings.colorMode}
+          onChange={setColorMode}
+          theme="gmcp"
+          columns={2}
+        />
       </div>
 
       {/* Camera Presets */}
       <div>
-        <label className="text-2xs uppercase tracking-widest font-mono text-grid-muted mb-2 block">
-          {t("digitalTwin.view3D")}
-        </label>
+        <SectionLabel>{t("digitalTwin.view3D")}</SectionLabel>
         <div className="flex gap-2">
-          <motion.button
+          <ControlButton
             onClick={() => setCameraPreset("overview")}
-            className="flex-1 px-3 py-2 rounded-lg text-xs font-body transition-all"
-            style={{
-              background: viewSettings.cameraPreset === "overview"
-                ? "linear-gradient(135deg, rgba(0, 255, 208, 0.2), rgba(0, 255, 208, 0.08))"
-                : "rgba(32, 45, 68, 0.4)",
-              border: viewSettings.cameraPreset === "overview"
-                ? "1px solid rgba(0, 255, 208, 0.4)"
-                : "1px solid rgba(48, 68, 100, 0.3)",
-              color: viewSettings.cameraPreset === "overview"
-                ? "var(--gmcp-color)"
-                : "rgb(120, 140, 165)",
-            }}
-            whileHover={{ scale: 1.03 }}
-            whileTap={{ scale: 0.97 }}
-          >
-            <Box className="w-3 h-3 inline mr-1.5" />
-            {t("digitalTwin.view3D")}
-          </motion.button>
-          <motion.button
+            icon={Box}
+            label={t("digitalTwin.view3D")}
+            active={viewSettings.cameraPreset === "overview"}
+            theme="gmcp"
+            className="flex-1"
+          />
+          <ControlButton
             onClick={resetCamera}
-            className="p-2 rounded-lg transition-all"
-            style={{
-              background: "rgba(32, 45, 68, 0.4)",
-              border: "1px solid rgba(48, 68, 100, 0.3)",
-            }}
-            title={t("digitalTwin.resetView")}
-            whileHover={{
-              scale: 1.1,
-              background: "rgba(0, 255, 208, 0.1)",
-              borderColor: "rgba(0, 255, 208, 0.3)",
-            }}
-            whileTap={{ scale: 0.9 }}
-          >
-            <RotateCcw className="w-4 h-4 text-grid-muted" />
-          </motion.button>
+            icon={RotateCcw}
+            theme="gmcp"
+          />
         </div>
       </div>
     </HUDPanel>
@@ -794,7 +487,7 @@ function ViewControls() {
 }
 
 // ============================================
-// Equipment Info Panel (Glass Card)
+// Equipment Info Panel
 // ============================================
 
 function EquipmentInfoPanel() {
@@ -804,7 +497,7 @@ function EquipmentInfoPanel() {
 
   if (!selectedEquipment) {
     return (
-      <HUDPanel title={t("digitalTwin.equipmentDetails")} icon={Info}>
+      <HUDPanel title={t("digitalTwin.equipmentDetails")} icon={Info} theme="gmcp">
         <motion.div
           className="flex flex-col items-center justify-center py-6 text-center"
           initial={{ opacity: 0 }}
@@ -839,7 +532,7 @@ function EquipmentInfoPanel() {
   const statusColor = STATUS_COLORS[selectedEquipment.status];
 
   return (
-    <HUDPanel title={t("digitalTwin.equipmentDetails")} icon={Info}>
+    <HUDPanel title={t("digitalTwin.equipmentDetails")} icon={Info} theme="gmcp">
       {/* Header with close button */}
       <div className="flex items-start justify-between mb-4">
         <div>
@@ -885,43 +578,48 @@ function EquipmentInfoPanel() {
         {measurements.voltage !== undefined && (
           <MeasurementRow
             label={t("digitalTwin.voltage")}
-            value={measurements.voltage}
+            value={<AnimatedNumber value={measurements.voltage} />}
             unit="kV"
             icon={Zap}
+            theme="gmcp"
           />
         )}
         {measurements.current !== undefined && (
           <MeasurementRow
             label={t("digitalTwin.current")}
-            value={measurements.current}
+            value={<AnimatedNumber value={measurements.current} />}
             unit="A"
             icon={Activity}
+            theme="gmcp"
           />
         )}
         {measurements.activePower !== undefined && (
           <MeasurementRow
             label={t("digitalTwin.power")}
-            value={measurements.activePower}
+            value={<AnimatedNumber value={measurements.activePower} />}
             unit="MW"
             icon={Gauge}
+            theme="gmcp"
           />
         )}
         {measurements.temperature !== undefined && (
           <MeasurementRow
             label={t("digitalTwin.temperature")}
-            value={measurements.temperature}
+            value={<AnimatedNumber value={measurements.temperature} />}
             unit="C"
             icon={Thermometer}
             warning={measurements.temperature > 60}
+            theme="gmcp"
           />
         )}
         {measurements.loadingPercent !== undefined && (
           <MeasurementRow
             label={t("digitalTwin.power")}
-            value={measurements.loadingPercent}
+            value={<AnimatedNumber value={measurements.loadingPercent} />}
             unit="%"
             icon={Gauge}
             warning={measurements.loadingPercent > 80}
+            theme="gmcp"
           />
         )}
       </div>
@@ -935,9 +633,7 @@ function EquipmentInfoPanel() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.2 }}
         >
-          <span className="text-2xs uppercase tracking-widest font-mono text-grid-muted block mb-2">
-            {t("faultDiagnosis.alarmList")}
-          </span>
+          <SectionLabel>{t("faultDiagnosis.alarmList")}</SectionLabel>
           <div className="space-y-1.5">
             {selectedEquipment.alarms.map((alarm, i) => (
               <motion.div
@@ -961,48 +657,6 @@ function EquipmentInfoPanel() {
         </motion.div>
       )}
     </HUDPanel>
-  );
-}
-
-// ============================================
-// Measurement Row Component
-// ============================================
-
-interface MeasurementRowProps {
-  label: string;
-  value: number;
-  unit: string;
-  icon: React.ComponentType<{ className?: string }>;
-  warning?: boolean;
-}
-
-function MeasurementRow({ label, value, unit, icon: Icon, warning }: MeasurementRowProps) {
-  return (
-    <motion.div
-      className="flex items-center justify-between px-3 py-2 rounded-lg"
-      style={{
-        background: warning
-          ? "rgba(255, 200, 0, 0.08)"
-          : "rgba(10, 14, 24, 0.5)",
-        border: warning
-          ? "1px solid rgba(255, 200, 0, 0.25)"
-          : "1px solid rgba(32, 45, 68, 0.4)",
-      }}
-      whileHover={{ scale: 1.02 }}
-    >
-      <div className="flex items-center gap-2">
-        <Icon
-          className={`w-3.5 h-3.5 ${warning ? "text-grid-warning" : "text-grid-gmcp"}`}
-        />
-        <span className="text-xs text-grid-muted font-body">{label}</span>
-      </div>
-      <span
-        className="text-sm font-display font-medium tabular-nums"
-        style={{ color: warning ? "rgb(255, 200, 0)" : "rgb(235, 245, 255)" }}
-      >
-        <AnimatedNumber value={value} suffix="" /> {unit}
-      </span>
-    </motion.div>
   );
 }
 
@@ -1032,72 +686,20 @@ function ScenarioControls() {
     loadScenarios();
   }, [loadScenarios]);
 
-  const [showScenarioDropdown, setShowScenarioDropdown] = useState(false);
   const selectedScenario = scenarios.find((s) => s.id === selectedScenarioId);
+  const dropdownOptions = scenarios.map((s) => ({ id: s.id, name: s.name, description: s.description }));
 
   return (
-    <HUDPanel title={t("digitalTwin.scenario")} icon={Activity}>
+    <HUDPanel title={t("digitalTwin.scenario")} icon={Activity} theme="gmcp">
       {/* Scenario Selector */}
-      <div className="relative mb-4">
-        <motion.button
-          onClick={() => setShowScenarioDropdown(!showScenarioDropdown)}
-          className="w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-body transition-all"
-          style={{
-            background: "rgba(32, 45, 68, 0.5)",
-            border: "1px solid rgba(48, 68, 100, 0.4)",
-            color: selectedScenario ? "rgb(235, 245, 255)" : "rgb(120, 140, 165)",
-          }}
-          whileHover={{
-            background: "rgba(32, 45, 68, 0.7)",
-            borderColor: "rgba(0, 255, 208, 0.3)",
-          }}
-        >
-          <span>{selectedScenario?.name || t("digitalTwin.loadScenario")}</span>
-          <motion.div animate={{ rotate: showScenarioDropdown ? 180 : 0 }}>
-            <ChevronDown className="w-4 h-4" />
-          </motion.div>
-        </motion.button>
-
-        <AnimatePresence>
-          {showScenarioDropdown && (
-            <motion.div
-              initial={{ opacity: 0, y: -10, scale: 0.95 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: -10, scale: 0.95 }}
-              transition={{ duration: 0.15 }}
-              className="absolute top-full left-0 right-0 mt-1 rounded-lg overflow-hidden z-20 max-h-48 overflow-y-auto"
-              style={{
-                background: "linear-gradient(150deg, rgba(20, 28, 44, 0.98), rgba(14, 20, 32, 0.95))",
-                border: "1px solid rgba(0, 255, 208, 0.2)",
-                backdropFilter: "blur(16px)",
-                boxShadow: "0 10px 40px rgba(0, 0, 0, 0.4)",
-              }}
-            >
-              {scenarios.map((scenario, index) => (
-                <motion.button
-                  key={scenario.id}
-                  onClick={() => {
-                    selectScenario(scenario.id);
-                    setShowScenarioDropdown(false);
-                  }}
-                  className="w-full text-left px-3 py-2.5 transition-all"
-                  style={{
-                    background: scenario.id === selectedScenarioId
-                      ? "rgba(0, 255, 208, 0.1)"
-                      : "transparent",
-                  }}
-                  initial={{ opacity: 0, x: -10 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={{ delay: index * 0.03 }}
-                  whileHover={{ background: "rgba(0, 255, 208, 0.08)" }}
-                >
-                  <div className="text-grid-text text-sm font-body">{scenario.name}</div>
-                  <div className="text-grid-muted text-2xs font-body">{scenario.description}</div>
-                </motion.button>
-              ))}
-            </motion.div>
-          )}
-        </AnimatePresence>
+      <div className="mb-4">
+        <HUDDropdown
+          options={dropdownOptions}
+          value={selectedScenarioId}
+          onChange={selectScenario}
+          placeholder={t("digitalTwin.loadScenario")}
+          theme="gmcp"
+        />
       </div>
 
       {/* Playback Controls */}
@@ -1145,7 +747,7 @@ function ScenarioControls() {
 
           {/* Control Buttons */}
           <div className="flex items-center justify-center gap-2 mb-4">
-            <ControlButton icon={SkipBack} onClick={stepBackward} title="Previous Event" />
+            <ControlButton icon={SkipBack} onClick={stepBackward} theme="gmcp" />
 
             {isPlaying ? (
               <motion.button
@@ -1155,7 +757,6 @@ function ScenarioControls() {
                   background: "linear-gradient(145deg, rgb(0, 255, 208), rgb(0, 200, 170))",
                   boxShadow: "0 0 20px rgba(0, 255, 208, 0.4)",
                 }}
-                title="Pause"
                 whileHover={{ scale: 1.1, boxShadow: "0 0 30px rgba(0, 255, 208, 0.6)" }}
                 whileTap={{ scale: 0.95 }}
               >
@@ -1169,7 +770,6 @@ function ScenarioControls() {
                   background: "linear-gradient(145deg, rgb(0, 255, 208), rgb(0, 200, 170))",
                   boxShadow: "0 0 20px rgba(0, 255, 208, 0.4)",
                 }}
-                title="Play"
                 whileHover={{ scale: 1.1, boxShadow: "0 0 30px rgba(0, 255, 208, 0.6)" }}
                 whileTap={{ scale: 0.95 }}
               >
@@ -1177,8 +777,8 @@ function ScenarioControls() {
               </motion.button>
             )}
 
-            <ControlButton icon={Square} onClick={stop} title="Stop" />
-            <ControlButton icon={SkipForward} onClick={stepForward} title="Next Event" />
+            <ControlButton icon={Square} onClick={stop} theme="gmcp" />
+            <ControlButton icon={SkipForward} onClick={stepForward} theme="gmcp" />
           </div>
 
           {/* Speed Control */}
@@ -1214,41 +814,6 @@ function ScenarioControls() {
 }
 
 // ============================================
-// Control Button Component
-// ============================================
-
-function ControlButton({
-  icon: Icon,
-  onClick,
-  title,
-}: {
-  icon: React.ComponentType<{ className?: string }>;
-  onClick: () => void;
-  title: string;
-}) {
-  return (
-    <motion.button
-      onClick={onClick}
-      className="p-2 rounded-lg transition-all"
-      style={{
-        background: "rgba(32, 45, 68, 0.5)",
-        border: "1px solid rgba(48, 68, 100, 0.4)",
-      }}
-      title={title}
-      whileHover={{
-        scale: 1.1,
-        background: "rgba(0, 255, 208, 0.1)",
-        borderColor: "rgba(0, 255, 208, 0.3)",
-        boxShadow: "0 0 15px rgba(0, 255, 208, 0.2)",
-      }}
-      whileTap={{ scale: 0.9 }}
-    >
-      <Icon className="w-4 h-4 text-grid-muted" />
-    </motion.button>
-  );
-}
-
-// ============================================
 // System Status Panel
 // ============================================
 
@@ -1259,7 +824,7 @@ function SystemStatus() {
   const equipmentCount = useDigitalTwinStore(selectEquipmentCount);
 
   return (
-    <HUDPanel title={t("digitalTwin.equipmentStatus")} icon={Activity}>
+    <HUDPanel title={t("digitalTwin.equipmentStatus")} icon={Activity} theme="gmcp">
       <div className="space-y-3">
         {/* Connection Status */}
         <motion.div
@@ -1297,57 +862,24 @@ function SystemStatus() {
 
         {/* Last Update */}
         {lastUpdateTime && (
-          <div
-            className="flex items-center justify-between px-3 py-2 rounded-lg"
-            style={{
-              background: "rgba(10, 14, 24, 0.5)",
-              border: "1px solid rgba(32, 45, 68, 0.4)",
-            }}
-          >
-            <span className="text-xs text-grid-muted font-body flex items-center gap-2">
-              <Clock className="w-4 h-4" style={{ color: "var(--gmcp-color)" }} />
-              {t("digitalTwin.realtime")}
-            </span>
-            <span className="text-2xs font-mono text-grid-text">
-              {new Date(lastUpdateTime).toLocaleTimeString()}
-            </span>
-          </div>
+          <MeasurementRow
+            label={t("digitalTwin.realtime")}
+            value={new Date(lastUpdateTime).toLocaleTimeString()}
+            icon={Clock}
+            theme="gmcp"
+          />
         )}
 
-        {/* Divider */}
-        <div
-          className="h-px"
-          style={{
-            background: "linear-gradient(90deg, transparent, rgba(0, 255, 208, 0.2), transparent)",
-          }}
-        />
+        <HUDDivider theme="gmcp" />
 
         {/* Equipment Summary */}
         <div>
-          <span className="text-2xs uppercase tracking-widest font-mono text-grid-muted block mb-2">
-            {t("digitalTwin.equipmentList")}
-          </span>
+          <SectionLabel>{t("digitalTwin.equipmentList")}</SectionLabel>
           <div className="grid grid-cols-2 gap-2">
-            <StatCard
-              value={equipmentCount.total}
-              label={t("common.all")}
-              color="var(--gmcp-color)"
-            />
-            <StatCard
-              value={equipmentCount.normal}
-              label={t("digitalTwin.normal")}
-              color="rgb(0, 255, 145)"
-            />
-            <StatCard
-              value={equipmentCount.warning}
-              label={t("digitalTwin.warning")}
-              color="rgb(255, 200, 0)"
-            />
-            <StatCard
-              value={equipmentCount.fault}
-              label={t("digitalTwin.fault")}
-              color="rgb(255, 55, 90)"
-            />
+            <MiniStatCard value={equipmentCount.total} label={t("common.all")} color="var(--gmcp-color)" />
+            <MiniStatCard value={equipmentCount.normal} label={t("digitalTwin.normal")} color="rgb(0, 255, 145)" />
+            <MiniStatCard value={equipmentCount.warning} label={t("digitalTwin.warning")} color="rgb(255, 200, 0)" />
+            <MiniStatCard value={equipmentCount.fault} label={t("digitalTwin.fault")} color="rgb(255, 55, 90)" />
           </div>
         </div>
       </div>
@@ -1356,10 +888,10 @@ function SystemStatus() {
 }
 
 // ============================================
-// Stat Card Component
+// Mini Stat Card Component
 // ============================================
 
-function StatCard({ value, label, color }: { value: number; label: string; color: string }) {
+function MiniStatCard({ value, label, color }: { value: number; label: string; color: string }) {
   return (
     <motion.div
       className="p-3 rounded-lg text-center"
@@ -1485,7 +1017,7 @@ export function DigitalTwin() {
   // Mobile panel state
   const [mobilePanel, setMobilePanel] = useState<'none' | 'left' | 'right'>('none');
 
-  // Modal state - controlled by user dismissal, auto-opens when equipment is selected
+  // Modal state
   const [modalDismissed, setModalDismissed] = useState(false);
   const prevEquipmentIdRef = useRef<string | null>(null);
 
@@ -1498,7 +1030,6 @@ export function DigitalTwin() {
     }
   }
 
-  // Modal is open when equipment is selected and not dismissed
   const modalOpen = selectedEquipment !== null && !modalDismissed;
 
   const handleCloseModal = useCallback(() => {
@@ -1580,7 +1111,7 @@ export function DigitalTwin() {
       initial="hidden"
       animate="visible"
     >
-      {/* Background Effects - Simplified on mobile */}
+      {/* Background Effects */}
       {!isMobile && (
         <div className="absolute inset-0 pointer-events-none overflow-hidden rounded-xl -z-10">
           <AnimatedGrid
@@ -1637,7 +1168,7 @@ export function DigitalTwin() {
         </div>
       )}
 
-      {/* Left Sidebar - Hidden on mobile, shown in overlay */}
+      {/* Left Sidebar */}
       {!isMobile && (
         <motion.div
           className="w-72 flex-shrink-0 space-y-4 overflow-y-auto scrollbar-thin"
@@ -1661,10 +1192,9 @@ export function DigitalTwin() {
         }}
         variants={fadeInScale}
       >
-        {/* Scan line effect - simplified on mobile */}
         {!isMobile && <ScanLine speed={12} color="rgba(0, 255, 208, 0.15)" />}
 
-        {/* Corner accents - hidden on mobile */}
+        {/* Corner accents */}
         {!isMobile && (
           <>
             <div
@@ -1682,7 +1212,6 @@ export function DigitalTwin() {
           </>
         )}
 
-        {/* Toolbar - repositioned on mobile */}
         {!isMobile && <Toolbar />}
 
         <CanvasErrorBoundary>
@@ -1704,7 +1233,7 @@ export function DigitalTwin() {
         </CanvasErrorBoundary>
       </motion.div>
 
-      {/* Right Sidebar - Hidden on mobile, shown in overlay */}
+      {/* Right Sidebar */}
       {!isMobile && (
         <motion.div
           className="w-72 flex-shrink-0 space-y-4 overflow-y-auto scrollbar-thin"
@@ -1719,7 +1248,6 @@ export function DigitalTwin() {
       <AnimatePresence>
         {isMobile && mobilePanel !== 'none' && (
           <>
-            {/* Backdrop */}
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
@@ -1727,7 +1255,6 @@ export function DigitalTwin() {
               className="absolute inset-0 bg-black/50 z-30"
               onClick={() => setMobilePanel('none')}
             />
-            {/* Panel */}
             <motion.div
               initial={{ y: '100%' }}
               animate={{ y: 0 }}
@@ -1740,7 +1267,6 @@ export function DigitalTwin() {
                 borderBottom: 'none',
               }}
             >
-              {/* Handle */}
               <div className="flex justify-center py-3">
                 <div className="w-10 h-1 rounded-full bg-grid-muted/50" />
               </div>

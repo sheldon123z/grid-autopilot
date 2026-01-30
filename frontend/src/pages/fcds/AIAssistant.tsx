@@ -41,6 +41,7 @@ import { useLocale } from "../../hooks/useLocale";
 import type { ChatMessage } from "../../types";
 import { AnimatedGrid, DataStream } from "../../components/effects";
 import { useMobile } from "../../hooks/useMobile";
+import { PLATFORM_COLORS } from "../../utils/animations";
 
 // ============================================
 // Types
@@ -60,12 +61,12 @@ type SeverityLevel = "critical" | "high" | "medium" | "low";
 // Storage key for FCDS assistant
 const FCDS_STORAGE_KEY = "grid-fcds-assistant-state";
 
-// FCDS Theme Colors
+// Use shared FCDS colors from PLATFORM_COLORS
 const FCDS_THEME = {
-  primary: "rgba(255, 107, 138, VAR)", // --fcds-color
-  glow: "rgba(255, 107, 138, 0.4)",
-  border: "rgba(255, 107, 138, 0.3)",
-  bg: "rgba(255, 107, 138, 0.1)",
+  primary: `rgba(${PLATFORM_COLORS.fcds.primaryRgb}, VAR)`,
+  glow: PLATFORM_COLORS.fcds.glow,
+  border: `rgba(${PLATFORM_COLORS.fcds.primaryRgb}, 0.3)`,
+  bg: `rgba(${PLATFORM_COLORS.fcds.primaryRgb}, 0.1)`,
 };
 
 // ============================================

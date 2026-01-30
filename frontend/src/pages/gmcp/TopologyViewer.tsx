@@ -17,46 +17,21 @@ import { Network, RefreshCw, Search, Layers, ZoomIn, ZoomOut, RotateCcw, Map, X,
 import type { TopologyGraph, TopologyNode, TopologyEdge } from "../../types";
 import { useTranslation } from "../../hooks/useTranslation";
 import { useMobile } from "../../hooks/useMobile";
+import { useGraphDrag } from "../../hooks/useGraphDrag";
 import { PageHeader } from "../../components/ui/PageHeader";
 import { FilterChip, FilterChipGroup } from "../../components/ui/FilterBar";
 import { AnimatedGrid, EnergyParticles } from "../../components/effects";
+import { containerVariants, itemVariants, PLATFORM_COLORS } from "../../utils/animations";
 
 // ══════════════════════════════════════════════════════════════════════════════
 // Constants & Theme Configuration
 // ══════════════════════════════════════════════════════════════════════════════
 
+// Extended GMCP colors with surface variants
 const GMCP_COLORS = {
-  primary: "#00ffd0",
-  primaryRgb: "0, 255, 208",
-  secondary: "#00e6bc",
-  dim: "#00b894",
-  glow: "rgba(0, 255, 208, 0.5)",
-  glowSoft: "rgba(0, 255, 208, 0.25)",
+  ...PLATFORM_COLORS.gmcp,
   surface: "rgba(14, 20, 32, 0.95)",
   surfaceLight: "rgba(20, 28, 44, 0.9)",
-};
-
-// Animation variants
-const containerVariants = {
-  hidden: { opacity: 0 },
-  visible: {
-    opacity: 1,
-    transition: { staggerChildren: 0.1 }
-  }
-};
-
-const itemVariants = {
-  hidden: { opacity: 0, y: 20 },
-  visible: { opacity: 1, y: 0, transition: { duration: 0.4, ease: "easeOut" } }
-};
-
-const cardHoverVariants = {
-  rest: { scale: 1, borderColor: "rgba(32, 45, 68, 0.7)" },
-  hover: {
-    scale: 1.02,
-    borderColor: GMCP_COLORS.primary,
-    transition: { duration: 0.2 }
-  }
 };
 
 // ══════════════════════════════════════════════════════════════════════════════
@@ -210,8 +185,6 @@ export function TopologyViewer() {
   const [searchFocused, setSearchFocused] = useState(false);
   const [graphNodes, setGraphNodes] = useState<GraphNode[]>([]);
   const [graphEdges, setGraphEdges] = useState<GraphEdge[]>([]);
-  const [dragging, setDragging] = useState<string | null>(null);
-  const [offset, setOffset] = useState({ x: 0, y: 0 });
   const [confidenceThreshold, setConfidenceThreshold] = useState(0.5);
   const [pathStartNode, setPathStartNode] = useState<string | null>(null);
   const [pathEndNode, setPathEndNode] = useState<string | null>(null);
@@ -230,6 +203,12 @@ export function TopologyViewer() {
   });
   const svgRef = useRef<SVGSVGElement>(null);
   const minimapRef = useRef<SVGSVGElement>(null);
+
+  // Use drag hook for node dragging
+  const { dragging, handleNodeMouseDown, handleMouseMove, handleMouseUp } = useGraphDrag<GraphNode>(
+    svgRef,
+    setGraphNodes
+  );
 
   // Load topology data
   useEffect(() => {
@@ -271,36 +250,12 @@ export function TopologyViewer() {
     }
   };
 
-  const handleNodeMouseDown = (e: React.MouseEvent, nodeId: string) => {
-    e.preventDefault();
-    setDragging(nodeId);
-    const node = graphNodes.find((n) => n.id === nodeId);
-    if (node && svgRef.current) {
-      const rect = svgRef.current.getBoundingClientRect();
-      setOffset({
-        x: e.clientX - rect.left - node.x,
-        y: e.clientY - rect.top - node.y,
-      });
-    }
-  };
-
-  const handleMouseMove = useCallback(
+  const handleSvgMouseMove = useCallback(
     (e: React.MouseEvent) => {
-      if (!dragging || !svgRef.current) return;
-      const rect = svgRef.current.getBoundingClientRect();
-      const x = e.clientX - rect.left - offset.x;
-      const y = e.clientY - rect.top - offset.y;
-
-      setGraphNodes((nodes) =>
-        nodes.map((n) => (n.id === dragging ? { ...n, x, y } : n))
-      );
+      handleMouseMove(e, graphNodes);
     },
-    [dragging, offset]
+    [handleMouseMove, graphNodes]
   );
-
-  const handleMouseUp = () => {
-    setDragging(null);
-  };
 
   const handleNodeClick = (node: TopologyNode) => {
     setSelectedNode(node);
@@ -726,7 +681,7 @@ export function TopologyViewer() {
                     ref={svgRef}
                     width="100%"
                     height="100%"
-                    onMouseMove={handleMouseMove}
+                    onMouseMove={handleSvgMouseMove}
                     onMouseUp={handleMouseUp}
                     onMouseLeave={handleMouseUp}
                     className="cursor-grab"
@@ -841,7 +796,7 @@ export function TopologyViewer() {
                         <g
                           key={node.id}
                           transform={`translate(${node.x}, ${node.y})`}
-                          onMouseDown={(e) => handleNodeMouseDown(e, node.id)}
+                          onMouseDown={(e) => handleNodeMouseDown(e, node.id, graphNodes)}
                           onMouseEnter={() => setHoveredNode(node.id)}
                           onMouseLeave={() => setHoveredNode(null)}
                           onClick={() => handleNodeClick(node.data)}

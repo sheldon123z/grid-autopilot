@@ -30,28 +30,30 @@ import {
   Zap,
   Settings,
   Lock,
-  Unlock,
-  Eye,
-  EyeOff,
   Edit3,
   X,
 } from 'lucide-react';
 import { authApi } from '../../api/authApi';
-import type { UserUpdate, UserResponse, UserProfileUpdate } from '../../types/auth';
+import type { UserResponse, UserProfileUpdate } from '../../types/auth';
 import { TextInput, PasswordInput } from '../../components/ui/FormInput';
 import { PasswordStrength } from '../../components/auth/PasswordStrength';
 import { validatePassword } from '../../utils/passwordStrength';
 import { useAuthStore } from '../../stores/authStore';
 import { AnimatedGrid, EnergyParticles, PowerPulse } from '../../components/effects';
+import {
+  containerVariants as sharedContainerVariants,
+  itemSpringVariants,
+  cardVariants as sharedCardVariants,
+} from '../../utils/animations';
 
 // ============================================
-// Animation Variants
+// Animation Variants (using shared base with local extensions)
 // ============================================
 
 const containerVariants = {
-  hidden: { opacity: 0 },
+  ...sharedContainerVariants,
   visible: {
-    opacity: 1,
+    ...sharedContainerVariants.visible,
     transition: {
       staggerChildren: 0.08,
       delayChildren: 0.1,
@@ -59,23 +61,9 @@ const containerVariants = {
   },
 };
 
-const itemVariants = {
-  hidden: { opacity: 0, y: 20 },
-  visible: {
-    opacity: 1,
-    y: 0,
-    transition: { type: 'spring', stiffness: 100, damping: 15 },
-  },
-};
+const itemVariants = itemSpringVariants;
 
-const cardVariants = {
-  hidden: { opacity: 0, scale: 0.95 },
-  visible: {
-    opacity: 1,
-    scale: 1,
-    transition: { type: 'spring', stiffness: 100, damping: 15 },
-  },
-};
+const cardVariants = sharedCardVariants;
 
 // ============================================
 // Types

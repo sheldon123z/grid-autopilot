@@ -39,6 +39,10 @@ import { DataTable, ColumnDef, SortState } from '../../components/ui/DataTable';
 import { useAuthStore } from '../../stores/authStore';
 import { AnimatedGrid, DataStream, ScanLine } from '../../components/effects';
 import { useMobile } from '../../hooks/useMobile';
+import {
+  containerFastVariants,
+  expandVariants as sharedExpandVariants,
+} from '../../utils/animations';
 
 // ============================================
 // Constants
@@ -76,31 +80,19 @@ const STATUS_OPTIONS = [
 ];
 
 // ============================================
-// Animation Variants
+// Animation Variants (using shared base)
 // ============================================
 
-const containerVariants = {
-  hidden: { opacity: 0 },
-  visible: {
-    opacity: 1,
-    transition: {
-      staggerChildren: 0.05,
-    },
-  },
-};
+const containerVariants = containerFastVariants;
 
 const filterPanelVariants = {
   hidden: {
-    opacity: 0,
-    height: 0,
+    ...sharedExpandVariants.collapsed,
     scale: 0.98,
-    transition: {
-      duration: 0.2,
-    },
+    transition: { duration: 0.2 },
   },
   visible: {
-    opacity: 1,
-    height: 'auto',
+    ...sharedExpandVariants.expanded,
     scale: 1,
     transition: {
       duration: 0.3,
@@ -128,9 +120,7 @@ const detailsVariants = {
     opacity: 0,
     height: 0,
     y: -10,
-    transition: {
-      duration: 0.2,
-    },
+    transition: { duration: 0.2 },
   },
 };
 

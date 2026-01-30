@@ -23,7 +23,8 @@ import {
   Activity,
 } from "lucide-react";
 import { AnimatedGrid } from "../../components/effects";
-import { useMobile } from "../../hooks/useMobile";
+import { AnimatedNumber, GlowButton } from "../../components/ui";
+import { containerVariants, itemVariants } from "../../utils/animations";
 
 // ============================================
 // Types
@@ -211,45 +212,6 @@ const taskGraphApi = {
 };
 
 // ============================================
-// Animated Number Component
-// ============================================
-
-const AnimatedNumber = memo(function AnimatedNumber({
-  value,
-  suffix = ""
-}: {
-  value: number;
-  suffix?: string
-}) {
-  const [displayValue, setDisplayValue] = useState(0);
-  const startValueRef = useRef(0);
-
-  useEffect(() => {
-    const duration = 800;
-    const startTime = Date.now();
-    startValueRef.current = displayValue;
-
-    const animate = () => {
-      const elapsed = Date.now() - startTime;
-      const progress = Math.min(elapsed / duration, 1);
-      const easeOut = 1 - Math.pow(1 - progress, 3);
-      const current = startValueRef.current + (value - startValueRef.current) * easeOut;
-
-      setDisplayValue(Math.round(current));
-
-      if (progress < 1) {
-        requestAnimationFrame(animate);
-      }
-    };
-
-    requestAnimationFrame(animate);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [value]);
-
-  return <span>{displayValue}{suffix}</span>;
-});
-
-// ============================================
 // Status Badge Component
 // ============================================
 
@@ -276,44 +238,6 @@ function StatusBadge({ status }: { status: string }) {
       <Icon className={`w-3 h-3 ${status === 'running' ? 'animate-spin' : ''}`} />
       <span>{config.label}</span>
     </motion.span>
-  );
-}
-
-// ============================================
-// Glowing Button Component
-// ============================================
-
-function GlowButton({
-  children,
-  onClick,
-  variant = "primary",
-  disabled = false,
-  className = "",
-}: {
-  children: React.ReactNode;
-  onClick?: () => void;
-  variant?: "primary" | "secondary" | "danger";
-  disabled?: boolean;
-  className?: string;
-}) {
-  const baseStyles = "relative px-4 py-2 rounded-lg font-medium text-sm transition-all duration-300 flex items-center gap-2";
-
-  const variantStyles = {
-    primary: `bg-purple-500/20 border border-purple-500/50 text-purple-300 hover:bg-purple-500/30 hover:border-purple-400 disabled:opacity-50`,
-    secondary: `bg-slate-500/20 border border-slate-500/40 text-slate-300 hover:bg-slate-500/30 disabled:opacity-50`,
-    danger: `bg-red-500/20 border border-red-500/40 text-red-300 hover:bg-red-500/30 disabled:opacity-50`,
-  };
-
-  return (
-    <motion.button
-      onClick={onClick}
-      disabled={disabled}
-      className={`${baseStyles} ${variantStyles[variant]} ${className}`}
-      whileHover={!disabled ? { scale: 1.02, boxShadow: variant === 'primary' ? ISDP_GLOW : 'none' } : {}}
-      whileTap={!disabled ? { scale: 0.98 } : {}}
-    >
-      {children}
-    </motion.button>
   );
 }
 

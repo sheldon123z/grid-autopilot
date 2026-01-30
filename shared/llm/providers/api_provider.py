@@ -8,6 +8,7 @@ This module provides LLM providers for various remote APIs:
 - Generic OpenAI-compatible APIs (DeepSeek, Moonshot, etc.)
 """
 
+import json
 import time
 from datetime import datetime
 from typing import Any, AsyncIterator, Dict, Iterator, List, Optional
@@ -21,23 +22,24 @@ from shared.llm.config import (
     OpenAIConfig,
 )
 from shared.llm.provider import (
-    AuthenticationError,
     GenerationConfig,
     InvalidRequestError,
     LLMProvider,
-    LLMProviderError,
     LLMResponse,
     Message,
     MessageRole,
-    ModelNotFoundError,
     ProviderCapabilities,
-    RateLimitError,
     StreamChunk,
     UsageStats,
 )
+from shared.llm.providers.http_client_mixin import (
+    HTTPClientMixin,
+    OpenAIFormatMixin,
+    StandardErrorHandler,
+)
 
 
-class OpenAIProvider(LLMProvider):
+class OpenAIProvider(LLMProvider, HTTPClientMixin, OpenAIFormatMixin, StandardErrorHandler):
     """
     Provider for OpenAI API.
 
@@ -49,7 +51,6 @@ class OpenAIProvider(LLMProvider):
             model="gpt-4o",
         )
         provider = OpenAIProvider(config)
-
         response = provider.generate("What is the capital of France?")
     """
 
@@ -58,11 +59,10 @@ class OpenAIProvider(LLMProvider):
         super().__init__(model=config.model)
         self._config = config
         self._api_key = config.api_key.get_secret_value()
-        self._base_url = config.base_url or "https://api.openai.com/v1"
+        self._base_url_str = config.base_url or "https://api.openai.com/v1"
         self._organization = config.organization
-        self._timeout = config.timeout
+        self._timeout_val = config.timeout
 
-        # Set default generation config
         self._default_config = GenerationConfig(
             temperature=config.default_temperature,
             max_tokens=config.default_max_tokens,
@@ -76,21 +76,26 @@ class OpenAIProvider(LLMProvider):
         return "openai"
 
     @property
+    def _timeout(self) -> float:
+        return self._timeout_val
+
+    @property
     def capabilities(self) -> ProviderCapabilities:
-        # Capabilities vary by model
         is_o1 = self._model.startswith("o1")
         return ProviderCapabilities(
-            streaming=not is_o1,  # o1 models don't support streaming
+            streaming=not is_o1,
             function_calling=not is_o1,
             vision="vision" in self._model or self._model in ("gpt-4o", "gpt-4o-mini"),
             embeddings=False,
             json_mode=True,
-            system_messages=not is_o1,  # o1 models don't support system messages
+            system_messages=not is_o1,
             max_context_length=128000 if "gpt-4" in self._model else 16385,
         )
 
+    def _get_base_url(self) -> str:
+        return self._base_url_str
+
     def _get_headers(self) -> Dict[str, str]:
-        """Get request headers."""
         headers = {
             "Content-Type": "application/json",
             "Authorization": f"Bearer {self._api_key}",
@@ -98,24 +103,6 @@ class OpenAIProvider(LLMProvider):
         if self._organization:
             headers["OpenAI-Organization"] = self._organization
         return headers
-
-    def _get_sync_client(self) -> httpx.Client:
-        if self._sync_client is None:
-            self._sync_client = httpx.Client(
-                base_url=self._base_url,
-                headers=self._get_headers(),
-                timeout=self._timeout,
-            )
-        return self._sync_client
-
-    def _get_async_client(self) -> httpx.AsyncClient:
-        if self._async_client is None:
-            self._async_client = httpx.AsyncClient(
-                base_url=self._base_url,
-                headers=self._get_headers(),
-                timeout=self._timeout,
-            )
-        return self._async_client
 
     def _build_request_body(
         self,
@@ -130,7 +117,6 @@ class OpenAIProvider(LLMProvider):
             "stream": stream,
         }
 
-        # o1 models have different parameter support
         is_o1 = self._model.startswith("o1")
 
         if not is_o1:
@@ -161,60 +147,10 @@ class OpenAIProvider(LLMProvider):
         return body
 
     def _handle_error(self, response: httpx.Response) -> None:
-        """Handle error responses."""
-        if response.status_code == 401:
-            raise AuthenticationError(
-                "Invalid API key",
-                provider=self.provider_name,
-                status_code=401,
-            )
-        elif response.status_code == 429:
-            raise RateLimitError(
-                "Rate limit exceeded",
-                provider=self.provider_name,
-                status_code=429,
-            )
-        elif response.status_code == 404:
-            raise ModelNotFoundError(
-                f"Model not found: {self._model}",
-                provider=self.provider_name,
-                status_code=404,
-            )
-        elif response.status_code >= 400:
-            raise LLMProviderError(
-                f"OpenAI API error: {response.status_code}",
-                provider=self.provider_name,
-                status_code=response.status_code,
-                response_body=response.text,
-            )
+        self._handle_http_error(response)
 
     def _parse_response(self, response_data: Dict[str, Any], latency_ms: float) -> LLMResponse:
-        """Parse API response."""
-        choice = response_data.get("choices", [{}])[0]
-        message = choice.get("message", {})
-
-        usage_data = response_data.get("usage", {})
-        usage = UsageStats(
-            prompt_tokens=usage_data.get("prompt_tokens", 0),
-            completion_tokens=usage_data.get("completion_tokens", 0),
-            total_tokens=usage_data.get("total_tokens", 0),
-        )
-
-        return LLMResponse(
-            content=message.get("content", ""),
-            finish_reason=choice.get("finish_reason"),
-            model=response_data.get("model", self._model),
-            usage=usage,
-            function_call=message.get("function_call"),
-            tool_calls=message.get("tool_calls"),
-            raw_response=response_data,
-            created_at=datetime.now(),
-            provider=self.provider_name,
-            latency_ms=latency_ms,
-        )
-
-    def _messages_from_prompt(self, prompt: str) -> List[Message]:
-        return [Message(role=MessageRole.USER, content=prompt)]
+        return self._parse_openai_response(response_data, latency_ms)
 
     # Synchronous methods
     def generate(
@@ -223,8 +159,7 @@ class OpenAIProvider(LLMProvider):
         config: Optional[GenerationConfig] = None,
         **kwargs: Any,
     ) -> LLMResponse:
-        messages = self._messages_from_prompt(prompt)
-        return self.chat(messages, config, **kwargs)
+        return self.chat(self._messages_from_prompt(prompt), config, **kwargs)
 
     def chat(
         self,
@@ -253,8 +188,7 @@ class OpenAIProvider(LLMProvider):
         config: Optional[GenerationConfig] = None,
         **kwargs: Any,
     ) -> Iterator[StreamChunk]:
-        messages = self._messages_from_prompt(prompt)
-        yield from self.stream_chat(messages, config, **kwargs)
+        yield from self.stream_chat(self._messages_from_prompt(prompt), config, **kwargs)
 
     def stream_chat(
         self,
@@ -272,33 +206,7 @@ class OpenAIProvider(LLMProvider):
 
         with client.stream("POST", "/chat/completions", json=body) as response:
             self._handle_error(response)
-
-            for line in response.iter_lines():
-                if not line or line.startswith(":"):
-                    continue
-
-                if line.startswith("data: "):
-                    data = line[6:]
-                    if data == "[DONE]":
-                        yield StreamChunk(is_final=True)
-                        break
-
-                    import json
-
-                    try:
-                        chunk_data = json.loads(data)
-                        choice = chunk_data.get("choices", [{}])[0]
-                        delta = choice.get("delta", {})
-
-                        yield StreamChunk(
-                            content=delta.get("content", ""),
-                            finish_reason=choice.get("finish_reason"),
-                            function_call=delta.get("function_call"),
-                            tool_calls=delta.get("tool_calls"),
-                            is_final=choice.get("finish_reason") is not None,
-                        )
-                    except json.JSONDecodeError:
-                        continue
+            yield from self._iter_openai_stream(response)
 
     # Async methods
     async def agenerate(
@@ -307,8 +215,7 @@ class OpenAIProvider(LLMProvider):
         config: Optional[GenerationConfig] = None,
         **kwargs: Any,
     ) -> LLMResponse:
-        messages = self._messages_from_prompt(prompt)
-        return await self.achat(messages, config, **kwargs)
+        return await self.achat(self._messages_from_prompt(prompt), config, **kwargs)
 
     async def achat(
         self,
@@ -337,8 +244,7 @@ class OpenAIProvider(LLMProvider):
         config: Optional[GenerationConfig] = None,
         **kwargs: Any,
     ) -> AsyncIterator[StreamChunk]:
-        messages = self._messages_from_prompt(prompt)
-        async for chunk in self.astream_chat(messages, config, **kwargs):
+        async for chunk in self.astream_chat(self._messages_from_prompt(prompt), config, **kwargs):
             yield chunk
 
     async def astream_chat(
@@ -357,46 +263,11 @@ class OpenAIProvider(LLMProvider):
 
         async with client.stream("POST", "/chat/completions", json=body) as response:
             self._handle_error(response)
-
-            async for line in response.aiter_lines():
-                if not line or line.startswith(":"):
-                    continue
-
-                if line.startswith("data: "):
-                    data = line[6:]
-                    if data == "[DONE]":
-                        yield StreamChunk(is_final=True)
-                        break
-
-                    import json
-
-                    try:
-                        chunk_data = json.loads(data)
-                        choice = chunk_data.get("choices", [{}])[0]
-                        delta = choice.get("delta", {})
-
-                        yield StreamChunk(
-                            content=delta.get("content", ""),
-                            finish_reason=choice.get("finish_reason"),
-                            function_call=delta.get("function_call"),
-                            tool_calls=delta.get("tool_calls"),
-                            is_final=choice.get("finish_reason") is not None,
-                        )
-                    except json.JSONDecodeError:
-                        continue
-
-    def close(self) -> None:
-        if self._sync_client:
-            self._sync_client.close()
-            self._sync_client = None
-
-    async def aclose(self) -> None:
-        if self._async_client:
-            await self._async_client.aclose()
-            self._async_client = None
+            async for chunk in self._aiter_openai_stream(response):
+                yield chunk
 
 
-class AnthropicProvider(LLMProvider):
+class AnthropicProvider(LLMProvider, HTTPClientMixin, StandardErrorHandler):
     """
     Provider for Anthropic Claude API.
 
@@ -408,7 +279,6 @@ class AnthropicProvider(LLMProvider):
             model="claude-sonnet-4-20250514",
         )
         provider = AnthropicProvider(config)
-
         response = provider.generate("What is the capital of France?")
     """
 
@@ -417,8 +287,8 @@ class AnthropicProvider(LLMProvider):
         super().__init__(model=config.model)
         self._config = config
         self._api_key = config.api_key.get_secret_value()
-        self._base_url = config.base_url or "https://api.anthropic.com"
-        self._timeout = config.timeout
+        self._base_url_str = config.base_url or "https://api.anthropic.com"
+        self._timeout_val = config.timeout
 
         self._default_config = GenerationConfig(
             temperature=config.default_temperature,
@@ -433,6 +303,10 @@ class AnthropicProvider(LLMProvider):
         return "anthropic"
 
     @property
+    def _timeout(self) -> float:
+        return self._timeout_val
+
+    @property
     def capabilities(self) -> ProviderCapabilities:
         return ProviderCapabilities(
             streaming=True,
@@ -444,6 +318,9 @@ class AnthropicProvider(LLMProvider):
             max_context_length=200000,
         )
 
+    def _get_base_url(self) -> str:
+        return self._base_url_str
+
     def _get_headers(self) -> Dict[str, str]:
         return {
             "Content-Type": "application/json",
@@ -451,23 +328,8 @@ class AnthropicProvider(LLMProvider):
             "anthropic-version": "2023-06-01",
         }
 
-    def _get_sync_client(self) -> httpx.Client:
-        if self._sync_client is None:
-            self._sync_client = httpx.Client(
-                base_url=self._base_url,
-                headers=self._get_headers(),
-                timeout=self._timeout,
-            )
-        return self._sync_client
-
-    def _get_async_client(self) -> httpx.AsyncClient:
-        if self._async_client is None:
-            self._async_client = httpx.AsyncClient(
-                base_url=self._base_url,
-                headers=self._get_headers(),
-                timeout=self._timeout,
-            )
-        return self._async_client
+    def _get_error_prefix(self) -> str:
+        return "Anthropic"
 
     def _convert_messages(
         self, messages: List[Message]
@@ -503,7 +365,6 @@ class AnthropicProvider(LLMProvider):
 
         if system_prompt:
             body["system"] = system_prompt
-
         if config.temperature is not None:
             body["temperature"] = config.temperature
         if config.top_p is not None:
@@ -520,25 +381,7 @@ class AnthropicProvider(LLMProvider):
         return body
 
     def _handle_error(self, response: httpx.Response) -> None:
-        if response.status_code == 401:
-            raise AuthenticationError(
-                "Invalid API key",
-                provider=self.provider_name,
-                status_code=401,
-            )
-        elif response.status_code == 429:
-            raise RateLimitError(
-                "Rate limit exceeded",
-                provider=self.provider_name,
-                status_code=429,
-            )
-        elif response.status_code >= 400:
-            raise LLMProviderError(
-                f"Anthropic API error: {response.status_code}",
-                provider=self.provider_name,
-                status_code=response.status_code,
-                response_body=response.text,
-            )
+        self._handle_http_error(response)
 
     def _parse_response(self, response_data: Dict[str, Any], latency_ms: float) -> LLMResponse:
         """Parse Anthropic API response."""
@@ -574,6 +417,58 @@ class AnthropicProvider(LLMProvider):
     def _messages_from_prompt(self, prompt: str) -> List[Message]:
         return [Message(role=MessageRole.USER, content=prompt)]
 
+    def _parse_anthropic_stream_event(self, event_data: Dict[str, Any]) -> Optional[StreamChunk]:
+        """Parse a single Anthropic SSE event."""
+        event_type = event_data.get("type")
+
+        if event_type == "content_block_delta":
+            delta = event_data.get("delta", {})
+            if delta.get("type") == "text_delta":
+                return StreamChunk(content=delta.get("text", ""), is_final=False)
+        elif event_type == "message_stop":
+            return StreamChunk(is_final=True)
+        elif event_type == "message_delta":
+            return StreamChunk(
+                finish_reason=event_data.get("delta", {}).get("stop_reason"),
+                is_final=True,
+            )
+
+        return None
+
+    def _iter_anthropic_stream(self, response: httpx.Response) -> Iterator[StreamChunk]:
+        """Iterate over Anthropic SSE stream."""
+        for line in response.iter_lines():
+            if not line or not line.startswith("data: "):
+                continue
+
+            try:
+                event_data = json.loads(line[6:])
+                chunk = self._parse_anthropic_stream_event(event_data)
+                if chunk is not None:
+                    yield chunk
+                    if chunk.is_final:
+                        break
+            except json.JSONDecodeError:
+                continue
+
+    async def _aiter_anthropic_stream(
+        self, response: httpx.Response
+    ) -> AsyncIterator[StreamChunk]:
+        """Iterate over Anthropic SSE stream (async)."""
+        async for line in response.aiter_lines():
+            if not line or not line.startswith("data: "):
+                continue
+
+            try:
+                event_data = json.loads(line[6:])
+                chunk = self._parse_anthropic_stream_event(event_data)
+                if chunk is not None:
+                    yield chunk
+                    if chunk.is_final:
+                        break
+            except json.JSONDecodeError:
+                continue
+
     # Synchronous methods
     def generate(
         self,
@@ -581,8 +476,7 @@ class AnthropicProvider(LLMProvider):
         config: Optional[GenerationConfig] = None,
         **kwargs: Any,
     ) -> LLMResponse:
-        messages = self._messages_from_prompt(prompt)
-        return self.chat(messages, config, **kwargs)
+        return self.chat(self._messages_from_prompt(prompt), config, **kwargs)
 
     def chat(
         self,
@@ -611,8 +505,7 @@ class AnthropicProvider(LLMProvider):
         config: Optional[GenerationConfig] = None,
         **kwargs: Any,
     ) -> Iterator[StreamChunk]:
-        messages = self._messages_from_prompt(prompt)
-        yield from self.stream_chat(messages, config, **kwargs)
+        yield from self.stream_chat(self._messages_from_prompt(prompt), config, **kwargs)
 
     def stream_chat(
         self,
@@ -630,37 +523,7 @@ class AnthropicProvider(LLMProvider):
 
         with client.stream("POST", "/v1/messages", json=body) as response:
             self._handle_error(response)
-
-            for line in response.iter_lines():
-                if not line:
-                    continue
-
-                if line.startswith("data: "):
-                    data = line[6:]
-
-                    import json
-
-                    try:
-                        event_data = json.loads(data)
-                        event_type = event_data.get("type")
-
-                        if event_type == "content_block_delta":
-                            delta = event_data.get("delta", {})
-                            if delta.get("type") == "text_delta":
-                                yield StreamChunk(
-                                    content=delta.get("text", ""),
-                                    is_final=False,
-                                )
-                        elif event_type == "message_stop":
-                            yield StreamChunk(is_final=True)
-                            break
-                        elif event_type == "message_delta":
-                            yield StreamChunk(
-                                finish_reason=event_data.get("delta", {}).get("stop_reason"),
-                                is_final=True,
-                            )
-                    except json.JSONDecodeError:
-                        continue
+            yield from self._iter_anthropic_stream(response)
 
     # Async methods
     async def agenerate(
@@ -669,8 +532,7 @@ class AnthropicProvider(LLMProvider):
         config: Optional[GenerationConfig] = None,
         **kwargs: Any,
     ) -> LLMResponse:
-        messages = self._messages_from_prompt(prompt)
-        return await self.achat(messages, config, **kwargs)
+        return await self.achat(self._messages_from_prompt(prompt), config, **kwargs)
 
     async def achat(
         self,
@@ -699,8 +561,7 @@ class AnthropicProvider(LLMProvider):
         config: Optional[GenerationConfig] = None,
         **kwargs: Any,
     ) -> AsyncIterator[StreamChunk]:
-        messages = self._messages_from_prompt(prompt)
-        async for chunk in self.astream_chat(messages, config, **kwargs):
+        async for chunk in self.astream_chat(self._messages_from_prompt(prompt), config, **kwargs):
             yield chunk
 
     async def astream_chat(
@@ -719,50 +580,11 @@ class AnthropicProvider(LLMProvider):
 
         async with client.stream("POST", "/v1/messages", json=body) as response:
             self._handle_error(response)
-
-            async for line in response.aiter_lines():
-                if not line:
-                    continue
-
-                if line.startswith("data: "):
-                    data = line[6:]
-
-                    import json
-
-                    try:
-                        event_data = json.loads(data)
-                        event_type = event_data.get("type")
-
-                        if event_type == "content_block_delta":
-                            delta = event_data.get("delta", {})
-                            if delta.get("type") == "text_delta":
-                                yield StreamChunk(
-                                    content=delta.get("text", ""),
-                                    is_final=False,
-                                )
-                        elif event_type == "message_stop":
-                            yield StreamChunk(is_final=True)
-                            break
-                        elif event_type == "message_delta":
-                            yield StreamChunk(
-                                finish_reason=event_data.get("delta", {}).get("stop_reason"),
-                                is_final=True,
-                            )
-                    except json.JSONDecodeError:
-                        continue
-
-    def close(self) -> None:
-        if self._sync_client:
-            self._sync_client.close()
-            self._sync_client = None
-
-    async def aclose(self) -> None:
-        if self._async_client:
-            await self._async_client.aclose()
-            self._async_client = None
+            async for chunk in self._aiter_anthropic_stream(response):
+                yield chunk
 
 
-class AzureOpenAIProvider(LLMProvider):
+class AzureOpenAIProvider(LLMProvider, HTTPClientMixin, OpenAIFormatMixin, StandardErrorHandler):
     """
     Provider for Azure OpenAI Service.
 
@@ -773,7 +595,6 @@ class AzureOpenAIProvider(LLMProvider):
             deployment_name="gpt-4o",
         )
         provider = AzureOpenAIProvider(config)
-
         response = provider.generate("What is the capital of France?")
     """
 
@@ -785,7 +606,7 @@ class AzureOpenAIProvider(LLMProvider):
         self._endpoint = config.endpoint
         self._deployment = config.deployment_name
         self._api_version = config.api_version
-        self._timeout = config.timeout
+        self._timeout_val = config.timeout
 
         self._default_config = GenerationConfig(
             temperature=config.default_temperature,
@@ -798,6 +619,10 @@ class AzureOpenAIProvider(LLMProvider):
     @property
     def provider_name(self) -> str:
         return "azure_openai"
+
+    @property
+    def _timeout(self) -> float:
+        return self._timeout_val
 
     @property
     def capabilities(self) -> ProviderCapabilities:
@@ -820,23 +645,11 @@ class AzureOpenAIProvider(LLMProvider):
             "api-key": self._api_key,
         }
 
-    def _get_sync_client(self) -> httpx.Client:
-        if self._sync_client is None:
-            self._sync_client = httpx.Client(
-                base_url=self._get_base_url(),
-                headers=self._get_headers(),
-                timeout=self._timeout,
-            )
-        return self._sync_client
+    def _get_error_prefix(self) -> str:
+        return "Azure OpenAI"
 
-    def _get_async_client(self) -> httpx.AsyncClient:
-        if self._async_client is None:
-            self._async_client = httpx.AsyncClient(
-                base_url=self._get_base_url(),
-                headers=self._get_headers(),
-                timeout=self._timeout,
-            )
-        return self._async_client
+    def _get_chat_endpoint(self) -> str:
+        return f"/chat/completions?api-version={self._api_version}"
 
     def _build_request_body(
         self,
@@ -876,52 +689,10 @@ class AzureOpenAIProvider(LLMProvider):
         return body
 
     def _handle_error(self, response: httpx.Response) -> None:
-        if response.status_code == 401:
-            raise AuthenticationError(
-                "Invalid API key",
-                provider=self.provider_name,
-                status_code=401,
-            )
-        elif response.status_code == 429:
-            raise RateLimitError(
-                "Rate limit exceeded",
-                provider=self.provider_name,
-                status_code=429,
-            )
-        elif response.status_code >= 400:
-            raise LLMProviderError(
-                f"Azure OpenAI API error: {response.status_code}",
-                provider=self.provider_name,
-                status_code=response.status_code,
-                response_body=response.text,
-            )
+        self._handle_http_error(response)
 
     def _parse_response(self, response_data: Dict[str, Any], latency_ms: float) -> LLMResponse:
-        choice = response_data.get("choices", [{}])[0]
-        message = choice.get("message", {})
-
-        usage_data = response_data.get("usage", {})
-        usage = UsageStats(
-            prompt_tokens=usage_data.get("prompt_tokens", 0),
-            completion_tokens=usage_data.get("completion_tokens", 0),
-            total_tokens=usage_data.get("total_tokens", 0),
-        )
-
-        return LLMResponse(
-            content=message.get("content", ""),
-            finish_reason=choice.get("finish_reason"),
-            model=response_data.get("model", self._deployment),
-            usage=usage,
-            function_call=message.get("function_call"),
-            tool_calls=message.get("tool_calls"),
-            raw_response=response_data,
-            created_at=datetime.now(),
-            provider=self.provider_name,
-            latency_ms=latency_ms,
-        )
-
-    def _messages_from_prompt(self, prompt: str) -> List[Message]:
-        return [Message(role=MessageRole.USER, content=prompt)]
+        return self._parse_openai_response(response_data, latency_ms)
 
     # Synchronous methods
     def generate(
@@ -930,8 +701,7 @@ class AzureOpenAIProvider(LLMProvider):
         config: Optional[GenerationConfig] = None,
         **kwargs: Any,
     ) -> LLMResponse:
-        messages = self._messages_from_prompt(prompt)
-        return self.chat(messages, config, **kwargs)
+        return self.chat(self._messages_from_prompt(prompt), config, **kwargs)
 
     def chat(
         self,
@@ -948,10 +718,7 @@ class AzureOpenAIProvider(LLMProvider):
         client = self._get_sync_client()
         start_time = time.perf_counter()
 
-        response = client.post(
-            f"/chat/completions?api-version={self._api_version}",
-            json=body,
-        )
+        response = client.post(self._get_chat_endpoint(), json=body)
         latency_ms = (time.perf_counter() - start_time) * 1000
 
         self._handle_error(response)
@@ -963,8 +730,7 @@ class AzureOpenAIProvider(LLMProvider):
         config: Optional[GenerationConfig] = None,
         **kwargs: Any,
     ) -> Iterator[StreamChunk]:
-        messages = self._messages_from_prompt(prompt)
-        yield from self.stream_chat(messages, config, **kwargs)
+        yield from self.stream_chat(self._messages_from_prompt(prompt), config, **kwargs)
 
     def stream_chat(
         self,
@@ -980,39 +746,9 @@ class AzureOpenAIProvider(LLMProvider):
 
         client = self._get_sync_client()
 
-        with client.stream(
-            "POST",
-            f"/chat/completions?api-version={self._api_version}",
-            json=body,
-        ) as response:
+        with client.stream("POST", self._get_chat_endpoint(), json=body) as response:
             self._handle_error(response)
-
-            for line in response.iter_lines():
-                if not line or line.startswith(":"):
-                    continue
-
-                if line.startswith("data: "):
-                    data = line[6:]
-                    if data == "[DONE]":
-                        yield StreamChunk(is_final=True)
-                        break
-
-                    import json
-
-                    try:
-                        chunk_data = json.loads(data)
-                        choice = chunk_data.get("choices", [{}])[0]
-                        delta = choice.get("delta", {})
-
-                        yield StreamChunk(
-                            content=delta.get("content", ""),
-                            finish_reason=choice.get("finish_reason"),
-                            function_call=delta.get("function_call"),
-                            tool_calls=delta.get("tool_calls"),
-                            is_final=choice.get("finish_reason") is not None,
-                        )
-                    except json.JSONDecodeError:
-                        continue
+            yield from self._iter_openai_stream(response)
 
     # Async methods
     async def agenerate(
@@ -1021,8 +757,7 @@ class AzureOpenAIProvider(LLMProvider):
         config: Optional[GenerationConfig] = None,
         **kwargs: Any,
     ) -> LLMResponse:
-        messages = self._messages_from_prompt(prompt)
-        return await self.achat(messages, config, **kwargs)
+        return await self.achat(self._messages_from_prompt(prompt), config, **kwargs)
 
     async def achat(
         self,
@@ -1039,10 +774,7 @@ class AzureOpenAIProvider(LLMProvider):
         client = self._get_async_client()
         start_time = time.perf_counter()
 
-        response = await client.post(
-            f"/chat/completions?api-version={self._api_version}",
-            json=body,
-        )
+        response = await client.post(self._get_chat_endpoint(), json=body)
         latency_ms = (time.perf_counter() - start_time) * 1000
 
         self._handle_error(response)
@@ -1054,8 +786,7 @@ class AzureOpenAIProvider(LLMProvider):
         config: Optional[GenerationConfig] = None,
         **kwargs: Any,
     ) -> AsyncIterator[StreamChunk]:
-        messages = self._messages_from_prompt(prompt)
-        async for chunk in self.astream_chat(messages, config, **kwargs):
+        async for chunk in self.astream_chat(self._messages_from_prompt(prompt), config, **kwargs):
             yield chunk
 
     async def astream_chat(
@@ -1072,52 +803,15 @@ class AzureOpenAIProvider(LLMProvider):
 
         client = self._get_async_client()
 
-        async with client.stream(
-            "POST",
-            f"/chat/completions?api-version={self._api_version}",
-            json=body,
-        ) as response:
+        async with client.stream("POST", self._get_chat_endpoint(), json=body) as response:
             self._handle_error(response)
-
-            async for line in response.aiter_lines():
-                if not line or line.startswith(":"):
-                    continue
-
-                if line.startswith("data: "):
-                    data = line[6:]
-                    if data == "[DONE]":
-                        yield StreamChunk(is_final=True)
-                        break
-
-                    import json
-
-                    try:
-                        chunk_data = json.loads(data)
-                        choice = chunk_data.get("choices", [{}])[0]
-                        delta = choice.get("delta", {})
-
-                        yield StreamChunk(
-                            content=delta.get("content", ""),
-                            finish_reason=choice.get("finish_reason"),
-                            function_call=delta.get("function_call"),
-                            tool_calls=delta.get("tool_calls"),
-                            is_final=choice.get("finish_reason") is not None,
-                        )
-                    except json.JSONDecodeError:
-                        continue
-
-    def close(self) -> None:
-        if self._sync_client:
-            self._sync_client.close()
-            self._sync_client = None
-
-    async def aclose(self) -> None:
-        if self._async_client:
-            await self._async_client.aclose()
-            self._async_client = None
+            async for chunk in self._aiter_openai_stream(response):
+                yield chunk
 
 
-class OpenAICompatibleProvider(LLMProvider):
+class OpenAICompatibleProvider(
+    LLMProvider, HTTPClientMixin, OpenAIFormatMixin, StandardErrorHandler
+):
     """
     Provider for OpenAI-compatible APIs.
 
@@ -1136,7 +830,6 @@ class OpenAICompatibleProvider(LLMProvider):
             model="deepseek-chat",
         )
         provider = OpenAICompatibleProvider(config)
-
         response = provider.generate("What is the capital of France?")
     """
 
@@ -1145,9 +838,9 @@ class OpenAICompatibleProvider(LLMProvider):
         super().__init__(model=config.model)
         self._config = config
         self._api_key = config.api_key.get_secret_value()
-        self._base_url = config.base_url
+        self._base_url_str = config.base_url
         self._provider_name_custom = config.provider_name
-        self._timeout = config.timeout
+        self._timeout_val = config.timeout
 
         self._default_config = GenerationConfig(
             temperature=config.default_temperature,
@@ -1162,6 +855,10 @@ class OpenAICompatibleProvider(LLMProvider):
         return f"openai_compatible:{self._provider_name_custom}"
 
     @property
+    def _timeout(self) -> float:
+        return self._timeout_val
+
+    @property
     def capabilities(self) -> ProviderCapabilities:
         return ProviderCapabilities(
             streaming=self._config.supports_streaming,
@@ -1173,29 +870,17 @@ class OpenAICompatibleProvider(LLMProvider):
             max_context_length=32768,
         )
 
+    def _get_base_url(self) -> str:
+        return self._base_url_str
+
     def _get_headers(self) -> Dict[str, str]:
         return {
             "Content-Type": "application/json",
             "Authorization": f"Bearer {self._api_key}",
         }
 
-    def _get_sync_client(self) -> httpx.Client:
-        if self._sync_client is None:
-            self._sync_client = httpx.Client(
-                base_url=self._base_url,
-                headers=self._get_headers(),
-                timeout=self._timeout,
-            )
-        return self._sync_client
-
-    def _get_async_client(self) -> httpx.AsyncClient:
-        if self._async_client is None:
-            self._async_client = httpx.AsyncClient(
-                base_url=self._base_url,
-                headers=self._get_headers(),
-                timeout=self._timeout,
-            )
-        return self._async_client
+    def _get_error_prefix(self) -> str:
+        return self._provider_name_custom
 
     def _build_request_body(
         self,
@@ -1234,52 +919,18 @@ class OpenAICompatibleProvider(LLMProvider):
         return body
 
     def _handle_error(self, response: httpx.Response) -> None:
-        if response.status_code == 401:
-            raise AuthenticationError(
-                "Invalid API key",
-                provider=self.provider_name,
-                status_code=401,
-            )
-        elif response.status_code == 429:
-            raise RateLimitError(
-                "Rate limit exceeded",
-                provider=self.provider_name,
-                status_code=429,
-            )
-        elif response.status_code >= 400:
-            raise LLMProviderError(
-                f"{self._provider_name_custom} API error: {response.status_code}",
-                provider=self.provider_name,
-                status_code=response.status_code,
-                response_body=response.text,
-            )
+        self._handle_http_error(response)
 
     def _parse_response(self, response_data: Dict[str, Any], latency_ms: float) -> LLMResponse:
-        choice = response_data.get("choices", [{}])[0]
-        message = choice.get("message", {})
+        return self._parse_openai_response(response_data, latency_ms)
 
-        usage_data = response_data.get("usage", {})
-        usage = UsageStats(
-            prompt_tokens=usage_data.get("prompt_tokens", 0),
-            completion_tokens=usage_data.get("completion_tokens", 0),
-            total_tokens=usage_data.get("total_tokens", 0),
-        )
-
-        return LLMResponse(
-            content=message.get("content", ""),
-            finish_reason=choice.get("finish_reason"),
-            model=response_data.get("model", self._model),
-            usage=usage,
-            function_call=message.get("function_call"),
-            tool_calls=message.get("tool_calls"),
-            raw_response=response_data,
-            created_at=datetime.now(),
-            provider=self.provider_name,
-            latency_ms=latency_ms,
-        )
-
-    def _messages_from_prompt(self, prompt: str) -> List[Message]:
-        return [Message(role=MessageRole.USER, content=prompt)]
+    def _check_streaming_support(self) -> None:
+        """Raise error if streaming is not supported."""
+        if not self._config.supports_streaming:
+            raise InvalidRequestError(
+                f"{self._provider_name_custom} does not support streaming",
+                provider=self.provider_name,
+            )
 
     # Synchronous methods
     def generate(
@@ -1288,8 +939,7 @@ class OpenAICompatibleProvider(LLMProvider):
         config: Optional[GenerationConfig] = None,
         **kwargs: Any,
     ) -> LLMResponse:
-        messages = self._messages_from_prompt(prompt)
-        return self.chat(messages, config, **kwargs)
+        return self.chat(self._messages_from_prompt(prompt), config, **kwargs)
 
     def chat(
         self,
@@ -1318,13 +968,8 @@ class OpenAICompatibleProvider(LLMProvider):
         config: Optional[GenerationConfig] = None,
         **kwargs: Any,
     ) -> Iterator[StreamChunk]:
-        if not self._config.supports_streaming:
-            raise InvalidRequestError(
-                f"{self._provider_name_custom} does not support streaming",
-                provider=self.provider_name,
-            )
-        messages = self._messages_from_prompt(prompt)
-        yield from self.stream_chat(messages, config, **kwargs)
+        self._check_streaming_support()
+        yield from self.stream_chat(self._messages_from_prompt(prompt), config, **kwargs)
 
     def stream_chat(
         self,
@@ -1332,12 +977,7 @@ class OpenAICompatibleProvider(LLMProvider):
         config: Optional[GenerationConfig] = None,
         **kwargs: Any,
     ) -> Iterator[StreamChunk]:
-        if not self._config.supports_streaming:
-            raise InvalidRequestError(
-                f"{self._provider_name_custom} does not support streaming",
-                provider=self.provider_name,
-            )
-
+        self._check_streaming_support()
         self.validate_messages(messages)
         merged_config = self._merge_config(config)
 
@@ -1348,33 +988,7 @@ class OpenAICompatibleProvider(LLMProvider):
 
         with client.stream("POST", "/chat/completions", json=body) as response:
             self._handle_error(response)
-
-            for line in response.iter_lines():
-                if not line or line.startswith(":"):
-                    continue
-
-                if line.startswith("data: "):
-                    data = line[6:]
-                    if data == "[DONE]":
-                        yield StreamChunk(is_final=True)
-                        break
-
-                    import json
-
-                    try:
-                        chunk_data = json.loads(data)
-                        choice = chunk_data.get("choices", [{}])[0]
-                        delta = choice.get("delta", {})
-
-                        yield StreamChunk(
-                            content=delta.get("content", ""),
-                            finish_reason=choice.get("finish_reason"),
-                            function_call=delta.get("function_call"),
-                            tool_calls=delta.get("tool_calls"),
-                            is_final=choice.get("finish_reason") is not None,
-                        )
-                    except json.JSONDecodeError:
-                        continue
+            yield from self._iter_openai_stream(response)
 
     # Async methods
     async def agenerate(
@@ -1383,8 +997,7 @@ class OpenAICompatibleProvider(LLMProvider):
         config: Optional[GenerationConfig] = None,
         **kwargs: Any,
     ) -> LLMResponse:
-        messages = self._messages_from_prompt(prompt)
-        return await self.achat(messages, config, **kwargs)
+        return await self.achat(self._messages_from_prompt(prompt), config, **kwargs)
 
     async def achat(
         self,
@@ -1413,13 +1026,8 @@ class OpenAICompatibleProvider(LLMProvider):
         config: Optional[GenerationConfig] = None,
         **kwargs: Any,
     ) -> AsyncIterator[StreamChunk]:
-        if not self._config.supports_streaming:
-            raise InvalidRequestError(
-                f"{self._provider_name_custom} does not support streaming",
-                provider=self.provider_name,
-            )
-        messages = self._messages_from_prompt(prompt)
-        async for chunk in self.astream_chat(messages, config, **kwargs):
+        self._check_streaming_support()
+        async for chunk in self.astream_chat(self._messages_from_prompt(prompt), config, **kwargs):
             yield chunk
 
     async def astream_chat(
@@ -1428,12 +1036,7 @@ class OpenAICompatibleProvider(LLMProvider):
         config: Optional[GenerationConfig] = None,
         **kwargs: Any,
     ) -> AsyncIterator[StreamChunk]:
-        if not self._config.supports_streaming:
-            raise InvalidRequestError(
-                f"{self._provider_name_custom} does not support streaming",
-                provider=self.provider_name,
-            )
-
+        self._check_streaming_support()
         self.validate_messages(messages)
         merged_config = self._merge_config(config)
 
@@ -1444,40 +1047,5 @@ class OpenAICompatibleProvider(LLMProvider):
 
         async with client.stream("POST", "/chat/completions", json=body) as response:
             self._handle_error(response)
-
-            async for line in response.aiter_lines():
-                if not line or line.startswith(":"):
-                    continue
-
-                if line.startswith("data: "):
-                    data = line[6:]
-                    if data == "[DONE]":
-                        yield StreamChunk(is_final=True)
-                        break
-
-                    import json
-
-                    try:
-                        chunk_data = json.loads(data)
-                        choice = chunk_data.get("choices", [{}])[0]
-                        delta = choice.get("delta", {})
-
-                        yield StreamChunk(
-                            content=delta.get("content", ""),
-                            finish_reason=choice.get("finish_reason"),
-                            function_call=delta.get("function_call"),
-                            tool_calls=delta.get("tool_calls"),
-                            is_final=choice.get("finish_reason") is not None,
-                        )
-                    except json.JSONDecodeError:
-                        continue
-
-    def close(self) -> None:
-        if self._sync_client:
-            self._sync_client.close()
-            self._sync_client = None
-
-    async def aclose(self) -> None:
-        if self._async_client:
-            await self._async_client.aclose()
-            self._async_client = None
+            async for chunk in self._aiter_openai_stream(response):
+                yield chunk

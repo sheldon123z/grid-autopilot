@@ -42,6 +42,7 @@ import { useAuthStore } from '../../stores/authStore';
 import { formatApiError } from '../../utils/errorHandler';
 import { AnimatedGrid, ScanLine, EnergyParticles } from '../../components/effects';
 import { useMobile } from '../../hooks/useMobile';
+import { containerVariants, itemVariants } from '../../utils/animations';
 
 // ============================================
 // Types
@@ -65,33 +66,8 @@ interface PermissionGroup {
 }
 
 // ============================================
-// Animation Variants
+// Animation Variants (page-specific)
 // ============================================
-
-const containerVariants = {
-  hidden: { opacity: 0 },
-  visible: {
-    opacity: 1,
-    transition: {
-      staggerChildren: 0.08,
-      delayChildren: 0.1,
-    },
-  },
-};
-
-const itemVariants = {
-  hidden: { opacity: 0, y: 20, scale: 0.95 },
-  visible: {
-    opacity: 1,
-    y: 0,
-    scale: 1,
-    transition: {
-      type: 'spring',
-      stiffness: 300,
-      damping: 24,
-    },
-  },
-};
 
 const pulseVariants = {
   pulse: {
