@@ -577,6 +577,86 @@ Agent 执行过程中动态生成的 UI 组件:
 - [前端 Agent 集成指南](docs/guides/frontend-agent-integration.md)
 - [Agent API 文档](docs/api/agent-api.md)
 
+## RAGFlow 知识库集成
+
+基于 RAGFlow 的知识库集成，支持 RAG 检索增强生成、GraphRAG 知识图谱、多格式文档解析。
+
+### 部署配置
+
+```bash
+# 启动 RAGFlow 服务
+cd infrastructure/docker/ragflow
+docker-compose up -d
+
+# 配置环境变量
+export RAGFLOW_API_URL=http://localhost:9380
+export RAGFLOW_API_KEY=your-api-key
+```
+
+### 后端 API 代理
+
+| 端点 | 方法 | 说明 |
+|-----|------|-----|
+| `/api/v1/ragflow/health` | GET | RAGFlow 健康检查 |
+| `/api/v1/ragflow/datasets` | GET/POST | 知识库 CRUD |
+| `/api/v1/ragflow/datasets/{id}/documents` | GET/POST | 文档管理 |
+| `/api/v1/ragflow/datasets/{id}/documents/{doc_id}/chunks` | GET | 分块查看 |
+| `/api/v1/ragflow/retrieval` | POST | 检索查询 |
+| `/api/v1/ragflow/knowledge-graph` | POST | 知识图谱构建 |
+
+### 前端组件
+
+| 组件 | 位置 | 功能 |
+|-----|------|-----|
+| KnowledgeBasePanel | `frontend/src/components/Chat/knowledge/` | 侧边栏知识库面板 |
+| KnowledgeBaseList | 同上 | 知识库列表 |
+| KnowledgeBaseCard | 同上 | 单个知识库卡片 |
+| CreateKnowledgeBaseDialog | 同上 | 创建对话框 |
+| DocumentUploader | 同上 | 文档上传（拖拽+进度） |
+| DocumentList | 同上 | 文档列表及解析状态 |
+| KnowledgeBaseSelector | 同上 | 聊天输入选择器 |
+| CitationDisplay | 同上 | 引用来源显示 |
+
+### 状态管理
+
+```tsx
+import { useChatStore } from '@/stores/chatStore';
+
+function KnowledgeBaseUsage() {
+  const {
+    knowledgeBase,
+    loadDatasets,
+    selectDataset,
+    toggleKnowledgeBasePanel,
+  } = useChatStore();
+
+  // 选中的知识库会自动用于 RAG 检索
+  return (
+    <button onClick={toggleKnowledgeBasePanel}>
+      知识库 ({knowledgeBase.selectedDatasetIds.length})
+    </button>
+  );
+}
+```
+
+### 前端稳定性特性
+
+本次集成同时增强了前端稳定性：
+
+| 特性 | 位置 | 说明 |
+|-----|------|-----|
+| 网络重试 | `frontend/src/utils/network/retryFetch.ts` | 指数退避重试 |
+| WebSocket 管理 | `frontend/src/utils/network/WebSocketManager.ts` | 心跳+自动重连 |
+| 离线队列 | `frontend/src/utils/network/OfflineQueue.ts` | IndexedDB 持久化 |
+| 网络状态监测 | `frontend/src/utils/network/useNetworkStatus.ts` | 在线/离线检测 |
+| 错误边界 | `frontend/src/components/common/ErrorBoundary.tsx` | React 错误捕获 |
+| 性能指标 | `frontend/src/utils/monitoring/metricsCollector.ts` | Core Web Vitals |
+| 错误上报 | `frontend/src/utils/monitoring/errorReporter.ts` | 全局错误收集 |
+| 组件懒加载 | `frontend/src/components/common/LazyComponent.tsx` | 按需加载 |
+| IndexedDB 存储 | `frontend/src/utils/storage/idbStorage.ts` | 大数据持久化 |
+| 乐观更新 | `frontend/src/hooks/useOptimisticUpdate.ts` | 即时 UI 反馈 |
+| 跨标签同步 | `frontend/src/hooks/useCrossTabSync.ts` | BroadcastChannel |
+
 ## 服务依赖关系
 
 ### GMCP (感知认知层) 数据流向

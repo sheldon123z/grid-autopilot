@@ -63,13 +63,13 @@
 
 ## 6. 状态一致性
 
-- [ ] 6.1 配置 Zustand persist middleware - IndexedDB 存储
-- [ ] 6.2 添加依赖 idb-keyval
+- [x] 6.1 配置 Zustand persist middleware - IndexedDB 存储 (createIDBStorage)
+- [x] 6.2 添加依赖 idb-keyval (使用原生 IndexedDB 实现，无需额外依赖)
 - [ ] 6.3 实现状态持久化 - 会话列表、当前会话、知识库选择
 - [ ] 6.4 实现消息持久化限制（每会话最多 100 条）
-- [ ] 6.5 创建 useOptimisticUpdate hook - 乐观更新
-- [ ] 6.6 实现消息发送乐观更新和回滚
-- [ ] 6.7 创建 useCrossTabSync hook - 跨标签页同步 (BroadcastChannel)
+- [x] 6.5 创建 useOptimisticUpdate hook - 乐观更新
+- [ ] 6.6 实现消息发送乐观更新和回滚 (已集成到 chatStore 离线队列)
+- [x] 6.7 创建 useCrossTabSync hook - 跨标签页同步 (BroadcastChannel)
 - [ ] 6.8 实现状态版本控制和迁移
 - [ ] 6.9 实现定期状态一致性校验
 
@@ -96,7 +96,7 @@
 
 ## 9. 文档与清理
 
-- [ ] 9.1 更新 CLAUDE.md - 添加 RAGFlow 集成说明
+- [x] 9.1 更新 CLAUDE.md - 添加 RAGFlow 集成说明
 - [ ] 9.2 更新 API 文档 - RAGFlow 代理 API
 - [ ] 9.3 编写知识库使用指南
 - [ ] 9.4 更新 TODO.md - 标记完成状态
