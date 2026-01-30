@@ -96,3 +96,33 @@ export {
   useUserPermissions,
   usePermissions,
 } from './usePermission';
+
+// Optimistic updates
+export {
+  useOptimisticUpdate,
+  useBatchOptimisticUpdate,
+  type OptimisticState,
+  type UseOptimisticUpdateResult,
+  type UseBatchOptimisticUpdateResult,
+} from './useOptimisticUpdate';
+
+// Cross-tab synchronization
+export {
+  useCrossTabSync,
+  type CrossTabSyncOptions,
+  type CrossTabMessage,
+  type UseCrossTabSyncResult,
+} from './useCrossTabSync';
+
+// State consistency checking
+export {
+  useStateConsistency,
+  useStateSync,
+  useStateRecovery,
+  type UseStateConsistencyOptions,
+  type UseStateConsistencyResult,
+  type UseStateSyncOptions,
+  type UseStateSyncResult,
+  type UseStateRecoveryOptions,
+  type UseStateRecoveryResult,
+} from './useStateConsistency';

@@ -47,20 +47,41 @@ export interface Chunk {
   content: string;
   available: boolean;
   document_id: string;
-  important_keywords?: string;
+  important_keywords?: string[];
+  document_keyword?: string;
   positions?: string[];
 }
 
 export interface RetrievalResult {
-  chunks: Array<{
-    id: string;
-    content: string;
-    similarity: number;
-    document_id: string;
-    document_name?: string;
-    highlight?: string;
-  }>;
+  id?: string;
+  content: string;
+  score: number;
+  document_id: string;
+  document_name?: string;
+  highlight?: string;
+  important_keywords?: string[];
+  metadata?: Record<string, unknown>;
+}
+
+export interface RetrievalResponse {
+  chunks: RetrievalResult[];
   total: number;
+}
+
+export interface GraphNode {
+  id: string;
+  name: string;
+  label?: string;
+  type: string;
+  description?: string;
+  properties?: Record<string, unknown>;
+}
+
+export interface GraphEdge {
+  source: string;
+  target: string;
+  label?: string;
+  weight?: number;
 }
 
 export interface KnowledgeGraph {
@@ -346,9 +367,9 @@ export const ragflowApi = {
     datasetId: string,
     documentId: string,
     page = 1,
-    pageSize = 30,
+    pageSize = 100,
     keywords?: string
-  ): Promise<{ chunks: Chunk[]; total: number }> => {
+  ): Promise<Chunk[]> => {
     const params = new URLSearchParams({
       page: String(page),
       page_size: String(pageSize),
@@ -358,7 +379,7 @@ export const ragflowApi = {
     const res = await request<{ chunks: Chunk[]; doc: Document; total: number }>(
       `/datasets/${datasetId}/documents/${documentId}/chunks?${params}`
     );
-    return { chunks: res.data?.chunks || [], total: res.data?.total || 0 };
+    return res.data?.chunks || [];
   },
 
   /**
@@ -379,17 +400,46 @@ export const ragflowApi = {
     );
   },
 
+  /**
+   * Delete a chunk
+   */
+  deleteChunk: async (
+    datasetId: string,
+    documentId: string,
+    chunkId: string
+  ): Promise<void> => {
+    await request(
+      `/datasets/${datasetId}/documents/${documentId}/chunks/${chunkId}`,
+      { method: "DELETE" }
+    );
+  },
+
   // ==================== Retrieval APIs ====================
 
   /**
    * Search for relevant chunks
    */
-  retrieve: async (request: RetrievalRequest): Promise<RetrievalResult> => {
-    const res = await request<RetrievalResult>("/retrieval", {
+  retrieve: async (
+    datasetIds: string[],
+    question: string,
+    options: {
+      top_k?: number;
+      score_threshold?: number;
+      highlight?: boolean;
+    } = {}
+  ): Promise<RetrievalResult[]> => {
+    const requestBody: RetrievalRequest = {
+      question,
+      dataset_ids: datasetIds,
+      top_k: options.top_k ?? 5,
+      similarity_threshold: options.score_threshold ?? 0.0,
+      highlight: options.highlight ?? true,
+    };
+    const res = await request<RetrievalResponse>("/retrieval", {
       method: "POST",
-      body: JSON.stringify(request),
+      body: JSON.stringify(requestBody),
     });
-    return res.data || { chunks: [], total: 0 };
+    return res.data?.chunks || [];
   },
 
   // ==================== GraphRAG APIs ====================

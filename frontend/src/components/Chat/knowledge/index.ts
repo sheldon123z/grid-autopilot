@@ -12,3 +12,6 @@ export { DocumentUploader, type DocumentUploaderProps } from "./DocumentUploader
 export { DocumentList, type DocumentListProps } from "./DocumentList";
 export { KnowledgeBaseSelector, type KnowledgeBaseSelectorProps } from "./KnowledgeBaseSelector";
 export { CitationDisplay, type CitationDisplayProps } from "./CitationDisplay";
+export { ChunkViewer, type ChunkViewerProps } from "./ChunkViewer";
+export { RetrievalTestDialog, type RetrievalTestDialogProps } from "./RetrievalTestDialog";
+export { KnowledgeGraphViewer, type KnowledgeGraphViewerProps } from "./KnowledgeGraphViewer";
