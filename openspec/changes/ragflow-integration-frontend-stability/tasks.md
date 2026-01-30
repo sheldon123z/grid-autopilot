@@ -50,16 +50,16 @@
 
 ## 5. 前端性能优化
 
-- [ ] 5.1 重构 VirtualChatMessageList - 使用 @tanstack/react-virtual
-- [ ] 5.2 实现动态高度测量和缓存
-- [ ] 5.3 添加 "跳转到最新" 功能
+- [x] 5.1 重构 VirtualChatMessageList - 使用 @tanstack/react-virtual
+- [x] 5.2 实现动态高度测量和缓存
+- [x] 5.3 添加 "跳转到最新" 功能
 - [x] 5.4 创建 LazyComponent 高阶组件 - 组件懒加载
 - [x] 5.5 对知识库面板实施懒加载
-- [ ] 5.6 优化 Markdown 渲染 - 增量渲染 + 异步代码高亮
+- [x] 5.6 优化 Markdown 渲染 - 增量渲染 + 异步代码高亮
 - [x] 5.7 实现长消息截断和展开
 - [x] 5.8 实现图片懒加载 (IntersectionObserver)
 - [x] 5.9 创建 RequestCache.ts - 请求去重和缓存
-- [ ] 5.10 添加依赖 @tanstack/react-virtual
+- [x] 5.10 添加依赖 @tanstack/react-virtual
 
 ## 6. 状态一致性
 
@@ -83,16 +83,16 @@
 - [x] 7.6 采集自定义业务指标（消息发送耗时、API 错误率）
 - [x] 7.7 实现批量上报机制（缓冲区 + 定时刷新 + sendBeacon）
 - [x] 7.8 创建后端指标接收端点 (/api/v1/metrics/*)
-- [ ] 7.9 可选 Sentry 集成配置
+- [x] 7.9 可选 Sentry 集成配置
 
 ## 8. 测试
 
-- [ ] 8.1 后端 RAGFlow API 代理单元测试
-- [ ] 8.2 后端 RAGFlow 服务集成测试（mock RAGFlow）
-- [ ] 8.3 前端知识库组件单元测试
-- [ ] 8.4 前端网络弹性层单元测试
-- [ ] 8.5 前端状态持久化测试
-- [ ] 8.6 E2E 测试 - 知识库创建和检索流程
+- [x] 8.1 后端 RAGFlow API 代理单元测试
+- [x] 8.2 后端 RAGFlow 服务集成测试（mock RAGFlow）
+- [x] 8.3 前端知识库组件单元测试
+- [x] 8.4 前端网络弹性层单元测试
+- [x] 8.5 前端状态持久化测试
+- [x] 8.6 E2E 测试 - 知识库创建和检索流程
 
 ## 9. 文档与清理
 

@@ -17,8 +17,6 @@ import {
   useMemo,
   useState,
   useCallback,
-  Suspense,
-  lazy,
 } from "react";
 import { Copy, Check, ChevronDown, ChevronUp } from "lucide-react";
 
@@ -68,18 +66,91 @@ const LANGUAGE_ALIASES: Record<string, string> = {
   md: "markdown",
 };
 
-// ============ Lazy Components ============
+// ============ Mermaid Rendering ============
 
-// Lazy load mermaid renderer to reduce bundle size
-const MermaidRenderer = lazy(() =>
-  import("./MermaidRenderer").catch(() => ({
-    default: ({ code }: { code: string }) => (
-      <pre className="p-4 bg-grid-surface rounded-lg overflow-auto text-xs">
-        <code>{code}</code>
-      </pre>
-    ),
-  }))
-);
+// Simple code block fallback for mermaid
+function MermaidCodeBlock({ code }: { code: string }) {
+  return (
+    <pre className="p-4 bg-grid-surface rounded-lg overflow-auto text-xs">
+      <code className="text-grid-muted">{code}</code>
+    </pre>
+  );
+}
+
+// Dynamic mermaid renderer (loads mermaid library on demand)
+function MermaidDiagram({ code }: { code: string }) {
+  const [svg, setSvg] = useState<string>("");
+  const [error, setError] = useState<string>("");
+  const [loading, setLoading] = useState(true);
+  const uniqueId = `mermaid-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function renderDiagram() {
+      try {
+        setLoading(true);
+        setError("");
+
+        // Dynamic import mermaid
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const mermaid = await (import("mermaid") as Promise<any>);
+        mermaid.default.initialize({
+          startOnLoad: false,
+          theme: "dark",
+          securityLevel: "loose",
+          fontFamily: "ui-monospace, monospace",
+        });
+
+        if (cancelled) return;
+
+        // Render the diagram
+        const { svg: renderedSvg } = await mermaid.default.render(uniqueId, code);
+
+        if (cancelled) return;
+        setSvg(renderedSvg);
+      } catch (err) {
+        if (cancelled) return;
+        setError(err instanceof Error ? err.message : "Failed to render diagram");
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    }
+
+    renderDiagram();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [code, uniqueId]);
+
+  if (loading) {
+    return (
+      <div className="p-4 bg-grid-surface rounded-lg flex items-center justify-center">
+        <div className="flex items-center gap-2 text-sm text-grid-muted">
+          <div className="w-4 h-4 border-2 border-grid-accent/30 border-t-grid-accent rounded-full animate-spin" />
+          <span>加载图表...</span>
+        </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="p-4 bg-grid-surface rounded-lg border border-grid-error/20">
+        <div className="text-sm text-grid-error mb-2">图表渲染失败: {error}</div>
+        <MermaidCodeBlock code={code} />
+      </div>
+    );
+  }
+
+  return (
+    <div
+      className="mermaid-container p-4 bg-grid-surface rounded-lg overflow-auto"
+      dangerouslySetInnerHTML={{ __html: svg }}
+    />
+  );
+}
 
 // ============ Utility Functions ============
 
@@ -292,7 +363,7 @@ const CodeBlock = memo(function CodeBlock({
 }: CodeBlockProps) {
   const [copied, setCopied] = useState(false);
   const [highlightedCode, setHighlightedCode] = useState<string | null>(null);
-  const highlightTimeoutRef = useRef<number>();
+  const highlightTimeoutRef = useRef<ReturnType<typeof setTimeout> | number>();
 
   // Async syntax highlighting
   useEffect(() => {
@@ -313,7 +384,7 @@ const CodeBlock = memo(function CodeBlock({
           { timeout: HIGHLIGHT_DELAY * 10 }
         );
       } else {
-        highlightTimeoutRef.current = window.setTimeout(() => {
+        highlightTimeoutRef.current = setTimeout(() => {
           const highlighted = highlightSyntax(code, language);
           setHighlightedCode(highlighted);
         }, HIGHLIGHT_DELAY);
@@ -323,8 +394,8 @@ const CodeBlock = memo(function CodeBlock({
     scheduleHighlight();
 
     return () => {
-      if (highlightTimeoutRef.current) {
-        if ("cancelIdleCallback" in window) {
+      if (highlightTimeoutRef.current !== undefined) {
+        if ("cancelIdleCallback" in window && typeof highlightTimeoutRef.current === "number") {
           window.cancelIdleCallback(highlightTimeoutRef.current);
         } else {
           clearTimeout(highlightTimeoutRef.current);
@@ -347,15 +418,7 @@ const CodeBlock = memo(function CodeBlock({
   if (language === "mermaid") {
     return (
       <div className="relative my-2">
-        <Suspense
-          fallback={
-            <pre className="p-4 bg-grid-surface rounded-lg overflow-auto text-xs">
-              <code>Loading diagram...</code>
-            </pre>
-          }
-        >
-          <MermaidRenderer code={code} />
-        </Suspense>
+        <MermaidDiagram code={code} />
       </div>
     );
   }
@@ -624,7 +687,8 @@ export const MarkdownRenderer = memo(function MarkdownRenderer({
         );
 
       case "heading": {
-        const HeadingTag = `h${Math.min(block.level || 1, 6)}` as keyof JSX.IntrinsicElements;
+        const level = Math.min(Math.max(block.level ?? 1, 1), 6);
+        const HeadingTag = `h${level}` as "h1" | "h2" | "h3" | "h4" | "h5" | "h6";
         const headingClasses: Record<number, string> = {
           1: "text-xl font-bold mt-4 mb-2",
           2: "text-lg font-bold mt-3 mb-2",
@@ -636,7 +700,7 @@ export const MarkdownRenderer = memo(function MarkdownRenderer({
         return (
           <HeadingTag
             key={index}
-            className={headingClasses[block.level || 1] || headingClasses[3]}
+            className={headingClasses[level] || headingClasses[3]}
           >
             {renderInlineMarkdown(block.content)}
           </HeadingTag>

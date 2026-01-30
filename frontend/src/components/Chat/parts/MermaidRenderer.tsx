@@ -7,19 +7,26 @@
 
 import { memo, useEffect, useRef, useState, useId } from "react";
 
-interface MermaidRendererProps {
+export interface MermaidRendererProps {
   /** Mermaid diagram code */
   code: string;
   /** Additional class name */
   className?: string;
 }
 
+// Mermaid instance type (simplified to avoid import issues)
+interface MermaidAPI {
+  initialize: (config: Record<string, unknown>) => void;
+  parse: (code: string) => Promise<boolean>;
+  render: (id: string, code: string) => Promise<{ svg: string }>;
+}
+
 // Mermaid instance (lazy loaded)
-let mermaidInstance: typeof import("mermaid") | null = null;
+let mermaidInstance: MermaidAPI | null = null;
 let mermaidLoading = false;
 const mermaidQueue: Array<() => void> = [];
 
-async function loadMermaid(): Promise<typeof import("mermaid")> {
+async function loadMermaid(): Promise<MermaidAPI> {
   if (mermaidInstance) return mermaidInstance;
 
   if (mermaidLoading) {
@@ -31,22 +38,23 @@ async function loadMermaid(): Promise<typeof import("mermaid")> {
   mermaidLoading = true;
 
   try {
-    // Dynamic import mermaid
-    const mermaid = await import("mermaid");
+    // Dynamic import mermaid (use any to avoid declaration issues since mermaid may not be installed)
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const mermaid = await (import("mermaid") as Promise<any>);
     mermaid.default.initialize({
       startOnLoad: false,
       theme: "dark",
       securityLevel: "loose",
       fontFamily: "ui-monospace, monospace",
     });
-    mermaidInstance = mermaid.default;
+    mermaidInstance = mermaid.default as MermaidAPI;
     mermaidLoading = false;
 
     // Resolve queued promises
     mermaidQueue.forEach((resolve) => resolve());
     mermaidQueue.length = 0;
 
-    return mermaidInstance;
+    return mermaidInstance!;
   } catch {
     mermaidLoading = false;
     throw new Error("Failed to load mermaid library");

@@ -18,3 +18,19 @@ export {
   type ErrorCategory,
   type ErrorReporterOptions,
 } from "./errorReporter";
+
+export {
+  initSentry,
+  isSentryEnabled,
+  captureException,
+  captureMessage,
+  setUser,
+  setTag,
+  setContext,
+  addBreadcrumb,
+  startTransaction,
+  withScope,
+  createSentryErrorBoundary,
+  createSentryTransport,
+  type SentryConfig,
+} from "./sentryConfig";
