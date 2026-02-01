@@ -1,9 +1,11 @@
 
-# Grid AutoPilot - 电网自主巡航系统
+# Grid AutoPilot - 电网自主巡航系统（后端）
 
 ## 项目概述
 
 本项目是"基于AI大模型感知及主配一体协同全流程调度业务自主巡航技术研究"的软件系统实现，面向新型电力系统建设需求，构建"感知-认知-决策-执行"一体化的智能调度技术体系。
+
+> **注意**: 前端代码已迁移到独立仓库 `grid-autopilot-frontend`，详见 [前端仓库](#前端仓库) 章节。
 
 ## 📋 任务跟踪
 
@@ -86,40 +88,13 @@ git commit -m "feat(scope): description"  # 提交
 
 ## 前端仓库
 
-前端代码已迁移到独立仓库，便于独立开发和部署：
+前端代码已迁移到独立仓库：
 
 | 属性 | 值 |
 |------|-----|
-| **本地路径** | `/home/zhengxiaodong/exps/grid-autopilot-frontend` |
+| **本地路径** | `../grid-autopilot-frontend` |
 | **部署地址** | https://frontend-iota-black-43.vercel.app |
 | **技术栈** | React 18 + TypeScript + Vite + Tailwind CSS |
-| **状态管理** | Zustand |
-| **测试框架** | Vitest + Playwright |
-
-### 前端开发
-
-```bash
-# 进入前端仓库
-cd /home/zhengxiaodong/exps/grid-autopilot-frontend
-
-# 安装依赖
-npm ci
-
-# 启动开发服务器
-npm run dev
-
-# 运行测试
-npm run test
-
-# 生产构建
-npm run build
-```
-
-### 前端与后端协作
-
-- 开发环境：前端通过 Vite 代理连接本地后端服务（见 `vite.config.ts`）
-- 生产环境：通过 Vercel rewrites 代理到 Railway 后端（见 `vercel.json`）
-- 3D 模型：现通过后端 API 获取（已移除本地模型服务插件）
 
 ## 架构概览
 
@@ -260,11 +235,11 @@ grid-autopilot/
 - **强化学习**: Stable-Baselines3, MAPPO, LangGraph
 
 ### 工程化技术栈
-- **后端框架**: FastAPI, Spring Cloud Alibaba
+- **后端框架**: FastAPI, Python 3.11+
 - **消息队列**: Apache Kafka, Flink CEP
 - **数据库**: PostgreSQL, TimescaleDB, Neo4j, Milvus, Redis
 - **容器编排**: Kubernetes, Helm, Harbor
-- **模型服务**: Triton Inference Server
+- **模型服务**: Triton Inference Server, vLLM
 
 ## 🚀 生产环境部署
 
@@ -284,13 +259,6 @@ grid-autopilot/
 # 后端健康检查
 curl https://grid-autopilot-api-production-e516.up.railway.app/health
 # 响应: {"status":"healthy","service":"user-management","version":"0.1.0"}
-
-# 前端访问
-open https://frontend-iota-black-43.vercel.app
-
-# 前端 API 代理测试
-curl https://frontend-iota-black-43.vercel.app/api/v1/permissions
-# 响应: {"detail":"Not authenticated"}  # 符合预期，需要认证
 ```
 
 ### 关键配置
@@ -301,13 +269,6 @@ curl https://frontend-iota-black-43.vercel.app/api/v1/permissions
 - 环境变量自动预处理（CORS_ORIGINS、DATABASE_URL）
 - 健康检查端点: `/health`
 
-**前端 (Vercel)** - 已迁移到独立仓库 `grid-autopilot-frontend`:
-- Vite 生产构建
-- API 请求代理到后端
-- 静态资源 CDN 缓存
-- 安全响应头配置
-- 详见上方「前端仓库」章节
-
 ### 部署文档
 
 详细的部署过程、遇到的问题及解决方案，请参阅：
@@ -317,7 +278,7 @@ curl https://frontend-iota-black-43.vercel.app/api/v1/permissions
 - 部署步骤详解
 - 6个主要问题及解决方案
 - 环境变量配置
-- Railway 和 Vercel CLI 使用指南
+- Railway CLI 使用指南
 - 故障排查手册
 - 性能优化建议
 - 监控与日志配置
@@ -329,13 +290,8 @@ curl https://frontend-iota-black-43.vercel.app/api/v1/permissions
 cd services/user-management
 railway up
 
-# Vercel 前端部署
-cd frontend
-vercel --prod
-
 # 查看部署状态
 railway status
-vercel ls
 ```
 
 ## 常用命令
@@ -435,8 +391,7 @@ make k8s-deploy-prod
 ## 开发规范
 
 ### 代码风格
-- Python: 遵循 PEP 8, 使用 Black 格式化, Ruff 检查
-- TypeScript: 遵循 ESLint + Prettier 规范
+- Python: 遵循 PEP 8, 使用 Black 格式化 (100字符行宽), Ruff 检查
 - 提交信息: 遵循 Conventional Commits 规范
 
 ### Python 导入规范
@@ -498,20 +453,9 @@ Chat 服务提供完整的异步任务执行和实时通知功能，类似 OpenA
 ```
 用户发起任务 → 创建 Execution 记录 → PostgreSQL NOTIFY
                                            ↓
-前端 WebSocket ← NotificationManager ← LISTEN 接收
+客户端 WebSocket ← NotificationManager ← LISTEN 接收
        ↓
  更新 UI 进度条/Toast
-```
-
-### 前端集成
-
-```tsx
-import { NotificationProvider } from '@/components/notifications/NotificationProvider';
-
-// 在 App 根组件包裹
-<NotificationProvider>
-  <YourApp />
-</NotificationProvider>
 ```
 
 ### API 端点
@@ -532,7 +476,6 @@ import { NotificationProvider } from '@/components/notifications/NotificationPro
 ### 相关文档
 
 - [WebSocket API 文档](docs/api/websocket-notifications-api.md)
-- [前端集成指南](docs/guides/websocket-integration-guide.md)
 
 ## Multi-Agent System (多智能体系统)
 
@@ -556,7 +499,7 @@ import { NotificationProvider } from '@/components/notifications/NotificationPro
 | Brainstorm | `shared/agent/agents/brainstorm.py` | 方案生成、评估对比 |
 | Loop Closure | `shared/agent/loop_closure/` | 结果验证、循环检测 |
 
-### 后端 API
+### API 端点
 
 | 端点 | 方法 | 说明 |
 |-----|------|-----|
@@ -565,41 +508,6 @@ import { NotificationProvider } from '@/components/notifications/NotificationPro
 | `/api/v1/agent/state/{session_id}` | GET | 查询会话状态 |
 | `/api/v1/agent/intervention/{session_id}/resolve` | POST | 提交人工干预响应 |
 | `/api/v1/agent/cancel/{session_id}` | POST | 取消执行 |
-
-### 前端集成
-
-```tsx
-import { useAgentStream, useAgentIntervention } from '@/hooks';
-import { AgentModeWrapper } from '@/components/Chat/AgentModeWrapper';
-import { useAgentModePreference } from '@/hooks/useAgentModePreference';
-
-function ChatWorkspace() {
-  const { agentMode, toggleAgentMode } = useAgentModePreference();
-
-  return (
-    <AgentModeWrapper
-      agentMode={agentMode}
-      onToggleAgentMode={toggleAgentMode}
-    >
-      <ChatContent />
-    </AgentModeWrapper>
-  );
-}
-```
-
-### Generative UI 组件
-
-Agent 执行过程中动态生成的 UI 组件:
-
-| 组件 | 用途 |
-|-----|------|
-| `DiagnosisCard` | 故障诊断结果展示 |
-| `SolutionComparison` | 方案对比表格 |
-| `KnowledgeGraph` | 知识图谱可视化 |
-| `HumanConfirmation` | 人工确认对话框 |
-| `ProgressTracker` | 执行进度跟踪 |
-| `TodoListView` | 任务列表视图 |
-| `AgentTimeline` | 事件时间线 |
 
 ### 人工干预机制
 
@@ -612,7 +520,6 @@ Agent 执行过程中动态生成的 UI 组件:
 
 ### 相关文档
 
-- [前端 Agent 集成指南](docs/guides/frontend-agent-integration.md)
 - [Agent API 文档](docs/api/agent-api.md)
 
 ## RAGFlow 知识库集成
@@ -631,7 +538,7 @@ export RAGFLOW_API_URL=http://localhost:9380
 export RAGFLOW_API_KEY=your-api-key
 ```
 
-### 后端 API 代理
+### API 端点
 
 | 端点 | 方法 | 说明 |
 |-----|------|-----|
@@ -641,59 +548,6 @@ export RAGFLOW_API_KEY=your-api-key
 | `/api/v1/ragflow/datasets/{id}/documents/{doc_id}/chunks` | GET | 分块查看 |
 | `/api/v1/ragflow/retrieval` | POST | 检索查询 |
 | `/api/v1/ragflow/knowledge-graph` | POST | 知识图谱构建 |
-
-### 前端组件
-
-| 组件 | 位置 | 功能 |
-|-----|------|-----|
-| KnowledgeBasePanel | `frontend/src/components/Chat/knowledge/` | 侧边栏知识库面板 |
-| KnowledgeBaseList | 同上 | 知识库列表 |
-| KnowledgeBaseCard | 同上 | 单个知识库卡片 |
-| CreateKnowledgeBaseDialog | 同上 | 创建对话框 |
-| DocumentUploader | 同上 | 文档上传（拖拽+进度） |
-| DocumentList | 同上 | 文档列表及解析状态 |
-| KnowledgeBaseSelector | 同上 | 聊天输入选择器 |
-| CitationDisplay | 同上 | 引用来源显示 |
-
-### 状态管理
-
-```tsx
-import { useChatStore } from '@/stores/chatStore';
-
-function KnowledgeBaseUsage() {
-  const {
-    knowledgeBase,
-    loadDatasets,
-    selectDataset,
-    toggleKnowledgeBasePanel,
-  } = useChatStore();
-
-  // 选中的知识库会自动用于 RAG 检索
-  return (
-    <button onClick={toggleKnowledgeBasePanel}>
-      知识库 ({knowledgeBase.selectedDatasetIds.length})
-    </button>
-  );
-}
-```
-
-### 前端稳定性特性
-
-本次集成同时增强了前端稳定性：
-
-| 特性 | 位置 | 说明 |
-|-----|------|-----|
-| 网络重试 | `frontend/src/utils/network/retryFetch.ts` | 指数退避重试 |
-| WebSocket 管理 | `frontend/src/utils/network/WebSocketManager.ts` | 心跳+自动重连 |
-| 离线队列 | `frontend/src/utils/network/OfflineQueue.ts` | IndexedDB 持久化 |
-| 网络状态监测 | `frontend/src/utils/network/useNetworkStatus.ts` | 在线/离线检测 |
-| 错误边界 | `frontend/src/components/common/ErrorBoundary.tsx` | React 错误捕获 |
-| 性能指标 | `frontend/src/utils/monitoring/metricsCollector.ts` | Core Web Vitals |
-| 错误上报 | `frontend/src/utils/monitoring/errorReporter.ts` | 全局错误收集 |
-| 组件懒加载 | `frontend/src/components/common/LazyComponent.tsx` | 按需加载 |
-| IndexedDB 存储 | `frontend/src/utils/storage/idbStorage.ts` | 大数据持久化 |
-| 乐观更新 | `frontend/src/hooks/useOptimisticUpdate.ts` | 即时 UI 反馈 |
-| 跨标签同步 | `frontend/src/hooks/useCrossTabSync.ts` | BroadcastChannel |
 
 ## 服务依赖关系
 

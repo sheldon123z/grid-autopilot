@@ -166,3 +166,4 @@ DOCUMENTATION_UPDATE_REPORT.md
 .debt/
 .vercel
 .env*.local
+frontend
