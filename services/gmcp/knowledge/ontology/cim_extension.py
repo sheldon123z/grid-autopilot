@@ -32,12 +32,12 @@ class CIMProperty:
     required: bool = False
     indexed: bool = False
     unique: bool = False
-    default: Optional[Any] = None
-    min_value: Optional[float] = None
-    max_value: Optional[float] = None
-    pattern: Optional[str] = None
+    default: Any | None = None
+    min_value: float | None = None
+    max_value: float | None = None
+    pattern: str | None = None
 
-    def to_neo4j_constraint(self, label: str) -> Optional[str]:
+    def to_neo4j_constraint(self, label: str) -> str | None:
         """Generate Neo4j constraint for this property."""
         if self.unique:
             return (
@@ -46,7 +46,7 @@ class CIMProperty:
             )
         return None
 
-    def to_neo4j_index(self, label: str) -> Optional[str]:
+    def to_neo4j_index(self, label: str) -> str | None:
         """Generate Neo4j index for this property."""
         if self.indexed and not self.unique:
             return f"CREATE INDEX IF NOT EXISTS FOR (n:{label}) " f"ON (n.{self.name})"
@@ -62,8 +62,8 @@ class CIMRelationship:
     target_class: str
     description: str = ""
     cardinality: str = "0..*"  # UML style: "1", "0..1", "1..*", "0..*"
-    inverse_name: Optional[str] = None
-    properties: List[CIMProperty] = field(default_factory=list)
+    inverse_name: str | None = None
+    properties: list[CIMProperty] = field(default_factory=list)
 
     def to_neo4j_type(self) -> str:
         """Get Neo4j relationship type name."""
@@ -76,16 +76,16 @@ class CIMClass:
 
     name: str
     description: str = ""
-    parent_class: Optional[str] = None
+    parent_class: str | None = None
     is_abstract: bool = False
-    properties: List[CIMProperty] = field(default_factory=list)
-    relationships: List[CIMRelationship] = field(default_factory=list)
+    properties: list[CIMProperty] = field(default_factory=list)
+    relationships: list[CIMRelationship] = field(default_factory=list)
 
     def to_neo4j_label(self) -> str:
         """Get Neo4j label name."""
         return self.name
 
-    def get_all_properties(self, schema: "CIMSchema") -> List[CIMProperty]:
+    def get_all_properties(self, schema: "CIMSchema") -> list[CIMProperty]:
         """Get all properties including inherited ones."""
         props = list(self.properties)
         if self.parent_class and self.parent_class in schema.classes:
@@ -98,8 +98,8 @@ class CIMClass:
 class CIMSchema:
     """CIM schema containing all class and relationship definitions."""
 
-    classes: Dict[str, CIMClass] = field(default_factory=dict)
-    relationships: Dict[str, CIMRelationship] = field(default_factory=dict)
+    classes: dict[str, CIMClass] = field(default_factory=dict)
+    relationships: dict[str, CIMRelationship] = field(default_factory=dict)
 
     def add_class(self, cls: CIMClass) -> None:
         """Add a class to the schema."""
@@ -109,7 +109,7 @@ class CIMSchema:
         """Add a relationship to the schema."""
         self.relationships[rel.name] = rel
 
-    def get_constraints(self) -> List[str]:
+    def get_constraints(self) -> list[str]:
         """Generate all Neo4j constraints."""
         constraints = []
         for cls in self.classes.values():
@@ -121,7 +121,7 @@ class CIMSchema:
                     constraints.append(constraint)
         return constraints
 
-    def get_indexes(self) -> List[str]:
+    def get_indexes(self) -> list[str]:
         """Generate all Neo4j indexes."""
         indexes = []
         for cls in self.classes.values():

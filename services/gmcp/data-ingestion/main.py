@@ -13,10 +13,10 @@ Performance targets:
 import asyncio
 import signal
 import sys
+from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from datetime import datetime
 from pathlib import Path
-from typing import AsyncGenerator
 
 import uvicorn
 from fastapi import Depends, FastAPI, HTTPException
@@ -27,29 +27,16 @@ from pydantic import BaseModel, Field
 sys.path.insert(0, str((Path(__file__).parents[3] / "shared").resolve()))
 
 from adapters.base import AdapterState
-from auth import (
-    TokenData,
-    get_current_user_with_org,
-    require_permission,
-)
+from auth import TokenData, get_current_user_with_org, require_permission
 from auth.integration_template import setup_service_auth
 from config import ServiceSettings, get_settings
-from errors import (
-    ServiceUnavailableError,
-    setup_fastapi_error_handlers,
-)
-from health import (
-    HealthChecker,
-)
+from errors import ServiceUnavailableError, setup_fastapi_error_handlers
+from health import HealthChecker
 from processors.normalizer import DataNormalizer
 from publishers.kafka_publisher import KafkaPublisher
 from quality.checker import QualityChecker
-from telemetry import (
-    add_span_attribute,
-    add_span_event,
-    setup_fastapi_tracing,
-    setup_tracing,
-)
+from telemetry import (add_span_attribute, add_span_event,
+                       setup_fastapi_tracing, setup_tracing)
 
 
 class HealthResponse(BaseModel):

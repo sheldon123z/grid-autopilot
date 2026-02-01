@@ -35,7 +35,8 @@ Usage:
 
 import functools
 import logging
-from typing import Any, Callable, Dict, Optional
+from collections.abc import Callable
+from typing import Any, Dict, Optional
 
 logger = logging.getLogger(__name__)
 
@@ -45,16 +46,12 @@ try:
     from opentelemetry.exporter.jaeger.thrift import JaegerExporter
     from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
     from opentelemetry.instrumentation.requests import RequestsInstrumentor
-    from opentelemetry.sdk.resources import Resource, SERVICE_NAME
+    from opentelemetry.sdk.resources import SERVICE_NAME, Resource
     from opentelemetry.sdk.trace import TracerProvider
-    from opentelemetry.sdk.trace.export import (
-        BatchSpanProcessor,
-        ConsoleSpanExporter,
-    )
-    from opentelemetry.sdk.trace.sampling import (
-        ParentBasedTraceIdRatioBased,
-        TraceIdRatioBased,
-    )
+    from opentelemetry.sdk.trace.export import (BatchSpanProcessor,
+                                                ConsoleSpanExporter)
+    from opentelemetry.sdk.trace.sampling import (ParentBasedTraceIdRatioBased,
+                                                  TraceIdRatioBased)
 
     OTEL_AVAILABLE = True
 except ImportError:
@@ -66,7 +63,7 @@ except ImportError:
 # Global Tracer Instance
 # =============================================================================
 
-tracer: Optional[Any] = None
+tracer: Any | None = None
 
 
 # =============================================================================
@@ -76,7 +73,7 @@ tracer: Optional[Any] = None
 
 def setup_tracing(
     service_name: str,
-    jaeger_endpoint: Optional[str] = None,
+    jaeger_endpoint: str | None = None,
     sampling_rate: float = 1.0,
     console_export: bool = False,
 ) -> None:
@@ -167,8 +164,8 @@ def setup_fastapi_tracing(app, service_name: str) -> None:
 
 
 def trace_function(
-    span_name: Optional[str] = None,
-    attributes: Optional[Dict[str, Any]] = None,
+    span_name: str | None = None,
+    attributes: dict[str, Any] | None = None,
 ):
     """
     Decorator to automatically trace a function.
@@ -219,8 +216,8 @@ def trace_function(
 
 
 def trace_async_function(
-    span_name: Optional[str] = None,
-    attributes: Optional[Dict[str, Any]] = None,
+    span_name: str | None = None,
+    attributes: dict[str, Any] | None = None,
 ):
     """
     Decorator to automatically trace an async function.
@@ -274,7 +271,7 @@ def trace_async_function(
 
 def create_span(
     name: str,
-    attributes: Optional[Dict[str, Any]] = None,
+    attributes: dict[str, Any] | None = None,
 ):
     """
     Create a span manually (for use with context manager).
@@ -327,7 +324,7 @@ def add_span_attribute(key: str, value: Any) -> None:
         logger.debug(f"Failed to add span attribute: {e}")
 
 
-def add_span_event(name: str, attributes: Optional[Dict] = None) -> None:
+def add_span_event(name: str, attributes: dict | None = None) -> None:
     """
     Add an event to the current span.
 
@@ -346,7 +343,7 @@ def add_span_event(name: str, attributes: Optional[Dict] = None) -> None:
         logger.debug(f"Failed to add span event: {e}")
 
 
-def get_trace_id() -> Optional[str]:
+def get_trace_id() -> str | None:
     """
     Get the current trace ID.
 

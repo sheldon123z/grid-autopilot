@@ -60,7 +60,7 @@ class BM25Retriever:
     Implements Okapi BM25 algorithm for document ranking.
     """
 
-    def __init__(self, config: Optional[BM25Config] = None):
+    def __init__(self, config: BM25Config | None = None):
         """
         Initialize BM25 retriever.
 
@@ -68,7 +68,7 @@ class BM25Retriever:
             config: BM25 configuration.
         """
         self.config = config or BM25Config()
-        self._index: Optional[BM25Index] = None
+        self._index: BM25Index | None = None
 
     @property
     def is_indexed(self) -> bool:
@@ -205,9 +205,7 @@ class BM25Retriever:
         tokens = re.findall(r"\b\w+\b", text)
 
         # Filter short tokens
-        tokens = [t for t in tokens if len(t) > 1]
-
-        return tokens
+        return [t for t in tokens if len(t) > 1]
 
     def clear_index(self) -> None:
         """Clear the BM25 index."""
@@ -225,8 +223,8 @@ class HybridRetriever:
     def __init__(
         self,
         dense_retriever: DenseRetriever,
-        config: Optional[RetrievalConfig] = None,
-        bm25_config: Optional[BM25Config] = None,
+        config: RetrievalConfig | None = None,
+        bm25_config: BM25Config | None = None,
     ):
         """
         Initialize hybrid retriever.
@@ -260,9 +258,9 @@ class HybridRetriever:
     async def retrieve(
         self,
         query: str,
-        top_k: Optional[int] = None,
-        collection_name: Optional[str] = None,
-        alpha: Optional[float] = None,
+        top_k: int | None = None,
+        collection_name: str | None = None,
+        alpha: float | None = None,
     ) -> RetrievalResponse:
         """
         Retrieve documents using hybrid search.

@@ -8,22 +8,22 @@ event injection, and real-time streaming capabilities.
 import asyncio
 import logging
 from collections import deque
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from datetime import datetime
 from enum import Enum
-from typing import Any, Awaitable, Callable
+from typing import Any
 from uuid import uuid4
 
 try:
     from .network_builder import NetworkBuilder, NetworkState
-    from .pandapower_solver import PandaPowerSolver, PowerFlowConfig, PowerFlowResult
+    from .pandapower_solver import (PandaPowerSolver, PowerFlowConfig,
+                                    PowerFlowResult)
 except ImportError:  # pragma: no cover - fallback for direct module imports
-    from services.network_builder import NetworkBuilder, NetworkState  # type: ignore
-    from services.pandapower_solver import (  # type: ignore
-        PandaPowerSolver,
-        PowerFlowConfig,
-        PowerFlowResult,
-    )
+    from services.network_builder import (NetworkBuilder,  # type: ignore
+                                          NetworkState)
+    from services.pandapower_solver import (PandaPowerSolver,  # type: ignore
+                                            PowerFlowConfig, PowerFlowResult)
 
 logger = logging.getLogger(__name__)
 

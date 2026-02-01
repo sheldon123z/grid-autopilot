@@ -48,7 +48,7 @@ class SafetyPrecaution(BaseModel):
     description: str = Field(..., description="Precaution description")
     level: SafetyLevel = Field(..., description="Safety level")
     mandatory: bool = Field(True, description="Whether precaution is mandatory")
-    regulation_ref: Optional[str] = Field(None, description="Reference to regulation")
+    regulation_ref: str | None = Field(None, description="Reference to regulation")
     verification_required: bool = Field(
         False, description="Requires verification before proceeding"
     )
@@ -65,14 +65,14 @@ class RecommendationStep(BaseModel):
     personnel_required: list[str] = Field(
         default_factory=list, description="Required personnel roles"
     )
-    estimated_duration_min: Optional[int] = Field(None, description="Estimated duration in minutes")
+    estimated_duration_min: int | None = Field(None, description="Estimated duration in minutes")
     safety_precautions: list[SafetyPrecaution] = Field(
         default_factory=list, description="Safety precautions"
     )
     success_criteria: list[str] = Field(
         default_factory=list, description="Criteria for step completion"
     )
-    fallback_action: Optional[str] = Field(None, description="Action if step fails")
+    fallback_action: str | None = Field(None, description="Action if step fails")
     requires_approval: bool = Field(False, description="Requires supervisor approval")
 
 
@@ -114,7 +114,7 @@ class DisposalRecommendation(BaseModel):
                     precautions.append(p)
         return precautions
 
-    def get_step(self, step_number: int) -> Optional[RecommendationStep]:
+    def get_step(self, step_number: int) -> RecommendationStep | None:
         """Get step by number."""
         for step in self.steps:
             if step.step_number == step_number:

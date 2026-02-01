@@ -8,9 +8,10 @@ This module implements an intelligent decision agent that can:
 """
 
 import logging
+from collections.abc import Awaitable, Callable
 from datetime import datetime
 from enum import Enum
-from typing import Any, Awaitable, Callable, Optional
+from typing import Any, Optional
 
 from pydantic import BaseModel, Field
 
@@ -107,7 +108,7 @@ class DecisionState(AgentState):
         default_factory=dict, description="Option evaluation results"
     )
     risk_analysis: dict[str, Any] = Field(default_factory=dict, description="Risk analysis results")
-    recommendation: Optional[DecisionRecommendation] = Field(
+    recommendation: DecisionRecommendation | None = Field(
         default=None, description="Final recommendation"
     )
 
@@ -151,7 +152,7 @@ class GridDecisionAgent(Agent[DecisionState]):
     def __init__(
         self,
         name: str = "grid_decision",
-        llm_fn: Optional[Callable[[list[dict]], Awaitable[str]]] = None,
+        llm_fn: Callable[[list[dict]], Awaitable[str]] | None = None,
         max_iterations: int = 12,
         **kwargs: Any,
     ):

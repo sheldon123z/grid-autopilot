@@ -27,7 +27,7 @@ class GraphBuildResult:
     relationships_created: int = 0
     relationships_updated: int = 0
     relationships_deleted: int = 0
-    errors: List[str] = field(default_factory=list)
+    errors: list[str] = field(default_factory=list)
     duration_ms: float = 0.0
 
     def is_success(self) -> bool:
@@ -193,8 +193,8 @@ class GraphBuilder:
 
     def build_from_entities(
         self,
-        entities: List[ExtractedEntity],
-        relations: Optional[List[ExtractedRelation]] = None,
+        entities: list[ExtractedEntity],
+        relations: list[ExtractedRelation] | None = None,
         batch_size: int = 100,
     ) -> GraphBuildResult:
         """
@@ -229,8 +229,8 @@ class GraphBuilder:
 
     def build_from_data(
         self,
-        nodes_data: List[Dict[str, Any]],
-        relations_data: Optional[List[Dict[str, Any]]] = None,
+        nodes_data: list[dict[str, Any]],
+        relations_data: list[dict[str, Any]] | None = None,
         source: str = "data",
     ) -> GraphBuildResult:
         """
@@ -256,7 +256,7 @@ class GraphBuilder:
 
     def _create_nodes_batch(
         self,
-        entities: List[ExtractedEntity],
+        entities: list[ExtractedEntity],
     ) -> GraphBuildResult:
         """Create nodes in a batch using UNWIND."""
         result = GraphBuildResult()
@@ -266,7 +266,7 @@ class GraphBuilder:
 
         try:
             # Group entities by label
-            by_label: Dict[str, List[ExtractedEntity]] = {}
+            by_label: dict[str, list[ExtractedEntity]] = {}
             for entity in entities:
                 if entity.label not in by_label:
                     by_label[entity.label] = []
@@ -300,7 +300,7 @@ class GraphBuilder:
 
     def _create_relationships_batch(
         self,
-        relations: List[ExtractedRelation],
+        relations: list[ExtractedRelation],
     ) -> GraphBuildResult:
         """Create relationships in a batch using UNWIND."""
         result = GraphBuildResult()
@@ -310,7 +310,7 @@ class GraphBuilder:
 
         try:
             # Group relations by type
-            by_type: Dict[str, List[ExtractedRelation]] = {}
+            by_type: dict[str, list[ExtractedRelation]] = {}
             for rel in relations:
                 if rel.relation_type not in by_type:
                     by_type[rel.relation_type] = []
@@ -381,7 +381,7 @@ class GraphBuilder:
         self,
         source_id: str,
         target_id: str,
-        relation_type: Optional[str] = None,
+        relation_type: str | None = None,
     ) -> GraphBuildResult:
         """
         Delete a relationship.
@@ -589,8 +589,8 @@ class AsyncGraphBuilder:
 
     async def build_from_entities(
         self,
-        entities: List[ExtractedEntity],
-        relations: Optional[List[ExtractedRelation]] = None,
+        entities: list[ExtractedEntity],
+        relations: list[ExtractedRelation] | None = None,
         batch_size: int = 100,
     ) -> GraphBuildResult:
         """
@@ -625,7 +625,7 @@ class AsyncGraphBuilder:
 
     async def _create_nodes_batch(
         self,
-        entities: List[ExtractedEntity],
+        entities: list[ExtractedEntity],
     ) -> GraphBuildResult:
         """Create nodes in a batch using UNWIND."""
         result = GraphBuildResult()
@@ -635,7 +635,7 @@ class AsyncGraphBuilder:
 
         try:
             # Group entities by label
-            by_label: Dict[str, List[ExtractedEntity]] = {}
+            by_label: dict[str, list[ExtractedEntity]] = {}
             for entity in entities:
                 if entity.label not in by_label:
                     by_label[entity.label] = []
@@ -669,7 +669,7 @@ class AsyncGraphBuilder:
 
     async def _create_relationships_batch(
         self,
-        relations: List[ExtractedRelation],
+        relations: list[ExtractedRelation],
     ) -> GraphBuildResult:
         """Create relationships in a batch using UNWIND."""
         result = GraphBuildResult()
@@ -679,7 +679,7 @@ class AsyncGraphBuilder:
 
         try:
             # Group relations by type
-            by_type: Dict[str, List[ExtractedRelation]] = {}
+            by_type: dict[str, list[ExtractedRelation]] = {}
             for rel in relations:
                 if rel.relation_type not in by_type:
                     by_type[rel.relation_type] = []

@@ -6,15 +6,8 @@ Tests cover tool registration, lookup, and execution.
 
 import pytest
 
-from ..tools.base import (
-    MockTool,
-    RiskLevel,
-    ToolCategory,
-)
-from ..tools.registry import (
-    GridToolRegistry,
-    ToolDefinition,
-)
+from ..tools.base import MockTool, RiskLevel, ToolCategory
+from ..tools.registry import GridToolRegistry, ToolDefinition
 
 
 class TestGridToolRegistry:

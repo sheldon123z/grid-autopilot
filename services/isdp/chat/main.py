@@ -13,8 +13,9 @@ for key in ["http_proxy", "https_proxy", "HTTP_PROXY", "HTTPS_PROXY"]:
 # Add shared module paths
 sys.path.insert(0, str((Path(__file__).parents[3] / "shared").resolve()))
 
+from collections.abc import AsyncGenerator
 from datetime import datetime
-from typing import AsyncGenerator, Optional, Union
+from typing import Optional, Union
 
 import uvicorn
 from auth.integration_template import setup_service_auth
@@ -32,12 +33,14 @@ from .database.connection import apply_schema, close_pool, init_pool
 from .repositories.message_repository import MessageRepository
 from .repositories.session_repository import SessionRepository
 from .services.chat_service import ChatService
-from .services.dependencies import set_chat_service, set_feedback_service, set_llm_client
+from .services.dependencies import (set_chat_service, set_feedback_service,
+                                    set_llm_client)
 from .services.feedback_service import FeedbackService, FeedbackServiceConfig
-from .services.llm_client import LLMEngineClient, UnifiedLLMClient, create_llm_client
+from .services.llm_client import (LLMEngineClient, UnifiedLLMClient,
+                                  create_llm_client)
 
-_start_time: Optional[datetime] = None
-_llm_client: Optional[Union[LLMEngineClient, UnifiedLLMClient]] = None
+_start_time: datetime | None = None
+_llm_client: LLMEngineClient | UnifiedLLMClient | None = None
 
 
 @asynccontextmanager

@@ -5,10 +5,11 @@ This module provides functionality for aligning and resampling time-series data
 from different sources (SCADA, PMU) to a common time base.
 """
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import timedelta
 from enum import Enum
-from typing import Callable, Dict, List, Optional, Tuple
+from typing import Dict, List, Optional, Tuple
 
 import numpy as np
 from numpy.typing import NDArray
@@ -47,7 +48,7 @@ class TimeSeriesData:
 
     timestamps: NDArray[np.datetime64]  # Array of timestamps
     values: NDArray[np.float64]  # Array of values (can be 1D or 2D)
-    column_names: Optional[List[str]] = None  # Column names for 2D data
+    column_names: list[str] | None = None  # Column names for 2D data
 
     def __post_init__(self):
         """Validate data consistency."""
@@ -69,7 +70,7 @@ class TimeSeriesData:
             return 1
         return self.values.shape[1]
 
-    def to_dict(self) -> Dict:
+    def to_dict(self) -> dict:
         """Convert to dictionary format."""
         return {
             "timestamps": self.timestamps.tolist(),
@@ -162,7 +163,7 @@ class TimeSeriesAligner:
     def align(
         self,
         data: TimeSeriesData,
-        target_timestamps: Optional[NDArray[np.datetime64]] = None,
+        target_timestamps: NDArray[np.datetime64] | None = None,
     ) -> TimeSeriesData:
         """
         Align time-series data to target timestamps.
@@ -196,9 +197,9 @@ class TimeSeriesAligner:
 
     def align_multiple(
         self,
-        data_list: List[TimeSeriesData],
-        target_timestamps: Optional[NDArray[np.datetime64]] = None,
-    ) -> List[TimeSeriesData]:
+        data_list: list[TimeSeriesData],
+        target_timestamps: NDArray[np.datetime64] | None = None,
+    ) -> list[TimeSeriesData]:
         """
         Align multiple time-series to common timestamps.
 
@@ -363,7 +364,7 @@ def resample_to_frequency(
     values: NDArray[np.float64],
     target_frequency: str,
     method: AggregationMethod = AggregationMethod.MEAN,
-) -> Tuple[NDArray[np.datetime64], NDArray[np.float64]]:
+) -> tuple[NDArray[np.datetime64], NDArray[np.float64]]:
     """
     Convenience function to resample time-series to target frequency.
 
@@ -413,7 +414,7 @@ def compute_time_differences(
 def detect_sampling_rate(
     timestamps: NDArray[np.datetime64],
     tolerance: float = 0.1,
-) -> Optional[float]:
+) -> float | None:
     """
     Detect the sampling rate from timestamps.
 
@@ -446,10 +447,10 @@ def detect_sampling_rate(
 
 
 def synchronize_streams(
-    streams: Dict[str, TimeSeriesData],
+    streams: dict[str, TimeSeriesData],
     target_frequency: str = "1s",
     method: str = "outer",
-) -> Dict[str, TimeSeriesData]:
+) -> dict[str, TimeSeriesData]:
     """
     Synchronize multiple data streams to a common time base.
 

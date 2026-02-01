@@ -63,7 +63,7 @@ class AlarmCorrelation(BaseModel):
         ..., description="Type of correlation (temporal, spatial, causal)"
     )
     confidence: float = Field(..., ge=0.0, le=1.0, description="Correlation confidence")
-    time_delta_ms: Optional[float] = Field(None, description="Time difference in milliseconds")
+    time_delta_ms: float | None = Field(None, description="Time difference in milliseconds")
     explanation: str = Field("", description="Explanation of correlation")
 
 

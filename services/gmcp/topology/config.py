@@ -151,7 +151,7 @@ class ServiceConfig(BaseSettings):
         }
 
 
-@lru_cache()
+@lru_cache
 def get_config() -> ServiceConfig:
     """Get cached service configuration."""
     return ServiceConfig()

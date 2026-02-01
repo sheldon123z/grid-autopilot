@@ -25,15 +25,9 @@ sys.path.insert(0, str((Path(__file__).parents[5] / "shared").resolve()))
 from auth import TokenData, get_current_user_with_org
 from telemetry import add_span_attribute
 
-from ...agent import (
-    ChatAgentOrchestrator,
-    create_chat_agent_graph,
-)
-from ...executions import (
-    ExecutionLimitError,
-    InMemoryExecutionStore,
-    get_execution_config,
-)
+from ...agent import ChatAgentOrchestrator, create_chat_agent_graph
+from ...executions import (ExecutionLimitError, InMemoryExecutionStore,
+                           get_execution_config)
 
 router = APIRouter(prefix="/executions", tags=["Agent Executions"])
 
@@ -45,13 +39,9 @@ class ExecuteRequest(BaseModel):
     """Request to execute agent"""
 
     message: str = Field(..., description="User message to process")
-    session_id: Optional[str] = Field(
-        None, description="Session ID (auto-generated if not provided)"
-    )
+    session_id: str | None = Field(None, description="Session ID (auto-generated if not provided)")
     user_id: str = Field(default="anonymous", description="User ID")
-    quick_action_id: Optional[str] = Field(
-        None, description="Quick action ID if triggered by button"
-    )
+    quick_action_id: str | None = Field(None, description="Quick action ID if triggered by button")
     params: dict[str, Any] = Field(default_factory=dict, description="Additional parameters")
 
 
@@ -61,15 +51,15 @@ class ExecutionStatusResponse(BaseModel):
     execution_id: str
     session_id: str
     status: str
-    current_step: Optional[int] = None
-    total_steps: Optional[int] = None
+    current_step: int | None = None
+    total_steps: int | None = None
     created_at: str
     updated_at: str
-    final_response: Optional[str] = None
+    final_response: str | None = None
     cards: list[dict] = Field(default_factory=list)
     errors: list[str] = Field(default_factory=list)
-    source: Optional[str] = None
-    progress: Optional[dict] = None
+    source: str | None = None
+    progress: dict | None = None
 
 
 class ExecutionSummaryResponse(BaseModel):
@@ -79,13 +69,13 @@ class ExecutionSummaryResponse(BaseModel):
     session_id: str
     user_id: str
     source: str
-    source_ref: Optional[str] = None
-    title: Optional[str] = None
+    source_ref: str | None = None
+    title: str | None = None
     status: str
     created_at: str
     updated_at: str
-    completed_at: Optional[str] = None
-    progress: Optional[dict] = None
+    completed_at: str | None = None
+    progress: dict | None = None
 
 
 class ExecutionDetailResponse(BaseModel):
@@ -94,7 +84,7 @@ class ExecutionDetailResponse(BaseModel):
     summary: ExecutionSummaryResponse
     cards: list[dict] = Field(default_factory=list)
     errors: list[str] = Field(default_factory=list)
-    final_response: Optional[str] = None
+    final_response: str | None = None
 
 
 class ExecutionEventBatchResponse(BaseModel):
@@ -108,7 +98,7 @@ class ConfirmRequest(BaseModel):
     """Request to confirm pending operation"""
 
     confirmed: bool = Field(default=True, description="Whether to confirm the operation")
-    note: Optional[str] = Field(None, description="Optional note from user")
+    note: str | None = Field(None, description="Optional note from user")
 
 
 class ActionResponse(BaseModel):
@@ -121,8 +111,8 @@ class ActionResponse(BaseModel):
 
 # ========== Dependency ==========
 
-_orchestrator: Optional[ChatAgentOrchestrator] = None
-_execution_store: Optional[InMemoryExecutionStore] = None
+_orchestrator: ChatAgentOrchestrator | None = None
+_execution_store: InMemoryExecutionStore | None = None
 
 
 def get_orchestrator() -> ChatAgentOrchestrator:
@@ -384,8 +374,8 @@ async def confirm_execution(
 @router.get("/", response_model=list[ExecutionStatusResponse])
 async def list_executions(
     current_user: TokenData = Depends(get_current_user_with_org),
-    session_id: Optional[str] = Query(None, description="Filter by session ID"),
-    status: Optional[str] = Query(None, description="Filter by status"),
+    session_id: str | None = Query(None, description="Filter by session ID"),
+    status: str | None = Query(None, description="Filter by status"),
     limit: int = Query(20, ge=1, le=100, description="Maximum number of results"),
 ):
     """

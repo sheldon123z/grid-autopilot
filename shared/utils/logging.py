@@ -10,18 +10,19 @@ import json
 import logging
 import sys
 import uuid
-from datetime import datetime, timezone
+from collections.abc import Callable
+from datetime import UTC, datetime, timezone
 from enum import Enum
 from functools import wraps
-from typing import Any, Callable, Dict, Optional, TypeVar, Union
+from typing import Any, Dict, Optional, TypeVar, Union
 
 # Context variable for request ID tracking
-request_id_var: contextvars.ContextVar[Optional[str]] = contextvars.ContextVar(
+request_id_var: contextvars.ContextVar[str | None] = contextvars.ContextVar(
     "request_id", default=None
 )
 
 # Context variable for additional context data
-log_context_var: contextvars.ContextVar[Dict[str, Any]] = contextvars.ContextVar(
+log_context_var: contextvars.ContextVar[dict[str, Any]] = contextvars.ContextVar(
     "log_context", default={}
 )
 
@@ -67,7 +68,7 @@ class JsonFormatter(logging.Formatter):
         self.environment = environment
         self.include_timestamp = include_timestamp
         self.include_hostname = include_hostname
-        self._hostname: Optional[str] = None
+        self._hostname: str | None = None
 
     @property
     def hostname(self) -> str:
@@ -83,7 +84,7 @@ class JsonFormatter(logging.Formatter):
 
     def format(self, record: logging.LogRecord) -> str:
         """Format log record as JSON."""
-        log_data: Dict[str, Any] = {
+        log_data: dict[str, Any] = {
             "level": record.levelname,
             "logger": record.name,
             "message": record.getMessage(),
@@ -93,9 +94,7 @@ class JsonFormatter(logging.Formatter):
 
         # Add timestamp
         if self.include_timestamp:
-            log_data["timestamp"] = datetime.fromtimestamp(
-                record.created, tz=timezone.utc
-            ).isoformat()
+            log_data["timestamp"] = datetime.fromtimestamp(record.created, tz=UTC).isoformat()
 
         # Add hostname
         if self.include_hostname:
@@ -223,13 +222,13 @@ class LoggerConfig:
     def __init__(
         self,
         service_name: str,
-        level: Union[str, LogLevel] = LogLevel.INFO,
+        level: str | LogLevel = LogLevel.INFO,
         format_type: str = "json",  # "json" or "console"
         environment: str = "development",
         include_timestamp: bool = True,
         include_hostname: bool = True,
         use_colors: bool = True,
-        log_to_file: Optional[str] = None,
+        log_to_file: str | None = None,
         propagate: bool = False,
     ):
         self.service_name = service_name
@@ -316,7 +315,7 @@ def generate_request_id() -> str:
     return str(uuid.uuid4())
 
 
-def set_request_id(request_id: Optional[str] = None) -> str:
+def set_request_id(request_id: str | None = None) -> str:
     """
     Set the request ID for the current context.
 
@@ -332,7 +331,7 @@ def set_request_id(request_id: Optional[str] = None) -> str:
     return request_id
 
 
-def get_request_id() -> Optional[str]:
+def get_request_id() -> str | None:
     """Get the current request ID."""
     return request_id_var.get()
 
@@ -342,7 +341,7 @@ def clear_request_id() -> None:
     request_id_var.set(None)
 
 
-def set_log_context(context: Dict[str, Any]) -> None:
+def set_log_context(context: dict[str, Any]) -> None:
     """
     Set additional context data for logging.
 
@@ -379,13 +378,13 @@ class RequestContext:
 
     def __init__(
         self,
-        request_id: Optional[str] = None,
+        request_id: str | None = None,
         **context: Any,
     ):
         self.request_id = request_id
         self.context = context
-        self._previous_request_id: Optional[str] = None
-        self._previous_context: Dict[str, Any] = {}
+        self._previous_request_id: str | None = None
+        self._previous_context: dict[str, Any] = {}
 
     def __enter__(self) -> "RequestContext":
         """Enter context, setting request ID and context."""
@@ -404,7 +403,7 @@ class RequestContext:
 
 
 def log_execution(
-    logger: Optional[logging.Logger] = None,
+    logger: logging.Logger | None = None,
     level: int = logging.INFO,
     log_args: bool = False,
     log_result: bool = False,

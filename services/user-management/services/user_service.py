@@ -6,11 +6,11 @@ from typing import Optional
 from uuid import UUID
 
 from fastapi import HTTPException, status
-from sqlalchemy.ext.asyncio import AsyncSession
-
-from models.schemas import UserCreate, UserUpdate, UserResponse
+from models.schemas import UserCreate, UserResponse, UserUpdate
 from repositories.user_repository import UserRepository
+from sqlalchemy.ext.asyncio import AsyncSession
 from utils.password import validate_password_strength
+
 from .audit_service import AuditService
 
 
@@ -29,8 +29,8 @@ class UserService:
         self,
         user_create: UserCreate,
         current_user_id: UUID,
-        ip_address: Optional[str] = None,
-        user_agent: Optional[str] = None,
+        ip_address: str | None = None,
+        user_agent: str | None = None,
     ) -> UserResponse:
         """
         Create a new user.
@@ -135,9 +135,9 @@ class UserService:
         self,
         page: int = 1,
         size: int = 20,
-        organization_id: Optional[int] = None,
-        search: Optional[str] = None,
-        is_active: Optional[bool] = None,
+        organization_id: int | None = None,
+        search: str | None = None,
+        is_active: bool | None = None,
     ):
         """
         Get paginated list of users.
@@ -170,11 +170,11 @@ class UserService:
 
     async def get_users_cursor_paginated(
         self,
-        cursor: Optional[str] = None,
+        cursor: str | None = None,
         size: int = 20,
-        organization_id: Optional[int] = None,
-        search: Optional[str] = None,
-        is_active: Optional[bool] = None,
+        organization_id: int | None = None,
+        search: str | None = None,
+        is_active: bool | None = None,
         order_by: str = "created_at",
         order_desc: bool = True,
     ) -> dict:
@@ -237,7 +237,7 @@ class UserService:
             "page_size": size,
         }
 
-    async def get_user_by_id(self, user_id: UUID) -> Optional[UserResponse]:
+    async def get_user_by_id(self, user_id: UUID) -> UserResponse | None:
         """Get user by ID."""
         user = await self.user_repo.get_by_id(user_id)
         if not user:
@@ -268,8 +268,8 @@ class UserService:
         user_id: UUID,
         user_update: UserUpdate,
         current_user_id: UUID,
-        ip_address: Optional[str] = None,
-        user_agent: Optional[str] = None,
+        ip_address: str | None = None,
+        user_agent: str | None = None,
     ) -> UserResponse:
         """
         Update user.
@@ -358,8 +358,8 @@ class UserService:
         user_id: UUID,
         current_user_id: UUID,
         organization_id: int,
-        ip_address: Optional[str] = None,
-        user_agent: Optional[str] = None,
+        ip_address: str | None = None,
+        user_agent: str | None = None,
     ):
         """Delete user."""
         user = await self.user_repo.get_by_id(user_id)
@@ -393,8 +393,8 @@ class UserService:
         self,
         user_id: UUID,
         current_user_id: UUID,
-        ip_address: Optional[str] = None,
-        user_agent: Optional[str] = None,
+        ip_address: str | None = None,
+        user_agent: str | None = None,
     ):
         """Activate user."""
         user = await self.user_repo.activate_user(user_id)
@@ -421,8 +421,8 @@ class UserService:
         self,
         user_id: UUID,
         current_user_id: UUID,
-        ip_address: Optional[str] = None,
-        user_agent: Optional[str] = None,
+        ip_address: str | None = None,
+        user_agent: str | None = None,
     ):
         """Deactivate user."""
         user = await self.user_repo.deactivate_user(user_id)
@@ -451,8 +451,8 @@ class UserService:
         role_ids: list[int],
         organization_id: int,
         current_user_id: UUID,
-        ip_address: Optional[str] = None,
-        user_agent: Optional[str] = None,
+        ip_address: str | None = None,
+        user_agent: str | None = None,
     ):
         """Assign roles to user."""
         user = await self.user_repo.get_by_id(user_id)

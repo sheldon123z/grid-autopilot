@@ -7,11 +7,12 @@ for PDF, TXT, and Markdown files.
 
 import hashlib
 import re
+from collections.abc import Generator
 from dataclasses import dataclass, field
 from datetime import datetime
 from enum import Enum
 from pathlib import Path
-from typing import Any, Generator, Optional
+from typing import Any, Optional
 
 from pydantic import BaseModel, Field
 
@@ -67,11 +68,11 @@ class DocumentMetadata(BaseModel):
         default=DocumentType.UNKNOWN,
         description="Document type",
     )
-    title: Optional[str] = Field(
+    title: str | None = Field(
         default=None,
         description="Document title",
     )
-    author: Optional[str] = Field(
+    author: str | None = Field(
         default=None,
         description="Document author",
     )
@@ -79,7 +80,7 @@ class DocumentMetadata(BaseModel):
         default_factory=datetime.now,
         description="Document creation timestamp",
     )
-    page_number: Optional[int] = Field(
+    page_number: int | None = Field(
         default=None,
         description="Page number for multi-page documents",
     )
@@ -109,7 +110,7 @@ class DocumentChunk(BaseModel):
         ge=0,
         description="Index of chunk within document",
     )
-    total_chunks: Optional[int] = Field(
+    total_chunks: int | None = Field(
         default=None,
         description="Total number of chunks in document",
     )
@@ -143,7 +144,7 @@ class DocumentProcessor:
     Supports PDF, TXT, and Markdown file formats.
     """
 
-    def __init__(self, config: Optional[ChunkConfig] = None):
+    def __init__(self, config: ChunkConfig | None = None):
         """
         Initialize the document processor.
 
@@ -185,7 +186,7 @@ class DocumentProcessor:
         self,
         text: str,
         source: str = "text_input",
-        title: Optional[str] = None,
+        title: str | None = None,
     ) -> Document:
         """
         Create a document from raw text.
@@ -247,9 +248,7 @@ class DocumentProcessor:
         text = re.sub(r"\n{3,}", "\n\n", text)
 
         # Strip leading/trailing whitespace
-        text = text.strip()
-
-        return text
+        return text.strip()
 
     def chunk_text(
         self,
@@ -315,10 +314,7 @@ class DocumentProcessor:
                 if current_chunk and len(current_chunk) >= min_size:
                     yield current_chunk.strip()
                     # Keep overlap from end of current chunk
-                    if overlap > 0:
-                        current_chunk = current_chunk[-overlap:]
-                    else:
-                        current_chunk = ""
+                    current_chunk = current_chunk[-overlap:] if overlap > 0 else ""
 
                 # Split large segment
                 for sub_chunk in self._split_large_segment(segment):
@@ -419,10 +415,9 @@ class DocumentProcessor:
         """
         if doc_type == DocumentType.PDF:
             return self._extract_pdf(path)
-        elif doc_type in (DocumentType.TXT, DocumentType.MARKDOWN):
+        if doc_type in (DocumentType.TXT, DocumentType.MARKDOWN):
             return self._extract_text(path)
-        else:
-            raise ValueError(f"Unsupported document type: {doc_type}")
+        raise ValueError(f"Unsupported document type: {doc_type}")
 
     def _extract_pdf(self, path: Path) -> str:
         """

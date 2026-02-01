@@ -472,6 +472,7 @@ class NetworkBuilder:
             self._apply_transformer_tap(network, target, params)
         else:
             logger.warning(f"Unknown event type: {event_type}")
+        return None
 
     def _apply_line_trip(self, network: Any, line_id: str, params: dict[str, Any]) -> None:
         """Take a line out of service."""
@@ -528,10 +529,9 @@ class NetworkBuilder:
         """Change transformer tap position."""
         try:
             idx = int(trafo_id.replace("trafo_", ""))
-            if idx in network.trafo.index:
-                if "tap_pos" in params:
-                    network.trafo.at[idx, "tap_pos"] = params["tap_pos"]
-                    logger.info(f"Transformer {trafo_id} tap changed to {params['tap_pos']}")
+            if idx in network.trafo.index and "tap_pos" in params:
+                network.trafo.at[idx, "tap_pos"] = params["tap_pos"]
+                logger.info(f"Transformer {trafo_id} tap changed to {params['tap_pos']}")
         except (ValueError, KeyError) as e:
             logger.error(f"Failed to change transformer tap {trafo_id}: {e}")
 

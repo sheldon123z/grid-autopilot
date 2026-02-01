@@ -18,34 +18,18 @@ from pydantic import BaseModel, Field
 # Add shared module paths
 sys.path.insert(0, str((Path(__file__).parents[3] / "shared").resolve()))
 
-from errors import (
-    ServiceUnavailableError,
-    setup_fastapi_error_handlers,
-)
-from health import HealthChecker
-from telemetry import (
-    setup_tracing,
-    setup_fastapi_tracing,
-    add_span_attribute,
-)
-from auth import (
-    get_current_user_with_org,
-    TokenData,
-)
+from auth import TokenData, get_current_user_with_org
 from auth.integration_template import setup_service_auth
+from errors import ServiceUnavailableError, setup_fastapi_error_handlers
+from health import HealthChecker
+from telemetry import add_span_attribute, setup_fastapi_tracing, setup_tracing
 
 from .config import ServiceConfig, check_security_config, config
 from .executor import ExecutionEngine
-from .models import (
-    ExecutionLogsResponse,
-    ExecutionResponse,
-    ExecutionStatus,
-    ExecutionStatusResponse,
-    RollbackRequest,
-    RollbackResponse,
-    StartExecutionRequest,
-    StepConfirmRequest,
-)
+from .models import (ExecutionLogsResponse, ExecutionResponse, ExecutionStatus,
+                     ExecutionStatusResponse, RollbackRequest,
+                     RollbackResponse, StartExecutionRequest,
+                     StepConfirmRequest)
 from .monitor import ExecutionMonitor
 from .rollback import RollbackManager
 
@@ -218,7 +202,9 @@ async def readiness_check() -> dict:
     return app_state.health_checker.readiness()
 
 
-@app.post("/v1/execution/start", response_model=ExecutionResponse, status_code=status.HTTP_201_CREATED)
+@app.post(
+    "/v1/execution/start", response_model=ExecutionResponse, status_code=status.HTTP_201_CREATED
+)
 async def start_execution(
     request: StartExecutionRequest,
     steps: list[DecisionStepData],
@@ -257,6 +243,7 @@ async def start_execution(
         if request.auto_confirm_steps:
             # Start execution asynchronously
             import asyncio
+
             asyncio.create_task(app_state.executor.execute_all_steps(execution.execution_id))
 
         return ExecutionResponse(

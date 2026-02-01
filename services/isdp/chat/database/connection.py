@@ -8,7 +8,7 @@ import asyncpg
 
 from ..config import ServiceSettings
 
-_pool: Optional[asyncpg.Pool] = None
+_pool: asyncpg.Pool | None = None
 
 
 async def _init_connection(conn: asyncpg.Connection) -> None:

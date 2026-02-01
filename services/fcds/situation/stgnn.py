@@ -30,7 +30,8 @@ try:
 
     try:
         from torch_geometric.data import Data as PyGData  # noqa: F401
-        from torch_geometric.nn import GATv2Conv, LayerNorm, TransformerConv  # noqa: F401
+        from torch_geometric.nn import (GATv2Conv, LayerNorm,  # noqa: F401
+                                        TransformerConv)
 
         _PYG_AVAILABLE = True
         logger.info("PyTorch Geometric loaded successfully")
@@ -46,10 +47,8 @@ class GraphData:
 
     node_features: np.ndarray  # Shape: (num_nodes, feature_dim)
     edge_index: np.ndarray  # Shape: (2, num_edges)
-    edge_features: Optional[np.ndarray] = None  # Shape: (num_edges, edge_feature_dim)
-    temporal_features: Optional[np.ndarray] = (
-        None  # Shape: (num_nodes, temporal_window, feature_dim)
-    )
+    edge_features: np.ndarray | None = None  # Shape: (num_edges, edge_feature_dim)
+    temporal_features: np.ndarray | None = None  # Shape: (num_nodes, temporal_window, feature_dim)
 
 
 class BaseSTGNN(ABC):
@@ -58,7 +57,7 @@ class BaseSTGNN(ABC):
     @abstractmethod
     def forward(
         self, graph_data: GraphData, return_attention: bool = False
-    ) -> Dict[str, np.ndarray]:
+    ) -> dict[str, np.ndarray]:
         """Forward pass through the ST-GNN"""
         pass
 
@@ -103,7 +102,7 @@ if _PYG_AVAILABLE:
 
         def forward(
             self, current_embeddings: torch.Tensor, temporal_features: torch.Tensor
-        ) -> Tuple[torch.Tensor, torch.Tensor]:
+        ) -> tuple[torch.Tensor, torch.Tensor]:
             """
             Apply temporal attention mechanism
 
@@ -180,7 +179,7 @@ if _PYG_AVAILABLE:
 
         def forward(
             self, x: torch.Tensor, edge_index: torch.Tensor, return_attention: bool = False
-        ) -> Tuple[torch.Tensor, Optional[torch.Tensor]]:
+        ) -> tuple[torch.Tensor, torch.Tensor | None]:
             """
             Apply spatial graph attention
 
@@ -285,7 +284,7 @@ if _PYG_AVAILABLE:
 
         def forward(
             self, graph_data: GraphData, return_attention: bool = False
-        ) -> Dict[str, np.ndarray]:
+        ) -> dict[str, np.ndarray]:
             """
             Forward pass through the ST-GNN
 
@@ -449,7 +448,7 @@ class MockSTGNN(BaseSTGNN):
 
     def forward(
         self, graph_data: GraphData, return_attention: bool = False
-    ) -> Dict[str, np.ndarray]:
+    ) -> dict[str, np.ndarray]:
         """
         Forward pass through the ST-GNN
 
@@ -513,7 +512,7 @@ class MockSTGNN(BaseSTGNN):
 
     def _temporal_attention(
         self, current_embeddings: np.ndarray, temporal_features: np.ndarray
-    ) -> Tuple[np.ndarray, np.ndarray]:
+    ) -> tuple[np.ndarray, np.ndarray]:
         """
         Apply temporal attention mechanism
 
@@ -561,7 +560,7 @@ class MockSTGNN(BaseSTGNN):
 
     def _spatial_layer(
         self, embeddings: np.ndarray, edge_index: np.ndarray, layer_idx: int
-    ) -> Tuple[np.ndarray, np.ndarray]:
+    ) -> tuple[np.ndarray, np.ndarray]:
         """
         Apply spatial graph convolution layer
 
@@ -627,9 +626,7 @@ class MockSTGNN(BaseSTGNN):
         # Layer normalization (mock)
         mean = np.mean(output, axis=-1, keepdims=True)
         std = np.std(output, axis=-1, keepdims=True) + 1e-8
-        normalized = (output - mean) / std
-
-        return normalized
+        return (output - mean) / std
 
     def predict_risk(self, node_embeddings: np.ndarray) -> np.ndarray:
         """
@@ -775,7 +772,7 @@ class STGNN:
 
     def forward(
         self, graph_data: GraphData, return_attention: bool = False
-    ) -> Dict[str, np.ndarray]:
+    ) -> dict[str, np.ndarray]:
         """Forward pass through the ST-GNN"""
         return self._impl.forward(graph_data, return_attention)
 

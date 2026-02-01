@@ -309,9 +309,7 @@ class AnomalyDetector:
             self._update_statistics(value.item())
 
         # Apply minimum duration filter for collective anomalies
-        results = self._apply_duration_filter(results)
-
-        return results
+        return self._apply_duration_filter(results)
 
     def _update_statistics(self, value: float) -> None:
         """Update running statistics using Welford's algorithm."""

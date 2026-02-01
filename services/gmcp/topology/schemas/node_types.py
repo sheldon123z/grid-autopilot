@@ -116,13 +116,13 @@ class SubstationNode(NodeBase):
         default_factory=list,
         description="Voltage levels present at this substation (e.g., ['220kV', '110kV'])",
     )
-    region: Optional[str] = Field(default=None, description="Geographic region")
-    coordinates: Optional[Coordinates] = Field(
+    region: str | None = Field(default=None, description="Geographic region")
+    coordinates: Coordinates | None = Field(
         default=None,
         description="Geographic coordinates",
     )
-    area_code: Optional[str] = Field(default=None, description="Administrative area code")
-    rated_capacity_mva: Optional[float] = Field(
+    area_code: str | None = Field(default=None, description="Administrative area code")
+    rated_capacity_mva: float | None = Field(
         default=None,
         ge=0.0,
         description="Rated capacity in MVA",
@@ -143,7 +143,7 @@ class BusbarNode(NodeBase):
         min_length=1,
         description="ID of the parent substation",
     )
-    section_id: Optional[str] = Field(default=None, description="Section identifier")
+    section_id: str | None = Field(default=None, description="Section identifier")
     is_energized: bool = Field(default=False, description="Whether the busbar is energized")
 
 
@@ -163,16 +163,16 @@ class SwitchNode(NodeBase):
         default=True,
         description="Whether the switch can be remotely controlled",
     )
-    parent_substation: Optional[str] = Field(
+    parent_substation: str | None = Field(
         default=None,
         description="ID of the parent substation",
     )
-    rated_current_a: Optional[float] = Field(
+    rated_current_a: float | None = Field(
         default=None,
         ge=0.0,
         description="Rated current in Amperes",
     )
-    breaking_capacity_ka: Optional[float] = Field(
+    breaking_capacity_ka: float | None = Field(
         default=None,
         ge=0.0,
         description="Breaking capacity in kA",
@@ -196,15 +196,15 @@ class TransformerNode(NodeBase):
         default=WindingType.TWO_WINDING,
         description="Winding configuration",
     )
-    parent_substation: Optional[str] = Field(
+    parent_substation: str | None = Field(
         default=None,
         description="ID of the parent substation",
     )
-    tap_position: Optional[int] = Field(
+    tap_position: int | None = Field(
         default=None,
         description="Current tap changer position",
     )
-    cooling_type: Optional[str] = Field(
+    cooling_type: str | None = Field(
         default=None,
         description="Cooling type (e.g., 'ONAN', 'ONAF')",
     )
@@ -223,24 +223,24 @@ class LineSegmentNode(NodeBase):
         ge=0.0,
         description="Line segment length in kilometers",
     )
-    conductor_type: Optional[str] = Field(
+    conductor_type: str | None = Field(
         default=None,
         description="Conductor material and specification",
     )
-    voltage_level: Optional[str] = Field(
+    voltage_level: str | None = Field(
         default=None,
         description="Rated voltage level",
     )
-    rated_current_a: Optional[float] = Field(
+    rated_current_a: float | None = Field(
         default=None,
         ge=0.0,
         description="Rated current capacity in Amperes",
     )
-    from_substation: Optional[str] = Field(
+    from_substation: str | None = Field(
         default=None,
         description="Source substation ID",
     )
-    to_substation: Optional[str] = Field(
+    to_substation: str | None = Field(
         default=None,
         description="Destination substation ID",
     )

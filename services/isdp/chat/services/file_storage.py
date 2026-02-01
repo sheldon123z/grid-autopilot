@@ -5,6 +5,7 @@ Handles file upload, storage, and retrieval.
 Supports local filesystem and MinIO/S3 storage backends.
 """
 
+import contextlib
 import hashlib
 import logging
 import os
@@ -48,13 +49,13 @@ class FileStorageConfig:
         self,
         backend: StorageBackend = StorageBackend.LOCAL,
         local_path: str = "/tmp/chat-files",
-        minio_endpoint: Optional[str] = None,
-        minio_access_key: Optional[str] = None,
-        minio_secret_key: Optional[str] = None,
+        minio_endpoint: str | None = None,
+        minio_access_key: str | None = None,
+        minio_secret_key: str | None = None,
         minio_bucket: str = "chat-files",
         minio_secure: bool = True,
         max_file_size: int = 50 * 1024 * 1024,  # 50MB
-        allowed_extensions: Optional[set[str]] = None,
+        allowed_extensions: set[str] | None = None,
     ):
         self.backend = backend
         self.local_path = local_path
@@ -97,7 +98,7 @@ class FileStorage:
     Provides unified interface for file operations across different storage backends.
     """
 
-    def __init__(self, config: Optional[FileStorageConfig] = None):
+    def __init__(self, config: FileStorageConfig | None = None):
         self.config = config or FileStorageConfig()
         self._minio_client = None
         self._init_storage()
@@ -145,7 +146,7 @@ class FileStorage:
         file: BinaryIO,
         filename: str,
         content_type: str,
-        metadata: Optional[dict] = None,
+        metadata: dict | None = None,
     ) -> FileMetadata:
         """
         Save a file to storage.
@@ -228,8 +229,7 @@ class FileStorage:
         """
         if self.config.backend == StorageBackend.LOCAL:
             return await self._read_local(storage_path)
-        else:
-            return await self._read_minio(storage_path)
+        return await self._read_minio(storage_path)
 
     async def _read_local(self, storage_path: str) -> bytes:
         """Read file from local filesystem."""
@@ -260,8 +260,7 @@ class FileStorage:
         try:
             if self.config.backend == StorageBackend.LOCAL:
                 return await self._delete_local(storage_path)
-            else:
-                return await self._delete_minio(storage_path)
+            return await self._delete_minio(storage_path)
         except Exception as e:
             logger.error(f"Failed to delete file {storage_path}: {e}")
             return False
@@ -272,10 +271,8 @@ class FileStorage:
         if full_path.exists():
             full_path.unlink()
             # Try to remove empty parent directories
-            try:
+            with contextlib.suppress(OSError):
                 full_path.parent.rmdir()
-            except OSError:
-                pass
             return True
         return False
 
@@ -284,7 +281,7 @@ class FileStorage:
         self._minio_client.remove_object(self.config.minio_bucket, storage_path)
         return True
 
-    async def get_url(self, storage_path: str, expires_hours: int = 1) -> Optional[str]:
+    async def get_url(self, storage_path: str, expires_hours: int = 1) -> str | None:
         """
         Get a presigned URL for file access.
 
@@ -302,12 +299,11 @@ class FileStorage:
         from datetime import timedelta
 
         try:
-            url = self._minio_client.presigned_get_object(
+            return self._minio_client.presigned_get_object(
                 self.config.minio_bucket,
                 storage_path,
                 expires=timedelta(hours=expires_hours),
             )
-            return url
         except Exception as e:
             logger.error(f"Failed to generate presigned URL: {e}")
             return None
@@ -325,12 +321,11 @@ class FileStorage:
         if self.config.backend == StorageBackend.LOCAL:
             full_path = Path(self.config.local_path) / storage_path
             return full_path.exists()
-        else:
-            try:
-                self._minio_client.stat_object(self.config.minio_bucket, storage_path)
-                return True
-            except Exception:
-                return False
+        try:
+            self._minio_client.stat_object(self.config.minio_bucket, storage_path)
+            return True
+        except Exception:
+            return False
 
     def get_full_path(self, storage_path: str) -> str:
         """

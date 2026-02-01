@@ -15,10 +15,11 @@ Performance targets:
 
 import logging
 import sys
+from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from datetime import datetime
 from pathlib import Path
-from typing import Any, AsyncGenerator
+from typing import Any
 
 import uvicorn
 from fastapi import Depends, FastAPI, HTTPException
@@ -28,24 +29,14 @@ from pydantic import BaseModel, Field
 # Add shared module paths
 sys.path.insert(0, str((Path(__file__).parents[3] / "shared").resolve()))
 
-from auth import (
-    TokenData,
-    get_current_user_with_org,
-)
+from auth import TokenData, get_current_user_with_org
 from auth.integration_template import setup_service_auth
 from config import ServiceConfig, get_config
-from errors import (
-    ServiceUnavailableError,
-    setup_fastapi_error_handlers,
-)
+from errors import ServiceUnavailableError, setup_fastapi_error_handlers
 from health import HealthChecker
 from intent_classifier import IntentClassifier
 from ner_model import NERModel
-from telemetry import (
-    add_span_attribute,
-    setup_fastapi_tracing,
-    setup_tracing,
-)
+from telemetry import add_span_attribute, setup_fastapi_tracing, setup_tracing
 
 # Configure logging
 logging.basicConfig(level=logging.INFO)

@@ -5,13 +5,13 @@ Security Notes:
 - JWT secret key must be changed in production
 - All timeout/threshold values have validation constraints
 """
+
 import logging
 import warnings
 from typing import List
 
 from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings
-
 
 # Default insecure JWT key - triggers warning at startup
 _DEFAULT_JWT_SECRET = "dev-secret-key-change-in-production"
@@ -36,60 +36,43 @@ class HumanAISettings(BaseSettings):
 
     # CORS配置 - 安全性修复
     # OWASP A05:2021 - Security Misconfiguration
-    cors_allowed_origins: List[str] = Field(
+    cors_allowed_origins: list[str] = Field(
         default_factory=lambda: ["http://localhost:3000", "http://localhost:8080"],
-        description="CORS允许的源列表，生产环境需要明确指定"
+        description="CORS允许的源列表，生产环境需要明确指定",
     )
     cors_allow_credentials: bool = Field(
-        default=False,
-        description="是否允许凭证，仅在指定具体origins时启用"
+        default=False, description="是否允许凭证，仅在指定具体origins时启用"
     )
 
     # JWT配置 - 安全性修复
     # OWASP A07:2021 - Identification and Authentication Failures
     jwt_secret_key: str = Field(
-        default=_DEFAULT_JWT_SECRET,
-        description="JWT密钥，生产环境必须更改"
+        default=_DEFAULT_JWT_SECRET, description="JWT密钥，生产环境必须更改"
     )
 
     # 数据库配置
     database_url: str = Field(
         default="postgresql+asyncpg://postgres:postgres@localhost:5432/human_ai",
-        description="PostgreSQL连接URL"
+        description="PostgreSQL连接URL",
     )
 
     # Redis配置
-    redis_url: str = Field(
-        default="redis://localhost:6379/4",
-        description="Redis连接URL"
-    )
+    redis_url: str = Field(default="redis://localhost:6379/4", description="Redis连接URL")
 
     # 反馈配置 - 添加边界验证
     feedback_retention_days: int = Field(
-        default=90,
-        ge=1,
-        le=3650,  # 最多保留10年
-        description="反馈数据保留天数"
+        default=90, ge=1, le=3650, description="反馈数据保留天数"  # 最多保留10年
     )
 
     # 协同配置 - 添加边界验证
     approval_timeout_seconds: int = Field(
-        default=300,
-        ge=10,      # 最少10秒
-        le=86400,   # 最多24小时
-        description="审批超时时间(秒)"
+        default=300, ge=10, le=86400, description="审批超时时间(秒)"  # 最少10秒  # 最多24小时
     )
     auto_escalate_after_seconds: int = Field(
-        default=60,
-        ge=5,       # 最少5秒
-        le=3600,    # 最多1小时
-        description="自动升级等待时间(秒)"
+        default=60, ge=5, le=3600, description="自动升级等待时间(秒)"  # 最少5秒  # 最多1小时
     )
     confidence_threshold: float = Field(
-        default=0.7,
-        ge=0.0,
-        le=1.0,
-        description="自动执行置信度阈值"
+        default=0.7, ge=0.0, le=1.0, description="自动执行置信度阈值"
     )
 
     # 通知配置
@@ -100,11 +83,7 @@ class HumanAISettings(BaseSettings):
     jaeger_endpoint: str | None = None
     enable_tracing: bool = True
 
-    model_config = {
-        "env_prefix": "HUMAN_AI_",
-        "env_file": ".env",
-        "extra": "ignore"
-    }
+    model_config = {"env_prefix": "HUMAN_AI_", "env_file": ".env", "extra": "ignore"}
 
     @field_validator("cors_allowed_origins", mode="before")
     @classmethod
@@ -114,7 +93,7 @@ class HumanAISettings(BaseSettings):
             return [origin.strip() for origin in v.split(",") if origin.strip()]
         return v
 
-    def validate_security_config(self) -> List[str]:
+    def validate_security_config(self) -> list[str]:
         """验证安全配置，返回警告列表
 
         Should be called at startup to detect security misconfigurations.

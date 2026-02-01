@@ -6,8 +6,9 @@ Provides role-based access control for the Grid Autopilot system.
 
 import functools
 import logging
+from collections.abc import Callable
 from enum import Enum
-from typing import Any, Callable, Dict, List, Optional, Set
+from typing import Any, Dict, List, Optional, Set
 
 from pydantic import BaseModel, Field
 
@@ -66,7 +67,7 @@ class Role(str, Enum):
 
 
 # Role to permissions mapping
-ROLE_PERMISSIONS: Dict[Role, Set[Permission]] = {
+ROLE_PERMISSIONS: dict[Role, set[Permission]] = {
     Role.OPERATOR: {
         Permission.ALARM_READ,
         Permission.TOPOLOGY_READ,
@@ -126,9 +127,9 @@ class UserContext(BaseModel):
 
     user_id: str
     username: str
-    roles: List[Role] = Field(default_factory=list)
-    permissions: Set[Permission] = Field(default_factory=set)
-    metadata: Dict[str, Any] = Field(default_factory=dict)
+    roles: list[Role] = Field(default_factory=list)
+    permissions: set[Permission] = Field(default_factory=set)
+    metadata: dict[str, Any] = Field(default_factory=dict)
 
     def has_permission(self, permission: Permission) -> bool:
         """Check if user has a specific permission."""
@@ -137,17 +138,13 @@ class UserContext(BaseModel):
             return True
 
         # Permission through role
-        for role in self.roles:
-            if permission in ROLE_PERMISSIONS.get(role, set()):
-                return True
+        return any(permission in ROLE_PERMISSIONS.get(role, set()) for role in self.roles)
 
-        return False
-
-    def has_any_permission(self, permissions: List[Permission]) -> bool:
+    def has_any_permission(self, permissions: list[Permission]) -> bool:
         """Check if user has any of the specified permissions."""
         return any(self.has_permission(p) for p in permissions)
 
-    def has_all_permissions(self, permissions: List[Permission]) -> bool:
+    def has_all_permissions(self, permissions: list[Permission]) -> bool:
         """Check if user has all specified permissions."""
         return all(self.has_permission(p) for p in permissions)
 
@@ -159,7 +156,7 @@ class PermissionDeniedError(Exception):
         self,
         user_id: str,
         required_permission: Permission,
-        message: Optional[str] = None,
+        message: str | None = None,
     ):
         self.user_id = user_id
         self.required_permission = required_permission
@@ -174,7 +171,7 @@ class PermissionChecker:
     Can be used as a context manager or for direct checks.
     """
 
-    def __init__(self, user_context: Optional[UserContext] = None):
+    def __init__(self, user_context: UserContext | None = None):
         """
         Initialize PermissionChecker.
 
@@ -182,13 +179,13 @@ class PermissionChecker:
             user_context: Optional default user context
         """
         self._user_context = user_context
-        self._cached_permissions: Dict[str, Set[Permission]] = {}
+        self._cached_permissions: dict[str, set[Permission]] = {}
 
     def set_user_context(self, context: UserContext) -> None:
         """Set the current user context."""
         self._user_context = context
 
-    def get_user_permissions(self, user_context: UserContext) -> Set[Permission]:
+    def get_user_permissions(self, user_context: UserContext) -> set[Permission]:
         """Get all effective permissions for a user."""
         if user_context.user_id in self._cached_permissions:
             return self._cached_permissions[user_context.user_id]
@@ -203,7 +200,7 @@ class PermissionChecker:
     def check_permission(
         self,
         permission: Permission,
-        user_context: Optional[UserContext] = None,
+        user_context: UserContext | None = None,
         raise_exception: bool = True,
     ) -> bool:
         """
@@ -246,8 +243,8 @@ class PermissionChecker:
 
     def check_any_permission(
         self,
-        permissions: List[Permission],
-        user_context: Optional[UserContext] = None,
+        permissions: list[Permission],
+        user_context: UserContext | None = None,
         raise_exception: bool = True,
     ) -> bool:
         """Check if user has any of the specified permissions."""
@@ -274,7 +271,7 @@ class PermissionChecker:
 
 
 # Global permission checker instance
-_global_checker: Optional[PermissionChecker] = None
+_global_checker: PermissionChecker | None = None
 
 
 def get_permission_checker() -> PermissionChecker:

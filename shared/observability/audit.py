@@ -46,14 +46,14 @@ class AuditEvent(BaseModel):
     event_type: AuditEventType = Field(..., description="Type of event")
     severity: AuditSeverity = Field(AuditSeverity.INFO, description="Event severity")
     timestamp: datetime = Field(default_factory=datetime.utcnow)
-    session_id: Optional[str] = Field(None, description="Session identifier")
-    user_id: Optional[str] = Field(None, description="User identifier")
-    agent_id: Optional[str] = Field(None, description="Agent identifier")
-    trace_id: Optional[str] = Field(None, description="Trace ID for correlation")
+    session_id: str | None = Field(None, description="Session identifier")
+    user_id: str | None = Field(None, description="User identifier")
+    agent_id: str | None = Field(None, description="Agent identifier")
+    trace_id: str | None = Field(None, description="Trace ID for correlation")
     action: str = Field(..., description="Action performed")
     details: dict[str, Any] = Field(default_factory=dict, description="Event details")
-    outcome: Optional[str] = Field(None, description="Outcome of the action")
-    duration_ms: Optional[float] = Field(None, description="Duration in milliseconds")
+    outcome: str | None = Field(None, description="Outcome of the action")
+    duration_ms: float | None = Field(None, description="Duration in milliseconds")
 
     class Config:
         json_encoders = {datetime: lambda v: v.isoformat()}
@@ -65,7 +65,7 @@ class AuditLogger:
     def __init__(
         self,
         service_name: str = "grid-autopilot",
-        log_dir: Optional[Path] = None,
+        log_dir: Path | None = None,
         enable_file_logging: bool = True,
         enable_console_logging: bool = False,
     ):
@@ -101,14 +101,14 @@ class AuditLogger:
         self,
         event_type: AuditEventType,
         action: str,
-        details: Optional[dict[str, Any]] = None,
+        details: dict[str, Any] | None = None,
         severity: AuditSeverity = AuditSeverity.INFO,
-        session_id: Optional[str] = None,
-        user_id: Optional[str] = None,
-        agent_id: Optional[str] = None,
-        trace_id: Optional[str] = None,
-        outcome: Optional[str] = None,
-        duration_ms: Optional[float] = None,
+        session_id: str | None = None,
+        user_id: str | None = None,
+        agent_id: str | None = None,
+        trace_id: str | None = None,
+        outcome: str | None = None,
+        duration_ms: float | None = None,
     ) -> AuditEvent:
         """Log an audit event.
 
@@ -182,7 +182,7 @@ class AuditLogger:
         output_summary: str,
         duration_ms: float,
         success: bool,
-        trace_id: Optional[str] = None,
+        trace_id: str | None = None,
     ) -> AuditEvent:
         """Log an agent execution event.
 
@@ -220,9 +220,9 @@ class AuditLogger:
         decision: str,
         justification: str,
         confidence: float,
-        session_id: Optional[str] = None,
-        agent_id: Optional[str] = None,
-        alternatives: Optional[list[str]] = None,
+        session_id: str | None = None,
+        agent_id: str | None = None,
+        alternatives: list[str] | None = None,
     ) -> AuditEvent:
         """Log a decision event.
 
@@ -264,8 +264,8 @@ class AuditLogger:
         verification_type: str,
         target: str,
         result: str,
-        violations: Optional[list[str]] = None,
-        session_id: Optional[str] = None,
+        violations: list[str] | None = None,
+        session_id: str | None = None,
     ) -> AuditEvent:
         """Log a verification event.
 
@@ -297,10 +297,10 @@ class AuditLogger:
 
     def query_events(
         self,
-        start_time: Optional[datetime] = None,
-        end_time: Optional[datetime] = None,
-        event_types: Optional[list[AuditEventType]] = None,
-        session_id: Optional[str] = None,
+        start_time: datetime | None = None,
+        end_time: datetime | None = None,
+        event_types: list[AuditEventType] | None = None,
+        session_id: str | None = None,
         limit: int = 100,
     ) -> list[AuditEvent]:
         """Query audit events from log files.
@@ -355,7 +355,7 @@ class AuditLogger:
 
 
 # Global audit logger instance
-_audit_logger: Optional[AuditLogger] = None
+_audit_logger: AuditLogger | None = None
 
 
 def get_audit_logger() -> AuditLogger:

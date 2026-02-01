@@ -82,7 +82,7 @@ class RoleOutput(BaseModel):
     )
     issues: list[str] = Field(default_factory=list, description="Issues or concerns identified")
     confidence: float = Field(0.8, ge=0.0, le=1.0, description="Confidence in output")
-    next_role: Optional[RoleType] = Field(None, description="Suggested next role")
+    next_role: RoleType | None = Field(None, description="Suggested next role")
     should_terminate: bool = Field(False, description="Whether to terminate the chain")
     context_updates: dict[str, Any] = Field(
         default_factory=dict, description="Updates to accumulated context"
@@ -104,7 +104,7 @@ class RoleOutput(BaseModel):
 class BaseRole(ABC):
     """Abstract base class for agent roles."""
 
-    def __init__(self, role_type: RoleType, config: Optional[dict[str, Any]] = None):
+    def __init__(self, role_type: RoleType, config: dict[str, Any] | None = None):
         """Initialize role.
 
         Args:

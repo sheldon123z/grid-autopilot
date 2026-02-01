@@ -17,9 +17,9 @@ class ExecutionProgress(BaseModel):
     """Progress information for an execution."""
 
     percentage: float = Field(default=0.0, ge=0.0, le=100.0)
-    current_step: Optional[int] = None
-    total_steps: Optional[int] = None
-    step_title: Optional[str] = None
+    current_step: int | None = None
+    total_steps: int | None = None
+    step_title: str | None = None
 
 
 class ExecutionSummary(BaseModel):
@@ -29,13 +29,13 @@ class ExecutionSummary(BaseModel):
     session_id: str
     user_id: str
     source: ExecutionSource
-    source_ref: Optional[str] = None
-    title: Optional[str] = None
+    source_ref: str | None = None
+    title: str | None = None
     status: str
     created_at: str
     updated_at: str
-    completed_at: Optional[str] = None
-    progress: Optional[ExecutionProgress] = None
+    completed_at: str | None = None
+    progress: ExecutionProgress | None = None
 
 
 class ExecutionDetail(BaseModel):
@@ -44,7 +44,7 @@ class ExecutionDetail(BaseModel):
     summary: ExecutionSummary
     cards: list[dict] = Field(default_factory=list)
     errors: list[str] = Field(default_factory=list)
-    final_response: Optional[str] = None
+    final_response: str | None = None
 
 
 class ExecutionEventRecord(BaseModel):

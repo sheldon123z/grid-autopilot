@@ -13,13 +13,10 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sse_starlette.sse import EventSourceResponse
 from telemetry import add_span_attribute
 
-from ...models.requests import CreateSessionRequest, SendMessageRequest, UpdateSessionRequest
-from ...models.responses import (
-    MessageListResponse,
-    MessageResponse,
-    SessionListResponse,
-    SessionResponse,
-)
+from ...models.requests import (CreateSessionRequest, SendMessageRequest,
+                                UpdateSessionRequest)
+from ...models.responses import (MessageListResponse, MessageResponse,
+                                 SessionListResponse, SessionResponse)
 from ...services.chat_service import ChatService
 from ...services.dependencies import get_chat_service
 

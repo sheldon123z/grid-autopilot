@@ -4,9 +4,10 @@ Card Action Handlers
 Handles actions triggered from UI cards.
 """
 
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from enum import Enum
-from typing import Any, Awaitable, Callable, Optional
+from typing import Any, Optional
 
 
 class CardActionType(str, Enum):
@@ -29,8 +30,8 @@ class CardActionResult:
 
     success: bool
     message: str = ""
-    data: Optional[Any] = None
-    redirect: Optional[str] = None  # URL or action to redirect to
+    data: Any | None = None
+    redirect: str | None = None  # URL or action to redirect to
     refresh_card: bool = False  # Whether to refresh the card
     close_card: bool = False  # Whether to close the card
 
@@ -46,9 +47,9 @@ class CardActionHandler:
     description: str = ""
     requires_confirmation: bool = False
     confirmation_message: str = ""
-    handler: Optional[Callable[..., Awaitable[CardActionResult]]] = None
+    handler: Callable[..., Awaitable[CardActionResult]] | None = None
 
-    async def execute(self, card_data: dict, params: Optional[dict] = None) -> CardActionResult:
+    async def execute(self, card_data: dict, params: dict | None = None) -> CardActionResult:
         """Execute the action"""
         if self.handler:
             return await self.handler(card_data, params or {})
@@ -344,7 +345,7 @@ class CardActionRegistry:
         key = f"{handler.card_type}:{handler.action_id}"
         self._handlers[key] = handler
 
-    def get(self, card_type: str, action_id: str) -> Optional[CardActionHandler]:
+    def get(self, card_type: str, action_id: str) -> CardActionHandler | None:
         """Get a handler by card type and action ID"""
         key = f"{card_type}:{action_id}"
         return self._handlers.get(key)
@@ -359,7 +360,7 @@ class CardActionRegistry:
         card_type: str,
         action_id: str,
         card_data: dict,
-        params: Optional[dict] = None,
+        params: dict | None = None,
     ) -> CardActionResult:
         """Execute a card action"""
         handler = self.get(card_type, action_id)

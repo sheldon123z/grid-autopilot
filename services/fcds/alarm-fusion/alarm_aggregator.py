@@ -53,10 +53,10 @@ class AlarmGroup(BaseModel):
     updated_at: datetime = Field(
         default_factory=datetime.now, description="When the group was last updated"
     )
-    first_alarm_at: Optional[datetime] = Field(
+    first_alarm_at: datetime | None = Field(
         default=None, description="Timestamp of first alarm in group"
     )
-    last_alarm_at: Optional[datetime] = Field(
+    last_alarm_at: datetime | None = Field(
         default=None, description="Timestamp of last alarm in group"
     )
 
@@ -70,26 +70,26 @@ class AlarmGroup(BaseModel):
     )
 
     # Representative alarm
-    representative_alarm_id: Optional[str] = Field(
+    representative_alarm_id: str | None = Field(
         default=None, description="ID of the representative alarm"
     )
-    max_severity: Optional[AlarmSeverity] = Field(
+    max_severity: AlarmSeverity | None = Field(
         default=None, description="Maximum severity in the group"
     )
-    root_cause_alarm_id: Optional[str] = Field(
+    root_cause_alarm_id: str | None = Field(
         default=None, description="ID of identified root cause alarm"
     )
 
     # Grouping criteria
-    device_id: Optional[str] = Field(default=None, description="Device ID if grouped by device")
-    alarm_type: Optional[str] = Field(default=None, description="Alarm type if grouped by type")
-    substation_id: Optional[str] = Field(
+    device_id: str | None = Field(default=None, description="Device ID if grouped by device")
+    alarm_type: str | None = Field(default=None, description="Alarm type if grouped by type")
+    substation_id: str | None = Field(
         default=None, description="Substation ID if grouped by substation"
     )
 
     # Storm info
     is_storm: bool = Field(default=False, description="Whether this group is part of a storm")
-    storm_id: Optional[str] = Field(default=None, description="Associated storm ID")
+    storm_id: str | None = Field(default=None, description="Associated storm ID")
 
     # Status
     active: bool = Field(default=True, description="Whether the group is still active")
@@ -147,9 +147,9 @@ class StormInfo(BaseModel):
     status: StormStatus = Field(default=StormStatus.NORMAL, description="Current storm status")
 
     # Timing
-    started_at: Optional[datetime] = Field(default=None, description="When the storm started")
-    peaked_at: Optional[datetime] = Field(default=None, description="When the storm reached peak")
-    ended_at: Optional[datetime] = Field(default=None, description="When the storm ended")
+    started_at: datetime | None = Field(default=None, description="When the storm started")
+    peaked_at: datetime | None = Field(default=None, description="When the storm reached peak")
+    ended_at: datetime | None = Field(default=None, description="When the storm ended")
 
     # Metrics
     total_alarms: int = Field(default=0, description="Total alarms during storm")
@@ -170,10 +170,10 @@ class AggregationResult(BaseModel):
     """Result of alarm aggregation."""
 
     alarm: AlarmEvent
-    group: Optional[AlarmGroup] = None
+    group: AlarmGroup | None = None
     was_aggregated: bool = False
     was_suppressed: bool = False
-    storm_info: Optional[StormInfo] = None
+    storm_info: StormInfo | None = None
 
 
 class AlarmAggregator:
@@ -186,7 +186,7 @@ class AlarmAggregator:
 
     def __init__(
         self,
-        group_by_fields: Optional[list[str]] = None,
+        group_by_fields: list[str] | None = None,
         strategy: AggregationStrategy = AggregationStrategy.COUNT,
         time_window_seconds: int = 60,
         min_group_size: int = 3,
@@ -217,7 +217,7 @@ class AlarmAggregator:
         # State
         self._groups: dict[str, AlarmGroup] = {}
         self._recent_alarms: list[tuple[datetime, AlarmEvent]] = []
-        self._current_storm: Optional[StormInfo] = None
+        self._current_storm: StormInfo | None = None
         self._lock = asyncio.Lock()
 
         # Metrics
@@ -343,7 +343,7 @@ class AlarmAggregator:
         cutoff = datetime.now() - timedelta(seconds=self.storm_window_seconds)
         self._recent_alarms = [(ts, alarm) for ts, alarm in self._recent_alarms if ts >= cutoff]
 
-    async def _check_storm(self) -> Optional[StormInfo]:
+    async def _check_storm(self) -> StormInfo | None:
         """Check if alarm storm condition exists."""
         alarm_count = len(self._recent_alarms)
         rate_per_minute = alarm_count * (60.0 / self.storm_window_seconds)
@@ -376,7 +376,7 @@ class AlarmAggregator:
 
             return self._current_storm
 
-        elif alarm_count >= self.storm_threshold * 0.5:
+        if alarm_count >= self.storm_threshold * 0.5:
             # Warning level
             if self._current_storm and self._current_storm.status == StormStatus.STORM:
                 self._current_storm.status = StormStatus.RECOVERY
@@ -388,22 +388,21 @@ class AlarmAggregator:
                 )
             return self._current_storm
 
-        else:
-            # Normal level
-            if self._current_storm and self._current_storm.status == StormStatus.RECOVERY:
-                self._current_storm.status = StormStatus.NORMAL
-                self._current_storm.ended_at = datetime.now()
-                storm_info = self._current_storm
-                self._current_storm = None
-                return storm_info
+        # Normal level
+        if self._current_storm and self._current_storm.status == StormStatus.RECOVERY:
+            self._current_storm.status = StormStatus.NORMAL
+            self._current_storm.ended_at = datetime.now()
+            storm_info = self._current_storm
+            self._current_storm = None
+            return storm_info
 
-            return None
+        return None
 
     def get_active_groups(self) -> list[AlarmGroup]:
         """Get all active alarm groups."""
         return [g for g in self._groups.values() if g.active]
 
-    def get_group(self, group_id: str) -> Optional[AlarmGroup]:
+    def get_group(self, group_id: str) -> AlarmGroup | None:
         """Get a specific alarm group."""
         for group in self._groups.values():
             if group.group_id == group_id:
@@ -439,7 +438,7 @@ class AlarmAggregator:
         # Sort by alarm count descending
         return sorted(groups, key=lambda g: g.alarm_count, reverse=True)
 
-    def get_current_storm(self) -> Optional[StormInfo]:
+    def get_current_storm(self) -> StormInfo | None:
         """Get current storm information if any."""
         return self._current_storm
 

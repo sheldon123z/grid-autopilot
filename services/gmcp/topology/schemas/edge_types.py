@@ -97,16 +97,16 @@ class ElectricalConnectionEdge(EdgeBase):
         default=True,
         description="Whether the connection is electrically closed",
     )
-    through_switch_id: Optional[str] = Field(
+    through_switch_id: str | None = Field(
         default=None,
         description="ID of the switch this connection passes through",
     )
-    rating_mva: Optional[float] = Field(
+    rating_mva: float | None = Field(
         default=None,
         ge=0.0,
         description="Power rating in MVA",
     )
-    voltage_level: Optional[str] = Field(
+    voltage_level: str | None = Field(
         default=None,
         description="Voltage level of the connection",
     )

@@ -36,7 +36,7 @@ ALL_SERVICES = [
 ]
 
 
-def check_jwt_in_config(config_path: Path) -> Tuple[bool, str]:
+def check_jwt_in_config(config_path: Path) -> tuple[bool, str]:
     """Check if config has JWT secret key."""
     if not config_path.exists():
         return False, "Config file not found"
@@ -49,7 +49,7 @@ def check_jwt_in_config(config_path: Path) -> Tuple[bool, str]:
     return False, "JWT secret key MISSING"
 
 
-def check_auth_imports(main_path: Path) -> Tuple[bool, str]:
+def check_auth_imports(main_path: Path) -> tuple[bool, str]:
     """Check if main.py has auth imports."""
     if not main_path.exists():
         return False, "Main file not found"
@@ -61,13 +61,12 @@ def check_auth_imports(main_path: Path) -> Tuple[bool, str]:
 
     if has_auth_import and has_setup_import:
         return True, "Auth imports present"
-    elif has_auth_import:
+    if has_auth_import:
         return False, "Auth imports present but setup missing"
-    else:
-        return False, "Auth imports MISSING"
+    return False, "Auth imports MISSING"
 
 
-def check_auth_setup_in_lifespan(main_path: Path) -> Tuple[bool, str]:
+def check_auth_setup_in_lifespan(main_path: Path) -> tuple[bool, str]:
     """Check if lifespan has auth setup."""
     if not main_path.exists():
         return False, "Main file not found"
@@ -82,13 +81,12 @@ def check_auth_setup_in_lifespan(main_path: Path) -> Tuple[bool, str]:
         match = re.search(lifespan_pattern, content, re.DOTALL)
         if match and ("setup_service_auth" in match.group(0) or "get_jwt_auth" in match.group(0)):
             return True, "Auth setup in lifespan"
-        else:
-            return False, "Auth setup found but not in lifespan"
+        return False, "Auth setup found but not in lifespan"
 
     return False, "Auth setup MISSING"
 
 
-def check_protected_routes(main_path: Path) -> Tuple[bool, str, int, int]:
+def check_protected_routes(main_path: Path) -> tuple[bool, str, int, int]:
     """Check if API routes have authentication."""
     if not main_path.exists():
         return False, "Main file not found", 0, 0
@@ -111,25 +109,24 @@ def check_protected_routes(main_path: Path) -> Tuple[bool, str, int, int]:
 
     if total_routes == 0:
         return True, "No API routes found", 0, 0
-    elif protected_routes == total_routes:
+    if protected_routes == total_routes:
         return True, f"All {total_routes} routes protected", total_routes, protected_routes
-    elif protected_routes > 0:
+    if protected_routes > 0:
         return (
             False,
             f"Some routes unprotected ({protected_routes}/{total_routes})",
             total_routes,
             protected_routes,
         )
-    else:
-        return (
-            False,
-            f"No routes protected ({protected_routes}/{total_routes})",
-            total_routes,
-            protected_routes,
-        )
+    return (
+        False,
+        f"No routes protected ({protected_routes}/{total_routes})",
+        total_routes,
+        protected_routes,
+    )
 
 
-def verify_service(service_path: str, repo_root: Path) -> Dict[str, any]:
+def verify_service(service_path: str, repo_root: Path) -> dict[str, any]:
     """Verify authentication integration for a single service."""
     service_dir = repo_root / service_path
     service_name = service_path.replace("services/", "")
@@ -173,7 +170,7 @@ def verify_service(service_path: str, repo_root: Path) -> Dict[str, any]:
     return result
 
 
-def print_service_result(result: Dict[str, any]):
+def print_service_result(result: dict[str, any]):
     """Print verification result for a service."""
     status = "✅" if result["overall"] else "⚠️ "
     print(f"\n{status} {result['service']}")

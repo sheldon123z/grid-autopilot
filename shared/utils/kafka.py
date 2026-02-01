@@ -9,9 +9,10 @@ import asyncio
 import json
 import logging
 from abc import ABC, abstractmethod
+from collections.abc import Callable
 from dataclasses import dataclass
 from enum import Enum
-from typing import Any, Callable, Dict, Generic, List, Optional, TypeVar
+from typing import Any, Dict, Generic, List, Optional, TypeVar
 
 logger = logging.getLogger(__name__)
 
@@ -30,15 +31,15 @@ class KafkaConfig:
     """Kafka connection configuration."""
 
     bootstrap_servers: str = "localhost:9092"
-    schema_registry_url: Optional[str] = None
+    schema_registry_url: str | None = None
     security_protocol: str = "PLAINTEXT"
-    sasl_mechanism: Optional[str] = None
-    sasl_username: Optional[str] = None
-    sasl_password: Optional[str] = None
-    ssl_cafile: Optional[str] = None
-    ssl_certfile: Optional[str] = None
-    ssl_keyfile: Optional[str] = None
-    client_id: Optional[str] = None
+    sasl_mechanism: str | None = None
+    sasl_username: str | None = None
+    sasl_password: str | None = None
+    ssl_cafile: str | None = None
+    ssl_certfile: str | None = None
+    ssl_keyfile: str | None = None
+    client_id: str | None = None
     request_timeout_ms: int = 30000
     metadata_max_age_ms: int = 300000
 
@@ -88,22 +89,22 @@ class MessageSerializer(ABC, Generic[T]):
         pass
 
 
-class JsonSerializer(MessageSerializer[Dict[str, Any]]):
+class JsonSerializer(MessageSerializer[dict[str, Any]]):
     """JSON message serializer."""
 
     def __init__(self, encoding: str = "utf-8"):
         self.encoding = encoding
 
-    def serialize(self, value: Dict[str, Any]) -> bytes:
+    def serialize(self, value: dict[str, Any]) -> bytes:
         """Serialize a dictionary to JSON bytes."""
         return json.dumps(value, ensure_ascii=False, default=str).encode(self.encoding)
 
-    def deserialize(self, data: bytes) -> Dict[str, Any]:
+    def deserialize(self, data: bytes) -> dict[str, Any]:
         """Deserialize JSON bytes to a dictionary."""
         return json.loads(data.decode(self.encoding))
 
 
-class AvroSerializer(MessageSerializer[Dict[str, Any]]):
+class AvroSerializer(MessageSerializer[dict[str, Any]]):
     """
     Avro message serializer with Schema Registry support.
 
@@ -113,8 +114,8 @@ class AvroSerializer(MessageSerializer[Dict[str, Any]]):
     def __init__(
         self,
         schema_registry_url: str,
-        schema_str: Optional[str] = None,
-        subject_name: Optional[str] = None,
+        schema_str: str | None = None,
+        subject_name: str | None = None,
     ):
         self.schema_registry_url = schema_registry_url
         self.schema_str = schema_str
@@ -130,10 +131,9 @@ class AvroSerializer(MessageSerializer[Dict[str, Any]]):
 
         try:
             from confluent_kafka.schema_registry import SchemaRegistryClient
-            from confluent_kafka.schema_registry.avro import (
-                AvroDeserializer,
-                AvroSerializer as ConfluentAvroSerializer,
-            )
+            from confluent_kafka.schema_registry.avro import AvroDeserializer
+            from confluent_kafka.schema_registry.avro import \
+                AvroSerializer as ConfluentAvroSerializer
 
             schema_registry_conf = {"url": self.schema_registry_url}
             schema_registry_client = SchemaRegistryClient(schema_registry_conf)
@@ -149,7 +149,7 @@ class AvroSerializer(MessageSerializer[Dict[str, Any]]):
                 "Install with: pip install confluent-kafka[avro]"
             ) from e
 
-    def serialize(self, value: Dict[str, Any]) -> bytes:
+    def serialize(self, value: dict[str, Any]) -> bytes:
         """Serialize a dictionary to Avro bytes."""
         self._init_serializer()
         if self._serializer is None:
@@ -157,7 +157,7 @@ class AvroSerializer(MessageSerializer[Dict[str, Any]]):
         # Note: confluent_kafka serializer returns bytes directly
         return self._serializer(value, None)
 
-    def deserialize(self, data: bytes) -> Dict[str, Any]:
+    def deserialize(self, data: bytes) -> dict[str, Any]:
         """Deserialize Avro bytes to a dictionary."""
         self._init_serializer()
         return self._deserializer(data, None)
@@ -169,12 +169,12 @@ class KafkaMessage(Generic[T]):
 
     topic: str
     value: T
-    key: Optional[bytes] = None
-    headers: Optional[Dict[str, str]] = None
-    partition: Optional[int] = None
-    offset: Optional[int] = None
-    timestamp: Optional[int] = None
-    error: Optional[str] = None
+    key: bytes | None = None
+    headers: dict[str, str] | None = None
+    partition: int | None = None
+    offset: int | None = None
+    timestamp: int | None = None
+    error: str | None = None
 
 
 class AsyncKafkaProducer:
@@ -194,9 +194,9 @@ class AsyncKafkaProducer:
     def __init__(
         self,
         kafka_config: KafkaConfig,
-        producer_config: Optional[ProducerConfig] = None,
-        serializer: Optional[MessageSerializer] = None,
-        key_serializer: Optional[Callable[[Any], bytes]] = None,
+        producer_config: ProducerConfig | None = None,
+        serializer: MessageSerializer | None = None,
+        key_serializer: Callable[[Any], bytes] | None = None,
     ):
         self.kafka_config = kafka_config
         self.producer_config = producer_config or ProducerConfig()
@@ -258,9 +258,9 @@ class AsyncKafkaProducer:
         self,
         topic: str,
         value: Any,
-        key: Optional[Any] = None,
-        headers: Optional[Dict[str, str]] = None,
-        partition: Optional[int] = None,
+        key: Any | None = None,
+        headers: dict[str, str] | None = None,
+        partition: int | None = None,
     ) -> KafkaMessage:
         """
         Send a message to a Kafka topic.
@@ -317,9 +317,9 @@ class AsyncKafkaProducer:
     async def send_batch(
         self,
         topic: str,
-        messages: List[Dict[str, Any]],
-        key_field: Optional[str] = None,
-    ) -> List[KafkaMessage]:
+        messages: list[dict[str, Any]],
+        key_field: str | None = None,
+    ) -> list[KafkaMessage]:
         """
         Send multiple messages to a topic.
 
@@ -358,8 +358,8 @@ class AsyncKafkaConsumer:
         self,
         kafka_config: KafkaConfig,
         consumer_config: ConsumerConfig,
-        topics: List[str],
-        deserializer: Optional[MessageSerializer] = None,
+        topics: list[str],
+        deserializer: MessageSerializer | None = None,
     ):
         self.kafka_config = kafka_config
         self.consumer_config = consumer_config
@@ -483,8 +483,8 @@ class AsyncKafkaConsumer:
     async def consume_batch(
         self,
         timeout_ms: int = 1000,
-        max_records: Optional[int] = None,
-    ) -> List[KafkaMessage]:
+        max_records: int | None = None,
+    ) -> list[KafkaMessage]:
         """
         Consume a batch of messages.
 

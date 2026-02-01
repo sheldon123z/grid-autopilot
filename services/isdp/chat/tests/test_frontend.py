@@ -6,28 +6,14 @@ Tests cover quick actions, card actions, and event models.
 
 import pytest
 
-from ..agent.frontend.card_actions import (
-    CardActionResult,
-    CardActionType,
-    get_card_action_registry,
-)
-from ..agent.frontend.events import (
-    CardEvent,
-    DoneEvent,
-    ErrorEvent,
-    EventType,
-    MessageEvent,
-    ProgressEvent,
-    StatusEvent,
-    ToolCallEvent,
-    ToolResultEvent,
-    create_event,
-)
-from ..agent.frontend.quick_actions import (
-    QuickAction,
-    QuickActionCategory,
-    get_quick_action_registry,
-)
+from ..agent.frontend.card_actions import (CardActionResult, CardActionType,
+                                           get_card_action_registry)
+from ..agent.frontend.events import (CardEvent, DoneEvent, ErrorEvent,
+                                     EventType, MessageEvent, ProgressEvent,
+                                     StatusEvent, ToolCallEvent,
+                                     ToolResultEvent, create_event)
+from ..agent.frontend.quick_actions import (QuickAction, QuickActionCategory,
+                                            get_quick_action_registry)
 
 
 class TestQuickAction:

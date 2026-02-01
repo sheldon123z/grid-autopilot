@@ -9,7 +9,7 @@ import sys
 from contextlib import asynccontextmanager
 from datetime import datetime
 from pathlib import Path
-from typing import Dict, Optional, List
+from typing import Dict, List, Optional
 
 from fastapi import Depends, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
@@ -18,27 +18,18 @@ from pydantic import BaseModel, Field
 # Add shared module paths
 sys.path.insert(0, str((Path(__file__).parents[3] / "shared").resolve()))
 
-from errors import (
-    ServiceUnavailableError,
-    setup_fastapi_error_handlers,
-)
-from health import HealthChecker
-from telemetry import (
-    setup_tracing,
-    setup_fastapi_tracing,
-    add_span_attribute,
-)
-from auth import (
-    get_current_user_with_org,
-    TokenData,
-)
+from auth import TokenData, get_current_user_with_org
 from auth.integration_template import setup_service_auth
+from errors import ServiceUnavailableError, setup_fastapi_error_handlers
+from health import HealthChecker
+from telemetry import add_span_attribute, setup_fastapi_tracing, setup_tracing
 
 from .config import config
+from .risk_predictor import RiskPrediction, RiskPredictor, TimeHorizon
+from .situation_encoder import GridSituation, SituationEncoder
+from .situation_evaluator import (SituationEvaluator, SituationLevel,
+                                  SituationScore)
 from .stgnn import MockSTGNN
-from .situation_encoder import SituationEncoder, GridSituation
-from .situation_evaluator import SituationEvaluator, SituationScore, SituationLevel
-from .risk_predictor import RiskPredictor, RiskPrediction, TimeHorizon
 
 # Configure logging
 logging.basicConfig(
@@ -47,11 +38,11 @@ logging.basicConfig(
 logger = logging.getLogger(__name__)
 
 # Global state
-stgnn_model: Optional[MockSTGNN] = None
-situation_encoder: Optional[SituationEncoder] = None
-situation_evaluator: Optional[SituationEvaluator] = None
-risk_predictor: Optional[RiskPredictor] = None
-_health_checker: Optional[HealthChecker] = None
+stgnn_model: MockSTGNN | None = None
+situation_encoder: SituationEncoder | None = None
+situation_evaluator: SituationEvaluator | None = None
+risk_predictor: RiskPredictor | None = None
+_health_checker: HealthChecker | None = None
 
 
 @asynccontextmanager
@@ -175,7 +166,7 @@ class EvaluateResponse(BaseModel):
     """Response for situation evaluation"""
 
     score: SituationScore = Field(..., description="Situation assessment score")
-    predictions: Optional[Dict[str, RiskPrediction]] = Field(
+    predictions: dict[str, RiskPrediction] | None = Field(
         default=None, description="Future risk predictions (if requested)"
     )
 
@@ -187,8 +178,8 @@ class StatusResponse(BaseModel):
     situation_level: SituationLevel
     overall_score: float
     confidence: float
-    high_risk_nodes: List[str]
-    recommendations: List[str]
+    high_risk_nodes: list[str]
+    recommendations: list[str]
 
 
 class PredictRequest(BaseModel):
@@ -204,7 +195,7 @@ class PredictRequest(BaseModel):
 class PredictResponse(BaseModel):
     """Response for risk prediction"""
 
-    predictions: Dict[str, RiskPrediction] = Field(
+    predictions: dict[str, RiskPrediction] = Field(
         ..., description="Risk predictions by time horizon"
     )
 

@@ -41,21 +41,21 @@ class ExperienceCase(BaseModel):
     symptoms: list[str] = Field(default_factory=list)
     resolution_steps: list[str] = Field(default_factory=list)
     resolution_summary: str
-    root_cause: Optional[str] = None
+    root_cause: str | None = None
     affected_devices: list[str] = Field(default_factory=list)
-    time_to_resolve_minutes: Optional[float] = None
-    operator_id: Optional[str] = None
+    time_to_resolve_minutes: float | None = None
+    operator_id: str | None = None
 
     # Metadata
     status: CaseStatus = CaseStatus.PENDING_APPROVAL
     sensitivity: CaseSensitivity = CaseSensitivity.INTERNAL
     created_at: datetime = Field(default_factory=datetime.utcnow)
-    approved_at: Optional[datetime] = None
-    approved_by: Optional[str] = None
+    approved_at: datetime | None = None
+    approved_by: str | None = None
 
     # Vectorization
-    embedding: Optional[list[float]] = None
-    embedding_model: Optional[str] = None
+    embedding: list[float] | None = None
+    embedding_model: str | None = None
 
     # Context
     context: dict[str, Any] = Field(default_factory=dict)
@@ -112,9 +112,9 @@ class CaseStore:
 
     def __init__(
         self,
-        config: Optional[CaseStoreConfig] = None,
-        vectorizer: Optional[Any] = None,
-        vector_store: Optional[Any] = None,
+        config: CaseStoreConfig | None = None,
+        vectorizer: Any | None = None,
+        vector_store: Any | None = None,
     ):
         """Initialize case store.
 
@@ -135,13 +135,13 @@ class CaseStore:
         symptoms: list[str],
         resolution_steps: list[str],
         resolution_summary: str,
-        root_cause: Optional[str] = None,
-        affected_devices: Optional[list[str]] = None,
-        time_to_resolve_minutes: Optional[float] = None,
-        operator_id: Optional[str] = None,
+        root_cause: str | None = None,
+        affected_devices: list[str] | None = None,
+        time_to_resolve_minutes: float | None = None,
+        operator_id: str | None = None,
         sensitivity: CaseSensitivity = CaseSensitivity.INTERNAL,
-        context: Optional[dict[str, Any]] = None,
-        tags: Optional[list[str]] = None,
+        context: dict[str, Any] | None = None,
+        tags: list[str] | None = None,
     ) -> ExperienceCase:
         """Ingest a resolved fault case.
 
@@ -267,8 +267,8 @@ class CaseStore:
     async def search_similar(
         self,
         query_symptoms: list[str],
-        fault_type: Optional[str] = None,
-        max_results: Optional[int] = None,
+        fault_type: str | None = None,
+        max_results: int | None = None,
     ) -> list[CaseSearchResult]:
         """Search for similar cases.
 
@@ -299,7 +299,7 @@ class CaseStore:
         # Fall back to symptom matching
         return self._symptom_match_search(query_symptoms, approved_cases, max_results)
 
-    async def get_case(self, case_id: str) -> Optional[ExperienceCase]:
+    async def get_case(self, case_id: str) -> ExperienceCase | None:
         """Get a case by ID.
 
         Args:

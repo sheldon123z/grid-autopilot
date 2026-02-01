@@ -14,10 +14,11 @@ import logging
 import time
 import uuid
 from abc import ABC, abstractmethod
+from collections.abc import AsyncGenerator
 from dataclasses import dataclass, field
 from datetime import datetime
 from enum import Enum
-from typing import AsyncGenerator, Optional
+from typing import Optional
 
 from config import ModelBackend, ServiceConfig, get_config
 
@@ -57,7 +58,7 @@ class Message:
 
     role: str
     content: str
-    name: Optional[str] = None
+    name: str | None = None
 
     def to_dict(self) -> dict:
         """Convert to dictionary."""
@@ -112,7 +113,7 @@ class CompletionChoice:
     index: int
     text: str
     finish_reason: FinishReason
-    logprobs: Optional[dict] = None
+    logprobs: dict | None = None
 
 
 @dataclass
@@ -204,7 +205,7 @@ class StreamChunk:
     created: int
     model: str
     delta: str
-    finish_reason: Optional[FinishReason] = None
+    finish_reason: FinishReason | None = None
 
     def to_dict(self) -> dict:
         """Convert to dictionary."""
@@ -816,7 +817,7 @@ class InferenceService:
     Main inference service that manages backends and provides unified API.
     """
 
-    def __init__(self, config: Optional[ServiceConfig] = None):
+    def __init__(self, config: ServiceConfig | None = None):
         """
         Initialize inference service.
 
@@ -824,8 +825,8 @@ class InferenceService:
             config: Service configuration
         """
         self.config = config or get_config()
-        self._backend: Optional[LLMBackend] = None
-        self._default_config: Optional[GenerationConfig] = None
+        self._backend: LLMBackend | None = None
+        self._default_config: GenerationConfig | None = None
         self._initialized = False
 
     async def initialize(self) -> None:
@@ -866,10 +867,10 @@ class InferenceService:
     async def complete(
         self,
         prompt: str,
-        max_tokens: Optional[int] = None,
-        temperature: Optional[float] = None,
-        top_p: Optional[float] = None,
-        stop: Optional[list[str]] = None,
+        max_tokens: int | None = None,
+        temperature: float | None = None,
+        top_p: float | None = None,
+        stop: list[str] | None = None,
         stream: bool = False,
     ) -> CompletionResponse | AsyncGenerator[StreamChunk, None]:
         """
@@ -901,16 +902,15 @@ class InferenceService:
 
         if stream:
             return self._backend.stream_complete(prompt, config)
-        else:
-            return await self._backend.complete(prompt, config)
+        return await self._backend.complete(prompt, config)
 
     async def chat(
         self,
         messages: list[dict[str, str]] | list[Message],
-        max_tokens: Optional[int] = None,
-        temperature: Optional[float] = None,
-        top_p: Optional[float] = None,
-        stop: Optional[list[str]] = None,
+        max_tokens: int | None = None,
+        temperature: float | None = None,
+        top_p: float | None = None,
+        stop: list[str] | None = None,
         stream: bool = False,
     ) -> ChatCompletionResponse | AsyncGenerator[StreamChunk, None]:
         """
@@ -956,12 +956,11 @@ class InferenceService:
 
         if stream:
             return self._backend.stream_chat(msg_objects, config)
-        else:
-            return await self._backend.chat(msg_objects, config)
+        return await self._backend.chat(msg_objects, config)
 
 
 # Global inference service instance
-_inference_service: Optional[InferenceService] = None
+_inference_service: InferenceService | None = None
 
 
 async def get_inference_service() -> InferenceService:

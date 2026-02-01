@@ -52,7 +52,7 @@ class ConstraintViolation(BaseModel):
     severity: ConstraintSeverity = Field(description="Violation severity")
     message: str = Field(description="Violation message")
     affected_tasks: list[str] = Field(default_factory=list, description="Affected task IDs")
-    suggested_resolution: Optional[str] = Field(default=None, description="Suggested resolution")
+    suggested_resolution: str | None = Field(default=None, description="Suggested resolution")
 
 
 class ConstraintCheckInput(ToolInput):
@@ -70,11 +70,11 @@ class ConstraintCheckInput(ToolInput):
 
     task_ids: list[str] = Field(default_factory=list, description="Task IDs to check")
     equipment_ids: list[str] = Field(default_factory=list, description="Equipment IDs involved")
-    start_time: Optional[datetime] = Field(default=None, description="Proposed start time")
-    end_time: Optional[datetime] = Field(default=None, description="Proposed end time")
+    start_time: datetime | None = Field(default=None, description="Proposed start time")
+    end_time: datetime | None = Field(default=None, description="Proposed end time")
     required_resources: list[str] = Field(default_factory=list, description="Required resources")
     predecessor_tasks: list[str] = Field(default_factory=list, description="Predecessor task IDs")
-    check_types: Optional[list[ConstraintType]] = Field(
+    check_types: list[ConstraintType] | None = Field(
         default=None, description="Types of constraints to check"
     )
 
@@ -228,7 +228,7 @@ class CheckConstraintsTool(BaseTool[ConstraintCheckResult]):
 
     async def _check_time_constraints(
         self, input_data: ConstraintCheckInput
-    ) -> Optional[ConstraintViolation]:
+    ) -> ConstraintViolation | None:
         """Check time window constraints.
 
         Args:
@@ -263,7 +263,7 @@ class CheckConstraintsTool(BaseTool[ConstraintCheckResult]):
 
     async def _check_resource_constraints(
         self, input_data: ConstraintCheckInput
-    ) -> Optional[ConstraintViolation]:
+    ) -> ConstraintViolation | None:
         """Check resource availability constraints.
 
         Args:
@@ -286,7 +286,7 @@ class CheckConstraintsTool(BaseTool[ConstraintCheckResult]):
 
     async def _check_equipment_constraints(
         self, input_data: ConstraintCheckInput
-    ) -> Optional[ConstraintViolation]:
+    ) -> ConstraintViolation | None:
         """Check equipment status constraints.
 
         Args:
@@ -311,7 +311,7 @@ class CheckConstraintsTool(BaseTool[ConstraintCheckResult]):
 
     async def _check_sequence_constraints(
         self, input_data: ConstraintCheckInput
-    ) -> Optional[ConstraintViolation]:
+    ) -> ConstraintViolation | None:
         """Check task sequence constraints.
 
         Args:
@@ -337,7 +337,7 @@ class CheckConstraintsTool(BaseTool[ConstraintCheckResult]):
 
     async def _check_safety_constraints(
         self, input_data: ConstraintCheckInput
-    ) -> Optional[ConstraintViolation]:
+    ) -> ConstraintViolation | None:
         """Check safety constraints.
 
         Args:

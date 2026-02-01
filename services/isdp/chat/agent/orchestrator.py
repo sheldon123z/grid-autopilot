@@ -7,9 +7,10 @@ Implements the flow: route → plan → execute → observe → format → deliv
 
 import asyncio
 import sys
+from collections.abc import AsyncGenerator, Callable
 from datetime import datetime
 from pathlib import Path
-from typing import Any, AsyncGenerator, Callable, Optional
+from typing import Any, Optional
 
 from langgraph.checkpoint.memory import MemorySaver
 from langgraph.graph import END, StateGraph
@@ -18,25 +19,14 @@ from pydantic import BaseModel
 # Add project root to path
 sys.path.insert(0, str(Path(__file__).parent.parent.parent.parent.parent))
 
-from ..executions import (
-    ExecutionProgress,
-    ExecutionSource,
-    ExecutionSummary,
-    InMemoryExecutionStore,
-)
+import contextlib
+
+from ..executions import (ExecutionProgress, ExecutionSource, ExecutionSummary,
+                          InMemoryExecutionStore)
 from .router import RouterAgent
-from .state import (
-    CardAction,
-    CardData,
-    ChatAgentState,
-    ExecutionPlan,
-    ExecutionStatus,
-    PlanStep,
-    TaskDefinition,
-    ToolCall,
-    ToolResult,
-    create_initial_chat_state,
-)
+from .state import (CardAction, CardData, ChatAgentState, ExecutionPlan,
+                    ExecutionStatus, PlanStep, TaskDefinition, ToolCall,
+                    ToolResult, create_initial_chat_state)
 
 
 class ExecutionEvent(BaseModel):
@@ -65,10 +55,10 @@ class ChatAgentOrchestrator:
 
     def __init__(
         self,
-        llm_client: Optional[Any] = None,
-        tool_registry: Optional[Any] = None,
-        checkpointer: Optional[Any] = None,
-        execution_store: Optional[InMemoryExecutionStore] = None,
+        llm_client: Any | None = None,
+        tool_registry: Any | None = None,
+        checkpointer: Any | None = None,
+        execution_store: InMemoryExecutionStore | None = None,
     ):
         """
         Initialize the orchestrator.
@@ -95,10 +85,8 @@ class ChatAgentOrchestrator:
     def _emit_event(self, event: ExecutionEvent):
         """Emit event to all callbacks"""
         for callback in self._event_callbacks:
-            try:
+            with contextlib.suppress(Exception):
                 callback(event)
-            except Exception:
-                pass
 
     def _store_event(self, execution_id: str, event: ExecutionEvent) -> None:
         """Persist execution event and update progress."""
@@ -528,15 +516,14 @@ class ChatAgentOrchestrator:
                     "next_action": "plan",  # Replan
                     "updated_at": datetime.now().isoformat(),
                 }
-            else:
-                # Max retries exceeded
-                errors = [r.error for r in step_results if not r.success and r.error]
-                return {
-                    "errors": errors,
-                    "status": ExecutionStatus.FAILED,
-                    "next_action": "format",
-                    "updated_at": datetime.now().isoformat(),
-                }
+            # Max retries exceeded
+            errors = [r.error for r in step_results if not r.success and r.error]
+            return {
+                "errors": errors,
+                "status": ExecutionStatus.FAILED,
+                "next_action": "format",
+                "updated_at": datetime.now().isoformat(),
+            }
 
         # Check if more steps remain
         if step_index < len(plan.steps) - 1:
@@ -831,7 +818,7 @@ class ChatAgentOrchestrator:
 
     async def _generate_cards(
         self,
-        task: Optional[TaskDefinition],
+        task: TaskDefinition | None,
         tool_results: list[ToolResult],
         errors: list[str],
     ) -> list[CardData]:
@@ -981,7 +968,7 @@ class ChatAgentOrchestrator:
 
     async def _generate_summary(
         self,
-        task: Optional[TaskDefinition],
+        task: TaskDefinition | None,
         cards: list[CardData],
     ) -> str:
         """Generate summary message"""
@@ -1010,7 +997,7 @@ class ChatAgentOrchestrator:
         session_id: str,
         user_message: str,
         user_id: str = "anonymous",
-        config: Optional[dict] = None,
+        config: dict | None = None,
     ) -> AsyncGenerator[ExecutionEvent, None]:
         """
         Run the agent with streaming events.
@@ -1068,7 +1055,7 @@ class ChatAgentOrchestrator:
         asyncio.create_task(runner())
         return execution_id
 
-    def get_execution_state(self, execution_id: str) -> Optional[dict]:
+    def get_execution_state(self, execution_id: str) -> dict | None:
         """Get current state of an execution"""
         return self._executions.get(execution_id)
 
@@ -1129,9 +1116,9 @@ class ChatAgentOrchestrator:
 
 
 def create_chat_agent_graph(
-    llm_client: Optional[Any] = None,
-    tool_registry: Optional[Any] = None,
-    execution_store: Optional[InMemoryExecutionStore] = None,
+    llm_client: Any | None = None,
+    tool_registry: Any | None = None,
+    execution_store: InMemoryExecutionStore | None = None,
 ) -> ChatAgentOrchestrator:
     """Factory function to create chat agent orchestrator"""
     return ChatAgentOrchestrator(

@@ -39,8 +39,8 @@ class AgentEvent:
 
     event_type: EventType
     timestamp: str = field(default_factory=lambda: datetime.now().isoformat())
-    execution_id: Optional[str] = None
-    session_id: Optional[str] = None
+    execution_id: str | None = None
+    session_id: str | None = None
 
     def to_dict(self) -> dict:
         """Convert to dictionary"""
@@ -130,7 +130,7 @@ class ToolResultEvent(AgentEvent):
     success: bool = True
     result_summary: str = ""
     duration_ms: int = 0
-    data: Optional[Any] = None
+    data: Any | None = None
 
     def to_dict(self) -> dict:
         base = super().to_dict()
@@ -248,7 +248,7 @@ class ErrorEvent(AgentEvent):
     error_code: str = "UNKNOWN_ERROR"
     error_message: str = ""
     recoverable: bool = True
-    retry_action: Optional[str] = None
+    retry_action: str | None = None
 
     def to_dict(self) -> dict:
         base = super().to_dict()

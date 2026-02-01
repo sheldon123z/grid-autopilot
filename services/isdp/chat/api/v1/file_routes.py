@@ -43,7 +43,7 @@ class ImageProcessRequest(BaseModel):
     """Image processing request."""
 
     operation: str = Field(..., description="Operation to perform: describe, ocr, extract")
-    prompt: Optional[str] = Field(None, description="Optional prompt for image processing")
+    prompt: str | None = Field(None, description="Optional prompt for image processing")
 
 
 class ImageProcessResponse(BaseModel):
@@ -75,7 +75,7 @@ def _store_metadata(metadata: FileMetadata) -> None:
     _file_metadata_store[metadata.id] = metadata
 
 
-def _get_metadata(file_id: str) -> Optional[FileMetadata]:
+def _get_metadata(file_id: str) -> FileMetadata | None:
     """Get file metadata."""
     return _file_metadata_store.get(file_id)
 
@@ -96,8 +96,8 @@ def _delete_metadata(file_id: str) -> bool:
 @router.post("/upload", response_model=FileUploadResponse)
 async def upload_file(
     file: UploadFile = File(...),
-    session_id: Optional[str] = Query(None, description="Associated chat session ID"),
-    project_id: Optional[str] = Query(None, description="Associated project ID"),
+    session_id: str | None = Query(None, description="Associated chat session ID"),
+    project_id: str | None = Query(None, description="Associated project ID"),
 ):
     """
     Upload a file.
@@ -325,7 +325,7 @@ async def delete_file(file_id: str):
 # ============================================
 
 
-async def _describe_image(content: bytes, content_type: str, prompt: Optional[str]) -> str:
+async def _describe_image(content: bytes, content_type: str, prompt: str | None) -> str:
     """Generate image description using multimodal LLM."""
     # TODO: Integrate with multimodal LLM
     # For now, return placeholder
@@ -372,7 +372,7 @@ async def _ocr_image(content: bytes, content_type: str) -> str:
         return f"[OCR failed: {str(e)}]"
 
 
-async def _extract_from_image(content: bytes, content_type: str, prompt: Optional[str]) -> str:
+async def _extract_from_image(content: bytes, content_type: str, prompt: str | None) -> str:
     """Extract structured data from image using multimodal LLM."""
     # TODO: Integrate with multimodal LLM
     logger.warning("Multimodal LLM not configured, returning placeholder")

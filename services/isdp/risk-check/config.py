@@ -232,7 +232,7 @@ class ContingencyConfig(BaseModel):
         le=300.0,
         description="Timeout for each contingency calculation in seconds",
     )
-    exclude_elements: List[str] = Field(
+    exclude_elements: list[str] = Field(
         default_factory=list,
         description="List of element IDs to exclude from contingency analysis",
     )
@@ -299,7 +299,7 @@ class ServiceSettings(BaseSettings):
 
 
 # Global settings instance
-_settings: Optional[ServiceSettings] = None
+_settings: ServiceSettings | None = None
 
 
 def get_settings() -> ServiceSettings:

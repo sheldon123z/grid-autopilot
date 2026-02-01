@@ -28,12 +28,7 @@ from typing_extensions import TypedDict
 
 from shared.agent.core import AgentStatus, add_errors
 from shared.agent.graphs import PhaseMachineBuilder
-from shared.llm import (
-    GenerationConfig,
-    LLMProvider,
-    Message,
-    MessageRole,
-)
+from shared.llm import GenerationConfig, LLMProvider, Message, MessageRole
 
 logger = logging.getLogger(__name__)
 
@@ -146,7 +141,7 @@ class DecisionState(TypedDict, total=False):
     options: list[dict[str, Any]]  # Serialized DecisionOption
     evaluation_results: dict[str, Any]
     risk_analysis: dict[str, Any]
-    recommendation: Optional[dict[str, Any]]  # Serialized DecisionRecommendation
+    recommendation: dict[str, Any] | None  # Serialized DecisionRecommendation
 
 
 # =============================================================================
@@ -174,7 +169,7 @@ async def gather_context(
     # In production, this would query the SCADA/EMS and other systems
     return {
         "current_status": {
-            "equipment_states": {eid: "normal" for eid in equipment_ids},
+            "equipment_states": dict.fromkeys(equipment_ids, "normal"),
             "system_load_percent": 75.5,
             "available_reserve_mw": 150.0,
         },
@@ -398,7 +393,7 @@ async def context_gathering_node(state: DecisionState) -> dict[str, Any]:
         }
 
 
-def _create_option_generation_node(llm_provider: Optional[LLMProvider] = None):
+def _create_option_generation_node(llm_provider: LLMProvider | None = None):
     """Create the option generation node with optional LLM.
 
     Args:
@@ -838,7 +833,7 @@ async def recommendation_node(state: DecisionState) -> dict[str, Any]:
     }
 
 
-def _create_explanation_node(llm_provider: Optional[LLMProvider] = None):
+def _create_explanation_node(llm_provider: LLMProvider | None = None):
     """Create the explanation generation node with optional LLM.
 
     Args:
@@ -1067,8 +1062,8 @@ async def failed_node(state: DecisionState) -> dict[str, Any]:
 
 
 def create_decision_graph(
-    llm_provider: Optional[LLMProvider] = None,
-    checkpointer: Optional[Any] = None,
+    llm_provider: LLMProvider | None = None,
+    checkpointer: Any | None = None,
 ):
     """Create and compile the decision LangGraph.
 
@@ -1183,11 +1178,11 @@ def create_decision_graph(
 def create_initial_decision_state(
     decision_id: str,
     problem_statement: str,
-    constraints: Optional[list[str]] = None,
-    objectives: Optional[list[str]] = None,
-    equipment_ids: Optional[list[str]] = None,
+    constraints: list[str] | None = None,
+    objectives: list[str] | None = None,
+    equipment_ids: list[str] | None = None,
     max_iterations: int = 15,
-    context: Optional[dict[str, Any]] = None,
+    context: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Create an initial state for the decision graph.
 
@@ -1250,11 +1245,11 @@ def create_initial_decision_state(
 async def run_decision(
     decision_id: str,
     problem_statement: str,
-    constraints: Optional[list[str]] = None,
-    objectives: Optional[list[str]] = None,
-    equipment_ids: Optional[list[str]] = None,
-    llm_provider: Optional[LLMProvider] = None,
-    thread_id: Optional[str] = None,
+    constraints: list[str] | None = None,
+    objectives: list[str] | None = None,
+    equipment_ids: list[str] | None = None,
+    llm_provider: LLMProvider | None = None,
+    thread_id: str | None = None,
 ) -> DecisionRecommendation:
     """Run a complete decision workflow.
 
@@ -1307,18 +1302,17 @@ async def run_decision(
     result_dict = final_state.get("recommendation")
     if result_dict:
         return DecisionRecommendation(**result_dict)
-    else:
-        # Return a minimal recommendation indicating failure
-        return DecisionRecommendation(
-            decision_id=decision_id,
-            recommended_option=DecisionOption(
-                id="none",
-                name="No recommendation",
-                description="Decision process did not complete successfully",
-            ),
-            confidence=0.0,
-            rationale="Decision process failed - see errors for details",
-        )
+    # Return a minimal recommendation indicating failure
+    return DecisionRecommendation(
+        decision_id=decision_id,
+        recommended_option=DecisionOption(
+            id="none",
+            name="No recommendation",
+            description="Decision process did not complete successfully",
+        ),
+        confidence=0.0,
+        rationale="Decision process failed - see errors for details",
+    )
 
 
 # =============================================================================

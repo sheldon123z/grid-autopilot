@@ -14,30 +14,19 @@ through the shared LLM module, including:
 import json
 import os
 import sys
-from typing import Any, AsyncGenerator, Optional, Union
+from collections.abc import AsyncGenerator
+from typing import Any, Optional, Union
 
 import httpx
 
 # Add shared module to path
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "../../../../"))
 
-from shared.llm import (
-    GenerationConfig,
-    LLMConfig,
-    Message,
-    MessageRole,
-    ProviderType,
-    create_provider,
-    get_llm_config,
-)
-from shared.llm.config import (
-    AnthropicConfig,
-    AzureOpenAIConfig,
-    OllamaConfig,
-    OpenAICompatibleConfig,
-    OpenAIConfig,
-    OpenRouterConfig,
-)
+from shared.llm import (GenerationConfig, LLMConfig, Message, MessageRole,
+                        ProviderType, create_provider, get_llm_config)
+from shared.llm.config import (AnthropicConfig, AzureOpenAIConfig,
+                               OllamaConfig, OpenAICompatibleConfig,
+                               OpenAIConfig, OpenRouterConfig)
 from shared.llm.factory import ProviderManager
 from shared.llm.provider import LLMProvider
 
@@ -184,8 +173,8 @@ class UnifiedLLMClient:
 
     def __init__(
         self,
-        llm_config: Optional[LLMConfig] = None,
-        provider_type: Optional[ProviderType] = None,
+        llm_config: LLMConfig | None = None,
+        provider_type: ProviderType | None = None,
     ) -> None:
         """
         Initialize the unified LLM client.
@@ -197,8 +186,8 @@ class UnifiedLLMClient:
         """
         self._config = llm_config or get_llm_config()
         self._provider_type = provider_type
-        self._provider: Optional[LLMProvider] = None
-        self._manager: Optional[ProviderManager] = None
+        self._provider: LLMProvider | None = None
+        self._manager: ProviderManager | None = None
 
         # If fallback providers are configured, use ProviderManager
         if self._config.fallback_providers:
@@ -227,8 +216,8 @@ class UnifiedLLMClient:
     async def chat_completion(
         self,
         messages: list[dict[str, str]],
-        temperature: Optional[float] = None,
-        max_tokens: Optional[int] = None,
+        temperature: float | None = None,
+        max_tokens: int | None = None,
         **kwargs: Any,
     ) -> dict[str, Any]:
         """
@@ -280,8 +269,8 @@ class UnifiedLLMClient:
     async def chat_completion_stream(
         self,
         messages: list[dict[str, str]],
-        temperature: Optional[float] = None,
-        max_tokens: Optional[int] = None,
+        temperature: float | None = None,
+        max_tokens: int | None = None,
         **kwargs: Any,
     ) -> AsyncGenerator[dict[str, Any], None]:
         """
@@ -336,7 +325,7 @@ class UnifiedLLMClient:
                 yield {"done": True}
                 break
 
-    def extract_content(self, chunk: dict[str, Any]) -> Optional[str]:
+    def extract_content(self, chunk: dict[str, Any]) -> str | None:
         """Extract content from a streaming chunk."""
         choices = chunk.get("choices") or []
         if not choices:
@@ -430,7 +419,7 @@ class LLMEngineClient:
 
                 yield parsed
 
-    def extract_content(self, chunk: dict[str, Any]) -> Optional[str]:
+    def extract_content(self, chunk: dict[str, Any]) -> str | None:
         choices = chunk.get("choices") or []
         if not choices:
             return None
@@ -444,11 +433,11 @@ class LLMEngineClient:
 
 def create_llm_client(
     use_unified: bool = True,
-    legacy_config: Optional[LLMEngineConfig] = None,
-    llm_config: Optional[LLMConfig] = None,
-    unified_config: Optional[UnifiedLLMConfig] = None,
-    provider_type: Optional[ProviderType] = None,
-) -> Union[UnifiedLLMClient, LLMEngineClient]:
+    legacy_config: LLMEngineConfig | None = None,
+    llm_config: LLMConfig | None = None,
+    unified_config: UnifiedLLMConfig | None = None,
+    provider_type: ProviderType | None = None,
+) -> UnifiedLLMClient | LLMEngineClient:
     """
     Factory function to create an LLM client.
 
@@ -478,7 +467,6 @@ def create_llm_client(
         if unified_config is not None:
             llm_config = build_llm_config_from_unified(unified_config)
         return UnifiedLLMClient(llm_config, provider_type)
-    else:
-        if legacy_config is None:
-            raise ValueError("legacy_config is required when use_unified=False")
-        return LLMEngineClient(legacy_config)
+    if legacy_config is None:
+        raise ValueError("legacy_config is required when use_unified=False")
+    return LLMEngineClient(legacy_config)

@@ -13,14 +13,8 @@ from typing import Any, Optional
 # Add project paths
 sys.path.insert(0, str(Path(__file__).parent.parent.parent.parent.parent))
 
-from .state import (
-    ChatAgentState,
-    ExecutionPlan,
-    ModuleType,
-    PlanStep,
-    TaskDefinition,
-    ToolCall,
-)
+from .state import (ChatAgentState, ExecutionPlan, ModuleType, PlanStep,
+                    TaskDefinition, ToolCall)
 
 
 class BaseModuleAgent(ABC):
@@ -28,12 +22,12 @@ class BaseModuleAgent(ABC):
 
     def __init__(
         self,
-        llm_client: Optional[Any] = None,
-        tool_registry: Optional[Any] = None,
+        llm_client: Any | None = None,
+        tool_registry: Any | None = None,
     ):
         self.llm_client = llm_client
         self.tool_registry = tool_registry
-        self._prompt_template: Optional[str] = None
+        self._prompt_template: str | None = None
 
     @property
     @abstractmethod
@@ -65,7 +59,7 @@ class BaseModuleAgent(ABC):
         """Load module prompt template"""
         if self._prompt_template is None:
             try:
-                with open(self.get_prompt_path(), "r", encoding="utf-8") as f:
+                with open(self.get_prompt_path(), encoding="utf-8") as f:
                     self._prompt_template = f.read()
             except FileNotFoundError:
                 self._prompt_template = f"# {self.module_type.value.upper()} Module\n\nHandle {self.module_type.value} related tasks."
@@ -626,8 +620,8 @@ class FCDSModuleAgent(BaseModuleAgent):
 
 def get_module_agent(
     module_type: ModuleType,
-    llm_client: Optional[Any] = None,
-    tool_registry: Optional[Any] = None,
+    llm_client: Any | None = None,
+    tool_registry: Any | None = None,
 ) -> BaseModuleAgent:
     """Factory function to get module-specific agent"""
     agents = {

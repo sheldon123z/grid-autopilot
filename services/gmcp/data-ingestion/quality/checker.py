@@ -14,7 +14,8 @@ from enum import Enum
 from typing import Any
 
 from config import QualityConfig
-from processors.normalizer import NormalizedDataPoint, NormalizedMeasurementType
+from processors.normalizer import (NormalizedDataPoint,
+                                   NormalizedMeasurementType)
 
 
 class QualityCheckResult(str, Enum):

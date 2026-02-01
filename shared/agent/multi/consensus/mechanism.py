@@ -39,7 +39,7 @@ class Vote(BaseModel):
     role: RoleType
     vote_type: VoteType
     confidence: float = Field(0.8, ge=0.0, le=1.0)
-    reasoning: Optional[str] = None
+    reasoning: str | None = None
     weight: float = Field(1.0, ge=0.0)
 
 
@@ -51,7 +51,7 @@ class ConsensusResult(BaseModel):
     votes: list[Vote] = Field(default_factory=list)
     confidence: float = 0.8
     tie_broken: bool = False
-    tie_break_method: Optional[str] = None
+    tie_break_method: str | None = None
     dissenting_views: list[str] = Field(default_factory=list)
 
 
@@ -70,7 +70,7 @@ class ConsensusConfig(BaseModel):
 class ConsensusMechanism:
     """Mechanism for resolving conflicts between agents."""
 
-    def __init__(self, config: Optional[ConsensusConfig] = None):
+    def __init__(self, config: ConsensusConfig | None = None):
         """Initialize consensus mechanism.
 
         Args:
@@ -88,7 +88,7 @@ class ConsensusMechanism:
         self,
         outputs: list[RoleOutput],
         conflict_type: ConflictType,
-        options: Optional[list[str]] = None,
+        options: list[str] | None = None,
     ) -> ConsensusResult:
         """Resolve conflicts using consensus mechanism.
 
@@ -230,7 +230,7 @@ class ConsensusMechanism:
                 confidence=approval_rate,
                 dissenting_views=dissenting_views,
             )
-        elif (1 - approval_rate) >= self.config.approval_threshold:
+        if (1 - approval_rate) >= self.config.approval_threshold:
             return ConsensusResult(
                 reached_consensus=True,
                 decision="rejected",
@@ -238,16 +238,15 @@ class ConsensusMechanism:
                 confidence=1 - approval_rate,
                 dissenting_views=dissenting_views,
             )
-        else:
-            # Tie or no clear consensus
-            return ConsensusResult(
-                reached_consensus=False,
-                decision="tie",
-                votes=votes,
-                confidence=max(approval_rate, 1 - approval_rate),
-                tie_broken=False,
-                dissenting_views=dissenting_views,
-            )
+        # Tie or no clear consensus
+        return ConsensusResult(
+            reached_consensus=False,
+            decision="tie",
+            votes=votes,
+            confidence=max(approval_rate, 1 - approval_rate),
+            tie_broken=False,
+            dissenting_views=dissenting_views,
+        )
 
     def _simple_majority(self, votes: list[Vote]) -> ConsensusResult:
         """Calculate simple majority consensus."""
@@ -270,21 +269,20 @@ class ConsensusMechanism:
                 votes=votes,
                 confidence=approve_count / total,
             )
-        elif reject_count > approve_count:
+        if reject_count > approve_count:
             return ConsensusResult(
                 reached_consensus=True,
                 decision="rejected",
                 votes=votes,
                 confidence=reject_count / total,
             )
-        else:
-            return ConsensusResult(
-                reached_consensus=False,
-                decision="tie",
-                votes=votes,
-                confidence=0.5,
-                tie_broken=False,
-            )
+        return ConsensusResult(
+            reached_consensus=False,
+            decision="tie",
+            votes=votes,
+            confidence=0.5,
+            tie_broken=False,
+        )
 
     def _break_tie(
         self,

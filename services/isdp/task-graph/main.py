@@ -13,46 +13,27 @@ from datetime import datetime
 from pathlib import Path as FilePath
 from typing import Any, Optional
 
-from fastapi import Depends, FastAPI, HTTPException, Query, Path
+from fastapi import Depends, FastAPI, HTTPException, Path, Query
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 # Add shared module paths
 sys.path.insert(0, str((FilePath(__file__).parents[3] / "shared").resolve()))
 
-from errors import (
-    GridAutopilotError,
-    ServiceUnavailableError,
-    setup_fastapi_error_handlers,
-)
-from health import (
-    HealthChecker,
-)
-from telemetry import (
-    setup_tracing,
-    setup_fastapi_tracing,
-    trace_async_function,
-    add_span_attribute,
-    add_span_event,
-)
-from auth import (
-    get_current_user_with_org,
-    TokenData,
-)
+from auth import TokenData, get_current_user_with_org
 from auth.integration_template import setup_service_auth
+from errors import (GridAutopilotError, ServiceUnavailableError,
+                    setup_fastapi_error_handlers)
+from health import HealthChecker
+from telemetry import (add_span_attribute, add_span_event,
+                       setup_fastapi_tracing, setup_tracing,
+                       trace_async_function)
 
 from .config import get_config
-from .models import (
-    TaskGraph,
-    TaskNode,
-    TaskStatus,
-    TaskPriority,
-    Dependency,
-    DependencyType,
-)
-from .scheduler import DAGScheduler, CycleDetectedError
 from .decomposer import TaskDecomposer
-
+from .models import (Dependency, DependencyType, TaskGraph, TaskNode,
+                     TaskPriority, TaskStatus)
+from .scheduler import CycleDetectedError, DAGScheduler
 
 # Configure logging
 logging.basicConfig(
@@ -65,9 +46,9 @@ logger = logging.getLogger(__name__)
 _graphs_store: dict[str, TaskGraph] = {}
 
 # Global service components
-_health_checker: Optional[HealthChecker] = None
-_scheduler: Optional[DAGScheduler] = None
-_decomposer: Optional[TaskDecomposer] = None
+_health_checker: HealthChecker | None = None
+_scheduler: DAGScheduler | None = None
+_decomposer: TaskDecomposer | None = None
 
 
 # Request/Response Models
@@ -85,7 +66,7 @@ class CreateGraphRequest(BaseModel):
         custom_subtasks: Custom subtask definitions.
     """
 
-    name: Optional[str] = Field(default=None, description="Graph name")
+    name: str | None = Field(default=None, description="Graph name")
     description: str = Field(default="", description="Graph description")
     task_type: str = Field(
         default="inspection",
@@ -94,9 +75,9 @@ class CreateGraphRequest(BaseModel):
     )
     equipment_ids: list[str] = Field(default_factory=list, description="Equipment IDs")
     priority: int = Field(default=3, ge=1, le=5, description="Priority (1-5)")
-    start_time: Optional[datetime] = Field(default=None, description="Start time")
+    start_time: datetime | None = Field(default=None, description="Start time")
     auto_decompose: bool = Field(default=True, description="Auto decompose")
-    custom_subtasks: Optional[list[dict[str, Any]]] = Field(
+    custom_subtasks: list[dict[str, Any]] | None = Field(
         default=None, description="Custom subtask definitions"
     )
 
@@ -120,7 +101,7 @@ class AddTaskRequest(BaseModel):
     description: str = Field(default="", description="Task description")
     task_type: str = Field(default="generic", description="Task type")
     priority: int = Field(default=3, ge=1, le=5, description="Priority")
-    parent_id: Optional[str] = Field(default=None, description="Parent task ID")
+    parent_id: str | None = Field(default=None, description="Parent task ID")
     equipment_ids: list[str] = Field(default_factory=list)
     resources: list[str] = Field(default_factory=list)
     predecessors: list[str] = Field(default_factory=list)
@@ -153,10 +134,10 @@ class TaskUpdateRequest(BaseModel):
         error: Error message.
     """
 
-    status: Optional[str] = Field(default=None, description="New status")
-    progress: Optional[int] = Field(default=None, ge=0, le=100)
-    output: Optional[dict[str, Any]] = Field(default=None)
-    error: Optional[str] = Field(default=None)
+    status: str | None = Field(default=None, description="New status")
+    progress: int | None = Field(default=None, ge=0, le=100)
+    output: dict[str, Any] | None = Field(default=None)
+    error: str | None = Field(default=None)
 
 
 class DecomposeTextRequest(BaseModel):
@@ -168,7 +149,7 @@ class DecomposeTextRequest(BaseModel):
     """
 
     text: str = Field(description="Task description text")
-    equipment_ids: Optional[list[str]] = Field(default=None)
+    equipment_ids: list[str] | None = Field(default=None)
 
 
 class HealthResponse(BaseModel):
@@ -403,7 +384,7 @@ async def get_graph(
 @app.get("/v1/graphs", response_model=GraphListResponse, tags=["Graphs"])
 async def list_graphs(
     current_user: TokenData = Depends(get_current_user_with_org),
-    status: Optional[str] = Query(default=None),
+    status: str | None = Query(default=None),
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=20, ge=1, le=100),
 ) -> GraphListResponse:
@@ -627,7 +608,7 @@ async def add_dependency(
 @app.post("/v1/graphs/{graph_id}/schedule", tags=["Scheduling"])
 async def schedule_graph(
     graph_id: str = Path(description="Graph ID"),
-    start_time: Optional[datetime] = Query(default=None),
+    start_time: datetime | None = Query(default=None),
     current_user: TokenData = Depends(get_current_user_with_org),
 ) -> dict[str, Any]:
     """Schedule tasks in the graph."""

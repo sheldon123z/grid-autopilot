@@ -103,12 +103,12 @@ class AlarmEvent(GridBaseModel):
         default=False,
         description="Whether the alarm has been acknowledged",
     )
-    acknowledged_by: Optional[str] = Field(
+    acknowledged_by: str | None = Field(
         default=None,
         max_length=100,
         description="User who acknowledged the alarm",
     )
-    acknowledged_at: Optional[datetime] = Field(
+    acknowledged_at: datetime | None = Field(
         default=None,
         description="Timestamp when the alarm was acknowledged",
     )
@@ -116,11 +116,11 @@ class AlarmEvent(GridBaseModel):
         default=False,
         description="Whether the alarm has been cleared",
     )
-    cleared_at: Optional[datetime] = Field(
+    cleared_at: datetime | None = Field(
         default=None,
         description="Timestamp when the alarm was cleared",
     )
-    cleared_by: Optional[str] = Field(
+    cleared_by: str | None = Field(
         default=None,
         max_length=100,
         description="User or system that cleared the alarm",
@@ -129,11 +129,11 @@ class AlarmEvent(GridBaseModel):
         default_factory=list,
         description="IDs of related alarms",
     )
-    measured_value: Optional[float] = Field(
+    measured_value: float | None = Field(
         default=None,
         description="Measured value that triggered the alarm",
     )
-    threshold_value: Optional[float] = Field(
+    threshold_value: float | None = Field(
         default=None,
         description="Threshold value that was exceeded",
     )
@@ -149,7 +149,7 @@ class AlarmEvent(GridBaseModel):
         self.acknowledged_at = datetime.now()
         self.updated_at = datetime.now()
 
-    def clear(self, user: Optional[str] = None) -> None:
+    def clear(self, user: str | None = None) -> None:
         """Mark the alarm as cleared."""
         self.cleared = True
         self.cleared_at = datetime.now()
@@ -213,24 +213,24 @@ class OperationEvent(GridBaseModel):
         default=True,
         description="Whether the operation was successful",
     )
-    completed_at: Optional[datetime] = Field(
+    completed_at: datetime | None = Field(
         default=None,
         description="Timestamp when the operation completed",
     )
-    error_message: Optional[str] = Field(
+    error_message: str | None = Field(
         default=None,
         max_length=500,
         description="Error message if the operation failed",
     )
-    before_state: Optional[dict[str, Any]] = Field(
+    before_state: dict[str, Any] | None = Field(
         default=None,
         description="State before the operation",
     )
-    after_state: Optional[dict[str, Any]] = Field(
+    after_state: dict[str, Any] | None = Field(
         default=None,
         description="State after the operation",
     )
-    authorization_id: Optional[str] = Field(
+    authorization_id: str | None = Field(
         default=None,
         description="ID of the authorization or work order",
     )
@@ -239,14 +239,14 @@ class OperationEvent(GridBaseModel):
         description="Additional operation properties",
     )
 
-    def complete(self, success: bool = True, error_message: Optional[str] = None) -> None:
+    def complete(self, success: bool = True, error_message: str | None = None) -> None:
         """Mark the operation as completed."""
         self.success = success
         self.completed_at = datetime.now()
         self.error_message = error_message
         self.updated_at = datetime.now()
 
-    def duration_seconds(self) -> Optional[float]:
+    def duration_seconds(self) -> float | None:
         """Calculate operation duration in seconds."""
         if self.completed_at:
             return (self.completed_at - self.timestamp).total_seconds()
@@ -284,11 +284,11 @@ class ChangeEvent(GridBaseModel):
         max_length=100,
         description="Name of the field that changed",
     )
-    old_value: Optional[Any] = Field(
+    old_value: Any | None = Field(
         default=None,
         description="Previous value before the change",
     )
-    new_value: Optional[Any] = Field(
+    new_value: Any | None = Field(
         default=None,
         description="New value after the change",
     )
@@ -310,7 +310,7 @@ class ChangeEvent(GridBaseModel):
         default=False,
         description="Whether this change can be rolled back",
     )
-    rollback_id: Optional[str] = Field(
+    rollback_id: str | None = Field(
         default=None,
         description="ID of the rollback change if this was rolled back",
     )

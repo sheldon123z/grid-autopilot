@@ -12,51 +12,23 @@ from typing import Dict, List, Optional
 from pydantic import BaseModel, Field
 
 try:
-    from .fault_classifier import (
-        AlarmInfo,
-        ElectricalFeatures,
-        FaultClassification,
-        FaultClassifier,
-        FaultSeverity,
-        FaultType,
-        MockFaultClassifier,
-    )
-    from .fault_locator import (
-        FaultLocation,
-        FaultLocator,
-        MeasurementData,
-        MockFaultLocator,
-        TopologyInfo,
-    )
-    from .neural_symbolic import (
-        EvidenceType,
-        NeuralEvidence,
-        NeuralSymbolicReasoner,
-        ReasoningChain,
-    )
+    from .fault_classifier import (AlarmInfo, ElectricalFeatures,
+                                   FaultClassification, FaultClassifier,
+                                   FaultSeverity, FaultType,
+                                   MockFaultClassifier)
+    from .fault_locator import (FaultLocation, FaultLocator, MeasurementData,
+                                MockFaultLocator, TopologyInfo)
+    from .neural_symbolic import (EvidenceType, NeuralEvidence,
+                                  NeuralSymbolicReasoner, ReasoningChain)
 except ImportError:  # pragma: no cover - fallback for direct module imports
-    from fault_classifier import (  # type: ignore
-        AlarmInfo,
-        ElectricalFeatures,
-        FaultClassification,
-        FaultClassifier,
-        FaultSeverity,
-        FaultType,
-        MockFaultClassifier,
-    )
-    from fault_locator import (  # type: ignore
-        FaultLocation,
-        FaultLocator,
-        MeasurementData,
-        MockFaultLocator,
-        TopologyInfo,
-    )
-    from neural_symbolic import (  # type: ignore
-        EvidenceType,
-        NeuralEvidence,
-        NeuralSymbolicReasoner,
-        ReasoningChain,
-    )
+    from fault_classifier import (AlarmInfo,  # type: ignore
+                                  ElectricalFeatures, FaultClassification,
+                                  FaultClassifier, FaultSeverity, FaultType,
+                                  MockFaultClassifier)
+    from fault_locator import (FaultLocation, FaultLocator,  # type: ignore
+                               MeasurementData, MockFaultLocator, TopologyInfo)
+    from neural_symbolic import (EvidenceType, NeuralEvidence,  # type: ignore
+                                 NeuralSymbolicReasoner, ReasoningChain)
 
 logger = logging.getLogger(__name__)
 
@@ -76,10 +48,10 @@ class DiagnosisRequest(BaseModel):
     request_id: str = Field(description="请求ID")
     event_id: str = Field(description="事件ID")
     electrical_features: ElectricalFeatures = Field(description="电气特征")
-    alarms: List[AlarmInfo] = Field(default_factory=list, description="告警列表")
-    measurements: List[MeasurementData] = Field(default_factory=list, description="测量数据")
-    topology: Dict[str, TopologyInfo] = Field(default_factory=dict, description="拓扑信息")
-    historical_context: Optional[Dict] = Field(None, description="历史上下文")
+    alarms: list[AlarmInfo] = Field(default_factory=list, description="告警列表")
+    measurements: list[MeasurementData] = Field(default_factory=list, description="测量数据")
+    topology: dict[str, TopologyInfo] = Field(default_factory=dict, description="拓扑信息")
+    historical_context: dict | None = Field(None, description="历史上下文")
     timestamp: datetime = Field(default_factory=datetime.now)
 
 
@@ -91,16 +63,16 @@ class DiagnosisResult(BaseModel):
     status: DiagnosisStatus
 
     # 分类结果
-    fault_classifications: List[FaultClassification] = Field(default_factory=list)
-    primary_fault_type: Optional[FaultType] = None
-    fault_severity: Optional[FaultSeverity] = None
+    fault_classifications: list[FaultClassification] = Field(default_factory=list)
+    primary_fault_type: FaultType | None = None
+    fault_severity: FaultSeverity | None = None
 
     # 定位结果
-    fault_locations: List[FaultLocation] = Field(default_factory=list)
-    primary_location: Optional[FaultLocation] = None
+    fault_locations: list[FaultLocation] = Field(default_factory=list)
+    primary_location: FaultLocation | None = None
 
     # 推理结果
-    reasoning_chain: Optional[ReasoningChain] = None
+    reasoning_chain: ReasoningChain | None = None
     explanation: str = Field(default="")
 
     # 置信度
@@ -111,7 +83,7 @@ class DiagnosisResult(BaseModel):
     timestamp: datetime = Field(default_factory=datetime.now)
 
     # 建议措施
-    recommended_actions: List[str] = Field(default_factory=list)
+    recommended_actions: list[str] = Field(default_factory=list)
 
 
 class DiagnosisHistory(BaseModel):
@@ -130,9 +102,9 @@ class DiagnosisEngine:
 
     def __init__(
         self,
-        classifier: Optional[FaultClassifier] = None,
-        locator: Optional[FaultLocator] = None,
-        reasoner: Optional[NeuralSymbolicReasoner] = None,
+        classifier: FaultClassifier | None = None,
+        locator: FaultLocator | None = None,
+        reasoner: NeuralSymbolicReasoner | None = None,
         confidence_threshold: float = 0.75,
     ):
         self.classifier = classifier or MockFaultClassifier(confidence_threshold)
@@ -141,7 +113,7 @@ class DiagnosisEngine:
         self.confidence_threshold = confidence_threshold
 
         # 诊断历史（简单的内存存储，生产环境应使用数据库）
-        self.history: List[DiagnosisHistory] = []
+        self.history: list[DiagnosisHistory] = []
 
         logger.info("Diagnosis engine initialized")
 
@@ -250,7 +222,7 @@ class DiagnosisEngine:
 
     def _build_neural_evidence(
         self, request: DiagnosisRequest, classification: FaultClassification
-    ) -> List[NeuralEvidence]:
+    ) -> list[NeuralEvidence]:
         """构建神经证据"""
 
         evidence = []
@@ -310,7 +282,7 @@ class DiagnosisEngine:
     def _generate_comprehensive_explanation(
         self,
         classification: FaultClassification,
-        location: Optional[FaultLocation],
+        location: FaultLocation | None,
         reasoning: ReasoningChain,
     ) -> str:
         """生成综合诊断解释"""
@@ -357,8 +329,8 @@ class DiagnosisEngine:
         return "\n".join(parts)
 
     def _generate_recommendations(
-        self, classification: FaultClassification, location: Optional[FaultLocation]
-    ) -> List[str]:
+        self, classification: FaultClassification, location: FaultLocation | None
+    ) -> list[str]:
         """生成建议措施"""
 
         recommendations = []
@@ -455,8 +427,8 @@ class DiagnosisEngine:
                 self.history = self.history[-1000:]
 
     def get_similar_historical_cases(
-        self, fault_type: FaultType, location: Optional[str] = None, limit: int = 5
-    ) -> List[DiagnosisHistory]:
+        self, fault_type: FaultType, location: str | None = None, limit: int = 5
+    ) -> list[DiagnosisHistory]:
         """获取相似的历史案例"""
 
         similar_cases = [h for h in self.history if h.fault_type == fault_type]
@@ -478,7 +450,7 @@ class DiagnosisEngine:
                 logger.info(f"Updated outcome for event {event_id}: {actual_outcome}")
                 break
 
-    def get_statistics(self) -> Dict:
+    def get_statistics(self) -> dict:
         """获取诊断统计信息"""
 
         if not self.history:

@@ -25,8 +25,8 @@ class MessageResponse(BaseModel):
     session_id: str
     role: str
     content: str
-    tokens_used: Optional[int]
-    latency_ms: Optional[float]
+    tokens_used: int | None
+    latency_ms: float | None
     metadata: dict[str, Any]
     created_at: datetime
 

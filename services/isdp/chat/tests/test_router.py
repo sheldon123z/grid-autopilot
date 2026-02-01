@@ -8,19 +8,10 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from .agent.router import (
-    RISK_INDICATORS,
-    ROUTING_RULES,
-    TASK_TYPE_RULES,
-    RouterAgent,
-    route_node,
-)
-from .agent.state import (
-    ModuleType,
-    RiskLevel,
-    TaskType,
-    create_initial_chat_state,
-)
+from .agent.router import (RISK_INDICATORS, ROUTING_RULES, TASK_TYPE_RULES,
+                           RouterAgent, route_node)
+from .agent.state import (ModuleType, RiskLevel, TaskType,
+                          create_initial_chat_state)
 
 
 class TestRouterAgent:

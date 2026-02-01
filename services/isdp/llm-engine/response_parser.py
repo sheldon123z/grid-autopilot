@@ -60,7 +60,7 @@ class ExtractedAction:
     parameters: dict[str, Any] = field(default_factory=dict)
     priority: int = 0
     preconditions: list[str] = field(default_factory=list)
-    expected_result: Optional[str] = None
+    expected_result: str | None = None
     safety_notes: list[str] = field(default_factory=list)
 
     def to_dict(self) -> dict:
@@ -81,7 +81,7 @@ class ParseResult(Generic[T]):
     """Result of parsing operation."""
 
     success: bool
-    data: Optional[T] = None
+    data: T | None = None
     raw_text: str = ""
     errors: list[str] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
@@ -241,7 +241,7 @@ class ResponseParser:
             warnings=warnings,
         )
 
-    def _repair_json(self, text: str) -> Optional[str]:
+    def _repair_json(self, text: str) -> str | None:
         """
         Attempt to repair common JSON issues.
 
@@ -378,7 +378,7 @@ class ResponseParser:
 
         return actions
 
-    def _parse_action_dict(self, data: dict) -> Optional[ExtractedAction]:
+    def _parse_action_dict(self, data: dict) -> ExtractedAction | None:
         """Parse a single action from a dictionary."""
         # Try to determine action type
         action_type = ActionType.UNKNOWN
@@ -638,7 +638,7 @@ class ResponseParser:
 
 
 # Global parser instance
-_parser: Optional[ResponseParser] = None
+_parser: ResponseParser | None = None
 
 
 def get_parser() -> ResponseParser:

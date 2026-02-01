@@ -38,16 +38,9 @@ For FastAPI integration:
     ```
 """
 
-from .hot_reload import (
-    ConfigManager,
-    ConfigChangeEvent,
-    get_config_manager,
-    load_config,
-    get_config,
-    subscribe_to_changes,
-    start_watching,
-    stop_watching,
-)
+from .hot_reload import (ConfigChangeEvent, ConfigManager, get_config,
+                         get_config_manager, load_config, start_watching,
+                         stop_watching, subscribe_to_changes)
 
 __all__ = [
     "ConfigManager",

@@ -33,7 +33,7 @@ class FactorScore(BaseModel):
     score: float = Field(..., ge=0.0, le=1.0, description="Factor score (0-1)")
     weight: float = Field(..., ge=0.0, le=1.0, description="Factor weight")
     weighted_score: float = Field(..., description="Weighted score")
-    details: Dict[str, Any] = Field(default_factory=dict, description="Detailed breakdown")
+    details: dict[str, Any] = Field(default_factory=dict, description="Detailed breakdown")
 
 
 class SituationScore(BaseModel):
@@ -45,20 +45,20 @@ class SituationScore(BaseModel):
     confidence: float = Field(..., ge=0.0, le=1.0, description="Assessment confidence")
 
     # Factor-wise scores
-    factor_scores: List[FactorScore] = Field(
+    factor_scores: list[FactorScore] = Field(
         default_factory=list, description="Individual factor scores"
     )
 
     # Node-level details
-    node_risks: Dict[str, float] = Field(
+    node_risks: dict[str, float] = Field(
         default_factory=dict, description="Risk score for each node"
     )
-    high_risk_nodes: List[str] = Field(
+    high_risk_nodes: list[str] = Field(
         default_factory=list, description="Nodes with high risk (>0.7)"
     )
 
     # Recommendations
-    recommendations: List[str] = Field(default_factory=list, description="Recommended actions")
+    recommendations: list[str] = Field(default_factory=list, description="Recommended actions")
 
 
 class SituationEvaluator:
@@ -132,17 +132,17 @@ class SituationEvaluator:
             recommendations=recommendations,
         )
 
-    def _extract_nodes(self, situation: GridSituation) -> List[str]:
+    def _extract_nodes(self, situation: GridSituation) -> list[str]:
         """Extract node list from situation"""
         nodes = set()
         nodes.update(situation.topology_state.node_states.keys())
         nodes.update(situation.measurement_state.voltages.keys())
         nodes.update(situation.alarm_state.alarm_counts.keys())
-        return sorted(list(nodes))
+        return sorted(nodes)
 
     def _calculate_factor_scores(
-        self, situation: GridSituation, node_risks: Dict[str, float], stgnn_output: Dict
-    ) -> List[FactorScore]:
+        self, situation: GridSituation, node_risks: dict[str, float], stgnn_output: dict
+    ) -> list[FactorScore]:
         """Calculate scores for each evaluation factor"""
         factor_scores = []
 
@@ -196,7 +196,7 @@ class SituationEvaluator:
 
         return factor_scores
 
-    def _evaluate_topology(self, situation: GridSituation, node_risks: Dict[str, float]) -> Dict:
+    def _evaluate_topology(self, situation: GridSituation, node_risks: dict[str, float]) -> dict:
         """Evaluate topology-related factors"""
         topology = situation.topology_state
 
@@ -236,8 +236,8 @@ class SituationEvaluator:
         }
 
     def _evaluate_measurements(
-        self, situation: GridSituation, node_risks: Dict[str, float]
-    ) -> Dict:
+        self, situation: GridSituation, node_risks: dict[str, float]
+    ) -> dict:
         """Evaluate measurement-related factors"""
         measurements = situation.measurement_state
 
@@ -276,7 +276,7 @@ class SituationEvaluator:
             },
         }
 
-    def _evaluate_alarms(self, situation: GridSituation, node_risks: Dict[str, float]) -> Dict:
+    def _evaluate_alarms(self, situation: GridSituation, node_risks: dict[str, float]) -> dict:
         """Evaluate alarm-related factors"""
         alarms = situation.alarm_state
 
@@ -314,7 +314,7 @@ class SituationEvaluator:
             },
         }
 
-    def _evaluate_trend(self, situation: GridSituation, stgnn_output: Dict) -> Dict:
+    def _evaluate_trend(self, situation: GridSituation, stgnn_output: dict) -> dict:
         """Evaluate temporal trend factors"""
         # Check if temporal attention is available
         temporal_attention = stgnn_output.get("temporal_attention")
@@ -358,16 +358,15 @@ class SituationEvaluator:
         """Determine situation level from overall score"""
         if overall_score >= self.risk_thresholds["emergency"]:
             return SituationLevel.EMERGENCY
-        elif overall_score >= self.risk_thresholds["critical"]:
+        if overall_score >= self.risk_thresholds["critical"]:
             return SituationLevel.CRITICAL
-        elif overall_score >= self.risk_thresholds["warning"]:
+        if overall_score >= self.risk_thresholds["warning"]:
             return SituationLevel.WARNING
-        elif overall_score >= self.risk_thresholds["attention"]:
+        if overall_score >= self.risk_thresholds["attention"]:
             return SituationLevel.ATTENTION
-        else:
-            return SituationLevel.NORMAL
+        return SituationLevel.NORMAL
 
-    def _calculate_confidence(self, situation: GridSituation, stgnn_output: Dict) -> float:
+    def _calculate_confidence(self, situation: GridSituation, stgnn_output: dict) -> float:
         """Calculate confidence in the assessment"""
         confidence_factors = []
 
@@ -401,10 +400,10 @@ class SituationEvaluator:
     def _generate_recommendations(
         self,
         situation_level: SituationLevel,
-        high_risk_nodes: List[str],
-        factor_scores: List[FactorScore],
+        high_risk_nodes: list[str],
+        factor_scores: list[FactorScore],
         situation: GridSituation,
-    ) -> List[str]:
+    ) -> list[str]:
         """Generate actionable recommendations based on assessment"""
         recommendations = []
 

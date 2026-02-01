@@ -16,7 +16,6 @@ from typing import List
 
 from pydantic import BaseModel, Field, field_validator
 
-
 # Default insecure JWT key - triggers warning at startup
 _DEFAULT_JWT_SECRET = "dev-secret-key-change-in-production"
 
@@ -36,7 +35,10 @@ class ExecutionConfig(BaseModel):
         default=300, ge=10, le=3600, description="Timeout for individual step execution"
     )
     execution_timeout_seconds: int = Field(
-        default=1800, ge=60, le=86400, description="Total execution timeout (30min default, max 24h)"
+        default=1800,
+        ge=60,
+        le=86400,
+        description="Total execution timeout (30min default, max 24h)",
     )
     enable_auto_rollback: bool = Field(
         default=True, description="Enable automatic rollback on failure"
@@ -55,7 +57,9 @@ class ExecutionConfig(BaseModel):
 class NotificationConfig(BaseModel):
     """Notification configuration."""
 
-    notify_on_failure: bool = Field(default=True, description="Send notifications on execution failure")
+    notify_on_failure: bool = Field(
+        default=True, description="Send notifications on execution failure"
+    )
     notify_on_completion: bool = Field(
         default=False, description="Send notifications on successful completion"
     )
@@ -89,13 +93,12 @@ class ServiceConfig(BaseModel):
     # CORS配置 - 安全性修复
     # OWASP A05:2021 - Security Misconfiguration
     enable_cors: bool = Field(default=True, description="Enable CORS")
-    cors_allowed_origins: List[str] = Field(
+    cors_allowed_origins: list[str] = Field(
         default_factory=lambda: ["http://localhost:3000", "http://localhost:8080"],
-        description="CORS allowed origins - must be explicit in production"
+        description="CORS allowed origins - must be explicit in production",
     )
     cors_allow_credentials: bool = Field(
-        default=False,
-        description="Allow credentials - only enable with specific origins"
+        default=False, description="Allow credentials - only enable with specific origins"
     )
 
     # JWT Authentication
@@ -112,8 +115,12 @@ class ServiceConfig(BaseModel):
     notification: NotificationConfig = Field(default_factory=NotificationConfig)
 
     # Storage settings
-    enable_persistence: bool = Field(default=True, description="Enable execution record persistence")
-    max_history_days: int = Field(default=30, ge=1, le=365, description="Days to keep execution history")
+    enable_persistence: bool = Field(
+        default=True, description="Enable execution record persistence"
+    )
+    max_history_days: int = Field(
+        default=30, ge=1, le=365, description="Days to keep execution history"
+    )
 
     class Config:
         frozen = True
@@ -126,7 +133,7 @@ class ServiceConfig(BaseModel):
             return [origin.strip() for origin in v.split(",") if origin.strip()]
         return v
 
-    def validate_security_config(self) -> List[str]:
+    def validate_security_config(self) -> list[str]:
         """Validate security configuration, returns list of warnings.
 
         Should be called at startup to detect security misconfigurations.

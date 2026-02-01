@@ -60,10 +60,10 @@ class AuditEntry(BaseModel):
     entity_type: str  # Type of entity affected (prompt, rule, case, etc.)
     entity_id: str  # ID of affected entity
     description: str
-    before_state: Optional[dict[str, Any]] = None
-    after_state: Optional[dict[str, Any]] = None
-    source_feedback: Optional[list[str]] = None  # Feedback IDs if applicable
-    approval_id: Optional[str] = None  # Approval request ID if applicable
+    before_state: dict[str, Any] | None = None
+    after_state: dict[str, Any] | None = None
+    source_feedback: list[str] | None = None  # Feedback IDs if applicable
+    approval_id: str | None = None  # Approval request ID if applicable
     metadata: dict[str, Any] = Field(default_factory=dict)
 
 
@@ -74,7 +74,7 @@ class AuditConfig(BaseModel):
     enable_detailed_logging: bool = Field(True, description="Log before/after states")
     enable_source_tracking: bool = Field(True, description="Track source feedback")
     log_to_file: bool = Field(True, description="Write to audit log file")
-    log_file_path: Optional[str] = Field(None, description="Path to audit log file")
+    log_file_path: str | None = Field(None, description="Path to audit log file")
 
 
 class LearningAudit:
@@ -88,7 +88,7 @@ class LearningAudit:
     - Before/after states for rollback support
     """
 
-    def __init__(self, config: Optional[AuditConfig] = None):
+    def __init__(self, config: AuditConfig | None = None):
         """Initialize audit trail.
 
         Args:
@@ -108,11 +108,11 @@ class LearningAudit:
         entity_type: str,
         entity_id: str,
         description: str,
-        before_state: Optional[dict[str, Any]] = None,
-        after_state: Optional[dict[str, Any]] = None,
-        source_feedback: Optional[list[str]] = None,
-        approval_id: Optional[str] = None,
-        metadata: Optional[dict[str, Any]] = None,
+        before_state: dict[str, Any] | None = None,
+        after_state: dict[str, Any] | None = None,
+        source_feedback: list[str] | None = None,
+        approval_id: str | None = None,
+        metadata: dict[str, Any] | None = None,
     ) -> AuditEntry:
         """Record an audit entry.
 
@@ -159,12 +159,12 @@ class LearningAudit:
 
     def query(
         self,
-        action: Optional[AuditAction] = None,
-        entity_type: Optional[str] = None,
-        entity_id: Optional[str] = None,
-        actor: Optional[str] = None,
-        start_time: Optional[datetime] = None,
-        end_time: Optional[datetime] = None,
+        action: AuditAction | None = None,
+        entity_type: str | None = None,
+        entity_id: str | None = None,
+        actor: str | None = None,
+        start_time: datetime | None = None,
+        end_time: datetime | None = None,
         limit: int = 100,
     ) -> list[AuditEntry]:
         """Query audit entries.
@@ -246,7 +246,7 @@ class LearningAudit:
         entity_type: str,
         entity_id: str,
         target_time: datetime,
-    ) -> Optional[dict[str, Any]]:
+    ) -> dict[str, Any] | None:
         """Get state for rollback to a point in time.
 
         Args:

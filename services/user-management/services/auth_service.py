@@ -6,31 +6,25 @@ from datetime import datetime
 from typing import Optional
 from uuid import UUID
 
-from sqlalchemy.ext.asyncio import AsyncSession
-
-from exceptions import (
-    InvalidCredentialsException,
-    AccountLockedException,
-    AccountInactiveException,
-    InvalidTokenException,
-    UserNotFoundException,
-    PasswordValidationException,
-    OrganizationNotFoundException,
-    UserAlreadyExistsException,
-)
+from config import settings
+from exceptions import (AccountInactiveException, AccountLockedException,
+                        InvalidCredentialsException, InvalidTokenException,
+                        OrganizationNotFoundException,
+                        PasswordValidationException,
+                        UserAlreadyExistsException, UserNotFoundException)
 from models.database import UserRole
-from models.schemas import LoginRequest, LoginResponse, RegisterRequest, TokenResponse, UserResponse
-from repositories.user_repository import UserRepository
+from models.schemas import (LoginRequest, LoginResponse, RegisterRequest,
+                            TokenResponse, UserResponse)
 from repositories.org_repository import OrganizationRepository
 from repositories.role_repository import RoleRepository
-from utils.jwt import (
-    create_access_token_simple as create_access_token,
-    create_refresh_token_simple as create_refresh_token,
-    decode_token,
-    verify_token_type,
-)
-from utils.password import verify_password, validate_password_strength, hash_password
-from config import settings
+from repositories.user_repository import UserRepository
+from sqlalchemy.ext.asyncio import AsyncSession
+from utils.jwt import create_access_token_simple as create_access_token
+from utils.jwt import create_refresh_token_simple as create_refresh_token
+from utils.jwt import decode_token, verify_token_type
+from utils.password import (hash_password, validate_password_strength,
+                            verify_password)
+
 from .audit_service import AuditService
 
 
@@ -49,8 +43,8 @@ class AuthService:
     async def login(
         self,
         request: LoginRequest,
-        ip_address: Optional[str] = None,
-        user_agent: Optional[str] = None,
+        ip_address: str | None = None,
+        user_agent: str | None = None,
     ) -> LoginResponse:
         """
         Authenticate user and generate tokens.
@@ -228,8 +222,8 @@ class AuthService:
         self,
         user_id: UUID,
         organization_id: int,
-        ip_address: Optional[str] = None,
-        user_agent: Optional[str] = None,
+        ip_address: str | None = None,
+        user_agent: str | None = None,
     ) -> dict:
         """
         Log out user and record audit log.
@@ -319,8 +313,8 @@ class AuthService:
         user_id: UUID,
         old_password: str,
         new_password: str,
-        ip_address: Optional[str] = None,
-        user_agent: Optional[str] = None,
+        ip_address: str | None = None,
+        user_agent: str | None = None,
     ) -> dict:
         """
         Change user password.
@@ -386,8 +380,8 @@ class AuthService:
     async def register(
         self,
         request: RegisterRequest,
-        ip_address: Optional[str] = None,
-        user_agent: Optional[str] = None,
+        ip_address: str | None = None,
+        user_agent: str | None = None,
     ) -> LoginResponse:
         """
         Register a new user and automatically log them in.

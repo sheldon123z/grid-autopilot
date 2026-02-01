@@ -34,15 +34,15 @@ Dependencies:
 import argparse
 import asyncio
 import json
+import logging
 import random
 import statistics
 import sys
 import time
-from dataclasses import dataclass, field, asdict
+from dataclasses import asdict, dataclass, field
 from datetime import datetime
 from typing import Any, Dict, List, Optional, Tuple
 from uuid import uuid4
-import logging
 
 # Configure logging
 logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s")
@@ -104,13 +104,13 @@ class LoadTestMetrics:
 
     name: str
     description: str = ""
-    samples: List[float] = field(default_factory=list)
+    samples: list[float] = field(default_factory=list)
     errors: int = 0
     total_requests: int = 0
     start_time: float = 0.0
     end_time: float = 0.0
-    status_codes: Dict[int, int] = field(default_factory=dict)
-    error_messages: List[str] = field(default_factory=list)
+    status_codes: dict[int, int] = field(default_factory=dict)
+    error_messages: list[str] = field(default_factory=list)
 
     @property
     def successful_requests(self) -> int:
@@ -196,7 +196,7 @@ class LoadTestMetrics:
         else:
             self.samples.append(duration)
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         """Convert to dictionary for JSON serialization."""
         return {
             "name": self.name,
@@ -237,7 +237,7 @@ class SLACheckResult:
     message: str
 
 
-def check_sla(metrics: LoadTestMetrics, sla_key: str) -> List[SLACheckResult]:
+def check_sla(metrics: LoadTestMetrics, sla_key: str) -> list[SLACheckResult]:
     """Check metrics against SLA requirements."""
     results = []
     sla = PERFORMANCE_SLA.get(sla_key, {})
@@ -327,10 +327,10 @@ class LoadTestRunner:
         self.base_url = base_url
         self.timeout = timeout
         self.demo_mode = demo_mode
-        self.auth_token: Optional[str] = None
-        self.results: Dict[str, LoadTestMetrics] = {}
+        self.auth_token: str | None = None
+        self.results: dict[str, LoadTestMetrics] = {}
 
-    async def _get_auth_token(self) -> Optional[str]:
+    async def _get_auth_token(self) -> str | None:
         """Get authentication token for API calls."""
         if self.demo_mode:
             return "mock_token_for_demo"
@@ -349,14 +349,14 @@ class LoadTestRunner:
             logger.warning(f"Could not get auth token: {e}")
         return None
 
-    def _get_headers(self) -> Dict[str, str]:
+    def _get_headers(self) -> dict[str, str]:
         """Get request headers."""
         headers = {"Content-Type": "application/json"}
         if self.auth_token:
             headers["Authorization"] = f"Bearer {self.auth_token}"
         return headers
 
-    async def _demo_request(self, delay_base: float = 0.05) -> Tuple[float, int, bool, str]:
+    async def _demo_request(self, delay_base: float = 0.05) -> tuple[float, int, bool, str]:
         """Simulate a request in demo mode."""
         # Simulate realistic response times with some variation
         delay = delay_base + random.gauss(0, delay_base * 0.3)
@@ -736,7 +736,7 @@ class LoadTestRunner:
         num_organizations: int = 5,
         queries_per_org: int = 50,
         concurrent_requests: int = 10,
-    ) -> Tuple[LoadTestMetrics, LoadTestMetrics, float]:
+    ) -> tuple[LoadTestMetrics, LoadTestMetrics, float]:
         """
         Test multi-tenant query performance with organization_id filter.
 
@@ -860,7 +860,7 @@ class LoadTestRunner:
     # Report Generation
     # ========================================================================
 
-    def generate_report(self) -> Dict[str, Any]:
+    def generate_report(self) -> dict[str, Any]:
         """Generate comprehensive performance report."""
         report = {
             "metadata": {
@@ -941,7 +941,7 @@ class LoadTestRunner:
 
         return report
 
-    def print_report(self, report: Dict[str, Any]):
+    def print_report(self, report: dict[str, Any]):
         """Print report to console."""
         print("\n" + "=" * 80)
         print("LOAD TEST REPORT")

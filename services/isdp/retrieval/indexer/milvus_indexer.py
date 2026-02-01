@@ -63,7 +63,7 @@ class MockMilvusClient:
     Implements in-memory vector storage with brute-force similarity search.
     """
 
-    def __init__(self, config: Optional[MilvusConfig] = None):
+    def __init__(self, config: MilvusConfig | None = None):
         """
         Initialize mock Milvus client.
 
@@ -171,7 +171,7 @@ class MockMilvusClient:
         query_vector: np.ndarray,
         top_k: int = 10,
         metric_type: SearchMetric = SearchMetric.COSINE,
-        filter_expr: Optional[str] = None,
+        filter_expr: str | None = None,
     ) -> SearchResponse:
         """
         Search for similar vectors.
@@ -296,7 +296,7 @@ class MilvusIndexer:
 
     def __init__(
         self,
-        config: Optional[MilvusConfig] = None,
+        config: MilvusConfig | None = None,
         use_mock: bool = False,
     ):
         """
@@ -308,7 +308,7 @@ class MilvusIndexer:
         """
         self.config = config or MilvusConfig()
         self._use_mock = use_mock
-        self._client: Optional[MockMilvusClient | Any] = None
+        self._client: MockMilvusClient | Any | None = None
 
     @property
     def is_connected(self) -> bool:
@@ -349,8 +349,8 @@ class MilvusIndexer:
 
     async def create_collection(
         self,
-        name: Optional[str] = None,
-        dim: Optional[int] = None,
+        name: str | None = None,
+        dim: int | None = None,
         recreate: bool = False,
     ) -> bool:
         """
@@ -385,38 +385,37 @@ class MilvusIndexer:
         # Create collection
         if isinstance(self._client, MockMilvusClient):
             return await self._client.create_collection(name, dim)
-        else:
-            # Real Milvus client
-            from pymilvus import DataType
+        # Real Milvus client
+        from pymilvus import DataType
 
-            schema = self._client.create_schema(auto_id=False, enable_dynamic_field=True)
-            schema.add_field("id", DataType.VARCHAR, max_length=64, is_primary=True)
-            schema.add_field("embedding", DataType.FLOAT_VECTOR, dim=dim)
-            schema.add_field("content", DataType.VARCHAR, max_length=65535)
-            schema.add_field("source", DataType.VARCHAR, max_length=1024)
-            schema.add_field("created_at", DataType.VARCHAR, max_length=64)
+        schema = self._client.create_schema(auto_id=False, enable_dynamic_field=True)
+        schema.add_field("id", DataType.VARCHAR, max_length=64, is_primary=True)
+        schema.add_field("embedding", DataType.FLOAT_VECTOR, dim=dim)
+        schema.add_field("content", DataType.VARCHAR, max_length=65535)
+        schema.add_field("source", DataType.VARCHAR, max_length=1024)
+        schema.add_field("created_at", DataType.VARCHAR, max_length=64)
 
-            # Create index params
-            index_params = self._client.prepare_index_params()
-            index_params.add_index(
-                field_name="embedding",
-                index_type=self.config.index_type.value,
-                metric_type=self.config.metric_type.value,
-                params={
-                    "M": self.config.hnsw_m,
-                    "efConstruction": self.config.hnsw_ef_construction,
-                },
-            )
+        # Create index params
+        index_params = self._client.prepare_index_params()
+        index_params.add_index(
+            field_name="embedding",
+            index_type=self.config.index_type.value,
+            metric_type=self.config.metric_type.value,
+            params={
+                "M": self.config.hnsw_m,
+                "efConstruction": self.config.hnsw_ef_construction,
+            },
+        )
 
-            self._client.create_collection(
-                collection_name=name,
-                schema=schema,
-                index_params=index_params,
-            )
+        self._client.create_collection(
+            collection_name=name,
+            schema=schema,
+            index_params=index_params,
+        )
 
-            return True
+        return True
 
-    async def drop_collection(self, name: Optional[str] = None) -> bool:
+    async def drop_collection(self, name: str | None = None) -> bool:
         """
         Drop a collection.
 
@@ -433,15 +432,14 @@ class MilvusIndexer:
 
         if isinstance(self._client, MockMilvusClient):
             return await self._client.drop_collection(name)
-        else:
-            self._client.drop_collection(name)
-            return True
+        self._client.drop_collection(name)
+        return True
 
     async def insert(
         self,
         documents: list[dict[str, Any]],
         embeddings: np.ndarray | list[list[float]],
-        collection_name: Optional[str] = None,
+        collection_name: str | None = None,
     ) -> InsertResponse:
         """
         Insert documents with embeddings.
@@ -489,26 +487,25 @@ class MilvusIndexer:
                 embeddings,
                 metadata,
             )
-        else:
-            # Real Milvus insert
-            data = []
-            for i, (doc_id, embedding, meta) in enumerate(zip(ids, embeddings, metadata)):
-                row = {
-                    "id": doc_id,
-                    "embedding": embedding.tolist(),
-                    **meta,
-                }
-                data.append(row)
+        # Real Milvus insert
+        data = []
+        for i, (doc_id, embedding, meta) in enumerate(zip(ids, embeddings, metadata)):
+            row = {
+                "id": doc_id,
+                "embedding": embedding.tolist(),
+                **meta,
+            }
+            data.append(row)
 
-            self._client.insert(collection_name, data)
-            return InsertResponse(ids=ids, count=len(ids))
+        self._client.insert(collection_name, data)
+        return InsertResponse(ids=ids, count=len(ids))
 
     async def search(
         self,
         query_embedding: np.ndarray | list[float],
         top_k: int = 10,
-        collection_name: Optional[str] = None,
-        filter_expr: Optional[str] = None,
+        collection_name: str | None = None,
+        filter_expr: str | None = None,
         score_threshold: float = 0.0,
     ) -> SearchResponse:
         """
@@ -593,7 +590,7 @@ class MilvusIndexer:
     async def delete(
         self,
         ids: list[str],
-        collection_name: Optional[str] = None,
+        collection_name: str | None = None,
     ) -> int:
         """
         Delete documents by ID.
@@ -612,14 +609,13 @@ class MilvusIndexer:
 
         if isinstance(self._client, MockMilvusClient):
             return await self._client.delete(collection_name, ids)
-        else:
-            self._client.delete(
-                collection_name=collection_name,
-                filter=f"id in {ids}",
-            )
-            return len(ids)
+        self._client.delete(
+            collection_name=collection_name,
+            filter=f"id in {ids}",
+        )
+        return len(ids)
 
-    async def count(self, collection_name: Optional[str] = None) -> int:
+    async def count(self, collection_name: str | None = None) -> int:
         """
         Count documents in collection.
 
@@ -636,16 +632,15 @@ class MilvusIndexer:
 
         if isinstance(self._client, MockMilvusClient):
             return await self._client.count(collection_name)
-        else:
-            return self._client.query(
-                collection_name=collection_name,
-                filter="",
-                output_fields=["count(*)"],
-            )[0]["count(*)"]
+        return self._client.query(
+            collection_name=collection_name,
+            filter="",
+            output_fields=["count(*)"],
+        )[0]["count(*)"]
 
     async def get_collection_stats(
         self,
-        collection_name: Optional[str] = None,
+        collection_name: str | None = None,
     ) -> dict[str, Any]:
         """
         Get collection statistics.

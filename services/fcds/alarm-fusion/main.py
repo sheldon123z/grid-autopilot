@@ -22,46 +22,33 @@ import json
 import signal
 import sys
 from collections import defaultdict
-from contextlib import asynccontextmanager
+from collections.abc import AsyncGenerator
+from contextlib import asynccontextmanager, suppress
 from datetime import datetime
 from pathlib import Path
-from typing import Any, AsyncGenerator, Optional
+from typing import Any, Optional
 
 import uvicorn
-from fastapi import Depends, FastAPI, HTTPException, Query, WebSocket, WebSocketDisconnect
+from fastapi import (Depends, FastAPI, HTTPException, Query, WebSocket,
+                     WebSocketDisconnect)
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 # Add shared module paths
 sys.path.insert(0, str((Path(__file__).parents[3] / "shared").resolve()))
 
-from errors import (
-    ServiceUnavailableError,
-    setup_fastapi_error_handlers,
-)
-from health import HealthChecker
-from models import AlarmSeverity, AlarmType
-from telemetry import (
-    setup_tracing,
-    setup_fastapi_tracing,
-    add_span_attribute,
-)
-from auth import (
-    get_current_user_with_org,
-    TokenData,
-)
-from auth.integration_template import setup_service_auth
-
 from alarm_aggregator import AlarmAggregator
-from alarm_correlator import (
-    AlarmCorrelator,
-    CorrelationResult,
-    SpatialRule,
-    TemporalRule,
-)
+from alarm_correlator import (AlarmCorrelator, CorrelationResult, SpatialRule,
+                              TemporalRule)
 from alarm_processor import AlarmEvent, AlarmProcessor, ProcessingResult
+from auth import TokenData, get_current_user_with_org
+from auth.integration_template import setup_service_auth
 from cep_engine import MockCEPEngine, PatternBuilder
 from config import ServiceSettings, get_settings
+from errors import ServiceUnavailableError, setup_fastapi_error_handlers
+from health import HealthChecker
+from models import AlarmSeverity, AlarmType
+from telemetry import add_span_attribute, setup_fastapi_tracing, setup_tracing
 
 
 # Request/Response Models
@@ -73,9 +60,9 @@ class AlarmRequest(BaseModel):
     severity: str = Field(..., description="Severity level")
     description: str = Field(default="", description="Alarm description")
     source: str = Field(default="", description="Source system")
-    measured_value: Optional[float] = Field(default=None, description="Measured value")
-    threshold_value: Optional[float] = Field(default=None, description="Threshold value")
-    timestamp: Optional[str] = Field(default=None, description="Alarm timestamp")
+    measured_value: float | None = Field(default=None, description="Measured value")
+    threshold_value: float | None = Field(default=None, description="Threshold value")
+    timestamp: str | None = Field(default=None, description="Alarm timestamp")
     properties: dict[str, Any] = Field(default_factory=dict, description="Additional properties")
 
 
@@ -94,8 +81,8 @@ class AlarmResponse(BaseModel):
     severity: str
     processing_status: str
     is_duplicate: bool = False
-    correlation_id: Optional[str] = None
-    group_id: Optional[str] = None
+    correlation_id: str | None = None
+    group_id: str | None = None
 
 
 class CorrelationRequest(BaseModel):
@@ -125,7 +112,7 @@ class AggregatedAlarmsResponse(BaseModel):
     groups: list[dict[str, Any]] = Field(default_factory=list)
     total_groups: int = 0
     storm_status: str = "normal"
-    storm_info: Optional[dict[str, Any]] = None
+    storm_info: dict[str, Any] | None = None
 
 
 class MetricsResponse(BaseModel):
@@ -139,14 +126,14 @@ class MetricsResponse(BaseModel):
 
 
 # Global service state
-_start_time: Optional[datetime] = None
-_settings: Optional[ServiceSettings] = None
-_processor: Optional[AlarmProcessor] = None
-_correlator: Optional[AlarmCorrelator] = None
-_aggregator: Optional[AlarmAggregator] = None
-_cep_engine: Optional[MockCEPEngine] = None
-_shutdown_event: Optional[asyncio.Event] = None
-_health_checker: Optional[HealthChecker] = None
+_start_time: datetime | None = None
+_settings: ServiceSettings | None = None
+_processor: AlarmProcessor | None = None
+_correlator: AlarmCorrelator | None = None
+_aggregator: AlarmAggregator | None = None
+_cep_engine: MockCEPEngine | None = None
+_shutdown_event: asyncio.Event | None = None
+_health_checker: HealthChecker | None = None
 
 # WebSocket connections
 _ws_connections: set[WebSocket] = set()
@@ -224,10 +211,8 @@ def _convert_to_alarm_event(request: AlarmRequest) -> AlarmEvent:
     """Convert API request to AlarmEvent."""
     timestamp = datetime.now()
     if request.timestamp:
-        try:
+        with suppress(ValueError):
             timestamp = datetime.fromisoformat(request.timestamp)
-        except ValueError:
-            pass
 
     return AlarmEvent(
         device_id=request.device_id,

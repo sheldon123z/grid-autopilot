@@ -198,8 +198,7 @@ class RewardCalculator:
         power_flow_score = metrics.power_flow_balance
 
         # Average of stability metrics
-        stability_score = (voltage_score + frequency_score + power_flow_score) / 3.0
-        return stability_score
+        return (voltage_score + frequency_score + power_flow_score) / 3.0
 
     def _calculate_speed_reward(self, metrics: GridMetrics) -> float:
         """Calculate speed reward component."""
@@ -225,8 +224,7 @@ class RewardCalculator:
         """Calculate cost reward component."""
         # Normalize and invert (lower cost = higher reward)
         total_cost = metrics.operational_cost + metrics.switching_cost
-        cost_score = max(0.0, 1.0 - total_cost / self.config.max_cost)
-        return cost_score
+        return max(0.0, 1.0 - total_cost / self.config.max_cost)
 
     def _calculate_load_balance_reward(self, metrics: GridMetrics) -> float:
         """Calculate load balance reward component."""
@@ -241,8 +239,7 @@ class RewardCalculator:
         stress_score = 1.0 - metrics.equipment_stress
         aging_score = max(0.0, 1.0 - metrics.aging_factor / 10.0)  # Assume 10 is max aging
 
-        equipment_score = (stress_score + aging_score) / 2.0
-        return equipment_score
+        return (stress_score + aging_score) / 2.0
 
 
 # Default reward calculator instance

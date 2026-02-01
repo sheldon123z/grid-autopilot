@@ -38,80 +38,36 @@ Usage:
 """
 
 # Kafka utilities
-from shared.utils.kafka import (
-    AsyncKafkaConsumer,
-    AsyncKafkaProducer,
-    AvroSerializer,
-    ConsumerConfig,
-    JsonSerializer,
-    KafkaConfig,
-    KafkaMessage,
-    MessageSerializer,
-    ProducerConfig,
-    SerializationType,
-    Topics,
-    create_topic_name,
-)
-
-# Logging utilities
-from shared.utils.logging import (
-    ConsoleFormatter,
-    JsonFormatter,
-    LoggerConfig,
-    LogLevel,
-    RequestContext,
-    clear_log_context,
-    clear_request_id,
-    configure_logging,
-    create_request_id_middleware,
-    generate_request_id,
-    get_logger,
-    get_request_id,
-    log_decision,
-    log_execution,
-    set_log_context,
-    set_request_id,
-    update_log_context,
-)
-
-# Metrics utilities
-from shared.utils.metrics import (
-    DefaultBuckets,
-    MetricConfig,
-    MetricsRegistry,
-    MetricType,
-    ServiceMetrics,
-    counted,
-    create_metrics_endpoint,
-    create_metrics_middleware,
-    get_registry,
-    init_metrics,
-    measure_time,
-    timed,
-)
-
 # Config utilities
-from shared.utils.config import (
-    ConfigError,
-    ConfigLoader,
-    ConfigManager,
-    ConfigSource,
-    ConfigValidationError,
-    DatabaseConfig,
-    Environment,
-    KafkaConfig as KafkaConfigModel,
-    LoggingConfig,
-    RedisConfig,
-    ServiceConfig,
-    deep_merge,
-    expand_env_vars,
-    get_env,
-    get_env_bool,
-    get_env_float,
-    get_env_int,
-    get_env_list,
-    load_yaml_file,
-)
+from shared.utils.config import (ConfigError, ConfigLoader, ConfigManager,
+                                 ConfigSource, ConfigValidationError,
+                                 DatabaseConfig, Environment)
+from shared.utils.config import KafkaConfig as KafkaConfigModel
+from shared.utils.config import (LoggingConfig, RedisConfig, ServiceConfig,
+                                 deep_merge, expand_env_vars, get_env,
+                                 get_env_bool, get_env_float, get_env_int,
+                                 get_env_list, load_yaml_file)
+from shared.utils.kafka import (AsyncKafkaConsumer, AsyncKafkaProducer,
+                                AvroSerializer, ConsumerConfig, JsonSerializer,
+                                KafkaConfig, KafkaMessage, MessageSerializer,
+                                ProducerConfig, SerializationType, Topics,
+                                create_topic_name)
+# Logging utilities
+from shared.utils.logging import (ConsoleFormatter, JsonFormatter,
+                                  LoggerConfig, LogLevel, RequestContext,
+                                  clear_log_context, clear_request_id,
+                                  configure_logging,
+                                  create_request_id_middleware,
+                                  generate_request_id, get_logger,
+                                  get_request_id, log_decision, log_execution,
+                                  set_log_context, set_request_id,
+                                  update_log_context)
+# Metrics utilities
+from shared.utils.metrics import (DefaultBuckets, MetricConfig,
+                                  MetricsRegistry, MetricType, ServiceMetrics,
+                                  counted, create_metrics_endpoint,
+                                  create_metrics_middleware, get_registry,
+                                  init_metrics, measure_time, timed)
 
 __all__ = [
     # Kafka

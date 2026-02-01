@@ -6,18 +6,11 @@ along with common data types for messages, responses, and configuration.
 """
 
 from abc import ABC, abstractmethod
+from collections.abc import AsyncIterator, Iterator
 from dataclasses import dataclass
 from datetime import datetime
 from enum import Enum
-from typing import (
-    Any,
-    AsyncIterator,
-    Dict,
-    Iterator,
-    List,
-    Optional,
-    Union,
-)
+from typing import Any, Dict, List, Optional, Union
 
 
 class MessageRole(str, Enum):
@@ -46,14 +39,14 @@ class Message:
 
     role: MessageRole
     content: str
-    name: Optional[str] = None
-    function_call: Optional[Dict[str, Any]] = None
-    tool_calls: Optional[List[Dict[str, Any]]] = None
-    tool_call_id: Optional[str] = None
+    name: str | None = None
+    function_call: dict[str, Any] | None = None
+    tool_calls: list[dict[str, Any]] | None = None
+    tool_call_id: str | None = None
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         """Convert message to dictionary format."""
-        result: Dict[str, Any] = {
+        result: dict[str, Any] = {
             "role": self.role.value if isinstance(self.role, MessageRole) else self.role,
             "content": self.content,
         }
@@ -68,7 +61,7 @@ class Message:
         return result
 
     @classmethod
-    def from_dict(cls, data: Dict[str, Any]) -> "Message":
+    def from_dict(cls, data: dict[str, Any]) -> "Message":
         """Create message from dictionary."""
         role = data.get("role", "user")
         if isinstance(role, str):
@@ -106,7 +99,7 @@ class UsageStats:
     completion_tokens: int = 0
     total_tokens: int = 0
 
-    def to_dict(self) -> Dict[str, int]:
+    def to_dict(self) -> dict[str, int]:
         """Convert to dictionary."""
         return {
             "prompt_tokens": self.prompt_tokens,
@@ -134,19 +127,19 @@ class LLMResponse:
     """
 
     content: str
-    finish_reason: Optional[str] = None
-    model: Optional[str] = None
-    usage: Optional[UsageStats] = None
-    function_call: Optional[Dict[str, Any]] = None
-    tool_calls: Optional[List[Dict[str, Any]]] = None
-    raw_response: Optional[Dict[str, Any]] = None
-    created_at: Optional[datetime] = None
-    provider: Optional[str] = None
-    latency_ms: Optional[float] = None
+    finish_reason: str | None = None
+    model: str | None = None
+    usage: UsageStats | None = None
+    function_call: dict[str, Any] | None = None
+    tool_calls: list[dict[str, Any]] | None = None
+    raw_response: dict[str, Any] | None = None
+    created_at: datetime | None = None
+    provider: str | None = None
+    latency_ms: float | None = None
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         """Convert response to dictionary."""
-        result: Dict[str, Any] = {
+        result: dict[str, Any] = {
             "content": self.content,
             "finish_reason": self.finish_reason,
             "model": self.model,
@@ -180,11 +173,11 @@ class StreamChunk:
     """
 
     content: str = ""
-    finish_reason: Optional[str] = None
-    function_call: Optional[Dict[str, Any]] = None
-    tool_calls: Optional[List[Dict[str, Any]]] = None
+    finish_reason: str | None = None
+    function_call: dict[str, Any] | None = None
+    tool_calls: list[dict[str, Any]] | None = None
     is_final: bool = False
-    usage: Optional[UsageStats] = None
+    usage: UsageStats | None = None
 
 
 @dataclass
@@ -209,22 +202,22 @@ class GenerationConfig:
     """
 
     temperature: float = 0.7
-    max_tokens: Optional[int] = None
+    max_tokens: int | None = None
     top_p: float = 1.0
-    top_k: Optional[int] = None
+    top_k: int | None = None
     frequency_penalty: float = 0.0
     presence_penalty: float = 0.0
-    stop: Optional[List[str]] = None
-    seed: Optional[int] = None
+    stop: list[str] | None = None
+    seed: int | None = None
     logprobs: bool = False
     n: int = 1
-    response_format: Optional[Dict[str, Any]] = None
-    tools: Optional[List[Dict[str, Any]]] = None
-    tool_choice: Optional[Union[str, Dict[str, Any]]] = None
+    response_format: dict[str, Any] | None = None
+    tools: list[dict[str, Any]] | None = None
+    tool_choice: str | dict[str, Any] | None = None
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         """Convert to dictionary, excluding None values."""
-        result: Dict[str, Any] = {}
+        result: dict[str, Any] = {}
         if self.temperature is not None:
             result["temperature"] = self.temperature
         if self.max_tokens is not None:
@@ -284,9 +277,9 @@ class LLMProviderError(Exception):
     def __init__(
         self,
         message: str,
-        provider: Optional[str] = None,
-        status_code: Optional[int] = None,
-        response_body: Optional[str] = None,
+        provider: str | None = None,
+        status_code: int | None = None,
+        response_body: str | None = None,
     ):
         super().__init__(message)
         self.provider = provider
@@ -380,12 +373,12 @@ class LLMProvider(ABC):
         """Set default generation configuration."""
         self._default_config = config
 
-    def _merge_config(self, config: Optional[GenerationConfig]) -> GenerationConfig:
+    def _merge_config(self, config: GenerationConfig | None) -> GenerationConfig:
         """Merge provided config with defaults."""
         if config is None:
             return self._default_config
         # Create a new config with defaults where not specified
-        merged = GenerationConfig(
+        return GenerationConfig(
             temperature=(
                 config.temperature
                 if config.temperature is not None
@@ -414,7 +407,6 @@ class LLMProvider(ABC):
                 config.tool_choice if config.tool_choice else self._default_config.tool_choice
             ),
         )
-        return merged
 
     # ==================== Synchronous Methods ====================
 
@@ -422,7 +414,7 @@ class LLMProvider(ABC):
     def generate(
         self,
         prompt: str,
-        config: Optional[GenerationConfig] = None,
+        config: GenerationConfig | None = None,
         **kwargs: Any,
     ) -> LLMResponse:
         """
@@ -441,8 +433,8 @@ class LLMProvider(ABC):
     @abstractmethod
     def chat(
         self,
-        messages: List[Message],
-        config: Optional[GenerationConfig] = None,
+        messages: list[Message],
+        config: GenerationConfig | None = None,
         **kwargs: Any,
     ) -> LLMResponse:
         """
@@ -462,7 +454,7 @@ class LLMProvider(ABC):
     def stream(
         self,
         prompt: str,
-        config: Optional[GenerationConfig] = None,
+        config: GenerationConfig | None = None,
         **kwargs: Any,
     ) -> Iterator[StreamChunk]:
         """
@@ -481,8 +473,8 @@ class LLMProvider(ABC):
     @abstractmethod
     def stream_chat(
         self,
-        messages: List[Message],
-        config: Optional[GenerationConfig] = None,
+        messages: list[Message],
+        config: GenerationConfig | None = None,
         **kwargs: Any,
     ) -> Iterator[StreamChunk]:
         """
@@ -504,7 +496,7 @@ class LLMProvider(ABC):
     async def agenerate(
         self,
         prompt: str,
-        config: Optional[GenerationConfig] = None,
+        config: GenerationConfig | None = None,
         **kwargs: Any,
     ) -> LLMResponse:
         """
@@ -523,8 +515,8 @@ class LLMProvider(ABC):
     @abstractmethod
     async def achat(
         self,
-        messages: List[Message],
-        config: Optional[GenerationConfig] = None,
+        messages: list[Message],
+        config: GenerationConfig | None = None,
         **kwargs: Any,
     ) -> LLMResponse:
         """
@@ -544,7 +536,7 @@ class LLMProvider(ABC):
     async def astream(
         self,
         prompt: str,
-        config: Optional[GenerationConfig] = None,
+        config: GenerationConfig | None = None,
         **kwargs: Any,
     ) -> AsyncIterator[StreamChunk]:
         """
@@ -563,8 +555,8 @@ class LLMProvider(ABC):
     @abstractmethod
     async def astream_chat(
         self,
-        messages: List[Message],
-        config: Optional[GenerationConfig] = None,
+        messages: list[Message],
+        config: GenerationConfig | None = None,
         **kwargs: Any,
     ) -> AsyncIterator[StreamChunk]:
         """
@@ -597,7 +589,7 @@ class LLMProvider(ABC):
         """
         raise NotImplementedError(f"{self.provider_name} does not support token counting")
 
-    def validate_messages(self, messages: List[Message]) -> bool:
+    def validate_messages(self, messages: list[Message]) -> bool:
         """
         Validate message list.
 

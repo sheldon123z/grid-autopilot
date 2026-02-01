@@ -6,6 +6,7 @@ acquisition from intelligent electronic devices (IEDs) in substations.
 """
 
 import asyncio
+import contextlib
 import logging
 from datetime import datetime
 from enum import Enum
@@ -13,13 +14,8 @@ from typing import Any, Dict, List, Optional
 
 from pydantic import Field
 
-from .base import (
-    AdapterConfig,
-    AdapterState,
-    BaseAdapter,
-    PointType,
-    RawDataPoint,
-)
+from .base import (AdapterConfig, AdapterState, BaseAdapter, PointType,
+                   RawDataPoint)
 
 logger = logging.getLogger(__name__)
 
@@ -67,7 +63,7 @@ class IEC61850Config(AdapterConfig):
 
     host: str = Field(..., description="IED host address")
     port: int = Field(default=102, description="MMS port")
-    ap_title: Optional[str] = Field(default=None, description="Application process title")
+    ap_title: str | None = Field(default=None, description="Application process title")
     ae_qualifier: int = Field(default=12, description="Application entity qualifier")
 
     # IED information
@@ -75,8 +71,8 @@ class IEC61850Config(AdapterConfig):
     access_point: str = Field(default="", description="Access point name")
 
     # Dataset and report configuration
-    datasets: List[str] = Field(default_factory=list, description="Datasets to subscribe")
-    report_control_blocks: List[str] = Field(default_factory=list, description="RCB references")
+    datasets: list[str] = Field(default_factory=list, description="Datasets to subscribe")
+    report_control_blocks: list[str] = Field(default_factory=list, description="RCB references")
 
     # Polling configuration
     polling_interval_ms: int = Field(default=1000, description="Polling interval in milliseconds")
@@ -131,9 +127,9 @@ class IEC61850Adapter(BaseAdapter):
         super().__init__(config)
         self.iec_config = config
         self._connection = None
-        self._subscribed_datasets: Dict[str, List[str]] = {}
-        self._receive_task: Optional[asyncio.Task] = None
-        self._poll_task: Optional[asyncio.Task] = None
+        self._subscribed_datasets: dict[str, list[str]] = {}
+        self._receive_task: asyncio.Task | None = None
+        self._poll_task: asyncio.Task | None = None
 
     async def connect(self) -> bool:
         """Establish connection to IEC 61850 server."""
@@ -155,9 +151,8 @@ class IEC61850Adapter(BaseAdapter):
                 await self._read_ied_info()
 
                 return True
-            else:
-                await self._set_state(AdapterState.ERROR)
-                return False
+            await self._set_state(AdapterState.ERROR)
+            return False
 
         except Exception as e:
             logger.error(f"IEC 61850 connection failed: {e}")
@@ -165,7 +160,7 @@ class IEC61850Adapter(BaseAdapter):
             await self._set_state(AdapterState.ERROR)
             return False
 
-    async def _create_mms_connection(self) -> Optional[Any]:
+    async def _create_mms_connection(self) -> Any | None:
         """
         Create MMS connection to IED.
 
@@ -217,9 +212,8 @@ class IEC61850Adapter(BaseAdapter):
 
     async def start(self) -> None:
         """Start receiving data from IEC 61850 server."""
-        if self._state != AdapterState.CONNECTED:
-            if not await self.connect():
-                return
+        if self._state != AdapterState.CONNECTED and not await self.connect():
+            return
 
         self._running = True
 
@@ -238,18 +232,14 @@ class IEC61850Adapter(BaseAdapter):
 
         if self._receive_task:
             self._receive_task.cancel()
-            try:
+            with contextlib.suppress(asyncio.CancelledError):
                 await self._receive_task
-            except asyncio.CancelledError:
-                pass
             self._receive_task = None
 
         if self._poll_task:
             self._poll_task.cancel()
-            try:
+            with contextlib.suppress(asyncio.CancelledError):
                 await self._poll_task
-            except asyncio.CancelledError:
-                pass
             self._poll_task = None
 
         await self.disconnect()
@@ -340,7 +330,7 @@ class IEC61850Adapter(BaseAdapter):
 
     async def read_data_attribute(
         self, object_reference: str, fc: FunctionalConstraint = FunctionalConstraint.MX
-    ) -> Optional[RawDataPoint]:
+    ) -> RawDataPoint | None:
         """
         Read a specific data attribute from the IED.
 
@@ -444,13 +434,12 @@ class IEC61850Adapter(BaseAdapter):
         except Exception:
             return False
 
-    def _parse_goose_message(self, data: bytes) -> List[RawDataPoint]:
+    def _parse_goose_message(self, data: bytes) -> list[RawDataPoint]:
         """
         Parse a GOOSE message.
 
         Note: GOOSE messages are multicast and require different handling.
         This is a placeholder for GOOSE support.
         """
-        data_points = []
+        return []
         # GOOSE parsing logic would go here
-        return data_points

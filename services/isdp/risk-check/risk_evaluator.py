@@ -15,9 +15,8 @@ try:
     from .config import RiskConfig
 except ImportError:  # pragma: no cover - fallback for direct module imports
     from config import RiskConfig  # type: ignore
-from contingency_analysis import (
-    ContingencyAnalysisResult,
-)
+
+from contingency_analysis import ContingencyAnalysisResult
 from power_flow import PowerFlowResult
 
 
@@ -97,11 +96,11 @@ class RiskFactor(BaseModel):
         default="",
         description="Unit of the metric",
     )
-    affected_elements: List[str] = Field(
+    affected_elements: list[str] = Field(
         default_factory=list,
         description="List of affected element IDs",
     )
-    recommendations: List[str] = Field(
+    recommendations: list[str] = Field(
         default_factory=list,
         description="List of recommended actions",
     )
@@ -151,7 +150,7 @@ class RiskMitigation(BaseModel):
         default=False,
         description="Whether this can be automated",
     )
-    related_factors: List[str] = Field(
+    related_factors: list[str] = Field(
         default_factory=list,
         description="Related risk factor IDs",
     )
@@ -185,7 +184,7 @@ class RiskAssessmentResult(BaseModel):
     )
 
     # Individual risk factors
-    risk_factors: List[RiskFactor] = Field(
+    risk_factors: list[RiskFactor] = Field(
         default_factory=list,
         description="List of individual risk factors",
     )
@@ -223,7 +222,7 @@ class RiskAssessmentResult(BaseModel):
     critical_risk_factors: int = Field(default=0, ge=0)
 
     # Mitigations
-    mitigations: List[RiskMitigation] = Field(
+    mitigations: list[RiskMitigation] = Field(
         default_factory=list,
         description="Recommended mitigation actions",
     )
@@ -244,7 +243,7 @@ class RiskAssessmentResult(BaseModel):
         ge=0.0,
         description="Time for risk assessment in milliseconds",
     )
-    warnings: List[str] = Field(
+    warnings: list[str] = Field(
         default_factory=list,
         description="Warning messages from assessment",
     )
@@ -255,15 +254,15 @@ class RiskAssessmentResult(BaseModel):
         """Total number of risk factors."""
         return len(self.risk_factors)
 
-    def get_factors_by_category(self, category: RiskCategory) -> List[RiskFactor]:
+    def get_factors_by_category(self, category: RiskCategory) -> list[RiskFactor]:
         """Get all risk factors in a category."""
         return [f for f in self.risk_factors if f.category == category]
 
-    def get_factors_by_level(self, level: RiskLevel) -> List[RiskFactor]:
+    def get_factors_by_level(self, level: RiskLevel) -> list[RiskFactor]:
         """Get all risk factors at a specific level."""
         return [f for f in self.risk_factors if f.risk_level == level]
 
-    def get_top_mitigations(self, count: int = 5) -> List[RiskMitigation]:
+    def get_top_mitigations(self, count: int = 5) -> list[RiskMitigation]:
         """Get top N mitigations by priority."""
         sorted_mitigations = sorted(self.mitigations, key=lambda m: m.priority)
         return sorted_mitigations[:count]
@@ -277,7 +276,7 @@ class RiskEvaluator:
     a comprehensive risk assessment with recommendations.
     """
 
-    def __init__(self, config: Optional[RiskConfig] = None):
+    def __init__(self, config: RiskConfig | None = None):
         """
         Initialize the risk evaluator.
 
@@ -289,7 +288,7 @@ class RiskEvaluator:
     def evaluate(
         self,
         power_flow_result: PowerFlowResult,
-        contingency_result: Optional[ContingencyAnalysisResult] = None,
+        contingency_result: ContingencyAnalysisResult | None = None,
     ) -> RiskAssessmentResult:
         """
         Perform comprehensive risk assessment.
@@ -389,7 +388,7 @@ class RiskEvaluator:
             warnings=warnings,
         )
 
-    def _evaluate_voltage_risks(self, pf_result: PowerFlowResult) -> List[RiskFactor]:
+    def _evaluate_voltage_risks(self, pf_result: PowerFlowResult) -> list[RiskFactor]:
         """Evaluate voltage-related risks."""
         factors = []
         thresholds = self.config.voltage_thresholds
@@ -488,7 +487,7 @@ class RiskEvaluator:
 
         return factors
 
-    def _evaluate_loading_risks(self, pf_result: PowerFlowResult) -> List[RiskFactor]:
+    def _evaluate_loading_risks(self, pf_result: PowerFlowResult) -> list[RiskFactor]:
         """Evaluate loading-related risks."""
         factors = []
         thresholds = self.config.loading_thresholds
@@ -596,7 +595,7 @@ class RiskEvaluator:
 
         return factors
 
-    def _evaluate_stability_risks(self, pf_result: PowerFlowResult) -> List[RiskFactor]:
+    def _evaluate_stability_risks(self, pf_result: PowerFlowResult) -> list[RiskFactor]:
         """Evaluate stability-related risks."""
         factors = []
 
@@ -676,7 +675,7 @@ class RiskEvaluator:
 
     def _evaluate_contingency_risks(
         self, ctg_result: ContingencyAnalysisResult
-    ) -> List[RiskFactor]:
+    ) -> list[RiskFactor]:
         """Evaluate contingency-related risks."""
         factors = []
 
@@ -783,19 +782,19 @@ class RiskEvaluator:
         if direction == "low":
             if voltage_pu < thresholds.critical_low_voltage_pu:
                 return RiskLevel.CRITICAL
-            elif voltage_pu < thresholds.min_voltage_pu - 0.02:
+            if voltage_pu < thresholds.min_voltage_pu - 0.02:
                 return RiskLevel.HIGH
-            elif voltage_pu < thresholds.min_voltage_pu:
+            if voltage_pu < thresholds.min_voltage_pu:
                 return RiskLevel.MEDIUM
             return RiskLevel.LOW
-        else:  # high
-            if voltage_pu > thresholds.critical_high_voltage_pu:
-                return RiskLevel.CRITICAL
-            elif voltage_pu > thresholds.max_voltage_pu + 0.02:
-                return RiskLevel.HIGH
-            elif voltage_pu > thresholds.max_voltage_pu:
-                return RiskLevel.MEDIUM
-            return RiskLevel.LOW
+        # high
+        if voltage_pu > thresholds.critical_high_voltage_pu:
+            return RiskLevel.CRITICAL
+        if voltage_pu > thresholds.max_voltage_pu + 0.02:
+            return RiskLevel.HIGH
+        if voltage_pu > thresholds.max_voltage_pu:
+            return RiskLevel.MEDIUM
+        return RiskLevel.LOW
 
     def _voltage_score(self, voltage_pu: float, direction: str) -> float:
         """Calculate voltage risk score."""
@@ -806,11 +805,11 @@ class RiskEvaluator:
                 return 0.0
             deviation = thresholds.min_voltage_pu - voltage_pu
             return min(deviation * 1000, 100)  # 0.1 pu = 100 points
-        else:  # high
-            if voltage_pu <= thresholds.max_voltage_pu:
-                return 0.0
-            deviation = voltage_pu - thresholds.max_voltage_pu
-            return min(deviation * 1000, 100)
+        # high
+        if voltage_pu <= thresholds.max_voltage_pu:
+            return 0.0
+        deviation = voltage_pu - thresholds.max_voltage_pu
+        return min(deviation * 1000, 100)
 
     def _loading_severity(self, loading_pct: float) -> RiskLevel:
         """Determine severity level for equipment loading."""
@@ -818,9 +817,9 @@ class RiskEvaluator:
 
         if loading_pct > thresholds.emergency_loading_pct:
             return RiskLevel.CRITICAL
-        elif loading_pct > thresholds.critical_loading_pct:
+        if loading_pct > thresholds.critical_loading_pct:
             return RiskLevel.HIGH
-        elif loading_pct > thresholds.warning_loading_pct:
+        if loading_pct > thresholds.warning_loading_pct:
             return RiskLevel.MEDIUM
         return RiskLevel.LOW
 
@@ -830,24 +829,23 @@ class RiskEvaluator:
 
         if loading_pct <= thresholds.warning_loading_pct:
             return 0.0
-        elif loading_pct <= thresholds.critical_loading_pct:
+        if loading_pct <= thresholds.critical_loading_pct:
             return (loading_pct - thresholds.warning_loading_pct) * 3
-        elif loading_pct <= thresholds.emergency_loading_pct:
+        if loading_pct <= thresholds.emergency_loading_pct:
             return 30 + (loading_pct - thresholds.critical_loading_pct) * 5
-        else:
-            return min(80 + (loading_pct - thresholds.emergency_loading_pct) * 2, 100)
+        return min(80 + (loading_pct - thresholds.emergency_loading_pct) * 2, 100)
 
     def _score_to_level(self, score: float) -> RiskLevel:
         """Convert numerical score to risk level."""
         if score >= 75:
             return RiskLevel.CRITICAL
-        elif score >= 50:
+        if score >= 50:
             return RiskLevel.HIGH
-        elif score >= 25:
+        if score >= 25:
             return RiskLevel.MEDIUM
         return RiskLevel.LOW
 
-    def _calculate_category_score(self, factors: List[RiskFactor]) -> float:
+    def _calculate_category_score(self, factors: list[RiskFactor]) -> float:
         """Calculate weighted average score for a category."""
         if not factors:
             return 0.0
@@ -859,14 +857,14 @@ class RiskEvaluator:
         weighted_sum = sum(f.score * f.weight for f in factors)
         return weighted_sum / total_weight
 
-    def _count_by_level(self, factors: List[RiskFactor]) -> Dict[RiskLevel, int]:
+    def _count_by_level(self, factors: list[RiskFactor]) -> dict[RiskLevel, int]:
         """Count risk factors by level."""
-        counts = {level: 0 for level in RiskLevel}
+        counts = dict.fromkeys(RiskLevel, 0)
         for factor in factors:
             counts[factor.risk_level] += 1
         return counts
 
-    def _generate_mitigations(self, factors: List[RiskFactor]) -> List[RiskMitigation]:
+    def _generate_mitigations(self, factors: list[RiskFactor]) -> list[RiskMitigation]:
         """Generate mitigation recommendations based on risk factors."""
         mitigations = []
         mitigation_id = 0

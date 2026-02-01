@@ -36,8 +36,8 @@ class ToolResult(BaseModel, Generic[T]):
     """
 
     status: ToolStatus = Field(description="Execution status")
-    data: Optional[T] = Field(default=None, description="Result data")
-    error: Optional[str] = Field(default=None, description="Error message")
+    data: T | None = Field(default=None, description="Result data")
+    error: str | None = Field(default=None, description="Error message")
     execution_time_ms: float = Field(default=0.0, description="Execution time in milliseconds")
     metadata: dict[str, Any] = Field(default_factory=dict, description="Additional metadata")
 
@@ -167,7 +167,7 @@ class ToolRegistry:
             raise ValueError(f"Tool '{tool.name}' is already registered")
         self._tools[tool.name] = tool
 
-    def get(self, name: str) -> Optional[BaseTool]:
+    def get(self, name: str) -> BaseTool | None:
         """Get a tool by name.
 
         Args:

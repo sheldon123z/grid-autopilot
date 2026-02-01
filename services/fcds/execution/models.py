@@ -4,7 +4,7 @@ Execution Service Data Models
 Defines execution states, steps, records, and rollback actions.
 """
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime, timezone
 from enum import Enum
 from typing import Any
 
@@ -61,12 +61,12 @@ class ExecutionStep(BaseModel):
     def mark_started(self) -> None:
         """Mark step as started."""
         self.status = StepStatus.RUNNING
-        self.start_time = datetime.now(timezone.utc)
+        self.start_time = datetime.now(UTC)
 
     def mark_completed(self, result: dict[str, Any] | None = None) -> None:
         """Mark step as completed."""
         self.status = StepStatus.COMPLETED
-        self.end_time = datetime.now(timezone.utc)
+        self.end_time = datetime.now(UTC)
         if result:
             self.result = result
         if self.start_time and self.end_time:
@@ -75,7 +75,7 @@ class ExecutionStep(BaseModel):
     def mark_failed(self, error: str) -> None:
         """Mark step as failed."""
         self.status = StepStatus.FAILED
-        self.end_time = datetime.now(timezone.utc)
+        self.end_time = datetime.now(UTC)
         self.error = error
         if self.start_time and self.end_time:
             self.duration_seconds = (self.end_time - self.start_time).total_seconds()
@@ -100,7 +100,7 @@ class ExecutionRecord(BaseModel):
     current_step_index: int = Field(default=0, ge=0, description="Current step index")
 
     # Timestamps
-    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
     started_at: datetime | None = Field(default=None)
     completed_at: datetime | None = Field(default=None)
     duration_seconds: float | None = Field(default=None, ge=0.0)
@@ -140,19 +140,19 @@ class ExecutionRecord(BaseModel):
     def mark_started(self) -> None:
         """Mark execution as started."""
         self.status = ExecutionStatus.RUNNING
-        self.started_at = datetime.now(timezone.utc)
+        self.started_at = datetime.now(UTC)
 
     def mark_completed(self) -> None:
         """Mark execution as completed."""
         self.status = ExecutionStatus.COMPLETED
-        self.completed_at = datetime.now(timezone.utc)
+        self.completed_at = datetime.now(UTC)
         if self.started_at and self.completed_at:
             self.duration_seconds = (self.completed_at - self.started_at).total_seconds()
 
     def mark_failed(self, error: str) -> None:
         """Mark execution as failed."""
         self.status = ExecutionStatus.FAILED
-        self.completed_at = datetime.now(timezone.utc)
+        self.completed_at = datetime.now(UTC)
         self.error = error
         if self.started_at and self.completed_at:
             self.duration_seconds = (self.completed_at - self.started_at).total_seconds()
@@ -173,7 +173,7 @@ class RollbackAction(BaseModel):
     def mark_executed(self, result: dict[str, Any] | None = None, error: str | None = None) -> None:
         """Mark rollback as executed."""
         self.executed = True
-        self.execution_time = datetime.now(timezone.utc)
+        self.execution_time = datetime.now(UTC)
         if result:
             self.result = result
         if error:
@@ -245,7 +245,7 @@ class ExecutionStatusResponse(BaseModel):
 class ExecutionLogEntry(BaseModel):
     """Execution log entry."""
 
-    timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    timestamp: datetime = Field(default_factory=lambda: datetime.now(UTC))
     level: str = Field(description="Log level (INFO, WARNING, ERROR)")
     message: str = Field(description="Log message")
     step_id: str | None = Field(default=None, description="Associated step identifier")

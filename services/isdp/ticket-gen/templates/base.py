@@ -31,12 +31,12 @@ class FieldType(str, Enum):
 class FieldConstraint(BaseModel):
     """Field constraint definition."""
 
-    min_length: Optional[int] = Field(default=None, description="Minimum text length")
-    max_length: Optional[int] = Field(default=None, description="Maximum text length")
-    min_value: Optional[float] = Field(default=None, description="Minimum numeric value")
-    max_value: Optional[float] = Field(default=None, description="Maximum numeric value")
-    pattern: Optional[str] = Field(default=None, description="Regex pattern for validation")
-    allowed_values: Optional[list[str]] = Field(default=None, description="List of allowed values")
+    min_length: int | None = Field(default=None, description="Minimum text length")
+    max_length: int | None = Field(default=None, description="Maximum text length")
+    min_value: float | None = Field(default=None, description="Minimum numeric value")
+    max_value: float | None = Field(default=None, description="Maximum numeric value")
+    pattern: str | None = Field(default=None, description="Regex pattern for validation")
+    allowed_values: list[str] | None = Field(default=None, description="List of allowed values")
 
 
 class TemplateField(BaseModel):
@@ -44,16 +44,16 @@ class TemplateField(BaseModel):
 
     name: str = Field(..., description="Field name/identifier")
     label: str = Field(..., description="Display label (Chinese)")
-    label_en: Optional[str] = Field(default=None, description="Display label (English)")
+    label_en: str | None = Field(default=None, description="Display label (English)")
     field_type: FieldType = Field(default=FieldType.TEXT, description="Field type")
     required: bool = Field(default=False, description="Whether field is required")
-    default_value: Optional[Any] = Field(default=None, description="Default value")
-    placeholder: Optional[str] = Field(default=None, description="Placeholder text")
-    help_text: Optional[str] = Field(default=None, description="Help text for the field")
-    constraint: Optional[FieldConstraint] = Field(default=None, description="Field constraints")
+    default_value: Any | None = Field(default=None, description="Default value")
+    placeholder: str | None = Field(default=None, description="Placeholder text")
+    help_text: str | None = Field(default=None, description="Help text for the field")
+    constraint: FieldConstraint | None = Field(default=None, description="Field constraints")
     order: int = Field(default=0, description="Display order within section")
 
-    def validate_value(self, value: Any) -> tuple[bool, Optional[str]]:
+    def validate_value(self, value: Any) -> tuple[bool, str | None]:
         """
         Validate a value against field constraints.
 
@@ -103,14 +103,14 @@ class TemplateSection(BaseModel):
 
     name: str = Field(..., description="Section name/identifier")
     title: str = Field(..., description="Section title (Chinese)")
-    title_en: Optional[str] = Field(default=None, description="Section title (English)")
-    description: Optional[str] = Field(default=None, description="Section description")
+    title_en: str | None = Field(default=None, description="Section title (English)")
+    description: str | None = Field(default=None, description="Section description")
     fields: list[TemplateField] = Field(default_factory=list, description="Fields in this section")
     order: int = Field(default=0, description="Display order")
     collapsible: bool = Field(default=False, description="Whether section can be collapsed")
     visible: bool = Field(default=True, description="Whether section is visible")
 
-    def get_field(self, field_name: str) -> Optional[TemplateField]:
+    def get_field(self, field_name: str) -> TemplateField | None:
         """Get a field by name."""
         for field in self.fields:
             if field.name == field_name:
@@ -127,7 +127,7 @@ class TemplateMetadata(BaseModel):
 
     template_id: str = Field(..., description="Unique template identifier")
     template_name: str = Field(..., description="Template name (Chinese)")
-    template_name_en: Optional[str] = Field(default=None, description="Template name (English)")
+    template_name_en: str | None = Field(default=None, description="Template name (English)")
     version: str = Field(default="1.0.0", description="Template version")
     category: str = Field(..., description="Template category")
     description: str = Field(default="", description="Template description")
@@ -148,7 +148,7 @@ class BaseTemplate(ABC):
 
     def __init__(self):
         """Initialize the template."""
-        self._metadata: Optional[TemplateMetadata] = None
+        self._metadata: TemplateMetadata | None = None
         self._sections: list[TemplateSection] = []
         self._initialize()
 
@@ -169,7 +169,7 @@ class BaseTemplate(ABC):
         """Get all template sections."""
         return sorted(self._sections, key=lambda s: s.order)
 
-    def get_section(self, section_name: str) -> Optional[TemplateSection]:
+    def get_section(self, section_name: str) -> TemplateSection | None:
         """Get a section by name."""
         for section in self._sections:
             if section.name == section_name:

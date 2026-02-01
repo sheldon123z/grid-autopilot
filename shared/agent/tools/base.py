@@ -38,8 +38,8 @@ class ToolResult(BaseModel, Generic[T]):
     """
 
     status: ToolStatus = Field(description="Execution status")
-    data: Optional[T] = Field(default=None, description="Result data")
-    error: Optional[str] = Field(default=None, description="Error message")
+    data: T | None = Field(default=None, description="Result data")
+    error: str | None = Field(default=None, description="Error message")
     execution_time_ms: float = Field(default=0.0, description="Execution time in milliseconds")
     metadata: dict[str, Any] = Field(default_factory=dict, description="Additional metadata")
 
@@ -54,7 +54,7 @@ class ToolResult(BaseModel, Generic[T]):
         return self.status == ToolStatus.FAILURE
 
     @classmethod
-    def success(cls, data: T, metadata: Optional[dict[str, Any]] = None) -> "ToolResult[T]":
+    def success(cls, data: T, metadata: dict[str, Any] | None = None) -> "ToolResult[T]":
         """Create a successful result.
 
         Args:
@@ -67,7 +67,7 @@ class ToolResult(BaseModel, Generic[T]):
         return cls(status=ToolStatus.SUCCESS, data=data, metadata=metadata or {})
 
     @classmethod
-    def failure(cls, error: str, metadata: Optional[dict[str, Any]] = None) -> "ToolResult[T]":
+    def failure(cls, error: str, metadata: dict[str, Any] | None = None) -> "ToolResult[T]":
         """Create a failure result.
 
         Args:
@@ -162,9 +162,7 @@ class Tool(ABC, Generic[T]):
         """
         pass
 
-    async def __call__(
-        self, input_data: Optional[ToolInput] = None, **kwargs: Any
-    ) -> ToolResult[T]:
+    async def __call__(self, input_data: ToolInput | None = None, **kwargs: Any) -> ToolResult[T]:
         """Allow tool to be called directly.
 
         Supports both ToolInput and keyword arguments.
@@ -348,7 +346,7 @@ class FunctionTool(Tool[T]):
         if origin is not None:
             if origin is list:
                 return "array"
-            elif origin is dict:
+            if origin is dict:
                 return "object"
 
         return type_map.get(python_type, "string")

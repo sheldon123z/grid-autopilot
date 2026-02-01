@@ -8,12 +8,7 @@ from collections import defaultdict, deque
 from datetime import datetime, timedelta
 from typing import Any, Optional
 
-from .models import (
-    DependencyType,
-    TaskGraph,
-    TaskNode,
-    TaskStatus,
-)
+from .models import DependencyType, TaskGraph, TaskNode, TaskStatus
 
 logger = logging.getLogger(__name__)
 
@@ -73,10 +68,9 @@ class DAGScheduler:
         # Also consider predecessors from tasks
         for task in graph.tasks.values():
             for pred_id in task.predecessors:
-                if pred_id in graph.tasks:
-                    if task.id not in adjacency[pred_id]:
-                        adjacency[pred_id].append(task.id)
-                        in_degree[task.id] += 1
+                if pred_id in graph.tasks and task.id not in adjacency[pred_id]:
+                    adjacency[pred_id].append(task.id)
+                    in_degree[task.id] += 1
 
         # Kahn's algorithm
         queue: deque[str] = deque()
@@ -196,7 +190,7 @@ class DAGScheduler:
 
         return critical_path, project_duration
 
-    def schedule(self, graph: TaskGraph, start_time: Optional[datetime] = None) -> TaskGraph:
+    def schedule(self, graph: TaskGraph, start_time: datetime | None = None) -> TaskGraph:
         """Schedule tasks in the graph.
 
         Args:
@@ -366,7 +360,7 @@ class DAGScheduler:
         return True
 
     def complete_task(
-        self, graph: TaskGraph, task_id: str, output: Optional[dict[str, Any]] = None
+        self, graph: TaskGraph, task_id: str, output: dict[str, Any] | None = None
     ) -> bool:
         """Mark a task as completed.
 

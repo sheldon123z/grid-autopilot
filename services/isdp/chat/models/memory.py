@@ -41,18 +41,14 @@ class MemoryEntry(BaseModel):
     key: str = Field(..., description="Memory key for retrieval")
     value: Any = Field(..., description="Memory value (can be any JSON-serializable type)")
     source: str = Field(default="system", description="Source of the memory (system/user/agent)")
-    session_id: Optional[str] = Field(None, description="Session ID for session-level memory")
-    project_id: Optional[str] = Field(None, description="Project ID for project-level memory")
-    user_id: Optional[str] = Field(None, description="User ID who owns this memory")
+    session_id: str | None = Field(None, description="Session ID for session-level memory")
+    project_id: str | None = Field(None, description="Project ID for project-level memory")
+    user_id: str | None = Field(None, description="User ID who owns this memory")
     created_at: datetime = Field(default_factory=datetime.utcnow)
     updated_at: datetime = Field(default_factory=datetime.utcnow)
-    expires_at: Optional[datetime] = Field(
-        None, description="Expiration time for temporary memories"
-    )
-    embedding: Optional[List[float]] = Field(
-        None, description="Vector embedding for semantic search"
-    )
-    metadata: Dict[str, Any] = Field(default_factory=dict, description="Additional metadata")
+    expires_at: datetime | None = Field(None, description="Expiration time for temporary memories")
+    embedding: list[float] | None = Field(None, description="Vector embedding for semantic search")
+    metadata: dict[str, Any] = Field(default_factory=dict, description="Additional metadata")
 
 
 class SessionMemory(BaseModel):
@@ -60,11 +56,11 @@ class SessionMemory(BaseModel):
 
     session_id: str
     user_id: str
-    objectives: List[str] = Field(default_factory=list, description="Current cruise objectives")
-    constraints: List[str] = Field(default_factory=list, description="Operating constraints")
-    conclusions: List[str] = Field(default_factory=list, description="Key conclusions reached")
-    todos: List[Dict[str, Any]] = Field(default_factory=list, description="Todo items")
-    context_entries: List[MemoryEntry] = Field(default_factory=list, description="Context entries")
+    objectives: list[str] = Field(default_factory=list, description="Current cruise objectives")
+    constraints: list[str] = Field(default_factory=list, description="Operating constraints")
+    conclusions: list[str] = Field(default_factory=list, description="Key conclusions reached")
+    todos: list[dict[str, Any]] = Field(default_factory=list, description="Todo items")
+    context_entries: list[MemoryEntry] = Field(default_factory=list, description="Context entries")
     created_at: datetime = Field(default_factory=datetime.utcnow)
     updated_at: datetime = Field(default_factory=datetime.utcnow)
 
@@ -74,14 +70,14 @@ class ProjectMemory(BaseModel):
 
     project_id: str
     name: str = Field(default="", description="Project name")
-    preferences: Dict[str, Any] = Field(default_factory=dict, description="Site/region preferences")
-    policies: Dict[str, Any] = Field(
+    preferences: dict[str, Any] = Field(default_factory=dict, description="Site/region preferences")
+    policies: dict[str, Any] = Field(
         default_factory=dict, description="Threshold policies and configurations"
     )
-    fault_patterns: List[Dict[str, Any]] = Field(
+    fault_patterns: list[dict[str, Any]] = Field(
         default_factory=list, description="Common fault patterns for this project"
     )
-    false_positive_rules: List[Dict[str, Any]] = Field(
+    false_positive_rules: list[dict[str, Any]] = Field(
         default_factory=list, description="Rules for identifying false positives"
     )
     created_at: datetime = Field(default_factory=datetime.utcnow)
@@ -100,18 +96,18 @@ class ContextWindow(BaseModel):
     """Assembled context window for LLM."""
 
     session_id: str
-    messages: List[Dict[str, Any]] = Field(
+    messages: list[dict[str, Any]] = Field(
         default_factory=list, description="Recent conversation messages"
     )
-    session_memories: List[MemoryEntry] = Field(
+    session_memories: list[MemoryEntry] = Field(
         default_factory=list, description="Relevant session memories"
     )
-    project_memories: List[MemoryEntry] = Field(
+    project_memories: list[MemoryEntry] = Field(
         default_factory=list, description="Relevant project memories"
     )
     total_tokens: int = Field(default=0, description="Estimated token count")
     truncated: bool = Field(default=False, description="Whether context was truncated")
-    metadata: Dict[str, Any] = Field(default_factory=dict)
+    metadata: dict[str, Any] = Field(default_factory=dict)
 
 
 class MemoryOperationLog(BaseModel):
@@ -122,8 +118,8 @@ class MemoryOperationLog(BaseModel):
     memory_type: MemoryType
     memory_id: str
     user_id: str
-    session_id: Optional[str] = None
-    project_id: Optional[str] = None
+    session_id: str | None = None
+    project_id: str | None = None
     timestamp: datetime = Field(default_factory=datetime.utcnow)
-    details: Dict[str, Any] = Field(default_factory=dict)
+    details: dict[str, Any] = Field(default_factory=dict)
     sensitive_masked: bool = Field(default=False, description="Whether sensitive info was masked")

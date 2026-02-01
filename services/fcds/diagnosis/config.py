@@ -56,13 +56,13 @@ class AppConfig(BaseModel):
     service: ServiceConfig = Field(default_factory=ServiceConfig)
 
     # 外部服务配置
-    alarm_fusion_url: Optional[str] = Field(
+    alarm_fusion_url: str | None = Field(
         default="http://alarm-fusion:8080", description="告警汇聚服务URL"
     )
-    situation_url: Optional[str] = Field(
+    situation_url: str | None = Field(
         default="http://situation:8080", description="态势感知服务URL"
     )
-    knowledge_graph_url: Optional[str] = Field(
+    knowledge_graph_url: str | None = Field(
         default="http://knowledge:8080", description="知识图谱服务URL"
     )
 

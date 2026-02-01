@@ -132,9 +132,9 @@ class TaskDecomposer:
 
     def __init__(
         self,
-        config: Optional[DecompositionConfig] = None,
-        llm_client: Optional[Any] = None,
-        available_tools: Optional[list[str]] = None,
+        config: DecompositionConfig | None = None,
+        llm_client: Any | None = None,
+        available_tools: list[str] | None = None,
     ):
         """Initialize task decomposer.
 
@@ -158,8 +158,8 @@ class TaskDecomposer:
     async def decompose(
         self,
         task: str,
-        context: Optional[dict[str, Any]] = None,
-        strategy: Optional[DecompositionStrategy] = None,
+        context: dict[str, Any] | None = None,
+        strategy: DecompositionStrategy | None = None,
     ) -> DecompositionResult:
         """Decompose a task into subtasks.
 
@@ -200,9 +200,7 @@ class TaskDecomposer:
             result = self._parse_decomposition(response, task, strategy)
 
             # Validate and adjust
-            result = self._validate_decomposition(result)
-
-            return result
+            return self._validate_decomposition(result)
 
         except Exception as e:
             logger.error(f"Decomposition failed: {e}")

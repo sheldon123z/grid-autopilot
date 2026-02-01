@@ -70,7 +70,7 @@ class SecretManager:
         ```
     """
 
-    def __init__(self, secrets: Dict[str, str]):
+    def __init__(self, secrets: dict[str, str]):
         """
         Initialize secret manager with secrets dictionary.
 
@@ -80,7 +80,7 @@ class SecretManager:
         self._secrets = secrets.copy()
 
     @classmethod
-    def from_env(cls, prefix: Optional[str] = None) -> "SecretManager":
+    def from_env(cls, prefix: str | None = None) -> "SecretManager":
         """
         Load secrets from environment variables.
 
@@ -151,7 +151,7 @@ class SecretManager:
         return cls(secrets)
 
     @staticmethod
-    def _load_env_file(path: Path) -> Dict[str, str]:
+    def _load_env_file(path: Path) -> dict[str, str]:
         """
         Load secrets from .env file.
 
@@ -178,9 +178,12 @@ class SecretManager:
                     value = value.strip()
 
                     # Remove quotes if present
-                    if value.startswith('"') and value.endswith('"'):
-                        value = value[1:-1]
-                    elif value.startswith("'") and value.endswith("'"):
+                    if (
+                        value.startswith('"')
+                        and value.endswith('"')
+                        or value.startswith("'")
+                        and value.endswith("'")
+                    ):
                         value = value[1:-1]
 
                     secrets[key] = value
@@ -190,7 +193,7 @@ class SecretManager:
         return secrets
 
     @classmethod
-    def from_dict(cls, secrets: Dict[str, str]) -> "SecretManager":
+    def from_dict(cls, secrets: dict[str, str]) -> "SecretManager":
         """
         Create secret manager from dictionary.
 
@@ -202,7 +205,7 @@ class SecretManager:
         """
         return cls(secrets)
 
-    def get(self, key: str, default: Optional[str] = None) -> Optional[str]:
+    def get(self, key: str, default: str | None = None) -> str | None:
         """
         Get secret value by key.
 
@@ -253,7 +256,7 @@ class SecretManager:
 
         return value
 
-    def get_all(self, prefix: Optional[str] = None) -> Dict[str, str]:
+    def get_all(self, prefix: str | None = None) -> dict[str, str]:
         """
         Get all secrets, optionally filtered by prefix.
 
@@ -351,12 +354,12 @@ class SecretManager:
 
     def __repr__(self) -> str:
         """String representation (masks values)."""
-        masked_secrets = {key: "***" for key in self._secrets.keys()}
+        masked_secrets = dict.fromkeys(self._secrets.keys(), "***")
         return f"SecretManager({masked_secrets})"
 
 
 # Global secret manager instance
-_secret_manager: Optional[SecretManager] = None
+_secret_manager: SecretManager | None = None
 
 
 def get_secret_manager() -> SecretManager:
@@ -382,7 +385,7 @@ def get_secret_manager() -> SecretManager:
     return _secret_manager
 
 
-def init_secret_manager(secrets: Dict[str, str] = None, file_path: str = None):
+def init_secret_manager(secrets: dict[str, str] = None, file_path: str = None):
     """
     Initialize global secret manager.
 
@@ -414,7 +417,7 @@ def init_secret_manager(secrets: Dict[str, str] = None, file_path: str = None):
 # Convenience functions
 
 
-def get_secret(key: str, default: Optional[str] = None) -> Optional[str]:
+def get_secret(key: str, default: str | None = None) -> str | None:
     """
     Get secret using global secret manager.
 

@@ -29,12 +29,7 @@ from pydantic import BaseModel, Field
 from typing_extensions import TypedDict
 
 from shared.agent.core import AgentStatus, add_errors
-from shared.llm import (
-    GenerationConfig,
-    LLMProvider,
-    Message,
-    MessageRole,
-)
+from shared.llm import GenerationConfig, LLMProvider, Message, MessageRole
 
 logger = logging.getLogger(__name__)
 
@@ -66,8 +61,8 @@ class SchedulingTask(BaseModel):
     name: str = Field(description="Task name")
     description: str = Field(default="", description="Task description")
     equipment_ids: list[str] = Field(default_factory=list)
-    start_time: Optional[str] = Field(default=None, description="ISO format datetime")
-    end_time: Optional[str] = Field(default=None, description="ISO format datetime")
+    start_time: str | None = Field(default=None, description="ISO format datetime")
+    end_time: str | None = Field(default=None, description="ISO format datetime")
     duration_minutes: int = Field(default=60)
     resources: list[str] = Field(default_factory=list)
     predecessors: list[str] = Field(default_factory=list)
@@ -97,7 +92,7 @@ class SchedulingResult(BaseModel):
     risk_level: str = Field(default="low")
     optimization_score: float = Field(default=0.0, ge=0.0, le=1.0)
     requires_approval: bool = Field(default=False)
-    approval_status: Optional[str] = Field(default=None)
+    approval_status: str | None = Field(default=None)
     llm_reasoning: str = Field(default="")
     metadata: dict[str, Any] = Field(default_factory=dict)
 
@@ -144,17 +139,17 @@ class SchedulingState(TypedDict, total=False):
     phase: SchedulingPhase
     request_id: str
     request_data: dict[str, Any]
-    topology_data: Optional[dict[str, Any]]
-    constraint_results: Optional[dict[str, Any]]
-    risk_assessment: Optional[dict[str, Any]]
+    topology_data: dict[str, Any] | None
+    constraint_results: dict[str, Any] | None
+    risk_assessment: dict[str, Any] | None
     tasks: list[dict[str, Any]]  # Serialized SchedulingTask list
-    optimization_result: Optional[dict[str, Any]]
-    scheduling_result: Optional[dict[str, Any]]  # Serialized SchedulingResult
+    optimization_result: dict[str, Any] | None
+    scheduling_result: dict[str, Any] | None  # Serialized SchedulingResult
 
     # Human-in-the-loop fields
     requires_approval: bool
-    approval_status: Optional[str]  # "pending", "approved", "rejected"
-    approval_reason: Optional[str]
+    approval_status: str | None  # "pending", "approved", "rejected"
+    approval_reason: str | None
 
     # Retry tracking
     validation_retry_count: int
@@ -215,8 +210,8 @@ async def query_topology(
 @tool
 async def check_constraints(
     task_ids: list[str],
-    start_time: Optional[str] = None,
-    end_time: Optional[str] = None,
+    start_time: str | None = None,
+    end_time: str | None = None,
 ) -> dict[str, Any]:
     """Check scheduling constraints and conflicts.
 
@@ -342,7 +337,7 @@ async def assess_risk(
 @tool
 async def query_resources(
     resource_types: list[str],
-    date: Optional[str] = None,
+    date: str | None = None,
 ) -> dict[str, Any]:
     """Query available resources and personnel.
 
@@ -520,14 +515,13 @@ async def constraint_checking_node(state: SchedulingState) -> dict[str, Any]:
                 "constraint_results": constraint_result,
                 "iteration": state.get("iteration", 0) + 1,
             }
-        else:
-            violations = constraint_result.get("violations", [])
-            return {
-                "phase": SchedulingPhase.FAILED,
-                "status": AgentStatus.FAILED,
-                "constraint_results": constraint_result,
-                "errors": [f"Constraint violation: {v}" for v in violations],
-            }
+        violations = constraint_result.get("violations", [])
+        return {
+            "phase": SchedulingPhase.FAILED,
+            "status": AgentStatus.FAILED,
+            "constraint_results": constraint_result,
+            "errors": [f"Constraint violation: {v}" for v in violations],
+        }
 
     except Exception as e:
         logger.error(f"Constraint checking failed: {e}")
@@ -538,7 +532,7 @@ async def constraint_checking_node(state: SchedulingState) -> dict[str, Any]:
         }
 
 
-def _create_risk_assessment_node(llm_provider: Optional[LLMProvider] = None):
+def _create_risk_assessment_node(llm_provider: LLMProvider | None = None):
     """Create the risk assessment node with optional LLM.
 
     Args:
@@ -751,20 +745,19 @@ async def approval_node(
                 "iteration": state.get("iteration", 0) + 1,
             },
         )
-    else:
-        logger.info(f"Operation {request_id} rejected: {reason}")
-        return Command(
-            goto="failed",
-            update={
-                "approval_status": "rejected",
-                "approval_reason": reason,
-                "status": AgentStatus.FAILED,
-                "errors": [f"Operation rejected: {reason}"],
-            },
-        )
+    logger.info(f"Operation {request_id} rejected: {reason}")
+    return Command(
+        goto="failed",
+        update={
+            "approval_status": "rejected",
+            "approval_reason": reason,
+            "status": AgentStatus.FAILED,
+            "errors": [f"Operation rejected: {reason}"],
+        },
+    )
 
 
-def _create_plan_generation_node(llm_provider: Optional[LLMProvider] = None):
+def _create_plan_generation_node(llm_provider: LLMProvider | None = None):
     """Create the plan generation node with optional LLM.
 
     Args:
@@ -955,7 +948,7 @@ def _generate_rule_based_plan(
     request_id: str,
     equipment_ids: list[str],
     operation_type: str,
-    start_time: Optional[str],
+    start_time: str | None,
     duration_minutes: int,
     resources: list[str],
 ) -> list[SchedulingTask]:
@@ -1175,7 +1168,7 @@ async def validation_node(state: SchedulingState) -> dict[str, Any]:
             "phase": SchedulingPhase.COMPLETED,
             "iteration": state.get("iteration", 0) + 1,
         }
-    elif retry_count < max_retries:
+    if retry_count < max_retries:
         logger.warning(f"Schedule validation failed: {validation_errors}")
         return {
             "phase": SchedulingPhase.PLAN_GENERATION,
@@ -1186,13 +1179,12 @@ async def validation_node(state: SchedulingState) -> dict[str, Any]:
                 "validation_errors": validation_errors,
             },
         }
-    else:
-        logger.error(f"Schedule validation failed after {max_retries} retries")
-        return {
-            "phase": SchedulingPhase.FAILED,
-            "status": AgentStatus.FAILED,
-            "errors": [f"Validation failed after {max_retries} retries"] + validation_errors,
-        }
+    logger.error(f"Schedule validation failed after {max_retries} retries")
+    return {
+        "phase": SchedulingPhase.FAILED,
+        "status": AgentStatus.FAILED,
+        "errors": [f"Validation failed after {max_retries} retries"] + validation_errors,
+    }
 
 
 async def completed_node(state: SchedulingState) -> dict[str, Any]:
@@ -1271,8 +1263,8 @@ async def failed_node(state: SchedulingState) -> dict[str, Any]:
 
 
 def create_scheduling_graph(
-    llm_provider: Optional[LLMProvider] = None,
-    checkpointer: Optional[Any] = None,
+    llm_provider: LLMProvider | None = None,
+    checkpointer: Any | None = None,
 ):
     """Create and compile the scheduling LangGraph.
 
@@ -1400,9 +1392,9 @@ def create_scheduling_graph(
         phase = state.get("phase")
         if phase == SchedulingPhase.COMPLETED:
             return "completed"
-        elif phase == SchedulingPhase.PLAN_GENERATION:
+        if phase == SchedulingPhase.PLAN_GENERATION:
             return "plan_generation"
-        elif phase == SchedulingPhase.FAILED:
+        if phase == SchedulingPhase.FAILED:
             return "failed"
         return "completed"  # Default
 
@@ -1433,11 +1425,11 @@ def create_initial_scheduling_state(
     request_id: str,
     equipment_ids: list[str],
     operation_type: str,
-    start_time: Optional[str] = None,
+    start_time: str | None = None,
     duration_minutes: int = 120,
-    resources: Optional[list[str]] = None,
+    resources: list[str] | None = None,
     max_iterations: int = 20,
-    context: Optional[dict[str, Any]] = None,
+    context: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Create an initial state for the scheduling graph.
 
@@ -1511,11 +1503,11 @@ async def run_scheduling(
     request_id: str,
     equipment_ids: list[str],
     operation_type: str,
-    start_time: Optional[str] = None,
+    start_time: str | None = None,
     duration_minutes: int = 120,
-    resources: Optional[list[str]] = None,
-    llm_provider: Optional[LLMProvider] = None,
-    thread_id: Optional[str] = None,
+    resources: list[str] | None = None,
+    llm_provider: LLMProvider | None = None,
+    thread_id: str | None = None,
 ) -> SchedulingResult:
     """Run a complete scheduling workflow (without human-in-the-loop).
 
@@ -1587,12 +1579,11 @@ async def run_scheduling(
     result_dict = final_state.get("scheduling_result")
     if result_dict:
         return SchedulingResult(**result_dict)
-    else:
-        return SchedulingResult(
-            request_id=request_id,
-            risk_level="unknown",
-            metadata={"error": "Scheduling did not complete", "final_state": str(final_state)},
-        )
+    return SchedulingResult(
+        request_id=request_id,
+        risk_level="unknown",
+        metadata={"error": "Scheduling did not complete", "final_state": str(final_state)},
+    )
 
 
 # =============================================================================

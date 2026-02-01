@@ -144,7 +144,7 @@ class ServiceConfig(BaseSettings):
 
 
 # Global configuration instance
-_config: Optional[ServiceConfig] = None
+_config: ServiceConfig | None = None
 
 
 def get_config() -> ServiceConfig:

@@ -41,10 +41,10 @@ class EvidenceItem(BaseModel):
     strength: EvidenceStrength = Field(EvidenceStrength.MODERATE, description="Evidence strength")
     source: str = Field(..., description="Source of evidence (device, system, expert)")
     description: str = Field(..., description="Description of the evidence")
-    value: Optional[Any] = Field(None, description="Evidence value or data")
-    timestamp: Optional[datetime] = Field(None, description="When evidence was collected")
+    value: Any | None = Field(None, description="Evidence value or data")
+    timestamp: datetime | None = Field(None, description="When evidence was collected")
     supports_hypothesis: str = Field("", description="Which hypothesis this supports")
-    contradicts_hypothesis: Optional[str] = Field(
+    contradicts_hypothesis: str | None = Field(
         None, description="Which hypothesis this contradicts"
     )
     confidence: float = Field(0.8, ge=0.0, le=1.0, description="Confidence in evidence validity")
@@ -68,7 +68,7 @@ class EvidenceChain(BaseModel):
     hypothesis_confidence: float = Field(..., ge=0.0, le=1.0, description="Overall confidence")
     evidence_items: list[EvidenceItem] = Field(default_factory=list, description="Evidence items")
     links: list[EvidenceLink] = Field(default_factory=list, description="Links between evidence")
-    root_cause_device: Optional[str] = Field(None, description="Identified root cause device")
+    root_cause_device: str | None = Field(None, description="Identified root cause device")
     affected_devices: list[str] = Field(default_factory=list, description="All affected devices")
     created_at: datetime = Field(default_factory=datetime.utcnow)
 

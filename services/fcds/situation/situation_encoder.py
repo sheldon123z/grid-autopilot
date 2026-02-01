@@ -39,13 +39,13 @@ class SituationFeature(BaseModel):
 class TopologyState(BaseModel):
     """Grid topology state"""
 
-    node_states: Dict[str, int] = Field(
+    node_states: dict[str, int] = Field(
         default_factory=dict, description="Node states (0=offline, 1=online)"
     )
-    edge_states: Dict[str, int] = Field(
+    edge_states: dict[str, int] = Field(
         default_factory=dict, description="Edge states (0=open, 1=closed)"
     )
-    device_types: Dict[str, DeviceType] = Field(
+    device_types: dict[str, DeviceType] = Field(
         default_factory=dict, description="Device type mapping"
     )
 
@@ -53,25 +53,25 @@ class TopologyState(BaseModel):
 class MeasurementState(BaseModel):
     """Grid measurement state"""
 
-    voltages: Dict[str, float] = Field(
+    voltages: dict[str, float] = Field(
         default_factory=dict, description="Voltage measurements (p.u.)"
     )
-    currents: Dict[str, float] = Field(default_factory=dict, description="Current measurements (A)")
-    active_powers: Dict[str, float] = Field(default_factory=dict, description="Active power (MW)")
-    reactive_powers: Dict[str, float] = Field(
+    currents: dict[str, float] = Field(default_factory=dict, description="Current measurements (A)")
+    active_powers: dict[str, float] = Field(default_factory=dict, description="Active power (MW)")
+    reactive_powers: dict[str, float] = Field(
         default_factory=dict, description="Reactive power (MVar)"
     )
-    frequencies: Dict[str, float] = Field(default_factory=dict, description="Frequency (Hz)")
+    frequencies: dict[str, float] = Field(default_factory=dict, description="Frequency (Hz)")
 
 
 class AlarmState(BaseModel):
     """Grid alarm state"""
 
-    active_alarms: List[str] = Field(default_factory=list, description="Active alarm IDs")
-    alarm_counts: Dict[str, int] = Field(
+    active_alarms: list[str] = Field(default_factory=list, description="Active alarm IDs")
+    alarm_counts: dict[str, int] = Field(
         default_factory=dict, description="Alarm counts per device"
     )
-    alarm_severities: Dict[str, float] = Field(
+    alarm_severities: dict[str, float] = Field(
         default_factory=dict, description="Alarm severity scores (0-1)"
     )
 
@@ -89,7 +89,7 @@ class GridSituation(BaseModel):
     alarm_state: AlarmState = Field(default_factory=AlarmState, description="Alarm state")
 
     # Historical data for temporal analysis
-    historical_measurements: Optional[List[MeasurementState]] = Field(
+    historical_measurements: list[MeasurementState] | None = Field(
         default=None, description="Historical measurement snapshots"
     )
 
@@ -159,7 +159,7 @@ class SituationEncoder:
             node_features=node_features, edge_index=edge_index, temporal_features=temporal_features
         )
 
-    def _extract_nodes(self, situation: GridSituation) -> List[str]:
+    def _extract_nodes(self, situation: GridSituation) -> list[str]:
         """Extract unique node IDs from situation"""
         nodes = set()
 
@@ -175,11 +175,11 @@ class SituationEncoder:
         # From alarms
         nodes.update(situation.alarm_state.alarm_counts.keys())
 
-        return sorted(list(nodes))
+        return sorted(nodes)
 
     def _encode_node_features(
         self,
-        nodes: List[str],
+        nodes: list[str],
         topology: TopologyState,
         measurements: MeasurementState,
         alarms: AlarmState,
@@ -229,7 +229,7 @@ class SituationEncoder:
 
         return features
 
-    def _encode_device_type(self, device_type: DeviceType) -> List[float]:
+    def _encode_device_type(self, device_type: DeviceType) -> list[float]:
         """One-hot encode device type (returns 4-dim vector)"""
         encoding = {
             DeviceType.TRANSFORMER: [1, 0, 0, 0],
@@ -242,7 +242,7 @@ class SituationEncoder:
         return encoding.get(device_type, [0, 0, 0, 1])
 
     def _encode_edge_index(
-        self, topology: TopologyState, node_to_idx: Dict[str, int]
+        self, topology: TopologyState, node_to_idx: dict[str, int]
     ) -> np.ndarray:
         """Encode edge connectivity matrix"""
         edges = []
@@ -266,14 +266,13 @@ class SituationEncoder:
 
         if edges:
             return np.array(edges).T
-        else:
-            # Return empty edge index
-            return np.zeros((2, 0), dtype=np.int64)
+        # Return empty edge index
+        return np.zeros((2, 0), dtype=np.int64)
 
     def _encode_temporal_features(
         self,
-        nodes: List[str],
-        historical_measurements: List[MeasurementState],
+        nodes: list[str],
+        historical_measurements: list[MeasurementState],
         topology: TopologyState,
         alarms: AlarmState,
     ) -> np.ndarray:
@@ -291,7 +290,7 @@ class SituationEncoder:
 
         return temporal_features
 
-    def extract_features(self, situation: GridSituation) -> List[SituationFeature]:
+    def extract_features(self, situation: GridSituation) -> list[SituationFeature]:
         """
         Extract individual features from situation for analysis
 

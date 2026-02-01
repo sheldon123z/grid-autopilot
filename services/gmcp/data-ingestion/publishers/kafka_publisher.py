@@ -5,6 +5,7 @@ Publishes data to Kafka topics using Avro serialization.
 """
 
 import asyncio
+import contextlib
 import json
 import logging
 from dataclasses import dataclass, field
@@ -12,7 +13,8 @@ from datetime import datetime
 from typing import Any
 
 from config import KafkaConfig
-from processors.normalizer import NormalizedDataPoint, NormalizedMeasurementType
+from processors.normalizer import (NormalizedDataPoint,
+                                   NormalizedMeasurementType)
 
 logger = logging.getLogger(__name__)
 
@@ -88,10 +90,8 @@ class KafkaPublisher:
 
         if self._publish_task:
             self._publish_task.cancel()
-            try:
+            with contextlib.suppress(asyncio.CancelledError):
                 await self._publish_task
-            except asyncio.CancelledError:
-                pass
 
         # Flush remaining batch
         await self._flush_batch()
