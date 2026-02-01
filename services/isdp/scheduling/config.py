@@ -113,6 +113,7 @@ class ServiceConfig(BaseSettings):
     host: str = Field(default="0.0.0.0", description="Service host address")
     port: int = Field(default=8080, ge=1, le=65535, description="Service port")
     debug: bool = Field(default=False, description="Enable debug mode")
+    environment: str = Field(default="development", description="Runtime environment")
     # JWT Authentication
     jwt_secret_key: str = Field(
         default="dev-secret-key-change-in-production",

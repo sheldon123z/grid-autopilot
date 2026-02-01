@@ -10,6 +10,10 @@ from typing import Any, Optional, Sequence
 import numpy as np
 from pydantic import BaseModel, Field
 
+import sys
+from pathlib import Path
+# Add parent directory to path for imports
+sys.path.insert(0, str(Path(__file__).parent.parent))
 from config import RetrievalConfig
 from indexer.embedding_generator import EmbeddingGenerator
 from indexer.milvus_indexer import MilvusIndexer
