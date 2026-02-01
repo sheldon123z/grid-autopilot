@@ -93,8 +93,21 @@ git commit -m "feat(scope): description"  # 提交
 | 属性 | 值 |
 |------|-----|
 | **本地路径** | `../grid-autopilot-frontend` |
+| **GitHub** | https://github.com/sheldon123z/grid-autopilot-frontend |
 | **部署地址** | https://frontend-iota-black-43.vercel.app |
 | **技术栈** | React 18 + TypeScript + Vite + Tailwind CSS |
+
+### 前端文档
+
+前端相关文档已迁移到独立仓库的 `docs/` 目录：
+
+| 文档 | 说明 |
+|------|------|
+| [Agent API](../grid-autopilot-frontend/docs/api/agent-api.md) | 多智能体系统 API |
+| [WebSocket API](../grid-autopilot-frontend/docs/api/websocket-notifications-api.md) | 实时通知接口 |
+| [Agent 集成指南](../grid-autopilot-frontend/docs/guides/frontend-agent-integration.md) | 前端 Agent 集成 |
+| [WebSocket 集成](../grid-autopilot-frontend/docs/guides/websocket-integration-guide.md) | WebSocket 使用 |
+| [移动端组件](../grid-autopilot-frontend/docs/mobile-adaptation/COMPONENTS_SUMMARY.md) | 移动适配 |
 
 ## 架构概览
 
