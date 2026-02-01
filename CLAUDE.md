@@ -84,6 +84,43 @@ git commit -m "feat(scope): description"  # 提交
 
 详细说明请见 [HOOK_GUIDE.md](./HOOK_GUIDE.md)
 
+## 前端仓库
+
+前端代码已迁移到独立仓库，便于独立开发和部署：
+
+| 属性 | 值 |
+|------|-----|
+| **本地路径** | `/home/zhengxiaodong/exps/grid-autopilot-frontend` |
+| **部署地址** | https://frontend-iota-black-43.vercel.app |
+| **技术栈** | React 18 + TypeScript + Vite + Tailwind CSS |
+| **状态管理** | Zustand |
+| **测试框架** | Vitest + Playwright |
+
+### 前端开发
+
+```bash
+# 进入前端仓库
+cd /home/zhengxiaodong/exps/grid-autopilot-frontend
+
+# 安装依赖
+npm ci
+
+# 启动开发服务器
+npm run dev
+
+# 运行测试
+npm run test
+
+# 生产构建
+npm run build
+```
+
+### 前端与后端协作
+
+- 开发环境：前端通过 Vite 代理连接本地后端服务（见 `vite.config.ts`）
+- 生产环境：通过 Vercel rewrites 代理到 Railway 后端（见 `vercel.json`）
+- 3D 模型：现通过后端 API 获取（已移除本地模型服务插件）
+
 ## 架构概览
 
 项目包含三大核心子系统，共 23 个微服务：
@@ -264,11 +301,12 @@ curl https://frontend-iota-black-43.vercel.app/api/v1/permissions
 - 环境变量自动预处理（CORS_ORIGINS、DATABASE_URL）
 - 健康检查端点: `/health`
 
-**前端 (Vercel)**:
+**前端 (Vercel)** - 已迁移到独立仓库 `grid-autopilot-frontend`:
 - Vite 生产构建
 - API 请求代理到后端
 - 静态资源 CDN 缓存
 - 安全响应头配置
+- 详见上方「前端仓库」章节
 
 ### 部署文档
 

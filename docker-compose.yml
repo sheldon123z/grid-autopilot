@@ -95,26 +95,9 @@ services:
     volumes:
       - ./services/user-management/logs:/app/logs
 
-  # Frontend (Development)
-  frontend:
-    build:
-      context: ./frontend
-      dockerfile: Dockerfile
-      target: development
-    container_name: grid-autopilot-frontend-dev
-    environment:
-      VITE_API_BASE_URL: http://localhost:8001
-      VITE_APP_NAME: "Grid AutoPilot"
-      VITE_WS_URL: ws://localhost:8001/ws
-    ports:
-      - "5173:5173"
-    volumes:
-      - ./frontend:/app
-      - /app/node_modules
-    networks:
-      - grid-network
-    command: npm run dev
-    restart: unless-stopped
+  # Frontend 已迁移到独立仓库: grid-autopilot-frontend
+  # 本地开发请参考: /home/zhengxiaodong/exps/grid-autopilot-frontend
+  # 部署地址: https://frontend-iota-black-43.vercel.app
 
   # Nginx Reverse Proxy (Optional, for production-like setup)
   nginx:
@@ -128,7 +111,6 @@ services:
       - ./infrastructure/nginx/ssl:/etc/nginx/ssl:ro
     depends_on:
       - user-management
-      - frontend
     networks:
       - grid-network
     restart: unless-stopped
