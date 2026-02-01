@@ -1,7 +1,7 @@
 """Knowledge base management components."""
 
+from .case_store import CaseStatus, CaseStore, ExperienceCase
 from .sync import KnowledgeSync, SyncConfig, SyncResult
-from .case_store import CaseStore, ExperienceCase, CaseStatus
 
 __all__ = [
     "KnowledgeSync",

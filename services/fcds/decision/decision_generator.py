@@ -4,7 +4,7 @@ Decision Generation for Grid Fault Handling
 Generates multi-step decision plans using MAPPO agents.
 """
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from enum import Enum
 from typing import Any
 
@@ -58,7 +58,7 @@ class Decision(BaseModel):
     steps: list[DecisionStep] = Field(description="Ordered sequence of steps")
 
     # Metadata
-    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
     confidence_score: float = Field(default=0.0, ge=0.0, le=1.0, description="Decision confidence")
     estimated_total_duration: float = Field(
         default=0.0, ge=0.0, description="Total estimated time (seconds)"

@@ -6,7 +6,7 @@ DAG-based task scheduler with topological sorting and conflict detection.
 import logging
 from collections import defaultdict, deque
 from datetime import datetime, timedelta
-from typing import Any, Optional
+from typing import Any
 
 from .models import (
     DependencyType,
@@ -196,7 +196,7 @@ class DAGScheduler:
 
         return critical_path, project_duration
 
-    def schedule(self, graph: TaskGraph, start_time: Optional[datetime] = None) -> TaskGraph:
+    def schedule(self, graph: TaskGraph, start_time: datetime | None = None) -> TaskGraph:
         """Schedule tasks in the graph.
 
         Args:
@@ -366,7 +366,7 @@ class DAGScheduler:
         return True
 
     def complete_task(
-        self, graph: TaskGraph, task_id: str, output: Optional[dict[str, Any]] = None
+        self, graph: TaskGraph, task_id: str, output: dict[str, Any] | None = None
     ) -> bool:
         """Mark a task as completed.
 

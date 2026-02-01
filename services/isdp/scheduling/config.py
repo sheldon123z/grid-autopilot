@@ -4,8 +4,6 @@ This module defines configuration classes for the scheduling service,
 including agent settings, scheduler parameters, and service configuration.
 """
 
-from typing import Optional
-
 from pydantic import BaseModel, Field, field_validator
 from pydantic_settings import BaseSettings
 
@@ -144,7 +142,7 @@ class ServiceConfig(BaseSettings):
 
 
 # Global configuration instance
-_config: Optional[ServiceConfig] = None
+_config: ServiceConfig | None = None
 
 
 def get_config() -> ServiceConfig:

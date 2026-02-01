@@ -18,7 +18,7 @@ import json
 import logging
 from datetime import datetime
 from enum import Enum
-from typing import Annotated, Any, Optional
+from typing import Annotated, Any
 from uuid import uuid4
 
 from langchain_core.tools import tool
@@ -135,13 +135,13 @@ class DiagnosisState(TypedDict, total=False):
     phase: DiagnosisPhase
     incident_id: str
     alarms: list[dict[str, Any]]  # Serialized AlarmInfo
-    alarm_analysis: Optional[dict[str, Any]]
+    alarm_analysis: dict[str, Any] | None
     correlated_events: list[dict[str, Any]]
-    topology_analysis: Optional[dict[str, Any]]
+    topology_analysis: dict[str, Any] | None
     root_cause_candidates: list[dict[str, Any]]
-    impact_analysis: Optional[dict[str, Any]]
-    diagnosis_result: Optional[dict[str, Any]]  # Serialized DiagnosisResult
-    knowledge_base_results: Optional[dict[str, Any]]
+    impact_analysis: dict[str, Any] | None
+    diagnosis_result: dict[str, Any] | None  # Serialized DiagnosisResult
+    knowledge_base_results: dict[str, Any] | None
 
 
 # =============================================================================
@@ -498,7 +498,7 @@ async def topology_analysis_node(state: DiagnosisState) -> dict[str, Any]:
         }
 
 
-def _create_root_cause_node(llm_provider: Optional[LLMProvider] = None):
+def _create_root_cause_node(llm_provider: LLMProvider | None = None):
     """Create the root cause identification node with optional LLM.
 
     Args:
@@ -951,8 +951,8 @@ async def failed_node(state: DiagnosisState) -> dict[str, Any]:
 
 
 def create_diagnosis_graph(
-    llm_provider: Optional[LLMProvider] = None,
-    checkpointer: Optional[Any] = None,
+    llm_provider: LLMProvider | None = None,
+    checkpointer: Any | None = None,
 ):
     """Create and compile the diagnosis LangGraph.
 
@@ -1061,7 +1061,7 @@ def create_initial_diagnosis_state(
     incident_id: str,
     alarms: list[dict[str, Any] | AlarmInfo],
     max_iterations: int = 20,
-    context: Optional[dict[str, Any]] = None,
+    context: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Create an initial state for the diagnosis graph.
 
@@ -1130,8 +1130,8 @@ def create_initial_diagnosis_state(
 async def run_diagnosis(
     incident_id: str,
     alarms: list[dict[str, Any] | AlarmInfo],
-    llm_provider: Optional[LLMProvider] = None,
-    thread_id: Optional[str] = None,
+    llm_provider: LLMProvider | None = None,
+    thread_id: str | None = None,
 ) -> DiagnosisResult:
     """Run a complete diagnosis workflow.
 

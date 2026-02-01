@@ -11,9 +11,10 @@ Provides a mock CEP engine that simulates Flink-like pattern matching:
 import asyncio
 import re
 from collections import defaultdict
+from collections.abc import Callable
 from datetime import datetime, timedelta
 from enum import Enum
-from typing import Any, Callable, Optional
+from typing import Any
 
 from alarm_processor import AlarmEvent
 from config import PatternCondition, PatternOperator, PatternRule
@@ -43,7 +44,7 @@ class PatternMatch(BaseModel):
     started_at: datetime = Field(
         default_factory=datetime.now, description="When pattern matching started"
     )
-    completed_at: Optional[datetime] = Field(default=None, description="When pattern fully matched")
+    completed_at: datetime | None = Field(default=None, description="When pattern fully matched")
 
     # Matched events
     event_ids: list[str] = Field(default_factory=list, description="IDs of events in the match")
@@ -151,7 +152,7 @@ class MockCEPEngine:
         }
 
         # Background task for window sliding
-        self._sliding_task: Optional[asyncio.Task] = None
+        self._sliding_task: asyncio.Task | None = None
 
     def _create_window(self) -> EventWindow:
         """Create a new event window."""
@@ -291,9 +292,7 @@ class MockCEPEngine:
         else:
             return str(value) == str(target)
 
-    async def _try_complete_match(
-        self, event: AlarmEvent, rule: PatternRule
-    ) -> Optional[CEPOutput]:
+    async def _try_complete_match(self, event: AlarmEvent, rule: PatternRule) -> CEPOutput | None:
         """
         Try to complete a pattern match with the new event.
 

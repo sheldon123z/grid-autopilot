@@ -34,10 +34,11 @@ Usage:
 
 import logging
 import time
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import datetime
 from enum import Enum
-from typing import Any, Callable, Dict, List, Optional
+from typing import Any
 
 logger = logging.getLogger(__name__)
 
@@ -78,7 +79,7 @@ class CheckResult:
     message: str = ""
     duration_ms: float = 0.0
     timestamp: str = field(default_factory=lambda: datetime.utcnow().isoformat())
-    metadata: Dict[str, Any] = field(default_factory=dict)
+    metadata: dict[str, Any] = field(default_factory=dict)
 
 
 @dataclass
@@ -89,11 +90,11 @@ class HealthReport:
     status: HealthStatus
     version: str = "unknown"
     uptime_seconds: float = 0.0
-    checks: List[CheckResult] = field(default_factory=list)
+    checks: list[CheckResult] = field(default_factory=list)
     timestamp: str = field(default_factory=lambda: datetime.utcnow().isoformat())
-    metadata: Dict[str, Any] = field(default_factory=dict)
+    metadata: dict[str, Any] = field(default_factory=dict)
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         """Convert to dictionary for JSON response."""
         return {
             "service": self.service_name,
@@ -149,12 +150,12 @@ class HealthChecker:
         self.start_time = time.time()
 
         # Health checks registry
-        self._checks: Dict[str, Callable] = {}
-        self._check_configs: Dict[str, Dict[str, Any]] = {}
+        self._checks: dict[str, Callable] = {}
+        self._check_configs: dict[str, dict[str, Any]] = {}
 
         # Last health check results cache
-        self._last_results: Dict[str, CheckResult] = {}
-        self._last_health_report: Optional[HealthReport] = None
+        self._last_results: dict[str, CheckResult] = {}
+        self._last_health_report: HealthReport | None = None
         self._last_check_time = 0.0
 
         logger.info(f"[HealthChecker] Initialized for {service_name}")
@@ -192,7 +193,7 @@ class HealthChecker:
             del self._check_configs[name]
             logger.debug(f"[HealthChecker] Removed check: {name}")
 
-    def liveness(self) -> Dict[str, Any]:
+    def liveness(self) -> dict[str, Any]:
         """
         Liveness probe.
 
@@ -208,7 +209,7 @@ class HealthChecker:
             "timestamp": datetime.utcnow().isoformat(),
         }
 
-    def readiness(self) -> Dict[str, Any]:
+    def readiness(self) -> dict[str, Any]:
         """
         Readiness probe.
 
@@ -249,7 +250,7 @@ class HealthChecker:
             "timestamp": datetime.utcnow().isoformat(),
         }
 
-    def health(self, force_refresh: bool = False, cache_ttl: float = 10.0) -> Dict[str, Any]:
+    def health(self, force_refresh: bool = False, cache_ttl: float = 10.0) -> dict[str, Any]:
         """
         Detailed health report.
 

@@ -15,10 +15,11 @@ Performance targets:
 
 import logging
 import sys
+from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from datetime import datetime
 from pathlib import Path
-from typing import Any, AsyncGenerator
+from typing import Any
 
 import uvicorn
 from fastapi import Depends, FastAPI, File, HTTPException, UploadFile

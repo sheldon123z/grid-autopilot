@@ -38,6 +38,30 @@ Usage:
 """
 
 # Kafka utilities
+# Config utilities
+from shared.utils.config import (
+    ConfigError,
+    ConfigLoader,
+    ConfigManager,
+    ConfigSource,
+    ConfigValidationError,
+    DatabaseConfig,
+    Environment,
+)
+from shared.utils.config import KafkaConfig as KafkaConfigModel
+from shared.utils.config import (
+    LoggingConfig,
+    RedisConfig,
+    ServiceConfig,
+    deep_merge,
+    expand_env_vars,
+    get_env,
+    get_env_bool,
+    get_env_float,
+    get_env_int,
+    get_env_list,
+    load_yaml_file,
+)
 from shared.utils.kafka import (
     AsyncKafkaConsumer,
     AsyncKafkaProducer,
@@ -88,29 +112,6 @@ from shared.utils.metrics import (
     init_metrics,
     measure_time,
     timed,
-)
-
-# Config utilities
-from shared.utils.config import (
-    ConfigError,
-    ConfigLoader,
-    ConfigManager,
-    ConfigSource,
-    ConfigValidationError,
-    DatabaseConfig,
-    Environment,
-    KafkaConfig as KafkaConfigModel,
-    LoggingConfig,
-    RedisConfig,
-    ServiceConfig,
-    deep_merge,
-    expand_env_vars,
-    get_env,
-    get_env_bool,
-    get_env_float,
-    get_env_int,
-    get_env_list,
-    load_yaml_file,
 )
 
 __all__ = [

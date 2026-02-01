@@ -7,9 +7,10 @@ Implements the flow: route → plan → execute → observe → format → deliv
 
 import asyncio
 import sys
+from collections.abc import AsyncGenerator, Callable
 from datetime import datetime
 from pathlib import Path
-from typing import Any, AsyncGenerator, Callable, Optional
+from typing import Any
 
 from langgraph.checkpoint.memory import MemorySaver
 from langgraph.graph import END, StateGraph
@@ -65,10 +66,10 @@ class ChatAgentOrchestrator:
 
     def __init__(
         self,
-        llm_client: Optional[Any] = None,
-        tool_registry: Optional[Any] = None,
-        checkpointer: Optional[Any] = None,
-        execution_store: Optional[InMemoryExecutionStore] = None,
+        llm_client: Any | None = None,
+        tool_registry: Any | None = None,
+        checkpointer: Any | None = None,
+        execution_store: InMemoryExecutionStore | None = None,
     ):
         """
         Initialize the orchestrator.
@@ -831,7 +832,7 @@ class ChatAgentOrchestrator:
 
     async def _generate_cards(
         self,
-        task: Optional[TaskDefinition],
+        task: TaskDefinition | None,
         tool_results: list[ToolResult],
         errors: list[str],
     ) -> list[CardData]:
@@ -981,7 +982,7 @@ class ChatAgentOrchestrator:
 
     async def _generate_summary(
         self,
-        task: Optional[TaskDefinition],
+        task: TaskDefinition | None,
         cards: list[CardData],
     ) -> str:
         """Generate summary message"""
@@ -1010,7 +1011,7 @@ class ChatAgentOrchestrator:
         session_id: str,
         user_message: str,
         user_id: str = "anonymous",
-        config: Optional[dict] = None,
+        config: dict | None = None,
     ) -> AsyncGenerator[ExecutionEvent, None]:
         """
         Run the agent with streaming events.
@@ -1068,7 +1069,7 @@ class ChatAgentOrchestrator:
         asyncio.create_task(runner())
         return execution_id
 
-    def get_execution_state(self, execution_id: str) -> Optional[dict]:
+    def get_execution_state(self, execution_id: str) -> dict | None:
         """Get current state of an execution"""
         return self._executions.get(execution_id)
 
@@ -1129,9 +1130,9 @@ class ChatAgentOrchestrator:
 
 
 def create_chat_agent_graph(
-    llm_client: Optional[Any] = None,
-    tool_registry: Optional[Any] = None,
-    execution_store: Optional[InMemoryExecutionStore] = None,
+    llm_client: Any | None = None,
+    tool_registry: Any | None = None,
+    execution_store: InMemoryExecutionStore | None = None,
 ) -> ChatAgentOrchestrator:
     """Factory function to create chat agent orchestrator"""
     return ChatAgentOrchestrator(

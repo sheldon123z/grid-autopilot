@@ -6,7 +6,7 @@ considering equipment, weather, load, and safety factors.
 
 from datetime import datetime
 from enum import Enum
-from typing import Any, Optional
+from typing import Any
 
 from pydantic import BaseModel, Field
 
@@ -52,7 +52,7 @@ class RiskFactor(BaseModel):
     impact: float = Field(ge=1.0, le=10.0, description="Impact (1-10)")
     score: float = Field(description="Risk score")
     description: str = Field(description="Risk description")
-    mitigation: Optional[str] = Field(default=None, description="Mitigation measures")
+    mitigation: str | None = Field(default=None, description="Mitigation measures")
 
     @property
     def level(self) -> RiskLevel:
@@ -86,9 +86,9 @@ class RiskEstimateInput(ToolInput):
     task_ids: list[str] = Field(default_factory=list, description="Task IDs to assess")
     equipment_ids: list[str] = Field(default_factory=list, description="Equipment IDs involved")
     operation_type: str = Field(default="maintenance", description="Type of operation")
-    scheduled_time: Optional[datetime] = Field(default=None, description="Scheduled time")
+    scheduled_time: datetime | None = Field(default=None, description="Scheduled time")
     duration_hours: float = Field(default=2.0, ge=0.25, le=24.0, description="Expected duration")
-    weather_conditions: Optional[str] = Field(default=None, description="Weather conditions")
+    weather_conditions: str | None = Field(default=None, description="Weather conditions")
     load_percentage: float = Field(
         default=50.0, ge=0.0, le=100.0, description="System load percentage"
     )

@@ -7,7 +7,6 @@ for comprehensive power system security evaluation.
 
 from datetime import datetime
 from enum import Enum
-from typing import Dict, List, Optional
 
 from pydantic import BaseModel, ConfigDict, Field, computed_field
 
@@ -97,11 +96,11 @@ class RiskFactor(BaseModel):
         default="",
         description="Unit of the metric",
     )
-    affected_elements: List[str] = Field(
+    affected_elements: list[str] = Field(
         default_factory=list,
         description="List of affected element IDs",
     )
-    recommendations: List[str] = Field(
+    recommendations: list[str] = Field(
         default_factory=list,
         description="List of recommended actions",
     )
@@ -151,7 +150,7 @@ class RiskMitigation(BaseModel):
         default=False,
         description="Whether this can be automated",
     )
-    related_factors: List[str] = Field(
+    related_factors: list[str] = Field(
         default_factory=list,
         description="Related risk factor IDs",
     )
@@ -185,7 +184,7 @@ class RiskAssessmentResult(BaseModel):
     )
 
     # Individual risk factors
-    risk_factors: List[RiskFactor] = Field(
+    risk_factors: list[RiskFactor] = Field(
         default_factory=list,
         description="List of individual risk factors",
     )
@@ -223,7 +222,7 @@ class RiskAssessmentResult(BaseModel):
     critical_risk_factors: int = Field(default=0, ge=0)
 
     # Mitigations
-    mitigations: List[RiskMitigation] = Field(
+    mitigations: list[RiskMitigation] = Field(
         default_factory=list,
         description="Recommended mitigation actions",
     )
@@ -244,7 +243,7 @@ class RiskAssessmentResult(BaseModel):
         ge=0.0,
         description="Time for risk assessment in milliseconds",
     )
-    warnings: List[str] = Field(
+    warnings: list[str] = Field(
         default_factory=list,
         description="Warning messages from assessment",
     )
@@ -255,15 +254,15 @@ class RiskAssessmentResult(BaseModel):
         """Total number of risk factors."""
         return len(self.risk_factors)
 
-    def get_factors_by_category(self, category: RiskCategory) -> List[RiskFactor]:
+    def get_factors_by_category(self, category: RiskCategory) -> list[RiskFactor]:
         """Get all risk factors in a category."""
         return [f for f in self.risk_factors if f.category == category]
 
-    def get_factors_by_level(self, level: RiskLevel) -> List[RiskFactor]:
+    def get_factors_by_level(self, level: RiskLevel) -> list[RiskFactor]:
         """Get all risk factors at a specific level."""
         return [f for f in self.risk_factors if f.risk_level == level]
 
-    def get_top_mitigations(self, count: int = 5) -> List[RiskMitigation]:
+    def get_top_mitigations(self, count: int = 5) -> list[RiskMitigation]:
         """Get top N mitigations by priority."""
         sorted_mitigations = sorted(self.mitigations, key=lambda m: m.priority)
         return sorted_mitigations[:count]
@@ -277,7 +276,7 @@ class RiskEvaluator:
     a comprehensive risk assessment with recommendations.
     """
 
-    def __init__(self, config: Optional[RiskConfig] = None):
+    def __init__(self, config: RiskConfig | None = None):
         """
         Initialize the risk evaluator.
 
@@ -289,7 +288,7 @@ class RiskEvaluator:
     def evaluate(
         self,
         power_flow_result: PowerFlowResult,
-        contingency_result: Optional[ContingencyAnalysisResult] = None,
+        contingency_result: ContingencyAnalysisResult | None = None,
     ) -> RiskAssessmentResult:
         """
         Perform comprehensive risk assessment.
@@ -389,7 +388,7 @@ class RiskEvaluator:
             warnings=warnings,
         )
 
-    def _evaluate_voltage_risks(self, pf_result: PowerFlowResult) -> List[RiskFactor]:
+    def _evaluate_voltage_risks(self, pf_result: PowerFlowResult) -> list[RiskFactor]:
         """Evaluate voltage-related risks."""
         factors = []
         thresholds = self.config.voltage_thresholds
@@ -488,7 +487,7 @@ class RiskEvaluator:
 
         return factors
 
-    def _evaluate_loading_risks(self, pf_result: PowerFlowResult) -> List[RiskFactor]:
+    def _evaluate_loading_risks(self, pf_result: PowerFlowResult) -> list[RiskFactor]:
         """Evaluate loading-related risks."""
         factors = []
         thresholds = self.config.loading_thresholds
@@ -596,7 +595,7 @@ class RiskEvaluator:
 
         return factors
 
-    def _evaluate_stability_risks(self, pf_result: PowerFlowResult) -> List[RiskFactor]:
+    def _evaluate_stability_risks(self, pf_result: PowerFlowResult) -> list[RiskFactor]:
         """Evaluate stability-related risks."""
         factors = []
 
@@ -676,7 +675,7 @@ class RiskEvaluator:
 
     def _evaluate_contingency_risks(
         self, ctg_result: ContingencyAnalysisResult
-    ) -> List[RiskFactor]:
+    ) -> list[RiskFactor]:
         """Evaluate contingency-related risks."""
         factors = []
 
@@ -847,7 +846,7 @@ class RiskEvaluator:
             return RiskLevel.MEDIUM
         return RiskLevel.LOW
 
-    def _calculate_category_score(self, factors: List[RiskFactor]) -> float:
+    def _calculate_category_score(self, factors: list[RiskFactor]) -> float:
         """Calculate weighted average score for a category."""
         if not factors:
             return 0.0
@@ -859,14 +858,14 @@ class RiskEvaluator:
         weighted_sum = sum(f.score * f.weight for f in factors)
         return weighted_sum / total_weight
 
-    def _count_by_level(self, factors: List[RiskFactor]) -> Dict[RiskLevel, int]:
+    def _count_by_level(self, factors: list[RiskFactor]) -> dict[RiskLevel, int]:
         """Count risk factors by level."""
-        counts = {level: 0 for level in RiskLevel}
+        counts = dict.fromkeys(RiskLevel, 0)
         for factor in factors:
             counts[factor.risk_level] += 1
         return counts
 
-    def _generate_mitigations(self, factors: List[RiskFactor]) -> List[RiskMitigation]:
+    def _generate_mitigations(self, factors: list[RiskFactor]) -> list[RiskMitigation]:
         """Generate mitigation recommendations based on risk factors."""
         mitigations = []
         mitigation_id = 0

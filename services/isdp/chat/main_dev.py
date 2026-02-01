@@ -1,22 +1,22 @@
 """ISDP Chat Service - Development Mode (In-Memory Storage)."""
 
 import json
+
+# DeepSeek API Integration
+import os
 import signal
 import uuid
+from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from datetime import datetime
-from typing import Any, AsyncGenerator, Optional
+from typing import Any
 
 import uvicorn
 from fastapi import APIRouter, FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
+from openai import OpenAI
 from pydantic import BaseModel, Field
 from sse_starlette.sse import EventSourceResponse
-
-# DeepSeek API Integration
-import os
-from openai import OpenAI
-
 
 # ============================================
 
@@ -33,10 +33,7 @@ USE_DEEPSEEK = os.getenv("CHAT_USE_UNIFIED_LLM", "true").lower() == "true"
 # 初始化 DeepSeek 客户端
 if USE_DEEPSEEK:
     try:
-        deepseek_client = OpenAI(
-            api_key=DEEPSEEK_API_KEY,
-            base_url=DEEPSEEK_BASE_URL
-        )
+        deepseek_client = OpenAI(api_key=DEEPSEEK_API_KEY, base_url=DEEPSEEK_BASE_URL)
         print(f"✅ DeepSeek API 已配置: {DEEPSEEK_MODEL}")
     except Exception as e:
         print(f"⚠️  DeepSeek API 初始化失败: {e}")
@@ -60,19 +57,19 @@ _messages: dict[str, list[dict]] = {}
 
 class CreateSessionRequest(BaseModel):
     user_id: str = Field(..., min_length=1)
-    title: Optional[str] = Field(default="新对话", max_length=500)
-    context: Optional[dict[str, Any]] = Field(default_factory=dict)
+    title: str | None = Field(default="新对话", max_length=500)
+    context: dict[str, Any] | None = Field(default_factory=dict)
 
 
 class UpdateSessionRequest(BaseModel):
-    title: Optional[str] = Field(default=None, max_length=500)
-    context: Optional[dict[str, Any]] = Field(default=None)
+    title: str | None = Field(default=None, max_length=500)
+    context: dict[str, Any] | None = Field(default=None)
 
 
 class SendMessageRequest(BaseModel):
     content: str = Field(..., min_length=1, max_length=32000)
     stream: bool = Field(default=True)
-    context: Optional[dict[str, Any]] = Field(default=None)
+    context: dict[str, Any] | None = Field(default=None)
 
 
 class SessionResponse(BaseModel):
@@ -90,8 +87,8 @@ class MessageResponse(BaseModel):
     session_id: str
     role: str
     content: str
-    tokens_used: Optional[int] = None
-    latency_ms: Optional[float] = None
+    tokens_used: int | None = None
+    latency_ms: float | None = None
     metadata: dict[str, Any] = Field(default_factory=dict)
     created_at: datetime
 
@@ -116,20 +113,24 @@ def get_mock_response(content: str) -> str:
             response = deepseek_client.chat.completions.create(
                 model=DEEPSEEK_MODEL,
                 messages=[
-                    {"role": "system", "content": "你是Grid AutoPilot电网调度助手，基于DeepSeek大模型，帮助调度员分析和处理电网相关问题。"},
-                    {"role": "user", "content": content}
+                    {
+                        "role": "system",
+                        "content": "你是Grid AutoPilot电网调度助手，基于DeepSeek大模型，帮助调度员分析和处理电网相关问题。",
+                    },
+                    {"role": "user", "content": content},
                 ],
                 temperature=0.7,
                 max_tokens=4096,
-                stream=False
+                stream=False,
             )
             return response.choices[0].message.content
         except Exception as e:
             print(f"⚠️  DeepSeek API 调用失败: {e}")
             return f"抱歉，当前服务繁忙，请稍后再试。(错误: {str(e)})"
-    
+
     # Fallback to mock response
     import random
+
     if "你好" in content or "您好" in content:
         return MOCK_RESPONSES[0]
     elif "检查" in content or "故障" in content:
@@ -143,18 +144,21 @@ def get_mock_response(content: str) -> str:
 async def stream_mock_response(content: str) -> AsyncGenerator[str, None]:
     """Stream response using DeepSeek or fallback to mock."""
     import asyncio
-    
+
     if USE_DEEPSEEK and deepseek_client:
         try:
             response = deepseek_client.chat.completions.create(
                 model=DEEPSEEK_MODEL,
                 messages=[
-                    {"role": "system", "content": "你是Grid AutoPilot电网调度助手，基于DeepSeek大模型，帮助调度员分析和处理电网相关问题。"},
-                    {"role": "user", "content": content}
+                    {
+                        "role": "system",
+                        "content": "你是Grid AutoPilot电网调度助手，基于DeepSeek大模型，帮助调度员分析和处理电网相关问题。",
+                    },
+                    {"role": "user", "content": content},
                 ],
                 temperature=0.7,
                 max_tokens=4096,
-                stream=True
+                stream=True,
             )
             for chunk in response:
                 if chunk.choices[0].delta.content:
@@ -165,7 +169,7 @@ async def stream_mock_response(content: str) -> AsyncGenerator[str, None]:
             print(f"⚠️  DeepSeek API 流式调用失败: {e}")
             yield f"抱歉，当前服务繁忙，请稍后再试。"
             return
-    
+
     # Fallback to mock streaming
     response = get_mock_response(content)
     for char in response:
@@ -284,33 +288,25 @@ async def list_llm_providers():
     providers = []
 
     if USE_DEEPSEEK:
-        providers.append({
-            "id": "openai_compatible",
-            "name": "DeepSeek",
-            "description": "DeepSeek AI - OpenAI Compatible API",
-            "models": [
-                {
-                    "id": DEEPSEEK_MODEL,
-                    "name": "DeepSeek Chat",
-                    "contextLength": 64000
-                }
-            ],
-            "isConfigured": True
-        })
+        providers.append(
+            {
+                "id": "openai_compatible",
+                "name": "DeepSeek",
+                "description": "DeepSeek AI - OpenAI Compatible API",
+                "models": [{"id": DEEPSEEK_MODEL, "name": "DeepSeek Chat", "contextLength": 64000}],
+                "isConfigured": True,
+            }
+        )
     else:
-        providers.append({
-            "id": "legacy",
-            "name": "Mock Provider",
-            "description": "Mock responses for development",
-            "models": [
-                {
-                    "id": "mock-model",
-                    "name": "Mock Model",
-                    "contextLength": 4096
-                }
-            ],
-            "isConfigured": True
-        })
+        providers.append(
+            {
+                "id": "legacy",
+                "name": "Mock Provider",
+                "description": "Mock responses for development",
+                "models": [{"id": "mock-model", "name": "Mock Model", "contextLength": 4096}],
+                "isConfigured": True,
+            }
+        )
 
     return {"providers": providers}
 
@@ -318,10 +314,7 @@ async def list_llm_providers():
 @router.get("/llm/ollama/status")
 async def get_ollama_status():
     """Ollama状态检查 (前端兼容性端点)"""
-    return {
-        "available": False,
-        "message": "Ollama not configured in development mode"
-    }
+    return {"available": False, "message": "Ollama not configured in development mode"}
 
 
 @router.post("/sessions/{session_id}/messages")

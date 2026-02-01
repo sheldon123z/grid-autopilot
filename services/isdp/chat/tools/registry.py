@@ -4,8 +4,9 @@ Grid Tool Registry
 Centralized registry for all agent tools across GMCP, ISDP, and FCDS modules.
 """
 
+from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import Any, Callable, Optional
+from typing import Any, Optional
 
 from .base import (
     BaseTool,
@@ -109,11 +110,11 @@ class GridToolRegistry:
             tool = tool_factory(tool_config)
             self.register(tool, definition)
 
-    def get_tool(self, name: str) -> Optional[BaseTool]:
+    def get_tool(self, name: str) -> BaseTool | None:
         """Get tool by name"""
         return self._tools.get(name)
 
-    def get_definition(self, name: str) -> Optional[ToolDefinition]:
+    def get_definition(self, name: str) -> ToolDefinition | None:
         """Get tool definition by name"""
         return self._definitions.get(name)
 
@@ -197,8 +198,8 @@ class GridToolRegistry:
 
     def get_openai_functions(
         self,
-        module: Optional[str] = None,
-        sub_module: Optional[str] = None,
+        module: str | None = None,
+        sub_module: str | None = None,
     ) -> list[dict]:
         """Get tools in OpenAI function calling format"""
         if module and sub_module:
@@ -212,7 +213,7 @@ class GridToolRegistry:
     def search_tools(
         self,
         query: str,
-        module: Optional[str] = None,
+        module: str | None = None,
         limit: int = 10,
     ) -> list[ToolDefinition]:
         """Search tools by name or description"""

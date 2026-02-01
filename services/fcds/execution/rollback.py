@@ -5,7 +5,7 @@ Handles rollback operations for failed or cancelled executions.
 """
 
 import logging
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 from .models import (
@@ -168,7 +168,7 @@ class RollbackManager:
             # For now, we simulate successful rollback
             result = {
                 "status": "success",
-                "rolled_back_at": datetime.now(timezone.utc).isoformat(),
+                "rolled_back_at": datetime.now(UTC).isoformat(),
                 "action_id": action_id,
             }
 
@@ -205,9 +205,7 @@ class RollbackManager:
         """
         return self.rollback_actions.get(execution_id, [])
 
-    def get_rollback_history(
-        self, execution_id: str
-    ) -> dict[str, Any]:
+    def get_rollback_history(self, execution_id: str) -> dict[str, Any]:
         """Get rollback history for an execution.
 
         Args:
@@ -227,8 +225,10 @@ class RollbackManager:
             "executed_actions": len(executed_actions),
             "failed_actions": len(failed_actions),
             "success_rate": (
-                len(executed_actions) - len(failed_actions)
-            ) / len(executed_actions) if executed_actions else 0.0,
+                (len(executed_actions) - len(failed_actions)) / len(executed_actions)
+                if executed_actions
+                else 0.0
+            ),
             "actions": [
                 {
                     "action_id": a.action_id,

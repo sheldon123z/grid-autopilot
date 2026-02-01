@@ -9,9 +9,10 @@ This module implements an intelligent scheduling agent that can:
 """
 
 import logging
+from collections.abc import Awaitable, Callable
 from datetime import datetime
 from enum import Enum
-from typing import Any, Awaitable, Callable, Optional
+from typing import Any
 
 from pydantic import BaseModel, Field
 
@@ -60,8 +61,8 @@ class SchedulingTask(BaseModel):
     name: str = Field(description="Task name")
     description: str = Field(default="", description="Task description")
     equipment_ids: list[str] = Field(default_factory=list)
-    start_time: Optional[datetime] = Field(default=None)
-    end_time: Optional[datetime] = Field(default=None)
+    start_time: datetime | None = Field(default=None)
+    end_time: datetime | None = Field(default=None)
     duration_minutes: int = Field(default=60)
     resources: list[str] = Field(default_factory=list)
     predecessors: list[str] = Field(default_factory=list)
@@ -81,15 +82,13 @@ class SchedulingState(AgentState):
     )
     request_id: str = Field(default="", description="Request ID")
     request_data: dict[str, Any] = Field(default_factory=dict, description="Original request")
-    topology_data: Optional[dict[str, Any]] = Field(
-        default=None, description="Topology information"
-    )
-    constraint_results: Optional[dict[str, Any]] = Field(
+    topology_data: dict[str, Any] | None = Field(default=None, description="Topology information")
+    constraint_results: dict[str, Any] | None = Field(
         default=None, description="Constraint check results"
     )
-    risk_assessment: Optional[dict[str, Any]] = Field(default=None, description="Risk assessment")
+    risk_assessment: dict[str, Any] | None = Field(default=None, description="Risk assessment")
     tasks: list[SchedulingTask] = Field(default_factory=list, description="Generated tasks")
-    optimization_result: Optional[dict[str, Any]] = Field(
+    optimization_result: dict[str, Any] | None = Field(
         default=None, description="Optimization result"
     )
     requires_approval: bool = Field(default=False, description="Whether approval is required")
@@ -132,7 +131,7 @@ class GridSchedulingAgent(Agent[SchedulingState]):
     def __init__(
         self,
         name: str = "grid_scheduler",
-        llm_fn: Optional[Callable[[list[dict]], Awaitable[str]]] = None,
+        llm_fn: Callable[[list[dict]], Awaitable[str]] | None = None,
         topology_service_url: str = "http://topology-service:8080",
         risk_service_url: str = "http://risk-service:8080",
         max_iterations: int = 15,
@@ -207,8 +206,8 @@ class GridSchedulingAgent(Agent[SchedulingState]):
         @tool(name="check_constraints", description="Check scheduling constraints and conflicts")
         async def check_constraints(
             task_ids: list[str],
-            start_time: Optional[str] = None,
-            end_time: Optional[str] = None,
+            start_time: str | None = None,
+            end_time: str | None = None,
         ) -> dict[str, Any]:
             """Check constraints for tasks."""
             return {
@@ -244,7 +243,7 @@ class GridSchedulingAgent(Agent[SchedulingState]):
         @tool(name="query_resources", description="Query available resources and personnel")
         async def query_resources(
             resource_types: list[str],
-            date: Optional[str] = None,
+            date: str | None = None,
         ) -> dict[str, Any]:
             """Query available resources."""
             return {

@@ -6,7 +6,7 @@ for alarm processing, correlation, and CEP settings.
 """
 
 from enum import Enum
-from typing import Any, Optional
+from typing import Any
 
 from pydantic import BaseModel, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -245,7 +245,7 @@ class RedisConfig(BaseModel):
     host: str = Field(default="localhost", description="Redis host")
     port: int = Field(default=6379, description="Redis port")
     db: int = Field(default=1, description="Redis database number")
-    password: Optional[str] = Field(default=None, description="Redis password")
+    password: str | None = Field(default=None, description="Redis password")
     key_prefix: str = Field(default="fcds:alarm:", description="Key prefix for alarm data")
 
 
@@ -314,7 +314,7 @@ class ServiceSettings(BaseSettings):
 
 
 # Global settings instance
-_settings: Optional[ServiceSettings] = None
+_settings: ServiceSettings | None = None
 
 
 def get_settings() -> ServiceSettings:

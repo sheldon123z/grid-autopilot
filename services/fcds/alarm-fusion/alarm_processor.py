@@ -10,9 +10,10 @@ Handles alarm event processing including:
 
 import asyncio
 import hashlib
+from collections.abc import Callable
 from datetime import datetime, timedelta
 from enum import Enum
-from typing import Any, Callable, Optional
+from typing import Any
 
 from pydantic import BaseModel, Field, field_validator
 
@@ -66,10 +67,10 @@ class AlarmEvent(BaseModel):
     )
 
     # Measurements
-    measured_value: Optional[float] = Field(
+    measured_value: float | None = Field(
         default=None, description="Measured value that triggered the alarm"
     )
-    threshold_value: Optional[float] = Field(
+    threshold_value: float | None = Field(
         default=None, description="Threshold value that was exceeded"
     )
 
@@ -77,26 +78,24 @@ class AlarmEvent(BaseModel):
     processing_status: ProcessingStatus = Field(
         default=ProcessingStatus.RECEIVED, description="Current processing status"
     )
-    dedupe_key: Optional[str] = Field(default=None, description="Deduplication key")
+    dedupe_key: str | None = Field(default=None, description="Deduplication key")
     is_duplicate: bool = Field(default=False, description="Whether this is a duplicate alarm")
-    original_alarm_id: Optional[str] = Field(
+    original_alarm_id: str | None = Field(
         default=None, description="Original alarm ID if this is a duplicate"
     )
 
     # Enrichment data
-    device_name: Optional[str] = Field(default=None, description="Device name from enrichment")
-    device_type: Optional[str] = Field(default=None, description="Device type from enrichment")
-    substation_id: Optional[str] = Field(default=None, description="Substation ID from enrichment")
-    substation_name: Optional[str] = Field(
-        default=None, description="Substation name from enrichment"
-    )
-    voltage_level: Optional[str] = Field(default=None, description="Voltage level from enrichment")
-    location: Optional[dict[str, float]] = Field(
+    device_name: str | None = Field(default=None, description="Device name from enrichment")
+    device_type: str | None = Field(default=None, description="Device type from enrichment")
+    substation_id: str | None = Field(default=None, description="Substation ID from enrichment")
+    substation_name: str | None = Field(default=None, description="Substation name from enrichment")
+    voltage_level: str | None = Field(default=None, description="Voltage level from enrichment")
+    location: dict[str, float] | None = Field(
         default=None, description="Geographic location (lat, lon)"
     )
 
     # Correlation data
-    correlation_id: Optional[str] = Field(default=None, description="Correlation group ID")
+    correlation_id: str | None = Field(default=None, description="Correlation group ID")
     related_alarm_ids: list[str] = Field(default_factory=list, description="IDs of related alarms")
     is_root_cause: bool = Field(
         default=False, description="Whether this is identified as root cause"
@@ -107,14 +106,12 @@ class AlarmEvent(BaseModel):
 
     # State
     acknowledged: bool = Field(default=False, description="Whether the alarm has been acknowledged")
-    acknowledged_by: Optional[str] = Field(
-        default=None, description="User who acknowledged the alarm"
-    )
-    acknowledged_at: Optional[datetime] = Field(
+    acknowledged_by: str | None = Field(default=None, description="User who acknowledged the alarm")
+    acknowledged_at: datetime | None = Field(
         default=None, description="Timestamp when acknowledged"
     )
     cleared: bool = Field(default=False, description="Whether the alarm has been cleared")
-    cleared_at: Optional[datetime] = Field(default=None, description="Timestamp when cleared")
+    cleared_at: datetime | None = Field(default=None, description="Timestamp when cleared")
 
     # Additional properties
     properties: dict[str, Any] = Field(
@@ -181,10 +178,10 @@ class DeviceInfo(BaseModel):
     device_id: str
     device_name: str
     device_type: str
-    substation_id: Optional[str] = None
-    substation_name: Optional[str] = None
-    voltage_level: Optional[str] = None
-    location: Optional[dict[str, float]] = None
+    substation_id: str | None = None
+    substation_name: str | None = None
+    voltage_level: str | None = None
+    location: dict[str, float] | None = None
     properties: dict[str, Any] = Field(default_factory=dict)
 
 
@@ -193,7 +190,7 @@ class ProcessingResult(BaseModel):
 
     alarm: AlarmEvent
     success: bool = True
-    error_message: Optional[str] = None
+    error_message: str | None = None
     processing_time_ms: float = 0.0
     actions_taken: list[str] = Field(default_factory=list)
 
@@ -210,9 +207,9 @@ class AlarmProcessor:
         self,
         dedupe_enabled: bool = True,
         dedupe_window_seconds: int = 5,
-        dedupe_fields: Optional[list[str]] = None,
+        dedupe_fields: list[str] | None = None,
         enrichment_enabled: bool = True,
-        device_info_provider: Optional[Callable[[str], Optional[DeviceInfo]]] = None,
+        device_info_provider: Callable[[str], DeviceInfo | None] | None = None,
     ):
         """
         Initialize the alarm processor.
@@ -335,7 +332,7 @@ class AlarmProcessor:
 
         return processed_results
 
-    async def _check_duplicate(self, alarm: AlarmEvent) -> tuple[bool, Optional[str]]:
+    async def _check_duplicate(self, alarm: AlarmEvent) -> tuple[bool, str | None]:
         """
         Check if an alarm is a duplicate.
 
@@ -402,7 +399,7 @@ class AlarmProcessor:
 
         return False
 
-    async def _get_cached_device_info(self, device_id: str) -> Optional[DeviceInfo]:
+    async def _get_cached_device_info(self, device_id: str) -> DeviceInfo | None:
         """Get device info from cache if not expired."""
         if device_id in self._device_cache:
             device_info, cached_at = self._device_cache[device_id]

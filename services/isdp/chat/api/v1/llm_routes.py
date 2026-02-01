@@ -3,7 +3,7 @@
 import json
 import sys
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any
 
 import httpx
 from fastapi import APIRouter, Depends, HTTPException
@@ -26,7 +26,7 @@ router = APIRouter(prefix="/api/v1/llm", tags=["llm"])
 # ============================================
 
 
-async def _get_ollama_models(base_url: Optional[str] = None) -> list[dict]:
+async def _get_ollama_models(base_url: str | None = None) -> list[dict]:
     """Dynamically fetch available models from Ollama server."""
     if base_url is None:
         settings = get_settings()
@@ -129,7 +129,7 @@ async def _get_openrouter_models(api_key: str) -> list[dict]:
     return []
 
 
-async def _get_vllm_models(base_url: str, api_key: Optional[str] = None) -> list[dict]:
+async def _get_vllm_models(base_url: str, api_key: str | None = None) -> list[dict]:
     """Dynamically fetch available models from vLLM server (OpenAI-compatible)."""
     try:
         headers = {}
@@ -174,10 +174,10 @@ class ChatCompletionRequest(BaseModel):
     """Chat completion request (OpenAI-compatible)."""
 
     messages: list[ChatMessage] = Field(..., min_length=1, description="Chat messages")
-    model: Optional[str] = Field(default=None, description="Model to use")
-    provider: Optional[str] = Field(default=None, description="LLM provider")
-    temperature: Optional[float] = Field(default=None, ge=0.0, le=2.0)
-    max_tokens: Optional[int] = Field(default=None, ge=1, le=32768)
+    model: str | None = Field(default=None, description="Model to use")
+    provider: str | None = Field(default=None, description="LLM provider")
+    temperature: float | None = Field(default=None, ge=0.0, le=2.0)
+    max_tokens: int | None = Field(default=None, ge=1, le=32768)
     stream: bool = Field(default=False, description="Stream the response")
 
 
@@ -186,7 +186,7 @@ class ModelInfo(BaseModel):
 
     id: str
     name: str
-    context_length: Optional[int] = None
+    context_length: int | None = None
 
 
 class ProviderInfo(BaseModel):
@@ -207,8 +207,8 @@ class LLMConfig(BaseModel):
 
     provider: str
     model: str
-    temperature: Optional[float] = None
-    max_tokens: Optional[int] = None
+    temperature: float | None = None
+    max_tokens: int | None = None
 
 
 # ============================================
@@ -392,7 +392,7 @@ async def list_providers(
 @router.get("/models")
 async def list_models(
     current_user: TokenData = Depends(get_current_user_with_org),
-    provider: Optional[str] = None,
+    provider: str | None = None,
 ) -> dict:
     """List available models for a provider."""
     add_span_attribute("user_id", current_user.user_id)
@@ -500,8 +500,8 @@ async def ollama_status(
 class FetchModelsRequest(BaseModel):
     """Request to fetch models from a provider."""
 
-    api_key: Optional[str] = Field(default=None, description="API key for the provider")
-    base_url: Optional[str] = Field(default=None, description="Base URL for local providers")
+    api_key: str | None = Field(default=None, description="API key for the provider")
+    base_url: str | None = Field(default=None, description="Base URL for local providers")
 
 
 class FetchedModel(BaseModel):
@@ -511,7 +511,7 @@ class FetchedModel(BaseModel):
     name: str
     context_length: int = 8192
     capabilities: list[str] = Field(default_factory=lambda: ["chat", "streaming"])
-    pricing: Optional[dict] = None
+    pricing: dict | None = None
 
 
 @router.post("/providers/{provider_id}/models")

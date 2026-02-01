@@ -3,7 +3,7 @@ Configuration for user-management service.
 """
 
 import os
-from typing import Optional
+
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -56,7 +56,7 @@ class Settings(BaseSettings):
 
     # Read-Write Split Configuration (Phase 2.8.5)
     # If not configured, all operations use primary database
-    READ_REPLICA_URLS: Optional[list[str]] = None
+    READ_REPLICA_URLS: list[str] | None = None
     RW_LOAD_BALANCE_STRATEGY: str = "random"  # "random" or "round_robin"
     RW_ENABLE: bool = False  # Enable read-write split
 

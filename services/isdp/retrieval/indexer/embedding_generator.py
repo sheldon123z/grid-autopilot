@@ -6,7 +6,8 @@ with support for batch processing and caching.
 """
 
 import hashlib
-from typing import Optional, Protocol, Sequence
+from collections.abc import Sequence
+from typing import Protocol
 
 import numpy as np
 from pydantic import BaseModel, Field
@@ -29,7 +30,7 @@ class EmbeddingResult(BaseModel):
         ...,
         description="Model used for generation",
     )
-    total_tokens: Optional[int] = Field(
+    total_tokens: int | None = Field(
         default=None,
         description="Total tokens processed",
     )
@@ -143,7 +144,7 @@ class EmbeddingGenerator:
 
     def __init__(
         self,
-        config: Optional[EmbeddingConfig] = None,
+        config: EmbeddingConfig | None = None,
         use_mock: bool = False,
     ):
         """
@@ -155,7 +156,7 @@ class EmbeddingGenerator:
         """
         self.config = config or EmbeddingConfig()
         self._use_mock = use_mock
-        self._model: Optional[EmbeddingProvider] = None
+        self._model: EmbeddingProvider | None = None
         self._cache: dict[str, np.ndarray] = {}
 
         if use_mock:
@@ -224,7 +225,7 @@ class EmbeddingGenerator:
     async def encode(
         self,
         texts: Sequence[str],
-        batch_size: Optional[int] = None,
+        batch_size: int | None = None,
         use_cache: bool = True,
     ) -> EmbeddingResult:
         """

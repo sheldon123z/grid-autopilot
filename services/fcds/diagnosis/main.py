@@ -6,38 +6,42 @@ FCDS Fault Diagnosis Service
 
 import logging
 import sys
-from pathlib import Path
-from typing import List, Optional
-from datetime import datetime, timedelta
 from contextlib import asynccontextmanager
+from datetime import datetime, timedelta
+from pathlib import Path
 
-from fastapi import Depends, FastAPI, HTTPException, status, Query
+from fastapi import Depends, FastAPI, HTTPException, Query, status
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 # Add shared module paths
 sys.path.insert(0, str((Path(__file__).parents[3] / "shared").resolve()))
 
+from auth import (
+    TokenData,
+    get_current_user_with_org,
+)
+from auth.integration_template import setup_service_auth
 from errors import (
     ServiceUnavailableError,
     setup_fastapi_error_handlers,
 )
 from health import HealthChecker
 from telemetry import (
-    setup_tracing,
-    setup_fastapi_tracing,
     add_span_attribute,
+    setup_fastapi_tracing,
+    setup_tracing,
 )
-from auth import (
-    get_current_user_with_org,
-    TokenData,
-)
-from auth.integration_template import setup_service_auth
 
 from .config import config
-from .diagnosis_engine import DiagnosisEngine, DiagnosisRequest, DiagnosisResult, DiagnosisStatus
-from .fault_classifier import FaultType, ElectricalFeatures, AlarmInfo
-from .fault_locator import MeasurementData, TopologyInfo, FaultLocation
+from .diagnosis_engine import (
+    DiagnosisEngine,
+    DiagnosisRequest,
+    DiagnosisResult,
+    DiagnosisStatus,
+)
+from .fault_classifier import AlarmInfo, ElectricalFeatures, FaultType
+from .fault_locator import FaultLocation, MeasurementData, TopologyInfo
 
 # 配置日志
 logging.basicConfig(
@@ -48,8 +52,8 @@ logger = logging.getLogger(__name__)
 
 
 # 全局诊断引擎实例
-diagnosis_engine: Optional[DiagnosisEngine] = None
-_health_checker: Optional[HealthChecker] = None
+diagnosis_engine: DiagnosisEngine | None = None
+_health_checker: HealthChecker | None = None
 
 
 @asynccontextmanager
@@ -145,10 +149,10 @@ class DiagnoseRequestAPI(BaseModel):
 
     event_id: str = Field(description="事件ID")
     electrical_features: ElectricalFeatures
-    alarms: List[AlarmInfo] = Field(default_factory=list)
-    measurements: List[MeasurementData] = Field(default_factory=list)
+    alarms: list[AlarmInfo] = Field(default_factory=list)
+    measurements: list[MeasurementData] = Field(default_factory=list)
     topology: dict = Field(default_factory=dict, description="拓扑信息字典")
-    historical_context: Optional[dict] = None
+    historical_context: dict | None = None
 
 
 class LocateRequestAPI(BaseModel):
@@ -156,27 +160,27 @@ class LocateRequestAPI(BaseModel):
 
     event_id: str = Field(description="事件ID")
     fault_type: FaultType
-    measurements: List[MeasurementData]
+    measurements: list[MeasurementData]
     topology: dict = Field(default_factory=dict)
-    alarm_devices: List[str] = Field(default_factory=list)
+    alarm_devices: list[str] = Field(default_factory=list)
 
 
 class LocateResponse(BaseModel):
     """定位响应"""
 
     event_id: str
-    locations: List[FaultLocation]
-    primary_location: Optional[FaultLocation] = None
+    locations: list[FaultLocation]
+    primary_location: FaultLocation | None = None
     timestamp: datetime = Field(default_factory=datetime.now)
 
 
 class HistoryQuery(BaseModel):
     """历史查询参数"""
 
-    fault_type: Optional[FaultType] = None
-    location: Optional[str] = None
-    start_time: Optional[datetime] = None
-    end_time: Optional[datetime] = None
+    fault_type: FaultType | None = None
+    location: str | None = None
+    start_time: datetime | None = None
+    end_time: datetime | None = None
     limit: int = Field(default=10, ge=1, le=100)
 
 
@@ -342,8 +346,8 @@ async def locate_fault(
 @app.get("/v1/history", status_code=status.HTTP_200_OK)
 async def get_diagnosis_history(
     current_user: TokenData = Depends(get_current_user_with_org),
-    fault_type: Optional[FaultType] = Query(None, description="故障类型"),
-    location: Optional[str] = Query(None, description="位置"),
+    fault_type: FaultType | None = Query(None, description="故障类型"),
+    location: str | None = Query(None, description="位置"),
     days: int = Query(7, ge=1, le=30, description="查询天数"),
     limit: int = Query(10, ge=1, le=100, description="返回数量"),
 ):

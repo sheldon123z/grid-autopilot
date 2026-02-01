@@ -8,11 +8,9 @@ import logging
 import sys
 from contextlib import asynccontextmanager
 from pathlib import Path
-from typing import Any, Optional
 
 from fastapi import Depends, FastAPI, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel, Field
 
 # Add shared module paths
 sys.path.insert(0, str((Path(__file__).parents[3] / "shared").resolve()))
@@ -48,8 +46,8 @@ logger = logging.getLogger(__name__)
 class AppState:
     """应用状态"""
 
-    explainer: Optional[DecisionExplainer] = None
-    health_checker: Optional[HealthChecker] = None
+    explainer: DecisionExplainer | None = None
+    health_checker: HealthChecker | None = None
 
 
 app_state = AppState()
@@ -246,9 +244,7 @@ async def get_reasoning_chain(
         # 构建推理链
         from .reasoning_chain import ReasoningChainBuilder
 
-        reasoning_chain = app_state.explainer.build_reasoning_chain(
-            request.decision_data, {}
-        )
+        reasoning_chain = app_state.explainer.build_reasoning_chain(request.decision_data, {})
 
         # 生成可视化数据
         chain_graph = {}
@@ -317,7 +313,10 @@ async def analyze_risks(
         overall_risk = request.decision_data.get("risk_score", 0.0)
         if not overall_risk and risk_factors:
             # 如果没有提供总体风险，基于风险因素计算
-            overall_risk = sum(r.probability * (0.25 * (list(r.severity).index(r.severity.value) + 1)) for r in risk_factors) / len(risk_factors)
+            overall_risk = sum(
+                r.probability * (0.25 * (list(r.severity).index(r.severity.value) + 1))
+                for r in risk_factors
+            ) / len(risk_factors)
 
         risk_level = app_state.explainer._determine_risk_level(overall_risk)
 
@@ -336,9 +335,7 @@ async def analyze_risks(
 
         for risk in risk_factors:
             if risk.severity.value in ["high", "critical"]:
-                recommendations.append(
-                    f"Address {risk.severity.value} severity risk: {risk.name}"
-                )
+                recommendations.append(f"Address {risk.severity.value} severity risk: {risk.name}")
 
         if not recommendations:
             recommendations.append("Risk level acceptable, proceed with standard protocols")

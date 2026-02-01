@@ -13,7 +13,6 @@ Features:
 
 import logging
 import random
-from typing import Optional, List
 from contextlib import contextmanager
 from dataclasses import dataclass
 
@@ -52,7 +51,7 @@ class ReadWriteSplitConfig:
     def __init__(
         self,
         primary_url: str,
-        replica_urls: Optional[List[str]] = None,
+        replica_urls: list[str] | None = None,
         load_balance_strategy: str = "random",
         pool_size: int = 20,
         max_overflow: int = 10,
@@ -138,8 +137,8 @@ class ReadWriteSplitPool:
         )
 
         # Create replica engines (for reads)
-        self.replica_engines: List[Engine] = []
-        self.replica_session_makers: List[sessionmaker] = []
+        self.replica_engines: list[Engine] = []
+        self.replica_session_makers: list[sessionmaker] = []
 
         for replica_url in config.replica_urls:
             engine = self._create_engine(replica_url)
@@ -404,7 +403,7 @@ class ReadWriteSplitPool:
 
 
 # Global read-write split pool instance
-_global_rw_pool: Optional[ReadWriteSplitPool] = None
+_global_rw_pool: ReadWriteSplitPool | None = None
 
 
 def initialize_rw_pool(config: ReadWriteSplitConfig) -> ReadWriteSplitPool:

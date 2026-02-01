@@ -32,10 +32,10 @@ class QuickAction:
     message_template: str = ""  # Template to generate user message
     params_schema: dict = field(default_factory=dict)  # Parameters the action accepts
     requires_params: bool = False
-    module_hint: Optional[str] = None  # Suggested module (gmcp/isdp/fcds)
+    module_hint: str | None = None  # Suggested module (gmcp/isdp/fcds)
     tags: list[str] = field(default_factory=list)
 
-    def generate_message(self, params: Optional[dict] = None) -> str:
+    def generate_message(self, params: dict | None = None) -> str:
         """Generate user message from template and params"""
         if not self.message_template:
             return self.label
@@ -451,7 +451,7 @@ class QuickActionRegistry:
         """Register a quick action"""
         self._actions[action.id] = action
 
-    def get(self, action_id: str) -> Optional[QuickAction]:
+    def get(self, action_id: str) -> QuickAction | None:
         """Get a quick action by ID"""
         return self._actions.get(action_id)
 

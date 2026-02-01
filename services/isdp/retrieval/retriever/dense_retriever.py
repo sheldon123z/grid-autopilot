@@ -5,7 +5,8 @@ Provides semantic search using dense vector embeddings with
 Milvus vector database backend.
 """
 
-from typing import Any, Optional, Sequence
+from collections.abc import Sequence
+from typing import Any
 
 import numpy as np
 from pydantic import BaseModel, Field
@@ -56,7 +57,7 @@ class DenseRetriever:
         self,
         embedding_generator: EmbeddingGenerator,
         milvus_indexer: MilvusIndexer,
-        config: Optional[RetrievalConfig] = None,
+        config: RetrievalConfig | None = None,
     ):
         """
         Initialize dense retriever.
@@ -73,10 +74,10 @@ class DenseRetriever:
     async def retrieve(
         self,
         query: str,
-        top_k: Optional[int] = None,
-        collection_name: Optional[str] = None,
-        filter_expr: Optional[str] = None,
-        score_threshold: Optional[float] = None,
+        top_k: int | None = None,
+        collection_name: str | None = None,
+        filter_expr: str | None = None,
+        score_threshold: float | None = None,
     ) -> RetrievalResponse:
         """
         Retrieve documents similar to query.
@@ -136,8 +137,8 @@ class DenseRetriever:
     async def retrieve_batch(
         self,
         queries: Sequence[str],
-        top_k: Optional[int] = None,
-        collection_name: Optional[str] = None,
+        top_k: int | None = None,
+        collection_name: str | None = None,
     ) -> list[RetrievalResponse]:
         """
         Retrieve documents for multiple queries.
@@ -164,9 +165,9 @@ class DenseRetriever:
         self,
         query_embedding: np.ndarray | list[float],
         query_text: str = "",
-        top_k: Optional[int] = None,
-        collection_name: Optional[str] = None,
-        score_threshold: Optional[float] = None,
+        top_k: int | None = None,
+        collection_name: str | None = None,
+        score_threshold: float | None = None,
     ) -> RetrievalResponse:
         """
         Retrieve documents using pre-computed query embedding.

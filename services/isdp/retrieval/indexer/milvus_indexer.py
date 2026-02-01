@@ -8,7 +8,7 @@ vector database with support for HNSW indexing.
 import uuid
 from dataclasses import dataclass, field
 from datetime import datetime
-from typing import Any, Optional
+from typing import Any
 
 import numpy as np
 from pydantic import BaseModel, Field
@@ -63,7 +63,7 @@ class MockMilvusClient:
     Implements in-memory vector storage with brute-force similarity search.
     """
 
-    def __init__(self, config: Optional[MilvusConfig] = None):
+    def __init__(self, config: MilvusConfig | None = None):
         """
         Initialize mock Milvus client.
 
@@ -171,7 +171,7 @@ class MockMilvusClient:
         query_vector: np.ndarray,
         top_k: int = 10,
         metric_type: SearchMetric = SearchMetric.COSINE,
-        filter_expr: Optional[str] = None,
+        filter_expr: str | None = None,
     ) -> SearchResponse:
         """
         Search for similar vectors.
@@ -296,7 +296,7 @@ class MilvusIndexer:
 
     def __init__(
         self,
-        config: Optional[MilvusConfig] = None,
+        config: MilvusConfig | None = None,
         use_mock: bool = False,
     ):
         """
@@ -308,7 +308,7 @@ class MilvusIndexer:
         """
         self.config = config or MilvusConfig()
         self._use_mock = use_mock
-        self._client: Optional[MockMilvusClient | Any] = None
+        self._client: MockMilvusClient | Any | None = None
 
     @property
     def is_connected(self) -> bool:
@@ -349,8 +349,8 @@ class MilvusIndexer:
 
     async def create_collection(
         self,
-        name: Optional[str] = None,
-        dim: Optional[int] = None,
+        name: str | None = None,
+        dim: int | None = None,
         recreate: bool = False,
     ) -> bool:
         """
@@ -416,7 +416,7 @@ class MilvusIndexer:
 
             return True
 
-    async def drop_collection(self, name: Optional[str] = None) -> bool:
+    async def drop_collection(self, name: str | None = None) -> bool:
         """
         Drop a collection.
 
@@ -441,7 +441,7 @@ class MilvusIndexer:
         self,
         documents: list[dict[str, Any]],
         embeddings: np.ndarray | list[list[float]],
-        collection_name: Optional[str] = None,
+        collection_name: str | None = None,
     ) -> InsertResponse:
         """
         Insert documents with embeddings.
@@ -507,8 +507,8 @@ class MilvusIndexer:
         self,
         query_embedding: np.ndarray | list[float],
         top_k: int = 10,
-        collection_name: Optional[str] = None,
-        filter_expr: Optional[str] = None,
+        collection_name: str | None = None,
+        filter_expr: str | None = None,
         score_threshold: float = 0.0,
     ) -> SearchResponse:
         """
@@ -593,7 +593,7 @@ class MilvusIndexer:
     async def delete(
         self,
         ids: list[str],
-        collection_name: Optional[str] = None,
+        collection_name: str | None = None,
     ) -> int:
         """
         Delete documents by ID.
@@ -619,7 +619,7 @@ class MilvusIndexer:
             )
             return len(ids)
 
-    async def count(self, collection_name: Optional[str] = None) -> int:
+    async def count(self, collection_name: str | None = None) -> int:
         """
         Count documents in collection.
 
@@ -645,7 +645,7 @@ class MilvusIndexer:
 
     async def get_collection_stats(
         self,
-        collection_name: Optional[str] = None,
+        collection_name: str | None = None,
     ) -> dict[str, Any]:
         """
         Get collection statistics.

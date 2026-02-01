@@ -18,7 +18,7 @@ import json
 import logging
 from datetime import datetime, timedelta
 from enum import Enum
-from typing import Annotated, Any, Literal, Optional
+from typing import Annotated, Any, Literal
 from uuid import uuid4
 
 from langchain_core.tools import tool
@@ -66,8 +66,8 @@ class SchedulingTask(BaseModel):
     name: str = Field(description="Task name")
     description: str = Field(default="", description="Task description")
     equipment_ids: list[str] = Field(default_factory=list)
-    start_time: Optional[str] = Field(default=None, description="ISO format datetime")
-    end_time: Optional[str] = Field(default=None, description="ISO format datetime")
+    start_time: str | None = Field(default=None, description="ISO format datetime")
+    end_time: str | None = Field(default=None, description="ISO format datetime")
     duration_minutes: int = Field(default=60)
     resources: list[str] = Field(default_factory=list)
     predecessors: list[str] = Field(default_factory=list)
@@ -97,7 +97,7 @@ class SchedulingResult(BaseModel):
     risk_level: str = Field(default="low")
     optimization_score: float = Field(default=0.0, ge=0.0, le=1.0)
     requires_approval: bool = Field(default=False)
-    approval_status: Optional[str] = Field(default=None)
+    approval_status: str | None = Field(default=None)
     llm_reasoning: str = Field(default="")
     metadata: dict[str, Any] = Field(default_factory=dict)
 
@@ -144,17 +144,17 @@ class SchedulingState(TypedDict, total=False):
     phase: SchedulingPhase
     request_id: str
     request_data: dict[str, Any]
-    topology_data: Optional[dict[str, Any]]
-    constraint_results: Optional[dict[str, Any]]
-    risk_assessment: Optional[dict[str, Any]]
+    topology_data: dict[str, Any] | None
+    constraint_results: dict[str, Any] | None
+    risk_assessment: dict[str, Any] | None
     tasks: list[dict[str, Any]]  # Serialized SchedulingTask list
-    optimization_result: Optional[dict[str, Any]]
-    scheduling_result: Optional[dict[str, Any]]  # Serialized SchedulingResult
+    optimization_result: dict[str, Any] | None
+    scheduling_result: dict[str, Any] | None  # Serialized SchedulingResult
 
     # Human-in-the-loop fields
     requires_approval: bool
-    approval_status: Optional[str]  # "pending", "approved", "rejected"
-    approval_reason: Optional[str]
+    approval_status: str | None  # "pending", "approved", "rejected"
+    approval_reason: str | None
 
     # Retry tracking
     validation_retry_count: int
@@ -215,8 +215,8 @@ async def query_topology(
 @tool
 async def check_constraints(
     task_ids: list[str],
-    start_time: Optional[str] = None,
-    end_time: Optional[str] = None,
+    start_time: str | None = None,
+    end_time: str | None = None,
 ) -> dict[str, Any]:
     """Check scheduling constraints and conflicts.
 
@@ -342,7 +342,7 @@ async def assess_risk(
 @tool
 async def query_resources(
     resource_types: list[str],
-    date: Optional[str] = None,
+    date: str | None = None,
 ) -> dict[str, Any]:
     """Query available resources and personnel.
 
@@ -538,7 +538,7 @@ async def constraint_checking_node(state: SchedulingState) -> dict[str, Any]:
         }
 
 
-def _create_risk_assessment_node(llm_provider: Optional[LLMProvider] = None):
+def _create_risk_assessment_node(llm_provider: LLMProvider | None = None):
     """Create the risk assessment node with optional LLM.
 
     Args:
@@ -764,7 +764,7 @@ async def approval_node(
         )
 
 
-def _create_plan_generation_node(llm_provider: Optional[LLMProvider] = None):
+def _create_plan_generation_node(llm_provider: LLMProvider | None = None):
     """Create the plan generation node with optional LLM.
 
     Args:
@@ -955,7 +955,7 @@ def _generate_rule_based_plan(
     request_id: str,
     equipment_ids: list[str],
     operation_type: str,
-    start_time: Optional[str],
+    start_time: str | None,
     duration_minutes: int,
     resources: list[str],
 ) -> list[SchedulingTask]:
@@ -1271,8 +1271,8 @@ async def failed_node(state: SchedulingState) -> dict[str, Any]:
 
 
 def create_scheduling_graph(
-    llm_provider: Optional[LLMProvider] = None,
-    checkpointer: Optional[Any] = None,
+    llm_provider: LLMProvider | None = None,
+    checkpointer: Any | None = None,
 ):
     """Create and compile the scheduling LangGraph.
 
@@ -1433,11 +1433,11 @@ def create_initial_scheduling_state(
     request_id: str,
     equipment_ids: list[str],
     operation_type: str,
-    start_time: Optional[str] = None,
+    start_time: str | None = None,
     duration_minutes: int = 120,
-    resources: Optional[list[str]] = None,
+    resources: list[str] | None = None,
     max_iterations: int = 20,
-    context: Optional[dict[str, Any]] = None,
+    context: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Create an initial state for the scheduling graph.
 
@@ -1511,11 +1511,11 @@ async def run_scheduling(
     request_id: str,
     equipment_ids: list[str],
     operation_type: str,
-    start_time: Optional[str] = None,
+    start_time: str | None = None,
     duration_minutes: int = 120,
-    resources: Optional[list[str]] = None,
-    llm_provider: Optional[LLMProvider] = None,
-    thread_id: Optional[str] = None,
+    resources: list[str] | None = None,
+    llm_provider: LLMProvider | None = None,
+    thread_id: str | None = None,
 ) -> SchedulingResult:
     """Run a complete scheduling workflow (without human-in-the-loop).
 

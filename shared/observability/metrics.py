@@ -5,7 +5,7 @@ Defines and exposes metrics for monitoring agent health and performance.
 """
 
 import logging
-from typing import Any, Optional
+from typing import Any
 
 logger = logging.getLogger(__name__)
 
@@ -24,7 +24,7 @@ benchmark_score_gauge: Any = None
 class MockCounter:
     """Mock counter for when prometheus_client is not available."""
 
-    def __init__(self, name: str, description: str, labelnames: Optional[list[str]] = None):
+    def __init__(self, name: str, description: str, labelnames: list[str] | None = None):
         self.name = name
         self.description = description
         self._labelnames = labelnames or []
@@ -46,8 +46,8 @@ class MockHistogram:
         self,
         name: str,
         description: str,
-        labelnames: Optional[list[str]] = None,
-        buckets: Optional[list[float]] = None,
+        labelnames: list[str] | None = None,
+        buckets: list[float] | None = None,
     ):
         self.name = name
         self.description = description
@@ -76,7 +76,7 @@ class MockHistogram:
 class MockGauge:
     """Mock gauge for when prometheus_client is not available."""
 
-    def __init__(self, name: str, description: str, labelnames: Optional[list[str]] = None):
+    def __init__(self, name: str, description: str, labelnames: list[str] | None = None):
         self.name = name
         self.description = description
         self._labelnames = labelnames or []
@@ -105,7 +105,12 @@ def init_metrics(port: int = 8000) -> None:
         return
 
     try:
-        from prometheus_client import Counter, Histogram, Gauge, start_http_server  # noqa: F401
+        from prometheus_client import (  # noqa: F401
+            Counter,
+            Gauge,
+            Histogram,
+            start_http_server,
+        )
 
         # Agent request metrics
         agent_request_counter = Counter(

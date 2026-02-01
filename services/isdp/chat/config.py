@@ -1,7 +1,6 @@
 """Configuration for ISDP Chat Service."""
 
 from enum import Enum
-from typing import Optional
 
 from pydantic import BaseModel, Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -33,7 +32,7 @@ class LLMEngineConfig(BaseModel):
     base_url: str = Field(default="http://localhost:8101")
     timeout: float = Field(default=120.0, ge=1.0, le=600.0)
     max_retries: int = Field(default=3, ge=0, le=10)
-    model: Optional[str] = Field(default=None)
+    model: str | None = Field(default=None)
 
 
 class LLMProviderType(str, Enum):
@@ -58,41 +57,41 @@ class UnifiedLLMConfig(BaseModel):
     )
 
     # OpenAI configuration
-    openai_api_key: Optional[SecretStr] = Field(default=None)
+    openai_api_key: SecretStr | None = Field(default=None)
     openai_model: str = Field(default="gpt-4o")
-    openai_base_url: Optional[str] = Field(default=None)
+    openai_base_url: str | None = Field(default=None)
 
     # Anthropic configuration
-    anthropic_api_key: Optional[SecretStr] = Field(default=None)
+    anthropic_api_key: SecretStr | None = Field(default=None)
     anthropic_model: str = Field(default="claude-3-5-sonnet-20241022")
 
     # Azure OpenAI configuration
-    azure_api_key: Optional[SecretStr] = Field(default=None)
-    azure_endpoint: Optional[str] = Field(default=None)
-    azure_deployment: Optional[str] = Field(default=None)
+    azure_api_key: SecretStr | None = Field(default=None)
+    azure_endpoint: str | None = Field(default=None)
+    azure_deployment: str | None = Field(default=None)
     azure_api_version: str = Field(default="2024-02-15-preview")
 
     # OpenRouter configuration
-    openrouter_api_key: Optional[SecretStr] = Field(default=None)
+    openrouter_api_key: SecretStr | None = Field(default=None)
     openrouter_model: str = Field(default="openai/gpt-4o")
-    openrouter_site_url: Optional[str] = Field(default=None)
-    openrouter_site_name: Optional[str] = Field(default="Grid AutoPilot")
+    openrouter_site_url: str | None = Field(default=None)
+    openrouter_site_name: str | None = Field(default="Grid AutoPilot")
 
     # OpenAI-compatible configuration (DeepSeek, Moonshot, etc.)
-    compatible_api_key: Optional[SecretStr] = Field(default=None)
-    compatible_base_url: Optional[str] = Field(default=None)
-    compatible_model: Optional[str] = Field(default=None)
+    compatible_api_key: SecretStr | None = Field(default=None)
+    compatible_base_url: str | None = Field(default=None)
+    compatible_model: str | None = Field(default=None)
 
     # Ollama configuration (local LLM server)
     ollama_base_url: str = Field(default="http://localhost:11434")
     ollama_model: str = Field(default="llama3.3")
     ollama_keep_alive: str = Field(default="5m")
-    ollama_num_ctx: Optional[int] = Field(default=None)
-    ollama_num_gpu: Optional[int] = Field(default=None)
+    ollama_num_ctx: int | None = Field(default=None)
+    ollama_num_gpu: int | None = Field(default=None)
 
     # Common generation parameters
     default_temperature: float = Field(default=0.7, ge=0.0, le=2.0)
-    default_max_tokens: Optional[int] = Field(default=4096, ge=1, le=128000)
+    default_max_tokens: int | None = Field(default=4096, ge=1, le=128000)
     timeout: float = Field(default=120.0, ge=1.0, le=600.0)
 
     # Fallback providers (in order of preference)
@@ -147,7 +146,7 @@ class ServiceSettings(BaseSettings):
     )
 
 
-_settings: Optional[ServiceSettings] = None
+_settings: ServiceSettings | None = None
 
 
 def get_settings() -> ServiceSettings:

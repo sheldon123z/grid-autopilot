@@ -7,7 +7,7 @@ scheduling and plan generation.
 import logging
 import uuid
 from datetime import datetime
-from typing import Any, Optional
+from typing import Any
 
 from ..config import AgentConfig, get_config
 from .state_graph import (
@@ -44,7 +44,7 @@ class SchedulingAgent:
     """
 
     def __init__(
-        self, config: Optional[AgentConfig] = None, tool_registry: Optional[ToolRegistry] = None
+        self, config: AgentConfig | None = None, tool_registry: ToolRegistry | None = None
     ):
         """Initialize the scheduling agent.
 
@@ -180,7 +180,7 @@ class SchedulingAgent:
 
         return state
 
-    async def _select_next_action(self, state: PlanState) -> Optional[ActionType]:
+    async def _select_next_action(self, state: PlanState) -> ActionType | None:
         """Select the next action based on current state.
 
         Args:
@@ -218,7 +218,7 @@ class SchedulingAgent:
 
         return valid_actions[0] if valid_actions else None
 
-    def _evaluate_condition(self, state: PlanState) -> Optional[str]:
+    def _evaluate_condition(self, state: PlanState) -> str | None:
         """Evaluate conditions for state transitions.
 
         Args:

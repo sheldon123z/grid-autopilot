@@ -3,20 +3,19 @@ User management API routes.
 """
 
 from enum import Enum
-from typing import Optional
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query, Request
-from sqlalchemy.ext.asyncio import AsyncSession
-
 from database import get_db
-from middleware.auth import require_permission, CurrentUser
+from fastapi import APIRouter, Depends, Query, Request
+from middleware.auth import CurrentUser, require_permission
 from models.schemas import (
     UserCreate,
-    UserUpdate,
-    UserResponse,
     UserListResponse,
+    UserResponse,
+    UserUpdate,
 )
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from services.user_service import UserService
 
 
@@ -39,8 +38,8 @@ router = APIRouter(prefix="/api/v1/users", tags=["Users"])
 async def get_users(
     page: int = Query(1, ge=1),
     size: int = Query(20, ge=1, le=100),
-    search: Optional[str] = None,
-    is_active: Optional[bool] = None,
+    search: str | None = None,
+    is_active: bool | None = None,
     current_user: CurrentUser = Depends(require_permission("users:read")),
     db: AsyncSession = Depends(get_db),
 ):
@@ -61,10 +60,10 @@ async def get_users(
 
 @router.get("/cursor", response_model=dict)
 async def get_users_cursor(
-    cursor: Optional[str] = Query(None, description="Cursor for pagination"),
+    cursor: str | None = Query(None, description="Cursor for pagination"),
     size: int = Query(20, ge=1, le=100),
-    search: Optional[str] = None,
-    is_active: Optional[bool] = None,
+    search: str | None = None,
+    is_active: bool | None = None,
     order_by: UserSortField = Query(
         UserSortField.CREATED_AT,
         description="Column to order by (whitelist: created_at, updated_at, username, email, last_login_at)",

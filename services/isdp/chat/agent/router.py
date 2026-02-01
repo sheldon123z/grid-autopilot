@@ -8,7 +8,7 @@ Classifies user messages into GMCP, ISDP, or FCDS modules.
 import json
 import re
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any
 
 from pydantic import BaseModel, Field
 
@@ -35,7 +35,7 @@ class RoutingResult(BaseModel):
     risk_level: RiskLevel = RiskLevel.LOW
     confidence: float = 0.0
     is_quick_action: bool = False
-    quick_action_id: Optional[str] = None
+    quick_action_id: str | None = None
 
 
 # Keyword-based routing rules (fallback when LLM unavailable)
@@ -180,8 +180,8 @@ class RouterAgent:
 
     def __init__(
         self,
-        llm_client: Optional[Any] = None,
-        prompt_path: Optional[str] = None,
+        llm_client: Any | None = None,
+        prompt_path: str | None = None,
     ):
         """
         Initialize RouterAgent.
@@ -192,7 +192,7 @@ class RouterAgent:
         """
         self._llm_client = llm_client
         self._prompt_path = prompt_path or self._get_default_prompt_path()
-        self._prompt_template: Optional[str] = None
+        self._prompt_template: str | None = None
 
     def _get_default_prompt_path(self) -> str:
         """Get default prompt path"""
@@ -203,7 +203,7 @@ class RouterAgent:
         """Load router prompt template"""
         if self._prompt_template is None:
             try:
-                with open(self._prompt_path, "r", encoding="utf-8") as f:
+                with open(self._prompt_path, encoding="utf-8") as f:
                     self._prompt_template = f.read()
             except FileNotFoundError:
                 self._prompt_template = self._get_fallback_prompt()
@@ -271,7 +271,7 @@ Analyze the user message and classify it.
         # Rule-based routing fallback
         return self._rule_based_route(user_message)
 
-    def _extract_last_user_message(self, messages: list) -> Optional[str]:
+    def _extract_last_user_message(self, messages: list) -> str | None:
         """Extract last user message from message list"""
         for msg in reversed(messages):
             if hasattr(msg, "type") and msg.type == "human":
@@ -388,7 +388,7 @@ Analyze the user message and classify it.
 
     def _detect_module(self, message: str) -> ModuleType:
         """Detect target module from message"""
-        scores = {module: 0 for module in ModuleType}
+        scores = dict.fromkeys(ModuleType, 0)
 
         for module, config in ROUTING_RULES.items():
             for keyword in config["keywords"]:
