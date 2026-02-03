@@ -103,13 +103,16 @@ async def websocket_notifications(
         },
     })
 
+    # Pong event for heartbeat verification
+    pong_received = asyncio.Event()
+
     # Heartbeat task
     heartbeat_task = asyncio.create_task(
-        _heartbeat_loop(websocket, user_id, manager)
+        _heartbeat_loop(websocket, user_id, manager, pong_received)
     )
 
     try:
-        await _handle_messages(websocket, user_id, manager)
+        await _handle_messages(websocket, user_id, manager, pong_received)
     except WebSocketDisconnect:
         logger.info(f"WebSocket disconnected for user {user_id}")
     except Exception as e:
@@ -130,6 +133,7 @@ async def _handle_messages(
     websocket: WebSocket,
     user_id: str,
     manager: NotificationManager,
+    pong_received: asyncio.Event,
 ) -> None:
     """Handle incoming WebSocket messages.
 
@@ -137,6 +141,7 @@ async def _handle_messages(
         websocket: The WebSocket connection
         user_id: The authenticated user's ID
         manager: The notification manager
+        pong_received: Event to signal pong response received
     """
     while True:
         try:
@@ -153,6 +158,10 @@ async def _handle_messages(
         if message_type == "ping":
             # Respond to heartbeat
             await websocket.send_json({"type": "pong"})
+
+        elif message_type == "pong":
+            # Client responded to our ping - signal heartbeat loop
+            pong_received.set()
 
         elif message_type == "subscribe":
             # Subscribe to specific executions
@@ -177,7 +186,7 @@ async def _handle_messages(
                 "type": "error",
                 "payload": {
                     "message": f"Unknown message type: {message_type}",
-                    "valid_types": ["ping", "subscribe", "unsubscribe"],
+                    "valid_types": ["ping", "pong", "subscribe", "unsubscribe"],
                 },
             })
 
@@ -186,35 +195,60 @@ async def _heartbeat_loop(
     websocket: WebSocket,
     user_id: str,
     manager: NotificationManager,
+    pong_received: asyncio.Event,
     interval: int = 30,
-    timeout: int = 30,
+    timeout: int = 15,
 ) -> None:
-    """Send periodic heartbeat pings and check for responses.
+    """Send periodic heartbeat pings and verify pong responses.
 
     Args:
         websocket: The WebSocket connection
         user_id: The user's ID
         manager: The notification manager
+        pong_received: Event signaled when pong is received
         interval: Seconds between heartbeats
         timeout: Seconds to wait for pong response
     """
+    missed_pongs = 0
+    max_missed_pongs = 2  # Close after 2 consecutive missed pongs
+
     while True:
         await asyncio.sleep(interval)
 
         try:
+            # Clear event before sending ping
+            pong_received.clear()
+
             # Send ping
             await websocket.send_json({"type": "ping"})
 
-            # Note: We don't wait for pong here since the message handler
-            # will process it. The connection health is monitored by
-            # catching exceptions when sending.
+            # Wait for pong response with timeout
+            try:
+                await asyncio.wait_for(pong_received.wait(), timeout=timeout)
+                missed_pongs = 0  # Reset on successful pong
+            except asyncio.TimeoutError:
+                missed_pongs += 1
+                logger.warning(
+                    f"Pong timeout for user {user_id}, missed: {missed_pongs}/{max_missed_pongs}"
+                )
+                if missed_pongs >= max_missed_pongs:
+                    logger.warning(f"Closing connection for user {user_id} due to pong timeout")
+                    try:
+                        await websocket.close(
+                            code=WSCloseCode.HEARTBEAT_TIMEOUT,
+                            reason="Heartbeat timeout",
+                        )
+                    except Exception:
+                        pass
+                    break
+
         except Exception as e:
-            logger.warning(f"Heartbeat failed for user {user_id}: {e}")
+            logger.warning(f"Heartbeat send failed for user {user_id}: {e}")
             # Connection is dead, close it
             try:
                 await websocket.close(
                     code=WSCloseCode.HEARTBEAT_TIMEOUT,
-                    reason="Heartbeat timeout",
+                    reason="Connection error",
                 )
             except Exception:
                 pass

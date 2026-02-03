@@ -5,10 +5,11 @@ Provides Pydantic v2 configuration models with environment variable support
 for alarm processing, correlation, and CEP settings.
 """
 
+import logging
 from enum import Enum
-from typing import Any, Optional
+from typing import Any, List, Optional, Union
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -289,6 +290,17 @@ class ServiceSettings(BaseSettings):
         env="JWT_SECRET_KEY",
         description="JWT secret key for token verification",
     )
+
+    # CORS配置 - 安全性修复
+    enable_cors: bool = Field(default=True, description="Enable CORS")
+    cors_allowed_origins: List[str] = Field(
+        default=["http://localhost:3000", "http://localhost:5173"],
+        description="CORS allowed origins - must be explicit in production",
+    )
+    cors_allow_credentials: bool = Field(
+        default=True, description="Allow credentials in CORS"
+    )
+
     log_level: str = Field(default="INFO", description="Log level")
     log_format: str = Field(default="json", description="Log format (json or console)")
     environment: str = Field(default="development", description="Deployment environment")
@@ -311,6 +323,31 @@ class ServiceSettings(BaseSettings):
         default=100, description="Processing interval in milliseconds"
     )
     worker_count: int = Field(default=4, description="Number of worker tasks")
+
+    @field_validator("cors_allowed_origins", mode="before")
+    @classmethod
+    def parse_cors_origins(cls, v: Union[str, List[str]]) -> List[str]:
+        """Parse CORS origins, supports comma-separated string."""
+        if isinstance(v, str):
+            return [origin.strip() for origin in v.split(",") if origin.strip()]
+        return v
+
+    def model_post_init(self, __context: Any) -> None:
+        """Validate configuration after initialization."""
+        logger = logging.getLogger(__name__)
+
+        # Check CORS configuration
+        if "*" in self.cors_allowed_origins:
+            logger.warning(
+                "SECURITY WARNING: CORS allows all origins ('*'). "
+                "Configure explicit origins for production."
+            )
+
+        if self.cors_allow_credentials and "*" in self.cors_allowed_origins:
+            logger.error(
+                "SECURITY CRITICAL: CORS credentials enabled with wildcard origin. "
+                "This is insecure and may not work in browsers."
+            )
 
 
 # Global settings instance

@@ -798,7 +798,7 @@ class ReplanHandler:
             return plan
 
         if action == "confirm":
-            step.status = PlanStepStatus.WAITING_CONFIRMATION
+            # User confirmed this step, transition to in_progress for execution
             step.status = PlanStepStatus.IN_PROGRESS
         elif action == "skip":
             if step.can_skip:

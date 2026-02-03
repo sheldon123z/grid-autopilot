@@ -130,12 +130,12 @@ app = FastAPI(
 )
 
 
-# 配置CORS
+# 配置CORS - 安全性修复：从配置读取允许的 origins
 if config.service.enable_cors:
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=["*"],
-        allow_credentials=True,
+        allow_origins=config.service.cors_allowed_origins,
+        allow_credentials=config.service.cors_allow_credentials,
         allow_methods=["*"],
         allow_headers=["*"],
     )

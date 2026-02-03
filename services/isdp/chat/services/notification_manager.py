@@ -397,11 +397,25 @@ class NotificationManager:
         """
         try:
             data = json.loads(payload)
-            asyncio.create_task(self._process_notification(data))
+            task = asyncio.create_task(self._process_notification(data))
+            # Add exception handler to prevent silent failures
+            task.add_done_callback(self._on_notification_task_done)
         except json.JSONDecodeError as e:
             logger.warning(f"Invalid JSON in NOTIFY payload: {e}")
         except Exception as e:
             logger.error(f"Error handling notification: {e}")
+
+    def _on_notification_task_done(self, task: asyncio.Task) -> None:
+        """Handle completion of notification processing task.
+
+        Logs any exceptions that occurred during notification processing
+        to prevent silent failures.
+        """
+        if task.cancelled():
+            return
+        exc = task.exception()
+        if exc:
+            logger.error(f"Notification task failed: {exc}", exc_info=exc)
 
     async def _process_notification(self, data: dict[str, Any]) -> None:
         """Process a notification from PostgreSQL NOTIFY.
@@ -414,10 +428,15 @@ class NotificationManager:
             logger.warning("Notification missing user_id")
             return
 
+        execution_id = data.get("execution_id")
+        if not execution_id:
+            logger.warning("Notification missing execution_id, skipping broadcast")
+            return
+
         # Broadcast to user's connections
         await self.broadcast_execution_update(
             user_id=str(user_id),
-            execution_id=str(data.get("execution_id", "")),
+            execution_id=str(execution_id),
             status=data.get("status", ""),
             progress=data.get("progress"),
             title=data.get("title"),

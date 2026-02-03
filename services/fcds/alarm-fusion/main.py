@@ -469,14 +469,16 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-# Add CORS middleware
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+# Add CORS middleware - 安全性修复：从配置读取允许的 origins
+_config = get_settings()
+if _config.enable_cors:
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=_config.cors_allowed_origins,
+        allow_credentials=_config.cors_allow_credentials,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
 
 # Setup global error handlers
 setup_fastapi_error_handlers(app)

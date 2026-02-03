@@ -614,11 +614,11 @@ class ToolExecutor:
         for step in plan.steps:
             plan.current_step = step.step_id
 
-            # Check dependencies
+            # Check dependencies (d must be 1-indexed and within bounds)
             deps_met = all(
                 plan.steps[d - 1].status == PlanStepStatus.COMPLETED
                 for d in step.dependencies
-                if d <= len(plan.steps)
+                if 1 <= d <= len(plan.steps)
             )
 
             if not deps_met:
