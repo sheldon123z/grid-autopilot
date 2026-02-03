@@ -386,7 +386,11 @@ async def start_background_execution(
         file_ids=request.file_ids,
     )
 
-    summary = execution_store.get(execution_id)
+    # Use async method for PostgresExecutionStore to avoid deadlock
+    if isinstance(execution_store, PostgresExecutionStore):
+        summary = await execution_store.get_async(execution_id)
+    else:
+        summary = execution_store.get(execution_id)
     if not summary:
         raise HTTPException(status_code=500, detail="Failed to create execution")
 
@@ -712,7 +716,9 @@ async def list_user_executions_paginated(
         )
     else:
         # Fallback for InMemoryExecutionStore (no pagination support)
-        summaries = execution_store.list(status=status, limit=page_size * page)
+        all_summaries = execution_store.list(status=status, limit=page_size * page * 5)
+        # Filter by user (InMemoryExecutionStore doesn't support user filtering)
+        summaries = [s for s in all_summaries if s.user_id == current_user.user_id]
         # Manual pagination
         start_idx = (page - 1) * page_size
         end_idx = start_idx + page_size

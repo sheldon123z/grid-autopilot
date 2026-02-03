@@ -432,15 +432,15 @@ def main():
     print("\n" + "=" * 50)
     print("  ISDP Chat Service - Development Mode")
     print("=" * 50)
-    print("  🔗 API: http://localhost:8102/api/v1/chat")
-    print("  📚 Docs: http://localhost:8102/docs")
+    print("  🔗 API: http://localhost:8110/api/v1/chat")
+    print("  📚 Docs: http://localhost:8110/docs")
     print("  ⚠️  In-memory storage (no database required)")
     print("=" * 50 + "\n")
 
     uvicorn.run(
         "main_dev:app",
         host="0.0.0.0",
-        port=8102,
+        port=8110,
         reload=True,
         log_level="info",
     )

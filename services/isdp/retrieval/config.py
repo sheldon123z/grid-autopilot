@@ -189,7 +189,7 @@ class LLMConfig(BaseModel):
         description="LLM model name",
     )
     api_base: str = Field(
-        default="http://localhost:8000/v1",
+        default="http://localhost:8101/v1",
         description="vLLM API base URL",
     )
     api_key: str = Field(
@@ -266,7 +266,7 @@ class ServiceConfig(BaseModel):
         description="Service host",
     )
     port: int = Field(
-        default=8101,
+        default=8102,
         ge=1,
         le=65535,
         description="Service port",
@@ -292,7 +292,7 @@ class ServiceSettings(BaseSettings):
         description="Service host",
     )
     port: int = Field(
-        default=8101,
+        default=8102,
         description="Service port",
     )
     debug: bool = Field(

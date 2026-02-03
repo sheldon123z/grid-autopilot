@@ -150,7 +150,7 @@ class DecisionClient:
 class ChatServiceClient:
     """HTTP client for chat service notifications."""
 
-    def __init__(self, base_url: str = "http://localhost:8005", timeout_seconds: float = 5.0):
+    def __init__(self, base_url: str = "http://localhost:8110", timeout_seconds: float = 5.0):
         self._client = httpx.AsyncClient(base_url=base_url, timeout=timeout_seconds)
 
     async def send_message(

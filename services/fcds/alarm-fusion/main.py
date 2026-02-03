@@ -596,9 +596,18 @@ async def receive_alarm_batch(
                     group_id=None,
                 )
             )
-        except ValueError:
-            # Continue processing other alarms
-            pass
+        except ValueError as e:
+            logger.warning(f"Batch alarm failed for device {alarm_req.device_id}: {e}")
+            responses.append(
+                AlarmResponse(
+                    alarm_id=f"error-{alarm_req.device_id}",
+                    device_id=alarm_req.device_id,
+                    alarm_type=alarm_req.alarm_type,
+                    severity=alarm_req.severity,
+                    processing_status="error",
+                    is_duplicate=False,
+                )
+            )
 
     return responses
 

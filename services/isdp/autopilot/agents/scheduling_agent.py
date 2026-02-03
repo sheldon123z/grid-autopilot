@@ -133,8 +133,8 @@ class GridSchedulingAgent(Agent[SchedulingState]):
         self,
         name: str = "grid_scheduler",
         llm_fn: Optional[Callable[[list[dict]], Awaitable[str]]] = None,
-        topology_service_url: str = "http://topology-service:8080",
-        risk_service_url: str = "http://risk-service:8080",
+        topology_service_url: str = "http://gmcp-topology:8005",
+        risk_service_url: str = "http://isdp-risk-check:8104",
         max_iterations: int = 15,
         **kwargs: Any,
     ):

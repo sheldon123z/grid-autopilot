@@ -222,7 +222,7 @@ class ChatAgentOrchestrator:
         self._event_callbacks.append(callback)
 
     def _emit_event(self, event: ExecutionEvent) -> None:
-        for callback in self._event_callbacks:
+        for callback in list(self._event_callbacks):
             try:
                 callback(event)
             except Exception as e:
@@ -330,11 +330,18 @@ class ChatAgentOrchestrator:
 
         try:
             thread_config = {"configurable": {"thread_id": session_id}}
+            _LIST_FIELDS = {"cards", "errors", "tool_results", "messages"}
+
             async for step_output in graph.astream(state, config=thread_config):
                 if isinstance(step_output, dict):
                     for node_output in step_output.values():
                         if isinstance(node_output, dict):
-                            self._executions[execution_id].state.update(node_output)
+                            tracked = self._executions[execution_id].state
+                            for k, v in node_output.items():
+                                if k in _LIST_FIELDS and isinstance(v, list):
+                                    tracked.setdefault(k, []).extend(v)
+                                else:
+                                    tracked[k] = v
 
                 if yield_events:
                     while events_queue:
@@ -381,7 +388,10 @@ class ChatAgentOrchestrator:
             if yield_events:
                 yield ExecutionEvent(event_type="error", data={"error": str(e), "execution_id": execution_id})
         finally:
-            self._event_callbacks.remove(event_collector)
+            try:
+                self._event_callbacks.remove(event_collector)
+            except ValueError:
+                pass
 
     def build_graph(self) -> StateGraph:
         """Build the LangGraph state graph"""
@@ -791,14 +801,22 @@ class ChatAgentOrchestrator:
         user_id: str = "anonymous",
         config: Optional[dict] = None,
         file_ids: Optional[list[str]] = None,
+        timeout_seconds: Optional[int] = None,
     ) -> AsyncGenerator[ExecutionEvent, None]:
         """Run the agent with streaming events."""
         state, execution_id = self._prepare_execution_state(session_id, user_message, user_id, file_ids)
+        timeout = timeout_seconds or self._execution_timeout_seconds
 
         yield ExecutionEvent(event_type="status", data={"status": "started", "execution_id": execution_id})
 
-        async for event in self._run_graph(state, session_id, execution_id, yield_events=True):
-            yield event
+        try:
+            async with asyncio.timeout(timeout):
+                async for event in self._run_graph(state, session_id, execution_id, yield_events=True):
+                    yield event
+        except asyncio.TimeoutError:
+            logger.error(f"Streaming execution {execution_id} timed out after {timeout}s")
+            self._mark_execution_terminal(execution_id, "failed")
+            yield ExecutionEvent(event_type="error", data={"error": f"Execution timed out after {timeout} seconds"})
 
     async def start_background_execution(
         self,

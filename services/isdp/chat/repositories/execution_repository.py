@@ -500,7 +500,7 @@ class ExecutionRepository:
             SET status = 'failed',
                 completed_at = NOW(),
                 actual_duration_seconds = EXTRACT(EPOCH FROM (NOW() - created_at))::INT,
-                errors = errors || $1::jsonb
+                errors = COALESCE(errors, '[]'::jsonb) || $1::jsonb
             WHERE status IN ('running', 'pending')
               AND updated_at < NOW() - INTERVAL '1 minute' * $2
             RETURNING id

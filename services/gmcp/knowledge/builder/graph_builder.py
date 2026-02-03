@@ -6,9 +6,23 @@ graph from extracted entities and relationships.
 """
 
 import logging
+import re
 from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any, Dict, List, Optional
+
+
+_CYPHER_IDENTIFIER_RE = re.compile(r"^[a-zA-Z_]\w*$")
+
+
+def _sanitize_cypher_identifier(name: str) -> str:
+    """Sanitize a string for safe use as a Neo4j Cypher label or relationship type."""
+    sanitized = re.sub(r"[^a-zA-Z0-9_]", "_", name.strip())
+    if not sanitized or not sanitized[0].isalpha() and sanitized[0] != "_":
+        sanitized = f"_{sanitized}"
+    if not _CYPHER_IDENTIFIER_RE.match(sanitized):
+        raise ValueError(f"Invalid Cypher identifier after sanitization: {name!r}")
+    return sanitized
 
 from ..neo4j_client import AsyncNeo4jClient, Neo4jClient
 from .entity_extractor import EntityExtractor, ExtractedEntity
@@ -89,7 +103,7 @@ class GraphBuilder:
         result = GraphBuildResult()
 
         try:
-            labels = [entity.label] + entity.additional_labels
+            labels = [_sanitize_cypher_identifier(l) for l in [entity.label] + entity.additional_labels]
             labels_str = ":".join(labels)
 
             if merge:
@@ -146,12 +160,13 @@ class GraphBuilder:
 
         try:
             relation.to_cypher_properties()
+            safe_rel_type = _sanitize_cypher_identifier(relation.relation_type)
 
             if merge:
                 query = f"""
                 MATCH (source {{id: $source_id}})
                 MATCH (target {{id: $target_id}})
-                MERGE (source)-[r:{relation.relation_type}]->(target)
+                MERGE (source)-[r:{safe_rel_type}]->(target)
                 SET r += $properties
                 RETURN r
                 """
@@ -159,7 +174,7 @@ class GraphBuilder:
                 query = f"""
                 MATCH (source {{id: $source_id}})
                 MATCH (target {{id: $target_id}})
-                CREATE (source)-[r:{relation.relation_type}]->(target)
+                CREATE (source)-[r:{safe_rel_type}]->(target)
                 SET r = $properties
                 RETURN r
                 """
@@ -398,8 +413,9 @@ class GraphBuilder:
 
         try:
             if relation_type:
+                safe_rel_type = _sanitize_cypher_identifier(relation_type)
                 query = f"""
-                MATCH (source {{id: $source_id}})-[r:{relation_type}]->(target {{id: $target_id}})
+                MATCH (source {{id: $source_id}})-[r:{safe_rel_type}]->(target {{id: $target_id}})
                 DELETE r
                 RETURN count(r) as count
                 """
@@ -487,7 +503,7 @@ class AsyncGraphBuilder:
         result = GraphBuildResult()
 
         try:
-            labels = [entity.label] + entity.additional_labels
+            labels = [_sanitize_cypher_identifier(l) for l in [entity.label] + entity.additional_labels]
             labels_str = ":".join(labels)
 
             if merge:
@@ -543,11 +559,12 @@ class AsyncGraphBuilder:
         result = GraphBuildResult()
 
         try:
+            safe_rel_type = _sanitize_cypher_identifier(relation.relation_type)
             if merge:
                 query = f"""
                 MATCH (source {{id: $source_id}})
                 MATCH (target {{id: $target_id}})
-                MERGE (source)-[r:{relation.relation_type}]->(target)
+                MERGE (source)-[r:{safe_rel_type}]->(target)
                 SET r += $properties
                 RETURN r
                 """
@@ -555,7 +572,7 @@ class AsyncGraphBuilder:
                 query = f"""
                 MATCH (source {{id: $source_id}})
                 MATCH (target {{id: $target_id}})
-                CREATE (source)-[r:{relation.relation_type}]->(target)
+                CREATE (source)-[r:{safe_rel_type}]->(target)
                 SET r = $properties
                 RETURN r
                 """

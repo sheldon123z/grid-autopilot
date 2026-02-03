@@ -21,11 +21,14 @@ from .registry import (
     get_tool_registry,
 )
 
-# Default service endpoints (configurable via environment)
-# NOTE: Individual FCDS sub-services run on separate ports (8201-8204, 8113-8114).
-# In production, an API gateway routes to each sub-service.
-# The default URL points to the gateway or a unified FCDS entry point.
-FCDS_BASE_URL = os.getenv("FCDS_BASE_URL", "http://localhost:8201")
+# Per-service endpoints (configurable via environment)
+# Each FCDS sub-service runs on a separate port per CLAUDE.md spec.
+FCDS_ALARM_FUSION_URL = os.getenv("FCDS_ALARM_FUSION_URL", "http://localhost:8201")
+FCDS_SITUATION_URL = os.getenv("FCDS_SITUATION_URL", "http://localhost:8202")
+FCDS_DIAGNOSIS_URL = os.getenv("FCDS_DIAGNOSIS_URL", "http://localhost:8203")
+FCDS_DECISION_URL = os.getenv("FCDS_DECISION_URL", "http://localhost:8204")
+FCDS_EXPLANATION_URL = os.getenv("FCDS_EXPLANATION_URL", "http://localhost:8113")
+FCDS_EXECUTION_URL = os.getenv("FCDS_EXECUTION_URL", "http://localhost:8114")
 
 
 def create_fcds_tools(registry: Optional[GridToolRegistry] = None) -> list[BaseTool]:
@@ -41,7 +44,7 @@ def create_fcds_tools(registry: Optional[GridToolRegistry] = None) -> list[BaseT
     fetch_active_alarms = HttpToolAdapter(
         name="fetch_active_alarms",
         description="获取当前活跃告警列表，支持按严重程度、区域等过滤。",
-        base_url=FCDS_BASE_URL,
+        base_url=FCDS_ALARM_FUSION_URL,
         endpoint="/api/v1/alarm-fusion/active",
         method="GET",
         category=ToolCategory.DATA_QUERY,
@@ -97,7 +100,7 @@ def create_fcds_tools(registry: Optional[GridToolRegistry] = None) -> list[BaseT
     cluster_alarms = HttpToolAdapter(
         name="cluster_alarms",
         description="对告警进行聚类分析，识别关联告警组。",
-        base_url=FCDS_BASE_URL,
+        base_url=FCDS_ALARM_FUSION_URL,
         endpoint="/api/v1/alarm-fusion/cluster",
         method="POST",
         category=ToolCategory.ANALYSIS,
@@ -121,7 +124,7 @@ def create_fcds_tools(registry: Optional[GridToolRegistry] = None) -> list[BaseT
                     "description": "时间窗口(秒)",
                 },
             },
-            "required": [],
+            "required": ["alarm_ids"],
         },
     )
     registry.register(
@@ -141,7 +144,7 @@ def create_fcds_tools(registry: Optional[GridToolRegistry] = None) -> list[BaseT
     correlate_alarms = HttpToolAdapter(
         name="correlate_alarms",
         description="分析告警之间的因果关系。",
-        base_url=FCDS_BASE_URL,
+        base_url=FCDS_ALARM_FUSION_URL,
         endpoint="/api/v1/alarm-fusion/correlate",
         method="POST",
         category=ToolCategory.ANALYSIS,
@@ -179,7 +182,7 @@ def create_fcds_tools(registry: Optional[GridToolRegistry] = None) -> list[BaseT
     acknowledge_alarm = HttpToolAdapter(
         name="acknowledge_alarm",
         description="确认告警，标记为已处理。",
-        base_url=FCDS_BASE_URL,
+        base_url=FCDS_ALARM_FUSION_URL,
         endpoint="/api/v1/alarm-fusion/acknowledge",
         method="POST",
         category=ToolCategory.DATA_MUTATION,
@@ -219,7 +222,7 @@ def create_fcds_tools(registry: Optional[GridToolRegistry] = None) -> list[BaseT
     get_grid_situation = HttpToolAdapter(
         name="get_grid_situation",
         description="获取电网运行态势概览。",
-        base_url=FCDS_BASE_URL,
+        base_url=FCDS_SITUATION_URL,
         endpoint="/api/v1/situation/overview",
         method="GET",
         category=ToolCategory.DATA_QUERY,
@@ -255,7 +258,7 @@ def create_fcds_tools(registry: Optional[GridToolRegistry] = None) -> list[BaseT
     assess_risk_level = HttpToolAdapter(
         name="assess_risk_level",
         description="评估当前电网运行风险等级。",
-        base_url=FCDS_BASE_URL,
+        base_url=FCDS_SITUATION_URL,
         endpoint="/api/v1/situation/risk-level",
         method="GET",
         category=ToolCategory.ANALYSIS,
@@ -295,7 +298,7 @@ def create_fcds_tools(registry: Optional[GridToolRegistry] = None) -> list[BaseT
     predict_situation = HttpToolAdapter(
         name="predict_situation",
         description="预测未来时间段的电网态势。",
-        base_url=FCDS_BASE_URL,
+        base_url=FCDS_SITUATION_URL,
         endpoint="/api/v1/situation/predict",
         method="POST",
         category=ToolCategory.ANALYSIS,
@@ -336,7 +339,7 @@ def create_fcds_tools(registry: Optional[GridToolRegistry] = None) -> list[BaseT
     diagnose_fault = HttpToolAdapter(
         name="diagnose_fault",
         description="诊断故障类型和位置。",
-        base_url=FCDS_BASE_URL,
+        base_url=FCDS_DIAGNOSIS_URL,
         endpoint="/api/v1/diagnosis/analyze",
         method="POST",
         category=ToolCategory.ANALYSIS,
@@ -362,7 +365,7 @@ def create_fcds_tools(registry: Optional[GridToolRegistry] = None) -> list[BaseT
                     "description": "是否包含诊断依据",
                 },
             },
-            "required": [],
+            "required": ["alarm_cluster_id"],
         },
     )
     registry.register(
@@ -382,7 +385,7 @@ def create_fcds_tools(registry: Optional[GridToolRegistry] = None) -> list[BaseT
     trace_root_cause = HttpToolAdapter(
         name="trace_root_cause",
         description="追踪故障根因。",
-        base_url=FCDS_BASE_URL,
+        base_url=FCDS_DIAGNOSIS_URL,
         endpoint="/api/v1/diagnosis/root-cause",
         method="POST",
         category=ToolCategory.ANALYSIS,
@@ -426,7 +429,7 @@ def create_fcds_tools(registry: Optional[GridToolRegistry] = None) -> list[BaseT
     analyze_fault_impact = HttpToolAdapter(
         name="analyze_fault_impact",
         description="分析故障影响范围和程度。",
-        base_url=FCDS_BASE_URL,
+        base_url=FCDS_DIAGNOSIS_URL,
         endpoint="/api/v1/diagnosis/impact",
         method="POST",
         category=ToolCategory.ANALYSIS,
@@ -468,7 +471,7 @@ def create_fcds_tools(registry: Optional[GridToolRegistry] = None) -> list[BaseT
     generate_disposal_plans = HttpToolAdapter(
         name="generate_disposal_plans",
         description="生成故障处置方案。",
-        base_url=FCDS_BASE_URL,
+        base_url=FCDS_DECISION_URL,
         endpoint="/api/v1/decision/generate",
         method="POST",
         category=ToolCategory.GENERATION,
@@ -526,7 +529,7 @@ def create_fcds_tools(registry: Optional[GridToolRegistry] = None) -> list[BaseT
     compare_plans = HttpToolAdapter(
         name="compare_plans",
         description="比较多个处置方案的优劣。",
-        base_url=FCDS_BASE_URL,
+        base_url=FCDS_DECISION_URL,
         endpoint="/api/v1/decision/compare",
         method="POST",
         category=ToolCategory.ANALYSIS,
@@ -567,7 +570,7 @@ def create_fcds_tools(registry: Optional[GridToolRegistry] = None) -> list[BaseT
     recommend_plan = HttpToolAdapter(
         name="recommend_plan",
         description="推荐最优处置方案。",
-        base_url=FCDS_BASE_URL,
+        base_url=FCDS_DECISION_URL,
         endpoint="/api/v1/decision/recommend",
         method="POST",
         category=ToolCategory.ANALYSIS,
@@ -606,7 +609,7 @@ def create_fcds_tools(registry: Optional[GridToolRegistry] = None) -> list[BaseT
     evaluate_plan_safety = HttpToolAdapter(
         name="evaluate_plan_safety",
         description="评估处置方案的安全性。",
-        base_url=FCDS_BASE_URL,
+        base_url=FCDS_SITUATION_URL,
         endpoint="/api/v1/evaluation/safety",
         method="POST",
         category=ToolCategory.VALIDATION,
@@ -647,7 +650,7 @@ def create_fcds_tools(registry: Optional[GridToolRegistry] = None) -> list[BaseT
     simulate_plan_execution = HttpToolAdapter(
         name="simulate_plan_execution",
         description="仿真模拟方案执行效果。",
-        base_url=FCDS_BASE_URL,
+        base_url=FCDS_SITUATION_URL,
         endpoint="/api/v1/evaluation/simulate",
         method="POST",
         category=ToolCategory.ANALYSIS,
@@ -692,7 +695,7 @@ def create_fcds_tools(registry: Optional[GridToolRegistry] = None) -> list[BaseT
     explain_diagnosis = HttpToolAdapter(
         name="explain_diagnosis",
         description="解释故障诊断结论和推理过程。",
-        base_url=FCDS_BASE_URL,
+        base_url=FCDS_EXPLANATION_URL,
         endpoint="/api/v1/explanation/diagnosis",
         method="POST",
         category=ToolCategory.GENERATION,
@@ -733,7 +736,7 @@ def create_fcds_tools(registry: Optional[GridToolRegistry] = None) -> list[BaseT
     explain_plan_rationale = HttpToolAdapter(
         name="explain_plan_rationale",
         description="解释处置方案的设计依据。",
-        base_url=FCDS_BASE_URL,
+        base_url=FCDS_EXPLANATION_URL,
         endpoint="/api/v1/explanation/plan",
         method="POST",
         category=ToolCategory.GENERATION,
@@ -773,7 +776,7 @@ def create_fcds_tools(registry: Optional[GridToolRegistry] = None) -> list[BaseT
     generate_incident_report = HttpToolAdapter(
         name="generate_incident_report",
         description="生成事故/故障报告。",
-        base_url=FCDS_BASE_URL,
+        base_url=FCDS_EXPLANATION_URL,
         endpoint="/api/v1/explanation/report",
         method="POST",
         category=ToolCategory.GENERATION,
@@ -816,7 +819,7 @@ def create_fcds_tools(registry: Optional[GridToolRegistry] = None) -> list[BaseT
     execute_plan_step = HttpToolAdapter(
         name="execute_plan_step",
         description="执行处置方案的单个步骤。",
-        base_url=FCDS_BASE_URL,
+        base_url=FCDS_EXECUTION_URL,
         endpoint="/api/v1/execution/step",
         method="POST",
         category=ToolCategory.EXECUTION,
@@ -862,7 +865,7 @@ def create_fcds_tools(registry: Optional[GridToolRegistry] = None) -> list[BaseT
     monitor_execution_progress = HttpToolAdapter(
         name="monitor_execution_progress",
         description="监控方案执行进度。",
-        base_url=FCDS_BASE_URL,
+        base_url=FCDS_EXECUTION_URL,
         endpoint="/api/v1/execution/progress",
         method="GET",
         category=ToolCategory.DATA_QUERY,
@@ -894,7 +897,7 @@ def create_fcds_tools(registry: Optional[GridToolRegistry] = None) -> list[BaseT
     pause_execution = HttpToolAdapter(
         name="pause_plan_execution",
         description="暂停方案执行。",
-        base_url=FCDS_BASE_URL,
+        base_url=FCDS_EXECUTION_URL,
         endpoint="/api/v1/execution/pause",
         method="POST",
         category=ToolCategory.EXECUTION,
@@ -932,7 +935,7 @@ def create_fcds_tools(registry: Optional[GridToolRegistry] = None) -> list[BaseT
     rollback_execution = HttpToolAdapter(
         name="rollback_execution",
         description="回滚已执行的操作。",
-        base_url=FCDS_BASE_URL,
+        base_url=FCDS_EXECUTION_URL,
         endpoint="/api/v1/execution/rollback",
         method="POST",
         category=ToolCategory.EXECUTION,

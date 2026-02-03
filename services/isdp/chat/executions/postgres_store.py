@@ -87,17 +87,15 @@ class PostgresExecutionStore:
         """
         try:
             asyncio.get_running_loop()
-            # We're in an async context - cannot safely run sync
-            raise RuntimeError(
-                "PostgresExecutionStore sync methods cannot be called from async context. "
-                "Use the *_async methods instead (e.g., create_async, update_async)."
-            )
-        except RuntimeError as e:
-            if "no running event loop" in str(e).lower():
-                # No running loop, safe to run
-                return asyncio.run(coro)
-            # Re-raise our custom error or other RuntimeErrors
-            raise
+        except RuntimeError:
+            # No running event loop — safe to create one
+            return asyncio.run(coro)
+
+        # If we reach here, there IS a running event loop — cannot run sync
+        raise RuntimeError(
+            "PostgresExecutionStore sync methods cannot be called from async context. "
+            "Use the *_async methods instead (e.g., create_async, update_async)."
+        )
 
     def ensure_can_start(self, user_id: str, session_id: str) -> None:
         """Ensure execution limits allow a new execution to start.

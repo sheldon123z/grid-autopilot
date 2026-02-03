@@ -43,7 +43,7 @@ class TestConfig:
         reset_config()
         config = get_config()
         assert config.host == "0.0.0.0"
-        assert config.port == 8080
+        assert config.port == 8103
         assert config.debug is False
 
 

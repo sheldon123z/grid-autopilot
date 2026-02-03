@@ -13,6 +13,7 @@ Features:
 
 import logging
 import random
+import threading
 from typing import Optional, List
 from contextlib import contextmanager
 from dataclasses import dataclass
@@ -82,8 +83,9 @@ class ReadWriteSplitConfig:
         self.pool_pre_ping = pool_pre_ping
         self.echo = echo
 
-        # Round-robin counter
+        # Round-robin counter (thread-safe)
         self._round_robin_index = 0
+        self._round_robin_lock = threading.Lock()
 
         logger.info(f"Read-write split configured: 1 primary, {len(self.replica_urls)} replicas")
         if not self.replica_urls:
@@ -204,9 +206,10 @@ class ReadWriteSplitPool:
         if self.config.load_balance_strategy == "random":
             engine = random.choice(self.replica_engines)
         elif self.config.load_balance_strategy == "round_robin":
-            index = self.config._round_robin_index % len(self.replica_engines)
+            with self.config._round_robin_lock:
+                index = self.config._round_robin_index % len(self.replica_engines)
+                self.config._round_robin_index += 1
             engine = self.replica_engines[index]
-            self.config._round_robin_index += 1
         else:
             # Default to random
             engine = random.choice(self.replica_engines)
@@ -230,9 +233,10 @@ class ReadWriteSplitPool:
         if self.config.load_balance_strategy == "random":
             session_maker = random.choice(self.replica_session_makers)
         elif self.config.load_balance_strategy == "round_robin":
-            index = self.config._round_robin_index % len(self.replica_session_makers)
+            with self.config._round_robin_lock:
+                index = self.config._round_robin_index % len(self.replica_session_makers)
+                self.config._round_robin_index += 1
             session_maker = self.replica_session_makers[index]
-            self.config._round_robin_index += 1
         else:
             session_maker = random.choice(self.replica_session_makers)
 

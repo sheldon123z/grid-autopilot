@@ -558,7 +558,10 @@ async def approval_node(state: SchedulingState) -> Command[Literal["plan_generat
 
     decision = interrupt(approval_request)
 
-    if isinstance(decision, dict):
+    if decision is None:
+        approved = False
+        reason = "No response received (timeout or interrupt cancelled)"
+    elif isinstance(decision, dict):
         approved = decision.get("approved", False)
         reason = decision.get("reason", "")
     elif isinstance(decision, str):

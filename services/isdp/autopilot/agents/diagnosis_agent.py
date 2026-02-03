@@ -145,7 +145,7 @@ class GridDiagnosisAgent(Agent[DiagnosisState]):
         self,
         name: str = "grid_diagnoser",
         llm_fn: Optional[Callable[[list[dict]], Awaitable[str]]] = None,
-        knowledge_service_url: str = "http://knowledge-service:8080",
+        knowledge_service_url: str = "http://gmcp-knowledge:8007",
         max_iterations: int = 10,
         **kwargs: Any,
     ):

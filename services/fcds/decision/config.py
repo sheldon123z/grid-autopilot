@@ -58,7 +58,7 @@ class ServiceConfig(BaseModel):
     """FCDS Decision service configuration."""
 
     host: str = Field(default="0.0.0.0", description="Service host")
-    port: int = Field(default=8080, description="Service port")
+    port: int = Field(default=8204, description="Service port")
     log_level: str = Field(default="INFO", description="Logging level")
 
     # JWT Authentication

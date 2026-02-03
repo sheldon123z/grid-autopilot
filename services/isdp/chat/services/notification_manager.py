@@ -470,8 +470,8 @@ class NotificationManager:
             completed_at=data.get("completed_at"),
         )
 
-        # Call registered callbacks
-        for callback in self._notification_callbacks:
+        # Call registered callbacks (snapshot to avoid mutation during iteration)
+        for callback in list(self._notification_callbacks):
             try:
                 await callback(data)
             except Exception as e:

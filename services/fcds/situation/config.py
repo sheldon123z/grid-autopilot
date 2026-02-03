@@ -70,7 +70,7 @@ class ServiceConfig(BaseModel):
     """Service configuration"""
 
     host: str = Field(default="0.0.0.0", description="Service host")
-    port: int = Field(default=8080, description="Service port")
+    port: int = Field(default=8202, description="Service port")
 
     # JWT Authentication
     jwt_secret_key: str = Field(

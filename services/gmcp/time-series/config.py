@@ -235,7 +235,7 @@ class ServiceConfig(BaseSettings):
     service_name: str = Field(default="gmcp-time-series", description="Service name")
     service_version: str = Field(default="1.0.0", description="Service version")
     host: str = Field(default="0.0.0.0", description="Service host")
-    port: int = Field(default=8001, ge=1, le=65535, description="Service port")
+    port: int = Field(default=8002, ge=1, le=65535, description="Service port")
     workers: int = Field(default=4, ge=1, description="Number of workers")
     log_level: LogLevel = Field(default=LogLevel.INFO, description="Log level")
     debug: bool = Field(default=False, description="Debug mode")

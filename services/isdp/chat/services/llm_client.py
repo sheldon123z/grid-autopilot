@@ -317,6 +317,8 @@ class UnifiedLLMClient:
         )
 
         provider = self._manager.get_primary_provider() if self._manager else self._provider
+        if provider is None:
+            raise RuntimeError("LLM provider not initialized. Check configuration.")
 
         async for chunk in provider.astream_chat(converted_messages, config=config, **kwargs):
             # Convert to OpenAI-compatible streaming format

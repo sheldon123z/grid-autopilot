@@ -23,7 +23,7 @@ class AgentConfig(BaseModel):
     """
 
     llm_endpoint: str = Field(
-        default="http://localhost:8000/v1", description="LLM inference service endpoint"
+        default="http://localhost:8101/v1", description="LLM inference service endpoint"
     )
     llm_model: str = Field(
         default="qwen2.5-72b", description="Model identifier for scheduling agent"
@@ -111,7 +111,7 @@ class ServiceConfig(BaseSettings):
     """
 
     host: str = Field(default="0.0.0.0", description="Service host address")
-    port: int = Field(default=8080, ge=1, le=65535, description="Service port")
+    port: int = Field(default=8103, ge=1, le=65535, description="Service port")
     debug: bool = Field(default=False, description="Enable debug mode")
     environment: str = Field(default="development", description="Runtime environment")
     # JWT Authentication
@@ -130,13 +130,13 @@ class ServiceConfig(BaseSettings):
 
     # External service endpoints
     topology_service_url: str = Field(
-        default="http://gmcp-topology:8080", description="Topology service endpoint"
+        default="http://gmcp-topology:8005", description="Topology service endpoint"
     )
     risk_check_service_url: str = Field(
-        default="http://isdp-risk-check:8080", description="Risk check service endpoint"
+        default="http://isdp-risk-check:8104", description="Risk check service endpoint"
     )
     knowledge_service_url: str = Field(
-        default="http://gmcp-knowledge:8080", description="Knowledge graph service endpoint"
+        default="http://gmcp-knowledge:8007", description="Knowledge graph service endpoint"
     )
 
     class Config:

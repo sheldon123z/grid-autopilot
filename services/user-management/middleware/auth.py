@@ -48,7 +48,11 @@ class CurrentUser:
         if "*:*" in self.permissions:
             return True
 
-        resource, action = permission.split(":")
+        # Validate permission format (must be "resource:action")
+        if ":" not in permission:
+            return permission in self.permissions
+
+        resource, action = permission.split(":", 1)
         wildcard = f"{resource}:*"
         if wildcard in self.permissions:
             return True

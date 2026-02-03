@@ -214,7 +214,7 @@ class ServiceSettings(BaseSettings):
 
     service_name: str = Field(default="isdp-chat")
     host: str = Field(default="0.0.0.0")
-    port: int = Field(default=8102, ge=1, le=65535)
+    port: int = Field(default=8110, ge=1, le=65535)
     debug: bool = Field(default=False)
     # Environment (development, staging, production)
     environment: str = Field(default="development", env="ENVIRONMENT")

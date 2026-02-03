@@ -121,13 +121,13 @@ class AppConfig(BaseModel):
 
     # 外部服务配置
     decision_service_url: Optional[str] = Field(
-        default="http://decision:8080", description="决策服务URL"
+        default="http://decision:8204", description="决策服务URL"
     )
     diagnosis_service_url: Optional[str] = Field(
-        default="http://diagnosis:8080", description="诊断服务URL"
+        default="http://diagnosis:8203", description="诊断服务URL"
     )
     evaluation_service_url: Optional[str] = Field(
-        default="http://evaluation:8080", description="评估服务URL"
+        default="http://situation:8202", description="态势评估服务URL"
     )
 
     class Config:

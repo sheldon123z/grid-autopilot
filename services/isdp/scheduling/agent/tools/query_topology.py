@@ -100,7 +100,7 @@ class QueryTopologyTool(BaseTool[TopologyQueryResult]):
     equipment and connection information needed for scheduling decisions.
     """
 
-    def __init__(self, topology_service_url: str = "http://gmcp-topology:8080"):
+    def __init__(self, topology_service_url: str = "http://gmcp-topology:8005"):
         """Initialize the topology query tool.
 
         Args:

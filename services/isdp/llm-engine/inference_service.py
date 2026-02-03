@@ -669,6 +669,15 @@ class VLLMBackend(LLMBackend):
         """Check if vLLM backend is ready."""
         return self._ready
 
+    @staticmethod
+    def _parse_finish_reason(raw: str) -> FinishReason:
+        """Parse finish_reason safely, falling back to STOP for unknown values."""
+        try:
+            return FinishReason(raw)
+        except ValueError:
+            logger.debug(f"Unknown finish_reason '{raw}', defaulting to STOP")
+            return FinishReason.STOP
+
     async def complete(
         self,
         prompt: str,
@@ -696,6 +705,10 @@ class VLLMBackend(LLMBackend):
 
             latency_ms = (time.time() - start_time) * 1000
 
+            raw_choices = data.get("choices", [])
+            if not raw_choices:
+                raise InferenceError("No choices returned from vLLM completion")
+
             return CompletionResponse(
                 id=data.get("id", f"cmpl-{uuid.uuid4().hex[:8]}"),
                 object="text_completion",
@@ -705,9 +718,9 @@ class VLLMBackend(LLMBackend):
                     CompletionChoice(
                         index=c.get("index", 0),
                         text=c.get("text", ""),
-                        finish_reason=FinishReason(c.get("finish_reason", "stop")),
+                        finish_reason=self._parse_finish_reason(c.get("finish_reason", "stop")),
                     )
-                    for c in data.get("choices", [])
+                    for c in raw_choices
                 ],
                 usage=TokenUsage(
                     prompt_tokens=data.get("usage", {}).get("prompt_tokens", 0),
@@ -748,6 +761,10 @@ class VLLMBackend(LLMBackend):
 
             latency_ms = (time.time() - start_time) * 1000
 
+            raw_choices = data.get("choices", [])
+            if not raw_choices:
+                raise InferenceError("No choices returned from vLLM chat completion")
+
             return ChatCompletionResponse(
                 id=data.get("id", f"chatcmpl-{uuid.uuid4().hex[:8]}"),
                 object="chat.completion",
@@ -760,9 +777,9 @@ class VLLMBackend(LLMBackend):
                             role=c.get("message", {}).get("role", "assistant"),
                             content=c.get("message", {}).get("content", ""),
                         ),
-                        finish_reason=FinishReason(c.get("finish_reason", "stop")),
+                        finish_reason=self._parse_finish_reason(c.get("finish_reason", "stop")),
                     )
-                    for c in data.get("choices", [])
+                    for c in raw_choices
                 ],
                 usage=TokenUsage(
                     prompt_tokens=data.get("usage", {}).get("prompt_tokens", 0),
@@ -896,7 +913,7 @@ class InferenceService:
             raise ModelNotReadyError("Inference service not ready")
 
         config = GenerationConfig(
-            max_tokens=max_tokens or self._default_config.max_tokens,
+            max_tokens=max_tokens if max_tokens is not None else self._default_config.max_tokens,
             temperature=(
                 temperature if temperature is not None else self._default_config.temperature
             ),
@@ -951,7 +968,7 @@ class InferenceService:
                 )
 
         config = GenerationConfig(
-            max_tokens=max_tokens or self._default_config.max_tokens,
+            max_tokens=max_tokens if max_tokens is not None else self._default_config.max_tokens,
             temperature=(
                 temperature if temperature is not None else self._default_config.temperature
             ),

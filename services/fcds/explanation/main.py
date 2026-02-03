@@ -46,6 +46,7 @@ from models import (
     ReasoningChainResponse,
     RiskAnalysisRequest,
     RiskAnalysisResponse,
+    SeverityLevel,
 )
 
 # 配置日志
@@ -329,7 +330,7 @@ async def analyze_risks(
         overall_risk = request.decision_data.get("risk_score", 0.0)
         if not overall_risk and risk_factors:
             # 如果没有提供总体风险，基于风险因素计算
-            overall_risk = sum(r.probability * (0.25 * (list(r.severity).index(r.severity.value) + 1)) for r in risk_factors) / len(risk_factors)
+            overall_risk = sum(r.probability * (0.25 * (list(SeverityLevel).index(r.severity) + 1)) for r in risk_factors) / len(risk_factors)
 
         risk_level = app_state.explainer._determine_risk_level(overall_risk)
 

@@ -133,7 +133,7 @@ class EstimateRiskTool(BaseTool[RiskEstimateResult]):
     equipment reliability, safety, load impact, and weather conditions.
     """
 
-    def __init__(self, risk_service_url: str = "http://isdp-risk-check:8080"):
+    def __init__(self, risk_service_url: str = "http://isdp-risk-check:8104"):
         """Initialize the risk estimation tool.
 
         Args:

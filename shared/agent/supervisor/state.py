@@ -100,14 +100,15 @@ def _add_agent_execs(
 ) -> list[AgentExecInfo]:
     """合并 Agent 执行信息列表（按 agent_name 更新或追加）"""
     result = list(existing) if existing else []
-    existing_names = {a.get("agent_name"): i for i, a in enumerate(result)}
+    existing_names = {a.get("agent_name"): i for i, a in enumerate(result) if a.get("agent_name") is not None}
     for item in new:
         name = item.get("agent_name")
-        if name in existing_names:
+        if name is not None and name in existing_names:
             result[existing_names[name]] = item
         else:
             result.append(item)
-            existing_names[name] = len(result) - 1
+            if name is not None:
+                existing_names[name] = len(result) - 1
     return result
 
 
@@ -116,14 +117,15 @@ def _add_todo_items(
 ) -> list[TodoItem]:
     """合并 TodoItem 列表（按 id 更新或追加）"""
     result = list(existing) if existing else []
-    existing_ids = {t.get("id"): i for i, t in enumerate(result)}
+    existing_ids = {t.get("id"): i for i, t in enumerate(result) if t.get("id") is not None}
     for item in new:
         tid = item.get("id")
-        if tid in existing_ids:
+        if tid is not None and tid in existing_ids:
             result[existing_ids[tid]] = item
         else:
             result.append(item)
-            existing_ids[tid] = len(result) - 1
+            if tid is not None:
+                existing_ids[tid] = len(result) - 1
     return result
 
 
@@ -132,14 +134,15 @@ def _add_interventions(
 ) -> list[InterventionRequest]:
     """合并干预请求列表（按 id 更新或追加）"""
     result = list(existing) if existing else []
-    existing_ids = {i.get("id"): idx for idx, i in enumerate(result)}
+    existing_ids = {i.get("id"): idx for idx, i in enumerate(result) if i.get("id") is not None}
     for item in new:
         iid = item.get("id")
-        if iid in existing_ids:
+        if iid is not None and iid in existing_ids:
             result[existing_ids[iid]] = item
         else:
             result.append(item)
-            existing_ids[iid] = len(result) - 1
+            if iid is not None:
+                existing_ids[iid] = len(result) - 1
     return result
 
 

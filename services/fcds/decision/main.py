@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Any
 
 from fastapi import Depends, FastAPI, HTTPException, status
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
@@ -187,6 +188,15 @@ app = FastAPI(
 
 # Setup global error handlers
 setup_fastapi_error_handlers(app)
+
+# Setup CORS middleware
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:3000", "http://localhost:5173"],
+    allow_credentials=True,
+    allow_methods=["GET", "POST", "PUT", "DELETE", "PATCH"],
+    allow_headers=["Authorization", "Content-Type", "X-Request-ID"],
+)
 
 # Setup FastAPI tracing
 setup_fastapi_tracing(app, service_name="fcds-decision")
@@ -528,17 +538,6 @@ def _get_expected_outcomes(decision: Decision) -> dict[str, Any]:
         "operational_cost": f"{decision.expected_cost:.0f} yuan",
         "success_probability": f"{decision.confidence_score * 100:.1f}%",
     }
-
-
-# Exception handler
-@app.exception_handler(Exception)
-async def global_exception_handler(request, exc):
-    """Global exception handler."""
-    logger.error(f"Unhandled exception: {exc}", exc_info=True)
-    return JSONResponse(
-        status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-        content={"detail": "Internal server error"},
-    )
 
 
 if __name__ == "__main__":

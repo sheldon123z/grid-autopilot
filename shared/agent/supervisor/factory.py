@@ -60,7 +60,7 @@ def _build_human_intervention_node(
                 task_text = str(last_message.content)
             if hasattr(last_message, "additional_kwargs"):
                 metadata = last_message.additional_kwargs
-                confidence = metadata.get("confidence_score")
+                confidence = metadata.get("confidence_score") if metadata else None
 
         failure_count = context.get("failure_count", 0)
         user_message = context.get("original_user_message", "")
