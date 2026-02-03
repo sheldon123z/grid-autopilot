@@ -336,6 +336,11 @@ class MockCEPEngine:
 
             self._completed_matches.append(match)
 
+            # Prevent memory leak: limit completed matches history
+            max_completed_matches = 1000
+            if len(self._completed_matches) > max_completed_matches:
+                self._completed_matches = self._completed_matches[-max_completed_matches:]
+
             # Build output event
             output_event = {
                 "event_type": rule.output_event_type,
@@ -369,6 +374,14 @@ class MockCEPEngine:
                 event_data=matching_events,
             )
             self._partial_matches[rule_id].append(partial)
+
+            # Prevent memory leak: limit partial matches per rule
+            max_partial_per_rule = 100
+            if len(self._partial_matches[rule_id]) > max_partial_per_rule:
+                # Keep only the most recent partial matches
+                self._partial_matches[rule_id] = self._partial_matches[rule_id][
+                    -max_partial_per_rule:
+                ]
 
         return None
 

@@ -445,6 +445,7 @@ class ToolExecutor:
         self.max_retries = max_retries
         self.retry_delay_seconds = retry_delay_seconds
         self._traces: list[ExecutionTrace] = []
+        self._max_traces: int = 1000  # Prevent unbounded memory growth
         self._status_callbacks: list[Callable[[ExecutionTrace], None]] = []
 
     def register_tool(self, tool: ToolAdapter) -> None:
@@ -544,6 +545,9 @@ class ToolExecutor:
                     trace.completed_at = datetime.utcnow()
 
         self._traces.append(trace)
+        # Prevent unbounded memory growth: evict oldest traces
+        if len(self._traces) > self._max_traces:
+            self._traces = self._traces[-self._max_traces:]
         self._notify_status(trace)
         return trace
 

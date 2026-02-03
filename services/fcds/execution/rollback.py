@@ -94,24 +94,32 @@ class RollbackManager:
 
         logger.info(f"Rolling back {len(steps_to_rollback)} steps")
 
+        # Save original status for recovery if rollback completely fails
+        original_status = execution.status
+
         # Update execution status
         execution.status = ExecutionStatus.ROLLBACK
 
-        # Execute rollback for each step
+        # Execute rollback for each step, tracking original states for recovery
         errors = []
         successfully_rolled_back = 0
+        rolled_back_steps = []  # Track for recovery
 
         for step in steps_to_rollback:
+            original_step_status = step.status
             try:
                 await self._rollback_step(execution.execution_id, step.step_id)
                 step.status = StepStatus.ROLLED_BACK
                 successfully_rolled_back += 1
+                rolled_back_steps.append(step)
                 logger.info(f"Successfully rolled back step {step.step_id}")
 
             except Exception as e:
                 error_msg = f"Failed to rollback step {step.step_id}: {str(e)}"
                 errors.append(error_msg)
                 logger.error(error_msg)
+                # Stop rollback on first failure to prevent inconsistent state
+                break
 
         # Determine overall rollback status
         if successfully_rolled_back == len(steps_to_rollback):
@@ -120,6 +128,8 @@ class RollbackManager:
             rollback_status = "partial"
         else:
             rollback_status = "failed"
+            # Restore original execution status if no steps were rolled back
+            execution.status = original_status
 
         result = {
             "status": rollback_status,

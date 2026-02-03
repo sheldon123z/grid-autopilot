@@ -1,5 +1,6 @@
 """Database connection utilities."""
 
+import asyncio
 import json
 from pathlib import Path
 from typing import Optional
@@ -9,6 +10,7 @@ import asyncpg
 from ..config import ServiceSettings
 
 _pool: Optional[asyncpg.Pool] = None
+_pool_lock: asyncio.Lock = asyncio.Lock()
 
 
 async def _init_connection(conn: asyncpg.Connection) -> None:
@@ -34,22 +36,33 @@ def get_pool() -> asyncpg.Pool:
 
 
 async def init_pool(settings: ServiceSettings) -> asyncpg.Pool:
-    """Initialize the asyncpg connection pool."""
+    """Initialize the asyncpg connection pool.
+
+    Uses double-checked locking to prevent race conditions where multiple
+    coroutines might try to create the pool simultaneously.
+    """
     global _pool
-    if _pool is None:
-        db = settings.database
-        _pool = await asyncpg.create_pool(
-            host=db.host,
-            port=db.port,
-            user=db.user,
-            password=db.password or None,
-            database=db.database,
-            min_size=1,
-            max_size=db.max_connections,
-            timeout=30,
-            command_timeout=60,
-            init=_init_connection,
-        )
+    # Fast path: pool already exists
+    if _pool is not None:
+        return _pool
+
+    # Slow path: acquire lock and check again
+    async with _pool_lock:
+        # Double-check after acquiring lock
+        if _pool is None:
+            db = settings.database
+            _pool = await asyncpg.create_pool(
+                host=db.host,
+                port=db.port,
+                user=db.user,
+                password=db.password or None,
+                database=db.database,
+                min_size=1,
+                max_size=db.max_connections,
+                timeout=30,
+                command_timeout=60,
+                init=_init_connection,
+            )
     return _pool
 
 

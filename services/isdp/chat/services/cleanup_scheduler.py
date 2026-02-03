@@ -186,12 +186,11 @@ class CleanupScheduler:
         next_run = datetime.combine(now.date(), target_time, tzinfo=timezone.utc)
         if next_run <= now:
             # Already passed today, schedule for tomorrow
-            next_run = datetime.combine(
-                now.date(),
-                target_time,
-                tzinfo=timezone.utc,
-            )
-            next_run = next_run.replace(day=now.day + 1)
+            # Use timedelta(days=1) instead of replace(day=...) to avoid
+            # month boundary overflow (e.g., day 31 + 1 in a 30-day month)
+            from datetime import timedelta
+
+            next_run = next_run + timedelta(days=1)
 
         return (next_run - now).total_seconds()
 

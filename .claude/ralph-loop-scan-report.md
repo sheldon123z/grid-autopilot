@@ -1,5 +1,91 @@
 # Ralph Loop Scan Report
 
+## Round 12 Completed (New Cycle Round 2)
+
+**Start Time**: 2026-02-03T05:15:00Z
+**Phase**: Phase 1 + Phase 2 - 关键路径 + 服务间通信
+
+---
+
+## Round 12 Findings
+
+### Fixed This Round (6 files, 8 bugs)
+
+| ID | File | Severity | Type | Description |
+|----|------|----------|------|-------------|
+| R12-1 | services/isdp/chat/database/connection.py | P1 | bug | init_pool 竞争条件：添加 asyncio.Lock 双重检查锁定 |
+| R12-2 | services/isdp/chat/services/agent_orchestrator.py | P1 | bug | _active_executions 并发访问保护：所有读写加 asyncio.Lock |
+| R12-3 | services/isdp/chat/services/agent_orchestrator.py | P1 | bug | _wait_for_intervention 遍历时修改列表：用 list() 复制 |
+| R12-4 | services/isdp/chat/services/cleanup_scheduler.py | P1 | bug | _calculate_sleep_duration 月末日期溢出：replace(day+1)→timedelta(days=1) |
+| R12-5 | services/fcds/alarm-fusion/cep_engine.py | P2 | bug | partial_matches 内存泄漏：限制每规则最大100条 |
+| R12-6 | services/fcds/alarm-fusion/cep_engine.py | P2 | bug | completed_matches 内存泄漏：限制最大1000条历史 |
+| R12-7 | services/fcds/execution/rollback.py | P1 | bug | 非事务性回滚：失败时恢复原始状态+停止继续回滚 |
+| R12-8 | services/isdp/autopilot/core/tool_executor.py | P2 | bug | _traces 列表无限增长：添加 FIFO 驱逐（最大1000条）|
+
+### Key Changes
+
+**connection.py 双重检查锁定**:
+```python
+_pool_lock: asyncio.Lock = asyncio.Lock()
+
+async def init_pool(settings):
+    if _pool is not None:      # 快速路径
+        return _pool
+    async with _pool_lock:      # 慢速路径
+        if _pool is None:       # 双重检查
+            _pool = await asyncpg.create_pool(...)
+    return _pool
+```
+
+**agent_orchestrator.py 锁保护**:
+```python
+self._executions_lock = asyncio.Lock()
+# 所有 _active_executions 读写操作都加锁保护
+async with self._executions_lock:
+    self._active_executions[session_id] = exec_ctx
+# finally 中使用 pop() 替代 del 避免 KeyError
+async with self._executions_lock:
+    self._active_executions.pop(session_id, None)
+```
+
+**cleanup_scheduler.py 日期修复**:
+```python
+# 之前：replace(day=now.day + 1) 月末溢出
+# 修复：next_run + timedelta(days=1)
+```
+
+**rollback.py 原子性改进**:
+```python
+# 保存原始状态用于恢复
+original_status = execution.status
+# 回滚步骤失败时 break 停止，避免不一致
+# 如果没有步骤成功回滚，恢复原始状态
+if rollback_status == "failed":
+    execution.status = original_status
+```
+
+### Deferred Issues (Round 12)
+
+| ID | File | Severity | Type | Description |
+|----|------|----------|------|-------------|
+| R12-D1 | services/fcds/situation/situation_evaluator.py | P1 | bug | _calculate_confidence 除零/NaN 风险 |
+| R12-D2 | services/fcds/alarm-fusion/alarm_processor.py | P1 | bug | device_info_provider 同步调用阻塞异步上下文 |
+| R12-D3 | services/fcds/decision/environment.py | P1 | bug | state 并发修改无锁保护 |
+| R12-D4 | services/fcds/explanation/explainer.py | P2 | bug | 空 steps 列表时引用不存在的步骤 |
+| R12-D5 | services/fcds/alarm-fusion/main.py | P2 | bug | WebSocket 广播无超时 (遗留) |
+
+### Syntax Verification
+```
+✅ connection.py OK
+✅ agent_orchestrator.py OK
+✅ cleanup_scheduler.py OK
+✅ tool_executor.py OK
+✅ cep_engine.py OK
+✅ rollback.py OK
+```
+
+---
+
 ## Round 11 Completed (New Cycle Round 1)
 
 **Start Time**: 2026-02-03T04:45:00Z

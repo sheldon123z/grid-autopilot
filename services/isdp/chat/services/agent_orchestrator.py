@@ -126,8 +126,9 @@ class AgentOrchestrator:
         self.db_pool = db_pool
         self.timeout_seconds = timeout_seconds
 
-        # Execution tracking
+        # Execution tracking with lock for thread-safe access
         self._active_executions: dict[str, ExecutionContext] = {}
+        self._executions_lock = asyncio.Lock()
 
         # Loop closure components
         self._executor = AgentExecutor()
@@ -165,13 +166,14 @@ class AgentOrchestrator:
         trace_id = str(uuid4())
         start_time = time.time()
 
-        # Register execution context
+        # Register execution context with lock protection
         exec_ctx = ExecutionContext(
             session_id=session_id,
             trace_id=trace_id,
             user_id=user_id,
         )
-        self._active_executions[session_id] = exec_ctx
+        async with self._executions_lock:
+            self._active_executions[session_id] = exec_ctx
 
         try:
             # Ensure session exists
@@ -282,9 +284,9 @@ class AgentOrchestrator:
             )
 
         finally:
-            # Cleanup
-            if session_id in self._active_executions:
-                del self._active_executions[session_id]
+            # Cleanup with lock protection
+            async with self._executions_lock:
+                self._active_executions.pop(session_id, None)
 
     async def stream_agent(
         self,
@@ -309,13 +311,14 @@ class AgentOrchestrator:
         """
         trace_id = str(uuid4())
 
-        # Register execution context
+        # Register execution context with lock protection
         exec_ctx = ExecutionContext(
             session_id=session_id,
             trace_id=trace_id,
             user_id=user_id,
         )
-        self._active_executions[session_id] = exec_ctx
+        async with self._executions_lock:
+            self._active_executions[session_id] = exec_ctx
 
         try:
             # Ensure session exists
@@ -403,8 +406,8 @@ class AgentOrchestrator:
             }
 
         finally:
-            if session_id in self._active_executions:
-                del self._active_executions[session_id]
+            async with self._executions_lock:
+                self._active_executions.pop(session_id, None)
 
     async def cancel_agent(self, session_id: str) -> bool:
         """
@@ -416,7 +419,8 @@ class AgentOrchestrator:
         Returns:
             True if cancellation was successful
         """
-        exec_ctx = self._active_executions.get(session_id)
+        async with self._executions_lock:
+            exec_ctx = self._active_executions.get(session_id)
         if not exec_ctx:
             return False
 
@@ -490,8 +494,9 @@ class AgentOrchestrator:
         )
 
         if result:
-            # Signal waiting stream to continue
-            exec_ctx = self._active_executions.get(session_id)
+            # Signal waiting stream to continue with lock protection
+            async with self._executions_lock:
+                exec_ctx = self._active_executions.get(session_id)
             if exec_ctx:
                 # Store resolution for stream to pick up
                 exec_ctx.partial_results.append({
@@ -600,10 +605,12 @@ class AgentOrchestrator:
         poll_interval = 1.0
 
         while time.time() - start_time < timeout:
-            # Check execution context for resolution
-            exec_ctx = self._active_executions.get(session_id)
+            # Check execution context for resolution with lock
+            async with self._executions_lock:
+                exec_ctx = self._active_executions.get(session_id)
             if exec_ctx:
-                for result in exec_ctx.partial_results:
+                # Iterate over a copy to avoid modifying list during iteration
+                for result in list(exec_ctx.partial_results):
                     if (
                         result.get("type") == "intervention_resolved"
                         and result.get("intervention_id") == intervention_id
