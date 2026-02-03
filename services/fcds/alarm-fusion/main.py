@@ -209,10 +209,10 @@ class WebSocketManager:
                 continue
 
             try:
-                await ws.send_json(message)
+                await asyncio.wait_for(ws.send_json(message), timeout=5.0)
                 sent_count += 1
                 self._metrics["total_messages_sent"] += 1
-            except Exception:
+            except (asyncio.TimeoutError, Exception):
                 disconnected.append(ws)
                 self._metrics["connection_errors"] += 1
 

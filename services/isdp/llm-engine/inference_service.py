@@ -846,8 +846,14 @@ class InferenceService:
 
         await self._backend.initialize()
         self._default_config = GenerationConfig.from_config(self.config)
-        self._initialized = True
 
+        if not await self._backend.is_ready():
+            logger.warning(
+                f"Backend {self.config.backend} initialized but not ready "
+                "(vLLM server may be unreachable)"
+            )
+
+        self._initialized = True
         logger.info("Inference service initialized")
 
     async def shutdown(self) -> None:
@@ -962,20 +968,27 @@ class InferenceService:
 
 # Global inference service instance
 _inference_service: Optional[InferenceService] = None
+_inference_service_lock: asyncio.Lock = asyncio.Lock()
 
 
 async def get_inference_service() -> InferenceService:
     """Get the global inference service instance."""
     global _inference_service
-    if _inference_service is None:
-        _inference_service = InferenceService()
-        await _inference_service.initialize()
+    if _inference_service is not None:
+        return _inference_service
+    async with _inference_service_lock:
+        if _inference_service is None:
+            _inference_service = InferenceService()
+            await _inference_service.initialize()
     return _inference_service
 
 
 async def create_inference_service(config: ServiceConfig) -> InferenceService:
     """Create and set the global inference service."""
     global _inference_service
-    _inference_service = InferenceService(config)
-    await _inference_service.initialize()
+    async with _inference_service_lock:
+        if _inference_service is not None:
+            await _inference_service.shutdown()
+        _inference_service = InferenceService(config)
+        await _inference_service.initialize()
     return _inference_service

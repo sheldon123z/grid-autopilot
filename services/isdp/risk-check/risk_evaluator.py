@@ -15,10 +15,16 @@ try:
     from .config import RiskConfig
 except ImportError:  # pragma: no cover - fallback for direct module imports
     from config import RiskConfig  # type: ignore
-from contingency_analysis import (
-    ContingencyAnalysisResult,
-)
-from power_flow import PowerFlowResult
+
+try:
+    from .contingency_analysis import ContingencyAnalysisResult
+except ImportError:  # pragma: no cover - fallback for direct module imports
+    from contingency_analysis import ContingencyAnalysisResult  # type: ignore
+
+try:
+    from .power_flow import PowerFlowResult
+except ImportError:  # pragma: no cover - fallback for direct module imports
+    from power_flow import PowerFlowResult  # type: ignore
 
 
 class RiskLevel(str, Enum):
@@ -349,13 +355,14 @@ class RiskEvaluator:
             [f for f in risk_factors if f.category == RiskCategory.CONTINGENCY]
         )
 
-        # Calculate overall score
-        overall_score = (
+        # Calculate overall score (clamped to valid range for Pydantic model)
+        overall_score = min(max(
             voltage_score * self.config.voltage_weight
             + loading_score * self.config.loading_weight
             + stability_score * self.config.stability_weight
-            + contingency_score * self.config.contingency_weight
-        )
+            + contingency_score * self.config.contingency_weight,
+            0.0,
+        ), 100.0)
 
         # Determine overall risk level
         overall_level = self._score_to_level(overall_score)
@@ -537,7 +544,7 @@ class RiskEvaluator:
 
         if high_loading_lines:
             worst_line = max(high_loading_lines, key=lambda ln: ln.loading_pct)
-            score = (worst_line.loading_pct - thresholds.normal_loading_pct) / 10 * 20
+            score = min((worst_line.loading_pct - thresholds.normal_loading_pct) / 10 * 20, 100)
 
             factors.append(
                 RiskFactor(
@@ -638,12 +645,11 @@ class RiskEvaluator:
                 )
 
         # Generator reactive power limits
-        gens_at_limit = [
-            gen for gen in pf_result.generator_results if gen.at_q_limit and gen.in_service
-        ]
+        in_service_gens = [gen for gen in pf_result.generator_results if gen.in_service]
+        gens_at_limit = [gen for gen in in_service_gens if gen.at_q_limit]
 
-        if gens_at_limit:
-            limit_ratio = len(gens_at_limit) / len(pf_result.generator_results) * 100
+        if gens_at_limit and in_service_gens:
+            limit_ratio = len(gens_at_limit) / len(in_service_gens) * 100
             limit_score = min(limit_ratio * 0.5, 50)
             limit_level = (
                 RiskLevel.HIGH

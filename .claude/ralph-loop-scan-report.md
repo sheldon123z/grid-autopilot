@@ -1,5 +1,115 @@
 # Ralph Loop Scan Report
 
+## Round 13 Completed (New Cycle Round 3)
+
+**Start Time**: 2026-02-03T06:00:00Z
+**Phase**: Phase 1 + Phase 3 - 关键路径 + 大文件扫描 (>800行)
+
+---
+
+## Round 13 Findings
+
+### Deferred Issues Resolved (from R12)
+
+| ID | File | Severity | Resolution |
+|----|------|----------|------------|
+| R12-D1 | situation_evaluator.py:398 | P1→**Fixed** | 添加 shape[1]≤1 保护，避免 np.log(0)/除零 |
+| R12-D2 | alarm_processor.py:395 | P1→**Fixed** | 支持 async/sync provider：检测协程并 await |
+| R12-D3 | environment.py step() | P1→**Downgraded P3** | Mock RL 训练环境，单线程顺序 step()，无并发风险 |
+| R12-D4 | explainer.py:213 | P2→**False Positive** | 追踪步骤编号确认依赖关系正确，if steps: 已保护 |
+| R12-D5 | alarm-fusion/main.py broadcast | P2→**Fixed** | ws.send_json 添加 5s asyncio.wait_for 超时 |
+
+### Phase 3 Large File Scan (>800 lines)
+
+**Scan Agent 1**: inference_service.py (981行) + fcds_tools.py (975行)
+**Scan Agent 2**: safety_checker.py (956行) + risk_evaluator.py (951行)
+
+### Fixed This Round (7 files, 12 bugs)
+
+| ID | File | Severity | Type | Description |
+|----|------|----------|------|-------------|
+| R13-1 | services/fcds/situation/situation_evaluator.py | P1 | bug | _calculate_confidence 除零：shape[1]≤1 时跳过熵计算 |
+| R13-2 | services/fcds/alarm-fusion/alarm_processor.py | P1 | bug | device_info_provider 支持 async：asyncio.iscoroutine 检测 |
+| R13-3 | services/fcds/alarm-fusion/main.py | P2 | bug | WebSocket broadcast 添加 5s 超时保护 |
+| R13-4 | services/isdp/chat/tools/fcds_tools.py | P1 | bug | FCDS_BASE_URL 默认端口 8003→8201（原端口属于 vision 服务）|
+| R13-5 | services/isdp/llm-engine/inference_service.py | P1 | bug | 全局单例 asyncio.Lock 双重检查锁防竞态 |
+| R13-6 | services/isdp/llm-engine/inference_service.py | P1 | bug | create_inference_service 先 shutdown 旧实例再创建新实例 |
+| R13-7 | services/isdp/llm-engine/inference_service.py | P1 | bug | initialize 后检查 backend.is_ready() 记录警告 |
+| R13-8 | services/isdp/risk-check/safety_checker.py | P1 | bug | 裸导入 power_flow 添加 try/except ImportError fallback |
+| R13-9 | services/isdp/risk-check/risk_evaluator.py | P1 | bug | 裸导入 contingency_analysis + power_flow 添加 fallback |
+| R13-10 | services/isdp/risk-check/risk_evaluator.py | P1 | bug | Q-limit 比率分母改为仅在运行发电机数量 |
+| R13-11 | services/isdp/risk-check/safety_checker.py | P1 | bug | elements_checked 排除不在运行的线路 |
+| R13-12 | services/isdp/risk-check/risk_evaluator.py | P2 | bug | score + overall_score 添加 [0,100] 区间 clamp |
+
+### Key Changes
+
+**situation_evaluator.py 熵计算保护**:
+```python
+num_heads = last_layer_attention.shape[1] if last_layer_attention.ndim >= 2 else 0
+if num_heads > 1:  # 避免 log(0) 和 log(1)=0 除零
+    entropy = -np.sum(...)
+    max_entropy = np.log(num_heads)
+    model_confidence = float(np.clip(1.0 - np.mean(entropy)/max_entropy, 0.0, 1.0))
+```
+
+**alarm_processor.py 双模式 provider**:
+```python
+result = self.device_info_provider(alarm.device_id)
+if asyncio.iscoroutine(result):
+    device_info = await result  # async provider
+else:
+    device_info = result  # sync provider
+```
+
+**inference_service.py 单例保护**:
+```python
+_inference_service_lock = asyncio.Lock()
+
+async def get_inference_service():
+    if _inference_service is not None:
+        return _inference_service  # 快速路径
+    async with _inference_service_lock:
+        if _inference_service is None:  # 双重检查
+            ...
+
+async def create_inference_service(config):
+    async with _inference_service_lock:
+        if _inference_service is not None:
+            await _inference_service.shutdown()  # 清理旧实例
+        ...
+```
+
+**risk_evaluator.py Q-limit 修复**:
+```python
+# 之前：len(gens_at_limit) / len(pf_result.generator_results)  # 含停运机组
+# 修复：
+in_service_gens = [g for g in pf_result.generator_results if g.in_service]
+gens_at_limit = [g for g in in_service_gens if g.at_q_limit]
+limit_ratio = len(gens_at_limit) / len(in_service_gens) * 100
+```
+
+### Deferred Issues (Round 13)
+
+| ID | File | Severity | Type | Description |
+|----|------|----------|------|-------------|
+| R13-D1 | inference_service.py:708 | P2 | bug | FinishReason 枚举构造 ValueError（vLLM 返回非预期值）|
+| R13-D2 | inference_service.py:710 | P2 | bug | 空 choices 数组 IndexError |
+| R13-D3 | inference_service.py:893 | P2 | bug | max_tokens=0 falsy 被 or 替换为默认值 |
+| R13-D4 | fcds_tools.py:121,362 | P2 | bug | cluster_alarms/diagnose_fault required 字段为空数组 |
+
+### Syntax Verification
+```
+✅ situation_evaluator.py OK
+✅ alarm_processor.py OK
+✅ main.py (alarm-fusion) OK
+✅ fcds_tools.py OK
+✅ inference_service.py OK
+✅ safety_checker.py OK
+✅ risk_evaluator.py OK
+```
+
+---
+
 ## Round 12 Completed (New Cycle Round 2)
 
 **Start Time**: 2026-02-03T05:15:00Z

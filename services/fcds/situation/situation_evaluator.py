@@ -393,12 +393,16 @@ class SituationEvaluator:
         if spatial_attention:
             # Lower entropy suggests more confident predictions
             last_layer_attention = spatial_attention[-1]
-            # Calculate normalized entropy
-            entropy = -np.sum(last_layer_attention * np.log(last_layer_attention + 1e-10), axis=1)
-            max_entropy = np.log(last_layer_attention.shape[1])
-            normalized_entropy = np.mean(entropy) / max_entropy
-            model_confidence = 1.0 - normalized_entropy
-            confidence_factors.append(model_confidence)
+            num_heads = last_layer_attention.shape[1] if last_layer_attention.ndim >= 2 else 0
+            if num_heads > 1:
+                # Calculate normalized entropy
+                entropy = -np.sum(
+                    last_layer_attention * np.log(last_layer_attention + 1e-10), axis=1
+                )
+                max_entropy = np.log(num_heads)
+                normalized_entropy = np.mean(entropy) / max_entropy
+                model_confidence = 1.0 - normalized_entropy
+                confidence_factors.append(float(np.clip(model_confidence, 0.0, 1.0)))
 
         # Overall confidence
         return float(np.clip(np.mean(confidence_factors), 0.0, 1.0))

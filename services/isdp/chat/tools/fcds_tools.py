@@ -22,7 +22,10 @@ from .registry import (
 )
 
 # Default service endpoints (configurable via environment)
-FCDS_BASE_URL = os.getenv("FCDS_BASE_URL", "http://localhost:8003")
+# NOTE: Individual FCDS sub-services run on separate ports (8201-8204, 8113-8114).
+# In production, an API gateway routes to each sub-service.
+# The default URL points to the gateway or a unified FCDS entry point.
+FCDS_BASE_URL = os.getenv("FCDS_BASE_URL", "http://localhost:8201")
 
 
 def create_fcds_tools(registry: Optional[GridToolRegistry] = None) -> list[BaseTool]:

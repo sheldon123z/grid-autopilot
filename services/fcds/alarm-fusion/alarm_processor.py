@@ -391,8 +391,12 @@ class AlarmProcessor:
         # Check cache first
         device_info = await self._get_cached_device_info(alarm.device_id)
         if not device_info:
-            # Fetch from provider
-            device_info = self.device_info_provider(alarm.device_id)
+            # Fetch from provider (support both sync and async callables)
+            result = self.device_info_provider(alarm.device_id)
+            if asyncio.iscoroutine(result):
+                device_info = await result
+            else:
+                device_info = result
             if device_info:
                 self._cache_device_info(alarm.device_id, device_info)
 

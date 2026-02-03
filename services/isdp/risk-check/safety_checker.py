@@ -16,7 +16,11 @@ try:
     from .config import RiskConfig
 except ImportError:  # pragma: no cover - fallback for direct module imports
     from config import RiskConfig  # type: ignore
-from power_flow import PowerFlowResult
+
+try:
+    from .power_flow import PowerFlowResult
+except ImportError:  # pragma: no cover - fallback for direct module imports
+    from power_flow import PowerFlowResult  # type: ignore
 
 
 class SafetyRuleType(str, Enum):
@@ -404,7 +408,7 @@ class CurrentRule(SafetyRule):
 
         start_time = time.time()
         violations = []
-        elements_checked = len(power_flow_result.line_results)
+        elements_checked = sum(1 for line in power_flow_result.line_results if line.in_service)
         elements_passed = 0
 
         for line in power_flow_result.line_results:
