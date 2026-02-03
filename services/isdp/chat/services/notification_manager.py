@@ -394,14 +394,20 @@ class NotificationManager:
                 backoff = min(backoff * 2, 60)  # Max 60s backoff
             finally:
                 if self._listen_connection:
+                    # Separate try blocks to ensure release happens even if remove_listener fails
                     try:
                         await self._listen_connection.remove_listener(
                             self._channel, self._handle_notification
                         )
+                    except Exception as e:
+                        logger.warning(f"Failed to remove LISTEN listener: {e}")
+
+                    try:
                         await self._pool.release(self._listen_connection)
-                    except Exception:
-                        pass
-                    self._listen_connection = None
+                    except Exception as e:
+                        logger.error(f"Failed to release LISTEN connection to pool: {e}")
+                    finally:
+                        self._listen_connection = None
 
     def _handle_notification(
         self,

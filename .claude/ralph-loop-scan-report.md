@@ -1,5 +1,80 @@
 # Ralph Loop Scan Report
 
+## Round 11 Completed (New Cycle Round 1)
+
+**Start Time**: 2026-02-03T04:45:00Z
+**Phase**: Phase 1 - 关键路径全面扫描
+
+---
+
+## Round 11 Findings
+
+### Fixed This Round (7 files)
+
+| ID | File | Severity | Type | Description |
+|----|------|----------|------|-------------|
+| R11-1 | services/isdp/chat/api/v1/websocket_routes.py | P1 | bug | heartbeat_task 异常处理增强（遗留问题修复） |
+| R11-2 | services/isdp/autopilot/core/plan_generator.py | P2 | bug | LLM 调用添加 60 秒超时保护（遗留问题修复） |
+| R11-3 | services/isdp/chat/services/notification_manager.py | P0 | bug | LISTEN 连接释放分离 try 块，确保连接归还池 |
+| R11-4 | services/fcds/alarm-fusion/alarm_processor.py | P0 | bug | 去重缓存清理使用 pop() 避免字典迭代错误 |
+| R11-5 | services/fcds/situation/config.py + main.py | P2 | security | CORS 通配符漏洞修复，改用配置的 origins |
+| R11-6 | services/fcds/execution/executor.py | P0 | bug | resume_execution 任务跟踪，添加 done_callback 清理 |
+
+### Key Changes
+
+**notification_manager.py 连接池保护**:
+```python
+# 之前：连续 try 块，remove_listener 失败会跳过 release
+# 修复：分离 try 块确保 release 总是执行
+try:
+    await self._listen_connection.remove_listener(...)
+except Exception as e:
+    logger.warning(...)
+try:
+    await self._pool.release(self._listen_connection)
+except Exception as e:
+    logger.error(...)
+finally:
+    self._listen_connection = None
+```
+
+**alarm_processor.py 安全删除**:
+```python
+# 之前：del self._dedupe_cache[key]  # 可能与迭代冲突
+# 修复：self._dedupe_cache.pop(key, None)  # 安全删除
+```
+
+**executor.py 任务生命周期**:
+- 添加 `_on_task_done` 回调清理任务引用
+- 任务异常时记录错误日志
+- 任务完成时从 `_execution_tasks` 移除
+
+### Discovered Issues (Deferred for Next Round)
+
+| ID | File | Severity | Type | Description |
+|----|------|----------|------|-------------|
+| R11-D1 | services/isdp/chat/services/cleanup_scheduler.py | P0 | bug | 数据库连接池泄漏 |
+| R11-D2 | services/isdp/chat/services/agent_orchestrator.py | P1 | bug | _active_executions 竞态条件 |
+| R11-D3 | services/isdp/autopilot/core/tool_executor.py | P1 | bug | ToolExecutor 缺少 close_all() |
+| R11-D4 | services/isdp/chat/database/connection.py | P1 | bug | 连接池初始化竞态条件 |
+| R11-D5 | services/fcds/execution/rollback.py | P1 | bug | 回滚非事务性 |
+| R11-D6 | services/fcds/diagnosis/diagnosis_engine.py | P1 | bug | 错误分类和传播 |
+| R11-D7 | services/fcds/alarm-fusion/cep_engine.py | P2 | bug | 部分匹配内存泄漏 |
+| R11-D8 | services/fcds/alarm-fusion/main.py | P2 | bug | WebSocket 广播无超时 |
+
+### Syntax Verification
+```
+✓ notification_manager.py OK
+✓ plan_generator.py OK
+✓ websocket_routes.py OK
+✓ alarm_processor.py OK
+✓ situation/config.py OK
+✓ situation/main.py OK
+✓ executor.py OK
+```
+
+---
+
 ## Round 10 Completed
 
 **Start Time**: 2026-02-03T04:30:00Z

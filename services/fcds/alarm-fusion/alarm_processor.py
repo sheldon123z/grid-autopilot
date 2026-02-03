@@ -362,13 +362,18 @@ class AlarmProcessor:
             return False, None
 
     async def _clean_dedupe_cache(self) -> None:
-        """Remove expired entries from deduplication cache."""
+        """Remove expired entries from deduplication cache.
+
+        Note: Uses list comprehension to collect keys BEFORE deletion,
+        avoiding 'dictionary changed size during iteration' errors.
+        Uses pop() for safe deletion in case of concurrent modification.
+        """
         cutoff = datetime.now() - timedelta(seconds=self.dedupe_window_seconds)
         expired_keys = [
             key for key, (_, timestamp) in self._dedupe_cache.items() if timestamp < cutoff
         ]
         for key in expired_keys:
-            del self._dedupe_cache[key]
+            self._dedupe_cache.pop(key, None)  # Use pop() for safe deletion
 
     async def _enrich_alarm(self, alarm: AlarmEvent) -> bool:
         """

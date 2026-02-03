@@ -118,12 +118,15 @@ async def websocket_notifications(
     except Exception as e:
         logger.error(f"WebSocket error for user {user_id}: {e}")
     finally:
-        # Cancel heartbeat task
+        # Cancel heartbeat task and handle any exceptions
         heartbeat_task.cancel()
         try:
             await heartbeat_task
         except asyncio.CancelledError:
             pass
+        except Exception as e:
+            # Log any unexpected errors from heartbeat task
+            logger.error(f"Heartbeat task error for user {user_id}: {e}")
 
         # Remove connection from manager
         await manager.remove_connection(user_id, websocket)

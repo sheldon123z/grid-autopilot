@@ -79,6 +79,15 @@ class ServiceConfig(BaseModel):
         description="JWT secret key for token verification",
     )
 
+    # CORS Configuration
+    cors_allowed_origins: list[str] = Field(
+        default=["http://localhost:3000", "http://localhost:5173"],
+        description="Allowed CORS origins",
+    )
+    cors_allow_credentials: bool = Field(
+        default=True, description="Allow credentials in CORS requests"
+    )
+
     # Model configuration
     stgnn: STGNNConfig = Field(default_factory=STGNNConfig)
     situation: SituationConfig = Field(default_factory=SituationConfig)

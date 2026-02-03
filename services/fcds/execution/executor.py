@@ -242,10 +242,17 @@ class ExecutionEngine:
         execution.status = ExecutionStatus.RUNNING
         logger.info(f"Execution {execution_id} resumed")
 
-        # Continue execution asynchronously
-        # Note: In production, you'd need to track and manage the async task
+        # Continue execution asynchronously with proper task tracking
+        def _on_task_done(t: asyncio.Task) -> None:
+            """Clean up task reference when done."""
+            self._execution_tasks.pop(execution_id, None)
+            if not t.cancelled() and t.exception():
+                logger.error(f"Execution task {execution_id} error: {t.exception()}")
+
         try:
-            asyncio.create_task(self.execute_all_steps(execution_id))
+            task = asyncio.create_task(self.execute_all_steps(execution_id))
+            task.add_done_callback(_on_task_done)
+            self._execution_tasks[execution_id] = task
         except RuntimeError:
             # No event loop running (e.g., in tests), skip async execution
             logger.debug("No event loop available, skipping async execution continuation")

@@ -4,6 +4,7 @@ This module implements the PlanGenerator service that creates execution
 plans from TaskDefinitions, supporting dynamic replanning and user feedback.
 """
 
+import asyncio
 import json
 import logging
 from datetime import datetime
@@ -141,11 +142,16 @@ class PlanGenerator:
         # Build the prompt
         messages = self._build_generation_messages(task, context)
 
-        # Try LLM-based generation
+        # Try LLM-based generation with timeout protection
         try:
-            response = await self._llm_provider.achat(messages, self._config)
+            async with asyncio.timeout(60):  # 60 second timeout for LLM calls
+                response = await self._llm_provider.achat(messages, self._config)
             steps, reasoning = self._parse_response(response.content)
             logger.info(f"LLM generated {len(steps)} steps")
+        except asyncio.TimeoutError:
+            logger.warning("LLM plan generation timed out after 60s, using rule-based fallback")
+            steps = self._generate_rule_based_plan(task)
+            reasoning = "Rule-based plan generation (LLM timeout)"
         except Exception as e:
             logger.warning(f"LLM plan generation failed: {e}")
             steps = self._generate_rule_based_plan(task)
