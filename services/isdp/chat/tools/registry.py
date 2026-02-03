@@ -245,6 +245,27 @@ class GridToolRegistry:
         for module in self._module_tools:
             self._module_tools[module] = []
 
+    async def close_all(self) -> None:
+        """Close all tool HTTP clients to release resources.
+
+        Should be called during application shutdown to properly
+        clean up connection pools and file descriptors.
+        """
+        import logging
+        logger = logging.getLogger(__name__)
+
+        closed_count = 0
+        for name, tool in self._tools.items():
+            if hasattr(tool, "close") and callable(tool.close):
+                try:
+                    await tool.close()
+                    closed_count += 1
+                except Exception as e:
+                    logger.warning(f"Error closing tool {name}: {e}")
+
+        if closed_count > 0:
+            logger.info(f"Closed {closed_count} tool clients")
+
     def stats(self) -> dict[str, Any]:
         """Get registry statistics"""
         return {

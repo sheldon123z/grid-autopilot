@@ -8,13 +8,20 @@ Security Notes:
 - See OWASP A05:2021 for security misconfiguration guidance
 """
 import logging
+import sys
 from contextlib import asynccontextmanager
+from pathlib import Path
 from typing import Any
 from uuid import UUID
 
-from fastapi import FastAPI, HTTPException, Query, status
+from fastapi import Depends, FastAPI, HTTPException, Query, status
 from fastapi.middleware.cors import CORSMiddleware
 
+# Add shared module to path for auth imports
+sys.path.insert(0, str(Path(__file__).parent.parent.parent.parent))
+
+from shared.auth import get_current_user, require_permissions, TokenData
+from shared.auth.integration_template import setup_service_auth
 from config import settings, check_security_config
 from models import (
     ApprovalRequest,
@@ -58,6 +65,15 @@ async def lifespan(app: FastAPI):
             "Security configuration issues detected. "
             "Review warnings above before deploying to production."
         )
+
+    # Initialize authentication
+    # OWASP A07:2021 - Identification and Authentication Failures
+    setup_service_auth(
+        app,
+        jwt_secret_key=settings.jwt_secret_key,
+        service_name=settings.service_name,
+    )
+    logger.info("Authentication initialized")
 
     # 初始化组件
     feedback_collector = FeedbackCollector()
@@ -123,10 +139,14 @@ async def readiness():
 # === 反馈 API ===
 
 @app.post("/v1/feedback", response_model=FeedbackResult)
-async def submit_feedback(submission: FeedbackSubmission):
+async def submit_feedback(
+    submission: FeedbackSubmission,
+    current_user: TokenData = Depends(get_current_user),
+):
     """提交反馈
 
     收集用户对AI决策的反馈，包括批准、拒绝、修正建议等。
+    认证: 需要有效的 JWT token
     """
     if feedback_collector is None:
         raise HTTPException(
@@ -134,21 +154,26 @@ async def submit_feedback(submission: FeedbackSubmission):
             detail="Feedback collector not initialized"
         )
 
+    # Use authenticated user_id instead of client-supplied value
     return feedback_collector.submit_feedback(
         decision_id=submission.decision_id,
         feedback_type=submission.feedback_type,
         score=submission.score,
         comments=submission.comments,
         correction_data=submission.correction_data,
-        user_id=submission.user_id,
+        user_id=current_user.user_id,  # SECURITY: Use authenticated user
     )
 
 
 @app.get("/v1/feedback/stats", response_model=FeedbackStats)
 async def get_feedback_stats(
-    period_days: int = Query(default=7, ge=1, le=365)
+    period_days: int = Query(default=7, ge=1, le=365),
+    current_user: TokenData = Depends(get_current_user),
 ):
-    """获取反馈统计"""
+    """获取反馈统计
+
+    认证: 需要有效的 JWT token
+    """
     if feedback_collector is None:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
@@ -159,8 +184,14 @@ async def get_feedback_stats(
 
 
 @app.get("/v1/feedback/decision/{decision_id}", response_model=list[FeedbackRecord])
-async def get_decision_feedback(decision_id: str):
-    """获取决策的所有反馈"""
+async def get_decision_feedback(
+    decision_id: str,
+    current_user: TokenData = Depends(get_current_user),
+):
+    """获取决策的所有反馈
+
+    认证: 需要有效的 JWT token
+    """
     if feedback_collector is None:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
@@ -171,8 +202,14 @@ async def get_decision_feedback(decision_id: str):
 
 
 @app.get("/v1/feedback/{feedback_id}", response_model=FeedbackRecord)
-async def get_feedback(feedback_id: UUID):
-    """获取反馈详情"""
+async def get_feedback(
+    feedback_id: UUID,
+    current_user: TokenData = Depends(get_current_user),
+):
+    """获取反馈详情
+
+    认证: 需要有效的 JWT token
+    """
     if feedback_collector is None:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
@@ -191,10 +228,14 @@ async def get_feedback(feedback_id: UUID):
 # === 协同 API ===
 
 @app.post("/v1/approval/request", response_model=ApprovalResponse)
-async def request_approval(request: ApprovalRequest):
+async def request_approval(
+    request: ApprovalRequest,
+    current_user: TokenData = Depends(get_current_user),
+):
     """请求人工审批
 
     当AI系统需要人工确认时，创建审批请求。
+    认证: 需要有效的 JWT token
     """
     if collaboration_manager is None:
         raise HTTPException(
@@ -202,62 +243,79 @@ async def request_approval(request: ApprovalRequest):
             detail="Collaboration manager not initialized"
         )
 
+    # Use authenticated user as requester
     return collaboration_manager.request_approval(
         task_id=request.task_id,
         task_type=request.task_type,
         details=request.details,
         priority=request.priority,
-        requester_id=request.requester_id,
+        requester_id=current_user.user_id,  # SECURITY: Use authenticated user
     )
 
 
 @app.post("/v1/approval/{approval_id}/approve")
 async def approve_task(
     approval_id: UUID,
-    approver_id: str = Query(...),
-    comments: str | None = Query(None)
+    comments: str | None = Query(None),
+    current_user: TokenData = Depends(require_permissions("approve:task")),
 ):
-    """批准任务"""
+    """批准任务
+
+    认证: 需要 approve:task 权限
+    安全: approver_id 从认证 token 获取，防止身份伪造
+    """
     if collaboration_manager is None:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="Collaboration manager not initialized"
         )
 
-    success = collaboration_manager.approve(approval_id, approver_id, comments)
+    # SECURITY: Use authenticated user_id, not client-supplied approver_id
+    success = collaboration_manager.approve(approval_id, current_user.user_id, comments)
     if not success:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Approval {approval_id} not found"
         )
-    return {"status": "approved", "approval_id": str(approval_id)}
+    return {"status": "approved", "approval_id": str(approval_id), "approver": current_user.user_id}
 
 
 @app.post("/v1/approval/{approval_id}/reject")
 async def reject_task(
     approval_id: UUID,
-    rejector_id: str = Query(...),
-    reason: str | None = Query(None)
+    reason: str | None = Query(None),
+    current_user: TokenData = Depends(require_permissions("reject:task")),
 ):
-    """拒绝任务"""
+    """拒绝任务
+
+    认证: 需要 reject:task 权限
+    安全: rejector_id 从认证 token 获取，防止身份伪造
+    """
     if collaboration_manager is None:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="Collaboration manager not initialized"
         )
 
-    success = collaboration_manager.reject(approval_id, rejector_id, reason)
+    # SECURITY: Use authenticated user_id, not client-supplied rejector_id
+    success = collaboration_manager.reject(approval_id, current_user.user_id, reason)
     if not success:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Approval {approval_id} not found"
         )
-    return {"status": "rejected", "approval_id": str(approval_id)}
+    return {"status": "rejected", "approval_id": str(approval_id), "rejector": current_user.user_id}
 
 
 @app.get("/v1/approval/task/{task_id}/status")
-async def get_task_approval_status(task_id: str):
-    """获取任务审批状态"""
+async def get_task_approval_status(
+    task_id: str,
+    current_user: TokenData = Depends(get_current_user),
+):
+    """获取任务审批状态
+
+    认证: 需要有效的 JWT token
+    """
     if collaboration_manager is None:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
@@ -274,10 +332,14 @@ async def get_task_approval_status(task_id: str):
 
 
 @app.post("/v1/escalate", response_model=EscalationResult)
-async def escalate_to_human(request: EscalationRequest):
+async def escalate_to_human(
+    request: EscalationRequest,
+    current_user: TokenData = Depends(require_permissions("escalate:task")),
+):
     """升级到人工处理
 
     当AI系统无法处理或需要人工介入时，升级任务。
+    认证: 需要 escalate:task 权限
     """
     if collaboration_manager is None:
         raise HTTPException(
@@ -294,8 +356,13 @@ async def escalate_to_human(request: EscalationRequest):
 
 
 @app.get("/v1/collaboration/stats", response_model=CollaborationStats)
-async def get_collaboration_stats():
-    """获取协同统计"""
+async def get_collaboration_stats(
+    current_user: TokenData = Depends(get_current_user),
+):
+    """获取协同统计
+
+    认证: 需要有效的 JWT token
+    """
     if collaboration_manager is None:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,

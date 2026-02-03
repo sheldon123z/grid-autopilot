@@ -399,7 +399,19 @@ def _generate_rule_based_plan(
 
 async def initialization_node(state: SchedulingState) -> dict[str, Any]:
     """Initialize the scheduling process."""
-    logger.info(f"Initializing scheduling for request {state.get('request_id', 'unknown')}")
+    request_id = state.get('request_id', 'unknown')
+    logger.info(f"Initializing scheduling for request {request_id}")
+
+    # Check iteration limit to prevent infinite loops
+    iteration = state.get("iteration", 0)
+    max_iterations = state.get("max_iterations", 20)
+    if iteration >= max_iterations:
+        logger.error(f"Max iterations ({max_iterations}) exceeded for request {request_id}")
+        return {
+            "phase": SchedulingPhase.FAILED,
+            "status": AgentStatus.FAILED,
+            "errors": [f"Max iterations ({max_iterations}) exceeded"]
+        }
 
     request_data = state.get("request_data", {})
 
@@ -645,8 +657,65 @@ Generate an optimal task sequence."""
     return plan_generation_node
 
 
+def _topological_sort_tasks(tasks: list[dict]) -> list[dict]:
+    """Topologically sort tasks by predecessor dependencies.
+
+    Uses Kahn's algorithm to ensure tasks are processed in dependency order.
+    Tasks with no predecessors come first, followed by tasks whose
+    predecessors have all been processed.
+
+    Returns original order if cycle detected (validation will catch this).
+    """
+    if not tasks:
+        return tasks
+
+    task_map = {t.get("id"): t for t in tasks}
+    task_ids = set(task_map.keys())
+
+    # Build in-degree map (count of unprocessed predecessors)
+    in_degree: dict[str, int] = {}
+    # Build adjacency list (task -> list of tasks that depend on it)
+    dependents: dict[str, list[str]] = {tid: [] for tid in task_ids}
+
+    for task in tasks:
+        tid = task.get("id")
+        preds = task.get("predecessors", [])
+        # Only count predecessors that exist in our task set
+        valid_preds = [p for p in preds if p in task_ids]
+        in_degree[tid] = len(valid_preds)
+        for pred_id in valid_preds:
+            dependents[pred_id].append(tid)
+
+    # Start with tasks that have no dependencies
+    queue = [tid for tid, deg in in_degree.items() if deg == 0]
+    sorted_tasks = []
+
+    while queue:
+        # Process task with no remaining dependencies
+        current_id = queue.pop(0)
+        sorted_tasks.append(task_map[current_id])
+
+        # Reduce in-degree for all dependents
+        for dependent_id in dependents[current_id]:
+            in_degree[dependent_id] -= 1
+            if in_degree[dependent_id] == 0:
+                queue.append(dependent_id)
+
+    # If we couldn't sort all tasks, there's a cycle - return original order
+    # (validation_node will report the invalid predecessors)
+    if len(sorted_tasks) != len(tasks):
+        logger.warning(f"Cycle detected in task dependencies, using original order")
+        return tasks
+
+    return sorted_tasks
+
+
 async def optimization_node(state: SchedulingState) -> dict[str, Any]:
-    """Optimize the generated schedule."""
+    """Optimize the generated schedule.
+
+    Tasks are topologically sorted by dependencies before scheduling
+    to ensure predecessors are always scheduled before their dependents.
+    """
     tasks = state.get("tasks", [])
     request_data = state.get("request_data", {})
     start_time_str = request_data.get("start_time")
@@ -658,11 +727,14 @@ async def optimization_node(state: SchedulingState) -> dict[str, Any]:
     except ValueError:
         current_time = datetime.now()
 
-    task_map = {t.get("id"): t for t in tasks}
+    # Topologically sort tasks to ensure predecessors are processed first
+    sorted_tasks = _topological_sort_tasks(tasks)
+
+    task_map = {t.get("id"): t for t in sorted_tasks}
     updated_tasks = []
     total_duration = 0
 
-    for task in tasks:
+    for task in sorted_tasks:
         latest_start = current_time
         for pred_id in task.get("predecessors", []):
             pred = task_map.get(pred_id)
@@ -691,7 +763,7 @@ async def optimization_node(state: SchedulingState) -> dict[str, Any]:
             "objective_value": 0.85,
             "total_duration_minutes": total_duration,
             "task_count": len(updated_tasks),
-            "improvements": ["Optimized task sequencing", "Allocated time slots efficiently"],
+            "improvements": ["Optimized task sequencing", "Allocated time slots efficiently", "Topological sort applied for dependency ordering"],
             "optimization_timestamp": datetime.now().isoformat(),
         },
         **increment_iteration(state),
@@ -703,6 +775,17 @@ async def validation_node(state: SchedulingState) -> dict[str, Any]:
     tasks = state.get("tasks", [])
     retry_count = state.get("validation_retry_count", 0)
     max_retries = 3
+
+    # Check iteration limit before potentially looping back
+    iteration = state.get("iteration", 0)
+    max_iterations = state.get("max_iterations", 20)
+    if iteration >= max_iterations:
+        logger.error(f"Max iterations ({max_iterations}) exceeded during validation")
+        return {
+            "phase": SchedulingPhase.FAILED,
+            "status": AgentStatus.FAILED,
+            "errors": [f"Max iterations ({max_iterations}) exceeded during validation"]
+        }
 
     logger.info(f"Validating schedule (attempt {retry_count + 1}/{max_retries})")
 

@@ -1,6 +1,340 @@
 # Ralph Loop Scan Report
 
-## Round 2 In Progress
+## Round 10 Completed
+
+**Start Time**: 2026-02-03T04:30:00Z
+**Phase**: Phase 1 + Phase 2 - 关键路径 + 服务间通信 (续)
+
+---
+
+## Round 10 Findings
+
+### Fixed This Round (1 file)
+
+| ID | File | Severity | Type | Description |
+|----|------|----------|------|-------------|
+| R10-1 | services/isdp/chat/executions/postgres_store.py | P0 | bug | 同步包装器死锁修复：检测异步上下文并抛出明确错误 |
+
+### Key Changes
+
+**postgres_store.py 死锁防护**:
+- 新增 `_run_sync()` 辅助方法，统一处理同步调用
+- 检测到运行中的事件循环时抛出 `RuntimeError` 而非死锁
+- 错误信息明确指引使用 `*_async` 方法
+- 所有 10 个同步包装方法统一使用 `_run_sync()`
+
+**修复的问题**:
+```python
+# 之前的问题代码（会死锁）：
+loop = asyncio.get_running_loop()
+loop.run_until_complete(future)  # ❌ 在运行中的 loop 上调用
+
+# 修复后：
+def _run_sync(self, coro):
+    try:
+        asyncio.get_running_loop()
+        raise RuntimeError("Use *_async methods in async context")
+    except RuntimeError as e:
+        if "no running event loop" in str(e).lower():
+            return asyncio.run(coro)  # ✓ 安全：没有运行中的 loop
+        raise
+```
+
+### Syntax Verification
+```
+✓ postgres_store.py OK
+```
+
+---
+
+## Round 9 Completed
+
+**Start Time**: 2026-02-03T04:15:00Z
+**Phase**: Phase 1 + Phase 2 - 关键路径 + 服务间通信
+
+---
+
+## Round 9 Findings
+
+### Fixed This Round (3 files)
+
+| ID | File | Severity | Type | Description |
+|----|------|----------|------|-------------|
+| R9-1 | services/isdp/chat/agent/orchestrator.py | P0 | bug | 后台任务添加 30 分钟超时保护，防止无限运行占用资源 |
+| R9-2 | services/isdp/autopilot/core/tool_executor.py | P1 | bug | 重试逻辑添加指数退避 (1s→2s→4s...)，避免服务过载 |
+| R9-3 | services/isdp/chat/services/notification_manager.py | P1 | bug | LISTEN 循环添加最大重试次数 (10次)，避免无限重连 |
+
+### Key Changes
+
+**orchestrator.py 超时保护**:
+- 新增 `DEFAULT_EXECUTION_TIMEOUT_SECONDS = 1800` (30分钟)
+- `__init__` 接受 `execution_timeout_seconds` 参数
+- `start_background_execution()` 使用 `asyncio.timeout()` 包装
+- 超时后标记执行失败并记录错误事件
+
+**tool_executor.py 指数退避**:
+- 重试延迟公式: `min(retry_delay_seconds * (2 ** attempt), 30.0)`
+- 退避序列: 1s → 2s → 4s → 8s → 16s → 30s (封顶)
+- 同时应用于 TimeoutError 和普通 Exception
+
+**notification_manager.py 重试限制**:
+- `max_consecutive_failures = 10` 连续失败上限
+- 连续失败 10 次后停止监听，避免日志洪泛
+- `await asyncio.sleep(5)` 替代原来的 1s，减少 CPU 开销
+
+### Syntax Verification
+```
+✓ orchestrator.py OK
+✓ tool_executor.py OK
+✓ notification_manager.py OK
+```
+
+### Discovered Issues (Deferred)
+
+| ID | File | Severity | Type | Description |
+|----|------|----------|------|-------------|
+| R9-D1 | services/isdp/chat/executions/postgres_store.py | P0 | bug | 同步包装器在异步上下文中会死锁，需重构为纯异步 API |
+| R9-D2 | services/isdp/chat/api/v1/websocket_routes.py | P1 | bug | heartbeat_task 异常处理不完整 |
+| R9-D3 | services/isdp/autopilot/core/plan_generator.py | P2 | bug | LLM 调用缺少超时保护 |
+
+---
+
+## Round 8 Completed
+
+**Start Time**: 2026-02-03T04:00:00Z
+**Phase**: Phase 3 - 大文件分析与依赖排序优化
+
+---
+
+## Round 8 Findings
+
+### Fixed This Round (1 file)
+
+| ID | File | Severity | Type | Description |
+|----|------|----------|------|-------------|
+| R8-1 | services/isdp/autopilot/agents/scheduling_agent_v2.py | P1 | bug | 任务前置依赖解析顺序错误：添加拓扑排序确保依赖正确计算 |
+
+### Key Changes
+
+**scheduling_agent_v2.py 拓扑排序优化**:
+- 新增 `_topological_sort_tasks()` 函数，使用 Kahn 算法
+- 任务按依赖顺序处理，确保前置任务的 `end_time` 已计算
+- 循环依赖检测：发现环时返回原始顺序，由 validation_node 报错
+- `optimization_node` 调用拓扑排序后再计算时间
+
+**修复的问题**:
+```
+问题：当 Task B 依赖 Task A，但 Task B 在列表中排在 Task A 之前时：
+  - Task B 检查 Task A 的 end_time，但此时 Task A 尚未处理
+  - Task A.end_time 为 None，依赖关系被忽略
+  - Task B 的 start_time 错误地设为 current_time
+
+解决：拓扑排序确保 Task A 总是在 Task B 之前被处理
+```
+
+### Syntax Verification
+```
+✓ scheduling_agent_v2.py OK
+```
+
+### Phase 3 Analysis Notes
+
+**fcds_tools.py (941 lines)** - 代码审查发现:
+- 22 个工具函数大量重复样板代码
+- 推荐：Factory 模式 + 模块化拆分
+- 潜在代码减少：60% (941 → ~380 行)
+- 状态：P3 代码异味，计划后续批量重构
+
+**orchestrator.py 并发安全评估**:
+- Round 4 已修复字典迭代竞争条件
+- asyncio 单线程模型下当前实现是安全的
+- 如需多线程扩展，需添加 asyncio.Lock
+- 状态：暂不需要修改
+
+---
+
+## Round 7 Completed
+
+**Start Time**: 2026-02-03T03:45:00Z
+**Phase**: Phase 2 - 服务间通信容错 (续)
+
+---
+
+## Round 7 Findings
+
+### Fixed This Round (3 files)
+
+| ID | File | Severity | Type | Description |
+|----|------|----------|------|-------------|
+| R7-1 | services/isdp/chat/tools/base.py | P0 | bug | HttpToolAdapter 添加连接池、细粒度超时、HTTP/2、上下文管理器 |
+| R7-2 | services/isdp/chat/tools/base.py | P1 | bug | execute() 增强错误处理：JSON 解析错误、映射错误、retryable 元数据 |
+| R7-3 | services/isdp/chat/tools/registry.py + orchestrator.py | P0 | bug | 添加 close_all() 生命周期管理，orchestrator.stop() 调用清理 |
+
+### Key Changes
+
+**HttpToolAdapter 连接池和生命周期**:
+- `httpx.Limits(max_connections=20, max_keepalive_connections=10)`
+- `httpx.Timeout(connect=5, read=timeout, write=5, pool=30)`
+- `http2=True` 启用 HTTP/2 复用
+- `__aenter__/__aexit__` 上下文管理器支持
+- `metadata.retryable=True` 标记可重试错误 (5xx/429/timeout)
+
+**GridToolRegistry 清理**:
+- 新增 `close_all()` 方法遍历所有工具调用 `close()`
+- `ChatAgentOrchestrator.stop()` 调用 `registry.close_all()` 释放资源
+
+### Syntax Verification
+```
+✓ base.py OK
+✓ registry.py OK
+✓ orchestrator.py OK
+```
+
+---
+
+## Round 6 Completed
+
+**Start Time**: 2026-02-03T03:35:00Z
+**Phase**: Phase 2 - 服务间通信容错
+
+---
+
+## Round 6 Findings
+
+### Fixed This Round (1)
+
+| ID | File | Line | Severity | Type | Description |
+|----|------|------|----------|------|-------------|
+| R6-1 | services/isdp/chat/services/llm_client.py | 379-595 | P0 | bug | LLMEngineClient 添加重试、熔断器、细粒度超时 |
+
+### Key Changes
+
+**LLMEngineClient 容错机制**:
+- 添加 `LLMCircuitBreaker` 类: CLOSED→OPEN (5失败)→HALF_OPEN (60s)→CLOSED
+- 添加 `_retry_with_backoff()`: 指数退避重试 (0.5s→1s→2s...)
+- 细粒度 `httpx.Timeout`: connect=5s, read=config.timeout, write=10s, pool=30s
+- 错误分类: `LLMClientError`, `LLMServiceUnavailable`, `LLMRateLimitError`
+- 流式响应: 不重试但受熔断器保护，添加 chunk 计数日志
+
+### Syntax Verification
+```
+✓ llm_client.py OK
+```
+
+---
+
+## Round 5 Completed
+
+**Start Time**: 2026-02-03T03:25:00Z
+**Phase**: Phase 2 - 服务间通信 + 安全审计
+
+---
+
+## Round 5 Findings
+
+### Fixed This Round (1)
+
+| ID | File | Line | Severity | Type | Description |
+|----|------|------|----------|------|-------------|
+| R5-1 | services/isdp/human-ai/main.py | 10-70, 125-305 | CRITICAL | security | 添加 JWT 认证保护全部 10 个 API 端点，修复身份伪造漏洞 |
+
+### Key Changes
+
+**human-ai 服务安全加固**:
+- 导入 `shared.auth` 模块的认证工具
+- `lifespan()` 中调用 `setup_service_auth()` 初始化 JWT
+- 所有端点添加 `Depends(get_current_user)` 或 `Depends(require_permissions())`
+- approve/reject 端点从客户端 `approver_id/rejector_id` 改为认证的 `current_user.user_id`
+- 敏感操作添加权限检查: `approve:task`, `reject:task`, `escalate:task`
+
+### Discovered Issues (To Fix Later)
+
+| ID | File | Severity | Type | Description |
+|----|------|----------|------|-------------|
+| R5-D1 | services/isdp/chat/services/llm_client.py | P0 | bug | LLMEngineClient 缺失重试机制和熔断器 |
+| R5-D2 | services/isdp/chat/tools/base.py | P0 | bug | HttpToolAdapter 无连接池配置、超时粒度不足、生命周期未管理 |
+
+### Syntax Verification
+```
+✓ human-ai/main.py OK
+```
+
+---
+
+## Round 4 Completed
+
+**Start Time**: 2026-02-03T03:16:45Z
+**Phase**: Phase 1 + Phase 2 - 关键路径 + 服务间通信
+
+---
+
+## Round 4 Findings
+
+### Fixed This Round (3)
+
+| ID | File | Line | Severity | Type | Description |
+|----|------|------|----------|------|-------------|
+| R4-1 | services/isdp/chat/agent/orchestrator.py | 83-94 | P0 | bug | 后台任务引用泄漏：添加 `_background_tasks` dict 保存 task 引用防止 GC |
+| R4-2 | services/isdp/chat/agent/orchestrator.py | 821-840 | P0 | bug | cancel_execution 不生效：现在实际调用 `task.cancel()` 取消协程 |
+| R4-3 | services/isdp/chat/agent/orchestrator.py | 152-185 | P1 | bug | 字典迭代竞争：使用 `list(dict.items())` 快照避免运行时修改错误 |
+
+### Key Changes
+
+**orchestrator.py 生命周期管理**:
+- `__init__`: 添加 `_background_tasks: dict[str, asyncio.Task]` 追踪后台任务
+- `stop()`: 取消所有后台任务并等待完成，清理引用
+- `start_background_execution()`: 存储 task 引用，添加 CancelledError 处理
+- `cancel_execution()`: 实际调用 task.cancel() 而非仅标记状态
+- `_cleanup_stale_executions()`: 使用 list() 快照防止迭代修改错误
+
+### Syntax Verification
+```
+✓ orchestrator.py OK
+```
+
+---
+
+## Round 3 Completed
+
+**Start Time**: 2026-02-03T03:07:06Z
+**Phase**: Phase 1 + Phase 3 - 关键路径 + 大文件分析
+
+---
+
+## Round 3 Findings
+
+### Fixed This Round (3)
+
+| ID | File | Line | Severity | Type | Description |
+|----|------|------|----------|------|-------------|
+| R3-1 | services/isdp/autopilot/agents/scheduling_agent_v2.py | 400-412, 713-730 | P0 | bug | 添加 max_iterations 迭代限制检查，防止无限循环 |
+| R3-2 | services/isdp/chat/agent/orchestrator.py | 187-192 | P3 | bug | _emit_event 异常现在记录日志而非静默吞掉 |
+| R3-3 | services/isdp/chat/agent/orchestrator.py | 766-781 | P2 | bug | background_execution 添加 try-except 和状态更新 |
+
+### Deep Analysis Results
+
+**orchestrator.py** (code-explorer scan):
+- 6 issues found including memory leak, event callback race condition, no execution timeout
+- Key problems: _executions dict grows unbounded, cleanup task needs validation
+
+**scheduling_agent_v2.py** (code-explorer scan):
+- 3 issues found: max_iterations bypass (FIXED), no cycle detection, approval timeout missing
+- LangGraph state machine has loop risk between validation→plan_generation
+
+**fcds_tools.py** (code analysis):
+- 975 lines, 22 tools, 90% boilerplate code
+- Recommended refactoring: Factory pattern + modular split
+- Potential 60% code reduction (975 → 390 lines)
+
+### Syntax Verification
+```
+✓ scheduling_agent_v2.py OK
+✓ orchestrator.py OK
+```
+
+---
+
+## Round 2 Completed
 
 **Start Time**: 2026-02-03T02:55:18Z
 **Phase**: Phase 1 + Phase 2 - 关键路径稳定性 + 安全审计

@@ -72,37 +72,46 @@ class PostgresExecutionStore:
     # =========================================================================
     # Synchronous Wrapper Methods (for compatibility with InMemoryExecutionStore)
     # =========================================================================
+    #
+    # WARNING: These sync wrappers are ONLY safe to call from synchronous code
+    # (no running event loop). In async contexts, use the *_async methods directly.
+    #
+    # The wrappers detect running loops and raise RuntimeError to prevent deadlocks.
+
+    def _run_sync(self, coro):
+        """Run a coroutine synchronously.
+
+        Raises RuntimeError if called from within an async context (running event loop).
+        This prevents the deadlock that would occur from calling run_until_complete()
+        on an already-running loop.
+        """
+        try:
+            asyncio.get_running_loop()
+            # We're in an async context - cannot safely run sync
+            raise RuntimeError(
+                "PostgresExecutionStore sync methods cannot be called from async context. "
+                "Use the *_async methods instead (e.g., create_async, update_async)."
+            )
+        except RuntimeError as e:
+            if "no running event loop" in str(e).lower():
+                # No running loop, safe to run
+                return asyncio.run(coro)
+            # Re-raise our custom error or other RuntimeErrors
+            raise
 
     def ensure_can_start(self, user_id: str, session_id: str) -> None:
         """Ensure execution limits allow a new execution to start.
 
-        Note: This is a sync method for API compatibility. In async contexts,
-        use ensure_can_start_async instead.
+        WARNING: Do not call from async context. Use ensure_can_start_async instead.
         """
-        try:
-            loop = asyncio.get_running_loop()
-            # Already in async context, create task
-            future = asyncio.ensure_future(
-                self.ensure_can_start_async(user_id, session_id)
-            )
-            # This will raise if called from sync context with running loop
-            loop.run_until_complete(future)
-        except RuntimeError:
-            # No running loop, run directly
-            asyncio.run(self.ensure_can_start_async(user_id, session_id))
+        self._run_sync(self.ensure_can_start_async(user_id, session_id))
 
     def create(self, summary: ExecutionSummary) -> ExecutionSummary:
         """Create a new execution record.
 
-        Note: This is a sync method for API compatibility. In async contexts,
-        use create_async instead.
+        WARNING: Do not call from async context. Use create_async instead.
         """
-        try:
-            loop = asyncio.get_running_loop()
-            future = asyncio.ensure_future(self.create_async(summary))
-            return loop.run_until_complete(future)
-        except RuntimeError:
-            return asyncio.run(self.create_async(summary))
+        return self._run_sync(self.create_async(summary))
 
     def list(
         self,
@@ -110,44 +119,32 @@ class PostgresExecutionStore:
         status: Optional[str] = None,
         limit: int = 20,
     ) -> list[ExecutionSummary]:
-        """List executions with optional filters."""
-        try:
-            loop = asyncio.get_running_loop()
-            future = asyncio.ensure_future(
-                self.list_async(session_id, status, limit)
-            )
-            return loop.run_until_complete(future)
-        except RuntimeError:
-            return asyncio.run(self.list_async(session_id, status, limit))
+        """List executions with optional filters.
+
+        WARNING: Do not call from async context. Use list_async instead.
+        """
+        return self._run_sync(self.list_async(session_id, status, limit))
 
     def get(self, execution_id: str) -> Optional[ExecutionSummary]:
-        """Get an execution summary by ID."""
-        try:
-            loop = asyncio.get_running_loop()
-            future = asyncio.ensure_future(self.get_async(execution_id))
-            return loop.run_until_complete(future)
-        except RuntimeError:
-            return asyncio.run(self.get_async(execution_id))
+        """Get an execution summary by ID.
+
+        WARNING: Do not call from async context. Use get_async instead.
+        """
+        return self._run_sync(self.get_async(execution_id))
 
     def get_detail(self, execution_id: str) -> Optional[ExecutionDetail]:
-        """Get detailed execution information."""
-        try:
-            loop = asyncio.get_running_loop()
-            future = asyncio.ensure_future(self.get_detail_async(execution_id))
-            return loop.run_until_complete(future)
-        except RuntimeError:
-            return asyncio.run(self.get_detail_async(execution_id))
+        """Get detailed execution information.
+
+        WARNING: Do not call from async context. Use get_detail_async instead.
+        """
+        return self._run_sync(self.get_detail_async(execution_id))
 
     def update(self, execution_id: str, **updates) -> Optional[ExecutionSummary]:
-        """Update an execution record."""
-        try:
-            loop = asyncio.get_running_loop()
-            future = asyncio.ensure_future(
-                self.update_async(execution_id, **updates)
-            )
-            return loop.run_until_complete(future)
-        except RuntimeError:
-            return asyncio.run(self.update_async(execution_id, **updates))
+        """Update an execution record.
+
+        WARNING: Do not call from async context. Use update_async instead.
+        """
+        return self._run_sync(self.update_async(execution_id, **updates))
 
     def update_progress(
         self,
@@ -156,17 +153,13 @@ class PostgresExecutionStore:
         status: Optional[str] = None,
         updated_at: Optional[str] = None,
     ) -> Optional[ExecutionSummary]:
-        """Update execution progress."""
-        try:
-            loop = asyncio.get_running_loop()
-            future = asyncio.ensure_future(
-                self.update_progress_async(execution_id, progress, status, updated_at)
-            )
-            return loop.run_until_complete(future)
-        except RuntimeError:
-            return asyncio.run(
-                self.update_progress_async(execution_id, progress, status, updated_at)
-            )
+        """Update execution progress.
+
+        WARNING: Do not call from async context. Use update_progress_async instead.
+        """
+        return self._run_sync(
+            self.update_progress_async(execution_id, progress, status, updated_at)
+        )
 
     def append_event(
         self,
@@ -175,17 +168,13 @@ class PostgresExecutionStore:
         timestamp: str,
         data: dict,
     ) -> Optional[ExecutionEventRecord]:
-        """Append an event to the execution's event stream."""
-        try:
-            loop = asyncio.get_running_loop()
-            future = asyncio.ensure_future(
-                self.append_event_async(execution_id, event_type, timestamp, data)
-            )
-            return loop.run_until_complete(future)
-        except RuntimeError:
-            return asyncio.run(
-                self.append_event_async(execution_id, event_type, timestamp, data)
-            )
+        """Append an event to the execution's event stream.
+
+        WARNING: Do not call from async context. Use append_event_async instead.
+        """
+        return self._run_sync(
+            self.append_event_async(execution_id, event_type, timestamp, data)
+        )
 
     def get_events(
         self,
@@ -193,17 +182,13 @@ class PostgresExecutionStore:
         after_cursor: int = 0,
         limit: int = 100,
     ) -> tuple[list[ExecutionEventRecord], int]:
-        """Get events for an execution with cursor-based pagination."""
-        try:
-            loop = asyncio.get_running_loop()
-            future = asyncio.ensure_future(
-                self.get_events_async(execution_id, after_cursor, limit)
-            )
-            return loop.run_until_complete(future)
-        except RuntimeError:
-            return asyncio.run(
-                self.get_events_async(execution_id, after_cursor, limit)
-            )
+        """Get events for an execution with cursor-based pagination.
+
+        WARNING: Do not call from async context. Use get_events_async instead.
+        """
+        return self._run_sync(
+            self.get_events_async(execution_id, after_cursor, limit)
+        )
 
     def update_result(
         self,
@@ -212,22 +197,21 @@ class PostgresExecutionStore:
         errors: Optional[list[str]] = None,
         final_response: Optional[str] = None,
     ) -> None:
-        """Update execution results."""
-        try:
-            loop = asyncio.get_running_loop()
-            future = asyncio.ensure_future(
-                self.update_result_async(execution_id, cards, errors, final_response)
-            )
-            loop.run_until_complete(future)
-        except RuntimeError:
-            asyncio.run(
-                self.update_result_async(execution_id, cards, errors, final_response)
-            )
+        """Update execution results.
+
+        WARNING: Do not call from async context. Use update_result_async instead.
+        """
+        self._run_sync(
+            self.update_result_async(execution_id, cards, errors, final_response)
+        )
 
     def update_source(
         self, execution_id: str, source: ExecutionSource, source_ref: Optional[str]
     ) -> None:
-        """Update execution source information."""
+        """Update execution source information.
+
+        WARNING: Do not call from async context. Uses update() which requires sync context.
+        """
         self.update(execution_id, source=source.value, source_ref=source_ref)
 
     # =========================================================================

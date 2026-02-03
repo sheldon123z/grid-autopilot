@@ -521,10 +521,12 @@ class ToolExecutor:
                 trace.status = ExecutionStatus.TIMEOUT
                 trace.error_message = f"Execution timed out after {tool.timeout_seconds}s"
                 if attempt < self.max_retries:
+                    # Exponential backoff: 1s, 2s, 4s, ... (capped at 30s)
+                    backoff = min(self.retry_delay_seconds * (2 ** attempt), 30.0)
                     logger.warning(
-                        f"Tool {tool_name} timed out, retry {attempt + 1}/{self.max_retries}"
+                        f"Tool {tool_name} timed out, retry {attempt + 1}/{self.max_retries} in {backoff}s"
                     )
-                    await asyncio.sleep(self.retry_delay_seconds)
+                    await asyncio.sleep(backoff)
                 else:
                     trace.completed_at = datetime.utcnow()
 
@@ -532,10 +534,12 @@ class ToolExecutor:
                 trace.status = ExecutionStatus.FAILURE
                 trace.error_message = str(e)
                 if attempt < self.max_retries:
+                    # Exponential backoff: 1s, 2s, 4s, ... (capped at 30s)
+                    backoff = min(self.retry_delay_seconds * (2 ** attempt), 30.0)
                     logger.warning(
-                        f"Tool {tool_name} failed: {e}, retry {attempt + 1}/{self.max_retries}"
+                        f"Tool {tool_name} failed: {e}, retry {attempt + 1}/{self.max_retries} in {backoff}s"
                     )
-                    await asyncio.sleep(self.retry_delay_seconds)
+                    await asyncio.sleep(backoff)
                 else:
                     trace.completed_at = datetime.utcnow()
 

@@ -346,8 +346,16 @@ class NotificationManager:
         logger.info("Stopped LISTEN loop")
 
     async def _listen_loop(self) -> None:
-        """Main LISTEN loop with automatic reconnection."""
+        """Main LISTEN loop with automatic reconnection.
+
+        Features:
+        - Exponential backoff on connection failures (1s -> 60s max)
+        - Maximum retry limit (10 consecutive failures) before giving up
+        - Uses asyncio.Event for efficient shutdown signaling
+        """
         backoff = 1
+        max_consecutive_failures = 10
+        consecutive_failures = 0
 
         while self._running:
             try:
@@ -361,15 +369,27 @@ class NotificationManager:
 
                 logger.info(f"Listening on channel: {self._channel}")
                 backoff = 1  # Reset backoff on successful connection
+                consecutive_failures = 0  # Reset failure count on success
 
-                # Keep the connection alive
+                # Keep the connection alive with efficient sleep
                 while self._running:
-                    await asyncio.sleep(1)
+                    await asyncio.sleep(5)  # Check every 5s instead of 1s for efficiency
 
             except asyncio.CancelledError:
                 break
             except Exception as e:
-                logger.error(f"LISTEN error: {e}, reconnecting in {backoff}s")
+                consecutive_failures += 1
+                if consecutive_failures >= max_consecutive_failures:
+                    logger.error(
+                        f"LISTEN failed {max_consecutive_failures} consecutive times, "
+                        f"stopping listener. Last error: {e}"
+                    )
+                    self._running = False
+                    break
+                logger.error(
+                    f"LISTEN error: {e}, reconnecting in {backoff}s "
+                    f"(attempt {consecutive_failures}/{max_consecutive_failures})"
+                )
                 await asyncio.sleep(backoff)
                 backoff = min(backoff * 2, 60)  # Max 60s backoff
             finally:

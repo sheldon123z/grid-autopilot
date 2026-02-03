@@ -69,6 +69,7 @@ class ChatAgentOrchestrator:
     DEFAULT_RETENTION_SECONDS = 3600
     DEFAULT_MAX_ENTRIES = 1000
     DEFAULT_CLEANUP_INTERVAL_SECONDS = 300
+    DEFAULT_EXECUTION_TIMEOUT_SECONDS = 1800  # 30 minutes default timeout
 
     def __init__(
         self,
@@ -79,6 +80,7 @@ class ChatAgentOrchestrator:
         retention_seconds: int = DEFAULT_RETENTION_SECONDS,
         max_entries: int = DEFAULT_MAX_ENTRIES,
         cleanup_interval_seconds: int = DEFAULT_CLEANUP_INTERVAL_SECONDS,
+        execution_timeout_seconds: int = DEFAULT_EXECUTION_TIMEOUT_SECONDS,
     ):
         self._llm_client = llm_client
         self._tool_registry = tool_registry
@@ -89,7 +91,9 @@ class ChatAgentOrchestrator:
         self._retention_seconds = retention_seconds
         self._max_entries = max_entries
         self._cleanup_interval_seconds = cleanup_interval_seconds
+        self._execution_timeout_seconds = execution_timeout_seconds
         self._cleanup_task: Optional[asyncio.Task] = None
+        self._background_tasks: dict[str, asyncio.Task] = {}  # Track background execution tasks
         self._shutdown = False
         self._event_callbacks: list[Callable[[ExecutionEvent], None]] = []
 
@@ -108,6 +112,20 @@ class ChatAgentOrchestrator:
     async def stop(self) -> None:
         """Stop the orchestrator and its background tasks."""
         self._shutdown = True
+
+        # Cancel all background execution tasks
+        if self._background_tasks:
+            logger.info(f"Cancelling {len(self._background_tasks)} background execution tasks")
+            for execution_id, task in list(self._background_tasks.items()):
+                if not task.done():
+                    task.cancel()
+                    try:
+                        await task
+                    except asyncio.CancelledError:
+                        pass
+                    self._mark_execution_terminal(execution_id, "cancelled")
+            self._background_tasks.clear()
+
         if self._cleanup_task:
             self._cleanup_task.cancel()
             try:
@@ -116,6 +134,13 @@ class ChatAgentOrchestrator:
                 pass
             self._cleanup_task = None
             logger.info("Orchestrator cleanup task stopped")
+
+        # Close all tool HTTP clients to release connection pools
+        if self._tool_registry and hasattr(self._tool_registry, "close_all"):
+            try:
+                await self._tool_registry.close_all()
+            except Exception as e:
+                logger.warning(f"Error closing tool registry: {e}")
 
     # ========== Memory Management ==========
 
@@ -135,29 +160,41 @@ class ChatAgentOrchestrator:
                 logger.error(f"Error in cleanup loop: {e}")
 
     def _cleanup_stale_executions(self) -> int:
-        """Remove stale execution entries from memory."""
+        """Remove stale execution entries from memory.
+
+        Note: Uses list(dict.items()) to take a snapshot and avoid
+        'dictionary changed size during iteration' errors.
+        """
         now = datetime.now(timezone.utc)
         cutoff = now - timedelta(seconds=self._retention_seconds)
         to_remove = []
 
-        for execution_id, entry in self._executions.items():
+        # Take snapshot to avoid dict mutation during iteration
+        executions_snapshot = list(self._executions.items())
+
+        for execution_id, entry in executions_snapshot:
             if entry.is_terminal:
                 updated_at = entry.updated_at.replace(tzinfo=timezone.utc) if entry.updated_at.tzinfo is None else entry.updated_at
                 if updated_at < cutoff:
                     to_remove.append(execution_id)
 
         if len(self._executions) > self._max_entries:
+            # Re-snapshot for sorting since dict may have changed
             terminal_entries = sorted(
-                [(eid, e) for eid, e in self._executions.items() if e.is_terminal and eid not in to_remove],
+                [(eid, e) for eid, e in list(self._executions.items()) if e.is_terminal and eid not in to_remove],
                 key=lambda x: x[1].updated_at,
             )
             excess = len(self._executions) - self._max_entries
             to_remove.extend(eid for eid, _ in terminal_entries[:excess] if eid not in to_remove)
 
+        # Safe removal with existence check
+        removed_count = 0
         for execution_id in to_remove:
-            del self._executions[execution_id]
+            if execution_id in self._executions:
+                del self._executions[execution_id]
+                removed_count += 1
 
-        return len(to_remove)
+        return removed_count
 
     def _mark_execution_terminal(self, execution_id: str, status: str) -> None:
         """Mark an execution as terminal (completed/failed/cancelled)."""
@@ -188,8 +225,8 @@ class ChatAgentOrchestrator:
         for callback in self._event_callbacks:
             try:
                 callback(event)
-            except Exception:
-                pass
+            except Exception as e:
+                logger.error(f"Event callback failed: {type(e).__name__}: {e}")
 
     def _emit_status(self, status: str, **extra: Any) -> None:
         self._emit_event(ExecutionEvent(event_type="status", data={"status": status, **extra}))
@@ -769,15 +806,57 @@ class ChatAgentOrchestrator:
         user_message: str,
         user_id: str = "anonymous",
         file_ids: Optional[list[str]] = None,
+        timeout_seconds: Optional[int] = None,
     ) -> str:
-        """Start execution in background without streaming."""
+        """Start execution in background without streaming.
+
+        Args:
+            session_id: Session identifier
+            user_message: User's input message
+            user_id: User identifier
+            file_ids: Optional file attachments
+            timeout_seconds: Execution timeout (defaults to _execution_timeout_seconds)
+
+        Returns:
+            execution_id for tracking the background task
+        """
         state, execution_id = self._prepare_execution_state(session_id, user_message, user_id, file_ids)
+        timeout = timeout_seconds or self._execution_timeout_seconds
 
         async def runner():
-            async for _ in self._run_graph(state, session_id, execution_id, yield_events=False):
-                pass
+            try:
+                async with asyncio.timeout(timeout):
+                    async for _ in self._run_graph(state, session_id, execution_id, yield_events=False):
+                        pass
+            except asyncio.TimeoutError:
+                logger.error(f"Background execution {execution_id} timed out after {timeout}s")
+                self._mark_execution_terminal(execution_id, "failed")
+                if self._execution_store:
+                    self._execution_store.append_event(
+                        execution_id, "error", data={"error": f"Execution timed out after {timeout} seconds"}
+                    )
+            except asyncio.CancelledError:
+                logger.info(f"Background execution {execution_id} was cancelled")
+                self._mark_execution_terminal(execution_id, "cancelled")
+                raise  # Re-raise to signal cancellation
+            except Exception as e:
+                logger.error(f"Background execution {execution_id} failed: {e}")
+                self._mark_execution_terminal(execution_id, "failed")
+                if self._execution_store:
+                    self._execution_store.append_event(
+                        execution_id, "error", data={"error": str(e)}
+                    )
 
-        asyncio.create_task(runner())
+        def _on_task_done(t: asyncio.Task) -> None:
+            # Clean up task reference when done
+            self._background_tasks.pop(execution_id, None)
+            if not t.cancelled() and t.exception():
+                logger.error(f"Background task {execution_id} error: {t.exception()}")
+
+        task = asyncio.create_task(runner())
+        task.add_done_callback(_on_task_done)
+        # Store task reference to prevent GC and enable cancellation
+        self._background_tasks[execution_id] = task
         return execution_id
 
     def get_execution_state(self, execution_id: str) -> Optional[dict]:
@@ -808,6 +887,15 @@ class ChatAgentOrchestrator:
 
     async def cancel_execution(self, execution_id: str) -> bool:
         if execution_id in self._executions:
+            # Actually cancel the running task if it exists
+            task = self._background_tasks.get(execution_id)
+            if task and not task.done():
+                task.cancel()
+                try:
+                    await task
+                except asyncio.CancelledError:
+                    pass
+                # Task cleanup is handled by done callback
             self._mark_execution_terminal(execution_id, "cancelled")
             if self._execution_store:
                 self._execution_store.update(execution_id=execution_id, status="cancelled", updated_at=datetime.now().isoformat())

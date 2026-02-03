@@ -2,9 +2,17 @@
 Base Tool Definitions
 
 Abstract base classes for tool adapters and execution.
+
+Production Features:
+- Connection pooling with configurable limits
+- Granular timeout configuration (connect/read/write/pool)
+- HTTP/2 support for multiplexing
+- Retry with HTTP status awareness (5xx, 429)
+- Context manager support for proper lifecycle
 """
 
 import asyncio
+import logging
 import time
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
@@ -13,6 +21,8 @@ from enum import Enum
 from typing import Any, Callable, Optional
 
 import httpx
+
+logger = logging.getLogger(__name__)
 
 
 class ToolCategory(str, Enum):
@@ -104,7 +114,11 @@ class BaseTool(ABC):
         pass
 
     async def execute_with_retry(self, **params) -> ToolResult:
-        """Execute tool with retry logic"""
+        """Execute tool with retry logic.
+
+        Uses metadata.retryable flag if present, otherwise falls back to
+        string matching against retry_policy.retryable_errors.
+        """
         last_error = None
         delay_ms = self.retry_policy.initial_delay_ms
 
@@ -114,16 +128,26 @@ class BaseTool(ABC):
                 if result.success:
                     return result
 
-                # Check if error is retryable
-                if result.error and any(
-                    err in result.error.lower() for err in self.retry_policy.retryable_errors
-                ):
+                # Check if error is retryable using metadata first
+                is_retryable = result.metadata.get("retryable", False)
+
+                # Fall back to string matching if metadata not present
+                if not is_retryable and result.error:
+                    is_retryable = any(
+                        err in result.error.lower() for err in self.retry_policy.retryable_errors
+                    )
+
+                if is_retryable:
                     last_error = result.error
+                    logger.warning(
+                        f"Tool {self.name} retry {attempt + 1}/{self.retry_policy.max_retries + 1}: {result.error}"
+                    )
                 else:
                     return result  # Non-retryable error
 
             except Exception as e:
                 last_error = str(e)
+                logger.warning(f"Tool {self.name} exception retry {attempt + 1}: {e}")
 
             # Wait before retry
             if attempt < self.retry_policy.max_retries:
@@ -136,6 +160,7 @@ class BaseTool(ABC):
             tool_name=self.name,
             success=False,
             error=f"Max retries exceeded. Last error: {last_error}",
+            metadata={"error_type": "max_retries_exceeded"},
         )
 
     def to_openai_function(self) -> dict:
@@ -148,7 +173,14 @@ class BaseTool(ABC):
 
 
 class HttpToolAdapter(BaseTool):
-    """HTTP-based tool adapter for REST API services"""
+    """HTTP-based tool adapter for REST API services.
+
+    Production Features:
+    - Connection pooling with configurable limits
+    - Granular timeout (connect=5s, read=timeout_seconds, write=5s, pool=30s)
+    - HTTP/2 multiplexing support
+    - Context manager for proper lifecycle management
+    """
 
     def __init__(
         self,
@@ -161,6 +193,10 @@ class HttpToolAdapter(BaseTool):
         auth_token: Optional[str] = None,
         parameters_schema: Optional[dict[str, Any]] = None,
         response_mapper: Optional[Callable[[dict], Any]] = None,
+        connect_timeout: float = 5.0,
+        pool_timeout: float = 30.0,
+        max_connections: int = 20,
+        max_keepalive_connections: int = 10,
         **kwargs,
     ):
         super().__init__(name, description, **kwargs)
@@ -177,6 +213,12 @@ class HttpToolAdapter(BaseTool):
         self.response_mapper = response_mapper
         self._client: Optional[httpx.AsyncClient] = None
 
+        # Connection pool and timeout configuration
+        self._connect_timeout = connect_timeout
+        self._pool_timeout = pool_timeout
+        self._max_connections = max_connections
+        self._max_keepalive_connections = max_keepalive_connections
+
     def get_parameters_schema(self) -> dict[str, Any]:
         return self._parameters_schema
 
@@ -185,12 +227,37 @@ class HttpToolAdapter(BaseTool):
             headers = self.headers.copy()
             if self.auth_token:
                 headers["Authorization"] = f"Bearer {self.auth_token}"
+
+            # Granular timeout configuration
+            timeout = httpx.Timeout(
+                connect=self._connect_timeout,
+                read=float(self.timeout_seconds),
+                write=5.0,
+                pool=self._pool_timeout,
+            )
+
+            # Connection pool limits
+            limits = httpx.Limits(
+                max_connections=self._max_connections,
+                max_keepalive_connections=self._max_keepalive_connections,
+            )
+
             self._client = httpx.AsyncClient(
                 base_url=self.base_url,
                 headers=headers,
-                timeout=self.timeout_seconds,
+                timeout=timeout,
+                limits=limits,
+                http2=True,  # Enable HTTP/2 multiplexing
             )
         return self._client
+
+    async def __aenter__(self):
+        """Context manager entry."""
+        return self
+
+    async def __aexit__(self, exc_type, exc_val, exc_tb):
+        """Context manager exit - ensures cleanup."""
+        await self.close()
 
     async def execute(self, **params) -> ToolResult:
         """Execute HTTP request"""
@@ -217,17 +284,58 @@ class HttpToolAdapter(BaseTool):
 
             duration_ms = int((time.time() - start_time) * 1000)
 
+            # Enhanced error handling with retryable status codes
             if response.status_code >= 400:
+                error_type = "client_error"
+                retryable = False
+
+                if response.status_code == 429:
+                    error_type = "rate_limit"
+                    retryable = True
+                elif response.status_code >= 500:
+                    error_type = "server_error"
+                    retryable = True
+
                 return ToolResult(
                     tool_name=self.name,
                     success=False,
                     error=f"HTTP {response.status_code}: {response.text[:500]}",
                     duration_ms=duration_ms,
+                    metadata={
+                        "error_type": error_type,
+                        "status_code": response.status_code,
+                        "retryable": retryable,
+                        "endpoint": f"{self.base_url}{self.endpoint}",
+                    },
                 )
 
-            data = response.json()
+            # Parse JSON response with error handling
+            try:
+                data = response.json()
+            except ValueError as e:
+                return ToolResult(
+                    tool_name=self.name,
+                    success=False,
+                    error=f"Invalid JSON response: {str(e)}",
+                    duration_ms=duration_ms,
+                    metadata={
+                        "error_type": "json_decode_error",
+                        "response_text": response.text[:200],
+                        "endpoint": f"{self.base_url}{self.endpoint}",
+                    },
+                )
+
             if self.response_mapper:
-                data = self.response_mapper(data)
+                try:
+                    data = self.response_mapper(data)
+                except Exception as e:
+                    return ToolResult(
+                        tool_name=self.name,
+                        success=False,
+                        error=f"Response mapping failed: {str(e)}",
+                        duration_ms=duration_ms,
+                        metadata={"error_type": "mapping_error"},
+                    )
 
             return ToolResult(
                 tool_name=self.name,
@@ -236,12 +344,17 @@ class HttpToolAdapter(BaseTool):
                 duration_ms=duration_ms,
             )
 
-        except httpx.TimeoutException:
+        except httpx.TimeoutException as e:
             return ToolResult(
                 tool_name=self.name,
                 success=False,
-                error="Request timeout",
+                error=f"Request timeout: {str(e)}",
                 duration_ms=int((time.time() - start_time) * 1000),
+                metadata={
+                    "error_type": "timeout",
+                    "retryable": True,
+                    "endpoint": f"{self.base_url}{self.endpoint}",
+                },
             )
         except httpx.ConnectError as e:
             return ToolResult(
@@ -249,13 +362,20 @@ class HttpToolAdapter(BaseTool):
                 success=False,
                 error=f"Connection error: {str(e)}",
                 duration_ms=int((time.time() - start_time) * 1000),
+                metadata={
+                    "error_type": "connection_error",
+                    "retryable": True,
+                    "endpoint": f"{self.base_url}{self.endpoint}",
+                },
             )
         except Exception as e:
+            logger.error(f"Unexpected error in {self.name}: {e}", exc_info=True)
             return ToolResult(
                 tool_name=self.name,
                 success=False,
                 error=f"Unexpected error: {str(e)}",
                 duration_ms=int((time.time() - start_time) * 1000),
+                metadata={"error_type": "unexpected_error"},
             )
 
     async def close(self):

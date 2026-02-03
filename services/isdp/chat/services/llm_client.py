@@ -9,14 +9,27 @@ through the shared LLM module, including:
 - Azure OpenAI
 - OpenRouter (100+ models)
 - Other OpenAI-compatible APIs
+
+Production Features:
+- Retry with exponential backoff for transient failures
+- Circuit breaker pattern to prevent cascade failures
+- Granular timeout configuration (connect/read/write/pool)
+- Detailed error classification
 """
 
+import asyncio
 import json
+import logging
 import os
 import sys
+import time
+from dataclasses import dataclass, field
+from enum import Enum
 from typing import Any, AsyncGenerator, Optional, Union
 
 import httpx
+
+logger = logging.getLogger(__name__)
 
 # Add shared module to path
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "../../../../"))
@@ -363,9 +376,95 @@ class UnifiedLLMClient:
         return self._provider.model if self._provider else "unknown"
 
 
+# ============================================================
+# Circuit Breaker and Retry Infrastructure for LLMEngineClient
+# ============================================================
+
+
+class LLMCircuitState(Enum):
+    """Circuit breaker states for LLM client."""
+    CLOSED = "closed"  # Normal operation
+    OPEN = "open"  # Failing, reject requests
+    HALF_OPEN = "half_open"  # Testing if service recovered
+
+
+@dataclass
+class LLMCircuitBreaker:
+    """Thread-safe circuit breaker for LLM API calls."""
+
+    threshold: int = 5  # Failures before opening
+    timeout: float = 60.0  # Seconds to wait before half-open
+    failure_count: int = 0
+    last_failure_time: float = 0.0
+    state: LLMCircuitState = LLMCircuitState.CLOSED
+    _lock: asyncio.Lock = field(default_factory=asyncio.Lock, repr=False)
+    _half_open_allowed: bool = True
+
+    async def record_success(self) -> None:
+        """Record a successful request."""
+        async with self._lock:
+            self.failure_count = 0
+            self.state = LLMCircuitState.CLOSED
+            self._half_open_allowed = True
+
+    async def record_failure(self) -> None:
+        """Record a failed request."""
+        async with self._lock:
+            self.failure_count += 1
+            self.last_failure_time = time.time()
+            if self.failure_count >= self.threshold:
+                self.state = LLMCircuitState.OPEN
+                logger.warning(f"LLM circuit breaker OPEN after {self.failure_count} failures")
+
+    async def can_proceed(self) -> bool:
+        """Check if request can proceed."""
+        async with self._lock:
+            if self.state == LLMCircuitState.CLOSED:
+                return True
+
+            if self.state == LLMCircuitState.OPEN:
+                if time.time() - self.last_failure_time >= self.timeout:
+                    self.state = LLMCircuitState.HALF_OPEN
+                    self._half_open_allowed = True
+                    logger.info("LLM circuit breaker entering HALF_OPEN state")
+                    return True
+                return False
+
+            # HALF_OPEN: allow one test request
+            if self._half_open_allowed:
+                self._half_open_allowed = False
+                return True
+            return False
+
+
+class LLMClientError(Exception):
+    """Base exception for LLM client errors."""
+
+    def __init__(self, message: str, status_code: int = 0, retryable: bool = False):
+        super().__init__(message)
+        self.status_code = status_code
+        self.retryable = retryable
+
+
+class LLMServiceUnavailable(LLMClientError):
+    """Raised when LLM service is unavailable (circuit open)."""
+    pass
+
+
+class LLMRateLimitError(LLMClientError):
+    """Raised on HTTP 429 rate limit."""
+    pass
+
+
 class LLMEngineClient:
     """
     Legacy HTTP client for LLM engine (OpenAI-compatible).
+
+    Production Features:
+    - Retry with exponential backoff (transient failures)
+    - Circuit breaker to prevent cascade failures
+    - Granular timeout configuration
+    - Detailed error classification
 
     This client is kept for backward compatibility with the existing
     HTTP-based LLM engine service. For new integrations, use
@@ -374,61 +473,187 @@ class LLMEngineClient:
 
     def __init__(self, config: LLMEngineConfig) -> None:
         self._config = config
-        self._client = httpx.AsyncClient(timeout=config.timeout)
+        # Granular timeout: connect=5s, read=config.timeout, write=10s, pool=30s
+        timeout = httpx.Timeout(
+            connect=5.0,
+            read=config.timeout,
+            write=10.0,
+            pool=30.0,
+        )
+        self._client = httpx.AsyncClient(timeout=timeout)
+        self._circuit_breaker = LLMCircuitBreaker(
+            threshold=config.max_retries + 2,  # Allow some failures before opening
+            timeout=60.0,
+        )
 
     async def close(self) -> None:
         await self._client.aclose()
+
+    async def _retry_with_backoff(
+        self,
+        operation: str,
+        coro_factory,
+        max_retries: int = 3,
+        initial_delay: float = 0.5,
+        max_delay: float = 30.0,
+    ):
+        """Execute operation with retry and circuit breaker protection."""
+        # Check circuit breaker first
+        if not await self._circuit_breaker.can_proceed():
+            raise LLMServiceUnavailable(
+                f"LLM service unavailable (circuit open): {self._config.base_url}",
+                status_code=503,
+            )
+
+        last_exception = None
+        for attempt in range(max_retries):
+            try:
+                result = await coro_factory()
+                await self._circuit_breaker.record_success()
+                return result
+
+            except httpx.TimeoutException as e:
+                last_exception = LLMClientError(
+                    f"Timeout during {operation}: {e}",
+                    status_code=408,
+                    retryable=True,
+                )
+            except httpx.ConnectError as e:
+                last_exception = LLMClientError(
+                    f"Connection failed to {self._config.base_url}: {e}",
+                    status_code=503,
+                    retryable=True,
+                )
+            except httpx.HTTPStatusError as e:
+                status = e.response.status_code
+                if status == 429:
+                    # Rate limit - retry with longer delay
+                    last_exception = LLMRateLimitError(
+                        f"Rate limited by LLM service",
+                        status_code=429,
+                        retryable=True,
+                    )
+                elif status >= 500:
+                    # Server error - retryable
+                    last_exception = LLMClientError(
+                        f"LLM server error {status}: {e.response.text[:200]}",
+                        status_code=status,
+                        retryable=True,
+                    )
+                else:
+                    # Client error (4xx except 429) - not retryable
+                    await self._circuit_breaker.record_failure()
+                    raise LLMClientError(
+                        f"LLM request error {status}: {e.response.text[:200]}",
+                        status_code=status,
+                        retryable=False,
+                    )
+
+            # Record failure and maybe retry
+            await self._circuit_breaker.record_failure()
+
+            if attempt < max_retries - 1 and last_exception and last_exception.retryable:
+                delay = min(initial_delay * (2 ** attempt), max_delay)
+                logger.warning(
+                    f"LLM {operation} retry {attempt + 1}/{max_retries} after {delay:.1f}s: {last_exception}"
+                )
+                await asyncio.sleep(delay)
+
+        # All retries exhausted
+        raise last_exception or LLMClientError("All retries failed", retryable=False)
 
     async def chat_completion(
         self,
         messages: list[dict[str, str]],
     ) -> dict[str, Any]:
+        """Chat completion with retry and circuit breaker protection."""
         payload = {
             "messages": messages,
             "stream": False,
         }
         if self._config.model:
             payload["model"] = self._config.model
-        response = await self._client.post(
-            f"{self._config.base_url}/v1/chat/completions",
-            json=payload,
+
+        async def _do_request():
+            response = await self._client.post(
+                f"{self._config.base_url}/v1/chat/completions",
+                json=payload,
+            )
+            response.raise_for_status()
+            return response.json()
+
+        return await self._retry_with_backoff(
+            "chat_completion",
+            _do_request,
+            max_retries=self._config.max_retries,
         )
-        response.raise_for_status()
-        return response.json()
 
     async def chat_completion_stream(
         self,
         messages: list[dict[str, str]],
     ) -> AsyncGenerator[dict[str, Any], None]:
+        """Streaming chat completion with circuit breaker protection.
+
+        Note: Stream operations don't use retry (partial responses can't be retried).
+        Circuit breaker still applies to prevent cascade failures.
+        """
+        # Check circuit breaker before starting stream
+        if not await self._circuit_breaker.can_proceed():
+            raise LLMServiceUnavailable(
+                f"LLM service unavailable (circuit open): {self._config.base_url}",
+                status_code=503,
+            )
+
         payload = {
             "messages": messages,
             "stream": True,
         }
         if self._config.model:
             payload["model"] = self._config.model
-        async with self._client.stream(
-            "POST",
-            f"{self._config.base_url}/v1/chat/completions",
-            json=payload,
-        ) as response:
-            response.raise_for_status()
-            async for line in response.aiter_lines():
-                if not line:
-                    continue
-                if not line.startswith("data:"):
-                    continue
 
-                data = line[len("data:") :].strip()
-                if data == "[DONE]":
-                    yield {"done": True}
-                    break
+        chunk_count = 0
+        try:
+            async with self._client.stream(
+                "POST",
+                f"{self._config.base_url}/v1/chat/completions",
+                json=payload,
+            ) as response:
+                response.raise_for_status()
+                await self._circuit_breaker.record_success()
 
-                try:
-                    parsed = json.loads(data)
-                except json.JSONDecodeError:
-                    continue
+                async for line in response.aiter_lines():
+                    if not line:
+                        continue
+                    if not line.startswith("data:"):
+                        continue
 
-                yield parsed
+                    data = line[len("data:") :].strip()
+                    if data == "[DONE]":
+                        yield {"done": True}
+                        break
+
+                    try:
+                        parsed = json.loads(data)
+                        chunk_count += 1
+                        yield parsed
+                    except json.JSONDecodeError as e:
+                        logger.warning(f"Failed to parse LLM chunk {chunk_count}: {e}")
+                        continue
+
+        except httpx.TimeoutException as e:
+            await self._circuit_breaker.record_failure()
+            logger.error(f"LLM stream timeout after {chunk_count} chunks: {e}")
+            raise LLMClientError(f"Stream timeout: {e}", status_code=408, retryable=False)
+        except httpx.ConnectError as e:
+            await self._circuit_breaker.record_failure()
+            raise LLMClientError(f"Stream connection failed: {e}", status_code=503, retryable=False)
+        except httpx.HTTPStatusError as e:
+            await self._circuit_breaker.record_failure()
+            raise LLMClientError(
+                f"Stream HTTP error {e.response.status_code}",
+                status_code=e.response.status_code,
+                retryable=False,
+            )
 
     def extract_content(self, chunk: dict[str, Any]) -> Optional[str]:
         choices = chunk.get("choices") or []
