@@ -37,6 +37,28 @@ class SecretNotFoundError(Exception):
     pass
 
 
+class InsecureDefaultError(Exception):
+    """Exception raised when a secret has an insecure default value in production."""
+
+    pass
+
+
+# Patterns that indicate a value is a placeholder or insecure default
+_INSECURE_DEFAULT_PATTERNS = [
+    "DEV_ONLY",
+    "INSECURE",
+    "changeme",
+    "your-secret",
+    "your_secret",
+    "placeholder",
+    "default-key",
+    "test-key",
+    "example",
+    "xxx",
+    "todo",
+]
+
+
 class SecretManager:
     """
     Secret management for configuration and credentials.
@@ -249,6 +271,66 @@ class SecretManager:
             raise SecretNotFoundError(
                 f"Required secret not found: {key}. "
                 f"Set environment variable or add to secrets file."
+            )
+
+        return value
+
+    def require_secure(self, key: str, min_length: int = 16) -> str:
+        """
+        Get required secret and validate it is not an insecure default.
+
+        Use this for security-critical secrets like JWT keys, API keys,
+        and database passwords. In production, insecure defaults will
+        raise an error.
+
+        Args:
+            key: Secret key
+            min_length: Minimum length for the secret value
+
+        Returns:
+            Secret value
+
+        Raises:
+            SecretNotFoundError: If secret not found
+            InsecureDefaultError: If the value appears to be a placeholder or
+                                  insecure default in non-development environments
+
+        Example:
+            ```python
+            jwt_secret = secrets.require_secure("JWT_SECRET_KEY", min_length=32)
+            ```
+        """
+        value = self.require(key)
+
+        # Check for insecure defaults
+        is_production = os.getenv("ENVIRONMENT", "").lower() in (
+            "production", "prod", "staging", "stage",
+        )
+        value_lower = value.lower()
+
+        for pattern in _INSECURE_DEFAULT_PATTERNS:
+            if pattern.lower() in value_lower:
+                if is_production:
+                    raise InsecureDefaultError(
+                        f"Secret '{key}' contains insecure default pattern "
+                        f"'{pattern}' in production environment. "
+                        f"Set a proper secret value."
+                    )
+                else:
+                    logger.warning(
+                        "Secret '%s' contains insecure default pattern '%s'. "
+                        "This is acceptable in development but MUST be changed "
+                        "for production.",
+                        key,
+                        pattern,
+                    )
+                break
+
+        # Check minimum length for production
+        if is_production and len(value) < min_length:
+            raise InsecureDefaultError(
+                f"Secret '{key}' is too short ({len(value)} chars, "
+                f"minimum {min_length}). Use a stronger secret."
             )
 
         return value

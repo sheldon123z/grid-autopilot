@@ -13,6 +13,7 @@ Features:
 - Field-level encryption for Pydantic models
 - Secret management (environment, files, cloud KMS)
 - Secure logging with automatic data masking
+- Security headers middleware (CSP, HSTS, X-Frame-Options)
 """
 
 from .audit import (
@@ -57,7 +58,30 @@ from .risk import (
     RiskLevel,
     RiskOperation,
 )
+from .rate_limiter import (
+    RateLimitConfig,
+    RateLimiter,
+    RateLimitMiddleware,
+    get_rate_limiter,
+    init_rate_limiter,
+    rate_limit,
+)
+from .input_validation import (
+    sanitize_content_disposition_filename,
+    sanitize_filename,
+    strip_html_tags,
+    validate_enum_value,
+    validate_storage_path,
+    validate_string_input,
+    validate_uuid_format,
+)
+from .headers import (
+    SecurityHeadersConfig,
+    SecurityHeadersMiddleware,
+    build_csp_header,
+)
 from .secret_manager import (
+    InsecureDefaultError,
     SecretManager,
     SecretNotFoundError,
     get_secret,
@@ -101,9 +125,29 @@ __all__ = [
     "encrypt_fields",
     "mask_sensitive_data",
     "SecureLogger",
+    # Rate Limiting
+    "RateLimiter",
+    "RateLimitConfig",
+    "RateLimitMiddleware",
+    "get_rate_limiter",
+    "init_rate_limiter",
+    "rate_limit",
+    # Input Validation
+    "sanitize_filename",
+    "sanitize_content_disposition_filename",
+    "validate_storage_path",
+    "validate_string_input",
+    "validate_uuid_format",
+    "validate_enum_value",
+    "strip_html_tags",
+    # Security Headers
+    "SecurityHeadersMiddleware",
+    "SecurityHeadersConfig",
+    "build_csp_header",
     # Secret Management
     "SecretManager",
     "SecretNotFoundError",
+    "InsecureDefaultError",
     "get_secret_manager",
     "init_secret_manager",
     "get_secret",

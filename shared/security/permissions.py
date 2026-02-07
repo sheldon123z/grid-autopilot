@@ -348,3 +348,33 @@ def asyncio_iscoroutinefunction(func: Callable) -> bool:
     import asyncio
 
     return asyncio.iscoroutinefunction(func)
+
+
+def get_roles_for_permission(permission: Permission) -> List[Role]:
+    """Get all roles that have a given permission.
+
+    Args:
+        permission: The permission to check
+
+    Returns:
+        List of roles that have the permission
+    """
+    return [
+        role for role, perms in ROLE_PERMISSIONS.items()
+        if permission in perms
+    ]
+
+
+def validate_permission_string(perm_str: str) -> Optional[Permission]:
+    """Validate and convert a permission string to a Permission enum.
+
+    Args:
+        perm_str: The permission string (e.g., "alarm:read")
+
+    Returns:
+        The Permission enum value, or None if invalid
+    """
+    try:
+        return Permission(perm_str)
+    except ValueError:
+        return None

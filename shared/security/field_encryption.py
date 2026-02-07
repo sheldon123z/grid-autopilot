@@ -40,10 +40,25 @@ from .encryption import DecryptionError, EncryptionError, get_encryption_manager
 logger = logging.getLogger(__name__)
 
 
-# Type alias for marking encrypted fields
-# This is just 'str' but serves as a marker for EncryptedModelMixin
-EncryptedStr = str
-EncryptedField = str
+# Type markers for encrypted fields.
+# These are distinct types (not just str aliases) so that annotation checks
+# like `annotation is EncryptedStr` work correctly and do not match plain `str`.
+
+
+class EncryptedStr(str):
+    """Marker type for fields that should be encrypted at rest.
+
+    Use this as a type annotation to mark sensitive string fields.
+    Works with EncryptedModelMixin for automatic encrypt/decrypt.
+    """
+
+    pass
+
+
+class EncryptedField(str):
+    """Alias for EncryptedStr. Marker type for encrypted fields."""
+
+    pass
 
 
 class EncryptedModelMixin:
