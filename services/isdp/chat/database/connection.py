@@ -1,77 +1,56 @@
-"""Database connection utilities."""
+"""Database connection utilities.
 
-import asyncio
-import json
+Thin wrapper around db.async_pool (from shared/db/), adapting to chat
+service's ServiceSettings configuration object.  All existing callers
+that import ``get_pool``, ``init_pool``, ``close_pool``, ``apply_schema``
+continue to work without changes.
+"""
+
 from pathlib import Path
-from typing import Optional
 
 import asyncpg
 
 from ..config import ServiceSettings
 
-_pool: Optional[asyncpg.Pool] = None
-_pool_lock: asyncio.Lock = asyncio.Lock()
-
-
-async def _init_connection(conn: asyncpg.Connection) -> None:
-    """Initialize connection with JSON codec."""
-    await conn.set_type_codec(
-        "jsonb",
-        encoder=json.dumps,
-        decoder=json.loads,
-        schema="pg_catalog",
-    )
-    await conn.set_type_codec(
-        "json",
-        encoder=json.dumps,
-        decoder=json.loads,
-        schema="pg_catalog",
-    )
+# shared/db is on sys.path as "db"
+from db.async_pool import (
+    AsyncPoolConfig,
+    close_async_pool as _close,
+    get_async_pool as _get,
+    get_pool_stats as _stats,
+    init_async_pool as _init,
+    apply_sql_schema as _apply_schema,
+)
 
 
 def get_pool() -> asyncpg.Pool:
-    if _pool is None:
-        raise RuntimeError("Database pool not initialized")
-    return _pool
+    """Return the shared asyncpg pool (raises RuntimeError if not init'd)."""
+    return _get()
 
 
 async def init_pool(settings: ServiceSettings) -> asyncpg.Pool:
-    """Initialize the asyncpg connection pool.
-
-    Uses double-checked locking to prevent race conditions where multiple
-    coroutines might try to create the pool simultaneously.
-    """
-    global _pool
-    # Fast path: pool already exists
-    if _pool is not None:
-        return _pool
-
-    # Slow path: acquire lock and check again
-    async with _pool_lock:
-        # Double-check after acquiring lock
-        if _pool is None:
-            db = settings.database
-            _pool = await asyncpg.create_pool(
-                host=db.host,
-                port=db.port,
-                user=db.user,
-                password=db.password or None,
-                database=db.database,
-                min_size=1,
-                max_size=db.max_connections,
-                timeout=30,
-                command_timeout=60,
-                init=_init_connection,
-            )
-    return _pool
+    """Initialise the asyncpg pool from chat ServiceSettings."""
+    db = settings.database
+    config = AsyncPoolConfig(
+        host=db.host,
+        port=db.port,
+        user=db.user,
+        password=db.password or None,
+        database=db.database,
+        min_size=1,
+        max_size=db.max_connections,
+    )
+    return await _init(config)
 
 
 async def close_pool() -> None:
-    """Close the asyncpg connection pool."""
-    global _pool
-    if _pool is not None:
-        await _pool.close()
-        _pool = None
+    """Close the asyncpg pool."""
+    await _close()
+
+
+def pool_stats() -> dict:
+    """Return connection pool metrics (size, idle, used)."""
+    return _stats()
 
 
 async def apply_schema(settings: ServiceSettings) -> None:
@@ -79,7 +58,5 @@ async def apply_schema(settings: ServiceSettings) -> None:
     schema_path = Path(__file__).parent / "schema.sql"
     if not schema_path.exists():
         return
-
     pool = get_pool()
-    async with pool.acquire() as conn:
-        await conn.execute(schema_path.read_text())
+    await _apply_schema(pool, str(schema_path))

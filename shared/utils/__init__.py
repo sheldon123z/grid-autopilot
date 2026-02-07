@@ -113,7 +113,21 @@ from shared.utils.config import (
     load_yaml_file,
 )
 
+# Circuit breaker utilities (zero external dependencies — stdlib only)
+# Usage: from shared.utils.circuit_breaker import CircuitBreaker, retry_with_backoff
+
+# Service client utilities (lazy import — depends on httpx)
+# Usage: from shared.utils.service_client import ServiceClient
+
 __all__ = [
+    # Circuit breaker (stdlib only, no external deps)
+    "CircuitBreaker",
+    "CircuitBreakerError",
+    "CircuitState",
+    "RetryExhaustedError",
+    # Service client (requires httpx, lazy import)
+    "ServiceClient",
+    "ServiceClientError",
     # Kafka
     "AsyncKafkaConsumer",
     "AsyncKafkaProducer",

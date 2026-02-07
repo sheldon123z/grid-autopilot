@@ -18,9 +18,17 @@ from .read_write_split import (
     get_read_db,
     get_write_db,
 )
+from .async_pool import (
+    AsyncPoolConfig,
+    get_async_pool,
+    get_pool_stats,
+    init_async_pool,
+    close_async_pool,
+    apply_sql_schema,
+)
 
 __all__ = [
-    # Connection pool
+    # Connection pool (SQLAlchemy sync)
     "ConnectionPool",
     "DatabasePoolConfig",
     "initialize_global_pool",
@@ -34,4 +42,11 @@ __all__ = [
     "get_rw_pool",
     "get_read_db",
     "get_write_db",
+    # Async pool (asyncpg - preferred for async services)
+    "AsyncPoolConfig",
+    "get_async_pool",
+    "get_pool_stats",
+    "init_async_pool",
+    "close_async_pool",
+    "apply_sql_schema",
 ]
