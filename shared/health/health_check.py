@@ -435,3 +435,515 @@ def check_http_endpoint(url: str, expected_status: int = 200) -> Callable:
             return False, f"HTTP check failed: {e}"
 
     return check
+
+
+# =============================================================================
+# Deep Health Check Functions (Task #24)
+# =============================================================================
+
+
+def check_postgres(dsn: str, timeout: float = 3.0) -> Callable:
+    """Create a deep PostgreSQL health check.
+
+    Verifies connection, runs a simple query, and reports pool stats.
+
+    Args:
+        dsn: PostgreSQL DSN (e.g., postgresql://user:pass@host:5432/db)
+        timeout: Connection timeout in seconds
+    """
+
+    def check() -> tuple[bool, str]:
+        try:
+            import psycopg2
+
+            conn = psycopg2.connect(dsn, connect_timeout=int(timeout))
+            cur = conn.cursor()
+            cur.execute("SELECT 1")
+            cur.fetchone()
+
+            # Get basic server info
+            cur.execute("SELECT version()")
+            version = cur.fetchone()[0].split(",")[0] if cur.fetchone else "unknown"
+
+            cur.execute(
+                "SELECT count(*) FROM pg_stat_activity WHERE state = 'active'"
+            )
+            active = cur.fetchone()[0]
+
+            cur.close()
+            conn.close()
+            return True, f"PostgreSQL OK (active_connections={active})"
+        except ImportError:
+            # Try async driver (asyncpg not usable in sync context)
+            try:
+                import socket
+
+                host, port = _parse_pg_dsn(dsn)
+                sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+                sock.settimeout(timeout)
+                result = sock.connect_ex((host, port))
+                sock.close()
+                if result == 0:
+                    return True, f"PostgreSQL port {port} reachable (psycopg2 not installed)"
+                return False, f"PostgreSQL port {port} not reachable"
+            except Exception as e:
+                return False, f"PostgreSQL check failed: {e}"
+        except Exception as e:
+            return False, f"PostgreSQL check failed: {e}"
+
+    return check
+
+
+def check_redis(host: str = "localhost", port: int = 6379, db: int = 0,
+                password: Optional[str] = None, timeout: float = 3.0) -> Callable:
+    """Create a deep Redis health check.
+
+    Verifies connection, runs PING, and reports memory usage.
+
+    Args:
+        host: Redis host
+        port: Redis port
+        db: Redis database number
+        password: Optional Redis password
+        timeout: Connection timeout
+    """
+
+    def check() -> tuple[bool, str]:
+        try:
+            import redis as redis_lib
+
+            r = redis_lib.Redis(
+                host=host, port=port, db=db, password=password,
+                socket_timeout=timeout, socket_connect_timeout=timeout,
+            )
+            pong = r.ping()
+            if not pong:
+                return False, "Redis PING failed"
+
+            info = r.info("memory")
+            used_memory_human = info.get("used_memory_human", "unknown")
+            connected_clients = r.info("clients").get("connected_clients", "unknown")
+            r.close()
+            return True, f"Redis OK (memory={used_memory_human}, clients={connected_clients})"
+        except ImportError:
+            # Fallback to socket check
+            try:
+                import socket
+
+                sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+                sock.settimeout(timeout)
+                result = sock.connect_ex((host, port))
+                sock.close()
+                if result == 0:
+                    return True, f"Redis port {port} reachable (redis-py not installed)"
+                return False, f"Redis port {port} not reachable"
+            except Exception as e:
+                return False, f"Redis check failed: {e}"
+        except Exception as e:
+            return False, f"Redis check failed: {e}"
+
+    return check
+
+
+def check_kafka(bootstrap_servers: str = "localhost:9092",
+                timeout: float = 5.0) -> Callable:
+    """Create a Kafka health check.
+
+    Verifies broker connectivity and topic listing.
+
+    Args:
+        bootstrap_servers: Kafka bootstrap servers (comma-separated)
+        timeout: Connection timeout in seconds
+    """
+
+    def check() -> tuple[bool, str]:
+        try:
+            from kafka import KafkaAdminClient
+            from kafka.errors import KafkaError
+
+            admin = KafkaAdminClient(
+                bootstrap_servers=bootstrap_servers,
+                request_timeout_ms=int(timeout * 1000),
+                connections_max_idle_ms=int(timeout * 1000),
+            )
+            topics = admin.list_topics()
+            topic_count = len(topics)
+            admin.close()
+            return True, f"Kafka OK (topics={topic_count})"
+        except ImportError:
+            # Fallback to socket check
+            try:
+                import socket
+
+                server = bootstrap_servers.split(",")[0]
+                host, port_str = server.rsplit(":", 1)
+                port = int(port_str)
+                sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+                sock.settimeout(timeout)
+                result = sock.connect_ex((host, port))
+                sock.close()
+                if result == 0:
+                    return True, f"Kafka port {port} reachable (kafka-python not installed)"
+                return False, f"Kafka port {port} not reachable"
+            except Exception as e:
+                return False, f"Kafka check failed: {e}"
+        except Exception as e:
+            return False, f"Kafka check failed: {e}"
+
+    return check
+
+
+def check_llm_endpoint(url: str, timeout: float = 5.0) -> Callable:
+    """Create an LLM service health check.
+
+    Works with vLLM, Ollama, or any OpenAI-compatible endpoint.
+
+    Args:
+        url: LLM service base URL (e.g., http://localhost:11434)
+        timeout: Request timeout
+    """
+
+    def check() -> tuple[bool, str]:
+        try:
+            import requests
+
+            # Try common health endpoints
+            for path in ["/health", "/v1/models", "/api/tags"]:
+                try:
+                    response = requests.get(f"{url.rstrip('/')}{path}", timeout=timeout)
+                    if response.status_code == 200:
+                        return True, f"LLM service OK ({path} returned 200)"
+                except requests.ConnectionError:
+                    continue
+                except Exception:
+                    continue
+
+            # If no endpoint works, try root
+            response = requests.get(url, timeout=timeout)
+            if response.status_code < 500:
+                return True, f"LLM service reachable (status={response.status_code})"
+            return False, f"LLM service returned {response.status_code}"
+        except ImportError:
+            try:
+                import socket
+                from urllib.parse import urlparse
+
+                parsed = urlparse(url)
+                host = parsed.hostname or "localhost"
+                port = parsed.port or 80
+                sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+                sock.settimeout(timeout)
+                result = sock.connect_ex((host, port))
+                sock.close()
+                if result == 0:
+                    return True, f"LLM port {port} reachable (requests not installed)"
+                return False, f"LLM port {port} not reachable"
+            except Exception as e:
+                return False, f"LLM check failed: {e}"
+        except Exception as e:
+            return False, f"LLM check failed: {e}"
+
+    return check
+
+
+def check_milvus(host: str = "localhost", port: int = 19530,
+                 timeout: float = 5.0) -> Callable:
+    """Create a Milvus vector database health check.
+
+    Args:
+        host: Milvus host
+        port: Milvus gRPC port
+        timeout: Connection timeout
+    """
+
+    def check() -> tuple[bool, str]:
+        try:
+            from pymilvus import connections, utility
+
+            alias = f"health_check_{id(check)}"
+            connections.connect(alias=alias, host=host, port=port, timeout=timeout)
+            server_version = utility.get_server_version(using=alias)
+            connections.disconnect(alias=alias)
+            return True, f"Milvus OK (version={server_version})"
+        except ImportError:
+            # Fallback to socket check
+            try:
+                import socket
+
+                sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+                sock.settimeout(timeout)
+                result = sock.connect_ex((host, port))
+                sock.close()
+                if result == 0:
+                    return True, f"Milvus port {port} reachable (pymilvus not installed)"
+                return False, f"Milvus port {port} not reachable"
+            except Exception as e:
+                return False, f"Milvus check failed: {e}"
+        except Exception as e:
+            return False, f"Milvus check failed: {e}"
+
+    return check
+
+
+def check_neo4j(uri: str = "bolt://localhost:7687",
+                timeout: float = 5.0) -> Callable:
+    """Create a Neo4j graph database health check.
+
+    Args:
+        uri: Neo4j bolt URI
+        timeout: Connection timeout
+    """
+
+    def check() -> tuple[bool, str]:
+        try:
+            import socket
+            from urllib.parse import urlparse
+
+            parsed = urlparse(uri)
+            host = parsed.hostname or "localhost"
+            port = parsed.port or 7687
+            sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+            sock.settimeout(timeout)
+            result = sock.connect_ex((host, port))
+            sock.close()
+            if result == 0:
+                return True, f"Neo4j port {port} reachable"
+            return False, f"Neo4j port {port} not reachable"
+        except Exception as e:
+            return False, f"Neo4j check failed: {e}"
+
+    return check
+
+
+def _parse_pg_dsn(dsn: str) -> tuple[str, int]:
+    """Parse PostgreSQL DSN to extract host and port."""
+    from urllib.parse import urlparse
+
+    parsed = urlparse(dsn)
+    host = parsed.hostname or "localhost"
+    port = parsed.port or 5432
+    return host, port
+
+
+# =============================================================================
+# Service Dependency Health Gating (Task #29)
+# =============================================================================
+
+
+@dataclass
+class DependencySpec:
+    """Specification for a service dependency.
+
+    Args:
+        name: Human-readable dependency name (e.g., "postgres", "redis")
+        check_fn: Health check callable that returns (bool, str)
+        required: If True, service cannot start without this dependency.
+                  If False, service logs a warning and starts in degraded mode.
+        timeout: Maximum total time to wait for this dependency (seconds)
+        interval: Time between retry attempts (seconds)
+    """
+    name: str
+    check_fn: Callable
+    required: bool = True
+    timeout: float = 60.0
+    interval: float = 2.0
+
+
+class DependencyGate:
+    """Blocks service startup until required dependencies are healthy.
+
+    Usage:
+        gate = DependencyGate(service_name="isdp-chat")
+        gate.add("postgres", check_postgres("postgresql://..."))
+        gate.add("redis", check_redis("localhost", 6379), required=False)
+        gate.add("kafka", check_kafka("localhost:9092"), required=False)
+
+        # Blocks until all required deps are healthy or timeout
+        result = gate.wait_until_ready()
+        if not result.ready:
+            sys.exit(1)  # Critical deps unavailable
+
+        # Or in FastAPI lifespan:
+        @asynccontextmanager
+        async def lifespan(app):
+            result = gate.wait_until_ready()
+            if not result.ready:
+                raise RuntimeError(f"Dependencies not ready: {result.summary}")
+            yield
+    """
+
+    def __init__(self, service_name: str):
+        self.service_name = service_name
+        self._deps: List[DependencySpec] = []
+
+    def add(
+        self,
+        name: str,
+        check_fn: Callable,
+        required: bool = True,
+        timeout: float = 60.0,
+        interval: float = 2.0,
+    ) -> "DependencyGate":
+        """Register a dependency to gate on.
+
+        Args:
+            name: Dependency name
+            check_fn: Callable returning (bool, str) -- typically from check_postgres(), etc.
+            required: Whether this is a hard dependency
+            timeout: Max wait time (seconds)
+            interval: Retry interval (seconds)
+
+        Returns:
+            self (for chaining)
+        """
+        self._deps.append(DependencySpec(
+            name=name,
+            check_fn=check_fn,
+            required=required,
+            timeout=timeout,
+            interval=interval,
+        ))
+        return self
+
+    def wait_until_ready(self) -> "GateResult":
+        """Block until all required dependencies are healthy or timeout.
+
+        Returns:
+            GateResult with overall status and per-dependency results.
+        """
+        results: Dict[str, _DepCheckResult] = {}
+
+        for dep in self._deps:
+            dep_result = self._wait_for_dep(dep)
+            results[dep.name] = dep_result
+
+        # Determine overall readiness
+        ready = all(
+            r.healthy or not r.required
+            for r in results.values()
+        )
+
+        degraded_deps = [
+            name for name, r in results.items()
+            if not r.healthy and not r.required
+        ]
+        failed_deps = [
+            name for name, r in results.items()
+            if not r.healthy and r.required
+        ]
+
+        if failed_deps:
+            logger.error(
+                f"[{self.service_name}] Required dependencies UNAVAILABLE: "
+                f"{', '.join(failed_deps)}"
+            )
+        if degraded_deps:
+            logger.warning(
+                f"[{self.service_name}] Optional dependencies unavailable "
+                f"(degraded mode): {', '.join(degraded_deps)}"
+            )
+        if ready:
+            healthy_deps = [
+                name for name, r in results.items() if r.healthy
+            ]
+            logger.info(
+                f"[{self.service_name}] All required dependencies ready. "
+                f"Healthy: {', '.join(healthy_deps) or 'none'}"
+            )
+
+        return GateResult(
+            ready=ready,
+            results=results,
+            degraded=degraded_deps,
+            failed=failed_deps,
+        )
+
+    def _wait_for_dep(self, dep: DependencySpec) -> "_DepCheckResult":
+        """Wait for a single dependency with retry."""
+        start = time.time()
+        last_message = ""
+        attempts = 0
+
+        label = "required" if dep.required else "optional"
+        logger.info(
+            f"[{self.service_name}] Waiting for {label} dependency "
+            f"'{dep.name}' (timeout={dep.timeout}s) ..."
+        )
+
+        while True:
+            attempts += 1
+            try:
+                healthy, message = dep.check_fn()
+                last_message = message
+            except Exception as e:
+                healthy = False
+                last_message = str(e)
+
+            elapsed = time.time() - start
+
+            if healthy:
+                logger.info(
+                    f"[{self.service_name}] Dependency '{dep.name}' ready "
+                    f"after {elapsed:.1f}s ({attempts} attempts): {last_message}"
+                )
+                return _DepCheckResult(
+                    name=dep.name,
+                    healthy=True,
+                    required=dep.required,
+                    message=last_message,
+                    elapsed=elapsed,
+                    attempts=attempts,
+                )
+
+            if elapsed >= dep.timeout:
+                logger.warning(
+                    f"[{self.service_name}] Dependency '{dep.name}' timed out "
+                    f"after {elapsed:.1f}s ({attempts} attempts): {last_message}"
+                )
+                return _DepCheckResult(
+                    name=dep.name,
+                    healthy=False,
+                    required=dep.required,
+                    message=last_message,
+                    elapsed=elapsed,
+                    attempts=attempts,
+                )
+
+            time.sleep(dep.interval)
+
+
+@dataclass
+class _DepCheckResult:
+    """Result of waiting for a single dependency."""
+    name: str
+    healthy: bool
+    required: bool
+    message: str
+    elapsed: float
+    attempts: int
+
+
+@dataclass
+class GateResult:
+    """Result of dependency gating.
+
+    Attributes:
+        ready: True if all required dependencies are healthy
+        results: Per-dependency check results
+        degraded: Names of optional deps that are unavailable
+        failed: Names of required deps that are unavailable
+    """
+    ready: bool
+    results: Dict[str, _DepCheckResult]
+    degraded: List[str] = field(default_factory=list)
+    failed: List[str] = field(default_factory=list)
+
+    @property
+    def summary(self) -> str:
+        """Human-readable summary."""
+        parts = []
+        for name, r in self.results.items():
+            status = "OK" if r.healthy else "FAIL"
+            label = "required" if r.required else "optional"
+            parts.append(f"{name}({label})={status}")
+        return ", ".join(parts)

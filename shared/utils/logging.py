@@ -20,6 +20,11 @@ request_id_var: contextvars.ContextVar[Optional[str]] = contextvars.ContextVar(
     "request_id", default=None
 )
 
+# Context variable for cross-service correlation ID
+correlation_id_var: contextvars.ContextVar[Optional[str]] = contextvars.ContextVar(
+    "correlation_id", default=None
+)
+
 # Context variable for additional context data
 log_context_var: contextvars.ContextVar[Dict[str, Any]] = contextvars.ContextVar(
     "log_context", default={}
@@ -105,6 +110,23 @@ class JsonFormatter(logging.Formatter):
         request_id = request_id_var.get()
         if request_id:
             log_data["request_id"] = request_id
+
+        # Add correlation ID for cross-service tracing
+        correlation_id = correlation_id_var.get()
+        if correlation_id:
+            log_data["correlation_id"] = correlation_id
+
+        # Add OpenTelemetry trace context if available
+        try:
+            from opentelemetry import trace as otel_trace
+
+            span = otel_trace.get_current_span()
+            span_context = span.get_span_context()
+            if span_context and span_context.is_valid:
+                log_data["trace_id"] = format(span_context.trace_id, "032x")
+                log_data["span_id"] = format(span_context.span_id, "016x")
+        except (ImportError, Exception):
+            pass
 
         # Add context data
         context = log_context_var.get()
@@ -342,6 +364,31 @@ def clear_request_id() -> None:
     request_id_var.set(None)
 
 
+def set_correlation_id(correlation_id: Optional[str] = None) -> str:
+    """Set the correlation ID for cross-service tracing.
+
+    Args:
+        correlation_id: Optional correlation ID. If not provided, a new one is generated.
+
+    Returns:
+        The correlation ID that was set
+    """
+    if correlation_id is None:
+        correlation_id = generate_request_id()
+    correlation_id_var.set(correlation_id)
+    return correlation_id
+
+
+def get_correlation_id() -> Optional[str]:
+    """Get the current correlation ID."""
+    return correlation_id_var.get()
+
+
+def clear_correlation_id() -> None:
+    """Clear the current correlation ID."""
+    correlation_id_var.set(None)
+
+
 def set_log_context(context: Dict[str, Any]) -> None:
     """
     Set additional context data for logging.
@@ -375,24 +422,34 @@ class RequestContext:
     Usage:
         with RequestContext(request_id="abc123", user_id="user1"):
             logger.info("Processing request")
+
+        # With correlation ID for cross-service tracing
+        with RequestContext(request_id="abc", correlation_id="corr-123"):
+            logger.info("Cross-service call")
     """
 
     def __init__(
         self,
         request_id: Optional[str] = None,
+        correlation_id: Optional[str] = None,
         **context: Any,
     ):
         self.request_id = request_id
+        self.correlation_id = correlation_id
         self.context = context
         self._previous_request_id: Optional[str] = None
+        self._previous_correlation_id: Optional[str] = None
         self._previous_context: Dict[str, Any] = {}
 
     def __enter__(self) -> "RequestContext":
-        """Enter context, setting request ID and context."""
+        """Enter context, setting request ID, correlation ID, and context."""
         self._previous_request_id = request_id_var.get()
+        self._previous_correlation_id = correlation_id_var.get()
         self._previous_context = log_context_var.get()
 
         set_request_id(self.request_id)
+        if self.correlation_id is not None:
+            set_correlation_id(self.correlation_id)
         set_log_context(self.context)
 
         return self
@@ -400,6 +457,7 @@ class RequestContext:
     def __exit__(self, exc_type, exc_val, exc_tb) -> None:
         """Exit context, restoring previous state."""
         request_id_var.set(self._previous_request_id)
+        correlation_id_var.set(self._previous_correlation_id)
         log_context_var.set(self._previous_context)
 
 
@@ -596,16 +654,22 @@ def create_request_id_middleware():
         # Get or generate request ID
         request_id = request.headers.get("X-Request-ID") or generate_request_id()
 
+        # Get or generate correlation ID (propagated across services)
+        correlation_id = request.headers.get("X-Correlation-ID") or generate_request_id()
+
         # Set context
         set_request_id(request_id)
+        set_correlation_id(correlation_id)
 
         try:
             response = await call_next(request)
-            # Add request ID to response headers
+            # Add IDs to response headers for propagation
             response.headers["X-Request-ID"] = request_id
+            response.headers["X-Correlation-ID"] = correlation_id
             return response
         finally:
             clear_request_id()
+            clear_correlation_id()
             clear_log_context()
 
     return middleware

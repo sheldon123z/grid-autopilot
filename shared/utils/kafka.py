@@ -532,9 +532,13 @@ def create_topic_name(service: str, event_type: str, prefix: str = "gmcp") -> st
     return f"{prefix}.{service}.{event_type}"
 
 
-# Topic name constants following GMCP spec
+# Topic name constants following spec
 class Topics:
-    """Standard GMCP Kafka topic names."""
+    """Standard Kafka topic names for all platforms."""
+
+    # ==========================================================================
+    # GMCP (Grid Multi-modal Cognition Platform) Topics
+    # ==========================================================================
 
     # Data ingestion topics
     DATA_SCADA_RAW = "gmcp.data.scada_raw"
@@ -551,3 +555,118 @@ class Topics:
 
     # Consistency topics
     CONSISTENCY_ANOMALIES = "gmcp.consistency.anomalies"
+
+    # Knowledge topics
+    KNOWLEDGE_UPDATES = "gmcp.knowledge.updates"
+
+    # Digital twin topics
+    DIGITAL_TWIN_STATE = "gmcp.digital_twin.state"
+    DIGITAL_TWIN_SIMULATION = "gmcp.digital_twin.simulation"
+
+    # ==========================================================================
+    # ISDP (Intelligent Scheduling Decision Platform) Topics
+    # ==========================================================================
+
+    # LLM engine topics
+    LLM_REQUEST = "isdp.llm.request"
+    LLM_RESPONSE = "isdp.llm.response"
+
+    # Scheduling topics
+    SCHEDULING_PLAN_CREATED = "isdp.scheduling.plan_created"
+    SCHEDULING_PLAN_UPDATED = "isdp.scheduling.plan_updated"
+
+    # Task graph topics
+    TASK_GRAPH_UPDATED = "isdp.task_graph.updated"
+
+    # Autopilot topics
+    AUTOPILOT_ACTION = "isdp.autopilot.action"
+    AUTOPILOT_STATUS = "isdp.autopilot.status"
+
+    # Human-AI collaboration topics
+    HUMAN_AI_FEEDBACK = "isdp.human_ai.feedback"
+    HUMAN_AI_APPROVAL = "isdp.human_ai.approval"
+    HUMAN_AI_ESCALATION = "isdp.human_ai.escalation"
+
+    # ==========================================================================
+    # FCDS (Fault Collaborative Decision System) Topics
+    # ==========================================================================
+
+    # Alarm topics
+    ALARM_RAW = "fcds.alarm.raw"
+    ALARM_FUSED = "fcds.alarm.fused"
+
+    # Situation awareness topics
+    SITUATION_UPDATE = "fcds.situation.update"
+    SITUATION_RISK_LEVEL = "fcds.situation.risk_level"
+
+    # Diagnosis topics
+    DIAGNOSIS_RESULT = "fcds.diagnosis.result"
+    DIAGNOSIS_FEEDBACK = "fcds.diagnosis.feedback"
+
+    # Decision topics
+    DECISION_PROPOSAL = "fcds.decision.proposal"
+    DECISION_APPROVED = "fcds.decision.approved"
+
+    # Execution topics
+    EXECUTION_STARTED = "fcds.execution.started"
+    EXECUTION_PROGRESS = "fcds.execution.progress"
+    EXECUTION_COMPLETED = "fcds.execution.completed"
+    EXECUTION_ROLLBACK = "fcds.execution.rollback"
+
+    # ==========================================================================
+    # Cross-platform event topics
+    # ==========================================================================
+
+    # Service lifecycle events
+    SERVICE_STARTED = "system.service.started"
+    SERVICE_STOPPED = "system.service.stopped"
+    SERVICE_HEALTH_CHANGED = "system.service.health_changed"
+
+    @classmethod
+    def all_topics(cls) -> list[str]:
+        """Return all defined topic names."""
+        return [
+            v for k, v in vars(cls).items()
+            if isinstance(v, str) and not k.startswith("_")
+        ]
+
+
+@dataclass
+class CrossServiceEvent:
+    """Standard cross-service event envelope.
+
+    Used for Kafka messages that flow between different platforms
+    (GMCP -> ISDP -> FCDS).
+    """
+
+    event_type: str
+    source_service: str
+    payload: Dict[str, Any]
+    correlation_id: Optional[str] = None
+    timestamp: Optional[str] = None
+    metadata: Optional[Dict[str, Any]] = None
+
+    def to_dict(self) -> Dict[str, Any]:
+        """Serialize to dictionary for Kafka production."""
+        from datetime import datetime, timezone
+
+        return {
+            "event_type": self.event_type,
+            "source_service": self.source_service,
+            "payload": self.payload,
+            "correlation_id": self.correlation_id,
+            "timestamp": self.timestamp or datetime.now(timezone.utc).isoformat(),
+            "metadata": self.metadata or {},
+        }
+
+    @classmethod
+    def from_dict(cls, data: Dict[str, Any]) -> "CrossServiceEvent":
+        """Deserialize from dictionary."""
+        return cls(
+            event_type=data["event_type"],
+            source_service=data["source_service"],
+            payload=data.get("payload", {}),
+            correlation_id=data.get("correlation_id"),
+            timestamp=data.get("timestamp"),
+            metadata=data.get("metadata"),
+        )

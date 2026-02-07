@@ -1,0 +1,281 @@
+{
+  "dashboard": {
+    "title": "Grid AutoPilot - System Overview",
+    "tags": ["grid-autopilot", "overview", "microservices"],
+    "timezone": "browser",
+    "schemaVersion": 38,
+    "version": 1,
+    "refresh": "30s",
+    "templating": {
+      "list": [
+        {
+          "name": "service",
+          "type": "query",
+          "datasource": "Prometheus",
+          "query": "label_values(service_http_request_duration_seconds_count, service)",
+          "refresh": 2,
+          "multi": true,
+          "includeAll": true
+        }
+      ]
+    },
+    "panels": [
+      {
+        "id": 1,
+        "title": "Service Request Rate",
+        "type": "timeseries",
+        "targets": [
+          {
+            "expr": "sum(rate(service_http_request_duration_seconds_count{service=~\"$service\"}[5m])) by (service)",
+            "legendFormat": "{{service}}"
+          }
+        ],
+        "gridPos": {"x": 0, "y": 0, "w": 12, "h": 8},
+        "fieldConfig": {
+          "defaults": {
+            "unit": "reqps",
+            "custom": {"lineWidth": 2}
+          }
+        }
+      },
+      {
+        "id": 2,
+        "title": "HTTP Error Rate (4xx + 5xx)",
+        "type": "timeseries",
+        "targets": [
+          {
+            "expr": "sum(rate(service_http_errors_total{service=~\"$service\", error_type=\"server_error\"}[5m])) by (service)",
+            "legendFormat": "{{service}} 5xx"
+          },
+          {
+            "expr": "sum(rate(service_http_errors_total{service=~\"$service\", error_type=\"client_error\"}[5m])) by (service)",
+            "legendFormat": "{{service}} 4xx"
+          }
+        ],
+        "gridPos": {"x": 12, "y": 0, "w": 12, "h": 8},
+        "fieldConfig": {
+          "defaults": {
+            "unit": "reqps",
+            "custom": {"lineWidth": 2}
+          }
+        }
+      },
+      {
+        "id": 3,
+        "title": "Request Latency P95",
+        "type": "timeseries",
+        "targets": [
+          {
+            "expr": "histogram_quantile(0.95, sum(rate(service_http_request_duration_seconds_bucket{service=~\"$service\"}[5m])) by (le, service))",
+            "legendFormat": "{{service}} P95"
+          }
+        ],
+        "gridPos": {"x": 0, "y": 8, "w": 12, "h": 8},
+        "fieldConfig": {
+          "defaults": {
+            "unit": "s",
+            "thresholds": {
+              "steps": [
+                {"value": null, "color": "green"},
+                {"value": 0.5, "color": "yellow"},
+                {"value": 2.0, "color": "red"}
+              ]
+            }
+          }
+        }
+      },
+      {
+        "id": 4,
+        "title": "Request Latency P99",
+        "type": "timeseries",
+        "targets": [
+          {
+            "expr": "histogram_quantile(0.99, sum(rate(service_http_request_duration_seconds_bucket{service=~\"$service\"}[5m])) by (le, service))",
+            "legendFormat": "{{service}} P99"
+          }
+        ],
+        "gridPos": {"x": 12, "y": 8, "w": 12, "h": 8},
+        "fieldConfig": {
+          "defaults": {
+            "unit": "s"
+          }
+        }
+      },
+      {
+        "id": 5,
+        "title": "Active HTTP Connections",
+        "type": "timeseries",
+        "targets": [
+          {
+            "expr": "active_http_connections{service=~\"$service\"}",
+            "legendFormat": "{{service}}"
+          }
+        ],
+        "gridPos": {"x": 0, "y": 16, "w": 8, "h": 8},
+        "fieldConfig": {
+          "defaults": {
+            "unit": "short"
+          }
+        }
+      },
+      {
+        "id": 6,
+        "title": "Active WebSocket Connections",
+        "type": "timeseries",
+        "targets": [
+          {
+            "expr": "active_websocket_connections{service=~\"$service\"}",
+            "legendFormat": "{{service}}"
+          }
+        ],
+        "gridPos": {"x": 8, "y": 16, "w": 8, "h": 8},
+        "fieldConfig": {
+          "defaults": {
+            "unit": "short"
+          }
+        }
+      },
+      {
+        "id": 7,
+        "title": "Active DB Connections",
+        "type": "timeseries",
+        "targets": [
+          {
+            "expr": "active_db_connections{service=~\"$service\"}",
+            "legendFormat": "{{service}} ({{pool_name}})"
+          }
+        ],
+        "gridPos": {"x": 16, "y": 16, "w": 8, "h": 8},
+        "fieldConfig": {
+          "defaults": {
+            "unit": "short"
+          }
+        }
+      },
+      {
+        "id": 10,
+        "title": "LLM Token Usage Rate",
+        "type": "timeseries",
+        "targets": [
+          {
+            "expr": "sum(rate(llm_tokens_total{direction=\"input\"}[5m])) by (model)",
+            "legendFormat": "{{model}} input"
+          },
+          {
+            "expr": "sum(rate(llm_tokens_total{direction=\"output\"}[5m])) by (model)",
+            "legendFormat": "{{model}} output"
+          }
+        ],
+        "gridPos": {"x": 0, "y": 24, "w": 12, "h": 8},
+        "fieldConfig": {
+          "defaults": {
+            "unit": "short",
+            "custom": {"lineWidth": 2}
+          }
+        }
+      },
+      {
+        "id": 11,
+        "title": "LLM Request Latency P95",
+        "type": "timeseries",
+        "targets": [
+          {
+            "expr": "histogram_quantile(0.95, sum(rate(llm_request_duration_seconds_bucket[5m])) by (le, model))",
+            "legendFormat": "{{model}} P95"
+          }
+        ],
+        "gridPos": {"x": 12, "y": 24, "w": 12, "h": 8},
+        "fieldConfig": {
+          "defaults": {
+            "unit": "s",
+            "thresholds": {
+              "steps": [
+                {"value": null, "color": "green"},
+                {"value": 5.0, "color": "yellow"},
+                {"value": 30.0, "color": "red"}
+              ]
+            }
+          }
+        }
+      },
+      {
+        "id": 12,
+        "title": "Agent Request Rate",
+        "type": "timeseries",
+        "targets": [
+          {
+            "expr": "sum(rate(agent_requests_total[5m])) by (agent_type, status)",
+            "legendFormat": "{{agent_type}} ({{status}})"
+          }
+        ],
+        "gridPos": {"x": 0, "y": 32, "w": 12, "h": 8},
+        "fieldConfig": {
+          "defaults": {
+            "unit": "reqps"
+          }
+        }
+      },
+      {
+        "id": 13,
+        "title": "Agent Error Rate",
+        "type": "timeseries",
+        "targets": [
+          {
+            "expr": "sum(rate(agent_errors_total[5m])) by (agent_type, error_type)",
+            "legendFormat": "{{agent_type}} - {{error_type}}"
+          }
+        ],
+        "gridPos": {"x": 12, "y": 32, "w": 12, "h": 8},
+        "fieldConfig": {
+          "defaults": {
+            "unit": "reqps",
+            "color": {"mode": "palette-classic"}
+          }
+        }
+      },
+      {
+        "id": 14,
+        "title": "Tool Call Rate",
+        "type": "timeseries",
+        "targets": [
+          {
+            "expr": "sum(rate(tool_calls_total[5m])) by (tool_name, status)",
+            "legendFormat": "{{tool_name}} ({{status}})"
+          }
+        ],
+        "gridPos": {"x": 0, "y": 40, "w": 12, "h": 8},
+        "fieldConfig": {
+          "defaults": {
+            "unit": "reqps"
+          }
+        }
+      },
+      {
+        "id": 15,
+        "title": "Cache Hit Rate",
+        "type": "gauge",
+        "targets": [
+          {
+            "expr": "cache_hit_rate_percent",
+            "legendFormat": "{{cache_type}}"
+          }
+        ],
+        "gridPos": {"x": 12, "y": 40, "w": 12, "h": 8},
+        "fieldConfig": {
+          "defaults": {
+            "unit": "percent",
+            "min": 0,
+            "max": 100,
+            "thresholds": {
+              "steps": [
+                {"value": null, "color": "red"},
+                {"value": 50, "color": "yellow"},
+                {"value": 80, "color": "green"}
+              ]
+            }
+          }
+        }
+      }
+    ]
+  }
+}

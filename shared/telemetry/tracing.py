@@ -77,15 +77,20 @@ tracer: Optional[Any] = None
 def setup_tracing(
     service_name: str,
     jaeger_endpoint: Optional[str] = None,
+    otlp_endpoint: Optional[str] = None,
     sampling_rate: float = 1.0,
     console_export: bool = False,
 ) -> None:
     """
     Initialize OpenTelemetry tracing for a service.
 
+    Supports Jaeger (Thrift), OTLP (gRPC/HTTP), and console exporters.
+    Configures W3C TraceContext propagation for cross-service trace correlation.
+
     Args:
         service_name: Name of the service
         jaeger_endpoint: Jaeger collector endpoint (e.g., "http://jaeger:14268/api/traces")
+        otlp_endpoint: OTLP endpoint (e.g., "http://jaeger:4317" for gRPC)
         sampling_rate: Sampling rate (0.0 to 1.0, 1.0 = trace everything)
         console_export: If True, also export traces to console (for debugging)
     """
@@ -120,6 +125,22 @@ def setup_tracing(
             provider.add_span_processor(BatchSpanProcessor(jaeger_exporter))
             logger.info(f"[{service_name}] Jaeger exporter configured: {jaeger_endpoint}")
 
+        # OTLP exporter (modern alternative, supported by Jaeger, Tempo, etc.)
+        if otlp_endpoint:
+            try:
+                from opentelemetry.exporter.otlp.proto.grpc.trace_exporter import (
+                    OTLPSpanExporter,
+                )
+
+                otlp_exporter = OTLPSpanExporter(endpoint=otlp_endpoint)
+                provider.add_span_processor(BatchSpanProcessor(otlp_exporter))
+                logger.info(f"[{service_name}] OTLP exporter configured: {otlp_endpoint}")
+            except ImportError:
+                logger.warning(
+                    f"[{service_name}] OTLP exporter not available, "
+                    "install opentelemetry-exporter-otlp-proto-grpc"
+                )
+
         if console_export:
             console_exporter = ConsoleSpanExporter()
             provider.add_span_processor(BatchSpanProcessor(console_exporter))
@@ -127,6 +148,22 @@ def setup_tracing(
 
         # Set global tracer provider
         trace.set_tracer_provider(provider)
+
+        # Configure W3C TraceContext propagation for cross-service correlation
+        try:
+            from opentelemetry.propagate import set_global_textmap
+            from opentelemetry.propagators.composite import CompositeTextMapPropagator
+            from opentelemetry.trace.propagation import TraceContextTextMapPropagator
+            from opentelemetry.baggage.propagation import W3CBaggagePropagator
+
+            propagator = CompositeTextMapPropagator([
+                TraceContextTextMapPropagator(),
+                W3CBaggagePropagator(),
+            ])
+            set_global_textmap(propagator)
+            logger.info(f"[{service_name}] W3C TraceContext propagation configured")
+        except ImportError:
+            logger.debug(f"[{service_name}] Propagators not available, using defaults")
 
         # Get tracer for this service
         tracer = trace.get_tracer(service_name)
@@ -363,4 +400,100 @@ def get_trace_id() -> Optional[str]:
             return format(trace_id, "032x")
         return None
     except Exception:
+        return None
+
+
+def get_span_id() -> Optional[str]:
+    """
+    Get the current span ID.
+
+    Returns:
+        Span ID as hex string, or None if not in a span
+    """
+    if not OTEL_AVAILABLE:
+        return None
+
+    try:
+        current_span = trace.get_current_span()
+        if current_span:
+            span_id = current_span.get_span_context().span_id
+            return format(span_id, "016x")
+        return None
+    except Exception:
+        return None
+
+
+# =============================================================================
+# Cross-service trace propagation (Task #26)
+# =============================================================================
+
+
+def inject_trace_context(carrier: Dict[str, str]) -> Dict[str, str]:
+    """Inject current trace context into a carrier (e.g., HTTP headers, Kafka headers).
+
+    Use this when making outbound HTTP calls or sending Kafka messages
+    to propagate the trace context to downstream services.
+
+    Args:
+        carrier: Mutable dict to inject trace context headers into.
+
+    Returns:
+        The carrier dict with trace context headers injected.
+
+    Example:
+        # For HTTP requests
+        headers = {}
+        inject_trace_context(headers)
+        response = httpx.get(url, headers=headers)
+
+        # For Kafka messages
+        kafka_headers = {}
+        inject_trace_context(kafka_headers)
+        await producer.send(topic, value, headers=kafka_headers)
+    """
+    if not OTEL_AVAILABLE:
+        return carrier
+
+    try:
+        from opentelemetry.propagate import inject
+
+        inject(carrier)
+    except (ImportError, Exception) as e:
+        logger.debug(f"Failed to inject trace context: {e}")
+
+    return carrier
+
+
+def extract_trace_context(carrier: Dict[str, str]) -> Any:
+    """Extract trace context from a carrier (e.g., HTTP headers, Kafka headers).
+
+    Use this in incoming request handlers to restore trace context
+    from upstream services.
+
+    Args:
+        carrier: Dict containing trace context headers.
+
+    Returns:
+        OpenTelemetry context object, or None if extraction fails.
+
+    Example:
+        # In FastAPI endpoint or middleware
+        ctx = extract_trace_context(dict(request.headers))
+        with tracer.start_as_current_span("handle_request", context=ctx):
+            process_request()
+
+        # From Kafka message headers
+        ctx = extract_trace_context(message.headers)
+        with tracer.start_as_current_span("process_event", context=ctx):
+            handle_event()
+    """
+    if not OTEL_AVAILABLE:
+        return None
+
+    try:
+        from opentelemetry.propagate import extract
+
+        return extract(carrier)
+    except (ImportError, Exception) as e:
+        logger.debug(f"Failed to extract trace context: {e}")
         return None
