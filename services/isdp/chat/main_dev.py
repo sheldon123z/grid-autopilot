@@ -350,7 +350,7 @@ async def send_message(session_id: str, request: SendMessageRequest):
                 async for token in stream_mock_response(request.content):
                     full_content.append(token)
                     payload = json.dumps({"content": token}, ensure_ascii=False)
-                    yield f"data: {payload}\n\n"
+                    yield {"data": payload}
 
                 # Save assistant message
                 assistant_msg = {
@@ -364,9 +364,9 @@ async def send_message(session_id: str, request: SendMessageRequest):
 
             except Exception as e:
                 payload = json.dumps({"error": str(e)}, ensure_ascii=False)
-                yield f"data: {payload}\n\n"
+                yield {"data": payload}
 
-            yield "data: [DONE]\n\n"
+            yield {"data": "[DONE]"}
 
         return EventSourceResponse(event_generator())
 

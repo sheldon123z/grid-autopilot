@@ -189,11 +189,11 @@ async def send_message(
                     context_override=request.context,
                 ):
                     payload = json.dumps({"content": token}, ensure_ascii=False)
-                    yield f"data: {payload}\n\n"
+                    yield {"data": payload}
             except ValueError as exc:
                 payload = json.dumps({"error": str(exc)}, ensure_ascii=False)
-                yield f"data: {payload}\n\n"
-            yield "data: [DONE]\n\n"
+                yield {"data": payload}
+            yield {"data": "[DONE]"}
 
         return EventSourceResponse(event_generator())
 
