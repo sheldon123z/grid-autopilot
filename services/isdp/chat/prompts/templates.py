@@ -2,7 +2,76 @@
 Agent Prompt Templates
 
 Default prompt templates for the chat-driven agent system.
+Each template string is paired with a ``*_META`` dict that carries
+version and change-tracking information consumed by :class:`PromptManager`.
 """
+
+# ---------------------------------------------------------------------------
+# Prompt metadata registry
+# ---------------------------------------------------------------------------
+# Each entry stores version + a short changelog.  PromptManager reads these
+# when registering the built-in templates so the version info is available
+# via ``PromptManager.get_version_info()`` and audit logs.
+
+PROMPT_META: dict[str, dict] = {
+    "router": {
+        "version": "1.0.0",
+        "author": "system",
+        "changelog": [
+            {"version": "1.0.0", "date": "2026-01-15", "note": "Initial router prompt"},
+        ],
+    },
+    "planner": {
+        "version": "1.0.0",
+        "author": "system",
+        "changelog": [
+            {"version": "1.0.0", "date": "2026-01-15", "note": "Initial planner prompt"},
+        ],
+    },
+    "executor": {
+        "version": "1.0.0",
+        "author": "system",
+        "changelog": [
+            {"version": "1.0.0", "date": "2026-01-15", "note": "Initial executor prompt"},
+        ],
+    },
+    "observer": {
+        "version": "1.0.0",
+        "author": "system",
+        "changelog": [
+            {"version": "1.0.0", "date": "2026-01-15", "note": "Initial observer prompt"},
+        ],
+    },
+    "formatter": {
+        "version": "1.0.0",
+        "author": "system",
+        "changelog": [
+            {"version": "1.0.0", "date": "2026-01-15", "note": "Initial formatter prompt"},
+        ],
+    },
+    "gmcp_module": {
+        "version": "1.0.0",
+        "author": "system",
+        "changelog": [
+            {"version": "1.0.0", "date": "2026-01-15", "note": "Initial GMCP module prompt"},
+        ],
+    },
+    "isdp_module": {
+        "version": "1.0.0",
+        "author": "system",
+        "changelog": [
+            {"version": "1.0.0", "date": "2026-01-15", "note": "Initial ISDP module prompt"},
+        ],
+    },
+    "fcds_module": {
+        "version": "1.0.0",
+        "author": "system",
+        "changelog": [
+            {"version": "1.0.0", "date": "2026-01-15", "note": "Initial FCDS module prompt"},
+        ],
+    },
+}
+
 
 # Router Agent Prompt
 ROUTER_PROMPT = """# 电网调度意图路由器

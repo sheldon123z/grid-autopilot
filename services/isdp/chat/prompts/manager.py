@@ -4,24 +4,29 @@ Prompt Manager
 Manages loading, caching, and formatting of agent prompts.
 """
 
+import logging
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
-from typing import Optional
+from typing import Any, Optional
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass
 class PromptTemplate:
-    """A prompt template with metadata"""
+    """A prompt template with metadata and version tracking."""
 
     name: str
     content: str
     description: str = ""
     variables: list[str] = field(default_factory=list)
-    version: str = "1.0"
+    version: str = "1.0.0"
+    author: str = "system"
+    changelog: list[dict[str, str]] = field(default_factory=list)
     created_at: str = field(default_factory=lambda: datetime.now().isoformat())
 
-    def format(self, **kwargs) -> str:
+    def format(self, **kwargs: Any) -> str:
         """Format the template with provided variables"""
         result = self.content
         for key, value in kwargs.items():
@@ -30,7 +35,7 @@ class PromptTemplate:
                 result = result.replace(placeholder, str(value))
         return result
 
-    def validate(self, **kwargs) -> list[str]:
+    def validate(self, **kwargs: Any) -> list[str]:
         """Validate that all required variables are provided"""
         missing = []
         for var in self.variables:
@@ -71,14 +76,23 @@ class PromptManager:
         self._prompt_dir = Path(path)
 
     def _load_default_templates(self) -> None:
-        """Load default prompt templates from code"""
-        from services.isdp.chat.prompts.templates import (
+        """Load default prompt templates from code.
+
+        Version metadata is pulled from ``PROMPT_META`` in templates.py
+        so that every registered template carries its version, author,
+        and changelog from a single source of truth.
+        """
+        from .templates import (
             EXECUTOR_PROMPT,
             FORMATTER_PROMPT,
             OBSERVER_PROMPT,
             PLANNER_PROMPT,
+            PROMPT_META,
             ROUTER_PROMPT,
         )
+
+        def _meta(key: str) -> dict:
+            return PROMPT_META.get(key, {})
 
         self.register(
             "router",
@@ -87,6 +101,7 @@ class PromptManager:
                 content=ROUTER_PROMPT,
                 description="Intent classification and module routing",
                 variables=["user_message", "context", "available_modules"],
+                **_meta("router"),
             ),
         )
 
@@ -97,6 +112,7 @@ class PromptManager:
                 content=PLANNER_PROMPT,
                 description="Execution plan generation",
                 variables=["task", "available_tools", "context", "constraints"],
+                **_meta("planner"),
             ),
         )
 
@@ -107,6 +123,7 @@ class PromptManager:
                 content=EXECUTOR_PROMPT,
                 description="Tool execution guidance",
                 variables=["step", "tools", "context"],
+                **_meta("executor"),
             ),
         )
 
@@ -117,6 +134,7 @@ class PromptManager:
                 content=OBSERVER_PROMPT,
                 description="Execution result observation",
                 variables=["step", "result", "expected_outcome"],
+                **_meta("observer"),
             ),
         )
 
@@ -127,16 +145,42 @@ class PromptManager:
                 content=FORMATTER_PROMPT,
                 description="Response formatting",
                 variables=["results", "task", "cards"],
+                **_meta("formatter"),
             ),
         )
 
     def register(self, name: str, template: PromptTemplate) -> None:
-        """Register a prompt template"""
+        """Register a prompt template, logging version transitions."""
+        prev = self._templates.get(name)
+        if prev is not None and prev.version != template.version:
+            logger.info(
+                "Prompt '%s' updated: v%s -> v%s",
+                name,
+                prev.version,
+                template.version,
+            )
         self._templates[name] = template
 
     def get(self, name: str) -> Optional[PromptTemplate]:
         """Get a prompt template by name"""
         return self._templates.get(name)
+
+    def get_version_info(self, name: str) -> Optional[dict]:
+        """Return version metadata for a registered prompt.
+
+        Useful for audit logging and debugging which prompt version
+        was active when a particular LLM call was made.
+        """
+        tpl = self._templates.get(name)
+        if tpl is None:
+            return None
+        return {
+            "name": tpl.name,
+            "version": tpl.version,
+            "author": tpl.author,
+            "changelog": tpl.changelog,
+            "variables": tpl.variables,
+        }
 
     def format(self, name: str, **kwargs) -> str:
         """Format a prompt template with variables"""
@@ -264,13 +308,14 @@ class PromptManager:
         return "\n".join(parts)
 
     def list_templates(self) -> list[dict]:
-        """List all registered templates"""
+        """List all registered templates with version metadata."""
         return [
             {
                 "name": t.name,
                 "description": t.description,
                 "variables": t.variables,
                 "version": t.version,
+                "author": t.author,
             }
             for t in self._templates.values()
         ]

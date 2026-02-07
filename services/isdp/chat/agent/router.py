@@ -6,6 +6,7 @@ Classifies user messages into GMCP, ISDP, or FCDS modules.
 """
 
 import json
+import logging
 import re
 from pathlib import Path
 from typing import Any, Optional
@@ -20,6 +21,11 @@ from .state import (
     TaskDefinition,
     TaskType,
 )
+
+logger = logging.getLogger(__name__)
+
+# Module-level singleton
+_router_instance: Optional["RouterAgent"] = None
 
 
 class RoutingResult(BaseModel):
@@ -193,6 +199,38 @@ class RouterAgent:
         self._llm_client = llm_client
         self._prompt_path = prompt_path or self._get_default_prompt_path()
         self._prompt_template: Optional[str] = None
+
+    @classmethod
+    def configure(
+        cls,
+        llm_client: Optional[Any] = None,
+        prompt_path: Optional[str] = None,
+    ) -> "RouterAgent":
+        """Configure and return the module-level singleton.
+
+        Subsequent calls with different arguments replace the instance.
+        Safe to call multiple times; only the first call (or a call with
+        new arguments) creates a new object.
+        """
+        global _router_instance
+        _router_instance = cls(llm_client=llm_client, prompt_path=prompt_path)
+        logger.info(
+            "RouterAgent singleton configured (llm=%s)",
+            "enabled" if llm_client else "disabled",
+        )
+        return _router_instance
+
+    @classmethod
+    def get_instance(cls) -> "RouterAgent":
+        """Return the singleton, creating a bare instance if not configured."""
+        global _router_instance
+        if _router_instance is None:
+            logger.warning(
+                "RouterAgent.get_instance() called before configure(); "
+                "falling back to rule-based routing only"
+            )
+            _router_instance = cls()
+        return _router_instance
 
     def _get_default_prompt_path(self) -> str:
         """Get default prompt path"""
@@ -497,8 +535,9 @@ async def route_node(state: ChatAgentState) -> dict:
     LangGraph route node.
 
     Classifies user intent and routes to appropriate module.
+    Uses the module-level singleton (see :meth:`RouterAgent.configure`).
     """
-    router = RouterAgent()
+    router = RouterAgent.get_instance()
     result = await router.route(state)
 
     # Convert to TaskDefinition

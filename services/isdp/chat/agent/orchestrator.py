@@ -425,7 +425,7 @@ class ChatAgentOrchestrator:
     async def _route_node(self, state: ChatAgentState) -> dict:
         self._emit_status("routing", message="Analyzing intent...")
 
-        router = RouterAgent(llm_client=self._llm_client)
+        router = RouterAgent.get_instance()
         result = await router.route(state)
 
         task = TaskDefinition(
@@ -941,5 +941,12 @@ def create_chat_agent_graph(
     tool_registry: Optional[Any] = None,
     execution_store: Optional[InMemoryExecutionStore] = None,
 ) -> ChatAgentOrchestrator:
-    """Factory function to create chat agent orchestrator"""
+    """Factory function to create chat agent orchestrator.
+
+    Also configures the :class:`RouterAgent` singleton so that both
+    the orchestrator's internal route node and the standalone
+    :func:`route_node` use the same LLM-enabled instance.
+    """
+    if llm_client is not None:
+        RouterAgent.configure(llm_client=llm_client)
     return ChatAgentOrchestrator(llm_client=llm_client, tool_registry=tool_registry, execution_store=execution_store)

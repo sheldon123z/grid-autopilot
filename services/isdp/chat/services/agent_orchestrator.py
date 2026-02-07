@@ -15,6 +15,7 @@ providing a clean interface for agent operations.
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
 import sys
 import time
@@ -24,8 +25,10 @@ from pathlib import Path
 from typing import Any, AsyncIterator, Optional
 from uuid import uuid4
 
-# Add shared module paths
-sys.path.insert(0, str((Path(__file__).parents[5] / "shared").resolve()))
+# Ensure shared/ is on sys.path (normally set by main.py at startup).
+_shared_dir = str((Path(__file__).parents[4] / "shared").resolve())
+if _shared_dir not in sys.path:
+    sys.path.insert(0, _shared_dir)
 
 from agent.supervisor.factory import create_grid_supervisor
 from agent.supervisor.state import SupervisorPhase
@@ -39,21 +42,32 @@ from agent.loop_closure import (
 logger = logging.getLogger(__name__)
 
 
-@dataclass
-class ExecutionContext:
-    """
-    Context for an agent execution.
+# ---------------------------------------------------------------------------
+# Lightweight cancellation token  (replaces heavy ExecutionContext dict)
+# ---------------------------------------------------------------------------
 
-    Contains all state needed to track and manage a running agent.
-    """
+class _CancellationToken:
+    """Lightweight per-session cancellation signal."""
 
-    session_id: str
-    trace_id: str
-    user_id: str
-    started_at: datetime = field(default_factory=datetime.utcnow)
-    cancelled: bool = False
-    task: Optional[asyncio.Task] = None
-    partial_results: list[dict[str, Any]] = field(default_factory=list)
+    __slots__ = ("_event",)
+
+    def __init__(self) -> None:
+        self._event = asyncio.Event()
+
+    def cancel(self) -> None:
+        self._event.set()
+
+    @property
+    def cancelled(self) -> bool:
+        return self._event.is_set()
+
+    async def wait(self, timeout: float | None = None) -> bool:
+        """Wait until cancelled.  Returns True if cancelled, False on timeout."""
+        try:
+            await asyncio.wait_for(self._event.wait(), timeout=timeout)
+            return True
+        except asyncio.TimeoutError:
+            return False
 
 
 @dataclass
@@ -126,9 +140,17 @@ class AgentOrchestrator:
         self.db_pool = db_pool
         self.timeout_seconds = timeout_seconds
 
-        # Execution tracking with lock for thread-safe access
-        self._active_executions: dict[str, ExecutionContext] = {}
-        self._executions_lock = asyncio.Lock()
+        # Lightweight cancellation tokens (session_id -> token)
+        self._cancel_tokens: dict[str, _CancellationToken] = {}
+        self._tokens_lock = asyncio.Lock()
+
+        # Intervention resolution via asyncio.Event per intervention_id
+        self._intervention_events: dict[str, asyncio.Event] = {}
+        self._intervention_results: dict[str, dict[str, Any]] = {}
+
+        # LISTEN task for intervention notifications
+        self._listen_task: Optional[asyncio.Task] = None
+        self._listen_conn = None
 
         # Loop closure components
         self._executor = AgentExecutor()
@@ -140,6 +162,39 @@ class AgentOrchestrator:
 
         # Graph cache (reuse compiled graphs for efficiency)
         self._graph_cache: dict[str, Any] = {}
+
+    # ------------------------------------------------------------------
+    # Lifecycle
+    # ------------------------------------------------------------------
+
+    async def start(self) -> None:
+        """Start the LISTEN loop for intervention notifications."""
+        if self.db_pool is not None and self._listen_task is None:
+            self._listen_task = asyncio.create_task(
+                self._intervention_listener(), name="intervention-listener"
+            )
+            logger.info("Intervention LISTEN/NOTIFY listener started")
+
+    async def stop(self) -> None:
+        """Stop the LISTEN loop."""
+        if self._listen_task is not None:
+            self._listen_task.cancel()
+            try:
+                await self._listen_task
+            except asyncio.CancelledError:
+                pass
+            self._listen_task = None
+        if self._listen_conn is not None:
+            try:
+                await self.db_pool.release(self._listen_conn)
+            except Exception:
+                pass
+            self._listen_conn = None
+        logger.info("Intervention listener stopped")
+
+    # ------------------------------------------------------------------
+    # Public API
+    # ------------------------------------------------------------------
 
     async def run_agent(
         self,
@@ -166,14 +221,7 @@ class AgentOrchestrator:
         trace_id = str(uuid4())
         start_time = time.time()
 
-        # Register execution context with lock protection
-        exec_ctx = ExecutionContext(
-            session_id=session_id,
-            trace_id=trace_id,
-            user_id=user_id,
-        )
-        async with self._executions_lock:
-            self._active_executions[session_id] = exec_ctx
+        token = await self._register_token(session_id)
 
         try:
             # Ensure session exists
@@ -284,9 +332,7 @@ class AgentOrchestrator:
             )
 
         finally:
-            # Cleanup with lock protection
-            async with self._executions_lock:
-                self._active_executions.pop(session_id, None)
+            await self._unregister_token(session_id)
 
     async def stream_agent(
         self,
@@ -309,16 +355,7 @@ class AgentOrchestrator:
         Yields:
             Event dictionaries with type and payload
         """
-        trace_id = str(uuid4())
-
-        # Register execution context with lock protection
-        exec_ctx = ExecutionContext(
-            session_id=session_id,
-            trace_id=trace_id,
-            user_id=user_id,
-        )
-        async with self._executions_lock:
-            self._active_executions[session_id] = exec_ctx
+        token = await self._register_token(session_id)
 
         try:
             # Ensure session exists
@@ -363,7 +400,7 @@ class AgentOrchestrator:
                 version="v2",
             ):
                 # Check for cancellation
-                if exec_ctx.cancelled:
+                if token.cancelled:
                     yield {
                         "type": "cancelled",
                         "payload": {"session_id": session_id},
@@ -377,10 +414,10 @@ class AgentOrchestrator:
 
                     # Check for intervention requirement
                     if transformed["type"] == "intervention":
-                        # Pause streaming until intervention resolved
+                        intervention_id = transformed["payload"].get("id")
                         intervention_response = await self._wait_for_intervention(
-                            session_id=session_id,
-                            intervention_id=transformed["payload"].get("id"),
+                            intervention_id=intervention_id,
+                            cancel_token=token,
                         )
                         if intervention_response:
                             yield {
@@ -389,7 +426,7 @@ class AgentOrchestrator:
                             }
 
             # Final event
-            if not exec_ctx.cancelled:
+            if not token.cancelled:
                 yield {
                     "type": "done",
                     "payload": {"session_id": session_id},
@@ -406,8 +443,7 @@ class AgentOrchestrator:
             }
 
         finally:
-            async with self._executions_lock:
-                self._active_executions.pop(session_id, None)
+            await self._unregister_token(session_id)
 
     async def cancel_agent(self, session_id: str) -> bool:
         """
@@ -419,12 +455,12 @@ class AgentOrchestrator:
         Returns:
             True if cancellation was successful
         """
-        async with self._executions_lock:
-            exec_ctx = self._active_executions.get(session_id)
-        if not exec_ctx:
+        async with self._tokens_lock:
+            token = self._cancel_tokens.get(session_id)
+        if not token:
             return False
 
-        exec_ctx.cancelled = True
+        token.cancel()
 
         # Cancel via executor if tracked
         await self._executor.cancel_by_id(session_id)
@@ -494,20 +530,26 @@ class AgentOrchestrator:
         )
 
         if result:
-            # Signal waiting stream to continue with lock protection
-            async with self._executions_lock:
-                exec_ctx = self._active_executions.get(session_id)
-            if exec_ctx:
-                # Store resolution for stream to pick up
-                exec_ctx.partial_results.append({
-                    "type": "intervention_resolved",
-                    "intervention_id": intervention_id,
-                    "selected_option": selected_option,
-                })
+            # Wake up any coroutine waiting on this intervention
+            self._deliver_intervention_result(intervention_id, {
+                "intervention_id": intervention_id,
+                "selected_option": selected_option,
+                "comment": comment,
+            })
 
         return result is not None
 
     # ========== Private Methods ==========
+
+    async def _register_token(self, session_id: str) -> _CancellationToken:
+        token = _CancellationToken()
+        async with self._tokens_lock:
+            self._cancel_tokens[session_id] = token
+        return token
+
+    async def _unregister_token(self, session_id: str) -> None:
+        async with self._tokens_lock:
+            self._cancel_tokens.pop(session_id, None)
 
     async def _ensure_session(self, session_id: str, user_id: str) -> None:
         """Ensure agent session exists in database."""
@@ -521,8 +563,6 @@ class AgentOrchestrator:
 
     async def _get_or_create_graph(self, session_id: str) -> Any:
         """Get cached graph or create new one."""
-        # For now, create a new graph each time
-        # Future optimization: cache compiled graphs per configuration
         graph = create_grid_supervisor(
             llm=self.llm_client,
             checkpointer=await self._checkpointer.get_saver()
@@ -590,50 +630,122 @@ class AgentOrchestrator:
 
         return None
 
+    # ------------------------------------------------------------------
+    # Intervention LISTEN/NOTIFY
+    # ------------------------------------------------------------------
+
+    def _deliver_intervention_result(
+        self, intervention_id: str, result: dict[str, Any]
+    ) -> None:
+        """Set the result and wake up the waiting coroutine."""
+        self._intervention_results[intervention_id] = result
+        evt = self._intervention_events.get(intervention_id)
+        if evt is not None:
+            evt.set()
+
+    async def _intervention_listener(self) -> None:
+        """Background task: LISTEN on ``intervention_resolved`` channel."""
+        while True:
+            try:
+                self._listen_conn = await self.db_pool.acquire()
+                await self._listen_conn.add_listener(
+                    "intervention_resolved", self._on_intervention_notification
+                )
+                logger.info("LISTEN on intervention_resolved channel active")
+                # Keep the connection alive until cancelled
+                while True:
+                    await asyncio.sleep(60)
+            except asyncio.CancelledError:
+                break
+            except Exception:
+                logger.exception("Intervention listener error, reconnecting in 5s")
+                await asyncio.sleep(5)
+            finally:
+                if self._listen_conn is not None:
+                    try:
+                        await self._listen_conn.remove_listener(
+                            "intervention_resolved",
+                            self._on_intervention_notification,
+                        )
+                        await self.db_pool.release(self._listen_conn)
+                    except Exception:
+                        pass
+                    self._listen_conn = None
+
+    def _on_intervention_notification(
+        self,
+        connection,  # noqa: ARG001  (required by asyncpg callback signature)
+        pid: int,  # noqa: ARG001
+        channel: str,  # noqa: ARG001
+        payload: str,
+    ) -> None:
+        """Handle a PostgreSQL NOTIFY on intervention_resolved."""
+        try:
+            data = json.loads(payload)
+            intervention_id = data.get("intervention_id", "")
+            if intervention_id:
+                self._deliver_intervention_result(intervention_id, data)
+        except Exception:
+            logger.warning("Bad NOTIFY payload: %s", payload, exc_info=True)
+
     async def _wait_for_intervention(
         self,
-        session_id: str,
         intervention_id: str,
+        cancel_token: _CancellationToken,
         timeout: float = 300.0,
     ) -> Optional[dict[str, Any]]:
         """
-        Wait for intervention resolution.
-
-        Polls for resolution or timeout.
+        Wait for intervention resolution via LISTEN/NOTIFY with DB fallback.
         """
-        start_time = time.time()
-        poll_interval = 1.0
+        # Register an asyncio.Event for this intervention
+        evt = asyncio.Event()
+        self._intervention_events[intervention_id] = evt
 
-        while time.time() - start_time < timeout:
-            # Check execution context for resolution with lock
-            async with self._executions_lock:
-                exec_ctx = self._active_executions.get(session_id)
-            if exec_ctx:
-                # Iterate over a copy to avoid modifying list during iteration
-                for result in list(exec_ctx.partial_results):
-                    if (
-                        result.get("type") == "intervention_resolved"
-                        and result.get("intervention_id") == intervention_id
-                    ):
-                        exec_ctx.partial_results.remove(result)
-                        return result
+        try:
+            # Fast path: check if result already delivered (e.g. via resolve_intervention)
+            if intervention_id in self._intervention_results:
+                return self._intervention_results.pop(intervention_id)
 
-                # Check for cancellation
-                if exec_ctx.cancelled:
+            # Wait for either: event set, cancellation, or timeout
+            poll_interval = 30.0  # fallback DB poll every 30s
+            elapsed = 0.0
+
+            while elapsed < timeout:
+                wait_time = min(poll_interval, timeout - elapsed)
+
+                # Race between: intervention event, cancellation, timeout
+                done, _ = await asyncio.wait(
+                    [
+                        asyncio.create_task(evt.wait()),
+                        asyncio.create_task(cancel_token.wait(timeout=wait_time)),
+                    ],
+                    timeout=wait_time,
+                    return_when=asyncio.FIRST_COMPLETED,
+                )
+
+                # Check cancellation
+                if cancel_token.cancelled:
                     return None
 
-            # Poll database
-            intervention = await self.repository.get_intervention(intervention_id)
-            if intervention and intervention.get("status") == "resolved":
-                return {
-                    "intervention_id": intervention_id,
-                    "selected_option": intervention.get("response_option"),
-                    "comment": intervention.get("response_text"),
-                }
+                # Check if event was set (NOTIFY arrived)
+                if evt.is_set():
+                    return self._intervention_results.pop(intervention_id, None)
 
-            await asyncio.sleep(poll_interval)
+                # Fallback: poll database in case NOTIFY was missed
+                intervention = await self.repository.get_intervention(intervention_id)
+                if intervention and intervention.get("status") == "resolved":
+                    return {
+                        "intervention_id": intervention_id,
+                        "selected_option": intervention.get("response_option"),
+                        "comment": intervention.get("response_text"),
+                    }
 
-        return None
+                elapsed += wait_time
+
+            return None  # timeout
+        finally:
+            self._intervention_events.pop(intervention_id, None)
+            self._intervention_results.pop(intervention_id, None)
 
     def _serialize_message(self, msg: Any) -> dict[str, Any]:
         """Serialize a message object to dict."""

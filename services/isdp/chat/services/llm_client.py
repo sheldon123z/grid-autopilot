@@ -23,6 +23,7 @@ import logging
 import os
 import sys
 import time
+import warnings
 from dataclasses import dataclass, field
 from enum import Enum
 from typing import Any, AsyncGenerator, Optional, Union
@@ -462,18 +463,27 @@ class LLMEngineClient:
     """
     Legacy HTTP client for LLM engine (OpenAI-compatible).
 
+    .. deprecated::
+        ``LLMEngineClient`` is deprecated and will be removed in a future
+        release.  Use ``UnifiedLLMClient`` with an appropriate provider
+        (e.g., ``ProviderType.VLLM`` or ``ProviderType.OPENAI_COMPATIBLE``)
+        for all new integrations.  Set ``use_unified_llm=True`` in chat
+        service configuration to migrate.
+
     Production Features:
     - Retry with exponential backoff (transient failures)
     - Circuit breaker to prevent cascade failures
     - Granular timeout configuration
     - Detailed error classification
-
-    This client is kept for backward compatibility with the existing
-    HTTP-based LLM engine service. For new integrations, use
-    UnifiedLLMClient instead.
     """
 
     def __init__(self, config: LLMEngineConfig) -> None:
+        warnings.warn(
+            "LLMEngineClient is deprecated. Migrate to UnifiedLLMClient by "
+            "setting use_unified_llm=True in service configuration.",
+            DeprecationWarning,
+            stacklevel=2,
+        )
         self._config = config
         # Granular timeout: connect=5s, read=config.timeout, write=10s, pool=30s
         timeout = httpx.Timeout(
@@ -708,4 +718,8 @@ def create_llm_client(
     else:
         if legacy_config is None:
             raise ValueError("legacy_config is required when use_unified=False")
+        logger.warning(
+            "Using deprecated LLMEngineClient. Set use_unified_llm=True "
+            "in service configuration to migrate to UnifiedLLMClient."
+        )
         return LLMEngineClient(legacy_config)

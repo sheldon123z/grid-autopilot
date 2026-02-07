@@ -385,6 +385,264 @@ async def send_message(session_id: str, request: SendMessageRequest):
 
 
 # ============================================
+# LLM Multi-Provider API Routes (OpenAI-compatible)
+# ============================================
+# Frontend calls /api/isdp/llm/v1/... which Vite proxies to /api/v1/llm/...
+# These routes provide the OpenAI-compatible interface for the LLM Assistant page.
+
+llm_router = APIRouter(prefix="/api/v1/llm", tags=["llm"])
+
+
+class ChatMessage(BaseModel):
+    role: str = Field(..., description="Message role (system, user, assistant)")
+    content: str = Field(..., description="Message content")
+
+
+class ChatCompletionRequest(BaseModel):
+    messages: list[ChatMessage] = Field(..., min_length=1)
+    model: Optional[str] = Field(default=None)
+    provider: Optional[str] = Field(default=None)
+    temperature: Optional[float] = Field(default=None, ge=0.0, le=2.0)
+    max_tokens: Optional[int] = Field(default=None, ge=1, le=32768)
+    stream: bool = Field(default=False)
+
+
+@llm_router.get("/providers")
+async def llm_list_providers():
+    """List available LLM providers (OpenAI-compatible endpoint)."""
+    providers = []
+
+    if USE_DEEPSEEK:
+        providers.append({
+            "id": "openai_compatible",
+            "name": "DeepSeek",
+            "description": "DeepSeek AI - OpenAI Compatible API",
+            "models": [
+                {
+                    "id": DEEPSEEK_MODEL,
+                    "name": "DeepSeek Chat",
+                    "contextLength": 64000,
+                    "context_length": 64000,
+                }
+            ],
+            "isConfigured": True,
+        })
+        providers.append({
+            "id": "deepseek",
+            "name": "DeepSeek",
+            "description": "DeepSeek官方API (深度求索)",
+            "models": [
+                {"id": "deepseek-chat", "name": "DeepSeek Chat", "context_length": 128000},
+                {"id": "deepseek-coder", "name": "DeepSeek Coder", "context_length": 128000},
+                {"id": "deepseek-reasoner", "name": "DeepSeek R1", "context_length": 64000},
+            ],
+            "isConfigured": True,
+        })
+    else:
+        providers.append({
+            "id": "legacy",
+            "name": "Mock Provider",
+            "description": "Mock responses for development",
+            "models": [
+                {"id": "mock-model", "name": "Mock Model", "context_length": 4096}
+            ],
+            "isConfigured": True,
+        })
+
+    # Add unconfigured providers for UI display
+    for pid, info in {
+        "ollama": {"name": "Ollama", "desc": "Local Ollama server"},
+        "openai": {"name": "OpenAI", "desc": "OpenAI API (GPT-4)"},
+        "anthropic": {"name": "Anthropic", "desc": "Anthropic Claude API"},
+    }.items():
+        providers.append({
+            "id": pid,
+            "name": info["name"],
+            "description": info["desc"],
+            "models": [],
+            "isConfigured": False,
+        })
+
+    return {"providers": providers}
+
+
+@llm_router.get("/models")
+async def llm_list_models(provider: Optional[str] = None):
+    """List available models."""
+    models = [
+        {"id": DEEPSEEK_MODEL, "name": "DeepSeek Chat", "context_length": 64000},
+    ]
+    return {"models": models}
+
+
+@llm_router.get("/ollama/status")
+async def llm_ollama_status():
+    """Ollama status check."""
+    return {
+        "available": False,
+        "status": "offline",
+        "message": "Ollama not configured in development mode",
+    }
+
+
+@llm_router.get("/config")
+async def llm_get_config():
+    """Get current LLM configuration."""
+    return {
+        "provider": "openai_compatible" if USE_DEEPSEEK else "legacy",
+        "model": DEEPSEEK_MODEL if USE_DEEPSEEK else "mock-model",
+        "temperature": 0.7,
+        "max_tokens": 4096,
+    }
+
+
+@llm_router.get("/capabilities")
+async def llm_get_capabilities():
+    """Get model capabilities."""
+    return {
+        "provider": "openai_compatible",
+        "model": DEEPSEEK_MODEL,
+        "capabilities": {
+            "vision": False,
+            "streaming": True,
+            "function_calling": False,
+            "json_mode": False,
+            "max_context_length": 64000,
+        },
+    }
+
+
+@llm_router.post("/chat/completions")
+async def llm_chat_completions(request: ChatCompletionRequest):
+    """OpenAI-compatible chat completions endpoint with streaming support."""
+    import asyncio
+
+    messages = [{"role": m.role, "content": m.content} for m in request.messages]
+
+    # Ensure system prompt is present
+    if not any(m["role"] == "system" for m in messages):
+        messages.insert(0, {
+            "role": "system",
+            "content": "你是Grid AutoPilot电网调度助手，基于大模型，帮助调度员分析和处理电网相关问题。",
+        })
+
+    if request.stream:
+        async def stream_generator():
+            if USE_DEEPSEEK and deepseek_client:
+                try:
+                    # Dev mode: always use DEEPSEEK_MODEL, ignore frontend model name
+                    response = deepseek_client.chat.completions.create(
+                        model=DEEPSEEK_MODEL,
+                        messages=messages,
+                        temperature=request.temperature or 0.7,
+                        max_tokens=request.max_tokens or 4096,
+                        stream=True,
+                    )
+                    for chunk in response:
+                        if chunk.choices and chunk.choices[0].delta.content:
+                            data = {
+                                "choices": [{
+                                    "delta": {"content": chunk.choices[0].delta.content},
+                                    "index": 0,
+                                }]
+                            }
+                            yield {"data": json.dumps(data, ensure_ascii=False)}
+                            await asyncio.sleep(0.01)
+                except Exception as e:
+                    error_msg = f"LLM 调用失败: {e}"
+                    yield {"data": json.dumps({"error": error_msg}, ensure_ascii=False)}
+            else:
+                # Mock streaming
+                mock_text = get_mock_response(messages[-1]["content"])
+                for char in mock_text:
+                    data = {
+                        "choices": [{
+                            "delta": {"content": char},
+                            "index": 0,
+                        }]
+                    }
+                    yield {"data": json.dumps(data, ensure_ascii=False)}
+                    await asyncio.sleep(0.02)
+
+            yield {"data": "[DONE]"}
+
+        return EventSourceResponse(stream_generator())
+
+    # Non-streaming
+    if USE_DEEPSEEK and deepseek_client:
+        try:
+            # Dev mode: always use DEEPSEEK_MODEL, ignore frontend model name
+            response = deepseek_client.chat.completions.create(
+                model=DEEPSEEK_MODEL,
+                messages=messages,
+                temperature=request.temperature or 0.7,
+                max_tokens=request.max_tokens or 4096,
+                stream=False,
+            )
+            content = response.choices[0].message.content
+        except Exception as e:
+            raise HTTPException(status_code=500, detail=f"LLM 调用失败: {e}")
+    else:
+        content = get_mock_response(messages[-1]["content"])
+
+    return {
+        "choices": [{
+            "message": {"role": "assistant", "content": content},
+            "index": 0,
+            "finish_reason": "stop",
+        }],
+        "model": DEEPSEEK_MODEL,
+    }
+
+
+# ============================================
+# RAGFlow Mock API Routes (Dev Mode)
+# ============================================
+# In production, ragflow_routes.py proxies to a real RAGFlow server.
+# In dev mode, we provide stub endpoints so the knowledge base panel loads without errors.
+
+ragflow_router = APIRouter(prefix="/api/v1/ragflow", tags=["RAGFlow Knowledge Base (Dev)"])
+
+
+@ragflow_router.get("/health", summary="RAGFlow 健康检查 (Mock)")
+async def ragflow_health():
+    """Mock health check - returns degraded status indicating no RAGFlow server."""
+    return {
+        "status": "degraded",
+        "latency_ms": 0,
+        "circuit_state": "closed",
+        "configured": False,
+        "message": "RAGFlow 服务未配置 (开发模式)",
+    }
+
+
+@ragflow_router.get("/datasets", summary="列出知识库 (Mock)")
+async def ragflow_list_datasets(
+    page: int = Query(default=1, ge=1),
+    page_size: int = Query(default=20, ge=1, le=100),
+    name: Optional[str] = Query(default=None),
+):
+    """Mock dataset listing - returns empty list."""
+    return {
+        "success": True,
+        "code": 0,
+        "data": [],
+        "message": "开发模式：无可用知识库。请启动 RAGFlow 服务。",
+    }
+
+
+@ragflow_router.post("/retrieval", summary="语义检索 (Mock)")
+async def ragflow_retrieval():
+    """Mock retrieval - returns empty results."""
+    return {
+        "success": True,
+        "code": 0,
+        "data": {"chunks": [], "total": 0},
+        "message": "开发模式：RAGFlow 检索服务未可用",
+    }
+
+
+# ============================================
 # Application
 # ============================================
 
@@ -413,6 +671,8 @@ app.add_middleware(
 )
 
 app.include_router(router)
+app.include_router(llm_router)
+app.include_router(ragflow_router)
 
 
 @app.get("/health")

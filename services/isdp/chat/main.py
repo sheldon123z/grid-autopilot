@@ -43,7 +43,7 @@ from .api.v1.routes import router as chat_router
 from .api.v1.websocket_routes import router as websocket_router, set_notification_manager
 from .services.ragflow_service import close_ragflow_service
 from .config import get_settings
-from .database.connection import apply_schema, close_pool, get_pool, init_pool
+from .database.connection import apply_schema, close_pool, get_pool, init_pool, pool_stats
 from .executions import PostgresExecutionStore, get_execution_config
 from .repositories.agent_repository import AgentRepository
 from .repositories.message_repository import MessageRepository
@@ -145,15 +145,18 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     await _notification_manager.start_listening()
     print("WebSocket notification manager started")
 
-    # Initialize cleanup scheduler for expired executions
+    # Initialize cleanup scheduler for expired executions.
+    # On startup, recover any stale executions left from a previous crash.
     _cleanup_scheduler = CleanupScheduler(
         cleanup_func=_postgres_execution_store.cleanup_expired_executions,
         interval_hours=24,
         run_at_hour=3,  # Run at 3 AM
         run_immediately=False,
+        startup_recovery_func=_postgres_execution_store.recover_stale_executions,
+        stale_threshold_minutes=10,
     )
     await _cleanup_scheduler.start()
-    print("Execution cleanup scheduler started (daily at 3 AM)")
+    print("Execution cleanup scheduler started (daily at 3 AM, stale recovery done)")
 
     # Create LLM client based on configuration
     # use_unified_llm=True uses the multi-provider UnifiedLLMClient
@@ -238,11 +241,17 @@ app.include_router(metrics_router, prefix="/api/v1")
 
 @app.get("/health")
 async def health_check() -> dict:
-    return {
+    result: dict = {
         "status": "healthy",
         "timestamp": datetime.now().isoformat(),
         "uptime_seconds": (datetime.now() - _start_time).total_seconds() if _start_time else 0,
     }
+    db_stats = pool_stats()
+    if db_stats:
+        result["database"] = db_stats
+    if _cleanup_scheduler is not None:
+        result["cleanup_scheduler"] = _cleanup_scheduler.get_stats()
+    return result
 
 
 @app.get("/ready")

@@ -10,6 +10,8 @@ import asyncio
 import json
 import logging
 import sys
+import time
+import uuid
 from pathlib import Path
 from typing import Optional
 
@@ -26,8 +28,19 @@ logger = logging.getLogger(__name__)
 
 router = APIRouter(tags=["websocket"])
 
+# Security constants
+MAX_MESSAGE_SIZE = 4096  # Maximum incoming message size in bytes
+MAX_SUBSCRIPTION_IDS = 50  # Maximum execution IDs per subscription
+MAX_TOTAL_CONNECTIONS = 500  # System-wide WebSocket connection limit
+CONNECTION_RATE_WINDOW = 60  # Seconds for rate tracking
+MAX_CONNECTIONS_PER_USER_PER_WINDOW = 10  # Max connection attempts per user per window
+
 # Global notification manager instance (set during app startup)
 _notification_manager: Optional[NotificationManager] = None
+
+# Connection rate tracking for DoS detection: {user_id: [timestamps]}
+_connection_attempts: dict[str, list[float]] = {}
+_connection_attempts_lock = asyncio.Lock()
 
 
 def set_notification_manager(manager: NotificationManager) -> None:
@@ -79,20 +92,74 @@ async def websocket_notifications(
     manager = get_notification_manager()
     jwt_auth: JWTAuth = get_jwt_auth()
 
-    # Validate JWT token
+    # Validate JWT token before accepting the WebSocket connection.
+    # We must accept() first because Starlette requires it before close().
     try:
         token_data = jwt_auth.verify_token(token, expected_type="access")
         user_id = token_data.user_id
+        if not user_id:
+            raise ValueError("Token missing user_id")
     except Exception as e:
-        logger.warning(f"WebSocket auth failed: {e}")
+        # Log without exposing token content
+        logger.warning("WebSocket auth failed: invalid or expired token")
+        await websocket.accept()
         await websocket.close(code=WSCloseCode.UNAUTHORIZED, reason="Invalid token")
         return
+
+    # Check system-wide connection limit
+    total_connections = manager.get_connection_count()
+    if total_connections >= MAX_TOTAL_CONNECTIONS:
+        logger.error(
+            "System WebSocket connection limit reached: %d/%d. "
+            "Rejecting connection for user %s. POTENTIAL DoS ALERT.",
+            total_connections,
+            MAX_TOTAL_CONNECTIONS,
+            user_id,
+        )
+        await websocket.accept()
+        await websocket.close(
+            code=WSCloseCode.CONNECTION_LIMIT,
+            reason="Server connection limit reached",
+        )
+        return
+
+    # Check per-user connection rate (DoS detection)
+    now = time.monotonic()
+    async with _connection_attempts_lock:
+        attempts = _connection_attempts.get(user_id, [])
+        # Clean old entries
+        cutoff = now - CONNECTION_RATE_WINDOW
+        attempts = [t for t in attempts if t > cutoff]
+        attempts.append(now)
+        _connection_attempts[user_id] = attempts
+
+        if len(attempts) > MAX_CONNECTIONS_PER_USER_PER_WINDOW:
+            logger.warning(
+                "Excessive WebSocket connection rate for user %s: "
+                "%d attempts in %ds window. POTENTIAL DoS ALERT.",
+                user_id,
+                len(attempts),
+                CONNECTION_RATE_WINDOW,
+            )
+            await websocket.accept()
+            await websocket.close(
+                code=WSCloseCode.CONNECTION_LIMIT,
+                reason="Too many connection attempts",
+            )
+            return
 
     # Accept the connection
     await websocket.accept()
 
     # Register connection with manager
     conn_info = await manager.add_connection(user_id, websocket)
+
+    logger.info(
+        "WebSocket connected: user=%s total_connections=%d user_connections=%d",
+        user_id,
+        manager.get_connection_count(),
+        manager.get_connection_count(user_id),
+    )
 
     # Send connected message
     await websocket.send_json({
@@ -132,6 +199,22 @@ async def websocket_notifications(
         await manager.remove_connection(user_id, websocket)
 
 
+def _validate_uuid(value: str) -> bool:
+    """Check if a string is a valid UUID format.
+
+    Args:
+        value: The string to validate
+
+    Returns:
+        True if value is a valid UUID
+    """
+    try:
+        uuid.UUID(value)
+        return True
+    except (ValueError, AttributeError):
+        return False
+
+
 async def _handle_messages(
     websocket: WebSocket,
     user_id: str,
@@ -148,11 +231,31 @@ async def _handle_messages(
     """
     while True:
         try:
-            data = await websocket.receive_json()
-        except json.JSONDecodeError:
+            raw = await websocket.receive_text()
+        except Exception:
+            raise
+
+        # Enforce message size limit to prevent memory exhaustion
+        if len(raw) > MAX_MESSAGE_SIZE:
+            await websocket.send_json({
+                "type": "error",
+                "payload": {"message": f"Message too large (max {MAX_MESSAGE_SIZE} bytes)"},
+            })
+            continue
+
+        try:
+            data = json.loads(raw)
+        except (json.JSONDecodeError, TypeError):
             await websocket.send_json({
                 "type": "error",
                 "payload": {"message": "Invalid JSON"},
+            })
+            continue
+
+        if not isinstance(data, dict):
+            await websocket.send_json({
+                "type": "error",
+                "payload": {"message": "Message must be a JSON object"},
             })
             continue
 
@@ -169,11 +272,43 @@ async def _handle_messages(
         elif message_type == "subscribe":
             # Subscribe to specific executions
             payload = data.get("payload", {})
+            if not isinstance(payload, dict):
+                await websocket.send_json({
+                    "type": "error",
+                    "payload": {"message": "Invalid payload format"},
+                })
+                continue
+
             execution_ids = payload.get("execution_ids", [])
-            await manager.update_subscription(user_id, websocket, execution_ids)
+
+            # Validate execution_ids is a list of strings
+            if not isinstance(execution_ids, list):
+                await websocket.send_json({
+                    "type": "error",
+                    "payload": {"message": "execution_ids must be a list"},
+                })
+                continue
+
+            # Enforce subscription limit
+            if len(execution_ids) > MAX_SUBSCRIPTION_IDS:
+                await websocket.send_json({
+                    "type": "error",
+                    "payload": {
+                        "message": f"Too many subscription IDs (max {MAX_SUBSCRIPTION_IDS})",
+                    },
+                })
+                continue
+
+            # Validate each ID is a string (UUID format preferred)
+            valid_ids = []
+            for eid in execution_ids:
+                if isinstance(eid, str) and len(eid) <= 64:
+                    valid_ids.append(eid)
+
+            await manager.update_subscription(user_id, websocket, valid_ids)
             await websocket.send_json({
                 "type": "subscribed",
-                "payload": {"execution_ids": execution_ids},
+                "payload": {"execution_ids": valid_ids},
             })
 
         elif message_type == "unsubscribe":
