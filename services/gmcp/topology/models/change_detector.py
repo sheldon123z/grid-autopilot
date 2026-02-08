@@ -7,8 +7,6 @@ Detects structural changes in topology over time using:
 - Change point detection
 """
 
-from typing import Optional
-
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
@@ -263,7 +261,7 @@ class TopologyChangeDetector(nn.Module):
         self,
         graph_sequence: list[Data],
         change_labels: torch.Tensor,
-        change_type_labels: Optional[torch.Tensor] = None,
+        change_type_labels: torch.Tensor | None = None,
     ) -> dict[str, torch.Tensor]:
         """
         Compute training losses.

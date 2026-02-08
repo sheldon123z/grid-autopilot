@@ -14,12 +14,14 @@ Usage:
     # Rollback migration
     python scripts/validate_migration.py <db_url> --rollback
 """
+
 import argparse
 import logging
-import sys
 import subprocess
+import sys
 from datetime import datetime
 from pathlib import Path
+
 from sqlalchemy import create_engine, text
 from sqlalchemy.orm import Session
 
@@ -126,13 +128,9 @@ def validate_migration(db_url: str) -> dict:
 
             # Validation 1: No orphaned users
             logger.info("\n[Check 1/8] Checking for orphaned users...")
-            result = session.execute(
-                text(
-                    """
+            result = session.execute(text("""
                 SELECT COUNT(*) FROM users WHERE organization_id IS NULL;
-            """
-                )
-            )
+            """))
             orphaned = result.scalar()
 
             if orphaned > 0:
@@ -144,15 +142,11 @@ def validate_migration(db_url: str) -> dict:
 
             # Validation 2: Invalid org references
             logger.info("\n[Check 2/8] Checking for invalid organization references...")
-            result = session.execute(
-                text(
-                    """
+            result = session.execute(text("""
                 SELECT COUNT(*)
                 FROM users u
                 WHERE u.organization_id NOT IN (SELECT id FROM organizations);
-            """
-                )
-            )
+            """))
             invalid = result.scalar()
 
             if invalid > 0:
@@ -164,13 +158,9 @@ def validate_migration(db_url: str) -> dict:
 
             # Validation 3: Default organization exists
             logger.info("\n[Check 3/8] Checking default organization...")
-            result = session.execute(
-                text(
-                    """
+            result = session.execute(text("""
                 SELECT id, name FROM organizations WHERE slug = 'default';
-            """
-                )
-            )
+            """))
             default_org = result.fetchone()
 
             if not default_org:
@@ -182,18 +172,14 @@ def validate_migration(db_url: str) -> dict:
 
             # Validation 4: NOT NULL constraints
             logger.info("\n[Check 4/8] Checking NOT NULL constraints...")
-            result = session.execute(
-                text(
-                    """
+            result = session.execute(text("""
                 SELECT
                     column_name,
                     is_nullable
                 FROM information_schema.columns
                 WHERE table_name = 'users'
                 AND column_name = 'organization_id';
-            """
-                )
-            )
+            """))
             constraint = result.fetchone()
 
             if constraint and constraint[1] == "YES":
@@ -210,16 +196,12 @@ def validate_migration(db_url: str) -> dict:
 
             # Validation 5: Indexes exist
             logger.info("\n[Check 5/8] Checking indexes...")
-            result = session.execute(
-                text(
-                    """
+            result = session.execute(text("""
                 SELECT indexname
                 FROM pg_indexes
                 WHERE tablename = 'users'
                 AND indexname LIKE '%organization%';
-            """
-                )
-            )
+            """))
             indexes = result.fetchall()
 
             if len(indexes) == 0:
@@ -232,16 +214,12 @@ def validate_migration(db_url: str) -> dict:
 
             # Validation 6: Data count consistency
             logger.info("\n[Check 6/8] Checking data count consistency...")
-            result = session.execute(
-                text(
-                    """
+            result = session.execute(text("""
                 SELECT
                     (SELECT COUNT(*) FROM users) as total_users,
                     (SELECT COUNT(*) FROM users WHERE organization_id IS NOT NULL) as assigned_users,
                     (SELECT COUNT(*) FROM organizations) as total_orgs;
-            """
-                )
-            )
+            """))
             counts = result.fetchone()
 
             if counts[0] != counts[1]:
@@ -255,17 +233,13 @@ def validate_migration(db_url: str) -> dict:
 
             # Validation 7: Foreign key constraints
             logger.info("\n[Check 7/8] Checking foreign key constraints...")
-            result = session.execute(
-                text(
-                    """
+            result = session.execute(text("""
                 SELECT constraint_name
                 FROM information_schema.table_constraints
                 WHERE table_name = 'users'
                 AND constraint_type = 'FOREIGN KEY'
                 AND constraint_name LIKE '%organization%';
-            """
-                )
-            )
+            """))
             fk_constraints = result.fetchall()
 
             if len(fk_constraints) == 0:
@@ -278,9 +252,7 @@ def validate_migration(db_url: str) -> dict:
 
             # Validation 8: Organization distribution
             logger.info("\n[Check 8/8] Checking organization distribution...")
-            result = session.execute(
-                text(
-                    """
+            result = session.execute(text("""
                 SELECT
                     o.name,
                     o.slug,
@@ -291,9 +263,7 @@ def validate_migration(db_url: str) -> dict:
                 LEFT JOIN roles r ON r.organization_id = o.id
                 GROUP BY o.id, o.name, o.slug
                 ORDER BY user_count DESC;
-            """
-                )
-            )
+            """))
             distribution = result.fetchall()
 
             logger.info("Organization distribution:")
@@ -364,60 +334,40 @@ def rollback_migration(db_url: str) -> None:
         with session.begin():
             # Step 1: Drop NOT NULL constraint
             logger.info("\n[Step 1/5] Dropping NOT NULL constraint...")
-            session.execute(
-                text(
-                    """
+            session.execute(text("""
                 ALTER TABLE users ALTER COLUMN organization_id DROP NOT NULL;
-            """
-                )
-            )
+            """))
             logger.info("✅ NOT NULL constraint dropped")
 
             # Step 2: Drop indexes
             logger.info("\n[Step 2/5] Dropping indexes...")
-            session.execute(
-                text(
-                    """
+            session.execute(text("""
                 DROP INDEX IF EXISTS idx_users_organization_id;
                 DROP INDEX IF EXISTS idx_roles_organization_id;
                 DROP INDEX IF EXISTS idx_users_org_username;
                 DROP INDEX IF EXISTS idx_roles_org_slug;
-            """
-                )
-            )
+            """))
             logger.info("✅ Indexes dropped")
 
             # Step 3: Clear organization assignments
             logger.info("\n[Step 3/5] Clearing organization assignments...")
-            result = session.execute(
-                text(
-                    """
+            result = session.execute(text("""
                 UPDATE users SET organization_id = NULL;
-            """
-                )
-            )
+            """))
             users_cleared = result.rowcount
 
-            result = session.execute(
-                text(
-                    """
+            result = session.execute(text("""
                 UPDATE roles SET organization_id = NULL;
-            """
-                )
-            )
+            """))
             roles_cleared = result.rowcount
 
             logger.info(f"✅ Cleared {users_cleared} users, {roles_cleared} roles")
 
             # Step 4: Delete default organization
             logger.info("\n[Step 4/5] Deleting default organization...")
-            result = session.execute(
-                text(
-                    """
+            result = session.execute(text("""
                 DELETE FROM organizations WHERE slug = 'default';
-            """
-                )
-            )
+            """))
             logger.info("✅ Default organization deleted")
 
             # Step 5: Drop column (optional - commented out for safety)

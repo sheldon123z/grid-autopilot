@@ -14,7 +14,6 @@ import logging
 from datetime import datetime
 
 import numpy as np
-
 from forecasting.base import (
     BaseForecaster,
     ForecastOutput,
@@ -113,9 +112,7 @@ class ARIMAForecaster(BaseForecaster):
 
         # 生成时间戳
         last_timestamp = (
-            request.timestamps[-1]
-            if request.timestamps
-            else datetime.now().isoformat()
+            request.timestamps[-1] if request.timestamps else datetime.now().isoformat()
         )
         timestamps = self.generate_timestamps(last_timestamp, request.horizon, request.freq)
 
@@ -147,8 +144,8 @@ class ARIMAForecaster(BaseForecaster):
 
             # 计算自相关
             data_centered = data - np.mean(data)
-            acf = np.correlate(data_centered, data_centered, mode='full')
-            acf = acf[n-1:] / acf[n-1]
+            acf = np.correlate(data_centered, data_centered, mode="full")
+            acf = acf[n - 1 :] / acf[n - 1]
 
             # 寻找峰值
             peaks, properties = find_peaks(acf[1:], height=0.3, distance=5)

@@ -15,10 +15,11 @@ Performance targets:
 
 import os
 import sys
+from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from datetime import datetime
 from pathlib import Path
-from typing import Any, AsyncGenerator
+from typing import Any
 
 import uvicorn
 from fastapi import Depends, FastAPI, HTTPException
@@ -52,12 +53,12 @@ from errors import (
 from health import (
     HealthChecker,
 )
+from routers.forecast import router as forecast_router
 from telemetry import (
     add_span_attribute,
     setup_fastapi_tracing,
     setup_tracing,
 )
-from routers.forecast import router as forecast_router
 
 # Global state
 _start_time: datetime | None = None

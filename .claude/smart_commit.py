@@ -238,9 +238,7 @@ def main():
         commit_msg = commit_msg[:69] + "..."
 
     # 添加body和footer
-    full_message = (
-        f"{commit_msg}\n\n{body}\n\n "
-    )
+    full_message = f"{commit_msg}\n\n{body}\n\n "
 
     # 执行git add
     code, output = run_git(["add", "-A"])
