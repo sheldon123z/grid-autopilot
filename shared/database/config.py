@@ -17,6 +17,7 @@ Usage:
 
 import os
 from typing import Optional
+
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -42,13 +43,13 @@ def convert_database_url(url: str, async_driver: bool = True) -> str:
         # Convert to asyncpg driver for async support
         if url.startswith("postgres://"):
             return url.replace("postgres://", "postgresql+asyncpg://", 1)
-        elif url.startswith("postgresql://"):
+        if url.startswith("postgresql://"):
             return url.replace("postgresql://", "postgresql+asyncpg://", 1)
     else:
         # Convert to sync driver
         if url.startswith("postgres://"):
             return url.replace("postgres://", "postgresql://", 1)
-        elif url.startswith("postgresql+asyncpg://"):
+        if url.startswith("postgresql+asyncpg://"):
             return url.replace("postgresql+asyncpg://", "postgresql://", 1)
 
     return url
@@ -65,7 +66,9 @@ class DatabaseSettings(BaseSettings):
 
     # Primary database URL
     # Default: Local PostgreSQL with Docker credentials
-    DATABASE_URL: str = "postgresql+asyncpg://grid_user:grid_password_change_me@localhost:5432/grid_autopilot"
+    DATABASE_URL: str = (
+        "postgresql+asyncpg://grid_user:grid_password_change_me@localhost:5432/grid_autopilot"
+    )
 
     # Connection pool settings
     DB_POOL_SIZE: int = 20
@@ -76,7 +79,7 @@ class DatabaseSettings(BaseSettings):
 
     # Read-write split configuration (optional)
     RW_ENABLE: bool = False
-    READ_REPLICA_URLS: Optional[list[str]] = None
+    READ_REPLICA_URLS: list[str] | None = None
     RW_LOAD_BALANCE_STRATEGY: str = "random"  # "random" or "round_robin"
 
     model_config = SettingsConfigDict(

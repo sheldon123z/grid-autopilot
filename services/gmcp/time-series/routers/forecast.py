@@ -15,10 +15,9 @@ from datetime import datetime
 from typing import Annotated, Literal
 
 import numpy as np
+from auth import TokenData, get_current_user_with_org
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
-
-from auth import TokenData, get_current_user_with_org
 from telemetry import add_span_attribute
 
 logger = logging.getLogger(__name__)
@@ -165,8 +164,8 @@ async def forecast_time_series(
     start_time = datetime.now()
 
     try:
-        from forecasting.registry import get_model_registry
         from forecasting.auto_select import AutoModelSelector
+        from forecasting.registry import get_model_registry
 
         registry = get_model_registry()
         data = np.array(request.data)
@@ -219,7 +218,9 @@ async def forecast_time_series(
             timestamps=output.timestamps,
             lower_bound=output.lower_bound.tolist() if output.lower_bound is not None else None,
             upper_bound=output.upper_bound.tolist() if output.upper_bound is not None else None,
-            components={k: v.tolist() for k, v in output.components.items()} if output.components else None,
+            components=(
+                {k: v.tolist() for k, v in output.components.items()} if output.components else None
+            ),
             model_used=model_id,
             model_info=ModelInfo(
                 id=model_info_obj.id,
@@ -268,8 +269,8 @@ async def list_models(
     add_span_attribute("user_id", current_user.user_id)
 
     try:
-        from forecasting.registry import get_model_registry
         from forecasting.base import ModelCategory
+        from forecasting.registry import get_model_registry
 
         registry = get_model_registry()
 
@@ -316,7 +317,9 @@ async def list_models(
     except Exception as e:
         logger.exception(f"List models error: {e}")
         # Return generic error message to avoid leaking internal details
-        raise HTTPException(status_code=500, detail="Failed to list models. Please check server logs.")
+        raise HTTPException(
+            status_code=500, detail="Failed to list models. Please check server logs."
+        )
 
 
 @router.post("/autoselect", response_model=AutoSelectResponse)
@@ -332,8 +335,9 @@ async def auto_select_model(
     add_span_attribute("user_id", current_user.user_id)
 
     try:
+        from forecasting.auto_select import (AutoModelSelector,
+                                             TimeSeriesAnalyzer)
         from forecasting.registry import get_model_registry
-        from forecasting.auto_select import AutoModelSelector, TimeSeriesAnalyzer
 
         registry = get_model_registry()
         selector = AutoModelSelector(registry)
@@ -377,7 +381,9 @@ async def auto_select_model(
     except Exception as e:
         logger.exception(f"Auto select error: {e}")
         # Return generic error message to avoid leaking internal details
-        raise HTTPException(status_code=500, detail="Auto model selection failed. Please check server logs.")
+        raise HTTPException(
+            status_code=500, detail="Auto model selection failed. Please check server logs."
+        )
 
 
 @router.post("/models/{model_id}/benchmark", response_model=BenchmarkResponse)
@@ -395,9 +401,10 @@ async def benchmark_model(
     add_span_attribute("model_id", model_id)
 
     try:
-        from forecasting.registry import get_model_registry
-        from forecasting.base import ForecastRequest as ForecastReq
         import tracemalloc
+
+        from forecasting.base import ForecastRequest as ForecastReq
+        from forecasting.registry import get_model_registry
 
         registry = get_model_registry()
 
@@ -460,7 +467,12 @@ async def benchmark_model(
             mape = None
 
         # SMAPE
-        smape = np.mean(2 * np.abs(predictions - actual) / (np.abs(predictions) + np.abs(actual) + 1e-8)) * 100
+        smape = (
+            np.mean(
+                2 * np.abs(predictions - actual) / (np.abs(predictions) + np.abs(actual) + 1e-8)
+            )
+            * 100
+        )
 
         return BenchmarkResponse(
             model_id=model_id,

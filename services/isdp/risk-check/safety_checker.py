@@ -7,7 +7,7 @@ and stability rules with violation reporting.
 
 from abc import ABC, abstractmethod
 from datetime import datetime
-from enum import Enum
+from enum import Enum, StrEnum
 from typing import Any, Dict, List, Optional
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -23,7 +23,7 @@ except ImportError:  # pragma: no cover - fallback for direct module imports
     from power_flow import PowerFlowResult  # type: ignore
 
 
-class SafetyRuleType(str, Enum):
+class SafetyRuleType(StrEnum):
     """Type of safety rule."""
 
     VOLTAGE = "voltage"
@@ -35,7 +35,7 @@ class SafetyRuleType(str, Enum):
     CUSTOM = "custom"
 
 
-class SafetySeverity(str, Enum):
+class SafetySeverity(StrEnum):
     """Severity of safety violation."""
 
     INFO = "info"  # Informational, no action required
@@ -108,7 +108,7 @@ class SafetyViolation(BaseModel):
         default_factory=datetime.now,
         description="Time when violation was detected",
     )
-    metadata: Dict[str, Any] = Field(
+    metadata: dict[str, Any] = Field(
         default_factory=dict,
         description="Additional metadata about the violation",
     )
@@ -126,7 +126,7 @@ class SafetyCheckResult(BaseModel):
     rule_name: str = Field(..., description="Name of the rule")
     rule_type: SafetyRuleType = Field(..., description="Type of the rule")
     passed: bool = Field(default=True, description="Whether the check passed")
-    violations: List[SafetyViolation] = Field(
+    violations: list[SafetyViolation] = Field(
         default_factory=list,
         description="List of violations found",
     )
@@ -199,7 +199,7 @@ class SafetyRule(ABC):
         unit: str,
         severity: SafetySeverity = SafetySeverity.VIOLATION,
         message: str = "",
-        metadata: Optional[Dict[str, Any]] = None,
+        metadata: dict[str, Any] | None = None,
     ) -> SafetyViolation:
         """Create a safety violation object."""
         from uuid import uuid4
@@ -797,11 +797,11 @@ class SafetyCheckReport(BaseModel):
         description="Number of warnings",
     )
 
-    check_results: List[SafetyCheckResult] = Field(
+    check_results: list[SafetyCheckResult] = Field(
         default_factory=list,
         description="Results from each safety rule check",
     )
-    all_violations: List[SafetyViolation] = Field(
+    all_violations: list[SafetyViolation] = Field(
         default_factory=list,
         description="All violations across all rules",
     )
@@ -812,11 +812,11 @@ class SafetyCheckReport(BaseModel):
         description="Total time for all checks in milliseconds",
     )
 
-    def get_violations_by_severity(self, severity: SafetySeverity) -> List[SafetyViolation]:
+    def get_violations_by_severity(self, severity: SafetySeverity) -> list[SafetyViolation]:
         """Get all violations of a specific severity."""
         return [v for v in self.all_violations if v.severity == severity]
 
-    def get_violations_by_element(self, element_id: str) -> List[SafetyViolation]:
+    def get_violations_by_element(self, element_id: str) -> list[SafetyViolation]:
         """Get all violations for a specific element."""
         return [v for v in self.all_violations if v.element_id == element_id]
 
@@ -829,7 +829,7 @@ class SafetyChecker:
     a comprehensive safety report.
     """
 
-    def __init__(self, config: Optional[RiskConfig] = None):
+    def __init__(self, config: RiskConfig | None = None):
         """
         Initialize the safety checker.
 
@@ -837,7 +837,7 @@ class SafetyChecker:
             config: Risk configuration for thresholds
         """
         self.config = config or RiskConfig()
-        self.rules: List[SafetyRule] = []
+        self.rules: list[SafetyRule] = []
         self._initialize_default_rules()
 
     def _initialize_default_rules(self) -> None:
@@ -935,7 +935,7 @@ class SafetyChecker:
         self,
         rule_id: str,
         power_flow_result: PowerFlowResult,
-    ) -> Optional[SafetyCheckResult]:
+    ) -> SafetyCheckResult | None:
         """
         Run a single safety rule check.
 
@@ -951,10 +951,10 @@ class SafetyChecker:
                 return rule.check(power_flow_result)
         return None
 
-    def get_rule_ids(self) -> List[str]:
+    def get_rule_ids(self) -> list[str]:
         """Get list of all rule IDs."""
         return [rule.rule_id for rule in self.rules]
 
-    def get_enabled_rules(self) -> List[SafetyRule]:
+    def get_enabled_rules(self) -> list[SafetyRule]:
         """Get list of enabled rules."""
         return [rule for rule in self.rules if rule.enabled]

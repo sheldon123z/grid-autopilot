@@ -162,8 +162,7 @@ def generate_summary(changes: dict[str, list[str]], scope: str) -> str:
         # 根据scope生成更具体的描述
         scope_desc = scope.replace("/", " ").replace("-", " ")
         return f"更新{scope_desc}模块，{'、'.join(parts)}"
-    else:
-        return "批量更新：" + "、".join(parts)
+    return "批量更新：" + "、".join(parts)
 
 
 def generate_body(changes: dict[str, list[str]]) -> str:
@@ -228,19 +227,14 @@ def main():
     body = generate_body(changes)
 
     # 构建commit message
-    if scope:
-        commit_msg = f"{commit_type}({scope}): {summary}"
-    else:
-        commit_msg = f"{commit_type}: {summary}"
+    commit_msg = f"{commit_type}({scope}): {summary}" if scope else f"{commit_type}: {summary}"
 
     # 限制主题长度
     if len(commit_msg) > 72:
         commit_msg = commit_msg[:69] + "..."
 
     # 添加body和footer
-    full_message = (
-        f"{commit_msg}\n\n{body}\n\n "
-    )
+    full_message = f"{commit_msg}\n\n{body}\n\n "
 
     # 执行git add
     code, output = run_git(["add", "-A"])
