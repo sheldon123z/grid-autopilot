@@ -615,7 +615,7 @@ If you discover a security vulnerability:
 
 ## Further Reading
 
-- `/services/user-management/docs/API_DOCUMENTATION.md` - API endpoint reference
-- `/services/user-management/docs/EXCEPTION_HANDLING.md` - Error codes and handling
-- `/services/user-management/SECURITY_AUDIT_REPORT.md` - Recent security audit results
-- `/services/user-management/config.py` - Complete configuration reference
+- `/services/user_management/docs/API_DOCUMENTATION.md` - API endpoint reference
+- `/services/user_management/docs/EXCEPTION_HANDLING.md` - Error codes and handling
+- `/services/user_management/SECURITY_AUDIT_REPORT.md` - Recent security audit results
+- `/services/user_management/config.py` - Complete configuration reference

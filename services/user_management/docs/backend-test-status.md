@@ -116,7 +116,7 @@ Ran backend test suite for user-management service. **37 tests passing** out of 
 
 ### Root Cause
 
-Test files attempting to import from `shared` package which is not in Python path when running tests from `services/user-management` directory.
+Test files attempting to import from `shared` package which is not in Python path when running tests from `services/user_management` directory.
 
 ### Affected Files
 

@@ -159,7 +159,7 @@ Overall coverage: **36%**
 
 ### Run Repository Tests
 ```bash
-cd /Users/xiaodongzheng/exps/grid-autopilot/services/user-management
+cd /Users/xiaodongzheng/exps/grid-autopilot/services/user_management
 rm -f test.db
 python -m pytest tests/test_repositories.py -v
 ```

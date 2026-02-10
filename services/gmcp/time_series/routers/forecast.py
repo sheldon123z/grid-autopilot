@@ -164,6 +164,10 @@ async def forecast_time_series(
 
     start_time = datetime.now()
 
+    # --- Custom model routing (custom:<model_id>) -------------------------
+    if request.model_id.startswith("custom:"):
+        return await _forecast_with_custom_model(request, start_time)
+
     try:
         from forecasting.registry import get_model_registry
         from forecasting.auto_select import AutoModelSelector
@@ -257,11 +261,68 @@ async def forecast_time_series(
         raise HTTPException(status_code=500, detail="Forecast failed. Please check server logs.")
 
 
+async def _forecast_with_custom_model(
+    request: ForecastRequest, start_time: datetime
+) -> ForecastResponse:
+    """Handle prediction with a custom model (model_id starts with 'custom:')."""
+    from models_store import ModelIndex
+
+    custom_model_id = request.model_id.removeprefix("custom:")
+    index = ModelIndex.get_instance()
+    metadata = index.get(custom_model_id)
+
+    if metadata is None:
+        raise HTTPException(
+            status_code=404,
+            detail=f"Custom model not found: {custom_model_id}",
+        )
+
+    try:
+        result = index.predict(
+            model_id=custom_model_id,
+            data=request.data,
+            horizon=request.horizon,
+            freq=request.freq,
+        )
+        processing_time = (datetime.now() - start_time).total_seconds() * 1000
+
+        return ForecastResponse(
+            predictions=result.predictions,
+            timestamps=result.timestamps,
+            lower_bound=None,
+            upper_bound=None,
+            components=None,
+            model_used=f"custom:{custom_model_id}",
+            model_info=ModelInfo(
+                id=f"custom:{custom_model_id}",
+                name=metadata.name,
+                category="deep",
+                description=f"Custom model: {metadata.class_name}",
+                description_zh=metadata.description_zh or f"自定义模型: {metadata.name}",
+                supports_multivariate=False,
+                supports_probabilistic=False,
+                typical_latency_ms=result.processing_time_ms,
+                memory_mb=metadata.file_size_mb,
+                min_data_points=10,
+                max_horizon=960,
+            ),
+            auto_select_reason=None,
+            processing_time_ms=processing_time,
+        )
+    except Exception as exc:
+        logger.exception("Custom model prediction failed: %s", exc)
+        raise HTTPException(
+            status_code=500,
+            detail="Custom model prediction failed. Please check server logs.",
+        )
+
+
 @router.get("/models", response_model=ModelListResponse)
 async def list_models(
     category: Annotated[str | None, Query(description="筛选类别")] = None,
     supports_multivariate: Annotated[bool | None, Query()] = None,
     supports_probabilistic: Annotated[bool | None, Query()] = None,
+    include_custom: Annotated[bool, Query(description="包含自定义模型")] = False,
     current_user: TokenData = Depends(get_current_user_with_org),
 ) -> ModelListResponse:
     """列出所有可用的预测模型"""
@@ -291,26 +352,51 @@ async def list_models(
             supports_probabilistic=supports_probabilistic,
         )
 
-        return ModelListResponse(
-            models=[
-                ModelInfo(
-                    id=m.id,
-                    name=m.name,
-                    category=m.category.value,
-                    description=m.description,
-                    description_zh=m.description_zh,
-                    supports_multivariate=m.supports_multivariate,
-                    supports_probabilistic=m.supports_probabilistic,
-                    typical_latency_ms=m.typical_latency_ms,
-                    memory_mb=m.memory_mb,
-                    min_data_points=m.min_data_points,
-                    max_horizon=m.max_horizon,
-                    paper_url=m.paper_url,
-                    huggingface_id=m.huggingface_id,
+        model_infos = [
+            ModelInfo(
+                id=m.id,
+                name=m.name,
+                category=m.category.value,
+                description=m.description,
+                description_zh=m.description_zh,
+                supports_multivariate=m.supports_multivariate,
+                supports_probabilistic=m.supports_probabilistic,
+                typical_latency_ms=m.typical_latency_ms,
+                memory_mb=m.memory_mb,
+                min_data_points=m.min_data_points,
+                max_horizon=m.max_horizon,
+                paper_url=m.paper_url,
+                huggingface_id=m.huggingface_id,
+            )
+            for m in models
+        ]
+
+        # Append custom models if requested
+        if include_custom:
+            from models_store import ModelIndex
+
+            index = ModelIndex.get_instance()
+            custom_models = index.list_all()
+            for cm in custom_models:
+                model_infos.append(
+                    ModelInfo(
+                        id=f"custom:{cm.model_id}",
+                        name=cm.name,
+                        category="deep",
+                        description=f"Custom model: {cm.class_name}",
+                        description_zh=cm.description_zh or f"自定义模型: {cm.name}",
+                        supports_multivariate=False,
+                        supports_probabilistic=False,
+                        typical_latency_ms=0.0,
+                        memory_mb=cm.file_size_mb,
+                        min_data_points=10,
+                        max_horizon=960,
+                    )
                 )
-                for m in models
-            ],
-            total=len(models),
+
+        return ModelListResponse(
+            models=model_infos,
+            total=len(model_infos),
         )
 
     except Exception as e:

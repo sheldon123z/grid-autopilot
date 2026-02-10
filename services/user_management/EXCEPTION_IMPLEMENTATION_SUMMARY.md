@@ -7,7 +7,7 @@ Successfully implemented a unified exception handling mechanism for the user-man
 ## Completed Tasks
 
 ### 1. Exception Hierarchy (✓)
-**File**: `services/user-management/exceptions.py`
+**File**: `services/user_management/exceptions.py`
 
 Created a comprehensive exception hierarchy with 14 custom exception types:
 
@@ -34,7 +34,7 @@ Each exception includes:
 - Optional details dictionary
 
 ### 2. Error Response Schema (✓)
-**File**: `services/user-management/models/schemas.py`
+**File**: `services/user_management/models/schemas.py`
 
 Added `ErrorResponse` schema with standardized fields:
 
@@ -48,7 +48,7 @@ class ErrorResponse(BaseModel):
 ```
 
 ### 3. Global Exception Handlers (✓)
-**File**: `services/user-management/main.py`
+**File**: `services/user_management/main.py`
 
 Implemented three exception handlers:
 
@@ -57,7 +57,7 @@ Implemented three exception handlers:
 3. **Global Exception Handler**: Catches all unhandled exceptions
 
 ### 4. Correlation ID Middleware (✓)
-**File**: `services/user-management/main.py`
+**File**: `services/user_management/main.py`
 
 Added middleware to:
 - Accept correlation ID from request headers (`X-Correlation-ID`)
@@ -67,7 +67,7 @@ Added middleware to:
 - Include in error responses
 
 ### 5. Authentication Service Migration (✓)
-**File**: `services/user-management/services/auth_service.py`
+**File**: `services/user_management/services/auth_service.py`
 
 Migrated all `HTTPException` usage to custom exceptions:
 
@@ -79,7 +79,7 @@ Migrated all `HTTPException` usage to custom exceptions:
 - `PasswordValidationException` for weak passwords
 
 ### 6. Comprehensive Testing (✓)
-**File**: `services/user-management/tests/test_exceptions.py`
+**File**: `services/user_management/tests/test_exceptions.py`
 
 Created test suite with 22 tests covering:
 
@@ -92,7 +92,7 @@ Created test suite with 22 tests covering:
 **Test Results**: All 22 tests passing ✓
 
 ### 7. Documentation (✓)
-**File**: `services/user-management/docs/EXCEPTION_HANDLING.md`
+**File**: `services/user_management/docs/EXCEPTION_HANDLING.md`
 
 Created comprehensive documentation covering:
 
@@ -224,15 +224,15 @@ X-Correlation-ID: my-request-123
 ## Files Modified
 
 1. **New Files**:
-   - `services/user-management/exceptions.py` (50 lines)
-   - `services/user-management/tests/test_exceptions.py` (248 lines)
-   - `services/user-management/docs/EXCEPTION_HANDLING.md` (558 lines)
-   - `services/user-management/EXCEPTION_IMPLEMENTATION_SUMMARY.md` (this file)
+   - `services/user_management/exceptions.py` (50 lines)
+   - `services/user_management/tests/test_exceptions.py` (248 lines)
+   - `services/user_management/docs/EXCEPTION_HANDLING.md` (558 lines)
+   - `services/user_management/EXCEPTION_IMPLEMENTATION_SUMMARY.md` (this file)
 
 2. **Modified Files**:
-   - `services/user-management/main.py` (+42 lines)
-   - `services/user-management/models/schemas.py` (+11 lines)
-   - `services/user-management/services/auth_service.py` (+8 imports, replaced 8 HTTPExceptions)
+   - `services/user_management/main.py` (+42 lines)
+   - `services/user_management/models/schemas.py` (+11 lines)
+   - `services/user_management/services/auth_service.py` (+8 imports, replaced 8 HTTPExceptions)
 
 ## Backward Compatibility
 
@@ -309,7 +309,7 @@ The following services still use `HTTPException` and should be migrated:
 
 Run the test suite:
 ```bash
-cd services/user-management
+cd services/user_management
 pytest tests/test_exceptions.py -v
 ```
 

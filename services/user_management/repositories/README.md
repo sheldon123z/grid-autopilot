@@ -15,7 +15,7 @@ BaseRepository (shared/db/repositories/)
     ├── 多租户过滤（organization_id）
     └── 事务管理
 
-Repository层 (services/user-management/repositories/)
+Repository层 (services/user_management/repositories/)
     ├── UserRepository - 用户管理
     ├── RoleRepository - 角色权限管理
     ├── OrganizationRepository - 组织管理
@@ -56,7 +56,7 @@ async def paginate(page=1, size=20, organization_id=None, ...) -> tuple[List, in
 
 ### 2. UserRepository
 
-**位置**: `services/user-management/repositories/user_repository.py`
+**位置**: `services/user_management/repositories/user_repository.py`
 
 **功能**:
 - 用户CRUD操作
@@ -107,7 +107,7 @@ async def delete_user(user_id, organization_id=None, soft_delete=True) -> bool
 
 ### 3. RoleRepository
 
-**位置**: `services/user-management/repositories/role_repository.py`
+**位置**: `services/user_management/repositories/role_repository.py`
 
 **功能**:
 - 角色CRUD操作
@@ -145,7 +145,7 @@ async def get_role_user_count(role_id, organization_id=None) -> int
 
 ### 4. OrganizationRepository
 
-**位置**: `services/user-management/repositories/org_repository.py`
+**位置**: `services/user_management/repositories/org_repository.py`
 
 **功能**:
 - 组织CRUD操作
@@ -176,7 +176,7 @@ async def get_organization_user_count(organization_id) -> int
 
 ### 5. AuditRepository
 
-**位置**: `services/user-management/repositories/audit_repository.py`
+**位置**: `services/user_management/repositories/audit_repository.py`
 
 **功能**:
 - 审计日志创建
@@ -333,7 +333,7 @@ logs, total = await audit_repo.get_audit_logs_paginated(
 
 ```bash
 # 运行所有Repository测试
-cd services/user-management
+cd services/user_management
 pytest tests/test_repositories.py -v
 
 # 运行特定测试类

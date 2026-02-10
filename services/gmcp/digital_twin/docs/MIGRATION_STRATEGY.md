@@ -16,7 +16,7 @@ We use **Alembic** (SQLAlchemy's migration tool) for managing database schema ch
 ## Directory Structure
 
 ```
-services/gmcp/digital-twin/
+services/gmcp/digital_twin/
 ├── alembic/
 │   ├── versions/           # Migration scripts
 │   │   ├── 001_initial_schema.py
@@ -37,7 +37,7 @@ services/gmcp/digital-twin/
 ### 1. Install Alembic
 
 ```bash
-cd services/gmcp/digital-twin
+cd services/gmcp/digital_twin
 pip install alembic psycopg2-binary sqlalchemy geoalchemy2
 ```
 

@@ -706,7 +706,7 @@ curl -H "Authorization: Bearer $TOKEN" \
 curl http://localhost:8000/api/v1/version
 
 # From config
-grep "VERSION" /services/user-management/config.py
+grep "VERSION" /services/user_management/config.py
 
 # From environment
 echo $VERSION
@@ -714,11 +714,11 @@ echo $VERSION
 
 ### Q: How do I migrate to a new database?
 
-**A**: See `/services/user-management/docs/DATA_MIGRATION_STRATEGY.md`
+**A**: See `/services/user_management/docs/DATA_MIGRATION_STRATEGY.md`
 
 ### Q: How do I enable read-write split?
 
-**A**: See `/services/user-management/docs/READ_WRITE_SPLIT.md`
+**A**: See `/services/user_management/docs/READ_WRITE_SPLIT.md`
 
 ### Q: Can I use this service with a different database?
 
@@ -740,8 +740,8 @@ If you can't resolve the issue:
    - Steps to reproduce
 
 2. Check documentation:
-   - `/services/user-management/docs/` directory
-   - `/services/user-management/SECURITY_AUDIT_REPORT.md`
+   - `/services/user_management/docs/` directory
+   - `/services/user_management/SECURITY_AUDIT_REPORT.md`
    - API documentation at `http://localhost:8000/docs`
 
 3. Contact support:
@@ -756,8 +756,8 @@ If you can't resolve the issue:
 
 ## Related Documentation
 
-- [`/services/user-management/docs/API_DOCUMENTATION.md`](./API_DOCUMENTATION.md) - API reference
-- [`/services/user-management/docs/SECURITY.md`](./SECURITY.md) - Security configuration
-- [`/services/user-management/docs/EXCEPTION_HANDLING.md`](./EXCEPTION_HANDLING.md) - Exception details
-- [`/services/user-management/config.py`](../config.py) - Configuration reference
-- [`/services/user-management/main.py`](../main.py) - Application setup
+- [`/services/user_management/docs/API_DOCUMENTATION.md`](./API_DOCUMENTATION.md) - API reference
+- [`/services/user_management/docs/SECURITY.md`](./SECURITY.md) - Security configuration
+- [`/services/user_management/docs/EXCEPTION_HANDLING.md`](./EXCEPTION_HANDLING.md) - Exception details
+- [`/services/user_management/config.py`](../config.py) - Configuration reference
+- [`/services/user_management/main.py`](../main.py) - Application setup

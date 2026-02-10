@@ -92,19 +92,19 @@
 
 ```bash
 # Run all tests
-pytest services/user-management/tests/ -v
+pytest services/user_management/tests/ -v
 
 # Run specific test file
-pytest services/user-management/tests/test_auth_api.py -v
+pytest services/user_management/tests/test_auth_api.py -v
 
 # Run with coverage
-pytest services/user-management/tests/ --cov=services.user_management --cov-report=html
+pytest services/user_management/tests/ --cov=services.user_management --cov-report=html
 
 # Run only authentication tests
-pytest services/user-management/tests/test_auth_api.py -v
+pytest services/user_management/tests/test_auth_api.py -v
 
 # Run only user management tests
-pytest services/user-management/tests/test_user_api.py -v
+pytest services/user_management/tests/test_user_api.py -v
 ```
 
 ## Test Coverage Goals

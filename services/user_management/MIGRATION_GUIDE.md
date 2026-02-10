@@ -227,7 +227,7 @@ Description: Default organization for existing data
 
 2. **检查当前状态**
    ```bash
-   cd services/user-management
+   cd services/user_management
    alembic current
    ```
 
@@ -246,7 +246,7 @@ bash scripts/migrate_database.sh
 
 **选项 B: 手动迁移**
 ```bash
-cd services/user-management
+cd services/user_management
 alembic upgrade head
 ```
 
@@ -329,7 +329,7 @@ psql -h localhost -U postgres -d grid_autopilot -f scripts/migrate_existing_data
 
 #### 方法 1: 回滚一个迁移（推荐，快速修复）
 ```bash
-cd services/user-management
+cd services/user_management
 alembic downgrade -1
 ```
 

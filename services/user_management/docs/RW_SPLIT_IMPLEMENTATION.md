@@ -20,7 +20,7 @@ Created a comprehensive read-write split module with:
 - **Health Checks**: Built-in health monitoring for all databases
 - **Statistics**: Real-time query routing statistics
 
-### 2. Service Integration (`services/user-management/database/connection.py`)
+### 2. Service Integration (`services/user_management/database/connection.py`)
 
 Updated the database connection module to support:
 
@@ -30,7 +30,7 @@ Updated the database connection module to support:
 - **get_db()**: Default dependency (uses write for safety)
 - **Configuration-driven**: Enable/disable via environment variables
 
-### 3. Configuration (`services/user-management/config.py`)
+### 3. Configuration (`services/user_management/config.py`)
 
 Added configuration options:
 
@@ -52,7 +52,7 @@ RW_ENABLE: bool = False  # Enable read-write split
 - Health checks
 - Global pool management
 
-**Integration Tests** (`services/user-management/tests/test_rw_split_integration.py`):
+**Integration Tests** (`services/user_management/tests/test_rw_split_integration.py`):
 - Service-level integration
 - FastAPI dependency injection
 - Error handling
@@ -330,14 +330,14 @@ Potential improvements for future phases:
 - `/shared/db/read_write_split.py` - Core RW split implementation
 - `/shared/db/__init__.py` - Module exports
 - `/shared/db/tests/test_read_write_split.py` - Unit tests
-- `/services/user-management/tests/test_rw_split_integration.py` - Integration tests
-- `/services/user-management/scripts/demo_rw_split.py` - Demo script
-- `/services/user-management/docs/READ_WRITE_SPLIT.md` - User guide
-- `/services/user-management/docs/RW_SPLIT_IMPLEMENTATION.md` - This file
+- `/services/user_management/tests/test_rw_split_integration.py` - Integration tests
+- `/services/user_management/scripts/demo_rw_split.py` - Demo script
+- `/services/user_management/docs/READ_WRITE_SPLIT.md` - User guide
+- `/services/user_management/docs/RW_SPLIT_IMPLEMENTATION.md` - This file
 
 ### Modified Files
-- `/services/user-management/config.py` - Added RW split config
-- `/services/user-management/database/connection.py` - Integrated RW split
+- `/services/user_management/config.py` - Added RW split config
+- `/services/user_management/database/connection.py` - Integrated RW split
 
 ## Verification
 
@@ -348,10 +348,10 @@ To verify the implementation:
 pytest shared/db/tests/test_read_write_split.py -v
 
 # 2. Run integration tests (requires DB)
-pytest services/user-management/tests/test_rw_split_integration.py -v
+pytest services/user_management/tests/test_rw_split_integration.py -v
 
 # 3. Run demo (requires DB)
-python services/user-management/scripts/demo_rw_split.py
+python services/user_management/scripts/demo_rw_split.py
 
 # 4. Check configuration
 python -c "from services.user_management.config import settings; print(settings.RW_ENABLE)"

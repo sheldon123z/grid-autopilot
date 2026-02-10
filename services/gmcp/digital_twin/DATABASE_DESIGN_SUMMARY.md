@@ -312,7 +312,7 @@ psql digital_twin < database/seed_data.sql
 pip install sqlalchemy alembic psycopg2-binary geoalchemy2
 
 # Run migrations
-cd services/gmcp/digital-twin
+cd services/gmcp/digital_twin
 alembic upgrade head
 ```
 
@@ -350,7 +350,7 @@ ORDER BY distance LIMIT 10;
 ## File Structure
 
 ```
-services/gmcp/digital-twin/
+services/gmcp/digital_twin/
 ├── database/
 │   ├── README.md                    # Quick start guide
 │   ├── schema.sql                   # Complete SQL schema

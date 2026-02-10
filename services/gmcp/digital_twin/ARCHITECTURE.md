@@ -1531,7 +1531,7 @@ Client                                Server                              Kafka
 ### 5.2 Service Client Interfaces
 
 ```python
-# services/gmcp/digital-twin/clients/topology_client.py
+# services/gmcp/digital_twin/clients/topology_client.py
 
 from abc import ABC, abstractmethod
 from typing import Optional
@@ -1657,7 +1657,7 @@ class TopologyClient(TopologyClientInterface):
 ```
 
 ```python
-# services/gmcp/digital-twin/clients/risk_check_client.py
+# services/gmcp/digital_twin/clients/risk_check_client.py
 
 from pydantic import BaseModel
 import httpx
@@ -1742,7 +1742,7 @@ class RiskCheckClient:
 ### 5.3 Kafka Consumer Pattern
 
 ```python
-# services/gmcp/digital-twin/consumers/state_consumer.py
+# services/gmcp/digital_twin/consumers/state_consumer.py
 
 import asyncio
 import json
@@ -1852,7 +1852,7 @@ class StateConsumer:
 ### 5.4 Circuit Breaker Pattern
 
 ```python
-# services/gmcp/digital-twin/resilience/circuit_breaker.py
+# services/gmcp/digital_twin/resilience/circuit_breaker.py
 
 import asyncio
 import time
@@ -2100,7 +2100,7 @@ CACHE_KEYS = {
 ### 6.3 Cache Service Implementation
 
 ```python
-# services/gmcp/digital-twin/cache/redis_cache.py
+# services/gmcp/digital_twin/cache/redis_cache.py
 
 import json
 import hashlib
@@ -2316,7 +2316,7 @@ def cached(
 ### 6.4 State Cache with Write-Behind Pattern
 
 ```python
-# services/gmcp/digital-twin/cache/state_cache.py
+# services/gmcp/digital_twin/cache/state_cache.py
 
 import asyncio
 from collections import defaultdict
@@ -2440,7 +2440,7 @@ class StateCacheWithWriteBehind:
 ### 7.1 Error Response Structure
 
 ```python
-# services/gmcp/digital-twin/errors.py
+# services/gmcp/digital_twin/errors.py
 
 from enum import Enum
 from typing import Any
@@ -2555,7 +2555,7 @@ class ExternalServiceException(AppException):
 ### 7.2 Exception Handlers
 
 ```python
-# services/gmcp/digital-twin/middleware/error_handler.py
+# services/gmcp/digital_twin/middleware/error_handler.py
 
 from fastapi import FastAPI, Request, status
 from fastapi.responses import JSONResponse
@@ -2655,7 +2655,7 @@ def setup_exception_handlers(app: FastAPI) -> None:
 ### 7.3 Retry Pattern with Exponential Backoff
 
 ```python
-# services/gmcp/digital-twin/resilience/retry.py
+# services/gmcp/digital_twin/resilience/retry.py
 
 import asyncio
 import random
@@ -2748,7 +2748,7 @@ def with_retry(config: RetryConfig | None = None):
 ### 7.4 Health Check Implementation
 
 ```python
-# services/gmcp/digital-twin/health.py
+# services/gmcp/digital_twin/health.py
 
 from enum import Enum
 from typing import Dict, Callable, Awaitable
@@ -2929,7 +2929,7 @@ async def check_topology_service(client) -> DependencyHealth:
 ## 8. Project Structure
 
 ```
-services/gmcp/digital-twin/
+services/gmcp/digital_twin/
 |-- main.py                         # FastAPI application entry point
 |-- config.py                       # Service configuration (Pydantic Settings)
 |-- requirements.txt                # Python dependencies
@@ -3033,7 +3033,7 @@ services/gmcp/digital-twin/
 ## 9. Configuration
 
 ```python
-# services/gmcp/digital-twin/config.py
+# services/gmcp/digital_twin/config.py
 
 from functools import lru_cache
 from pydantic import Field, field_validator

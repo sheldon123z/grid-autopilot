@@ -240,12 +240,12 @@ Output:
 
 2. Run integration tests:
    ```bash
-   pytest services/user-management/tests/test_rw_split_integration.py -v
+   pytest services/user_management/tests/test_rw_split_integration.py -v
    ```
 
 3. Monitor statistics:
    ```bash
-   python services/user-management/scripts/demo_rw_split.py
+   python services/user_management/scripts/demo_rw_split.py
    ```
 
 ### Phase 3: Gradual Rollout

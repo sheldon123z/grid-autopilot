@@ -29,7 +29,7 @@ user-management/
 ### 1. 安装依赖
 
 ```bash
-cd services/user-management
+cd services/user_management
 pip install -r requirements.txt
 ```
 

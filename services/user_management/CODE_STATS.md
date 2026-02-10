@@ -79,7 +79,7 @@ PROJECT_STATUS.md           ~320 lines   # 项目状态
 ### 目录结构
 
 ```
-services/user-management/
+services/user_management/
 ├── 配置文件         4个
 ├── 文档文件         4个
 ├── alembic/         3个 (env.py, script.py.mako, 001_initial_*.py)

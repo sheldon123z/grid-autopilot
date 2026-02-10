@@ -22,7 +22,7 @@ Alternative documentation with clean, readable interface:
 
 ### OpenAPI Schema
 Machine-readable API specification:
-- **File**: `services/user-management/docs/openapi.json`
+- **File**: `services/user_management/docs/openapi.json`
 - **Format**: OpenAPI 3.1.0 JSON
 - **Use Cases**: API client generation, testing automation, CI/CD integration
 
@@ -950,13 +950,13 @@ openapi-generator-cli generate \
 
 ### Running the Service
 ```bash
-cd services/user-management
+cd services/user_management
 uvicorn main:app --reload --port 8000
 ```
 
 ### Regenerating OpenAPI Schema
 ```bash
-cd services/user-management
+cd services/user_management
 python scripts/generate_openapi_schema.py
 ```
 
@@ -1198,11 +1198,11 @@ For API questions or issues:
 
 1. **Interactive Documentation**: `http://localhost:8000/docs` (Swagger UI)
 2. **Alternative Documentation**: `http://localhost:8000/redoc` (ReDoc)
-3. **OpenAPI Schema**: `/services/user-management/docs/openapi.json`
-4. **Troubleshooting Guide**: `/services/user-management/docs/TROUBLESHOOTING.md`
-5. **Security Guide**: `/services/user-management/docs/SECURITY.md`
-6. **Exception Reference**: `/services/user-management/docs/EXCEPTION_HANDLING.md`
-7. **Service README**: `/services/user-management/README.md`
+3. **OpenAPI Schema**: `/services/user_management/docs/openapi.json`
+4. **Troubleshooting Guide**: `/services/user_management/docs/TROUBLESHOOTING.md`
+5. **Security Guide**: `/services/user_management/docs/SECURITY.md`
+6. **Exception Reference**: `/services/user_management/docs/EXCEPTION_HANDLING.md`
+7. **Service README**: `/services/user_management/README.md`
 8. **GitHub Issues**: Submit issues with correlation IDs from error responses
 
 ### Common Issues

@@ -13,6 +13,7 @@ Performance targets:
 - Throughput: >1000 samples/second
 """
 
+import logging
 import os
 import sys
 from contextlib import asynccontextmanager
@@ -58,6 +59,9 @@ from telemetry import (
     setup_tracing,
 )
 from routers.forecast import router as forecast_router
+from routers.model_management import router as model_management_router
+
+logger = logging.getLogger(__name__)
 
 # Global state
 _start_time: datetime | None = None
@@ -151,11 +155,17 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
         required_for_readiness=True,
     )
 
-    print(f"GMCP Time-Series Service started on {_config.host}:{_config.port}")
+    # Initialize custom model index
+    from models_store import ModelIndex
+
+    model_index = ModelIndex.get_instance()
+    logger.info("Custom model index initialized: %d models found", model_index.count())
+
+    logger.info("GMCP Time-Series Service started on %s:%s", _config.host, _config.port)
 
     yield
 
-    print("Shutting down GMCP Time-Series Service...")
+    logger.info("Shutting down GMCP Time-Series Service...")
 
 
 app = FastAPI(
@@ -179,8 +189,9 @@ setup_fastapi_error_handlers(app)
 # Setup FastAPI tracing
 setup_fastapi_tracing(app, service_name="gmcp-time-series")
 
-# Include forecasting router
+# Include routers
 app.include_router(forecast_router, prefix="/gmcp/time-series")
+app.include_router(model_management_router, prefix="/gmcp/time-series")
 
 
 @app.get("/health")

@@ -89,7 +89,7 @@ Phase 4 已完成，包括完整的测试套件、Docker/Kubernetes 部署配置
 ### 4.3 Docker 配置 ✅
 
 #### 后端 Dockerfile
-- **位置**: `services/user-management/Dockerfile`
+- **位置**: `services/user_management/Dockerfile`
 - **特性**:
   - 多阶段构建
   - 非 root 用户运行
@@ -135,7 +135,7 @@ Phase 4 已完成，包括完整的测试套件、Docker/Kubernetes 部署配置
 
 **文件**:
 - `.env.example` - 项目根目录
-- `services/user-management/.env.example` - 后端配置
+- `services/user_management/.env.example` - 后端配置
 - `frontend/.env.example` - 前端配置
 
 **配置项**:
@@ -191,7 +191,7 @@ Phase 4 已完成，包括完整的测试套件、Docker/Kubernetes 部署配置
 #### 4. README 更新 (已有)
 
 **已存在**:
-- `services/user-management/README.md`
+- `services/user_management/README.md`
 - `frontend/README.md`
 
 ### 4.7 测试脚本 ✅
@@ -243,7 +243,7 @@ Phase 4 已完成，包括完整的测试套件、Docker/Kubernetes 部署配置
 ### 新增文件
 
 ```
-services/user-management/
+services/user_management/
 ├── tests/
 │   ├── test_integration.py      (新增 - 600+ 行)
 │   └── test_e2e.py              (新增 - 500+ 行)
@@ -315,7 +315,7 @@ make dev-frontend  # 终端2
 
 ```bash
 # 1. 构建镜像
-docker build -t your-registry/user-management:v1.0.0 services/user-management
+docker build -t your-registry/user-management:v1.0.0 services/user_management
 docker push your-registry/user-management:v1.0.0
 
 # 2. 部署基础设施
@@ -334,7 +334,7 @@ make k8s-status
 
 ```bash
 # 所有测试
-cd services/user-management
+cd services/user_management
 pytest tests/ -v --cov=. --cov-report=html
 
 # 仅集成测试
@@ -420,7 +420,7 @@ make test
 
 1. **运行测试验证**
 ```bash
-cd /Users/xiaodongzheng/exps/grid-autopilot/services/user-management
+cd /Users/xiaodongzheng/exps/grid-autopilot/services/user_management
 source venv/bin/activate
 pytest tests/test_integration.py -v
 pytest tests/test_e2e.py -v

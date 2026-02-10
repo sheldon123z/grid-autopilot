@@ -324,7 +324,7 @@ sequenceDiagram
 
 ### 1. Install Dependencies
 ```bash
-cd services/user-management
+cd services/user_management
 pip install -r requirements.txt
 ```
 
@@ -361,7 +361,7 @@ http://localhost:8001/redoc     # ReDoc
 ## File Structure Summary
 
 ```
-services/user-management/
+services/user_management/
 ├── api/                    # ✅ 5 API route files (auth, user, role, org, audit)
 ├── services/               # ✅ 5 service files (auth, user, role, org, audit)
 ├── middleware/             # ✅ 2 middleware files (auth, rate_limit)

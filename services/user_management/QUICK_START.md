@@ -4,7 +4,7 @@
 
 ### 1. Install Dependencies
 ```bash
-cd services/user-management
+cd services/user_management
 pip install -r requirements.txt
 ```
 
@@ -168,7 +168,7 @@ psql "postgresql://postgres:postgres@localhost:5432/grid_autopilot"
 ### Import Errors
 ```bash
 # Ensure you're in the correct directory
-cd services/user-management
+cd services/user_management
 
 # Check Python path
 python -c "import sys; print(sys.path)"

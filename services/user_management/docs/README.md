@@ -303,7 +303,7 @@ This documentation is maintained alongside the codebase. When API changes occur:
 
 ## Version Information
 
-- **Service Version**: See `/services/user-management/config.py` for `VERSION`
+- **Service Version**: See `/services/user_management/config.py` for `VERSION`
 - **API Version**: v0.1.0
 - **OpenAPI Version**: 3.1.0
 - **Last Updated**: 2026-01-23

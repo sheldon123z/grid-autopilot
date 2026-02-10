@@ -11,7 +11,7 @@ The User Management Service has comprehensive test coverage across API endpoints
 ### Test Files Structure
 
 ```
-services/user-management/tests/
+services/user_management/tests/
 ├── conftest.py                 # Test fixtures and configuration
 ├── test_auth_api.py           # Authentication API tests (25 tests)
 ├── test_user_api.py           # User management API tests (23 tests)
@@ -245,7 +245,7 @@ services/user-management/tests/
 
 ```bash
 # Run all backend tests
-cd services/user-management
+cd services/user_management
 pytest tests/ -v
 
 # Run with coverage report
@@ -313,7 +313,7 @@ Tests are designed to run in CI/CD pipelines:
 # Example GitHub Actions workflow
 - name: Run Backend Tests
   run: |
-    cd services/user-management
+    cd services/user_management
     pytest tests/ --cov=. --cov-report=xml
 
 - name: Run Frontend Tests
@@ -339,8 +339,8 @@ Tests are designed to run in CI/CD pipelines:
 
 ## Documentation
 
-- **API Documentation**: `services/user-management/docs/API_DOCUMENTATION.md`
-- **OpenAPI Schema**: `services/user-management/docs/openapi.json`
+- **API Documentation**: `services/user_management/docs/API_DOCUMENTATION.md`
+- **OpenAPI Schema**: `services/user_management/docs/openapi.json`
 - **Migration Guide**: `docs/MIGRATION_GUIDE.md`
 - **Security Audit**: `docs/SECURITY_AUDIT_REPORT.md`
 

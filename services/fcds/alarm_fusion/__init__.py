@@ -14,7 +14,7 @@ Key capabilities:
 
 # NOTE: sys.path modification removed - PYTHONPATH is now set via environment
 # variable in Docker/production. For local development, run from project root
-# with PYTHONPATH=shared:services/fcds/alarm-fusion python main.py
+# with PYTHONPATH=shared:services/fcds/alarm_fusion python main.py
 
 __version__ = "1.0.0"
 

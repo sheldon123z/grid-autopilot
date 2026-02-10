@@ -13,7 +13,7 @@
 
 ### 1. 服务目录结构
 ```
-services/user-management/
+services/user_management/
 ├── alembic/
 │   ├── versions/
 │   │   └── 001_initial_user_management_tables.py
@@ -425,7 +425,7 @@ scripts/
 
 ### 安装依赖
 ```bash
-cd services/user-management
+cd services/user_management
 pip install -r requirements.txt
 ```
 

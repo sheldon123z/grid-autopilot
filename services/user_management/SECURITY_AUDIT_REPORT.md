@@ -35,8 +35,8 @@ This security audit covers the user management system including authentication, 
 - No raw SQL queries detected
 
 **Files Reviewed:**
-- `/services/user-management/repositories/user_repository.py`
-- `/services/user-management/repositories/audit_repository.py`
+- `/services/user_management/repositories/user_repository.py`
+- `/services/user_management/repositories/audit_repository.py`
 - `/shared/db/repositories/base_repository.py`
 
 **Evidence (user_repository.py:238-245):**
@@ -72,7 +72,7 @@ if search:
 - No `dangerouslySetInnerHTML` usage detected in auth components
 
 **Files Reviewed:**
-- `/services/user-management/models/schemas.py`
+- `/services/user_management/models/schemas.py`
 - `/frontend/src/pages/auth/LoginPage.tsx`
 - `/frontend/src/components/auth/`
 
@@ -144,9 +144,9 @@ app.add_middleware(
 | Audit Logging | All login attempts logged | ACTIVE |
 
 **Files Reviewed:**
-- `/services/user-management/middleware/rate_limit.py`
-- `/services/user-management/utils/rate_limit.py`
-- `/services/user-management/services/auth_service.py`
+- `/services/user_management/middleware/rate_limit.py`
+- `/services/user_management/utils/rate_limit.py`
+- `/services/user_management/services/auth_service.py`
 
 **Evidence (auth_service.py:107-130):**
 ```python
@@ -181,15 +181,15 @@ if user.failed_login_attempts >= settings.MAX_LOGIN_ATTEMPTS:
 **Status:** REQUIRES FIXES
 
 **Files Reviewed:**
-- `/services/user-management/utils/jwt.py`
-- `/services/user-management/config.py`
+- `/services/user_management/utils/jwt.py`
+- `/services/user_management/config.py`
 - `/shared/auth/jwt_auth.py`
 
 ### Critical Issues Found:
 
 #### 5.1.1 CRITICAL: Hardcoded Default Secret Key
 
-**File:** `/services/user-management/config.py:24`
+**File:** `/services/user_management/config.py:24`
 ```python
 JWT_SECRET_KEY: str = "your-secret-key-change-this-in-production"
 ```
@@ -200,7 +200,7 @@ JWT_SECRET_KEY: str = "your-secret-key-change-this-in-production"
 
 #### 5.1.2 HIGH: Algorithm Not Explicitly Enforced
 
-**File:** `/services/user-management/utils/jwt.py:91`
+**File:** `/services/user_management/utils/jwt.py:91`
 ```python
 payload = jwt.decode(token, settings.JWT_SECRET_KEY, algorithms=[settings.JWT_ALGORITHM])
 ```
@@ -285,7 +285,7 @@ if organization_id is not None and hasattr(self.model, "organization_id"):
 
 ### 7.1 HIGH: Information Disclosure in Error Messages
 
-**File:** `/services/user-management/main.py:66-76`
+**File:** `/services/user_management/main.py:66-76`
 ```python
 @app.exception_handler(Exception)
 async def global_exception_handler(request: Request, exc: Exception):
@@ -314,7 +314,7 @@ async def global_exception_handler(request: Request, exc: Exception):
 
 ### 7.3 LOW: Password Reset Token Handling
 
-**File:** `/services/user-management/models/database.py:251-274`
+**File:** `/services/user_management/models/database.py:251-274`
 
 **Analysis:** PasswordResetToken model exists but implementation not found.
 **Recommendation:** Ensure tokens are single-use and expire within 1 hour.

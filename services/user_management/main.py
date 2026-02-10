@@ -13,7 +13,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from api import auth_routes, user_routes, role_routes, org_routes, audit_routes
+from api import auth_routes, user_routes, role_routes, org_routes, audit_routes, database_routes, metrics_routes, data_catalog_routes, data_quality_routes, backup_routes, dataflow_routes
 from config import settings
 from exceptions import UserManagementException
 from models.schemas import ErrorResponse
@@ -258,6 +258,12 @@ app.include_router(user_routes.router)
 app.include_router(role_routes.router)
 app.include_router(org_routes.router)
 app.include_router(audit_routes.router)
+app.include_router(database_routes.router)
+app.include_router(metrics_routes.router)
+app.include_router(data_catalog_routes.router)
+app.include_router(data_quality_routes.router)
+app.include_router(backup_routes.router)
+app.include_router(dataflow_routes.router)
 
 
 @app.get("/")
