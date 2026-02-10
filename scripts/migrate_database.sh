@@ -6,7 +6,7 @@ set -e
 # Configuration
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(dirname "$SCRIPT_DIR")"
-SERVICE_DIR="${PROJECT_ROOT}/services/user-management"
+SERVICE_DIR="${PROJECT_ROOT}/services/user_management"
 DB_HOST="${DB_HOST:-localhost}"
 DB_PORT="${DB_PORT:-5432}"
 DB_NAME="${DB_NAME:-grid_autopilot}"

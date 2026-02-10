@@ -49,10 +49,10 @@ The migration script creates:
 docker-compose up -d postgres
 
 # 2. Verify database connection in .env file
-cat services/user-management/.env | grep DATABASE_URL
+cat services/user_management/.env | grep DATABASE_URL
 
 # 3. Ensure database migrations are applied
-cd services/user-management
+cd services/user_management
 alembic upgrade head
 ```
 
@@ -355,7 +355,7 @@ docker-compose ps postgres
 docker-compose up -d postgres
 
 # 3. Verify connection string in .env
-cat services/user-management/.env | grep DATABASE_URL
+cat services/user_management/.env | grep DATABASE_URL
 
 # 4. Test connection manually
 psql "$DATABASE_URL" -c "SELECT 1;"
@@ -372,7 +372,7 @@ psql "$DATABASE_URL" -c "DELETE FROM users WHERE username IN ('admin', 'operator
 psql "$DATABASE_URL" -c "DELETE FROM organizations WHERE slug = 'default';"
 
 # Option 2: Run script with clean database
-cd services/user-management
+cd services/user_management
 alembic downgrade base
 alembic upgrade head
 python ../../scripts/migrate-demo-users.py
@@ -385,7 +385,7 @@ python ../../scripts/migrate-demo-users.py
 **Solution:**
 ```bash
 # Run database migrations first
-cd services/user-management
+cd services/user_management
 alembic upgrade head
 
 # Then run migration script
@@ -487,7 +487,7 @@ CREATE DATABASE grid_autopilot OWNER grid_user;
 EOF
 
 # 4. Run migrations
-cd services/user-management
+cd services/user_management
 alembic upgrade head
 
 # 5. Re-run migration script

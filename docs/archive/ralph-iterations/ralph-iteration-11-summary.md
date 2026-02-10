@@ -18,7 +18,7 @@ Implement MAX_ROWS_PER_QUERY limit enforcement in BaseRepository to prevent reso
 ### Task 2.8.6.1: Query Result Limit Enforcement
 
 **Files Modified/Created**:
-1. `services/user-management/config.py` - Added query limit configuration
+1. `services/user_management/config.py` - Added query limit configuration
 2. `shared/db/repositories/base_repository.py` - Added limit enforcement logic
 3. `shared/db/tests/test_query_limits.py` - Created 16 comprehensive tests
 

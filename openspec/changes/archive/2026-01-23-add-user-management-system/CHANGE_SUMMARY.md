@@ -160,7 +160,7 @@
 - ✅ 5个spec delta文件
 
 **代码变更准备**：
-- 后端：新增 `services/user-management/` 微服务
+- 后端：新增 `services/user_management/` 微服务
 - 前端：新增 `frontend/src/pages/auth/`、`/pages/admin/` 页面
 - 后端：增强 `shared/auth/` 支持多租户
 - 前端：新增 `authStore.ts` 状态管理

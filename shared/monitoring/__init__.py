@@ -1,41 +1,18 @@
+"""Deprecated: Use shared.observability instead.
+
+This module is a backward-compatibility re-export layer.
+All monitoring functionality has been consolidated into shared.observability.
 """
-Monitoring Module for Grid AutoPilot Services.
+import warnings
 
-Provides comprehensive monitoring capabilities including:
-- Prometheus metrics for API, database, and cache performance
-- Cache hit rate tracking and analysis
-- Connection pool monitoring
-- Authentication metrics
+warnings.warn(
+    "shared.monitoring is deprecated. Use shared.observability instead.",
+    DeprecationWarning,
+    stacklevel=2,
+)
 
-Usage:
-    from shared.monitoring import (
-        # Core metrics
-        get_metrics,
-        setup_system_info,
-        MetricsMiddleware,
-
-        # Database tracking
-        track_db_query,
-        update_connection_pool_metrics,
-
-        # Cache tracking
-        track_cache_hit,
-        track_cache_miss,
-        track_cache_set,
-        get_cache_hit_rate,
-        get_cache_report,
-        cache_metrics,
-
-        # Auth tracking
-        track_login_attempt,
-        track_account_lockout,
-        track_token_refresh,
-    )
-"""
-
-# Core metrics
-from .metrics import (
-    # Prometheus metric objects
+# Re-export from observability's local copies for backward compatibility
+from shared.observability.service_metrics import (  # noqa: F401, E402
     http_requests_total,
     http_request_duration_seconds,
     db_connection_pool_size,
@@ -50,9 +27,7 @@ from .metrics import (
     auth_account_lockouts_total,
     auth_token_refreshes_total,
     system_info,
-    # Middleware
     MetricsMiddleware,
-    # Decorators and functions
     track_db_query,
     track_cache_operation,
     update_connection_pool_metrics,
@@ -64,9 +39,7 @@ from .metrics import (
     setup_system_info,
 )
 
-# Cache metrics
-from .cache_metrics import (
-    # Prometheus metric objects
+from shared.observability.cache_metrics import (  # noqa: F401, E402
     cache_hits_total,
     cache_misses_total,
     cache_sets_total,
@@ -79,12 +52,9 @@ from .cache_metrics import (
     cache_evictions_total,
     memory_cache_max_size,
     memory_cache_utilization,
-    # Classes
     CacheStats,
     CacheMetricsCollector,
-    # Global collector
     cache_metrics,
-    # Convenience functions
     track_cache_hit,
     track_cache_miss,
     track_cache_set,

@@ -48,16 +48,16 @@ Continue completing tasks for the user management system OpenSpec change, follow
 - ✅ Integration with 19 services
 
 **Files Verified**:
-- `services/user-management/services/auth_service.py`
-- `services/user-management/services/user_service.py`
-- `services/user-management/services/role_service.py`
-- `services/user-management/services/org_service.py`
-- `services/user-management/services/audit_service.py`
-- `services/user-management/api/auth_routes.py`
-- `services/user-management/api/user_routes.py`
-- `services/user-management/api/role_routes.py`
-- `services/user-management/api/org_routes.py`
-- `services/user-management/api/audit_routes.py`
+- `services/user_management/services/auth_service.py`
+- `services/user_management/services/user_service.py`
+- `services/user_management/services/role_service.py`
+- `services/user_management/services/org_service.py`
+- `services/user_management/services/audit_service.py`
+- `services/user_management/api/auth_routes.py`
+- `services/user_management/api/user_routes.py`
+- `services/user_management/api/role_routes.py`
+- `services/user_management/api/org_routes.py`
+- `services/user_management/api/audit_routes.py`
 
 #### 3. Phase 3: Frontend UI (40% → 100%)
 **Newly Completed** - Verified and marked:

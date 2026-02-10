@@ -305,7 +305,7 @@ Consider using a service mesh (Istio, Linkerd) for:
 - **Integration Guides**: `docs/auth_integration_guides/`
 - **JWT Auth Module**: `shared/auth/jwt_auth.py`
 - **Permission System**: `shared/auth/permissions.py`
-- **Reference Implementation**: `services/gmcp/data-ingestion/main.py`
+- **Reference Implementation**: `services/gmcp/data_ingestion/main.py`
 
 ## Success Metrics
 
@@ -321,7 +321,7 @@ Consider using a service mesh (Istio, Linkerd) for:
 For questions or issues with authentication integration:
 1. Review the integration guides in `docs/auth_integration_guides/`
 2. Check the template implementation in `shared/auth/integration_template.py`
-3. Examine the reference service: `services/gmcp/data-ingestion/`
+3. Examine the reference service: `services/gmcp/data_ingestion/`
 4. Run the bulk integration script for any new services
 
 ## Conclusion

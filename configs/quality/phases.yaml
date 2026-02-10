@@ -59,7 +59,7 @@ phases:
     name: "GMCP Perception Layer"
     description: "GMCP感知层 - 数字孪生和拓扑建模"
     services:
-      - path: "services/gmcp/digital-twin"
+      - path: "services/gmcp/digital_twin"
         name: "gmcp-digital-twin"
         priority: "P1"
         estimated_lines: 7576
@@ -92,15 +92,15 @@ phases:
         name: "isdp-retrieval"
         priority: "P1"
         estimated_lines: 4276
-      - path: "services/isdp/risk-check"
+      - path: "services/isdp/risk_check"
         name: "isdp-risk-check"
         priority: "P1"
         estimated_lines: 4542
-      - path: "services/isdp/ticket-gen"
+      - path: "services/isdp/ticket_gen"
         name: "isdp-ticket-gen"
         priority: "P1"
         estimated_lines: 5053
-      - path: "services/isdp/llm-engine"
+      - path: "services/isdp/llm_engine"
         name: "isdp-llm-engine"
         priority: "P1"
         estimated_lines: 5458
@@ -117,7 +117,7 @@ phases:
         name: "fcds-diagnosis"
         priority: "P1"
         estimated_lines: 2669
-      - path: "services/fcds/alarm-fusion"
+      - path: "services/fcds/alarm_fusion"
         name: "fcds-alarm-fusion"
         priority: "P1"
         estimated_lines: 3639

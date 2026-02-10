@@ -108,7 +108,7 @@ brew services start redis
 ### 5. 后端服务部署
 
 ```bash
-cd services/user-management
+cd services/user_management
 
 # 创建虚拟环境
 python3 -m venv venv
@@ -226,7 +226,7 @@ docker-compose down -v
 
 ```bash
 # 构建后端镜像
-cd services/user-management
+cd services/user_management
 docker build -t your-registry/user-management:v1.0.0 .
 docker push your-registry/user-management:v1.0.0
 
@@ -335,7 +335,7 @@ kubectl get hpa -n grid-autopilot
 ### 创建新迁移
 
 ```bash
-cd services/user-management
+cd services/user_management
 
 # 创建迁移
 alembic revision --autogenerate -m "描述迁移内容"

@@ -163,7 +163,7 @@ grid-autopilot/
 
 ## 核心目录说明
 
-### 📁 services/user-management/ (用户管理服务)
+### 📁 services/user_management/ (用户管理服务)
 
 **总计**:
 - 📄 Python 文件: 35+
@@ -424,7 +424,7 @@ QUICK_START.md      400+    3000+
 ### 开发
 - 🚀 [快速开始](QUICK_START.md)
 - 📖 [开发规范](CLAUDE.md)
-- 🔧 [配置说明](services/user-management/.env.example)
+- 🔧 [配置说明](services/user_management/.env.example)
 
 ### 部署
 - 🐳 [Docker 部署](DEPLOYMENT.md#docker-部署)
@@ -437,8 +437,8 @@ QUICK_START.md      400+    3000+
 - 🔗 [端点列表](API_DOCUMENTATION.md#用户管理)
 
 ### 测试
-- 🧪 [测试指南](services/user-management/tests/)
-- 📊 [覆盖率报告](services/user-management/htmlcov/)
+- 🧪 [测试指南](services/user_management/tests/)
+- 📊 [覆盖率报告](services/user_management/htmlcov/)
 
 ---
 

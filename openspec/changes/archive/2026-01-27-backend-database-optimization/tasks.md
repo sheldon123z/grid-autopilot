@@ -1,8 +1,8 @@
 ## 1. 紧急修复 - user-management 服务 (P0)
 
-- [x] 1.1 创建 `services/user-management/.env` 文件，配置 DATABASE_URL 和必要环境变量
-- [x] 1.2 修改 `services/user-management/alembic.ini`，移除硬编码凭据
-- [x] 1.3 修改 `services/user-management/alembic/env.py`，从 settings 读取 DATABASE_URL (已存在，无需修改)
+- [x] 1.1 创建 `services/user_management/.env` 文件，配置 DATABASE_URL 和必要环境变量
+- [x] 1.2 修改 `services/user_management/alembic.ini`，移除硬编码凭据
+- [x] 1.3 修改 `services/user_management/alembic/env.py`，从 settings 读取 DATABASE_URL (已存在，无需修改)
 - [x] 1.4 重建 Docker PostgreSQL 容器使用统一凭据 (容器已正确配置 grid_user)
 - [x] 1.5 运行 `alembic upgrade head` 创建所有 8 张表 (10张表已创建)
 - [x] 1.6 验证 `/api/v1/auth/register` 和 `/api/v1/auth/login` 端点正常返回

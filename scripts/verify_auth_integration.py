@@ -12,24 +12,24 @@ from typing import Dict, Tuple
 # All services that should have auth
 ALL_SERVICES = [
     # GMCP services
-    "services/gmcp/data-ingestion",
-    "services/gmcp/time-series",
+    "services/gmcp/data_ingestion",
+    "services/gmcp/time_series",
     "services/gmcp/vision",
     "services/gmcp/nlp",
     "services/gmcp/topology",
     "services/gmcp/consistency",
     "services/gmcp/knowledge",
-    "services/gmcp/digital-twin",
+    "services/gmcp/digital_twin",
     # ISDP services
     "services/isdp/chat",
-    "services/isdp/llm-engine",
+    "services/isdp/llm_engine",
     "services/isdp/retrieval",
     "services/isdp/scheduling",
-    "services/isdp/risk-check",
-    "services/isdp/ticket-gen",
-    "services/isdp/task-graph",
+    "services/isdp/risk_check",
+    "services/isdp/ticket_gen",
+    "services/isdp/task_graph",
     # FCDS services
-    "services/fcds/alarm-fusion",
+    "services/fcds/alarm_fusion",
     "services/fcds/diagnosis",
     "services/fcds/decision",
     "services/fcds/situation",

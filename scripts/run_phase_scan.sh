@@ -33,9 +33,9 @@ get_phase_services() {
     case $phase in
         1) echo "services/isdp/chat services/isdp/autopilot shared/agent" ;;
         2) echo "shared/llm shared/security shared/auth shared/models" ;;
-        3) echo "services/gmcp/digital-twin services/gmcp/topology services/gmcp/knowledge services/gmcp/consistency" ;;
-        4) echo "services/isdp/scheduling services/isdp/retrieval services/isdp/risk-check services/isdp/ticket-gen services/isdp/llm-engine" ;;
-        5) echo "services/fcds/diagnosis services/fcds/alarm-fusion services/fcds/situation services/fcds/decision" ;;
+        3) echo "services/gmcp/digital_twin services/gmcp/topology services/gmcp/knowledge services/gmcp/consistency" ;;
+        4) echo "services/isdp/scheduling services/isdp/retrieval services/isdp/risk_check services/isdp/ticket_gen services/isdp/llm_engine" ;;
+        5) echo "services/fcds/diagnosis services/fcds/alarm_fusion services/fcds/situation services/fcds/decision" ;;
         *) echo "" ;;
     esac
 }

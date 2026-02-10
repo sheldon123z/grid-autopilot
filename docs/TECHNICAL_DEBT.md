@@ -109,7 +109,7 @@
 - **状态**: 待处理
 - **优先级**: 中
 - **预估工时**: 4h
-- **位置**: `services/user-management/utils/token_blacklist.py`
+- **位置**: `services/user_management/utils/token_blacklist.py`
 - **问题**: 服务重启后黑名单丢失，已登出用户的 token 仍有效直到过期
 - **影响**: 安全性略降低，但 token 会自然过期
 - **修复方案**: 生产环境强制要求配置 REDIS_URL
@@ -120,7 +120,7 @@
 - **状态**: 待处理
 - **优先级**: 低
 - **预估工时**: 4h
-- **位置**: `services/user-management/main.py:77-89`
+- **位置**: `services/user_management/main.py:77-89`
 - **问题**: 使用 `allow_credentials=True` 但无 CSRF token
 - **影响**: JWT Bearer token 已提供隐式保护，实际风险低
 - **修复方案**: 对状态改变操作添加 CSRF token 验证

@@ -32,7 +32,7 @@ review_cycle: quarterly
 ## 1. Add JWT configuration to config.py
 
 ```python
-# services/gmcp/data-ingestion/config.py
+# services/gmcp/data_ingestion/config.py
 from pydantic import Field
 
 class ServiceSettings(BaseSettings):
@@ -49,7 +49,7 @@ class ServiceSettings(BaseSettings):
 ## 2. Update main.py imports
 
 ```python
-# services/gmcp/data-ingestion/main.py
+# services/gmcp/data_ingestion/main.py
 from shared.auth import (
     get_current_user_with_org,
     require_permission,
@@ -174,7 +174,7 @@ data = await repository.get_all()
 ## 1. Add JWT configuration to config.py
 
 ```python
-# services/gmcp/time-series/config.py
+# services/gmcp/time_series/config.py
 from pydantic import Field
 
 class ServiceSettings(BaseSettings):
@@ -191,7 +191,7 @@ class ServiceSettings(BaseSettings):
 ## 2. Update main.py imports
 
 ```python
-# services/gmcp/time-series/main.py
+# services/gmcp/time_series/main.py
 from shared.auth import (
     get_current_user_with_org,
     require_permission,
@@ -884,7 +884,7 @@ data = await repository.get_all()
 ## 1. Add JWT configuration to config.py
 
 ```python
-# services/gmcp/digital-twin/config.py
+# services/gmcp/digital_twin/config.py
 from pydantic import Field
 
 class ServiceSettings(BaseSettings):
@@ -901,7 +901,7 @@ class ServiceSettings(BaseSettings):
 ## 2. Update main.py imports
 
 ```python
-# services/gmcp/digital-twin/main.py
+# services/gmcp/digital_twin/main.py
 from shared.auth import (
     get_current_user_with_org,
     require_permission,

@@ -3,7 +3,7 @@
 **Service**: user-management
 **Review Date**: 2026-01-23
 **Reviewed By**: Technical Debt Audit
-**Scope**: Backend (services/user-management), Frontend (frontend/src/pages/admin, frontend/src/api), Shared Auth (shared/auth)
+**Scope**: Backend (services/user_management), Frontend (frontend/src/pages/admin, frontend/src/api), Shared Auth (shared/auth)
 
 ---
 
@@ -30,7 +30,7 @@ The user-management service demonstrates **solid engineering practices** with co
 
 ### 1. Database Connection Pool Configuration - **PRODUCTION OUTAGE RISK**
 
-**File**: `services/user-management/config.py:17-20`
+**File**: `services/user_management/config.py:17-20`
 
 ```python
 DB_POOL_SIZE: int = 20
@@ -74,7 +74,7 @@ pool_size >= (peak_concurrent_requests × avg_query_time_seconds)
 
 ### 2. JWT Secret Key Configuration - **SECURITY VULNERABILITY**
 
-**File**: `services/user-management/config.py:26`
+**File**: `services/user_management/config.py:26`
 
 ```python
 JWT_SECRET_KEY: str = "CHANGE_THIS_IN_PRODUCTION_GENERATE_SECURE_KEY"
@@ -85,7 +85,7 @@ JWT_SECRET_KEY: str = "CHANGE_THIS_IN_PRODUCTION_GENERATE_SECURE_KEY"
 - Relies on developers remembering to change it
 - Warning in logs, but **doesn't block startup in production**
 
-**File**: `services/user-management/main.py:36-40`
+**File**: `services/user_management/main.py:36-40`
 
 ```python
 if not settings.DEBUG:
@@ -118,7 +118,7 @@ if not settings.DEBUG and not settings.is_jwt_secret_secure:
 
 ### 3. Rate Limiting - Hardcoded Values Without Justification
 
-**File**: `services/user-management/middleware/rate_limit.py:23-26`
+**File**: `services/user_management/middleware/rate_limit.py:23-26`
 
 ```python
 is_allowed, remaining = rate_limiter.is_allowed(
@@ -134,7 +134,7 @@ is_allowed, remaining = rate_limiter.is_allowed(
 - What if legitimate users hit this during password resets?
 - **No differentiation** between authenticated and unauthenticated endpoints
 
-**File**: `services/user-management/middleware/rate_limit.py:53-56`
+**File**: `services/user_management/middleware/rate_limit.py:53-56`
 
 ```python
 is_allowed, remaining = rate_limiter.is_allowed(
@@ -176,7 +176,7 @@ is_allowed, remaining = rate_limiter.is_allowed(
 - Error messages vary in format
 - Some errors leak internal details
 
-**File**: `services/user-management/middleware/auth.py:129-134`
+**File**: `services/user_management/middleware/auth.py:129-134`
 
 ```python
 except Exception as e:
@@ -189,7 +189,7 @@ except Exception as e:
 
 **Problem**: Generic `Exception` catch hides root cause
 
-**File**: `services/user-management/main.py:122-132`
+**File**: `services/user_management/main.py:122-132`
 
 ```python
 @app.exception_handler(Exception)
@@ -233,7 +233,7 @@ class UserNotFoundException(UserManagementException):
 
 ### 5. Missing Input Validation - Potential Injection Risks
 
-**File**: `services/user-management/api/user_routes.py:54-56`
+**File**: `services/user_management/api/user_routes.py:54-56`
 
 ```python
 order_by: str = Query("created_at", description="Column to order by"),
@@ -272,9 +272,9 @@ order_by: UserSortField = Query(UserSortField.CREATED_AT)
 ### 6. Password Validation Duplication - DRY Violation
 
 **Files**:
-- `services/user-management/models/schemas.py:59-71` (ChangePasswordRequest)
-- `services/user-management/models/schemas.py:228-240` (UserCreate)
-- `services/user-management/utils/password.py:41-73` (validate_password_strength)
+- `services/user_management/models/schemas.py:59-71` (ChangePasswordRequest)
+- `services/user_management/models/schemas.py:228-240` (UserCreate)
+- `services/user_management/utils/password.py:41-73` (validate_password_strength)
 
 **Problem**: Password validation logic duplicated in 3 places
 
@@ -322,7 +322,7 @@ catch (error: any) {
 
 ### 8. Missing Database Transaction Boundaries
 
-**File**: `services/user-management/database/connection.py:36-52`
+**File**: `services/user_management/database/connection.py:36-52`
 
 ```python
 async def get_db() -> AsyncGenerator[AsyncSession, None]:
@@ -342,7 +342,7 @@ async def get_db() -> AsyncGenerator[AsyncSession, None]:
 - **Multi-operation consistency issues** (create user + assign roles = 2 commits)
 - Difficult to implement unit-of-work pattern
 
-**File**: `services/user-management/services/user_service.py` - multiple DB operations per request
+**File**: `services/user_management/services/user_service.py` - multiple DB operations per request
 
 **Action Required**:
 - [ ] Explicit transaction management in service layer
@@ -433,7 +433,7 @@ async def get_db() -> AsyncGenerator[AsyncSession, None]:
 
 ### 13. CORS Configuration - Too Permissive
 
-**File**: `services/user-management/main.py:56-69`
+**File**: `services/user_management/main.py:56-69`
 
 ```python
 CORS_ORIGINS: list[str] = ["http://localhost:3000", "http://localhost:5173"]
@@ -470,7 +470,7 @@ CORS_ORIGINS: list[str] = ["http://localhost:3000", "http://localhost:5173"]
 
 ### 15. Performance - Missing Query Optimization
 
-**File**: `services/user-management/repositories/user_repository.py`
+**File**: `services/user_management/repositories/user_repository.py`
 
 **Issues**:
 1. **N+1 query problem**: Roles loaded separately per user
@@ -498,7 +498,7 @@ CORS_ORIGINS: list[str] = ["http://localhost:3000", "http://localhost:5173"]
 4. Frontend API client missing JSDoc comments
 
 **Files**:
-- `services/user-management/scripts/generate_openapi_schema.py` - not automated
+- `services/user_management/scripts/generate_openapi_schema.py` - not automated
 
 **Recommendation**:
 - [ ] Auto-generate OpenAPI schema in CI/CD
@@ -545,7 +545,7 @@ CORS_ORIGINS: list[str] = ["http://localhost:3000", "http://localhost:5173"]
 
 ### 19. Infrastructure Security
 
-**File**: `services/user-management/Dockerfile` (not reviewed in detail)
+**File**: `services/user_management/Dockerfile` (not reviewed in detail)
 
 **Checklist**:
 - [ ] Non-root container user?
@@ -592,7 +592,7 @@ CORS_ORIGINS: list[str] = ["http://localhost:3000", "http://localhost:5173"]
 ### Dead Code Detection
 
 **Potential Dead Code**:
-- `services/user-management/test_debug.py` - debug script in production code
+- `services/user_management/test_debug.py` - debug script in production code
 - `frontend/src/api/client.ts` - legacy `request()` wrapper after HttpClient migration
 
 **Action Required**:

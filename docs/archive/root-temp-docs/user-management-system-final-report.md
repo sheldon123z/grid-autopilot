@@ -160,9 +160,9 @@
 
 ### 代码交付
 
-#### 后端服务 (`services/user-management/`)
+#### 后端服务 (`services/user_management/`)
 ```
-services/user-management/
+services/user_management/
 ├── models/
 │   ├── database.py          # SQLAlchemy ORM模型
 │   └── schemas.py           # Pydantic validation模型
@@ -244,7 +244,7 @@ frontend/src/
 ### 部署配置
 
 #### Docker配置
-- ✅ `services/user-management/Dockerfile` - 后端镜像 (多阶段构建)
+- ✅ `services/user_management/Dockerfile` - 后端镜像 (多阶段构建)
 - ✅ `frontend/Dockerfile` - 前端镜像 (三阶段构建)
 - ✅ `docker-compose.yml` - 完整编排配置
 - ✅ `.dockerignore` 文件
@@ -267,9 +267,9 @@ frontend/src/
 6. ✅ `USER_MANAGEMENT_SYSTEM_FINAL_REPORT.md` - 最终交付报告（本文档）
 
 #### README文档
-1. ✅ `services/user-management/README.md` - 后端服务文档
+1. ✅ `services/user_management/README.md` - 后端服务文档
 2. ✅ `frontend/README.md` - 前端应用文档
-3. ✅ `services/user-management/MIGRATION_GUIDE.md` - 迁移指南
+3. ✅ `services/user_management/MIGRATION_GUIDE.md` - 迁移指南
 4. ✅ `frontend/USERAUTH_IMPLEMENTATION.md` - 前端实现指南
 
 ### 工具脚本
@@ -545,7 +545,7 @@ make type-check
 
 ```bash
 # 后端覆盖率
-open services/user-management/htmlcov/index.html
+open services/user_management/htmlcov/index.html
 
 # 前端覆盖率
 open frontend/coverage/index.html

@@ -5,7 +5,7 @@ set -e
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(dirname "$SCRIPT_DIR")"
-SERVICE_DIR="${PROJECT_ROOT}/services/user-management"
+SERVICE_DIR="${PROJECT_ROOT}/services/user_management"
 
 # Colors for output
 RED='\033[0;31m'

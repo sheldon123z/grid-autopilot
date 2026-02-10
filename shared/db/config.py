@@ -9,7 +9,7 @@ across all microservices, supporting:
 - Connection pool settings
 
 Usage:
-    from shared.database import DatabaseSettings, get_database_url
+    from shared.db import DatabaseSettings, get_database_url
 
     settings = DatabaseSettings()
     url = get_database_url()  # Returns asyncpg-compatible URL

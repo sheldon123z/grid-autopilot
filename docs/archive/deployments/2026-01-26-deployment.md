@@ -104,7 +104,7 @@ column "organization_id" does not exist
 ModuleNotFoundError: No module named 'shared'
 ```
 
-**原因**: Docker 构建上下文仅包含 `services/user-management`，不包含项目根目录的 `shared/` 目录。
+**原因**: Docker 构建上下文仅包含 `services/user_management`，不包含项目根目录的 `shared/` 目录。
 
 **解决方案**:
 - 创建本地 `repositories/base.py`，复制 `BaseRepository` 代码
@@ -217,14 +217,14 @@ vercel --prod --yes
 
 ### Railway 配置
 
-**文件**: `/services/user-management/railway.json`
+**文件**: `/services/user_management/railway.json`
 ```json
 {
   "$schema": "https://railway.app/railway.schema.json",
   "build": {
     "builder": "DOCKERFILE",
-    "dockerfilePath": "services/user-management/Dockerfile",
-    "dockerContext": "services/user-management"
+    "dockerfilePath": "services/user_management/Dockerfile",
+    "dockerContext": "services/user_management"
   },
   "deploy": {
     "numReplicas": 1,

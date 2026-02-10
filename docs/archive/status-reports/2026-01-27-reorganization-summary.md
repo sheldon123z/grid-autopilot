@@ -267,7 +267,7 @@ RALPH_ITERATION_10_SUMMARY.md → ralph-iteration-10-summary.md
 
 ```bash
 # 1. 修改代码
-vim services/gmcp/data-ingestion/main.py
+vim services/gmcp/data_ingestion/main.py
 
 # 2. 检查相关文档
 grep -r "data-ingestion" docs/

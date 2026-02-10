@@ -4,7 +4,7 @@
 
 Created comprehensive unit tests for three new Grid AutoPilot services:
 
-1. **ISDP Human-AI Service** (`services/isdp/human-ai/`)
+1. **ISDP Human-AI Service** (`services/isdp/human_ai/`)
 2. **FCDS Explanation Service** (`services/fcds/explanation/`)
 3. **FCDS Execution Service** (`services/fcds/execution/`)
 

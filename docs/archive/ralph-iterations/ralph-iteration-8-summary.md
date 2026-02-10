@@ -23,7 +23,7 @@ Iteration 8 focused on completing the test infrastructure by creating the test d
 
 ### 1. Test Data Seed Script (Phase 4.1.5 Prerequisite)
 
-**File Created**: `services/user-management/scripts/create_test_data.py` (400+ lines)
+**File Created**: `services/user_management/scripts/create_test_data.py` (400+ lines)
 
 **Purpose**: Create test users, roles, permissions, and organizations required for E2E testing with Playwright.
 
@@ -106,7 +106,7 @@ async def create_users(session: AsyncSession, roles: dict[str, Role]) -> list[Us
 
 **Usage**:
 ```bash
-cd services/user-management
+cd services/user_management
 python scripts/create_test_data.py
 ```
 
@@ -233,7 +233,7 @@ python scripts/performance-test.py --report
 **New Content**:
 ```bash
 # Create test data (users, roles, permissions, organizations)
-cd services/user-management
+cd services/user_management
 python scripts/create_test_data.py
 ```
 
@@ -260,7 +260,7 @@ The script creates:
 ## Key Deliverables
 
 ### 1. Test Data Seed Script
-**File**: `services/user-management/scripts/create_test_data.py`
+**File**: `services/user_management/scripts/create_test_data.py`
 **Size**: 400+ lines
 **Purpose**: Create E2E test data matching frontend fixtures
 **Status**: ✅ Complete and ready to use
@@ -301,7 +301,7 @@ The script creates:
 1. **Run E2E Tests** (Phase 4.1.5):
    ```bash
    # Start backend services
-   cd services/user-management
+   cd services/user_management
    uvicorn main:app --host 0.0.0.0 --port 8001 &
 
    # Create test data
@@ -323,7 +323,7 @@ The script creates:
 
 3. **Run Backend Unit Tests** (Phase 2.9.7):
    ```bash
-   cd services/user-management
+   cd services/user_management
    pytest
    ```
 
@@ -352,7 +352,7 @@ The script creates:
 ## Statistics
 
 **Code Files Created**: 1 file
-- services/user-management/scripts/create_test_data.py (400+ lines)
+- services/user_management/scripts/create_test_data.py (400+ lines)
 
 **Code Files Verified**: 1 file
 - scripts/performance-test.py (1200+ lines, comprehensive)
@@ -393,7 +393,7 @@ The script creates:
 
 ## Files Modified/Created
 
-1. **services/user-management/scripts/create_test_data.py** - ✅ CREATED
+1. **services/user_management/scripts/create_test_data.py** - ✅ CREATED
    - Comprehensive test data seed script
    - Creates organizations, permissions, roles, users
    - Matches frontend E2E fixtures

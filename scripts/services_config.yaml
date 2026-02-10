@@ -5,13 +5,13 @@ services:
   # GMCP 子系统 (电网多模态认知平台)
   - name: gmcp-data-ingestion
     subsystem: gmcp
-    path: services/gmcp/data-ingestion
+    path: services/gmcp/data_ingestion
     port: 8201
     health_path: /health
 
   - name: gmcp-time-series
     subsystem: gmcp
-    path: services/gmcp/time-series
+    path: services/gmcp/time_series
     port: 8202
     health_path: /health
 
@@ -47,14 +47,14 @@ services:
 
   - name: gmcp-digital-twin
     subsystem: gmcp
-    path: services/gmcp/digital-twin
+    path: services/gmcp/digital_twin
     port: 8010
     health_path: /health
 
   # ISDP 子系统 (智能调度决策平台)
   - name: isdp-llm-engine
     subsystem: isdp
-    path: services/isdp/llm-engine
+    path: services/isdp/llm_engine
     port: 8107
     health_path: /health
 
@@ -66,19 +66,19 @@ services:
 
   - name: isdp-risk-check
     subsystem: isdp
-    path: services/isdp/risk-check
+    path: services/isdp/risk_check
     port: 8109
     health_path: /health
 
   - name: isdp-ticket-gen
     subsystem: isdp
-    path: services/isdp/ticket-gen
+    path: services/isdp/ticket_gen
     port: 8110
     health_path: /health
 
   - name: isdp-task-graph
     subsystem: isdp
-    path: services/isdp/task-graph
+    path: services/isdp/task_graph
     port: 8111
     health_path: /health
 
@@ -97,7 +97,7 @@ services:
   # FCDS 子系统 (故障协同处置系统)
   - name: fcds-alarm-fusion
     subsystem: fcds
-    path: services/fcds/alarm-fusion
+    path: services/fcds/alarm_fusion
     port: 8104
     health_path: /health
 
@@ -122,6 +122,6 @@ services:
   # 其他服务
   - name: model-forge
     subsystem: other
-    path: services/model-forge
+    path: services/model_forge
     port: 8088
     health_path: /health

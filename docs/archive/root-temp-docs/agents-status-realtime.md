@@ -21,8 +21,8 @@
 - ✅ 发现并修复5个关键安全漏洞
 
 **输出文件**:
-- `services/user-management/SECURITY_AUDIT_REPORT.md`
-- `services/user-management/tests/test_security.py`
+- `services/user_management/SECURITY_AUDIT_REPORT.md`
+- `services/user_management/tests/test_security.py`
 - 修复的安全漏洞代码
 
 **关键发现**:

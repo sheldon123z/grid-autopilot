@@ -238,14 +238,14 @@ Comprehensive testing guide including:
 ### Run All Tests for a Service
 
 ```bash
-cd services/gmcp/data-ingestion
+cd services/gmcp/data_ingestion
 pytest
 ```
 
 ### Run with Coverage
 
 ```bash
-cd services/gmcp/data-ingestion
+cd services/gmcp/data_ingestion
 pytest --cov=. --cov-report=html --cov-report=term-missing
 ```
 

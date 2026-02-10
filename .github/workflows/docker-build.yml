@@ -25,9 +25,9 @@ jobs:
         include:
           # GMCP Services
           - service: gmcp/data-ingestion
-            context: services/gmcp/data-ingestion
+            context: services/gmcp/data_ingestion
           - service: gmcp/time-series
-            context: services/gmcp/time-series
+            context: services/gmcp/time_series
           - service: gmcp/vision
             context: services/gmcp/vision
           - service: gmcp/nlp
@@ -40,20 +40,20 @@ jobs:
             context: services/gmcp/knowledge
           # ISDP Services
           - service: isdp/llm-engine
-            context: services/isdp/llm-engine
+            context: services/isdp/llm_engine
           - service: isdp/retrieval
             context: services/isdp/retrieval
           - service: isdp/scheduling
             context: services/isdp/scheduling
           - service: isdp/risk-check
-            context: services/isdp/risk-check
+            context: services/isdp/risk_check
           - service: isdp/ticket-gen
-            context: services/isdp/ticket-gen
+            context: services/isdp/ticket_gen
           - service: isdp/autopilot
             context: services/isdp/autopilot
           # FCDS Services
           - service: fcds/alarm-fusion
-            context: services/fcds/alarm-fusion
+            context: services/fcds/alarm_fusion
           - service: fcds/situation
             context: services/fcds/situation
           - service: fcds/diagnosis

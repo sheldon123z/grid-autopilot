@@ -370,7 +370,7 @@ export REGISTRY="registry.example.com"
 export VERSION="v1.0.0"
 
 # Build backend
-cd services/user-management
+cd services/user_management
 docker build -t $REGISTRY/user-management:$VERSION .
 docker push $REGISTRY/user-management:$VERSION
 

@@ -48,12 +48,12 @@ Grid AutoPilot 的 23 个微服务在经过全面架构审查后，发现以下�
 - `TODO.md` - 任务状态更新
 - `services/fcds/execution/*.py` - 导入修复
 - `services/fcds/explanation/*.py` - 导入修复
-- `services/isdp/risk-check/__init__.py` - 导入修复
+- `services/isdp/risk_check/__init__.py` - 导入修复
 
 ### 中影响文件
 - `services/gmcp/knowledge/config.py` - 配置命名统一
-- `services/gmcp/data-ingestion/config.py` - 配置命名统一
-- `services/isdp/task-graph/config.py` - pydantic 迁移
+- `services/gmcp/data_ingestion/config.py` - 配置命名统一
+- `services/isdp/task_graph/config.py` - pydantic 迁移
 - 4个 ISDP 服务的 requirements.txt
 
 ## Success Criteria

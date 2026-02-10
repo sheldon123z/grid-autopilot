@@ -3,7 +3,7 @@
 ## 1. 创建缺失服务 (P0)
 
 ### 1.1 Human-AI 服务
-- [x] 1.1.1 创建服务目录结构 `services/isdp/human-ai/`
+- [x] 1.1.1 创建服务目录结构 `services/isdp/human_ai/`
 - [x] 1.1.2 编写 `config.py` 配置模块
 - [x] 1.1.3 编写 `models.py` 数据模型
 - [x] 1.1.4 实现 `feedback_collector.py` 反馈收集器
@@ -38,8 +38,8 @@
 ## 2. 依赖配置补全 (P1)
 
 ### 2.1 GMCP 服务依赖
-- [x] 2.1.1 创建 `services/gmcp/data-ingestion/requirements.txt`
-- [x] 2.1.2 创建 `services/gmcp/time-series/requirements.txt`
+- [x] 2.1.1 创建 `services/gmcp/data_ingestion/requirements.txt`
+- [x] 2.1.2 创建 `services/gmcp/time_series/requirements.txt`
 - [x] 2.1.3 创建 `services/gmcp/topology/requirements.txt`
 - [x] 2.1.4 创建 `services/gmcp/consistency/requirements.txt`
 - [x] 2.1.5 创建 `services/gmcp/knowledge/requirements.txt`
@@ -48,8 +48,8 @@
 ## 3. 测试覆盖补全 (P1)
 
 ### 3.1 GMCP 服务测试
-- [x] 3.1.1 创建 `services/gmcp/data-ingestion/tests/` 目录和基础测试
-- [x] 3.1.2 创建 `services/gmcp/time-series/tests/` 目录和基础测试
+- [x] 3.1.1 创建 `services/gmcp/data_ingestion/tests/` 目录和基础测试
+- [x] 3.1.2 创建 `services/gmcp/time_series/tests/` 目录和基础测试
 - [x] 3.1.3 创建 `services/gmcp/vision/tests/` 目录和基础测试
 - [x] 3.1.4 创建 `services/gmcp/nlp/tests/` 目录和基础测试
 - [x] 3.1.5 创建 `services/gmcp/topology/tests/` 目录和基础测试

@@ -8,7 +8,7 @@ created: 2026-01-27
 updated: 2026-01-28
 assignee:
 estimate: 4h
-location: services/user-management/utils/token_blacklist.py
+location: services/user_management/utils/token_blacklist.py
 related: []
 tags: [redis, token, session, stateless]
 source: docs/reviews/COMPREHENSIVE_REVIEW_2026-01-27.md
@@ -29,7 +29,7 @@ source: docs/reviews/COMPREHENSIVE_REVIEW_2026-01-27.md
 ## 当前实现
 
 ```python
-# services/user-management/utils/token_blacklist.py
+# services/user_management/utils/token_blacklist.py
 class TokenBlacklist:
     def __init__(self):
         self._blacklist: dict[str, float] = {}  # 内存存储
@@ -48,14 +48,14 @@ class TokenBlacklist:
 
 ### 修改文件
 
-- `services/user-management/utils/token_blacklist.py`: Redis 实现
-- `services/user-management/config.py`: 添加 Redis 配置
-- `services/user-management/main.py`: Redis 连接初始化
+- `services/user_management/utils/token_blacklist.py`: Redis 实现
+- `services/user_management/config.py`: 添加 Redis 配置
+- `services/user_management/main.py`: Redis 连接初始化
 
 ### 代码示例
 
 ```python
-# services/user-management/utils/token_blacklist.py
+# services/user_management/utils/token_blacklist.py
 import redis.asyncio as redis
 from typing import Optional
 
@@ -89,7 +89,7 @@ class TokenBlacklist:
 ```
 
 ```python
-# services/user-management/config.py
+# services/user_management/config.py
 class Settings(BaseSettings):
     REDIS_URL: Optional[str] = None
 

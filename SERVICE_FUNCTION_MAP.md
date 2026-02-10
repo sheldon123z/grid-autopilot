@@ -18,7 +18,7 @@
 ## GMCP - 电网多模态认知平台
 
 ### data-ingestion (8001) - 多源数据接入服务
-**文件位置**: `services/gmcp/data-ingestion/main.py`
+**文件位置**: `services/gmcp/data_ingestion/main.py`
 
 ```
 ├─ 健康检查
@@ -46,7 +46,7 @@
 ---
 
 ### time-series (8002) - 时序分析服务
-**文件位置**: `services/gmcp/time-series/main.py`
+**文件位置**: `services/gmcp/time_series/main.py`
 
 ```
 ├─ 健康检查
@@ -275,7 +275,7 @@
 ---
 
 ### digital-twin (8008) - 数字孪生服务
-**文件位置**: `services/gmcp/digital-twin/main.py`
+**文件位置**: `services/gmcp/digital_twin/main.py`
 
 ```
 ├─ 健康检查
@@ -338,7 +338,7 @@
 ## ISDP - 智能调度决策平台
 
 ### llm-engine (8101) - 大语言模型引擎
-**文件位置**: `services/isdp/llm-engine/main.py`
+**文件位置**: `services/isdp/llm_engine/main.py`
 
 ```
 ├─ 健康检查
@@ -452,7 +452,7 @@
 ---
 
 ### risk-check (8104) - 风险校核服务
-**文件位置**: `services/isdp/risk-check/main.py`
+**文件位置**: `services/isdp/risk_check/main.py`
 
 ```
 ├─ 健康检查
@@ -497,7 +497,7 @@
 ---
 
 ### ticket-gen (8105) - 票据生成服务
-**文件位置**: `services/isdp/ticket-gen/main.py`
+**文件位置**: `services/isdp/ticket_gen/main.py`
 
 ```
 ├─ 健康检查
@@ -541,7 +541,7 @@
 ---
 
 ### task-graph (8106) - 任务图谱服务
-**文件位置**: `services/isdp/task-graph/main.py`
+**文件位置**: `services/isdp/task_graph/main.py`
 
 ```
 ├─ 健康检查
@@ -618,7 +618,7 @@
 ---
 
 ### human-ai (8112) - 人机协同服务
-**文件位置**: `services/isdp/human-ai/main.py`
+**文件位置**: `services/isdp/human_ai/main.py`
 
 ```
 ├─ 健康检查
@@ -663,7 +663,7 @@
 ## FCDS - 故障协同处置系统
 
 ### alarm-fusion (8201) - 告警汇聚服务
-**文件位置**: `services/fcds/alarm-fusion/main.py`
+**文件位置**: `services/fcds/alarm_fusion/main.py`
 
 ```
 ├─ 健康检查
@@ -913,7 +913,7 @@
 ---
 
 ### fault-assistant - 故障助手
-**文件位置**: `services/fcds/fault-assistant/`
+**文件位置**: `services/fcds/fault_assistant/`
 
 ```
 ├─ 告警聚合 (aggregation/)
@@ -964,7 +964,7 @@
 ## 基础服务
 
 ### user-management (8000) - 用户管理服务
-**文件位置**: `services/user-management/main.py`
+**文件位置**: `services/user_management/main.py`
 
 ```
 ├─ 健康检查

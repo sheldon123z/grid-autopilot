@@ -16,7 +16,7 @@ Phase 2.8 性能优化已全面完成，包括数据库索引优化、连接池�
 
 ### ✅ 2.8.2 数据库索引优化 (100%)
 
-**文件**: `services/user-management/alembic/versions/002_add_organization_indexes.py`
+**文件**: `services/user_management/alembic/versions/002_add_organization_indexes.py`
 
 **实现内容**:
 - ✅ 11个性能索引covering多租户查询

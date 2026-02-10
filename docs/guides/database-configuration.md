@@ -35,10 +35,10 @@ DATABASE_URL=postgresql+asyncpg://grid_user:grid_password_change_me@localhost:54
 
 ## 配置模板
 
-### 使用 shared/database/config.py
+### 使用 shared/db/config.py
 
 ```python
-from shared.database.config import DatabaseSettings, convert_database_url
+from shared.db.config import DatabaseSettings, convert_database_url
 
 # 方式 1: 使用 DatabaseSettings 类
 settings = DatabaseSettings()

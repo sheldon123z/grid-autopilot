@@ -46,7 +46,7 @@ with pool.get_read_session() as session:   # Load balanced replicas
 
 ### 2. Service Integration
 
-**File**: `/services/user-management/database/connection.py` (updated)
+**File**: `/services/user_management/database/connection.py` (updated)
 
 Features:
 - `AsyncReadWriteSplit`: Async-native RW split manager
@@ -74,7 +74,7 @@ async def create_user(
 
 ### 3. Configuration System
 
-**File**: `/services/user-management/config.py` (updated)
+**File**: `/services/user_management/config.py` (updated)
 
 New settings:
 ```python
@@ -112,7 +112,7 @@ Test categories:
 
 Results: **21/21 passing** ✅
 
-**Integration Tests**: `services/user-management/tests/test_rw_split_integration.py`
+**Integration Tests**: `services/user_management/tests/test_rw_split_integration.py`
 
 Test coverage:
 - Service-level integration
@@ -237,7 +237,7 @@ Total: 21 passed in 0.17s
 ### Integration Tests
 
 ```bash
-$ pytest services/user-management/tests/test_rw_split_integration.py -v
+$ pytest services/user_management/tests/test_rw_split_integration.py -v
 
 TestReadWriteSplitIntegration (3/3) ✅
 TestReadWriteSplitBehavior (3/3) ✅
@@ -360,24 +360,24 @@ Based on industry benchmarks and our implementation:
 
 ### Tests
 - `/shared/db/tests/test_read_write_split.py` - Unit tests (375 lines)
-- `/services/user-management/tests/test_rw_split_integration.py` - Integration tests (189 lines)
+- `/services/user_management/tests/test_rw_split_integration.py` - Integration tests (189 lines)
 
 ### Documentation
-- `/services/user-management/docs/READ_WRITE_SPLIT.md` - User guide (600+ lines)
-- `/services/user-management/docs/RW_SPLIT_IMPLEMENTATION.md` - Implementation summary (400+ lines)
+- `/services/user_management/docs/READ_WRITE_SPLIT.md` - User guide (600+ lines)
+- `/services/user_management/docs/RW_SPLIT_IMPLEMENTATION.md` - Implementation summary (400+ lines)
 - `/IMPLEMENTATION_REPORT_RW_SPLIT.md` - This report
 
 ### Scripts
-- `/services/user-management/scripts/demo_rw_split.py` - Demo script (183 lines)
+- `/services/user_management/scripts/demo_rw_split.py` - Demo script (183 lines)
 
 ### Configuration
-- `/services/user-management/config.py` - Updated with RW split settings
-- `/services/user-management/database/connection.py` - Integrated RW split
+- `/services/user_management/config.py` - Updated with RW split settings
+- `/services/user_management/database/connection.py` - Integrated RW split
 
 ## Files Modified
 
-- `/services/user-management/config.py` - Added RW split configuration
-- `/services/user-management/database/connection.py` - Integrated async RW split
+- `/services/user_management/config.py` - Added RW split configuration
+- `/services/user_management/database/connection.py` - Integrated async RW split
 
 ## Best Practices Implemented
 
@@ -482,8 +482,8 @@ The system includes:
 ## References
 
 - Design Document: `/docs/read-write-separation-design.md`
-- User Guide: `/services/user-management/docs/READ_WRITE_SPLIT.md`
-- Implementation Details: `/services/user-management/docs/RW_SPLIT_IMPLEMENTATION.md`
+- User Guide: `/services/user_management/docs/READ_WRITE_SPLIT.md`
+- Implementation Details: `/services/user_management/docs/RW_SPLIT_IMPLEMENTATION.md`
 - Core Module: `/shared/db/read_write_split.py`
 - Unit Tests: `/shared/db/tests/test_read_write_split.py`
 

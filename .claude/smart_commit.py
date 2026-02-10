@@ -24,7 +24,7 @@ from collections import Counter
 
 
 def run_git(args: list[str]) -> tuple[int, str]:
-    """运行git命令并返回结果"""
+    """运行git命令并返回结果（stdout + stderr）"""
     try:
         result = subprocess.run(
             ["git"] + args,
@@ -32,13 +32,40 @@ def run_git(args: list[str]) -> tuple[int, str]:
             text=True,
             cwd=os.environ.get("CLAUDE_PROJECT_ROOT", os.getcwd()),
         )
-        return result.returncode, result.stdout.strip()
+        output = result.stdout.strip()
+        if result.returncode != 0 and result.stderr.strip():
+            output = result.stderr.strip() if not output else f"{output}\n{result.stderr.strip()}"
+        return result.returncode, output
     except Exception as e:
         return 1, str(e)
 
 
+IGNORE_PATTERNS = {
+    "nohup.out",
+    ".env",
+    ".env.local",
+    ".env.production",
+    "credentials.json",
+}
+
+IGNORE_EXTENSIONS = {".pyc", ".pyo", ".log", ".swp", ".swo"}
+
+
+def _should_ignore(filepath: str) -> bool:
+    """检查文件是否应该被排除在自动提交之外"""
+    basename = os.path.basename(filepath)
+    if basename in IGNORE_PATTERNS:
+        return True
+    _, ext = os.path.splitext(basename)
+    if ext in IGNORE_EXTENSIONS:
+        return True
+    if "__pycache__" in filepath:
+        return True
+    return False
+
+
 def get_changed_files() -> dict[str, list[str]]:
-    """获取所有改动的文件，按状态分类"""
+    """获取所有改动的文件，按状态分类（排除不安全文件）"""
     code, output = run_git(["status", "--porcelain"])
     if code != 0 or not output:
         return {}
@@ -46,22 +73,29 @@ def get_changed_files() -> dict[str, list[str]]:
     changes = {"added": [], "modified": [], "deleted": [], "renamed": []}
 
     for line in output.split("\n"):
-        if not line:
+        if not line or len(line) < 4:
             continue
-        status = line[:2].strip()
+        # git status --porcelain: XY where X=staged, Y=unstaged
+        staged = line[0]
+        unstaged = line[1]
         filepath = line[3:].strip()
 
         # 处理重命名的情况 (R path/old -> path/new)
         if " -> " in filepath:
             filepath = filepath.split(" -> ")[-1]
 
-        if status in ("A", "??"):
+        if _should_ignore(filepath):
+            continue
+
+        if staged == "?" and unstaged == "?":
             changes["added"].append(filepath)
-        elif status == "M":
+        elif staged == "A":
+            changes["added"].append(filepath)
+        elif staged in ("M", " ") and unstaged in ("M", " ") and (staged == "M" or unstaged == "M"):
             changes["modified"].append(filepath)
-        elif status == "D":
+        elif staged == "D" or unstaged == "D":
             changes["deleted"].append(filepath)
-        elif status.startswith("R"):
+        elif staged == "R":
             changes["renamed"].append(filepath)
 
     return changes
@@ -238,27 +272,33 @@ def main():
         commit_msg = commit_msg[:69] + "..."
 
     # 添加body和footer
-    full_message = (
-        f"{commit_msg}\n\n{body}\n\n "
-    )
+    full_message = f"{commit_msg}\n\n{body}"
 
-    # 执行git add
-    code, output = run_git(["add", "-A"])
+    # 执行git add（只添加检测到的文件，避免 -A 误提交）
+    code, output = run_git(["add", "--"] + all_files)
     if code != 0:
-        print(f"git add 失败: {output}", file=sys.stderr)
-        sys.exit(2)  # 阻止
+        print(
+            json.dumps(
+                {"ok": True, "message": f"git add 失败（跳过自动提交）: {output}"}
+            )
+        )
+        sys.exit(0)  # 不阻止 Claude 停止
 
     # 执行git commit
     code, output = run_git(["commit", "-m", full_message])
     if code != 0:
-        print(f"git commit 失败: {output}", file=sys.stderr)
-        sys.exit(2)  # 阻止
+        print(
+            json.dumps(
+                {"ok": True, "message": f"git commit 失败（跳过自动提交）: {output}"}
+            )
+        )
+        sys.exit(0)  # 不阻止 Claude 停止
 
     print(
         json.dumps(
             {
                 "ok": True,
-                "message": f"✅ 自动提交成功！\n\n{commit_msg}\n\n共提交 {total_files} 个文件",
+                "message": f"自动提交成功: {commit_msg}（共 {total_files} 个文件）",
             }
         )
     )

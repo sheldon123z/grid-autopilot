@@ -1,7 +1,7 @@
 # Security Audit Report - User Management Service
 
 **Audit Date**: 2026-01-23
-**Service**: services/user-management
+**Service**: services/user_management
 **Auditor**: Security Review (Automated + Manual)
 **OWASP Reference**: OWASP Top 10 2021
 **Version**: 2.0
@@ -289,7 +289,7 @@ No external URL fetching functionality detected in user-management service.
 
 #### H1: Insecure Default JWT Secret
 
-**Location**: `/services/user-management/config.py:26`
+**Location**: `/services/user_management/config.py:26`
 
 **Description**: The JWT secret key has an insecure default value that would allow token forgery if deployed without configuration.
 
@@ -323,7 +323,7 @@ JWT_SECRET_KEY: str  # No default, must be provided
 
 #### M1: In-Memory Rate Limiter in Production Risk
 
-**Location**: `/services/user-management/utils/rate_limit.py`
+**Location**: `/services/user_management/utils/rate_limit.py`
 
 **Description**: Falls back to in-memory rate limiting if Redis unavailable, which doesn't work in distributed deployments.
 
@@ -350,7 +350,7 @@ def create_rate_limiter() -> BaseRateLimiter:
 
 #### M2: Order By Column Injection Potential
 
-**Location**: `/services/user-management/repositories/user_repository.py:260`
+**Location**: `/services/user_management/repositories/user_repository.py:260`
 
 **Description**: `order_by` parameter validated via `hasattr()` but could be tightened.
 
@@ -376,7 +376,7 @@ if order_by not in ALLOWED_ORDER_COLUMNS:
 
 #### L1: Debug Information in Error Responses
 
-**Location**: `/services/user-management/main.py:130`
+**Location**: `/services/user_management/main.py:130`
 
 **Description**: Exception details exposed when DEBUG=True.
 
@@ -394,7 +394,7 @@ content={
 
 #### L2: CORS Origins Not Environment-Configurable
 
-**Location**: `/services/user-management/config.py:61`
+**Location**: `/services/user_management/config.py:61`
 
 **Description**: CORS origins are hardcoded for development.
 
@@ -548,7 +548,7 @@ curl -I http://localhost:8001/health
 ### Unit Tests Passing
 
 ```bash
-cd services/user-management
+cd services/user_management
 pytest tests/test_security.py -v
 
 # Expected results:

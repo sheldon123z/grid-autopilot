@@ -209,10 +209,10 @@ echo ""
 
 # 4. Check user-management service test configuration
 echo "4. Validating user-management service configuration..."
-if [ -f "services/user-management/pytest.ini" ]; then
+if [ -f "services/user_management/pytest.ini" ]; then
     # Check for coverage configuration
-    if grep -q "cov-fail-under" services/user-management/pytest.ini || \
-       grep -q "\-\-cov=" services/user-management/pytest.ini; then
+    if grep -q "cov-fail-under" services/user_management/pytest.ini || \
+       grep -q "\-\-cov=" services/user_management/pytest.ini; then
         print_status 0 "User-management pytest coverage configured"
     else
         print_status 1 "User-management pytest coverage not configured"
@@ -221,7 +221,7 @@ else
     print_status 1 "User-management pytest.ini not found"
 fi
 
-if [ -f "services/user-management/.coveragerc" ]; then
+if [ -f "services/user_management/.coveragerc" ]; then
     print_status 0 "User-management .coveragerc exists"
 else
     print_status 1 "User-management .coveragerc not found"

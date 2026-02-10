@@ -8,7 +8,7 @@ created: 2026-01-27
 updated: 2026-01-28
 assignee:
 estimate: 2h
-location: frontend/src/types/auth.ts, services/user-management/models/schemas.py
+location: frontend/src/types/auth.ts, services/user_management/models/schemas.py
 related: []
 tags: [typescript, pydantic, api-contract]
 source: docs/reviews/COMPREHENSIVE_REVIEW_2026-01-27.md
@@ -36,7 +36,7 @@ interface Role {
 ```
 
 ```python
-# services/user-management/models/schemas.py
+# services/user_management/models/schemas.py
 class RoleResponse(BaseModel):
     permissions: dict[str, Any]  # 实际返回字典
 ```
@@ -49,14 +49,14 @@ class RoleResponse(BaseModel):
 
 ### 修改文件
 
-- `services/user-management/models/schemas.py`: 改为 `list[str]`
-- `services/user-management/services/role_service.py`: 调整权限序列化
-- `services/user-management/api/role_routes.py`: 确保返回格式一致
+- `services/user_management/models/schemas.py`: 改为 `list[str]`
+- `services/user_management/services/role_service.py`: 调整权限序列化
+- `services/user_management/api/role_routes.py`: 确保返回格式一致
 
 ### 代码示例
 
 ```python
-# services/user-management/models/schemas.py
+# services/user_management/models/schemas.py
 class RoleResponse(BaseModel):
     id: str
     name: str

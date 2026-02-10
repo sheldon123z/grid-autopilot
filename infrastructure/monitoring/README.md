@@ -171,7 +171,7 @@ sum(rate(http_requests_total{job="user-management"}[5m])) by (endpoint)
 
 **View detailed report:**
 ```bash
-cd services/user-management
+cd services/user_management
 pytest --cov=. --cov-report=html --cov-report=term-missing
 open htmlcov/index.html
 ```

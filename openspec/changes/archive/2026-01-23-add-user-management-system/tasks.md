@@ -18,7 +18,7 @@
 ### 1.1 数据库设计和迁移
 - [x] 1.1.1 设计数据库schema（users, roles, permissions, organizations, audit_logs等表）
 - [x] 1.1.2 创建Alembic迁移脚本 `alembic revision --autogenerate -m "add user management tables"`
-- [x] 1.1.3 编写数据库迁移测试（`services/user-management/tests/test_migrations.py`）
+- [x] 1.1.3 编写数据库迁移测试（`services/user_management/tests/test_migrations.py`）
 - [x] 1.1.4 在测试环境执行迁移 `alembic upgrade head`
 - [x] 1.1.5 验证表结构和索引
 - [x] 1.1.6 创建回滚脚本 `alembic downgrade base`
@@ -48,7 +48,7 @@
 
 ### 1.2 Repository层实现
 - [x] 1.2.1 创建 `shared/db/repositories/base_repository.py` - Repository基类
-- [x] 1.2.2 创建 `services/user-management/repositories/user_repository.py` - UserRepository类
+- [x] 1.2.2 创建 `services/user_management/repositories/user_repository.py` - UserRepository类
   - [x] 1.2.2.1 实现 `create_user()` 方法
   - [x] 1.2.2.2 实现 `get_user_by_id()` 方法
   - [x] 1.2.2.3 实现 `get_user_by_username()` 方法
@@ -57,45 +57,45 @@
   - [x] 1.2.2.6 实现 `delete_user()` 方法
   - [x] 1.2.2.7 实现 `activate_user()` / `deactivate_user()` 方法
   - [x] 1.2.2.8 实现 `verify_password()` 方法
-- [x] 1.2.3 创建 `services/user-management/repositories/role_repository.py` - RoleRepository类
+- [x] 1.2.3 创建 `services/user_management/repositories/role_repository.py` - RoleRepository类
   - [x] 1.2.3.1 实现 CRUD操作方法
   - [x] 1.2.3.2 实现 `assign_permission_to_role()` 方法
   - [x] 1.2.3.3 实现 `remove_permission_from_role()` 方法
   - [x] 1.2.3.4 实现 `get_roles_with_permissions()` 方法
-- [x] 1.2.4 创建 `services/user-management/repositories/org_repository.py` - OrganizationRepository类
+- [x] 1.2.4 创建 `services/user_management/repositories/org_repository.py` - OrganizationRepository类
   - [x] 1.2.4.1 实现 CRUD操作方法
   - [x] 1.2.4.2 实现 `get_user_organizations()` 方法
-- [x] 1.2.5 创建 `services/user-management/repositories/audit_repository.py` - AuditRepository类
+- [x] 1.2.5 创建 `services/user_management/repositories/audit_repository.py` - AuditRepository类
   - [x] 1.2.5.1 实现 `create_audit_log()` 方法
   - [x] 1.2.5.2 实现 `get_audit_logs_paginated()` 方法
   - [x] 1.2.5.3 实现高级搜索和过滤方法
-- [x] 1.2.6 编写Repository层单元测试（`services/user-management/tests/test_repositories.py`）
+- [x] 1.2.6 编写Repository层单元测试（`services/user_management/tests/test_repositories.py`）
 
 ### 1.3 Pydantic模型定义
-- [x] 1.3.1 创建 `services/user-management/models/schemas.py`
+- [x] 1.3.1 创建 `services/user_management/models/schemas.py`
   - [x] 1.3.1.1 定义请求模型（LoginRequest, RegisterRequest, CreateUserRequest, etc.）
   - [x] 1.3.1.2 定义响应模型（UserResponse, TokenResponse, RoleResponse, etc.）
   - [x] 1.3.1.3 定义分页模型（PaginatedResponse）
-- [x] 1.3.2 创建 `services/user-management/models/database.py`
+- [x] 1.3.2 创建 `services/user_management/models/database.py`
   - [x] 1.3.2.1 定义ORM模型（User, Role, Permission, Organization, etc.）
   - [x] 1.3.2.2 定义关联关系（relationships）
 
 ## Phase 2: 后端服务 (Week 3-4)
 
 ### 2.1 user-management微服务
-- [x] 2.1.1 创建 `services/user-management/main.py` - FastAPI应用入口
-- [x] 2.1.2 创建 `services/user-management/api/routes.py` - API路由注册
-- [x] 2.1.3 创建 `services/user-management/database/connection.py` - 数据库连接配置
-- [x] 2.1.4 创建 `services/user-management/config.py` - 服务配置
+- [x] 2.1.1 创建 `services/user_management/main.py` - FastAPI应用入口
+- [x] 2.1.2 创建 `services/user_management/api/routes.py` - API路由注册
+- [x] 2.1.3 创建 `services/user_management/database/connection.py` - 数据库连接配置
+- [x] 2.1.4 创建 `services/user_management/config.py` - 服务配置
 
 ### 2.2 认证API实现
-- [x] 2.2.1 创建 `services/user-management/services/auth_service.py`
+- [x] 2.2.1 创建 `services/user_management/services/auth_service.py`
   - [x] 2.2.1.1 实现 `login()` 方法 - 验证密码，返回JWT token对
   - [x] 2.2.1.2 实现 `logout()` 方法 - 记录审计日志
   - [x] 2.2.1.3 实现 `refresh_token()` 方法 - 验证refresh token，生成新token对
   - [x] 2.2.1.4 实现 `change_password()` 方法 - 验证旧密码，更新新密码
   - [x] 2.2.1.5 实现 `validate_password_strength()` 方法 - 密码复杂度验证
-- [x] 2.2.2 创建认证API路由 (`services/user-management/api/auth_routes.py`)
+- [x] 2.2.2 创建认证API路由 (`services/user_management/api/auth_routes.py`)
   - [x] 2.2.2.1 实现 `POST /api/v1/auth/login` 端点
   - [x] 2.2.2.2 实现 `POST /api/v1/auth/logout` 端点
   - [x] 2.2.2.3 实现 `POST /api/v1/auth/refresh` 端点
@@ -104,7 +104,7 @@
   - [x] 2.2.2.6 实现账户锁定逻辑（5次失败后锁定30分钟）
 
 ### 2.3 用户管理API实现
-- [x] 2.3.1 创建 `services/user-management/services/user_service.py`
+- [x] 2.3.1 创建 `services/user_management/services/user_service.py`
   - [x] 2.3.1.1 实现 `create_user()` - 创建用户，分配角色
   - [x] 2.3.1.2 实现 `get_users()` - 分页查询用户
   - [x] 2.3.1.3 实现 `get_user_by_id()` - 获取用户详情
@@ -114,7 +114,7 @@
   - [x] 2.3.1.7 实现 `assign_roles_to_user()` - 分配角色到用户
   - [x] 2.3.1.8 实现 `remove_role_from_user()` - 移除用户角色
   - [x] 2.3.1.9 实现审计日志记录（所有操作）
-- [x] 2.3.2 创建用户API路由 (`services/user-management/api/user_routes.py`)
+- [x] 2.3.2 创建用户API路由 (`services/user_management/api/user_routes.py`)
   - [x] 2.3.2.1 实现 `GET /api/v1/users` - 获取用户列表（分页、搜索、过滤）
   - [x] 2.3.2.2 实现 `POST /api/v1/users` - 创建用户
   - [x] 2.3.2.3 实现 `GET /api/v1/users/{id}` - 获取用户详情
@@ -126,7 +126,7 @@
   - [x] 2.3.2.9 实现权限检查中间件（需要admin或user:write权限）
 
 ### 2.4 角色和权限管理API实现
-- [x] 2.4.1 创建 `services/user-management/services/role_service.py`
+- [x] 2.4.1 创建 `services/user_management/services/role_service.py`
   - [x] 2.4.1.1 实现 `create_role()` - 创建角色
   - [x] 2.4.1.2 实现 `get_roles()` - 获取角色列表
   - [x] 2.4.1.3 实现 `get_role_by_id()` - 获取角色详情
@@ -135,7 +135,7 @@
   - [x] 2.4.1.6 实现 `assign_permissions_to_role()` - 分配权限
   - [x] 2.4.1.7 实现 `remove_permission_from_role()` - 移除权限
   - [x] 2.4.1.8 实现审计日志记录
-- [x] 2.4.2 创建角色API路由 (`services/user-management/api/role_routes.py`)
+- [x] 2.4.2 创建角色API路由 (`services/user_management/api/role_routes.py`)
   - [x] 2.4.2.1 实现 `GET /api/v1/roles` - 获取角色列表
   - [x] 2.4.2.2 实现 `POST /api/v1/roles` - 创建角色
   - [x] 2.4.2.3 实现 `GET /api/v1/roles/{id}` - 获取角色详情
@@ -145,7 +145,7 @@
   - [x] 2.4.2.7 实现 `POST /api/v1/roles/{id}/permissions` - 分配权限
 
 ### 2.5 组织管理API实现
-- [x] 2.5.1 创建 `services/user-management/services/org_service.py`
+- [x] 2.5.1 创建 `services/user_management/services/org_service.py`
   - [x] 2.5.1.1 实现 `create_organization()` - 创建组织
   - [x] 2.5.1.2 实现 `get_organizations()` - 获取组织列表
   - [x] 2.5.1.3 实现 `get_organization_by_id()` - 获取组织详情
@@ -153,7 +153,7 @@
   - [x] 2.5.1.5 实现 `delete_organization()` - 删除组织
   - [x] 2.5.1.6 实现 `get_user_organizations()` - 获取用户所属的所有组织
   - [x] 2.5.1.7 实现审计日志记录
-- [x] 2.5.2 创建组织API路由 (`services/user-management/api/org_routes.py`)
+- [x] 2.5.2 创建组织API路由 (`services/user_management/api/org_routes.py`)
   - [x] 2.5.2.1 实现 `GET /api/v1/organizations` - 获取组织列表
   - [x] 2.5.2.2 实现 `POST /api/v1/organizations` - 创建组织
   - [x] 2.5.2.3 实现 `GET /api/v1/organizations/{id}` - 获取组织详情
@@ -161,12 +161,12 @@
   - [x] 2.5.2.5 实现 `DELETE /api/v1/organizations/{id}` - 删除组织
 
 ### 2.6 审计日志API实现
-- [x] 2.6.1 创建 `services/user-management/services/audit_service.py`
+- [x] 2.6.1 创建 `services/user_management/services/audit_service.py`
   - [x] 2.6.1.1 实现 `create_audit_log()` - 创建审计日志
   - [x] 2.6.1.2 实现 `get_audit_logs()` - 分页查询审计日志
   - [x] 2.6.1.3 实现高级搜索和过滤（按用户、操作、资源、时间）
   - [x] 2.6.1.4 实现 `export_audit_logs()` - 导出审计日志（CSV）
-- [x] 2.6.2 创建审计日志API路由 (`services/user-management/api/audit_routes.py`)
+- [x] 2.6.2 创建审计日志API路由 (`services/user_management/api/audit_routes.py`)
   - [x] 2.6.2.1 实现 `GET /api/v1/audit/logs` - 获取审计日志
   - [x] 2.6.2.2 实现 `GET /api/v1/audit/logs/export` - 导出审计日志
   - [x] 2.6.2.3 实现权限检查（需要admin或audit:read权限）
@@ -243,14 +243,14 @@
   - [x] 2.8.9.4 第四阶段（长期，3-6月）：数据库分区（按需）
 
 ### 2.9 后端集成测试
-- [x] 2.9.1 编写认证API单元测试（`services/user-management/tests/test_auth_api.py`）✅
+- [x] 2.9.1 编写认证API单元测试（`services/user_management/tests/test_auth_api.py`）✅
   - [x] 登录测试 (10个测试用例)
   - [x] 登出测试 (2个测试用例)
   - [x] Token刷新测试 (3个测试用例)
   - [x] 密码修改测试 (4个测试用例)
   - [x] 认证中间件测试 (3个测试用例)
   - [x] 指标跟踪测试 (3个测试用例)
-- [x] 2.9.2 编写用户管理API单元测试（`services/user-management/tests/test_user_api.py`）✅
+- [x] 2.9.2 编写用户管理API单元测试（`services/user_management/tests/test_user_api.py`）✅
   - [x] 用户列表测试 (6个测试用例)
   - [x] 获取用户测试 (3个测试用例)
   - [x] 创建用户测试 (5个测试用例)
@@ -258,26 +258,26 @@
   - [x] 删除用户测试 (2个测试用例)
   - [x] 激活/停用测试 (2个测试用例)
   - [x] 角色分配测试 (2个测试用例)
-- [x] 2.9.3 编写角色权限API单元测试（`services/user-management/tests/test_role_api.py`）✅
+- [x] 2.9.3 编写角色权限API单元测试（`services/user_management/tests/test_role_api.py`）✅
   - [x] 角色列表测试 (4个测试用例)
   - [x] 获取角色测试 (2个测试用例)
   - [x] 创建角色测试 (3个测试用例)
   - [x] 更新角色测试 (2个测试用例)
   - [x] 删除角色测试 (3个测试用例)
   - [x] 权限分配测试 (3个测试用例)
-- [x] 2.9.4 编写组织管理API单元测试（`services/user-management/tests/test_org_api.py`）✅
+- [x] 2.9.4 编写组织管理API单元测试（`services/user_management/tests/test_org_api.py`）✅
   - [x] 组织列表测试 (4个测试用例)
   - [x] 获取组织测试 (3个测试用例)
   - [x] 创建组织测试 (4个测试用例)
   - [x] 更新组织测试 (3个测试用例)
   - [x] 删除组织测试 (3个测试用例)
   - [x] 组织设置测试 (2个测试用例)
-- [x] 2.9.5 编写审计日志API单元测试（`services/user-management/tests/test_audit_api.py`）✅
+- [x] 2.9.5 编写审计日志API单元测试（`services/user_management/tests/test_audit_api.py`）✅
   - [x] 审计日志列表测试 (6个测试用例)
   - [x] 获取审计日志测试 (3个测试用例)
   - [x] 导出审计日志测试 (3个测试用例)
   - [x] 日志清理测试 (1个测试用例)
-- [x] 2.9.6 编写集成测试（`services/user-management/tests/test_integration.py`）✅
+- [x] 2.9.6 编写集成测试（`services/user_management/tests/test_integration.py`）✅
   - [x] 完整认证流程测试
   - [x] 用户生命周期测试
   - [x] 多租户隔离测试

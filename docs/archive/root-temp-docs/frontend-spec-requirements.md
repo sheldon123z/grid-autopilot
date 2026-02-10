@@ -25,7 +25,7 @@
 **Grid AutoPilot Dashboard** - 电网自主巡航系统统一前端界面
 
 ### 项目位置
-- **路径**：`/frontend/`（已从 `services/isdp/human-ai/frontend/` 迁移至根目录）
+- **路径**：`/frontend/`（已从 `services/isdp/human_ai/frontend/` 迁移至根目录）
 - **访问地址**：http://localhost:3000
 
 ### 服务范围

@@ -570,4 +570,4 @@ breaker = CircuitBreaker(
 - [Health Check Module](../shared/health/health_check.py)
 - [Error Handling Module](../shared/errors/error_handler.py)
 - [Tracing Module](../shared/telemetry/tracing.py)
-- [Example Integration](../services/isdp/llm-engine/main.py)
+- [Example Integration](../services/isdp/llm_engine/main.py)

@@ -638,7 +638,7 @@ helm install grid-autopilot ./infrastructure/helm/grid-autopilot \
 - [Error Handling Module](../shared/errors/error_handler.py)
 - [Tracing Module](../shared/telemetry/tracing.py)
 - [Integration Guide](./INFRASTRUCTURE_INTEGRATION_GUIDE.md)
-- [Example Integration](../services/isdp/llm-engine/main.py)
+- [Example Integration](../services/isdp/llm_engine/main.py)
 - [OpenTelemetry Documentation](https://opentelemetry.io/docs/)
 - [Kubernetes Health Probes](https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/)
 

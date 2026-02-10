@@ -79,7 +79,7 @@ from models.database import User
 
 **Affected Files**: test_auth_api.py, test_user_api.py, test_role_api.py, test_org_api.py, test_audit_api.py
 
-**Root Cause**: Tests trying to import from `shared` package which is not in Python path when running from `services/user-management` directory.
+**Root Cause**: Tests trying to import from `shared` package which is not in Python path when running from `services/user_management` directory.
 
 **Error**:
 ```python
@@ -166,26 +166,26 @@ sqlalchemy.exc.OperationalError: no such table: users
 
 ### Test Files (5 files)
 
-1. **services/user-management/tests/test_auth_api.py**
+1. **services/user_management/tests/test_auth_api.py**
    - Fixed: `from services.user_management.main` → `from main`
    - Fixed: `from services.user_management.models` → `from models.database`
    - Still broken: `from shared.auth.jwt_auth` imports
 
-2. **services/user-management/tests/test_user_api.py**
+2. **services/user_management/tests/test_user_api.py**
    - Same fixes as test_auth_api.py
 
-3. **services/user-management/tests/test_role_api.py**
+3. **services/user_management/tests/test_role_api.py**
    - Same fixes as test_auth_api.py
 
-4. **services/user-management/tests/test_org_api.py**
+4. **services/user_management/tests/test_org_api.py**
    - Same fixes as test_auth_api.py
 
-5. **services/user-management/tests/test_audit_api.py**
+5. **services/user_management/tests/test_audit_api.py**
    - Same fixes as test_auth_api.py
 
 ### Documentation (1 file)
 
-**services/user-management/docs/backend-test-status.md** (NEW, 300+ lines)
+**services/user_management/docs/backend-test-status.md** (NEW, 300+ lines)
 - Complete test status report
 - Root cause analysis
 - Action plan with priorities

@@ -91,7 +91,7 @@
 
 #### ✅ Dockerfile 配置
 
-1. **后端 Dockerfile** (`services/user-management/Dockerfile`)
+1. **后端 Dockerfile** (`services/user_management/Dockerfile`)
    - 多阶段构建优化
    - 非 root 用户安全运行
    - 自动数据库迁移
@@ -165,7 +165,7 @@
    - 速率限制
    - 特性开关
 
-2. **后端服务** - `services/user-management/.env.example`
+2. **后端服务** - `services/user_management/.env.example`
    - 后端特定配置
    - 已存在，已验证
 
@@ -224,7 +224,7 @@
 
 #### ✅ 4. 服务 README
 
-- ✅ `services/user-management/README.md` (已存在)
+- ✅ `services/user_management/README.md` (已存在)
 - ✅ `frontend/README.md` (已存在)
 
 #### 文档统计
@@ -453,7 +453,7 @@ make k8s-status
 
 1. ⚠️ **运行测试验证** - 确保所有测试通过
    ```bash
-   cd services/user-management
+   cd services/user_management
    pytest tests/test_integration.py -v
    pytest tests/test_e2e.py -v
    ```
@@ -505,7 +505,7 @@ make k8s-status
 │   ├── 📄 redis-deployment.yaml   (新增)
 │   ├── 📄 user-management-deployment.yaml (新增)
 │   └── 📄 user-management-ingress.yaml (新增)
-├── 📁 services/user-management/
+├── 📁 services/user_management/
 │   ├── 📄 Dockerfile              (新增)
 │   ├── 📄 .dockerignore           (新增)
 │   └── 📁 tests/

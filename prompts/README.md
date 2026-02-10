@@ -192,4 +192,4 @@ cards = await llm.ainvoke(formatter_prompt.format(
 ## 相关文档
 
 - [Chat-Driven Agent Specification](../specs/chat-driven-agent-specification.md) - 完整设计规范
-- [Quick Actions Configuration](../services/isdp/human-ai/frontend/src/config/quickActions.ts) - 快捷操作配置
+- [Quick Actions Configuration](../services/isdp/human_ai/frontend/src/config/quickActions.ts) - 快捷操作配置

@@ -108,7 +108,7 @@
 #### 1.1 新增 API 端点
 
 ```python
-# services/gmcp/time-series/routers/forecast.py
+# services/gmcp/time_series/routers/forecast.py
 
 @router.post("/api/v1/forecast", response_model=ForecastResponse)
 async def forecast_time_series(request: ForecastRequest) -> ForecastResponse:
@@ -138,7 +138,7 @@ async def auto_select_model(request: AutoSelectRequest) -> AutoSelectResponse:
 #### 1.2 数据模型定义
 
 ```python
-# services/gmcp/time-series/schemas/forecast.py
+# services/gmcp/time_series/schemas/forecast.py
 
 class ForecastRequest(BaseModel):
     """预测请求"""
@@ -183,7 +183,7 @@ class ForecastMetrics(BaseModel):
 #### 1.3 模型注册表架构
 
 ```python
-# services/gmcp/time-series/forecasting/registry.py
+# services/gmcp/time_series/forecasting/registry.py
 
 class ModelRegistry:
     """模型注册表 - 管理所有可用的预测模型"""
@@ -235,7 +235,7 @@ def setup_model_registry() -> ModelRegistry:
 #### 1.4 Time-Series-Library 集成
 
 ```python
-# services/gmcp/time-series/forecasting/tslib_adapter.py
+# services/gmcp/time_series/forecasting/tslib_adapter.py
 
 """
 Time-Series-Library 适配器
@@ -301,7 +301,7 @@ class TSLibAdapter:
 #### 1.5 HuggingFace 模型集成
 
 ```python
-# services/gmcp/time-series/forecasting/huggingface_adapter.py
+# services/gmcp/time_series/forecasting/huggingface_adapter.py
 
 """
 HuggingFace 时序模型适配器
@@ -738,7 +738,7 @@ export function ForecastConfigPanel(props: ForecastConfigPanelProps) {
 #### 3.1 数据特征分析
 
 ```python
-# services/gmcp/time-series/forecasting/auto_select.py
+# services/gmcp/time_series/forecasting/auto_select.py
 
 from dataclasses import dataclass
 from typing import Literal
@@ -868,7 +868,7 @@ class AutoModelSelector:
 #### 4.1 电网专用模型配置
 
 ```python
-# services/gmcp/time-series/forecasting/grid_optimized.py
+# services/gmcp/time_series/forecasting/grid_optimized.py
 
 """
 电网场景优化配置
@@ -959,7 +959,7 @@ class GridAwareProphet:
 ## 📁 文件结构
 
 ```
-services/gmcp/time-series/
+services/gmcp/time_series/
 ├── main.py                          # 服务入口（现有）
 ├── config.py                        # 配置管理（现有）
 ├── routers/

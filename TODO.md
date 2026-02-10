@@ -439,7 +439,7 @@ python -c "from main import app; print('✅ 导入成功')"
 
 ```bash
 # 运行所有单元测试
-PYTHONPATH="$PYTHONPATH:services:services/isdp/autopilot:services/isdp/chat:services/gmcp/digital-twin:services/isdp/task-graph:services/fcds/diagnosis" \
+PYTHONPATH="$PYTHONPATH:services:services/isdp/autopilot:services/isdp/chat:services/gmcp/digital_twin:services/isdp/task_graph:services/fcds/diagnosis" \
 python -m pytest tests/unit -v
 
 # 运行特定服务测试

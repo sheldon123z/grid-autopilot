@@ -457,15 +457,15 @@ jobs:
             threshold: 65
           - phase: 3
             name: "GMCP Perception Layer"
-            services: "services/gmcp/digital-twin services/gmcp/topology services/gmcp/knowledge"
+            services: "services/gmcp/digital_twin services/gmcp/topology services/gmcp/knowledge"
             threshold: 70
           - phase: 4
             name: "ISDP Decision Layer"
-            services: "services/isdp/scheduling services/isdp/retrieval services/isdp/risk-check"
+            services: "services/isdp/scheduling services/isdp/retrieval services/isdp/risk_check"
             threshold: 75
           - phase: 5
             name: "FCDS Fault System"
-            services: "services/fcds/diagnosis services/fcds/alarm-fusion services/fcds/situation"
+            services: "services/fcds/diagnosis services/fcds/alarm_fusion services/fcds/situation"
             threshold: 80
 
     steps:

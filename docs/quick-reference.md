@@ -76,7 +76,7 @@ category: architecture
 tags: [architecture, data-flow, design]
 last_updated: 2026-01-27
 related_code:
-  - services/gmcp/data-ingestion/
+  - services/gmcp/data_ingestion/
 status: current
 review_cycle: quarterly
 author: AI

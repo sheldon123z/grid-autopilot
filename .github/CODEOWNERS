@@ -8,7 +8,7 @@
 
 # ISDP - Intelligent Scheduling Decision Platform
 /services/isdp/         @grid-autopilot/isdp-team
-/services/isdp/llm-engine/  @grid-autopilot/llm-team
+/services/isdp/llm_engine/  @grid-autopilot/llm-team
 /services/isdp/autopilot/   @grid-autopilot/rl-team
 
 # FCDS - Fault Collaborative Decision System

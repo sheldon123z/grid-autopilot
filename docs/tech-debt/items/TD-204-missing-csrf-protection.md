@@ -8,7 +8,7 @@ created: 2026-01-27
 updated: 2026-01-28
 assignee:
 estimate: 4h
-location: services/user-management/main.py:77-89
+location: services/user_management/main.py:77-89
 related: [TD-003]
 tags: [csrf, cors, security]
 source: docs/reviews/COMPREHENSIVE_REVIEW_2026-01-27.md
@@ -29,7 +29,7 @@ source: docs/reviews/COMPREHENSIVE_REVIEW_2026-01-27.md
 ## 当前实现
 
 ```python
-# services/user-management/main.py:77-89
+# services/user_management/main.py:77-89
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.CORS_ORIGINS,
@@ -48,14 +48,14 @@ app.add_middleware(
 
 ### 修改文件
 
-- `services/user-management/middleware/csrf.py`: 新增 CSRF 中间件
-- `services/user-management/api/auth_routes.py`: 登录时返回 CSRF token
+- `services/user_management/middleware/csrf.py`: 新增 CSRF 中间件
+- `services/user_management/api/auth_routes.py`: 登录时返回 CSRF token
 - `frontend/src/api/client.ts`: 请求时携带 CSRF token
 
 ### 代码示例
 
 ```python
-# services/user-management/middleware/csrf.py
+# services/user_management/middleware/csrf.py
 import secrets
 from fastapi import Request, HTTPException, status
 

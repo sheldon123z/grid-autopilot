@@ -31,7 +31,7 @@ review_cycle: quarterly
 ## 1. Add JWT configuration to config.py
 
 ```python
-# services/isdp/llm-engine/config.py
+# services/isdp/llm_engine/config.py
 from pydantic import Field
 
 class ServiceSettings(BaseSettings):
@@ -48,7 +48,7 @@ class ServiceSettings(BaseSettings):
 ## 2. Update main.py imports
 
 ```python
-# services/isdp/llm-engine/main.py
+# services/isdp/llm_engine/main.py
 from shared.auth import (
     get_current_user_with_org,
     require_permission,
@@ -173,7 +173,7 @@ data = await repository.get_all()
 ## 1. Add JWT configuration to config.py
 
 ```python
-# services/isdp/task-graph/config.py
+# services/isdp/task_graph/config.py
 from pydantic import Field
 
 class ServiceSettings(BaseSettings):
@@ -190,7 +190,7 @@ class ServiceSettings(BaseSettings):
 ## 2. Update main.py imports
 
 ```python
-# services/isdp/task-graph/main.py
+# services/isdp/task_graph/main.py
 from shared.auth import (
     get_current_user_with_org,
     require_permission,
@@ -315,7 +315,7 @@ data = await repository.get_all()
 ## 1. Add JWT configuration to config.py
 
 ```python
-# services/isdp/risk-check/config.py
+# services/isdp/risk_check/config.py
 from pydantic import Field
 
 class ServiceSettings(BaseSettings):
@@ -332,7 +332,7 @@ class ServiceSettings(BaseSettings):
 ## 2. Update main.py imports
 
 ```python
-# services/isdp/risk-check/main.py
+# services/isdp/risk_check/main.py
 from shared.auth import (
     get_current_user_with_org,
     require_permission,
@@ -457,7 +457,7 @@ data = await repository.get_all()
 ## 1. Add JWT configuration to config.py
 
 ```python
-# services/isdp/ticket-gen/config.py
+# services/isdp/ticket_gen/config.py
 from pydantic import Field
 
 class ServiceSettings(BaseSettings):
@@ -474,7 +474,7 @@ class ServiceSettings(BaseSettings):
 ## 2. Update main.py imports
 
 ```python
-# services/isdp/ticket-gen/main.py
+# services/isdp/ticket_gen/main.py
 from shared.auth import (
     get_current_user_with_org,
     require_permission,

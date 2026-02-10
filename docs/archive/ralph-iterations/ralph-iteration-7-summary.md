@@ -25,10 +25,10 @@ Iteration 7 focused on comprehensive security and performance analysis of the us
 ### 1. Security Code Audit (Phase 4.3)
 
 **Files Analyzed**:
-- `services/user-management/utils/password.py` - Password hashing and validation
-- `services/user-management/utils/jwt.py` - JWT token generation and validation
-- `services/user-management/api/auth_routes.py` - Authentication endpoints
-- `services/user-management/middleware/rate_limit.py` - Rate limiting
+- `services/user_management/utils/password.py` - Password hashing and validation
+- `services/user_management/utils/jwt.py` - JWT token generation and validation
+- `services/user_management/api/auth_routes.py` - Authentication endpoints
+- `services/user_management/middleware/rate_limit.py` - Rate limiting
 - Repository layer files - SQL injection analysis
 
 **Security Findings**:
@@ -88,7 +88,7 @@ Iteration 7 focused on comprehensive security and performance analysis of the us
 ### 2. Performance Analysis (Phase 2.8)
 
 **Files Analyzed**:
-- `services/user-management/alembic/versions/002_add_organization_indexes.py`
+- `services/user_management/alembic/versions/002_add_organization_indexes.py`
 - Repository layer files (user_repository.py, role_repository.py, etc.)
 - `shared/db/connection.py` - Database connection pooling
 - `shared/cache/redis_client.py` - Caching infrastructure

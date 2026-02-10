@@ -573,7 +573,7 @@ OWASP Top 10 90%合规:
    ./scripts/verify-deployment.sh
 
    # 运行测试
-   pytest services/user-management/tests/
+   pytest services/user_management/tests/
    cd frontend && npm test
    ```
 
@@ -593,7 +593,7 @@ OWASP Top 10 90%合规:
 5. ⏳ **运行完整测试套件**
    ```bash
    # 后端测试
-   pytest services/user-management/tests/ -v --cov
+   pytest services/user_management/tests/ -v --cov
 
    # 前端测试
    cd frontend && npm run test:coverage

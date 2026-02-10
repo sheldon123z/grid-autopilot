@@ -1,6 +1,6 @@
 # 时序预测服务完整指南
 
-> **服务位置**: `services/gmcp/time-series`
+> **服务位置**: `services/gmcp/time_series`
 > **端口**: 8002
 > **API 前缀**: `/gmcp/time-series/api/v1`
 
@@ -485,7 +485,7 @@ REDIS_PORT=6379
 
 ```bash
 # 构建镜像
-docker build -f services/gmcp/time-series/Dockerfile \
+docker build -f services/gmcp/time_series/Dockerfile \
   -t grid-autopilot/gmcp-time-series:latest .
 
 # 运行容器

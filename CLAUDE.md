@@ -15,6 +15,7 @@
 |------|------|---------|
 | [TODO.md](./TODO.md) | 完整项目任务清单，分阶段组织 | 每完成任务后更新 |
 | [@fix_plan.md](./@fix_plan.md) | 当前优先级任务和短期计划 | 每次循环检查 |
+| [LESSONS.md](./LESSONS.md) | 项目经验教训知识库（选择性引用） | 重大变更后更新 |
 | [specs/](./specs/) | 技术规范文档 | 需求变更时更新 |
 
 ### 当前开发阶段
@@ -30,7 +31,7 @@
 - Phase 1: 基础设施与数据接入 ✅ 100%
 - Phase 2: 感知认知层 (GMCP) ✅ 100% (8个服务)
 - Phase 3: 决策层 (ISDP) ✅ 100% (8个服务)
-- Phase 4: 故障处置 (FCDS) ✅ 100% (6个服务: alarm-fusion, situation, diagnosis, decision, explanation, execution)
+- Phase 4: 故障处置 (FCDS) ✅ 100% (6个服务: alarm_fusion, situation, diagnosis, decision, explanation, execution)
 - Phase 5: 智能增强与智能体扩展 ✅ 100%
 - Phase 6: 前后端集成 ✅ 100%
 - Phase 7: Chat-Driven Agent ✅ 100%
@@ -123,25 +124,25 @@ git commit -m "feat(scope): description"  # 提交
 
 | 平台 | 服务名称 | 端口 | 状态 | 核心功能 |
 |------|---------|------|------|---------|
-| **基础服务** | user-management | 8000 | 🌐 生产部署 | 用户认证、角色权限、组织管理、审计日志 |
-| **GMCP** | data-ingestion | 8001 | ✅ | 多源数据接入与预处理 |
-| | time-series | 8002 | ✅ | 时序数据分析与异常检测 |
+| **基础服务** | user_management | 8000 | 🌐 生产部署 | 用户认证、角色权限、组织管理、审计日志 |
+| **GMCP** | data_ingestion | 8001 | ✅ | 多源数据接入与预处理 |
+| | time_series | 8002 | ✅ | 时序数据分析与异常检测 |
 | | vision | 8003 | ✅ | 图像识别 (YOLOv8/OCR) |
 | | nlp | 8004 | ✅ | 文本理解 (BERT NER) |
 | | topology | 8005 | ✅ | 电网拓扑建模 |
 | | consistency | 8006 | ✅ | 图实校验 |
 | | knowledge | 8007 | ✅ | 知识图谱管理 (Neo4j) |
-| | digital-twin | 8008 | ✅ | 数字孪生仿真 (PandaPower) |
-| **ISDP** | llm-engine | 8101 | ✅ | LLM 推理引擎 (vLLM) |
+| | digital_twin | 8008 | ✅ | 数字孪生仿真 (PandaPower) |
+| **ISDP** | llm_engine | 8101 | ✅ | LLM 推理引擎 (vLLM) |
 | | retrieval | 8102 | ⚪ | 知识检索 (Milvus) |
 | | scheduling | 8103 | ✅ | 计划编排与优化 |
-| | risk-check | 8104 | ⚪ | 风险校核 (PandaPower) |
-| | ticket-gen | 8105 | ⚪ | 票据生成 |
-| | task-graph | 8106 | ✅ | 任务图谱建模 |
+| | risk_check | 8104 | ⚪ | 风险校核 (PandaPower) |
+| | ticket_gen | 8105 | ⚪ | 票据生成 |
+| | task_graph | 8106 | ✅ | 任务图谱建模 |
 | | chat | 8110 | ✅ | 对话驱动 Agent 引擎 + WebSocket 实时通知 |
 | | autopilot | 8111 | ✅ | 自主巡航 Agent (LangGraph) |
-| | human-ai | 8112 | ✅ | 人机协同与反馈收集 |
-| **FCDS** | alarm-fusion | 8201 | ✅ | 告警汇聚与语义分析 |
+| | human_ai | 8112 | ✅ | 人机协同与反馈收集 |
+| **FCDS** | alarm_fusion | 8201 | ✅ | 告警汇聚与语义分析 |
 | | situation | 8202 | ✅ | 态势感知 (GAT) |
 | | diagnosis | 8203 | ✅ | 故障诊断与定位 |
 | | decision | 8204 | ✅ | 处置决策生成 (PPO/LLM) |
@@ -163,28 +164,28 @@ git commit -m "feat(scope): description"  # 提交
 
 **完整端口映射**:
 ```
-Base:  user-management    → 8000
+Base:  user_management    → 8000
 
-GMCP:  data-ingestion     → 8001
-       time-series        → 8002
+GMCP:  data_ingestion     → 8001
+       time_series        → 8002
        vision             → 8003
        nlp                → 8004
        topology           → 8005
        consistency        → 8006
        knowledge          → 8007
-       digital-twin       → 8008
+       digital_twin       → 8008
 
-ISDP:  llm-engine         → 8101
+ISDP:  llm_engine         → 8101
        retrieval          → 8102
        scheduling         → 8103
-       risk-check         → 8104
-       ticket-gen         → 8105
-       task-graph         → 8106
+       risk_check         → 8104
+       ticket_gen         → 8105
+       task_graph         → 8106
        chat               → 8110
        autopilot          → 8111
-       human-ai           → 8112
+       human_ai           → 8112
 
-FCDS:  alarm-fusion       → 8201
+FCDS:  alarm_fusion       → 8201
        situation          → 8202
        diagnosis          → 8203
        decision           → 8204
@@ -198,25 +199,25 @@ FCDS:  alarm-fusion       → 8201
 grid-autopilot/
 ├── services/                    # 微服务
 │   ├── gmcp/                   # 电网多模态认知平台
-│   │   ├── data-ingestion/     # 数据接入服务
-│   │   ├── time-series/        # 时序分析服务
+│   │   ├── data_ingestion/     # 数据接入服务
+│   │   ├── time_series/        # 时序分析服务
 │   │   ├── vision/             # 视觉识别服务
 │   │   ├── nlp/                # 文本理解服务
 │   │   ├── topology/           # 拓扑建模服务
 │   │   ├── consistency/        # 图实校验服务
 │   │   ├── knowledge/          # 知识图谱服务
-│   │   └── digital-twin/       # 数字孪生服务
+│   │   └── digital_twin/       # 数字孪生服务
 │   ├── isdp/                   # 智能调度决策平台
-│   │   ├── llm-engine/         # 调度大模型服务
+│   │   ├── llm_engine/         # 调度大模型服务
 │   │   ├── retrieval/          # 知识检索服务
 │   │   ├── scheduling/         # 计划编排服务
-│   │   ├── risk-check/         # 风险校核服务
-│   │   ├── ticket-gen/         # 票据生成服务
-│   │   ├── task-graph/         # 任务图谱服务
+│   │   ├── risk_check/         # 风险校核服务
+│   │   ├── ticket_gen/         # 票据生成服务
+│   │   ├── task_graph/         # 任务图谱服务
 │   │   ├── autopilot/          # 自主巡航服务
-│   │   └── human-ai/           # 人机协同服务
+│   │   └── human_ai/           # 人机协同服务
 │   └── fcds/                   # 故障协同处置系统
-│       ├── alarm-fusion/       # 告警汇聚服务
+│       ├── alarm_fusion/       # 告警汇聚服务
 │       ├── situation/          # 态势感知服务
 │       ├── diagnosis/          # 故障诊断服务
 │       ├── decision/           # 处置决策服务
@@ -224,7 +225,11 @@ grid-autopilot/
 │       └── execution/          # 执行监控服务
 ├── shared/                      # 共享代码
 │   ├── models/                 # 共享模型定义
-│   ├── utils/                  # 工具函数
+│   ├── utils/                  # 工具函数 (含 circuit_breaker, service_client)
+│   ├── db/                     # 统一数据库层 (asyncpg + SQLAlchemy + config)
+│   ├── observability/          # 统一可观测性 (metrics + tracing + audit)
+│   ├── security/               # 安全模块 (加密, RBAC, 速率限制, 安全头)
+│   ├── auth/                   # JWT 认证
 │   ├── proto/                  # gRPC协议定义
 │   └── schemas/                # 数据Schema
 ├── infrastructure/              # 基础设施配置
@@ -300,7 +305,7 @@ curl https://grid-autopilot-api-production-e516.up.railway.app/health
 
 ```bash
 # Railway 后端部署
-cd services/user-management
+cd services/user_management
 railway up
 
 # 查看部署状态
@@ -327,9 +332,9 @@ make lint
 ### Docker操作
 ```bash
 # 构建单个服务镜像
-docker build -f services/gmcp/data-ingestion/Dockerfile -t grid-autopilot/gmcp-data-ingestion:latest .
-docker build -f services/isdp/llm-engine/Dockerfile -t grid-autopilot/isdp-llm-engine:latest .
-docker build -f services/fcds/alarm-fusion/Dockerfile -t grid-autopilot/fcds-alarm-fusion:latest .
+docker build -f services/gmcp/data_ingestion/Dockerfile -t grid-autopilot/gmcp-data-ingestion:latest .
+docker build -f services/isdp/llm_engine/Dockerfile -t grid-autopilot/isdp-llm-engine:latest .
+docker build -f services/fcds/alarm_fusion/Dockerfile -t grid-autopilot/fcds-alarm-fusion:latest .
 
 # 批量构建所有镜像
 make docker-build
@@ -350,13 +355,13 @@ docker run -d -p 8001:8001 \
 docker-compose up -d
 
 # 启动特定平台服务
-docker-compose up -d gmcp-data-ingestion gmcp-time-series
+docker-compose up -d gmcp-data_ingestion gmcp-time_series
 
 # 查看服务状态
 docker-compose ps
 
 # 查看服务日志
-docker-compose logs -f gmcp-data-ingestion
+docker-compose logs -f gmcp-data_ingestion
 
 # 停止所有服务
 docker-compose down
@@ -567,21 +572,21 @@ export RAGFLOW_API_KEY=your-api-key
 ### GMCP (感知认知层) 数据流向
 
 ```
-data-ingestion ──┬──▶ time-series ──┐
+data_ingestion ──┬──▶ time_series ──┐
                  │                   │
                  ├──▶ vision ────────┼──▶ topology ──┬──▶ consistency
                  │                   │               │
                  └──▶ nlp ───────────┘               ├──▶ knowledge
                                                      │
-                                                     └──▶ digital-twin
+                                                     └──▶ digital_twin
 ```
 
 ### ISDP (决策层) 服务关系
 
 ```
-llm-engine ──┬──▶ retrieval ──────▶ scheduling ──┬──▶ risk-check ──▶ ticket-gen
+llm_engine ──┬──▶ retrieval ──────▶ scheduling ──┬──▶ risk_check ──▶ ticket_gen
              │                                    │
-             └──▶ task-graph ──────▶ autopilot ───┴──▶ human-ai
+             └──▶ task_graph ──────▶ autopilot ───┴──▶ human_ai
                                        │
                                        └──▶ 反馈收集、审批流程、任务升级
 ```
@@ -589,7 +594,7 @@ llm-engine ──┬──▶ retrieval ──────▶ scheduling ──�
 ### FCDS (故障处置) 处理流程
 
 ```
-alarm-fusion ──▶ situation ──▶ diagnosis ──┬──▶ decision ──┬──▶ explanation
+alarm_fusion ──▶ situation ──▶ diagnosis ──┬──▶ decision ──┬──▶ explanation
                                             │              │   (推理链、风险分析)
                                             │              │
                                             │              └──▶ execution
@@ -601,19 +606,19 @@ alarm-fusion ──▶ situation ──▶ diagnosis ──┬──▶ decision
 ### 跨平台协同
 
 ```
-GMCP (digital-twin) ──▶ ISDP (risk-check) ──▶ FCDS (situation)
+GMCP (digital_twin) ──▶ ISDP (risk_check) ──▶ FCDS (situation)
       拓扑态势              潮流校核              态势感知
                                                     │
 ISDP (autopilot) ◀───────── FCDS (execution) ◀─────┘
    自主巡航                   执行监控
       │
-      └──▶ ISDP (human-ai) ──▶ 人工审批/反馈
+      └──▶ ISDP (human_ai) ──▶ 人工审批/反馈
 ```
 
 开发顺序建议:
-1. **GMCP基础层**: data-ingestion → time-series/vision/nlp (并行) → topology → consistency/knowledge/digital-twin
-2. **ISDP决策层**: llm-engine → retrieval → scheduling/task-graph (并行) → autopilot → human-ai
-3. **FCDS故障处置**: alarm-fusion → situation → diagnosis → decision → explanation/execution (并行)
+1. **GMCP基础层**: data_ingestion → time_series/vision/nlp (并行) → topology → consistency/knowledge/digital_twin
+2. **ISDP决策层**: llm_engine → retrieval → scheduling/task_graph (并行) → autopilot → human_ai
+3. **FCDS故障处置**: alarm_fusion → situation → diagnosis → decision → explanation/execution (并行)
 4. **跨平台集成**: 基于 Kafka 事件总线和 gRPC 服务调用实现协同
 
 ## 质量标准

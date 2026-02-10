@@ -65,8 +65,8 @@ Feedback is persisted to `data/feedback/feedback.json` by default.
 
 Fault assistant orchestration is exposed via Python service classes:
 
-- `FaultAssistantService` in `services/fcds/fault-assistant/service.py`
-- Integration clients in `services/fcds/fault-assistant/integration/`
+- `FaultAssistantService` in `services/fcds/fault_assistant/service.py`
+- Integration clients in `services/fcds/fault_assistant/integration/`
 
 These components connect to:
 

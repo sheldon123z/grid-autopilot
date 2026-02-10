@@ -135,7 +135,7 @@
 
 ### 4. 服务 README.md 验证
 **验证结果**:
-- ✅ `services/isdp/human-ai/README.md` - 完整 (3,468 字节)
+- ✅ `services/isdp/human_ai/README.md` - 完整 (3,468 字节)
 - ✅ `services/fcds/explanation/README.md` - 完整 (2,409 字节)
 - ✅ `services/fcds/execution/README.md` - 完整 (9,965 字节)
 
@@ -270,7 +270,7 @@ decision (处置决策, PPO 策略)
 - [SERVICE_COMPLETION_STATUS.md](./SERVICE_COMPLETION_STATUS.md) - 服务完成状态报告 (新增)
 
 ### 服务文档
-- [human-ai README](../services/isdp/human-ai/README.md)
+- [human-ai README](../services/isdp/human_ai/README.md)
 - [explanation README](../services/fcds/explanation/README.md)
 - [execution README](../services/fcds/execution/README.md)
 

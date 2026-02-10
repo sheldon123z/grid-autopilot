@@ -100,7 +100,7 @@ pytest tests/unit/fcds/test_execution.py -k "rollback" -v
 pytest tests/unit/isdp/test_human_ai.py \
        tests/unit/fcds/test_explanation.py \
        tests/unit/fcds/test_execution.py \
-       --cov=services/isdp/human-ai \
+       --cov=services/isdp/human_ai \
        --cov=services/fcds/explanation \
        --cov=services/fcds/execution \
        --cov-report=html

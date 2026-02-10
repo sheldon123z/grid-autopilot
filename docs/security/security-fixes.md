@@ -26,7 +26,7 @@ This document provides actionable fix recommendations for security issues identi
 
 ### H1: Insecure Default JWT Secret
 
-**File**: `/services/user-management/config.py`
+**File**: `/services/user_management/config.py`
 
 **Current Issue**:
 The JWT_SECRET_KEY has a default insecure value. While a warning is logged and `is_jwt_secret_secure` property exists, the service still starts with the insecure default.
@@ -105,7 +105,7 @@ grep -q "^\.env$" .gitignore || echo ".env" >> .gitignore
 
 ### M1: In-Memory Rate Limiter Fallback
 
-**File**: `/services/user-management/utils/rate_limit.py`
+**File**: `/services/user_management/utils/rate_limit.py`
 
 **Current Issue**:
 The rate limiter silently falls back to in-memory implementation when Redis is unavailable, which doesn't work in distributed deployments.
@@ -209,7 +209,7 @@ async def health_check():
 
 ### M2: Order By Column Not Whitelisted
 
-**File**: `/services/user-management/repositories/user_repository.py`
+**File**: `/services/user_management/repositories/user_repository.py`
 
 **Current Issue**:
 The `order_by` parameter is validated with `hasattr()` which allows ordering by any model attribute, potentially exposing internal fields.
@@ -301,7 +301,7 @@ async def get_users_cursor(
 
 ### L1: Debug Information in Error Responses
 
-**File**: `/services/user-management/main.py`
+**File**: `/services/user_management/main.py`
 
 **Status**: Already mitigated - ensure `DEBUG=False` in production.
 
@@ -321,7 +321,7 @@ curl http://production-api/nonexistent-endpoint
 
 ### L2: CORS Origins Not Environment-Configurable
 
-**File**: `/services/user-management/config.py`
+**File**: `/services/user_management/config.py`
 
 **Current Code**:
 ```python
@@ -391,7 +391,7 @@ python main.py
 
 ### 1. Add HSTS Header
 
-**File**: `/services/user-management/main.py`
+**File**: `/services/user_management/main.py`
 
 ```python
 @app.middleware("http")
@@ -433,7 +433,7 @@ async def add_security_headers(request: Request, call_next):
 
 ### 2. Input Length Validation
 
-**File**: `/services/user-management/models/schemas.py`
+**File**: `/services/user_management/models/schemas.py`
 
 ```python
 from pydantic import Field, validator
@@ -461,7 +461,7 @@ class UserCreate(BaseModel):
 
 ### 3. SQL Query Logging for Security Monitoring
 
-**File**: `/services/user-management/database/connection.py`
+**File**: `/services/user_management/database/connection.py`
 
 ```python
 import logging
@@ -502,7 +502,7 @@ After implementing fixes, run the security scan:
 ./scripts/security-scan.sh --api       # Test running API
 
 # Run security unit tests
-cd services/user-management
+cd services/user_management
 pytest tests/test_security.py -v
 ```
 

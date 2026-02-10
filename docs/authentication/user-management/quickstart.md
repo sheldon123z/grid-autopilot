@@ -7,7 +7,7 @@
 ./scripts/user_management_cli.sh setup
 
 # 2. 编辑配置文件（设置数据库连接）
-vi services/user-management/.env
+vi services/user_management/.env
 
 # 3. 执行数据库迁移
 ./scripts/user_management_cli.sh migrate
@@ -55,7 +55,7 @@ clean           # 清理旧数据
 
 ### 2. 配置数据库连接
 
-编辑 `services/user-management/.env`:
+编辑 `services/user_management/.env`:
 
 ```bash
 # 数据库配置
@@ -141,7 +141,7 @@ audit:read
 ./scripts/user_management_cli.sh test
 
 # 或手动运行
-cd services/user-management
+cd services/user_management
 pytest tests/test_migrations.py -v
 ```
 
@@ -161,7 +161,7 @@ pytest tests/test_migrations.py -v
 # 创建完整备份
 ./scripts/user_management_cli.sh backup
 
-# 备份位置: services/user-management/backups/
+# 备份位置: services/user_management/backups/
 ```
 
 ### 回滚迁移
@@ -180,10 +180,10 @@ pytest tests/test_migrations.py -v
 
 ```bash
 # 列出可用备份
-ls -lh services/user-management/backups/
+ls -lh services/user_management/backups/
 
 # 恢复指定备份
-./scripts/user_management_cli.sh restore services/user-management/backups/backup_20260117_120000.sql.dump
+./scripts/user_management_cli.sh restore services/user_management/backups/backup_20260117_120000.sql.dump
 ```
 
 ### 清理旧数据
@@ -260,7 +260,7 @@ EOF
 
 ```bash
 # 如果表已经存在但Alembic不知道
-cd services/user-management
+cd services/user_management
 alembic stamp head  # 标记为已迁移
 
 # 如果需要重新迁移
@@ -362,9 +362,9 @@ cat openspec/changes/add-user-management-system/tasks.md | grep "Phase 2"
 
 ## 相关文档
 
-- **服务README**: `services/user-management/README.md`
-- **迁移指南**: `services/user-management/MIGRATION_GUIDE.md`
-- **实现总结**: `services/user-management/IMPLEMENTATION_SUMMARY.md`
+- **服务README**: `services/user_management/README.md`
+- **迁移指南**: `services/user_management/MIGRATION_GUIDE.md`
+- **实现总结**: `services/user_management/IMPLEMENTATION_SUMMARY.md`
 - **设计文档**: `openspec/changes/add-user-management-system/design.md`
 - **任务清单**: `openspec/changes/add-user-management-system/tasks.md`
 
@@ -375,11 +375,11 @@ cat openspec/changes/add-user-management-system/tasks.md | grep "Phase 2"
 ./scripts/user_management_cli.sh help
 
 # 查看详细文档
-cat services/user-management/README.md
-cat services/user-management/MIGRATION_GUIDE.md
+cat services/user_management/README.md
+cat services/user_management/MIGRATION_GUIDE.md
 
 # 查看测试
-cat services/user-management/tests/test_migrations.py
+cat services/user_management/tests/test_migrations.py
 ```
 
 ## 更新日志

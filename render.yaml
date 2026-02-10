@@ -6,7 +6,7 @@ services:
   - type: web
     name: grid-autopilot-api
     env: docker
-    dockerfilePath: ./services/user-management/Dockerfile
+    dockerfilePath: ./services/user_management/Dockerfile
     dockerContext: .
     region: oregon
     plan: free

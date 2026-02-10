@@ -56,10 +56,10 @@ start_service() {
 echo -e "${YELLOW}▶ 启动核心服务...${NC}"
 
 # user-management - 用户认证服务
-start_service "user-management" "services/user-management" 8000
+start_service "user-management" "services/user_management" 8000
 
 # human-ai - 人机协同服务 (简单服务，能运行)
-start_service "human-ai" "services/isdp/human-ai" 8112
+start_service "human-ai" "services/isdp/human_ai" 8112
 
 # chat - 聊天服务 (使用 main_dev.py)
 start_service "chat" "services/isdp/chat" 8113 "main_dev"

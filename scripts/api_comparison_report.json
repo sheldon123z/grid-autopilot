@@ -16,7 +16,7 @@
         "frontend/src/api/auditApi.ts",
         "frontend/src/api/__tests__/auditApi.test.ts"
       ],
-      "backend_file": "services/user-management/api/audit_routes.py",
+      "backend_file": "services/user_management/api/audit_routes.py",
       "backend_function": "get_audit_logs",
       "backend_service": "user-management"
     },
@@ -27,7 +27,7 @@
         "frontend/src/api/roleApi.ts",
         "frontend/src/api/__tests__/roleApi.test.ts"
       ],
-      "backend_file": "services/user-management/api/role_routes.py",
+      "backend_file": "services/user_management/api/role_routes.py",
       "backend_function": "get_roles",
       "backend_service": "user-management"
     },
@@ -38,7 +38,7 @@
         "frontend/src/api/roleApi.ts",
         "frontend/src/api/__tests__/roleApi.test.ts"
       ],
-      "backend_file": "services/user-management/api/role_routes.py",
+      "backend_file": "services/user_management/api/role_routes.py",
       "backend_function": "get_permissions",
       "backend_service": "user-management"
     }
@@ -1832,7 +1832,7 @@
     {
       "method": "GET",
       "path": "/api/v1/organizations/{id}",
-      "file": "services/user-management/api/org_routes.py",
+      "file": "services/user_management/api/org_routes.py",
       "function": "get_organization",
       "service": "user-management",
       "issue": "NOT_USED",
@@ -1841,7 +1841,7 @@
     {
       "method": "PUT",
       "path": "/api/v1/organizations/{id}",
-      "file": "services/user-management/api/org_routes.py",
+      "file": "services/user_management/api/org_routes.py",
       "function": "update_organization",
       "service": "user-management",
       "issue": "NOT_USED",
@@ -1850,7 +1850,7 @@
     {
       "method": "DELETE",
       "path": "/api/v1/organizations/{id}",
-      "file": "services/user-management/api/org_routes.py",
+      "file": "services/user_management/api/org_routes.py",
       "function": "delete_organization",
       "service": "user-management",
       "issue": "NOT_USED",
@@ -1859,7 +1859,7 @@
     {
       "method": "POST",
       "path": "/api/v1/roles",
-      "file": "services/user-management/api/role_routes.py",
+      "file": "services/user_management/api/role_routes.py",
       "function": "create_role",
       "service": "user-management",
       "issue": "NOT_USED",
@@ -1868,7 +1868,7 @@
     {
       "method": "GET",
       "path": "/api/v1/roles/{role_id}",
-      "file": "services/user-management/api/role_routes.py",
+      "file": "services/user_management/api/role_routes.py",
       "function": "get_role",
       "service": "user-management",
       "issue": "NOT_USED",
@@ -1877,7 +1877,7 @@
     {
       "method": "PUT",
       "path": "/api/v1/roles/{role_id}",
-      "file": "services/user-management/api/role_routes.py",
+      "file": "services/user_management/api/role_routes.py",
       "function": "update_role",
       "service": "user-management",
       "issue": "NOT_USED",
@@ -1886,7 +1886,7 @@
     {
       "method": "DELETE",
       "path": "/api/v1/roles/{role_id}",
-      "file": "services/user-management/api/role_routes.py",
+      "file": "services/user_management/api/role_routes.py",
       "function": "delete_role",
       "service": "user-management",
       "issue": "NOT_USED",
@@ -1895,7 +1895,7 @@
     {
       "method": "POST",
       "path": "/api/v1/roles/{role_id}/permissions",
-      "file": "services/user-management/api/role_routes.py",
+      "file": "services/user_management/api/role_routes.py",
       "function": "assign_permissions",
       "service": "user-management",
       "issue": "NOT_USED",
@@ -1904,7 +1904,7 @@
     {
       "method": "GET",
       "path": "/api/v1/users/cursor",
-      "file": "services/user-management/api/user_routes.py",
+      "file": "services/user_management/api/user_routes.py",
       "function": "get_users_cursor",
       "service": "user-management",
       "issue": "NOT_USED",
@@ -1913,7 +1913,7 @@
     {
       "method": "GET",
       "path": "/api/v1/users/{id}",
-      "file": "services/user-management/api/user_routes.py",
+      "file": "services/user_management/api/user_routes.py",
       "function": "get_user",
       "service": "user-management",
       "issue": "NOT_USED",
@@ -1922,7 +1922,7 @@
     {
       "method": "PUT",
       "path": "/api/v1/users/{id}",
-      "file": "services/user-management/api/user_routes.py",
+      "file": "services/user_management/api/user_routes.py",
       "function": "update_user",
       "service": "user-management",
       "issue": "NOT_USED",
@@ -1931,7 +1931,7 @@
     {
       "method": "DELETE",
       "path": "/api/v1/users/{id}",
-      "file": "services/user-management/api/user_routes.py",
+      "file": "services/user_management/api/user_routes.py",
       "function": "delete_user",
       "service": "user-management",
       "issue": "NOT_USED",
@@ -1940,7 +1940,7 @@
     {
       "method": "PATCH",
       "path": "/api/v1/users/{id}/activate",
-      "file": "services/user-management/api/user_routes.py",
+      "file": "services/user_management/api/user_routes.py",
       "function": "activate_user",
       "service": "user-management",
       "issue": "NOT_USED",
@@ -1949,7 +1949,7 @@
     {
       "method": "PATCH",
       "path": "/api/v1/users/{id}/deactivate",
-      "file": "services/user-management/api/user_routes.py",
+      "file": "services/user_management/api/user_routes.py",
       "function": "deactivate_user",
       "service": "user-management",
       "issue": "NOT_USED",
@@ -1958,7 +1958,7 @@
     {
       "method": "POST",
       "path": "/api/v1/users/{id}/roles",
-      "file": "services/user-management/api/user_routes.py",
+      "file": "services/user_management/api/user_routes.py",
       "function": "assign_roles",
       "service": "user-management",
       "issue": "NOT_USED",
@@ -1967,7 +1967,7 @@
     {
       "method": "POST",
       "path": "/api/v1/auth/login",
-      "file": "services/user-management/api/auth_routes.py",
+      "file": "services/user_management/api/auth_routes.py",
       "function": "login",
       "service": "user-management",
       "issue": "NOT_USED",
@@ -1976,7 +1976,7 @@
     {
       "method": "POST",
       "path": "/api/v1/auth/logout",
-      "file": "services/user-management/api/auth_routes.py",
+      "file": "services/user_management/api/auth_routes.py",
       "function": "logout",
       "service": "user-management",
       "issue": "NOT_USED",
@@ -1985,7 +1985,7 @@
     {
       "method": "POST",
       "path": "/api/v1/auth/refresh",
-      "file": "services/user-management/api/auth_routes.py",
+      "file": "services/user_management/api/auth_routes.py",
       "function": "refresh_tokens",
       "service": "user-management",
       "issue": "NOT_USED",
@@ -1994,7 +1994,7 @@
     {
       "method": "POST",
       "path": "/api/v1/auth/change-password",
-      "file": "services/user-management/api/auth_routes.py",
+      "file": "services/user_management/api/auth_routes.py",
       "function": "change_password",
       "service": "user-management",
       "issue": "NOT_USED",
@@ -2003,7 +2003,7 @@
     {
       "method": "POST",
       "path": "/api/v1/generate",
-      "file": "services/model-forge/api/routes.py",
+      "file": "services/model_forge/api/routes.py",
       "function": "generate",
       "service": "model-forge",
       "issue": "NOT_USED",
@@ -2012,7 +2012,7 @@
     {
       "method": "GET",
       "path": "/api/v1/jobs/{job_id}",
-      "file": "services/model-forge/api/routes.py",
+      "file": "services/model_forge/api/routes.py",
       "function": "get_job_status",
       "service": "model-forge",
       "issue": "NOT_USED",
@@ -2021,7 +2021,7 @@
     {
       "method": "GET",
       "path": "/api/v1/jobs",
-      "file": "services/model-forge/api/routes.py",
+      "file": "services/model_forge/api/routes.py",
       "function": "list_jobs",
       "service": "model-forge",
       "issue": "NOT_USED",
@@ -2030,7 +2030,7 @@
     {
       "method": "POST",
       "path": "/api/v1/prompt/generate",
-      "file": "services/model-forge/api/routes.py",
+      "file": "services/model_forge/api/routes.py",
       "function": "generate_prompt",
       "service": "model-forge",
       "issue": "NOT_USED",
@@ -2039,7 +2039,7 @@
     {
       "method": "GET",
       "path": "/api/v1/jobs/{job_id}/image",
-      "file": "services/model-forge/api/routes.py",
+      "file": "services/model_forge/api/routes.py",
       "function": "get_job_image",
       "service": "model-forge",
       "issue": "NOT_USED",
@@ -2048,7 +2048,7 @@
     {
       "method": "GET",
       "path": "/api/v1/jobs/{job_id}/model/{filename}",
-      "file": "services/model-forge/api/routes.py",
+      "file": "services/model_forge/api/routes.py",
       "function": "get_job_model",
       "service": "model-forge",
       "issue": "NOT_USED",
@@ -2057,7 +2057,7 @@
     {
       "method": "GET",
       "path": "/api/v1/health",
-      "file": "services/model-forge/api/routes.py",
+      "file": "services/model_forge/api/routes.py",
       "function": "health_check",
       "service": "model-forge",
       "issue": "NOT_USED",

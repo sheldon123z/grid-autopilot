@@ -73,7 +73,7 @@
 **状态**：✅ 完全实现  
 **端点数**：22  
 **文件位置**：
-- 后端：`services/user-management/api/`
+- 后端：`services/user_management/api/`
   - `user_routes.py` (8 端点)
   - `auth_routes.py` (4 端点)
   - `role_routes.py` (7 端点)
@@ -158,7 +158,7 @@
 **状态**：✅ 完全实现  
 **端点数**：7  
 **文件位置**：
-- 后端：`services/model-forge/api/`
+- 后端：`services/model_forge/api/`
 - 前端：`frontend/src/services/modelForgeApi.ts`
 
 **功能清单**：

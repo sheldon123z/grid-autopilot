@@ -134,8 +134,8 @@ echo ""
 echo -e "${YELLOW}▶ Step 3: Running database migrations...${NC}"
 
 # User Management migrations
-if [ -d "services/user-management" ]; then
-    cd services/user-management
+if [ -d "services/user_management" ]; then
+    cd services/user_management
     if [ -f "alembic.ini" ]; then
         echo "  Running user-management migrations..."
         # Update alembic.ini with correct database URL
@@ -173,11 +173,11 @@ start_service() {
 }
 
 # Start User Management (core service)
-start_service "user-management" "services/user-management" ${USER_MANAGEMENT_PORT:-8000}
+start_service "user-management" "services/user_management" ${USER_MANAGEMENT_PORT:-8000}
 
 # Start GMCP Services
-# start_service "data-ingestion" "services/gmcp/data-ingestion" ${DATA_INGESTION_PORT:-8001}
-# start_service "time-series" "services/gmcp/time-series" ${TIME_SERIES_PORT:-8002}
+# start_service "data-ingestion" "services/gmcp/data_ingestion" ${DATA_INGESTION_PORT:-8001}
+# start_service "time-series" "services/gmcp/time_series" ${TIME_SERIES_PORT:-8002}
 
 # Start ISDP Services
 # start_service "chat" "services/isdp/chat" ${CHAT_PORT:-8113}

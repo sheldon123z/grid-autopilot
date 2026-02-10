@@ -117,7 +117,7 @@ The following indexes are configured for optimal query performance:
 
 ```bash
 # Start the user management service
-cd services/user-management && python main.py
+cd services/user_management && python main.py
 
 # Run load test with web UI
 locust -f scripts/locustfile.py --host=http://localhost:8001

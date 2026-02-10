@@ -153,7 +153,7 @@ cp .env.example .env
 ### 4. 安装和启动后端
 
 ```bash
-cd services/user-management
+cd services/user_management
 
 # 创建虚拟环境
 python3 -m venv venv
@@ -317,13 +317,13 @@ docker-compose up -d
 
 1. 检查 `frontend/.env` 文件中的 `VITE_API_BASE_URL`
 2. 确保后端服务正在运行
-3. 检查 CORS 配置（`services/user-management/config.py`）
+3. 检查 CORS 配置（`services/user_management/config.py`）
 
 ### Q: 迁移失败
 
 **解决**:
 ```bash
-cd services/user-management
+cd services/user_management
 source venv/bin/activate
 
 # 查看当前版本
@@ -368,7 +368,7 @@ docker-compose exec user-management sh
 
 ```bash
 # 后端
-cd services/user-management
+cd services/user_management
 source venv/bin/activate
 uvicorn main:app --reload
 
@@ -377,11 +377,11 @@ cd frontend
 npm run dev
 
 # 数据库迁移
-cd services/user-management
+cd services/user_management
 alembic upgrade head
 
 # 运行测试
-cd services/user-management
+cd services/user_management
 pytest tests/ -v
 ```
 

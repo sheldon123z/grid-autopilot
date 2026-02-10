@@ -779,17 +779,17 @@ GMCP_DIGITAL_TWIN_URL   = os.getenv("GMCP_DIGITAL_TWIN_URL",   "http://localhost
 | ID | File | Severity | Type | Description |
 |----|------|----------|------|-------------|
 | R13-1 | services/fcds/situation/situation_evaluator.py | P1 | bug | _calculate_confidence 除零：shape[1]≤1 时跳过熵计算 |
-| R13-2 | services/fcds/alarm-fusion/alarm_processor.py | P1 | bug | device_info_provider 支持 async：asyncio.iscoroutine 检测 |
-| R13-3 | services/fcds/alarm-fusion/main.py | P2 | bug | WebSocket broadcast 添加 5s 超时保护 |
+| R13-2 | services/fcds/alarm_fusion/alarm_processor.py | P1 | bug | device_info_provider 支持 async：asyncio.iscoroutine 检测 |
+| R13-3 | services/fcds/alarm_fusion/main.py | P2 | bug | WebSocket broadcast 添加 5s 超时保护 |
 | R13-4 | services/isdp/chat/tools/fcds_tools.py | P1 | bug | FCDS_BASE_URL 默认端口 8003→8201（原端口属于 vision 服务）|
-| R13-5 | services/isdp/llm-engine/inference_service.py | P1 | bug | 全局单例 asyncio.Lock 双重检查锁防竞态 |
-| R13-6 | services/isdp/llm-engine/inference_service.py | P1 | bug | create_inference_service 先 shutdown 旧实例再创建新实例 |
-| R13-7 | services/isdp/llm-engine/inference_service.py | P1 | bug | initialize 后检查 backend.is_ready() 记录警告 |
-| R13-8 | services/isdp/risk-check/safety_checker.py | P1 | bug | 裸导入 power_flow 添加 try/except ImportError fallback |
-| R13-9 | services/isdp/risk-check/risk_evaluator.py | P1 | bug | 裸导入 contingency_analysis + power_flow 添加 fallback |
-| R13-10 | services/isdp/risk-check/risk_evaluator.py | P1 | bug | Q-limit 比率分母改为仅在运行发电机数量 |
-| R13-11 | services/isdp/risk-check/safety_checker.py | P1 | bug | elements_checked 排除不在运行的线路 |
-| R13-12 | services/isdp/risk-check/risk_evaluator.py | P2 | bug | score + overall_score 添加 [0,100] 区间 clamp |
+| R13-5 | services/isdp/llm_engine/inference_service.py | P1 | bug | 全局单例 asyncio.Lock 双重检查锁防竞态 |
+| R13-6 | services/isdp/llm_engine/inference_service.py | P1 | bug | create_inference_service 先 shutdown 旧实例再创建新实例 |
+| R13-7 | services/isdp/llm_engine/inference_service.py | P1 | bug | initialize 后检查 backend.is_ready() 记录警告 |
+| R13-8 | services/isdp/risk_check/safety_checker.py | P1 | bug | 裸导入 power_flow 添加 try/except ImportError fallback |
+| R13-9 | services/isdp/risk_check/risk_evaluator.py | P1 | bug | 裸导入 contingency_analysis + power_flow 添加 fallback |
+| R13-10 | services/isdp/risk_check/risk_evaluator.py | P1 | bug | Q-limit 比率分母改为仅在运行发电机数量 |
+| R13-11 | services/isdp/risk_check/safety_checker.py | P1 | bug | elements_checked 排除不在运行的线路 |
+| R13-12 | services/isdp/risk_check/risk_evaluator.py | P2 | bug | score + overall_score 添加 [0,100] 区间 clamp |
 
 ### Key Changes
 
@@ -877,8 +877,8 @@ limit_ratio = len(gens_at_limit) / len(in_service_gens) * 100
 | R12-2 | services/isdp/chat/services/agent_orchestrator.py | P1 | bug | _active_executions 并发访问保护：所有读写加 asyncio.Lock |
 | R12-3 | services/isdp/chat/services/agent_orchestrator.py | P1 | bug | _wait_for_intervention 遍历时修改列表：用 list() 复制 |
 | R12-4 | services/isdp/chat/services/cleanup_scheduler.py | P1 | bug | _calculate_sleep_duration 月末日期溢出：replace(day+1)→timedelta(days=1) |
-| R12-5 | services/fcds/alarm-fusion/cep_engine.py | P2 | bug | partial_matches 内存泄漏：限制每规则最大100条 |
-| R12-6 | services/fcds/alarm-fusion/cep_engine.py | P2 | bug | completed_matches 内存泄漏：限制最大1000条历史 |
+| R12-5 | services/fcds/alarm_fusion/cep_engine.py | P2 | bug | partial_matches 内存泄漏：限制每规则最大100条 |
+| R12-6 | services/fcds/alarm_fusion/cep_engine.py | P2 | bug | completed_matches 内存泄漏：限制最大1000条历史 |
 | R12-7 | services/fcds/execution/rollback.py | P1 | bug | 非事务性回滚：失败时恢复原始状态+停止继续回滚 |
 | R12-8 | services/isdp/autopilot/core/tool_executor.py | P2 | bug | _traces 列表无限增长：添加 FIFO 驱逐（最大1000条）|
 
@@ -929,10 +929,10 @@ if rollback_status == "failed":
 | ID | File | Severity | Type | Description |
 |----|------|----------|------|-------------|
 | R12-D1 | services/fcds/situation/situation_evaluator.py | P1 | bug | _calculate_confidence 除零/NaN 风险 |
-| R12-D2 | services/fcds/alarm-fusion/alarm_processor.py | P1 | bug | device_info_provider 同步调用阻塞异步上下文 |
+| R12-D2 | services/fcds/alarm_fusion/alarm_processor.py | P1 | bug | device_info_provider 同步调用阻塞异步上下文 |
 | R12-D3 | services/fcds/decision/environment.py | P1 | bug | state 并发修改无锁保护 |
 | R12-D4 | services/fcds/explanation/explainer.py | P2 | bug | 空 steps 列表时引用不存在的步骤 |
-| R12-D5 | services/fcds/alarm-fusion/main.py | P2 | bug | WebSocket 广播无超时 (遗留) |
+| R12-D5 | services/fcds/alarm_fusion/main.py | P2 | bug | WebSocket 广播无超时 (遗留) |
 
 ### Syntax Verification
 ```
@@ -962,7 +962,7 @@ if rollback_status == "failed":
 | R11-1 | services/isdp/chat/api/v1/websocket_routes.py | P1 | bug | heartbeat_task 异常处理增强（遗留问题修复） |
 | R11-2 | services/isdp/autopilot/core/plan_generator.py | P2 | bug | LLM 调用添加 60 秒超时保护（遗留问题修复） |
 | R11-3 | services/isdp/chat/services/notification_manager.py | P0 | bug | LISTEN 连接释放分离 try 块，确保连接归还池 |
-| R11-4 | services/fcds/alarm-fusion/alarm_processor.py | P0 | bug | 去重缓存清理使用 pop() 避免字典迭代错误 |
+| R11-4 | services/fcds/alarm_fusion/alarm_processor.py | P0 | bug | 去重缓存清理使用 pop() 避免字典迭代错误 |
 | R11-5 | services/fcds/situation/config.py + main.py | P2 | security | CORS 通配符漏洞修复，改用配置的 origins |
 | R11-6 | services/fcds/execution/executor.py | P0 | bug | resume_execution 任务跟踪，添加 done_callback 清理 |
 
@@ -1005,8 +1005,8 @@ finally:
 | R11-D4 | services/isdp/chat/database/connection.py | P1 | bug | 连接池初始化竞态条件 |
 | R11-D5 | services/fcds/execution/rollback.py | P1 | bug | 回滚非事务性 |
 | R11-D6 | services/fcds/diagnosis/diagnosis_engine.py | P1 | bug | 错误分类和传播 |
-| R11-D7 | services/fcds/alarm-fusion/cep_engine.py | P2 | bug | 部分匹配内存泄漏 |
-| R11-D8 | services/fcds/alarm-fusion/main.py | P2 | bug | WebSocket 广播无超时 |
+| R11-D7 | services/fcds/alarm_fusion/cep_engine.py | P2 | bug | 部分匹配内存泄漏 |
+| R11-D8 | services/fcds/alarm_fusion/main.py | P2 | bug | WebSocket 广播无超时 |
 
 ### Syntax Verification
 ```
@@ -1257,7 +1257,7 @@ def _run_sync(self, coro):
 
 | ID | File | Line | Severity | Type | Description |
 |----|------|------|----------|------|-------------|
-| R5-1 | services/isdp/human-ai/main.py | 10-70, 125-305 | CRITICAL | security | 添加 JWT 认证保护全部 10 个 API 端点，修复身份伪造漏洞 |
+| R5-1 | services/isdp/human_ai/main.py | 10-70, 125-305 | CRITICAL | security | 添加 JWT 认证保护全部 10 个 API 端点，修复身份伪造漏洞 |
 
 ### Key Changes
 
@@ -1369,7 +1369,7 @@ def _run_sync(self, coro):
 | ID | File | Line | Severity | Type | Description |
 |----|------|------|----------|------|-------------|
 | R2-1 | services/isdp/autopilot/core/tool_executor.py | 618-621 | P0 | bug | 依赖检查数组越界：添加下界检查 `1 <= d` |
-| R2-2 | services/fcds/alarm-fusion/main.py + config.py | 473-479 | CRITICAL | security | CORS 通配符漏洞：改用配置的 origins |
+| R2-2 | services/fcds/alarm_fusion/main.py + config.py | 473-479 | CRITICAL | security | CORS 通配符漏洞：改用配置的 origins |
 | R2-3 | services/fcds/diagnosis/main.py + config.py | 134-141 | CRITICAL | security | CORS 通配符漏洞：改用配置的 origins |
 
 ### Skills Used

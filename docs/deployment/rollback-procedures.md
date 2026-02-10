@@ -105,7 +105,7 @@ kubectl scale deployment/user-management --replicas=3 -n production
 
 ```bash
 # 使用Alembic回滚到指定版本
-cd services/user-management
+cd services/user_management
 alembic downgrade -1  # 回滚一个版本
 # 或
 alembic downgrade 001  # 回滚到指定revision

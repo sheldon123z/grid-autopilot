@@ -66,7 +66,7 @@
 
 ```bash
 # 构建数据接入服务镜像
-cd services/gmcp/data-ingestion
+cd services/gmcp/data_ingestion
 docker build -t grid-autopilot/gmcp-data-ingestion:v0.1.0 .
 
 # 查看镜像
@@ -89,7 +89,7 @@ make docker-build
 **构建过程示例**:
 
 ```dockerfile
-# 示例 Dockerfile (services/gmcp/data-ingestion/Dockerfile)
+# 示例 Dockerfile (services/gmcp/data_ingestion/Dockerfile)
 
 # 第一阶段:构建依赖
 FROM python:3.11-slim as builder
@@ -118,7 +118,7 @@ COPY --from=builder /root/.local /root/.local
 COPY shared/ /app/shared/
 
 # 复制服务代码
-COPY services/gmcp/data-ingestion/ /app/services/gmcp/data-ingestion/
+COPY services/gmcp/data_ingestion/ /app/services/gmcp/data_ingestion/
 
 # 设置环境变量
 ENV PATH=/root/.local/bin:$PATH

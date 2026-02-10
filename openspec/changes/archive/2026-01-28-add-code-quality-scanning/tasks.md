@@ -48,7 +48,7 @@
 
 ## 6. Phase 3 扫描执行：GMCP 感知层
 
-- [x] 6.1 扫描 `services/gmcp/digital-twin/` (8K 行) - 修复 E741 变量名问题
+- [x] 6.1 扫描 `services/gmcp/digital_twin/` (8K 行) - 修复 E741 变量名问题
 - [x] 6.2 扫描 `services/gmcp/topology/` (3K 行)
 - [x] 6.3 扫描 `services/gmcp/knowledge/` (4K 行)
 - [x] 6.4 扫描 `services/gmcp/consistency/` (1K 行)
@@ -58,15 +58,15 @@
 
 - [x] 7.1 扫描 `services/isdp/scheduling/` (7K 行)
 - [x] 7.2 扫描 `services/isdp/retrieval/` (4K 行)
-- [x] 7.3 扫描 `services/isdp/risk-check/` (5K 行) - 修复 E741 变量名问题
-- [x] 7.4 扫描 `services/isdp/ticket-gen/` (5K 行)
-- [x] 7.5 扫描 `services/isdp/llm-engine/` (5K 行)
+- [x] 7.3 扫描 `services/isdp/risk_check/` (5K 行) - 修复 E741 变量名问题
+- [x] 7.4 扫描 `services/isdp/ticket_gen/` (5K 行)
+- [x] 7.5 扫描 `services/isdp/llm_engine/` (5K 行)
 - [x] 7.6 生成 Phase 4 阶段报告 - **Health: 47.9, High: 173, Total: 2128**
 
 ## 8. Phase 5 扫描执行：FCDS 故障系统
 
 - [x] 8.1 扫描 `services/fcds/diagnosis/` (3K 行)
-- [x] 8.2 扫描 `services/fcds/alarm-fusion/` (4K 行)
+- [x] 8.2 扫描 `services/fcds/alarm_fusion/` (4K 行)
 - [x] 8.3 扫描 `services/fcds/situation/` (6K 行)
 - [x] 8.4 扫描 `services/fcds/decision/` (6K 行)
 - [x] 8.5 生成 Phase 5 阶段报告 - **Health: 50.4, High: 205, Total: 2652**
@@ -93,13 +93,13 @@
 1. **E741 (Ambiguous variable name)**: 14 处
    - `shared/security/audit.py`: `l` → `log`
    - `services/isdp/chat/services/memory_manager.py`: `l` → `log`
-   - `services/gmcp/digital-twin/clients/risk_check_client.py`: `l` → `lf`
-   - `services/gmcp/digital-twin/services/network_builder.py`: `l` → `line`
-   - `services/gmcp/digital-twin/services/pandapower_solver.py`: `l` → `lr` (6处)
+   - `services/gmcp/digital_twin/clients/risk_check_client.py`: `l` → `lf`
+   - `services/gmcp/digital_twin/services/network_builder.py`: `l` → `line`
+   - `services/gmcp/digital_twin/services/pandapower_solver.py`: `l` → `lr` (6处)
    - `services/isdp/autopilot/plugins/review.py`: `l` → `lesson`
-   - `services/isdp/risk-check/contingency_analysis.py`: `l` → `line`
-   - `services/isdp/risk-check/power_flow.py`: `l` → `lr` (3处)
-   - `services/isdp/risk-check/risk_evaluator.py`: `l` → `ln` (2处)
+   - `services/isdp/risk_check/contingency_analysis.py`: `l` → `line`
+   - `services/isdp/risk_check/power_flow.py`: `l` → `lr` (3处)
+   - `services/isdp/risk_check/risk_evaluator.py`: `l` → `ln` (2处)
 
 2. **F401 (Unused imports)**: 185+ 处自动修复
 

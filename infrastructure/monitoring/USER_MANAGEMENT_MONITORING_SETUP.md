@@ -219,7 +219,7 @@ Value: <your-codecov-token>
 python3 -c "import yaml; yaml.safe_load(open('.github/workflows/ci.yml'))"
 
 # Local test run (requires PostgreSQL & Redis)
-cd services/user-management
+cd services/user_management
 pytest --cov=. --cov-report=term --cov-fail-under=80
 ```
 
@@ -295,7 +295,7 @@ The following alerts are tagged with `sla: "yes"`:
 **Issue:** Coverage below 80%
 ```bash
 # Generate detailed coverage report
-cd services/user-management
+cd services/user_management
 pytest --cov=. --cov-report=html --cov-report=term-missing
 
 # View missing lines
@@ -370,7 +370,7 @@ curl -u admin:password http://grafana:3000/api/datasources
 
 ## Related Documentation
 
-- [User Management Service README](/services/user-management/README.md)
+- [User Management Service README](/services/user_management/README.md)
 - [Prometheus Configuration](/infrastructure/monitoring/prometheus-config.yml)
 - [Global Alerts Configuration](/infrastructure/monitoring/alerts.yml)
 - [Service Deployment Guide](/infrastructure/k8s/README.md)

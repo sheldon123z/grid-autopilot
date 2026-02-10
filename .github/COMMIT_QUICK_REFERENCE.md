@@ -26,20 +26,20 @@
 
 ### GMCP服务
 ```
-gmcp/data-ingestion, gmcp/time-series, gmcp/vision, gmcp/nlp
+gmcp/data_ingestion, gmcp/time_series, gmcp/vision, gmcp/nlp
 gmcp/topology, gmcp/consistency, gmcp/knowledge
 ```
 
 ### ISDP服务
 ```
-isdp/llm-engine, isdp/retrieval, isdp/scheduling
-isdp/risk-check, isdp/ticket-gen, isdp/autopilot
-isdp/human-ai, isdp/task-graph
+isdp/llm_engine, isdp/retrieval, isdp/scheduling
+isdp/risk_check, isdp/ticket_gen, isdp/autopilot
+isdp/human_ai, isdp/task_graph
 ```
 
 ### FCDS服务
 ```
-fcds/alarm-fusion, fcds/situation, fcds/diagnosis
+fcds/alarm_fusion, fcds/situation, fcds/diagnosis
 fcds/decision, fcds/evaluation, fcds/explanation, fcds/execution
 ```
 

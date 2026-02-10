@@ -296,7 +296,7 @@ test("should successfully login", async ({ authPage, apiHelper }) => {
 # Health check: http://localhost:8001/health
 # All endpoints: /api/v1/*
 
-cd services/user-management
+cd services/user_management
 uvicorn main:app --port 8001
 ```
 

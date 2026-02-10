@@ -62,7 +62,7 @@ npx playwright install
 2. **Ensure services are running**:
 ```bash
 # Backend services
-cd services/user-management
+cd services/user_management
 python main.py  # Runs on port 8001
 
 # Frontend dev server (auto-started by Playwright if configured)

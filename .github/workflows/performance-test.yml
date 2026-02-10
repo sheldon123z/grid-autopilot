@@ -32,7 +32,7 @@ on:
   # Run on PRs that modify performance-related files
   pull_request:
     paths:
-      - 'services/user-management/**'
+      - 'services/user_management/**'
       - 'scripts/performance*.py'
       - '.github/workflows/performance-test.yml'
 
@@ -59,12 +59,12 @@ jobs:
 
       - name: Run load test in demo mode
         run: |
-          cd services/user-management
+          cd services/user_management
           python scripts/load_test.py --demo --all --report demo-results.json
 
       - name: Run SQL profiler in demo mode
         run: |
-          cd services/user-management
+          cd services/user_management
           python scripts/profile_queries.py --demo --report demo-profile.json
 
       - name: Upload demo results
@@ -72,8 +72,8 @@ jobs:
         with:
           name: demo-performance-results
           path: |
-            services/user-management/demo-results.json
-            services/user-management/demo-profile.json
+            services/user_management/demo-results.json
+            services/user_management/demo-profile.json
 
   # Full performance test with database
   full-performance-test:
@@ -117,27 +117,27 @@ jobs:
 
       - name: Install dependencies
         run: |
-          cd services/user-management
+          cd services/user_management
           pip install -r requirements.txt
           pip install httpx aiohttp psycopg2-binary
 
       - name: Run database migrations
         run: |
-          cd services/user-management
+          cd services/user_management
           alembic upgrade head
         env:
           DATABASE_URL: postgresql://testuser:testpass@localhost:5432/user_management_test
 
       - name: Create test data
         run: |
-          cd services/user-management
+          cd services/user_management
           python scripts/create_test_data.py --count 1000
         env:
           DATABASE_URL: postgresql://testuser:testpass@localhost:5432/user_management_test
 
       - name: Start application
         run: |
-          cd services/user-management
+          cd services/user_management
           uvicorn main:app --host 0.0.0.0 --port 8001 &
           sleep 10
         env:
@@ -147,7 +147,7 @@ jobs:
 
       - name: Run load tests
         run: |
-          cd services/user-management
+          cd services/user_management
           python scripts/load_test.py \
             --all \
             --host http://localhost:8001 \
@@ -158,7 +158,7 @@ jobs:
 
       - name: Run SQL profiling
         run: |
-          cd services/user-management
+          cd services/user_management
           python scripts/profile_queries.py \
             --db-url postgresql://testuser:testpass@localhost:5432/user_management_test \
             --verify-indexes \
@@ -167,7 +167,7 @@ jobs:
 
       - name: Check SLA compliance
         run: |
-          cd services/user-management
+          cd services/user_management
           python -c "
           import json
           import sys
@@ -196,8 +196,8 @@ jobs:
         with:
           name: performance-results
           path: |
-            services/user-management/load-test-results.json
-            services/user-management/sql-profile-results.json
+            services/user_management/load-test-results.json
+            services/user_management/sql-profile-results.json
 
       - name: Comment on PR with results
         if: github.event_name == 'pull_request' && always()
@@ -210,13 +210,13 @@ jobs:
             let profileResults = {};
 
             try {
-              loadResults = JSON.parse(fs.readFileSync('services/user-management/load-test-results.json', 'utf8'));
+              loadResults = JSON.parse(fs.readFileSync('services/user_management/load-test-results.json', 'utf8'));
             } catch (e) {
               console.log('Could not read load test results');
             }
 
             try {
-              profileResults = JSON.parse(fs.readFileSync('services/user-management/sql-profile-results.json', 'utf8'));
+              profileResults = JSON.parse(fs.readFileSync('services/user_management/sql-profile-results.json', 'utf8'));
             } catch (e) {
               console.log('Could not read profile results');
             }

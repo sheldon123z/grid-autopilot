@@ -27,7 +27,7 @@
 ### 2.1 技术栈
 
 ```
-前端位置: /services/isdp/human-ai/frontend
+前端位置: /services/isdp/human_ai/frontend
 
 技术栈:
 - React 18.2 + TypeScript 5.3
@@ -955,7 +955,7 @@ interface StormMessage {
 **报告生成时间**: 2026-01-04
 **最后更新时间**: 2026-01-16
 **分析范围**: /Users/zhengxiaodong/exps/grid-autopilot
-**前端路径**: /services/isdp/human-ai/frontend
+**前端路径**: /services/isdp/human_ai/frontend
 **后端服务数**: 14个
 
 ## 更新日志

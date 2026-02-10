@@ -294,7 +294,7 @@ alembic stamp <existing_revision>
 ### user-management
 
 ```bash
-cd services/user-management
+cd services/user_management
 alembic upgrade head  # 创建 10 张表
 ```
 

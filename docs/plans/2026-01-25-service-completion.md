@@ -15,13 +15,13 @@
 ### Task 1: 创建 human-ai 服务骨架
 
 **Files:**
-- Create: `services/isdp/human-ai/main.py`
-- Create: `services/isdp/human-ai/config.py`
-- Create: `services/isdp/human-ai/models.py`
-- Create: `services/isdp/human-ai/feedback_collector.py`
-- Create: `services/isdp/human-ai/collaboration_manager.py`
-- Create: `services/isdp/human-ai/requirements.txt`
-- Create: `services/isdp/human-ai/README.md`
+- Create: `services/isdp/human_ai/main.py`
+- Create: `services/isdp/human_ai/config.py`
+- Create: `services/isdp/human_ai/models.py`
+- Create: `services/isdp/human_ai/feedback_collector.py`
+- Create: `services/isdp/human_ai/collaboration_manager.py`
+- Create: `services/isdp/human_ai/requirements.txt`
+- Create: `services/isdp/human_ai/README.md`
 - Test: `tests/unit/isdp/test_human_ai.py`
 
 **Step 1: Write the failing test**
@@ -103,7 +103,7 @@ Expected: FAIL with "ModuleNotFoundError: No module named 'services.isdp.human_a
 **Step 3: Create config.py**
 
 ```python
-# services/isdp/human-ai/config.py
+# services/isdp/human_ai/config.py
 """Human-AI 服务配置"""
 from pydantic import Field
 from pydantic_settings import BaseSettings
@@ -174,7 +174,7 @@ settings = HumanAISettings()
 **Step 4: Create models.py**
 
 ```python
-# services/isdp/human-ai/models.py
+# services/isdp/human_ai/models.py
 """Human-AI 数据模型"""
 from datetime import datetime
 from enum import Enum
@@ -316,7 +316,7 @@ class CollaborationStats(BaseModel):
 **Step 5: Create feedback_collector.py**
 
 ```python
-# services/isdp/human-ai/feedback_collector.py
+# services/isdp/human_ai/feedback_collector.py
 """人类反馈收集器"""
 import logging
 from datetime import datetime, timedelta
@@ -480,7 +480,7 @@ class FeedbackCollector:
 **Step 6: Create collaboration_manager.py**
 
 ```python
-# services/isdp/human-ai/collaboration_manager.py
+# services/isdp/human_ai/collaboration_manager.py
 """人机协同管理器"""
 import logging
 from datetime import datetime, timedelta
@@ -722,7 +722,7 @@ class CollaborationManager:
 **Step 7: Create main.py**
 
 ```python
-# services/isdp/human-ai/main.py
+# services/isdp/human_ai/main.py
 """Human-AI 人机协同服务
 
 提供人类反馈收集和人机协作功能的REST API。
@@ -1030,7 +1030,7 @@ if __name__ == "__main__":
 **Step 8: Create requirements.txt**
 
 ```txt
-# services/isdp/human-ai/requirements.txt
+# services/isdp/human_ai/requirements.txt
 fastapi>=0.109.0
 uvicorn[standard]>=0.27.0
 pydantic>=2.5.0
@@ -1047,7 +1047,7 @@ opentelemetry-instrumentation-fastapi>=0.43b0
 **Step 9: Create __init__.py**
 
 ```python
-# services/isdp/human-ai/__init__.py
+# services/isdp/human_ai/__init__.py
 """Human-AI 人机协同服务"""
 ```
 
@@ -1059,7 +1059,7 @@ Expected: PASS (4 tests)
 **Step 11: Commit**
 
 ```bash
-git add services/isdp/human-ai/ tests/unit/isdp/test_human_ai.py
+git add services/isdp/human_ai/ tests/unit/isdp/test_human_ai.py
 git commit -m "feat(isdp): add human-ai service for feedback collection and collaboration
 
 - Add FeedbackCollector for human feedback on AI decisions
@@ -1113,8 +1113,8 @@ git commit -m "feat(isdp): add human-ai service for feedback collection and coll
 ### Task 4: 为 GMCP 服务添加 requirements.txt
 
 **Files:**
-- Create: `services/gmcp/data-ingestion/requirements.txt`
-- Create: `services/gmcp/time-series/requirements.txt`
+- Create: `services/gmcp/data_ingestion/requirements.txt`
+- Create: `services/gmcp/time_series/requirements.txt`
 - Create: `services/gmcp/topology/requirements.txt`
 - Create: `services/gmcp/consistency/requirements.txt`
 - Create: `services/gmcp/knowledge/requirements.txt`
@@ -1122,7 +1122,7 @@ git commit -m "feat(isdp): add human-ai service for feedback collection and coll
 **Step 1: Create data-ingestion/requirements.txt**
 
 ```txt
-# services/gmcp/data-ingestion/requirements.txt
+# services/gmcp/data_ingestion/requirements.txt
 fastapi>=0.109.0
 uvicorn[standard]>=0.27.0
 pydantic>=2.5.0
@@ -1138,7 +1138,7 @@ opentelemetry-instrumentation-fastapi>=0.43b0
 **Step 2: Create time-series/requirements.txt**
 
 ```txt
-# services/gmcp/time-series/requirements.txt
+# services/gmcp/time_series/requirements.txt
 fastapi>=0.109.0
 uvicorn[standard]>=0.27.0
 pydantic>=2.5.0
@@ -1174,10 +1174,10 @@ git commit -m "chore(gmcp): add requirements.txt for all GMCP services
 ### Task 5: 为 GMCP 服务添加测试目录和基础测试
 
 **Files:**
-- Create: `services/gmcp/data-ingestion/tests/__init__.py`
-- Create: `services/gmcp/data-ingestion/tests/test_adapters.py`
-- Create: `services/gmcp/time-series/tests/__init__.py`
-- Create: `services/gmcp/time-series/tests/test_anomaly_detector.py`
+- Create: `services/gmcp/data_ingestion/tests/__init__.py`
+- Create: `services/gmcp/data_ingestion/tests/test_adapters.py`
+- Create: `services/gmcp/time_series/tests/__init__.py`
+- Create: `services/gmcp/time_series/tests/test_anomaly_detector.py`
 - ... (为每个服务创建)
 
 > 每个服务添加至少3个基础测试用例，覆盖:

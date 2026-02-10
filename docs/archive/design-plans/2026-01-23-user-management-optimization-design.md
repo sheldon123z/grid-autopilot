@@ -128,7 +128,7 @@
 
 #### 3.2.1 JWT密钥强制验证
 
-**文件:** `services/user-management/main.py`
+**文件:** `services/user_management/main.py`
 
 ```python
 # 启动时强制验证JWT密钥
@@ -141,7 +141,7 @@ if not settings.DEBUG and not settings.is_jwt_secret_secure:
 
 #### 3.2.2 Order By参数白名单
 
-**文件:** `services/user-management/api/user_routes.py`
+**文件:** `services/user_management/api/user_routes.py`
 
 ```python
 from enum import Enum
@@ -162,7 +162,7 @@ async def get_users(
 
 #### 3.2.3 速率限制配置化
 
-**文件:** `services/user-management/config.py`
+**文件:** `services/user_management/config.py`
 
 ```python
 # Rate Limiting (configurable)
@@ -179,7 +179,7 @@ RATE_LIMIT_TRUSTED_IPS: list[str] = []
 
 #### 3.3.1 自定义异常层级
 
-**新文件:** `services/user-management/exceptions.py`
+**新文件:** `services/user_management/exceptions.py`
 
 ```python
 class UserManagementException(Exception):
@@ -217,7 +217,7 @@ class ErrorResponse(BaseModel):
 
 #### 3.3.3 全局异常处理器
 
-**文件:** `services/user-management/main.py`
+**文件:** `services/user_management/main.py`
 
 ```python
 @app.exception_handler(UserManagementException)

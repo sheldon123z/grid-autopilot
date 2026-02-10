@@ -31,7 +31,7 @@ The user management system OpenSpec has been **successfully implemented** with a
 - [x] Database indexes and optimization
 
 ### Phase 2: Backend Services ✅
-- [x] User management microservice (services/user-management/)
+- [x] User management microservice (services/user_management/)
   - Authentication API (login, logout, refresh, change password)
   - User CRUD API
   - Role management API

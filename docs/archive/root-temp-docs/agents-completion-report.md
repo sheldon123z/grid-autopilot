@@ -57,16 +57,16 @@ Phase 4.3 - 执行全面安全审计，发现并修复安全漏洞
 
 #### 交付文件
 
-1. **services/user-management/SECURITY_AUDIT_REPORT.md** (20KB)
+1. **services/user_management/SECURITY_AUDIT_REPORT.md** (20KB)
    - 完整安全审计报告
    - 包含所有漏洞详情、修复方案、验证结果
 
-2. **services/user-management/tests/test_security.py** (新增, 15KB)
+2. **services/user_management/tests/test_security.py** (新增, 15KB)
    - 6个安全测试类
    - 25个安全测试用例
    - 覆盖所有OWASP Top 10项目
 
-3. **services/user-management/utils/token_blacklist.py** (新增, 8KB)
+3. **services/user_management/utils/token_blacklist.py** (新增, 8KB)
    ```python
    class TokenBlacklist:
        """Redis-based token revocation/blacklist."""
@@ -84,7 +84,7 @@ Phase 4.3 - 执行全面安全审计，发现并修复安全漏洞
            return await self.redis.exists(f"blacklist:{jti}")
    ```
 
-4. **services/user-management/utils/rate_limit.py** (增强, 12KB)
+4. **services/user_management/utils/rate_limit.py** (增强, 12KB)
    ```python
    class RedisRateLimiter:
        """Distributed rate limiter using Redis."""
@@ -103,11 +103,11 @@ Phase 4.3 - 执行全面安全审计，发现并修复安全漏洞
            return current <= limit
    ```
 
-5. **services/user-management/config.py** (增强)
+5. **services/user_management/config.py** (增强)
    - 添加 `is_jwt_secret_secure()` 验证方法
    - 强制JWT密钥从环境变量加载
 
-6. **services/user-management/main.py** (增强)
+6. **services/user_management/main.py** (增强)
    - 添加安全响应头中间件
    ```python
    @app.middleware("http")
@@ -484,7 +484,7 @@ class TokenData:
    - 覆盖认证、多租户、权限、公开端点
 
 **参考实现** (1个文件):
-6. **services/gmcp/data-ingestion/main.py** (修改)
+6. **services/gmcp/data_ingestion/main.py** (修改)
    - 完整集成示例
    - 展示最佳实践
 
@@ -864,7 +864,7 @@ Phase 3.10 - 创建前端单元测试，目标覆盖率 > 85%
    ./scripts/verify-deployment.sh
 
    # 所有测试
-   pytest services/user-management/tests/ -v
+   pytest services/user_management/tests/ -v
    cd frontend && npm run test
    npx playwright test --list
    ```

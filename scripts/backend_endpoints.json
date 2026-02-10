@@ -455,7 +455,7 @@
           "function_name": "get_organization",
           "prefix": "/api/v1/organizations",
           "response_model": "OrganizationResponse",
-          "file": "services/user-management/api/org_routes.py"
+          "file": "services/user_management/api/org_routes.py"
         },
         {
           "method": "PUT",
@@ -464,7 +464,7 @@
           "function_name": "update_organization",
           "prefix": "/api/v1/organizations",
           "response_model": "OrganizationResponse",
-          "file": "services/user-management/api/org_routes.py"
+          "file": "services/user_management/api/org_routes.py"
         },
         {
           "method": "DELETE",
@@ -473,7 +473,7 @@
           "function_name": "delete_organization",
           "prefix": "/api/v1/organizations",
           "response_model": null,
-          "file": "services/user-management/api/org_routes.py"
+          "file": "services/user_management/api/org_routes.py"
         },
         {
           "method": "GET",
@@ -482,7 +482,7 @@
           "function_name": "get_audit_logs",
           "prefix": "/api/v1/audit",
           "response_model": "AuditLogListResponse",
-          "file": "services/user-management/api/audit_routes.py"
+          "file": "services/user_management/api/audit_routes.py"
         },
         {
           "method": "GET",
@@ -491,7 +491,7 @@
           "function_name": "get_roles",
           "prefix": "/api/v1",
           "response_model": "RoleListResponse",
-          "file": "services/user-management/api/role_routes.py"
+          "file": "services/user_management/api/role_routes.py"
         },
         {
           "method": "POST",
@@ -500,7 +500,7 @@
           "function_name": "create_role",
           "prefix": "/api/v1",
           "response_model": "RoleResponse",
-          "file": "services/user-management/api/role_routes.py"
+          "file": "services/user_management/api/role_routes.py"
         },
         {
           "method": "GET",
@@ -509,7 +509,7 @@
           "function_name": "get_role",
           "prefix": "/api/v1",
           "response_model": "RoleResponse",
-          "file": "services/user-management/api/role_routes.py"
+          "file": "services/user_management/api/role_routes.py"
         },
         {
           "method": "PUT",
@@ -518,7 +518,7 @@
           "function_name": "update_role",
           "prefix": "/api/v1",
           "response_model": "RoleResponse",
-          "file": "services/user-management/api/role_routes.py"
+          "file": "services/user_management/api/role_routes.py"
         },
         {
           "method": "DELETE",
@@ -527,7 +527,7 @@
           "function_name": "delete_role",
           "prefix": "/api/v1",
           "response_model": null,
-          "file": "services/user-management/api/role_routes.py"
+          "file": "services/user_management/api/role_routes.py"
         },
         {
           "method": "GET",
@@ -536,7 +536,7 @@
           "function_name": "get_permissions",
           "prefix": "/api/v1",
           "response_model": "PermissionListResponse",
-          "file": "services/user-management/api/role_routes.py"
+          "file": "services/user_management/api/role_routes.py"
         },
         {
           "method": "POST",
@@ -545,7 +545,7 @@
           "function_name": "assign_permissions",
           "prefix": "/api/v1",
           "response_model": null,
-          "file": "services/user-management/api/role_routes.py"
+          "file": "services/user_management/api/role_routes.py"
         },
         {
           "method": "GET",
@@ -554,7 +554,7 @@
           "function_name": "get_users_cursor",
           "prefix": "/api/v1/users",
           "response_model": "dict",
-          "file": "services/user-management/api/user_routes.py"
+          "file": "services/user_management/api/user_routes.py"
         },
         {
           "method": "GET",
@@ -563,7 +563,7 @@
           "function_name": "get_user",
           "prefix": "/api/v1/users",
           "response_model": "UserResponse",
-          "file": "services/user-management/api/user_routes.py"
+          "file": "services/user_management/api/user_routes.py"
         },
         {
           "method": "PUT",
@@ -572,7 +572,7 @@
           "function_name": "update_user",
           "prefix": "/api/v1/users",
           "response_model": "UserResponse",
-          "file": "services/user-management/api/user_routes.py"
+          "file": "services/user_management/api/user_routes.py"
         },
         {
           "method": "DELETE",
@@ -581,7 +581,7 @@
           "function_name": "delete_user",
           "prefix": "/api/v1/users",
           "response_model": null,
-          "file": "services/user-management/api/user_routes.py"
+          "file": "services/user_management/api/user_routes.py"
         },
         {
           "method": "PATCH",
@@ -590,7 +590,7 @@
           "function_name": "activate_user",
           "prefix": "/api/v1/users",
           "response_model": null,
-          "file": "services/user-management/api/user_routes.py"
+          "file": "services/user_management/api/user_routes.py"
         },
         {
           "method": "PATCH",
@@ -599,7 +599,7 @@
           "function_name": "deactivate_user",
           "prefix": "/api/v1/users",
           "response_model": null,
-          "file": "services/user-management/api/user_routes.py"
+          "file": "services/user_management/api/user_routes.py"
         },
         {
           "method": "POST",
@@ -608,7 +608,7 @@
           "function_name": "assign_roles",
           "prefix": "/api/v1/users",
           "response_model": null,
-          "file": "services/user-management/api/user_routes.py"
+          "file": "services/user_management/api/user_routes.py"
         },
         {
           "method": "POST",
@@ -617,7 +617,7 @@
           "function_name": "login",
           "prefix": "/api/v1/auth",
           "response_model": "LoginResponse",
-          "file": "services/user-management/api/auth_routes.py"
+          "file": "services/user_management/api/auth_routes.py"
         },
         {
           "method": "POST",
@@ -626,7 +626,7 @@
           "function_name": "logout",
           "prefix": "/api/v1/auth",
           "response_model": null,
-          "file": "services/user-management/api/auth_routes.py"
+          "file": "services/user_management/api/auth_routes.py"
         },
         {
           "method": "POST",
@@ -635,7 +635,7 @@
           "function_name": "refresh_tokens",
           "prefix": "/api/v1/auth",
           "response_model": "TokenResponse",
-          "file": "services/user-management/api/auth_routes.py"
+          "file": "services/user_management/api/auth_routes.py"
         },
         {
           "method": "POST",
@@ -644,7 +644,7 @@
           "function_name": "change_password",
           "prefix": "/api/v1/auth",
           "response_model": null,
-          "file": "services/user-management/api/auth_routes.py"
+          "file": "services/user_management/api/auth_routes.py"
         }
       ],
       "count": 22
@@ -658,7 +658,7 @@
           "function_name": "generate",
           "prefix": "/api/v1",
           "response_model": "GenerateResponse",
-          "file": "services/model-forge/api/routes.py"
+          "file": "services/model_forge/api/routes.py"
         },
         {
           "method": "GET",
@@ -667,7 +667,7 @@
           "function_name": "get_job_status",
           "prefix": "/api/v1",
           "response_model": "JobStatusResponse",
-          "file": "services/model-forge/api/routes.py"
+          "file": "services/model_forge/api/routes.py"
         },
         {
           "method": "GET",
@@ -676,7 +676,7 @@
           "function_name": "list_jobs",
           "prefix": "/api/v1",
           "response_model": null,
-          "file": "services/model-forge/api/routes.py"
+          "file": "services/model_forge/api/routes.py"
         },
         {
           "method": "POST",
@@ -685,7 +685,7 @@
           "function_name": "generate_prompt",
           "prefix": "/api/v1",
           "response_model": "PromptGenerateResponse",
-          "file": "services/model-forge/api/routes.py"
+          "file": "services/model_forge/api/routes.py"
         },
         {
           "method": "GET",
@@ -694,7 +694,7 @@
           "function_name": "get_job_image",
           "prefix": "/api/v1",
           "response_model": null,
-          "file": "services/model-forge/api/routes.py"
+          "file": "services/model_forge/api/routes.py"
         },
         {
           "method": "GET",
@@ -703,7 +703,7 @@
           "function_name": "get_job_model",
           "prefix": "/api/v1",
           "response_model": null,
-          "file": "services/model-forge/api/routes.py"
+          "file": "services/model_forge/api/routes.py"
         },
         {
           "method": "GET",
@@ -712,7 +712,7 @@
           "function_name": "health_check",
           "prefix": "/api/v1",
           "response_model": null,
-          "file": "services/model-forge/api/routes.py"
+          "file": "services/model_forge/api/routes.py"
         }
       ],
       "count": 7

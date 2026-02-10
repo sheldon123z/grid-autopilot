@@ -45,7 +45,7 @@ By implementing a Chat-Driven Agent system, users can:
 - **Affected code**:
   - `services/isdp/chat/` - Main agent orchestration
   - `shared/agent/` - Core agent framework (already exists, will be extended)
-  - `services/isdp/human-ai/frontend/` - UI components
+  - `services/isdp/human_ai/frontend/` - UI components
   - `prompts/` - Prompt templates (already exists)
 - **Dependencies**:
   - All GMCP/ISDP/FCDS services (read-only tool access)

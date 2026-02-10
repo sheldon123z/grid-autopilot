@@ -1,5 +1,9 @@
 """
 Shared database utilities.
+
+This is the canonical database module for Grid AutoPilot.
+It includes connection pooling, read-write split, async pool,
+and unified database configuration.
 """
 
 from .connection_pool import (
@@ -26,6 +30,20 @@ from .async_pool import (
     close_async_pool,
     apply_sql_schema,
 )
+from .config import (
+    DatabaseSettings,
+    convert_database_url,
+    get_database_url,
+)
+from .health import (
+    get_db_health_report,
+    detect_slow_queries,
+    warmup_pool,
+)
+from .service_config import (
+    ServiceDatabaseConfig,
+    create_db_lifespan,
+)
 
 __all__ = [
     # Connection pool (SQLAlchemy sync)
@@ -49,4 +67,15 @@ __all__ = [
     "init_async_pool",
     "close_async_pool",
     "apply_sql_schema",
+    # Database configuration
+    "DatabaseSettings",
+    "convert_database_url",
+    "get_database_url",
+    # Health checks
+    "get_db_health_report",
+    "detect_slow_queries",
+    "warmup_pool",
+    # Service-level config
+    "ServiceDatabaseConfig",
+    "create_db_lifespan",
 ]

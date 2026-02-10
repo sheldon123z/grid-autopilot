@@ -125,7 +125,7 @@ python scripts/connection_pool_monitor.py --output pool_report.json
 - Benchmark testing
 - Stress testing capability
 
-**Recommended Configuration** (from `services/user-management/config.py`):
+**Recommended Configuration** (from `services/user_management/config.py`):
 ```python
 DB_POOL_SIZE: int = 20
 DB_MAX_OVERFLOW: int = 10

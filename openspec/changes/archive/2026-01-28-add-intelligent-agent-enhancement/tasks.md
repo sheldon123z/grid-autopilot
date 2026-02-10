@@ -93,7 +93,7 @@
 ## 3. Intelligent Fault Collaborative Assistant (P1) ✅
 
 ### 3.1 Alarm Semantic Aggregation
-- [x] 3.1.1 Create `services/fcds/fault-assistant/` service scaffold
+- [x] 3.1.1 Create `services/fcds/fault_assistant/` service scaffold
 - [x] 3.1.2 Implement temporal alarm grouping
 - [x] 3.1.3 Create spatial/electrical correlation analyzer
 - [x] 3.1.4 Build semantic summary generator (LLM-based)

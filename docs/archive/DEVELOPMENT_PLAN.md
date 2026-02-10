@@ -153,7 +153,7 @@
 - [ ] 数据采集服务
   ```python
   # 服务结构
-  services/gmcp/data-ingestion/
+  services/gmcp/data_ingestion/
   ├── src/
   │   ├── adapters/
   │   │   ├── iec61850_adapter.py

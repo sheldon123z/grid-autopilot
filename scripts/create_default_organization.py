@@ -3,7 +3,7 @@
 Create Default Organization and Assign Users
 
 This script implements the default organization creation strategy
-as documented in services/user-management/docs/DEFAULT_ORG_STRATEGY.md
+as documented in services/user_management/docs/DEFAULT_ORG_STRATEGY.md
 
 Usage:
     python scripts/create_default_organization.py <db_url>

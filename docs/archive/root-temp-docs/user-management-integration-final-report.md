@@ -235,7 +235,7 @@ b50021e - feat(auth): integrate authentication for 13 remaining services
 - ✅ Repository层实现
 
 #### 1.2 后端服务 ✅ 100%
-- ✅ 独立微服务 services/user-management/
+- ✅ 独立微服务 services/user_management/
 - ✅ 用户CRUD API
 - ✅ 角色管理API
 - ✅ 权限管理API
@@ -289,7 +289,7 @@ b50021e - feat(auth): integrate authentication for 13 remaining services
    python scripts/integrate_auth.py --dry-run
 
    # 运行测试套件
-   pytest services/user-management/tests/ -v --cov
+   pytest services/user_management/tests/ -v --cov
    cd frontend && npm test
    ```
 

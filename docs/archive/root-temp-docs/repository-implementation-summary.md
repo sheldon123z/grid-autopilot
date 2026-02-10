@@ -29,7 +29,7 @@
 - 详细的日志记录
 
 #### 2. UserRepository
-**文件**: `services/user-management/repositories/user_repository.py`
+**文件**: `services/user_management/repositories/user_repository.py`
 **行数**: ~450行
 **核心方法**: 20+个
 **功能**:
@@ -50,7 +50,7 @@
 - 验证时使用常量时间比较
 
 #### 3. RoleRepository
-**文件**: `services/user-management/repositories/role_repository.py`
+**文件**: `services/user_management/repositories/role_repository.py`
 **行数**: ~530行
 **核心方法**: 15+个
 **功能**:
@@ -68,7 +68,7 @@
 - 级联删除权限和用户关联
 
 #### 4. OrganizationRepository
-**文件**: `services/user-management/repositories/org_repository.py`
+**文件**: `services/user_management/repositories/org_repository.py`
 **行数**: ~250行
 **核心方法**: 10+个
 **功能**:
@@ -85,7 +85,7 @@
 - 级联删除用户和角色
 
 #### 5. AuditRepository
-**文件**: `services/user-management/repositories/audit_repository.py`
+**文件**: `services/user_management/repositories/audit_repository.py`
 **行数**: ~450行
 **核心方法**: 10+个
 **功能**:
@@ -105,7 +105,7 @@
 - 全文搜索
 
 #### 6. 测试套件
-**文件**: `services/user-management/tests/test_repositories.py`
+**文件**: `services/user_management/tests/test_repositories.py`
 **行数**: ~550行
 **测试用例**: 31个
 **覆盖**:
@@ -124,7 +124,7 @@
 - 错误处理测试
 
 #### 7. 测试配置
-**文件**: `services/user-management/tests/conftest.py`
+**文件**: `services/user_management/tests/conftest.py`
 **功能**:
 - 测试数据库配置
 - 异步测试支持
@@ -316,9 +316,9 @@ async def example(session: AsyncSession):
 
 - [设计文档](./openspec/changes/add-user-management-system/design.md)
 - [任务清单](./openspec/changes/add-user-management-system/tasks.md)
-- [Repository README](./services/user-management/repositories/README.md)
-- [数据库模型](./services/user-management/models/database.py)
-- [Pydantic模型](./services/user-management/models/schemas.py)
+- [Repository README](./services/user_management/repositories/README.md)
+- [数据库模型](./services/user_management/models/database.py)
+- [Pydantic模型](./services/user_management/models/schemas.py)
 
 ## 总结
 

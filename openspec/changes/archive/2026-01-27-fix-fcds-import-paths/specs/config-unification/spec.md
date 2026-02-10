@@ -14,7 +14,7 @@
 
 #### Scenario: GMCP data-ingestion 服务配置重命名
 
-- **WHEN** 检查 `services/gmcp/data-ingestion/config.py`
+- **WHEN** 检查 `services/gmcp/data_ingestion/config.py`
 - **THEN** 使用 `ServiceConfig` 类名
 - **AND** 提供 `get_config()` 函数
 
@@ -24,7 +24,7 @@
 
 #### Scenario: ISDP 服务依赖补充
 
-- **WHEN** 检查 `services/isdp/llm-engine/`, `retrieval/`, `risk-check/`, `ticket-gen/`
+- **WHEN** 检查 `services/isdp/llm_engine/`, `retrieval/`, `risk-check/`, `ticket-gen/`
 - **THEN** 每个目录包含 requirements.txt
 - **AND** 列出服务运行所需的所有 Python 依赖
 
@@ -34,6 +34,6 @@
 
 #### Scenario: ISDP task-graph 配置迁移
 
-- **WHEN** 检查 `services/isdp/task-graph/config.py`
+- **WHEN** 检查 `services/isdp/task_graph/config.py`
 - **THEN** 使用 `pydantic_settings.BaseSettings` 而非 `@dataclass`
 - **AND** 支持环境变量自动加载

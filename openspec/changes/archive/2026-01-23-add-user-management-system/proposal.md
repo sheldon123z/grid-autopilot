@@ -21,7 +21,7 @@
 - 实现数据库Repository层（UserRepository, RoleRepository, OrganizationRepository）
 
 #### 1.2 后端服务
-- **新增独立微服务**：`services/user-management/`
+- **新增独立微服务**：`services/user_management/`
   - 用户CRUD API（创建、查询、更新、删除、启用/禁用）
   - 角色管理API（创建、编辑、删除、分配权限）
   - 权限管理API（定义权限列表、查询）
@@ -101,7 +101,7 @@
 - `shared/auth/fastapi_auth.py` - 修改以集成数据库用户验证
 - `shared/models/` - 新增用户、角色、权限、组织模型
 - `shared/db/` - 新增数据库迁移和Repository基类
-- `services/user-management/` - **新增**完整的用户管理微服务
+- `services/user_management/` - **新增**完整的用户管理微服务
 - `services/gmcp/main.py` - 添加认证中间件
 - `services/isdp/main.py` - 添加认证中间件
 - `services/fcds/main.py` - 添加认证中间件
@@ -125,7 +125,7 @@
 
 **微服务架构调整**：
 ```
-新增：services/user-management/ (独立微服务)
+新增：services/user_management/ (独立微服务)
 职责：用户、角色、权限、组织、审计日志管理
 通信：REST API (内部服务) + gRPC (未来扩展）
 

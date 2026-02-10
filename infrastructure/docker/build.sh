@@ -35,28 +35,28 @@ TAG="${DOCKER_TAG:-latest}"
 # Service definitions: platform:service:port
 declare -A SERVICES=(
     # GMCP Platform (8001-8008)
-    ["gmcp-data-ingestion"]="gmcp:data-ingestion:8001"
-    ["gmcp-time-series"]="gmcp:time-series:8002"
+    ["gmcp-data-ingestion"]="gmcp:data_ingestion:8001"
+    ["gmcp-time-series"]="gmcp:time_series:8002"
     ["gmcp-vision"]="gmcp:vision:8003"
     ["gmcp-nlp"]="gmcp:nlp:8004"
     ["gmcp-topology"]="gmcp:topology:8005"
     ["gmcp-consistency"]="gmcp:consistency:8006"
     ["gmcp-knowledge"]="gmcp:knowledge:8007"
-    ["gmcp-digital-twin"]="gmcp:digital-twin:8008"
+    ["gmcp-digital-twin"]="gmcp:digital_twin:8008"
 
     # ISDP Platform (8101-8112)
-    ["isdp-llm-engine"]="isdp:llm-engine:8101"
+    ["isdp-llm-engine"]="isdp:llm_engine:8101"
     ["isdp-retrieval"]="isdp:retrieval:8102"
     ["isdp-scheduling"]="isdp:scheduling:8103"
-    ["isdp-risk-check"]="isdp:risk-check:8104"
-    ["isdp-ticket-gen"]="isdp:ticket-gen:8105"
-    ["isdp-task-graph"]="isdp:task-graph:8106"
+    ["isdp-risk-check"]="isdp:risk_check:8104"
+    ["isdp-ticket-gen"]="isdp:ticket_gen:8105"
+    ["isdp-task-graph"]="isdp:task_graph:8106"
     ["isdp-autopilot"]="isdp:autopilot:8111"
-    ["isdp-human-ai"]="isdp:human-ai:8112"
+    ["isdp-human-ai"]="isdp:human_ai:8112"
     ["isdp-chat"]="isdp:chat:8110"
 
     # FCDS Platform (8201-8206)
-    ["fcds-alarm-fusion"]="fcds:alarm-fusion:8201"
+    ["fcds-alarm-fusion"]="fcds:alarm_fusion:8201"
     ["fcds-situation"]="fcds:situation:8202"
     ["fcds-diagnosis"]="fcds:diagnosis:8203"
     ["fcds-decision"]="fcds:decision:8204"

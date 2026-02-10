@@ -21,11 +21,11 @@ help:
 	@echo "  docs-migrate-execute - Execute documentation reorganization"
 
 install:
-	cd services/user-management && python3 -m venv venv && . venv/bin/activate && pip install -r requirements.txt
+	cd services/user_management && python3 -m venv venv && . venv/bin/activate && pip install -r requirements.txt
 	cd frontend && npm install
 
 test:
-	cd services/user-management && . venv/bin/activate && pytest tests/ -v --cov=.
+	cd services/user_management && . venv/bin/activate && pytest tests/ -v --cov=.
 
 docker-up:
 	docker-compose up -d
@@ -34,7 +34,7 @@ docker-down:
 	docker-compose down
 
 db-migrate:
-	cd services/user-management && . venv/bin/activate && alembic upgrade head
+	cd services/user_management && . venv/bin/activate && alembic upgrade head
 
 # Performance Testing Commands (Phase 4.2)
 # ----------------------------------------
@@ -47,7 +47,7 @@ PERF_DURATION ?= 60
 
 perf-test:
 	@echo "Running performance load tests against $(HOST)..."
-	cd services/user-management && python3 scripts/load_test.py \
+	cd services/user_management && python3 scripts/load_test.py \
 		--all \
 		--host $(HOST) \
 		--users $(PERF_USERS) \
@@ -57,7 +57,7 @@ perf-test:
 # Run load tests in demo mode (no server required)
 perf-test-demo:
 	@echo "Running performance tests in DEMO mode..."
-	cd services/user-management && python3 scripts/load_test.py \
+	cd services/user_management && python3 scripts/load_test.py \
 		--demo \
 		--all \
 		--report ../../docs/perf-results-demo-$$(date +%Y%m%d-%H%M%S).json
@@ -69,7 +69,7 @@ ifndef DB_URL
 	$(error DB_URL is required. Usage: make perf-profile DB_URL=postgresql://user:pass@localhost/db)
 endif
 	@echo "Running SQL query profiling..."
-	cd services/user-management && python3 scripts/profile_queries.py \
+	cd services/user_management && python3 scripts/profile_queries.py \
 		--db-url "$(DB_URL)" \
 		--verify-indexes \
 		--report ../../docs/sql-profile-$$(date +%Y%m%d-%H%M%S).json
@@ -77,7 +77,7 @@ endif
 # Run SQL profiling in demo mode
 perf-profile-demo:
 	@echo "Running SQL profiling in DEMO mode..."
-	cd services/user-management && python3 scripts/profile_queries.py \
+	cd services/user_management && python3 scripts/profile_queries.py \
 		--demo \
 		--report ../../docs/sql-profile-demo-$$(date +%Y%m%d-%H%M%S).json
 
@@ -88,7 +88,7 @@ perf-full: perf-test perf-profile
 # Quick performance smoke test
 perf-smoke:
 	@echo "Running performance smoke test..."
-	cd services/user-management && python3 scripts/load_test.py \
+	cd services/user_management && python3 scripts/load_test.py \
 		--host $(HOST) \
 		--test login \
 		--users 10 \

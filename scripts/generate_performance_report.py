@@ -338,7 +338,7 @@ def generate_markdown_report(
     lines.append("")
     lines.append("```bash")
     lines.append("# Start the user management service")
-    lines.append("cd services/user-management && python main.py")
+    lines.append("cd services/user_management && python main.py")
     lines.append("")
     lines.append("# Run load test with web UI")
     lines.append("locust -f scripts/locustfile.py --host=http://localhost:8001")

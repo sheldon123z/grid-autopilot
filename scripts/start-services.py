@@ -19,30 +19,30 @@ os.environ["ENVIRONMENT"] = "development"
 # 启动方式: "direct" = uvicorn main:app, "module" = python -m 方式
 SERVICES = [
     # 基础服务
-    ("user-management", "services/user-management", 8000, "direct"),
+    ("user-management", "services/user_management", 8000, "direct"),
 
     # GMCP 服务
-    ("data-ingestion", "services/gmcp/data-ingestion", 8001, "direct"),
-    ("time-series", "services/gmcp/time-series", 8002, "direct"),
+    ("data-ingestion", "services/gmcp/data_ingestion", 8001, "direct"),
+    ("time-series", "services/gmcp/time_series", 8002, "direct"),
     ("vision", "services/gmcp/vision", 8003, "direct"),
     ("nlp", "services/gmcp/nlp", 8004, "direct"),
     ("topology", "services/gmcp/topology", 8005, "direct"),
     ("consistency", "services/gmcp/consistency", 8006, "direct"),
     ("knowledge", "services/gmcp/knowledge", 8007, "direct"),
-    ("digital-twin", "services/gmcp/digital-twin", 8008, "direct"),
+    ("digital-twin", "services/gmcp/digital_twin", 8008, "direct"),
 
     # ISDP 服务
-    ("llm-engine", "services/isdp/llm-engine", 8101, "direct"),
+    ("llm-engine", "services/isdp/llm_engine", 8101, "direct"),
     ("retrieval", "services/isdp/retrieval", 8102, "direct"),
     ("scheduling", "services/isdp/scheduling", 8103, "module"),
-    ("risk-check", "services/isdp/risk-check", 8104, "direct"),
-    ("ticket-gen", "services/isdp/ticket-gen", 8105, "direct"),
-    ("task-graph", "services/isdp/task-graph", 8106, "direct"),
-    ("human-ai", "services/isdp/human-ai", 8112, "direct"),
+    ("risk-check", "services/isdp/risk_check", 8104, "direct"),
+    ("ticket-gen", "services/isdp/ticket_gen", 8105, "direct"),
+    ("task-graph", "services/isdp/task_graph", 8106, "direct"),
+    ("human-ai", "services/isdp/human_ai", 8112, "direct"),
     ("chat", "services/isdp/chat", 8113, "main_dev"),
 
     # FCDS 服务
-    ("alarm-fusion", "services/fcds/alarm-fusion", 8201, "direct"),
+    ("alarm-fusion", "services/fcds/alarm_fusion", 8201, "direct"),
     ("situation", "services/fcds/situation", 8202, "module"),
     ("diagnosis", "services/fcds/diagnosis", 8203, "direct"),
     ("decision", "services/fcds/decision", 8204, "direct"),

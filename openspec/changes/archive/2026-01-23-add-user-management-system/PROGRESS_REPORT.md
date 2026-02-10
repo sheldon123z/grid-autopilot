@@ -106,12 +106,12 @@ The user management system implementation has achieved 92% completion with all c
 - [x] All 19 services integrated with authentication
 
 #### File Inventory:
-- `services/user-management/services/auth_service.py` (397 lines)
-- `services/user-management/services/user_service.py` (implemented)
-- `services/user-management/services/role_service.py` (implemented)
-- `services/user-management/services/org_service.py` (implemented)
-- `services/user-management/services/audit_service.py` (implemented)
-- `services/user-management/api/*_routes.py` (all routes complete)
+- `services/user_management/services/auth_service.py` (397 lines)
+- `services/user_management/services/user_service.py` (implemented)
+- `services/user_management/services/role_service.py` (implemented)
+- `services/user_management/services/org_service.py` (implemented)
+- `services/user_management/services/audit_service.py` (implemented)
+- `services/user_management/api/*_routes.py` (all routes complete)
 
 **Quality**: Production-ready with error handling, audit logging, and multi-tenant support.
 

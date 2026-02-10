@@ -56,7 +56,7 @@
 
 ## Frontend API Client Mapping
 
-### Modern API Clients (`services/isdp/human-ai/frontend/src/services/`)
+### Modern API Clients (`services/isdp/human_ai/frontend/src/services/`)
 
 | File | Store | Backend Service |
 |------|-------|-----------------|
@@ -67,7 +67,7 @@
 | `diagnosisApi.ts` | `faultStore.ts` | fcds-diagnosis (8105) |
 | `situationApi.ts` | `decisionStore.ts` | fcds-situation (8106) |
 
-### Legacy API Client (`services/isdp/human-ai/frontend/src/api/client.ts`)
+### Legacy API Client (`services/isdp/human_ai/frontend/src/api/client.ts`)
 
 Comprehensive client covering all services:
 - `healthApi` - Service health checks
@@ -94,16 +94,16 @@ make dev
 
 # Start individual service
 cd services/isdp/chat && uvicorn main:app --port 8102 --reload
-cd services/fcds/alarm-fusion && uvicorn main:app --port 8104 --reload
-cd services/gmcp/data-ingestion && uvicorn main:app --port 8201 --reload
+cd services/fcds/alarm_fusion && uvicorn main:app --port 8104 --reload
+cd services/gmcp/data_ingestion && uvicorn main:app --port 8201 --reload
 
 # Start frontend
-cd services/isdp/human-ai/frontend && npm run dev
+cd services/isdp/human_ai/frontend && npm run dev
 ```
 
 ## Vite Proxy Configuration
 
-All service proxies are configured in `services/isdp/human-ai/frontend/vite.config.ts`.
+All service proxies are configured in `services/isdp/human_ai/frontend/vite.config.ts`.
 
 The proxy handles:
 1. API path rewriting (e.g., `/api/gmcp/vision` -> `http://localhost:8206/`)

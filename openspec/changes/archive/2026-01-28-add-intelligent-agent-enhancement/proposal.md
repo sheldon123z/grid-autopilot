@@ -56,8 +56,8 @@ This change introduces Phase 5 "智能增强与智能体扩展" (Intelligent Enh
 - `services/isdp/autopilot/` - Core autopilot service enhancements
 - `services/isdp/chat/agent/` - Multi-agent orchestration integration
 - `services/fcds/diagnosis/` - Fault assistant integration
-- `services/fcds/alarm-fusion/` - Alarm semantic aggregation
-- `services/isdp/ticket-gen/` - Ticket verification integration
+- `services/fcds/alarm_fusion/` - Alarm semantic aggregation
+- `services/isdp/ticket_gen/` - Ticket verification integration
 - `services/isdp/retrieval/` - Knowledge base for cases and regulations
 - `shared/agent/` - Shared agent framework extensions
 - `frontend/` - Feedback UI components

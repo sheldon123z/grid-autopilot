@@ -33,7 +33,7 @@ source: docs/reviews/COMPREHENSIVE_REVIEW_2026-01-27.md
 ## 当前实现
 
 ```python
-# services/user-management/config.py
+# services/user_management/config.py
 class Settings(BaseSettings):
     ...
 

@@ -305,7 +305,7 @@ http_request_duration_seconds_bucket{endpoint}
 
 ```bash
 # Run tests with coverage locally
-cd services/user-management
+cd services/user_management
 pytest --cov=. --cov-report=term --cov-fail-under=80
 
 # View HTML coverage report

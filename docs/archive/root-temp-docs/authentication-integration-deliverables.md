@@ -126,7 +126,7 @@ pytest tests/integration/test_auth_integration.py -v
 
 ### 6. Reference Implementation
 
-**Service**: `services/gmcp/data-ingestion/main.py`
+**Service**: `services/gmcp/data_ingestion/main.py`
 
 **Implemented**:
 - ✅ JWT configuration in service settings
@@ -450,7 +450,7 @@ curl http://localhost:PORT/api/v1/resources
 10-28. `docs/auth_integration_guides/*.md` - 19 service guides
 
 ### Reference Implementation (1 file)
-29. `services/gmcp/data-ingestion/main.py` - Example integration
+29. `services/gmcp/data_ingestion/main.py` - Example integration
 
 **Total**: 29 files created/modified
 

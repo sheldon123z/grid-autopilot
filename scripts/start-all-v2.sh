@@ -53,34 +53,34 @@ uvicorn.run('${main_file}:app', host='0.0.0.0', port=${port}, log_level='warning
 # 基础服务
 # ==============================
 echo -e "${YELLOW}▶ 启动基础服务${NC}"
-start_service "user-management" "services/user-management" 8000
+start_service "user-management" "services/user_management" 8000
 
 # ==============================
 # GMCP 服务 (8个)
 # ==============================
 echo ""
 echo -e "${YELLOW}▶ 启动 GMCP - 电网多模态认知平台${NC}"
-start_service "data-ingestion" "services/gmcp/data-ingestion" 8001
-start_service "time-series" "services/gmcp/time-series" 8002
+start_service "data-ingestion" "services/gmcp/data_ingestion" 8001
+start_service "time-series" "services/gmcp/time_series" 8002
 start_service "vision" "services/gmcp/vision" 8003
 start_service "nlp" "services/gmcp/nlp" 8004
 start_service "topology" "services/gmcp/topology" 8005
 start_service "consistency" "services/gmcp/consistency" 8006
 start_service "knowledge" "services/gmcp/knowledge" 8007
-start_service "digital-twin" "services/gmcp/digital-twin" 8008
+start_service "digital-twin" "services/gmcp/digital_twin" 8008
 
 # ==============================
 # ISDP 服务 (8个)
 # ==============================
 echo ""
 echo -e "${YELLOW}▶ 启动 ISDP - 智能调度决策平台${NC}"
-start_service "llm-engine" "services/isdp/llm-engine" 8101
+start_service "llm-engine" "services/isdp/llm_engine" 8101
 start_service "retrieval" "services/isdp/retrieval" 8102
 start_service "scheduling" "services/isdp/scheduling" 8103
-start_service "risk-check" "services/isdp/risk-check" 8104
-start_service "ticket-gen" "services/isdp/ticket-gen" 8105
-start_service "task-graph" "services/isdp/task-graph" 8106
-start_service "human-ai" "services/isdp/human-ai" 8112
+start_service "risk-check" "services/isdp/risk_check" 8104
+start_service "ticket-gen" "services/isdp/ticket_gen" 8105
+start_service "task-graph" "services/isdp/task_graph" 8106
+start_service "human-ai" "services/isdp/human_ai" 8112
 start_service "chat" "services/isdp/chat" 8113 "main_dev"
 
 # ==============================
@@ -88,7 +88,7 @@ start_service "chat" "services/isdp/chat" 8113 "main_dev"
 # ==============================
 echo ""
 echo -e "${YELLOW}▶ 启动 FCDS - 故障协同处置系统${NC}"
-start_service "alarm-fusion" "services/fcds/alarm-fusion" 8201
+start_service "alarm-fusion" "services/fcds/alarm_fusion" 8201
 start_service "situation" "services/fcds/situation" 8202
 start_service "diagnosis" "services/fcds/diagnosis" 8203
 start_service "decision" "services/fcds/decision" 8204

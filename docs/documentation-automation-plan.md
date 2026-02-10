@@ -380,7 +380,7 @@ docs/**/*-temp.md
 **工作流**：
 ```bash
 # 1. 修改代码
-vim services/gmcp/data-ingestion/main.py
+vim services/gmcp/data_ingestion/main.py
 
 # 2. 检查相关文档
 grep -r "data-ingestion" docs/
@@ -430,7 +430,7 @@ review_cycle: yearly
 ---
 title: 数据接入服务架构
 related_code:
-  - services/gmcp/data-ingestion/
+  - services/gmcp/data_ingestion/
   - shared/models/ingestion.py
   - configs/data-ingestion.yaml
 ---

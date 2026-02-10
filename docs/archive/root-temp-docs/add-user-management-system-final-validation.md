@@ -211,7 +211,7 @@
 
 #### 4.3 部署配置 ✅
 - [x] **Docker配置**
-  - [x] services/user-management/Dockerfile
+  - [x] services/user_management/Dockerfile
   - [x] frontend/Dockerfile
   - [x] docker-compose.yml
 - [x] **Kubernetes配置**
@@ -251,7 +251,7 @@
 4. ✅ AuditService调用签名修复
 5. ✅ 测试数据隔离和清理
 
-**详细报告**: `services/user-management/INTEGRATION_TEST_REPORT.md`
+**详细报告**: `services/user_management/INTEGRATION_TEST_REPORT.md`
 
 ---
 
@@ -438,7 +438,7 @@ docker-compose up -d
 4. **本报告**: `ADD_USER_MANAGEMENT_SYSTEM_FINAL_VALIDATION.md`
 
 ### 后端文档
-- **集成测试报告**: `services/user-management/INTEGRATION_TEST_REPORT.md`
+- **集成测试报告**: `services/user_management/INTEGRATION_TEST_REPORT.md`
 - **API文档**: `API_DOCUMENTATION.md`
 - **部署指南**: `DEPLOYMENT.md`
 - **快速开始**: `QUICK_START.md`

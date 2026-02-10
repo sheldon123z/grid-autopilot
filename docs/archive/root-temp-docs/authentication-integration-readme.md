@@ -106,7 +106,7 @@ Services covered:
 
 ### 6. Reference Implementation
 
-**Service**: `services/gmcp/data-ingestion/main.py`
+**Service**: `services/gmcp/data_ingestion/main.py`
 
 **Demonstrates**:
 - ✅ JWT configuration initialization
@@ -388,10 +388,10 @@ curl http://localhost:PORT/api/v1/resources
 - [Integration Template](shared/auth/integration_template.py)
 - [Integration Script](scripts/integrate_auth.py)
 - [Integration Tests](tests/integration/test_auth_integration.py)
-- [Reference Implementation](services/gmcp/data-ingestion/main.py)
+- [Reference Implementation](services/gmcp/data_ingestion/main.py)
 
 ### External
-- [User Management Service](services/user-management/README.md)
+- [User Management Service](services/user_management/README.md)
 - [Base Repository](shared/db/repositories/base_repository.py)
 
 ## Contact

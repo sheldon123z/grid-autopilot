@@ -30,7 +30,7 @@ This iteration focused on completing backend documentation tasks and advancing f
 
 **Files Created:**
 ```
-services/user-management/
+services/user_management/
 ├── scripts/generate_openapi_schema.py  # Automated schema generator
 ├── docs/
 │   ├── openapi.json                    # 63 KB OpenAPI schema
@@ -373,7 +373,7 @@ Tasks pending:
 
 ### New Files (7)
 ```
-services/user-management/
+services/user_management/
 ├── scripts/generate_openapi_schema.py
 ├── docs/
 │   ├── openapi.json

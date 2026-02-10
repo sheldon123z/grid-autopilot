@@ -5,7 +5,7 @@
 ### Run Tests for a Service
 
 ```bash
-cd services/gmcp/data-ingestion
+cd services/gmcp/data_ingestion
 pytest                           # Run all tests
 pytest -v                        # Verbose output
 pytest --cov=. --cov-report=html # With coverage
@@ -224,7 +224,7 @@ pytest -vv --tb=long
 ```yaml
 - name: Run Tests
   run: |
-    cd services/gmcp/data-ingestion
+    cd services/gmcp/data_ingestion
     pytest --cov=. --cov-report=xml
 
 - name: Upload Coverage

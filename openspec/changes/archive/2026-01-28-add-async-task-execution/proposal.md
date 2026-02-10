@@ -21,7 +21,7 @@ Chat-driven agent executions are currently tied to live streaming sessions, whic
   - `services/isdp/chat/agent/` (background runner + execution store)
   - `services/isdp/chat/api/v1/agent_routes.py` (async start + list/status/events)
   - `services/isdp/autopilot/` (execution summaries for autopilot tasks)
-  - `services/isdp/human-ai/frontend/src/hooks/`, `src/stores/`, `src/components/`, `src/services/` (execution center + notifications)
+  - `services/isdp/human_ai/frontend/src/hooks/`, `src/stores/`, `src/components/`, `src/services/` (execution center + notifications)
 - **Risk level**: Medium (new execution lifecycle & persistence)
 - **Testing scope**:
   - Unit tests for execution store/event replay

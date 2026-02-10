@@ -591,7 +591,7 @@ curl -X POST http://localhost:8001/api/v1/users/{user_id}/roles \
 - [Integration Script](/Users/xiaodongzheng/exps/grid-autopilot/scripts/integrate_auth.py)
 - [Integration Tests](/Users/xiaodongzheng/exps/grid-autopilot/tests/integration/test_auth_integration.py)
 - [Per-Service Integration Guides](/Users/xiaodongzheng/exps/grid-autopilot/docs/auth_integration_guides/)
-- [User Management System](/Users/xiaodongzheng/exps/grid-autopilot/services/user-management/README.md)
+- [User Management System](/Users/xiaodongzheng/exps/grid-autopilot/services/user_management/README.md)
 
 ---
 

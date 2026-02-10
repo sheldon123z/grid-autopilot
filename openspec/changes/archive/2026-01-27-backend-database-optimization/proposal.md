@@ -45,9 +45,9 @@ Grid AutoPilot 后端存在严重的数据库管理混乱和架构不一致问�
 ## Impact
 
 ### 代码变更
-- **services/user-management/**: .env、alembic.ini、alembic/env.py
+- **services/user_management/**: .env、alembic.ini、alembic/env.py
 - **services/isdp/chat/**: 数据库连接配置重构、添加 Alembic
-- **services/gmcp/digital-twin/**: 数据库迁移方式变更
+- **services/gmcp/digital_twin/**: 数据库迁移方式变更
 - **5 个不完整服务**: 添加 main.py、config.py、requirements.txt
 - **17 个服务**: 添加 Dockerfile
 

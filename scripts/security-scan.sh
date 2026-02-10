@@ -116,8 +116,8 @@ scan_python_deps() {
         fi
 
         # Scan user-management service
-        if [ -f "${PROJECT_ROOT}/services/user-management/requirements.txt" ]; then
-            pip-audit -r "${PROJECT_ROOT}/services/user-management/requirements.txt" \
+        if [ -f "${PROJECT_ROOT}/services/user_management/requirements.txt" ]; then
+            pip-audit -r "${PROJECT_ROOT}/services/user_management/requirements.txt" \
                 --format json \
                 --output "${REPORT_DIR}/pip-audit-user-mgmt-${TIMESTAMP}.json" || {
                 log_error "Vulnerabilities found in user-management requirements.txt"
@@ -173,7 +173,7 @@ scan_python_sast() {
         log_info "Running bandit on Python code..."
 
         # Scan user-management service
-        bandit -r "${PROJECT_ROOT}/services/user-management" \
+        bandit -r "${PROJECT_ROOT}/services/user_management" \
             -f json \
             -o "${REPORT_DIR}/bandit-user-mgmt-${TIMESTAMP}.json" \
             --exclude "*/tests/*,*/__pycache__/*" \

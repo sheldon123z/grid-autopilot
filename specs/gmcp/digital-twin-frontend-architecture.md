@@ -2,7 +2,7 @@
 
 ## Overview
 
-This document outlines the frontend architecture for the Digital Twin 3D visualization feature within the Grid AutoPilot system. The design integrates with the existing React/TypeScript/Zustand architecture at `services/isdp/human-ai/frontend/`.
+This document outlines the frontend architecture for the Digital Twin 3D visualization feature within the Grid AutoPilot system. The design integrates with the existing React/TypeScript/Zustand architecture at `services/isdp/human_ai/frontend/`.
 
 ---
 
@@ -1476,7 +1476,7 @@ const buildDigitalTwinContext = (
 ## 11. File Structure Summary
 
 ```
-services/isdp/human-ai/frontend/src/
+services/isdp/human_ai/frontend/src/
 ├── pages/
 │   └── gmcp/
 │       └── DigitalTwin.tsx              # New page

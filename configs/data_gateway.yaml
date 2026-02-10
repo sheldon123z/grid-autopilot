@@ -1,0 +1,85 @@
+# 数据网关配置
+# 定义外部系统适配器实例及其连接参数
+
+# 适配器类型注册
+adapter_types:
+  d5000_cim: "shared.data_gateway.adapters.d5000.D5000CIMAdapter"
+  d5000_iec104: "shared.data_gateway.adapters.d5000.IEC104Adapter"
+  huayun_rest: "shared.data_gateway.adapters.huayun.HuayunRESTAdapter"
+  huayun_soap: "shared.data_gateway.adapters.huayun.HuayunSOAPAdapter"
+
+# 适配器实例配置
+adapters:
+  # D5000 主系统 - CIM 模型交换
+  d5000_cim_primary:
+    type: d5000_cim
+    enabled: true
+    config:
+      endpoint: "${D5000_CIM_ENDPOINT:}"
+      username: "${D5000_USERNAME:}"
+      timeout: 30
+
+  # D5000 主系统 - IEC 104 SCADA
+  d5000_iec104_primary:
+    type: d5000_iec104
+    enabled: true
+    config:
+      general_interrogation_interval: 900
+      stations:
+        - station_id: 1
+          station_name: "示范变电站A"
+          common_address: 1
+          ip_primary: "${D5000_STATION_A_IP:127.0.0.1}"
+          port: 2404
+          enabled: true
+        - station_id: 2
+          station_name: "示范变电站B"
+          common_address: 2
+          ip_primary: "${D5000_STATION_B_IP:127.0.0.1}"
+          port: 2404
+          enabled: true
+
+  # 华云 REST API
+  huayun_rest_primary:
+    type: huayun_rest
+    enabled: true
+    config:
+      base_url: "${HUAYUN_REST_URL:}"
+      client_id: "${HUAYUN_CLIENT_ID:}"
+      client_secret: "${HUAYUN_CLIENT_SECRET:}"
+      token_url: "${HUAYUN_TOKEN_URL:}"
+      timeout: 30
+
+  # 华云 SOAP 服务
+  huayun_soap_primary:
+    type: huayun_soap
+    enabled: true
+    config:
+      wsdl_url: "${HUAYUN_WSDL_URL:}"
+      username: "${HUAYUN_SOAP_USERNAME:}"
+      timeout: 60
+
+# 健康检查配置
+health_check:
+  interval_seconds: 60
+  timeout_seconds: 10
+  unhealthy_threshold: 3
+
+# 数据同步配置
+sync:
+  # CIM 模型同步
+  cim_sync:
+    enabled: true
+    interval_minutes: 60
+    source: d5000_cim_primary
+  # 量测数据同步
+  measurement_sync:
+    enabled: true
+    interval_seconds: 5
+    source: d5000_iec104_primary
+  # 告警同步
+  alarm_sync:
+    enabled: true
+    sources:
+      - d5000_iec104_primary
+      - huayun_rest_primary

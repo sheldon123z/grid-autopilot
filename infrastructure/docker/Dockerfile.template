@@ -4,19 +4,19 @@
 # Usage:
 #   docker build \
 #     --build-arg PLATFORM=gmcp \
-#     --build-arg SERVICE=data-ingestion \
+#     --build-arg SERVICE=data_ingestion \
 #     --build-arg SERVICE_PORT=8001 \
 #     -f infrastructure/docker/Dockerfile.template \
-#     -t grid-autopilot/gmcp-data-ingestion:latest \
+#     -t grid-autopilot/gmcp-data_ingestion:latest \
 #     .
 #
 # Or use the build.sh script:
-#   ./infrastructure/docker/build.sh gmcp data-ingestion 8001
+#   ./infrastructure/docker/build.sh gmcp data_ingestion 8001
 # ==============================================================================
 
 # Build arguments
 ARG PLATFORM=gmcp
-ARG SERVICE=data-ingestion
+ARG SERVICE=data_ingestion
 ARG SERVICE_PORT=8001
 ARG PYTHON_VERSION=3.11
 

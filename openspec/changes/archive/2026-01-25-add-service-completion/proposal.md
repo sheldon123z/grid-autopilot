@@ -7,7 +7,7 @@
 ## What Changes
 
 ### 新增服务 (P0 - 严重缺失)
-- **BREAKING**: 添加 `services/isdp/human-ai/` - 人机协同服务（反馈收集、审批流程、任务升级）
+- **BREAKING**: 添加 `services/isdp/human_ai/` - 人机协同服务（反馈收集、审批流程、任务升级）
 - **BREAKING**: 添加 `services/fcds/explanation/` - 方案解释服务（推理链可视化、风险分析）
 - **BREAKING**: 添加 `services/fcds/execution/` - 执行监控服务（状态跟踪、回滚机制）
 
@@ -27,7 +27,7 @@
 
 - Affected specs: `backend-services`, `service-infrastructure` (新增)
 - Affected code:
-  - `services/isdp/human-ai/` (新增)
+  - `services/isdp/human_ai/` (新增)
   - `services/fcds/explanation/` (新增)
   - `services/fcds/execution/` (新增)
   - `services/gmcp/*/requirements.txt` (新增)

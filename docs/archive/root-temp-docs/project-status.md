@@ -10,7 +10,7 @@
 
 ### 服务核心文件 (17个)
 ```
-services/user-management/
+services/user_management/
 ├── config.py                           # 服务配置
 ├── main.py                             # FastAPI应用入口
 ├── requirements.txt                    # Python依赖
@@ -41,7 +41,7 @@ services/user-management/
 
 ### 文档文件 (4个)
 ```
-services/user-management/
+services/user_management/
 ├── README.md                           # 服务使用指南
 ├── MIGRATION_GUIDE.md                  # 详细迁移指南 (完整)
 └── IMPLEMENTATION_SUMMARY.md           # 实现总结
@@ -125,7 +125,7 @@ scripts/
 ./scripts/user_management_cli.sh setup
 
 # 2. 配置数据库
-vi services/user-management/.env
+vi services/user_management/.env
 
 # 3. 执行迁移
 ./scripts/user_management_cli.sh migrate
@@ -156,7 +156,7 @@ vi services/user-management/.env
 
 ```bash
 # 进入服务目录
-cd services/user-management
+cd services/user_management
 
 # 安装依赖
 pip install -r requirements.txt
@@ -207,7 +207,7 @@ pytest tests/test_migrations.py -v
 ### Phase 1.2: Repository层 (预计2-3天)
 
 ```
-services/user-management/repositories/
+services/user_management/repositories/
 ├── base_repository.py          # Repository基类
 ├── user_repository.py          # 用户Repository
 ├── role_repository.py          # 角色Repository
@@ -289,9 +289,9 @@ services/user-management/repositories/
 - **CLI帮助**: `./scripts/user_management_cli.sh help`
 
 ### 服务文档
-- **README**: `services/user-management/README.md`
-- **迁移指南**: `services/user-management/MIGRATION_GUIDE.md`
-- **实现总结**: `services/user-management/IMPLEMENTATION_SUMMARY.md`
+- **README**: `services/user_management/README.md`
+- **迁移指南**: `services/user_management/MIGRATION_GUIDE.md`
+- **实现总结**: `services/user_management/IMPLEMENTATION_SUMMARY.md`
 
 ### 设计文档
 - **详细设计**: `openspec/changes/add-user-management-system/design.md`
@@ -342,16 +342,16 @@ services/user-management/repositories/
 
 ```bash
 # 代码格式化
-black services/user-management/
+black services/user_management/
 
 # 代码检查
-ruff check services/user-management/
+ruff check services/user_management/
 
 # 类型检查
-mypy services/user-management/
+mypy services/user_management/
 
 # 测试
-pytest services/user-management/tests/ -v --cov
+pytest services/user_management/tests/ -v --cov
 ```
 
 ## 常见问题
@@ -369,7 +369,7 @@ A: 运行 `./scripts/user_management_cli.sh status` 或使用 psql
 A: 查看 `openspec/changes/add-user-management-system/tasks.md` 选择任务
 
 ### Q: 在哪里找文档?
-A: 所有文档在 `services/user-management/` 和 `docs/` 目录
+A: 所有文档在 `services/user_management/` 和 `docs/` 目录
 
 ## 更新日志
 

@@ -210,7 +210,7 @@ CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000"]
 ## Migration Plan
 
 ### Phase 1: 紧急修复 (Day 1)
-1. 创建 `services/user-management/.env`
+1. 创建 `services/user_management/.env`
 2. 修改 `alembic/env.py` 使用环境变量
 3. 运行 `alembic upgrade head`
 4. 验证本地服务正常

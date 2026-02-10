@@ -44,15 +44,15 @@ localStorage.setItem('refresh_token', tokens.refresh_token);
 
 ### 修改文件
 
-- `services/user-management/api/auth_routes.py`: 登录响应设置 cookie
-- `services/user-management/middleware/auth.py`: 从 cookie 读取 token
+- `services/user_management/api/auth_routes.py`: 登录响应设置 cookie
+- `services/user_management/middleware/auth.py`: 从 cookie 读取 token
 - `frontend/src/stores/authStore.ts`: 移除 localStorage 操作
 - `frontend/src/api/client.ts`: 移除手动 Authorization header
 
 ### 代码示例
 
 ```python
-# services/user-management/api/auth_routes.py
+# services/user_management/api/auth_routes.py
 from fastapi import Response
 
 @router.post("/login")

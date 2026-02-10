@@ -27,7 +27,7 @@ Iteration 10 focused on implementing cursor-based pagination, completing the fin
 
 ### 1. Cursor Pagination Utilities (utils/cursor.py)
 
-**File Created**: `services/user-management/utils/cursor.py` (160 lines)
+**File Created**: `services/user_management/utils/cursor.py` (160 lines)
 
 **Purpose**: Provide cursor encoding/decoding functions for efficient pagination
 
@@ -307,31 +307,31 @@ pytest tests/test_cursor_pagination.py -v -m integration
 ## Key Deliverables
 
 ### 1. Cursor Pagination Utilities
-**File**: `services/user-management/utils/cursor.py`
+**File**: `services/user_management/utils/cursor.py`
 **Size**: 160 lines
 **Functions**: 4 (encode, decode, encode_generic, decode_generic)
 **Status**: ✅ Complete and tested
 
 ### 2. Repository Implementation
-**File**: `services/user-management/repositories/user_repository.py`
+**File**: `services/user_management/repositories/user_repository.py`
 **Method**: `get_users_cursor_paginated()`
 **Size**: +120 lines
 **Status**: ✅ Complete
 
 ### 3. Service Implementation
-**File**: `services/user-management/services/user_service.py`
+**File**: `services/user_management/services/user_service.py`
 **Method**: `get_users_cursor_paginated()`
 **Size**: +70 lines
 **Status**: ✅ Complete
 
 ### 4. API Endpoint
-**File**: `services/user-management/api/user_routes.py`
+**File**: `services/user_management/api/user_routes.py`
 **Endpoint**: `GET /api/v1/users/cursor`
 **Size**: +45 lines
 **Status**: ✅ Complete
 
 ### 5. Test Suite
-**File**: `services/user-management/tests/test_cursor_pagination.py`
+**File**: `services/user_management/tests/test_cursor_pagination.py`
 **Tests**: 18 tests (15 unit, 3 integration)
 **Size**: 220 lines
 **Status**: ✅ Complete
@@ -428,23 +428,23 @@ LIMIT 21;
 
 ## Files Created/Modified
 
-1. **services/user-management/utils/cursor.py** - ✅ CREATED
+1. **services/user_management/utils/cursor.py** - ✅ CREATED
    - Cursor encoding/decoding utilities
    - 4 functions, 160 lines
 
-2. **services/user-management/repositories/user_repository.py** - ✅ UPDATED
+2. **services/user_management/repositories/user_repository.py** - ✅ UPDATED
    - Added `get_users_cursor_paginated()` method
    - +120 lines
 
-3. **services/user-management/services/user_service.py** - ✅ UPDATED
+3. **services/user_management/services/user_service.py** - ✅ UPDATED
    - Added `get_users_cursor_paginated()` method
    - +70 lines
 
-4. **services/user-management/api/user_routes.py** - ✅ UPDATED
+4. **services/user_management/api/user_routes.py** - ✅ UPDATED
    - Added `GET /api/v1/users/cursor` endpoint
    - +45 lines
 
-5. **services/user-management/tests/test_cursor_pagination.py** - ✅ CREATED
+5. **services/user_management/tests/test_cursor_pagination.py** - ✅ CREATED
    - 18 tests (15 unit, 3 integration)
    - 220 lines
 

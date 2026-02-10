@@ -10,17 +10,17 @@ Complete mapping between code configuration locations and their documentation co
 |---------|-----------------|------------|----------------------|
 | isdp-chat | `services/isdp/chat/config.py` | 8102 | service-ports.md:L20, CLAUDE.md:L115 |
 | isdp-scheduling | `services/isdp/scheduling/config.py` | 8103 | service-ports.md:L21 |
-| isdp-llm-engine | `services/isdp/llm-engine/config.py` | 8107 | service-ports.md:L22 |
+| isdp-llm-engine | `services/isdp/llm_engine/config.py` | 8107 | service-ports.md:L22 |
 | isdp-retrieval | `services/isdp/retrieval/config.py` | 8108 | service-ports.md:L23 |
-| isdp-risk-check | `services/isdp/risk-check/config.py` | 8109 | service-ports.md:L24 |
-| isdp-ticket-gen | `services/isdp/ticket-gen/config.py` | 8110 | service-ports.md:L25 |
-| isdp-human-ai | `services/isdp/human-ai/config.py` | 8112 | service-ports.md:L26 |
+| isdp-risk-check | `services/isdp/risk_check/config.py` | 8109 | service-ports.md:L24 |
+| isdp-ticket-gen | `services/isdp/ticket_gen/config.py` | 8110 | service-ports.md:L25 |
+| isdp-human-ai | `services/isdp/human_ai/config.py` | 8112 | service-ports.md:L26 |
 
 ### FCDS Services (Fault Collaborative Decision System)
 
 | Service | Config Location | Port Range | Documentation Targets |
 |---------|-----------------|------------|----------------------|
-| fcds-alarm-fusion | `services/fcds/alarm-fusion/config.py` | 8104 | service-ports.md:L32 |
+| fcds-alarm-fusion | `services/fcds/alarm_fusion/config.py` | 8104 | service-ports.md:L32 |
 | fcds-diagnosis | `services/fcds/diagnosis/config.py` | 8105 | service-ports.md:L33 |
 | fcds-situation | `services/fcds/situation/config.py` | 8106 | service-ports.md:L34 |
 | fcds-decision | `services/fcds/decision/config.py` | 8111 | service-ports.md:L35 |
@@ -31,8 +31,8 @@ Complete mapping between code configuration locations and their documentation co
 
 | Service | Config Location | Port Range | Documentation Targets |
 |---------|-----------------|------------|----------------------|
-| gmcp-data-ingestion | `services/gmcp/data-ingestion/config.py` | 8201 | service-ports.md:L43 |
-| gmcp-time-series | `services/gmcp/time-series/config.py` | 8202 | service-ports.md:L44 |
+| gmcp-data-ingestion | `services/gmcp/data_ingestion/config.py` | 8201 | service-ports.md:L43 |
+| gmcp-time-series | `services/gmcp/time_series/config.py` | 8202 | service-ports.md:L44 |
 | gmcp-topology | `services/gmcp/topology/config.py` | 8203 | service-ports.md:L45 |
 | gmcp-knowledge | `services/gmcp/knowledge/config.py` | 8204 | service-ports.md:L46 |
 | gmcp-consistency | `services/gmcp/consistency/config.py` | 8205 | service-ports.md:L47 |

@@ -147,7 +147,7 @@
 
 ### 部署配置
 - [x] **Docker**
-  - [x] services/user-management/Dockerfile
+  - [x] services/user_management/Dockerfile
   - [x] frontend/Dockerfile
   - [x] docker-compose.yml
 - [x] **Kubernetes**
@@ -179,7 +179,7 @@
 - ✅ AuditService调用签名
 - ✅ UserRepository添加`get_user_roles_and_permissions()`
 
-**报告**: `services/user-management/INTEGRATION_TEST_REPORT.md`
+**报告**: `services/user_management/INTEGRATION_TEST_REPORT.md`
 
 ### 前端验证
 - **TypeScript编译**: ✅ 0错误

@@ -188,14 +188,14 @@ Complete the remaining 22 tasks for the `add-user-management-system` specificati
 # Database + Redis
 createdb grid_autopilot
 docker run -d -p 6379:6379 redis:7-alpine
-cd services/user-management
+cd services/user_management
 alembic upgrade head
 python scripts/migrate-demo-users.py postgresql://localhost/grid_autopilot
 ```
 
 **Step 2**: Run backend tests (1 hour)
 ```bash
-cd services/user-management
+cd services/user_management
 pytest tests/ --cov=. --cov-report=html
 ```
 

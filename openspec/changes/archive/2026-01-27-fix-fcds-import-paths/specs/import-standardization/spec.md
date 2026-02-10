@@ -20,7 +20,7 @@
 
 #### Scenario: ISDP risk-check 服务导入修复
 
-- **WHEN** 在 `services/isdp/risk-check/` 目录下运行 `python -c "from main import app"`
+- **WHEN** 在 `services/isdp/risk_check/` 目录下运行 `python -c "from main import app"`
 - **THEN** 导入成功，无 ModuleNotFoundError
 - **AND** `__init__.py` 使用相对导入 `from .module import ...`
 

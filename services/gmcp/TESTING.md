@@ -33,7 +33,7 @@ service-name/
 ### Run All Tests for a Service
 
 ```bash
-cd services/gmcp/data-ingestion
+cd services/gmcp/data_ingestion
 pytest
 ```
 

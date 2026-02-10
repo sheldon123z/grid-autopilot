@@ -290,7 +290,7 @@ Max        | [X]
 
 ```bash
 # Run load tests
-cd services/user-management
+cd services/user_management
 python scripts/load_test.py --all --host http://localhost:8001 --report results.json
 
 # Run SQL profiling
@@ -331,7 +331,7 @@ python scripts/profile_queries.py --demo
 ### A. Test Scripts Location
 
 ```
-services/user-management/scripts/
+services/user_management/scripts/
   load_test.py          # Load testing script
   profile_queries.py    # SQL profiling script
   create_test_data.py   # Test data generation

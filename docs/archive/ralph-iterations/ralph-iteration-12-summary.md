@@ -18,8 +18,8 @@ Apply query limit enforcement (implemented in Iteration 11) to all remaining rep
 ### Task 2.8.6.3: Apply Query Limits to All Repositories
 
 **Files Modified**:
-1. `services/user-management/repositories/audit_repository.py`
-2. `services/user-management/repositories/org_repository.py`
+1. `services/user_management/repositories/audit_repository.py`
+2. `services/user_management/repositories/org_repository.py`
 
 ---
 

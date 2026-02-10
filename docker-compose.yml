@@ -48,7 +48,7 @@ services:
   # REQUIRED: Set JWT_SECRET_KEY, POSTGRES_PASSWORD, REDIS_PASSWORD environment variables
   user-management:
     build:
-      context: ./services/user-management
+      context: ./services/user_management
       dockerfile: Dockerfile
     container_name: grid-autopilot-user-management
     environment:
@@ -93,7 +93,7 @@ services:
       start_period: 40s
     restart: unless-stopped
     volumes:
-      - ./services/user-management/logs:/app/logs
+      - ./services/user_management/logs:/app/logs
 
   # Frontend 已迁移到独立仓库: grid-autopilot-frontend
   # 本地开发请参考: /home/zhengxiaodong/exps/grid-autopilot-frontend

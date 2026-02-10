@@ -68,7 +68,7 @@ jobs:
           
       - name: 前端代码检查
         run: |
-          cd services/isdp/human-ai/frontend
+          cd services/isdp/human_ai/frontend
           if [ -f "package.json" ]; then
             npm ci
             npm run lint

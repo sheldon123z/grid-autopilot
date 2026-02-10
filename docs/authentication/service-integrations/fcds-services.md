@@ -170,7 +170,7 @@ data = await repository.get_all()
 ## 1. Add JWT configuration to config.py
 
 ```python
-# services/fcds/alarm-fusion/config.py
+# services/fcds/alarm_fusion/config.py
 from pydantic import Field
 
 class ServiceSettings(BaseSettings):
@@ -187,7 +187,7 @@ class ServiceSettings(BaseSettings):
 ## 2. Update main.py imports
 
 ```python
-# services/fcds/alarm-fusion/main.py
+# services/fcds/alarm_fusion/main.py
 from shared.auth import (
     get_current_user_with_org,
     require_permission,

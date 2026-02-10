@@ -46,7 +46,7 @@ echo ""
 echo "========================================="
 echo "1. Backend Unit Tests"
 echo "========================================="
-cd services/user-management
+cd services/user_management
 
 # Install dependencies if needed
 if [ ! -d "venv" ]; then
@@ -177,7 +177,7 @@ echo "========================================="
 # Coverage reports
 echo ""
 echo "Coverage Reports:"
-echo "  Backend: services/user-management/htmlcov/index.html"
+echo "  Backend: services/user_management/htmlcov/index.html"
 echo "  Frontend: frontend/coverage/index.html"
 
 # Exit with error if any tests failed

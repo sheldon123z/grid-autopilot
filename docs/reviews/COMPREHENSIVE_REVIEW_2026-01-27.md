@@ -122,7 +122,7 @@ class ConfirmRequest(BaseModel):
 
 ### 2.3 登出时 Token 未失效
 
-**位置**: `services/user-management/services/auth_service.py:227-257`
+**位置**: `services/user_management/services/auth_service.py:227-257`
 
 **问题**: 登出操作未将当前 token 加入黑名单
 
@@ -132,7 +132,7 @@ class ConfirmRequest(BaseModel):
 
 ### 2.4 Refresh Token 未轮换
 
-**位置**: `services/user-management/services/auth_service.py:259-315`
+**位置**: `services/user_management/services/auth_service.py:259-315`
 
 **问题**: 刷新 token 时旧的 refresh token 未失效
 
@@ -204,7 +204,7 @@ raise HTTPException(status_code=500, detail=f"Detection failed: {str(e)}")
 
 ### 3.3 内存 Token 黑名单
 
-**位置**: `services/user-management/utils/token_blacklist.py`
+**位置**: `services/user_management/utils/token_blacklist.py`
 
 **问题**: 服务重启后黑名单丢失
 
@@ -214,7 +214,7 @@ raise HTTPException(status_code=500, detail=f"Detection failed: {str(e)}")
 
 ### 3.4 缺少 CSRF 保护
 
-**位置**: `services/user-management/main.py:77-89`
+**位置**: `services/user_management/main.py:77-89`
 
 **问题**: 使用 `allow_credentials=True` 但无 CSRF token
 
@@ -429,7 +429,7 @@ Kubernetes 部署缺少服务隔离策略
 - `frontend/src/hooks/useAgentExecution.ts` - Agent 执行
 
 ### 后端核心文件
-- `services/user-management/` - 用户管理服务
+- `services/user_management/` - 用户管理服务
 - `services/isdp/chat/api/v1/` - 聊天 API 路由
 - `services/gmcp/*/main.py` - GMCP 服务入口
 - `services/fcds/*/main.py` - FCDS 服务入口

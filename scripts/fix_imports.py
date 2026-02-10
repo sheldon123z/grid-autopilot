@@ -17,23 +17,23 @@ PROJECT_ROOT = Path(__file__).parent.parent
 # 需要修复的服务列表
 SERVICES_TO_FIX = [
     # GMCP
-    "services/gmcp/data-ingestion",
-    "services/gmcp/time-series",
+    "services/gmcp/data_ingestion",
+    "services/gmcp/time_series",
     "services/gmcp/vision",
     "services/gmcp/nlp",
     "services/gmcp/topology",
     "services/gmcp/consistency",
     "services/gmcp/knowledge",
-    "services/gmcp/digital-twin",
+    "services/gmcp/digital_twin",
     # ISDP
-    "services/isdp/llm-engine",
+    "services/isdp/llm_engine",
     "services/isdp/retrieval",
     "services/isdp/scheduling",
-    "services/isdp/risk-check",
-    "services/isdp/ticket-gen",
-    "services/isdp/task-graph",
+    "services/isdp/risk_check",
+    "services/isdp/ticket_gen",
+    "services/isdp/task_graph",
     # FCDS
-    "services/fcds/alarm-fusion",
+    "services/fcds/alarm_fusion",
     "services/fcds/situation",
     "services/fcds/diagnosis",
     "services/fcds/decision",

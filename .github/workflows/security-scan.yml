@@ -103,7 +103,7 @@ jobs:
       - name: Build Docker images
         run: |
           # Build sample service images for scanning
-          docker build -t grid-autopilot/isdp-llm-engine:latest -f services/isdp/llm-engine/Dockerfile . || true
+          docker build -t grid-autopilot/isdp-llm-engine:latest -f services/isdp/llm_engine/Dockerfile . || true
         continue-on-error: true
 
       - name: Run Trivy container scan

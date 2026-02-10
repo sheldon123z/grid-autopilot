@@ -551,11 +551,11 @@ class HybridRetrievalPipeline:
 
 | 任务 | 文件 | 描述 |
 |-----|------|-----|
-| 1.1 | `services/gmcp/digital-twin/services/pandapower_solver.py` | PandaPower 潮流计算封装 |
-| 1.2 | `services/gmcp/digital-twin/services/network_builder.py` | 网络模型构建器 |
-| 1.3 | `services/gmcp/digital-twin/services/simulation_engine.py` | 仿真引擎实现 |
-| 1.4 | `services/gmcp/digital-twin/api/routes/simulation.py` | 仿真 API 路由 |
-| 1.5 | `services/gmcp/digital-twin/api/websocket/simulation_ws.py` | WebSocket 推送 |
+| 1.1 | `services/gmcp/digital_twin/services/pandapower_solver.py` | PandaPower 潮流计算封装 |
+| 1.2 | `services/gmcp/digital_twin/services/network_builder.py` | 网络模型构建器 |
+| 1.3 | `services/gmcp/digital_twin/services/simulation_engine.py` | 仿真引擎实现 |
+| 1.4 | `services/gmcp/digital_twin/api/routes/simulation.py` | 仿真 API 路由 |
+| 1.5 | `services/gmcp/digital_twin/api/websocket/simulation_ws.py` | WebSocket 推送 |
 | 1.6 | `tests/unit/gmcp/test_digital_twin_simulation.py` | 单元测试 |
 
 ### 4.2 第二阶段: 向量检索服务增强

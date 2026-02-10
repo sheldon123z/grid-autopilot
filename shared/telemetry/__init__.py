@@ -1,23 +1,30 @@
-"""
-Telemetry Module.
+"""Deprecated: Use shared.observability instead.
 
-Provides distributed tracing and observability for all services.
+This module is a backward-compatibility re-export layer.
+All telemetry functionality has been consolidated into shared.observability.
 """
+import warnings
 
-from .tracing import (
+warnings.warn(
+    "shared.telemetry is deprecated. Use shared.observability instead.",
+    DeprecationWarning,
+    stacklevel=2,
+)
+
+# Re-export from observability's local copy for backward compatibility
+from shared.observability.distributed_tracing import (  # noqa: F401, E402
+    setup_tracing,
+    setup_fastapi_tracing,
+    trace_function,
+    trace_async_function,
+    create_span,
     add_span_attribute,
     add_span_event,
-    create_span,
     get_trace_id,
     get_span_id,
-    setup_fastapi_tracing,
-    setup_tracing,
-    trace_async_function,
-    trace_function,
-    tracer,
-    # Cross-service propagation (Task #26)
     inject_trace_context,
     extract_trace_context,
+    tracer,
 )
 
 __all__ = [

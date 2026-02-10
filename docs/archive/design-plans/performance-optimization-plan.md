@@ -40,7 +40,7 @@ This document outlines the phased implementation plan for performance optimizati
 
 #### 1.1.1 Repository Layer Changes
 
-**File**: `services/user-management/repositories/user_repository.py`
+**File**: `services/user_management/repositories/user_repository.py`
 
 ```python
 async def get_users_cursor_paginated(
@@ -165,7 +165,7 @@ def decode_cursor(cursor: str) -> tuple[datetime, UUID]:
 
 #### 1.1.2 API Layer Changes
 
-**File**: `services/user-management/api/user_routes.py`
+**File**: `services/user_management/api/user_routes.py`
 
 ```python
 @router.get("/users/cursor")
@@ -212,7 +212,7 @@ async def get_users_cursor(
 **Testing**:
 ```bash
 # Test cursor pagination performance
-cd services/user-management
+cd services/user_management
 pytest tests/test_cursor_pagination.py -v
 
 # Benchmark vs offset pagination

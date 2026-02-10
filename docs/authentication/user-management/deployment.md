@@ -95,7 +95,7 @@ npm run preview  # or serve the dist/ folder
 
 **1. Install Dependencies:**
 ```bash
-cd services/user-management
+cd services/user_management
 python -m venv venv
 source venv/bin/activate  # On Windows: venv\Scripts\activate
 pip install -r requirements.txt
@@ -222,7 +222,7 @@ CREATE EXTENSION IF NOT EXISTS "pg_trgm";  -- For text search
 
 **3. Run Migrations:**
 ```bash
-cd services/user-management
+cd services/user_management
 alembic upgrade head
 ```
 
@@ -994,9 +994,9 @@ Next Steps:
 
 ## Additional Resources
 
-- **API Documentation**: `services/user-management/docs/API_DOCUMENTATION.md`
-- **Test Coverage**: `services/user-management/docs/TEST_COVERAGE_SUMMARY.md`
-- **OpenAPI Schema**: `services/user-management/docs/openapi.json`
+- **API Documentation**: `services/user_management/docs/API_DOCUMENTATION.md`
+- **Test Coverage**: `services/user_management/docs/TEST_COVERAGE_SUMMARY.md`
+- **OpenAPI Schema**: `services/user_management/docs/openapi.json`
 - **Swagger UI**: `http://localhost:8000/docs` (when running)
 - **Migration Guide**: `docs/MIGRATION_GUIDE.md`
 

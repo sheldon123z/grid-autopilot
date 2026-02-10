@@ -296,7 +296,7 @@ cd frontend && npm run test:e2e
 psql -U postgres -c "CREATE DATABASE grid_autopilot_test;"
 
 # 2. Start user-management service
-cd services/user-management
+cd services/user_management
 python -m venv venv
 source venv/bin/activate
 pip install -r requirements.txt
@@ -315,7 +315,7 @@ The test data seed script is now available:
 
 ```bash
 # Create test data (users, roles, permissions, organizations)
-cd services/user-management
+cd services/user_management
 python scripts/create_test_data.py
 ```
 
@@ -456,22 +456,22 @@ jobs:
 
       - name: Install backend dependencies
         run: |
-          cd services/user-management
+          cd services/user_management
           pip install -r requirements.txt
 
       - name: Run migrations
         run: |
-          cd services/user-management
+          cd services/user_management
           alembic upgrade head
 
       - name: Create test users
         run: |
-          cd services/user-management
+          cd services/user_management
           python scripts/create_test_users.py
 
       - name: Start backend service
         run: |
-          cd services/user-management
+          cd services/user_management
           uvicorn main:app --host 0.0.0.0 --port 8001 &
           sleep 5
 
@@ -512,7 +512,7 @@ jobs:
 curl http://localhost:8001/health
 
 # Start service
-cd services/user-management
+cd services/user_management
 uvicorn main:app --port 8001
 ```
 
@@ -522,7 +522,7 @@ uvicorn main:app --port 8001
 
 **Solution**:
 ```bash
-cd services/user-management
+cd services/user_management
 python scripts/create_test_users.py
 ```
 
