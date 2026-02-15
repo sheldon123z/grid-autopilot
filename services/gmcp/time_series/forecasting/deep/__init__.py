@@ -27,23 +27,30 @@ def __getattr__(name):
     """延迟导入"""
     if name == "PatchTSTForecaster":
         from forecasting.deep.patchtst_forecaster import PatchTSTForecaster
+
         return PatchTSTForecaster
     elif name == "iTransformerForecaster":
         from forecasting.deep.itransformer_forecaster import iTransformerForecaster
+
         return iTransformerForecaster
     elif name == "TimeMixerForecaster":
         from forecasting.deep.timemixer_forecaster import TimeMixerForecaster
+
         return TimeMixerForecaster
     elif name == "DLinearForecaster":
         from forecasting.deep.dlinear_forecaster import DLinearForecaster
+
         return DLinearForecaster
     elif name == "InformerForecaster":
         from forecasting.deep.informer_forecaster import InformerForecaster
+
         return InformerForecaster
     elif name == "AutoformerForecaster":
         from forecasting.deep.autoformer_forecaster import AutoformerForecaster
+
         return AutoformerForecaster
     elif name == "TimesNetForecaster":
         from forecasting.deep.timesnet_forecaster import TimesNetForecaster
+
         return TimesNetForecaster
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
