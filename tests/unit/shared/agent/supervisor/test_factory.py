@@ -9,20 +9,17 @@ Tests include:
 - Routing logic
 """
 
-import pytest
-from unittest.mock import MagicMock, patch, PropertyMock
 from datetime import datetime
+from unittest.mock import MagicMock, PropertyMock, patch
 
-from shared.agent.supervisor.factory import (
-    _create_handoff_tools,
-    _build_human_intervention_node,
-    create_grid_supervisor,
-)
-from shared.agent.supervisor.config import SupervisorConfig, AgentConfig
-from shared.agent.supervisor.intervention import (
-    HumanInterventionDecider,
-    InterventionDecision,
-)
+import pytest
+
+from shared.agent.supervisor.config import AgentConfig, SupervisorConfig
+from shared.agent.supervisor.factory import (_build_human_intervention_node,
+                                             _create_handoff_tools,
+                                             create_grid_supervisor)
+from shared.agent.supervisor.intervention import (HumanInterventionDecider,
+                                                  InterventionDecision)
 from shared.agent.supervisor.state import SupervisorPhase
 
 
@@ -46,15 +43,11 @@ class TestCreateHandoffTools:
     def test_skips_disabled_agents(self):
         """Test disabled agents are not included"""
         config = SupervisorConfig(
-            deep_research=AgentConfig(
-                name="deep_research", description="Research", enabled=True
-            ),
+            deep_research=AgentConfig(name="deep_research", description="Research", enabled=True),
             knowledge_retrieval=AgentConfig(
                 name="knowledge_retrieval", description="Knowledge", enabled=False
             ),
-            brainstorm=AgentConfig(
-                name="brainstorm", description="Brainstorm", enabled=False
-            ),
+            brainstorm=AgentConfig(name="brainstorm", description="Brainstorm", enabled=False),
         )
 
         tools = _create_handoff_tools(config)
@@ -65,15 +58,11 @@ class TestCreateHandoffTools:
     def test_all_agents_disabled(self):
         """Test with all agents disabled"""
         config = SupervisorConfig(
-            deep_research=AgentConfig(
-                name="deep_research", description="Research", enabled=False
-            ),
+            deep_research=AgentConfig(name="deep_research", description="Research", enabled=False),
             knowledge_retrieval=AgentConfig(
                 name="knowledge_retrieval", description="Knowledge", enabled=False
             ),
-            brainstorm=AgentConfig(
-                name="brainstorm", description="Brainstorm", enabled=False
-            ),
+            brainstorm=AgentConfig(name="brainstorm", description="Brainstorm", enabled=False),
         )
 
         tools = _create_handoff_tools(config)
@@ -100,9 +89,7 @@ class TestBuildHumanInterventionNode:
     def test_no_intervention_returns_empty_dict(self):
         """Test when no intervention needed"""
         decider = MagicMock(spec=HumanInterventionDecider)
-        decider.should_involve_human.return_value = InterventionDecision(
-            should_intervene=False
-        )
+        decider.should_involve_human.return_value = InterventionDecision(should_intervene=False)
 
         node_fn = _build_human_intervention_node(decider)
 
@@ -118,9 +105,7 @@ class TestBuildHumanInterventionNode:
     def test_extracts_task_text_from_message_content(self):
         """Test extraction of task text from message"""
         decider = MagicMock(spec=HumanInterventionDecider)
-        decider.should_involve_human.return_value = InterventionDecision(
-            should_intervene=False
-        )
+        decider.should_involve_human.return_value = InterventionDecision(should_intervene=False)
 
         node_fn = _build_human_intervention_node(decider)
 
@@ -143,9 +128,7 @@ class TestBuildHumanInterventionNode:
     def test_extracts_confidence_from_metadata(self):
         """Test extraction of confidence score from additional_kwargs"""
         decider = MagicMock(spec=HumanInterventionDecider)
-        decider.should_involve_human.return_value = InterventionDecision(
-            should_intervene=False
-        )
+        decider.should_involve_human.return_value = InterventionDecision(should_intervene=False)
 
         node_fn = _build_human_intervention_node(decider)
 
@@ -166,9 +149,7 @@ class TestBuildHumanInterventionNode:
     def test_uses_context_values(self):
         """Test context values are passed to decider"""
         decider = MagicMock(spec=HumanInterventionDecider)
-        decider.should_involve_human.return_value = InterventionDecision(
-            should_intervene=False
-        )
+        decider.should_involve_human.return_value = InterventionDecision(should_intervene=False)
 
         node_fn = _build_human_intervention_node(decider)
 
@@ -193,9 +174,7 @@ class TestBuildHumanInterventionNode:
     def test_handles_empty_messages(self):
         """Test with empty messages list"""
         decider = MagicMock(spec=HumanInterventionDecider)
-        decider.should_involve_human.return_value = InterventionDecision(
-            should_intervene=False
-        )
+        decider.should_involve_human.return_value = InterventionDecision(should_intervene=False)
 
         node_fn = _build_human_intervention_node(decider)
 
@@ -302,9 +281,7 @@ class TestCreateGridSupervisor:
         mock_checkpointer = MagicMock()
 
         # This should not raise an error
-        graph = create_grid_supervisor(
-            mock_llm, mock_agents, checkpointer=mock_checkpointer
-        )
+        graph = create_grid_supervisor(mock_llm, mock_agents, checkpointer=mock_checkpointer)
 
         assert graph is not None
 
@@ -339,9 +316,7 @@ class TestSupervisorRouterNode:
         mock_agent = MagicMock()
         mock_agent.invoke.return_value = {"messages": [], "output": "Test"}
 
-        return create_grid_supervisor(
-            mock_llm, {"test_agent": mock_agent}
-        )
+        return create_grid_supervisor(mock_llm, {"test_agent": mock_agent})
 
     def test_supervisor_node_exists(self, graph):
         """Test supervisor node is callable"""
@@ -402,9 +377,7 @@ class TestRoutingLogic:
         agent2 = MagicMock()
         agent2.invoke.return_value = {"messages": []}
 
-        return create_grid_supervisor(
-            mock_llm, {"agent1": agent1, "agent2": agent2}
-        )
+        return create_grid_supervisor(mock_llm, {"agent1": agent1, "agent2": agent2})
 
     def test_graph_has_entry_point(self, graph):
         """Test graph has entry point configured"""

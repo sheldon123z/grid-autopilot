@@ -249,15 +249,14 @@ class BaseRepository(Generic[ModelType]):
                     organization_id=organization_id,
                 )
                 return result is not None
-            else:
-                query = delete(self.model).where(self.model.id == id)
+            query = delete(self.model).where(self.model.id == id)
 
-                if organization_id is not None and hasattr(self.model, "organization_id"):
-                    query = query.where(self.model.organization_id == organization_id)
+            if organization_id is not None and hasattr(self.model, "organization_id"):
+                query = query.where(self.model.organization_id == organization_id)
 
-                result = await self.session.execute(query)
-                await self.session.flush()
-                return result.rowcount > 0
+            result = await self.session.execute(query)
+            await self.session.flush()
+            return result.rowcount > 0
         except Exception as e:
             logger.error(f"Error deleting {self.model.__name__} {id}: {e}")
             raise

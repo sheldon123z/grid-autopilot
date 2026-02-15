@@ -17,10 +17,11 @@ import os
 import signal
 import sys
 import time
+from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from datetime import datetime
 from pathlib import Path
-from typing import Any, AsyncGenerator, Dict, List, Optional
+from typing import Any, Dict, List, Optional
 
 import uvicorn
 from fastapi import Depends, FastAPI, Request, status
@@ -46,38 +47,21 @@ try:
     from config import ServiceSettings, get_settings
 except ImportError:  # pragma: no cover - fallback for direct module imports
     from config import ServiceSettings, get_settings  # type: ignore
-from contingency_analysis import ContingencyAnalyzer, ContingencyAnalysisResult
-from power_flow import (
-    MockPowerFlowSolver,
-    PowerFlowError,
-    PowerFlowInput,
-    PowerFlowResult,
-)
-from risk_evaluator import RiskAssessmentResult, RiskEvaluator
-from safety_checker import SafetyCheckReport, SafetyChecker
 
-# Shared infrastructure modules
-from errors import (
-    GridAutopilotError,
-    ServiceUnavailableError,
-    ValidationError,
-    setup_fastapi_error_handlers,
-)
-from health import (
-    HealthChecker,
-)
-from telemetry import (
-    setup_tracing,
-    setup_fastapi_tracing,
-    trace_async_function,
-    add_span_attribute,
-    add_span_event,
-)
-from auth import (
-    get_current_user_with_org,
-    TokenData,
-)
+from auth import TokenData, get_current_user_with_org
 from auth.integration_template import setup_service_auth
+from contingency_analysis import ContingencyAnalysisResult, ContingencyAnalyzer
+# Shared infrastructure modules
+from errors import (GridAutopilotError, ServiceUnavailableError,
+                    ValidationError, setup_fastapi_error_handlers)
+from health import HealthChecker
+from power_flow import (MockPowerFlowSolver, PowerFlowError, PowerFlowInput,
+                        PowerFlowResult)
+from risk_evaluator import RiskAssessmentResult, RiskEvaluator
+from safety_checker import SafetyChecker, SafetyCheckReport
+from telemetry import (add_span_attribute, add_span_event,
+                       setup_fastapi_tracing, setup_tracing,
+                       trace_async_function)
 
 logger = logging.getLogger(__name__)
 
@@ -101,7 +85,7 @@ class ErrorResponse(BaseModel):
 
     error: str = Field(..., description="Error type")
     message: str = Field(..., description="Error message")
-    detail: Optional[str] = Field(default=None, description="Detailed error information")
+    detail: str | None = Field(default=None, description="Detailed error information")
     timestamp: str = Field(default_factory=lambda: datetime.now().isoformat())
 
 
@@ -109,23 +93,23 @@ class PowerFlowRequest(BaseModel):
     """Request model for power flow calculation."""
 
     network_id: str = Field(..., description="Network/case identifier")
-    buses: List[Dict[str, Any]] = Field(
+    buses: list[dict[str, Any]] = Field(
         default_factory=list,
         description="Bus data list",
     )
-    lines: List[Dict[str, Any]] = Field(
+    lines: list[dict[str, Any]] = Field(
         default_factory=list,
         description="Line data list",
     )
-    transformers: List[Dict[str, Any]] = Field(
+    transformers: list[dict[str, Any]] = Field(
         default_factory=list,
         description="Transformer data list",
     )
-    generators: List[Dict[str, Any]] = Field(
+    generators: list[dict[str, Any]] = Field(
         default_factory=list,
         description="Generator data list",
     )
-    loads: List[Dict[str, Any]] = Field(
+    loads: list[dict[str, Any]] = Field(
         default_factory=list,
         description="Load data list",
     )
@@ -139,23 +123,23 @@ class ContingencyRequest(BaseModel):
     """Request model for contingency analysis."""
 
     network_id: str = Field(..., description="Network/case identifier")
-    buses: List[Dict[str, Any]] = Field(
+    buses: list[dict[str, Any]] = Field(
         default_factory=list,
         description="Bus data list",
     )
-    lines: List[Dict[str, Any]] = Field(
+    lines: list[dict[str, Any]] = Field(
         default_factory=list,
         description="Line data list",
     )
-    transformers: List[Dict[str, Any]] = Field(
+    transformers: list[dict[str, Any]] = Field(
         default_factory=list,
         description="Transformer data list",
     )
-    generators: List[Dict[str, Any]] = Field(
+    generators: list[dict[str, Any]] = Field(
         default_factory=list,
         description="Generator data list",
     )
-    loads: List[Dict[str, Any]] = Field(
+    loads: list[dict[str, Any]] = Field(
         default_factory=list,
         description="Load data list",
     )
@@ -163,13 +147,13 @@ class ContingencyRequest(BaseModel):
         default=False,
         description="Use default test network if no data provided",
     )
-    max_contingencies: Optional[int] = Field(
+    max_contingencies: int | None = Field(
         default=None,
         ge=1,
         le=1000,
         description="Maximum number of contingencies to analyze",
     )
-    exclude_elements: List[str] = Field(
+    exclude_elements: list[str] = Field(
         default_factory=list,
         description="List of element IDs to exclude from contingency analysis",
     )
@@ -179,23 +163,23 @@ class RiskAssessmentRequest(BaseModel):
     """Request model for full risk assessment."""
 
     network_id: str = Field(..., description="Network/case identifier")
-    buses: List[Dict[str, Any]] = Field(
+    buses: list[dict[str, Any]] = Field(
         default_factory=list,
         description="Bus data list",
     )
-    lines: List[Dict[str, Any]] = Field(
+    lines: list[dict[str, Any]] = Field(
         default_factory=list,
         description="Line data list",
     )
-    transformers: List[Dict[str, Any]] = Field(
+    transformers: list[dict[str, Any]] = Field(
         default_factory=list,
         description="Transformer data list",
     )
-    generators: List[Dict[str, Any]] = Field(
+    generators: list[dict[str, Any]] = Field(
         default_factory=list,
         description="Generator data list",
     )
-    loads: List[Dict[str, Any]] = Field(
+    loads: list[dict[str, Any]] = Field(
         default_factory=list,
         description="Load data list",
     )
@@ -220,11 +204,11 @@ class FullRiskAssessmentResponse(BaseModel):
     timestamp: datetime = Field(default_factory=datetime.now)
     power_flow_result: PowerFlowResult = Field(..., description="Power flow calculation result")
     risk_assessment: RiskAssessmentResult = Field(..., description="Risk assessment result")
-    safety_report: Optional[SafetyCheckReport] = Field(
+    safety_report: SafetyCheckReport | None = Field(
         default=None,
         description="Safety check report",
     )
-    contingency_result: Optional[ContingencyAnalysisResult] = Field(
+    contingency_result: ContingencyAnalysisResult | None = Field(
         default=None,
         description="Contingency analysis result",
     )
@@ -236,14 +220,14 @@ class FullRiskAssessmentResponse(BaseModel):
 # =============================================================================
 
 
-_start_time: Optional[datetime] = None
-_settings: Optional[ServiceSettings] = None
-_power_flow_solver: Optional[MockPowerFlowSolver] = None
-_contingency_analyzer: Optional[ContingencyAnalyzer] = None
-_risk_evaluator: Optional[RiskEvaluator] = None
-_safety_checker: Optional[SafetyChecker] = None
-_health_checker: Optional[HealthChecker] = None
-_shutdown_event: Optional[asyncio.Event] = None
+_start_time: datetime | None = None
+_settings: ServiceSettings | None = None
+_power_flow_solver: MockPowerFlowSolver | None = None
+_contingency_analyzer: ContingencyAnalyzer | None = None
+_risk_evaluator: RiskEvaluator | None = None
+_safety_checker: SafetyChecker | None = None
+_health_checker: HealthChecker | None = None
+_shutdown_event: asyncio.Event | None = None
 
 
 # =============================================================================
