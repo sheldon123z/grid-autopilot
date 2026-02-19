@@ -125,4 +125,5 @@ app = create_app()
 if __name__ == "__main__":
     import uvicorn
 
-    uvicorn.run(app, host="0.0.0.0", port=get_settings().PORT)
+    # 使用字符串引用避免 __main__ vs main 模块名冲突导致全局变量丢失
+    uvicorn.run("main:app", host="0.0.0.0", port=get_settings().PORT)
