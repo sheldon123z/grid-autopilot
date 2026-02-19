@@ -13,28 +13,35 @@ from fastapi.middleware.cors import CORSMiddleware
 from config import get_settings, D5000Mode
 from domain.measurement_service import MeasurementService
 from domain.topology_service import TopologyService
+from domain.alarm_service import AlarmService
 from mock.power_flow_engine import PowerFlowEngine
 from mock.network_builder import extract_topology_snapshot
+from mock.scenario_injector import ScenarioInjector
 from api.v1 import measurements as measurements_router
 from api.v1 import topology as topology_router
+from api.v1 import scenarios as scenarios_router
+from api.v1 import alarms as alarms_router
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
 measurement_service: MeasurementService = None
 topology_service: TopologyService = None
+alarm_service: AlarmService = None
+scenario_injector: ScenarioInjector = None
 _engine: PowerFlowEngine = None
 _calc_task = None
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    global measurement_service, topology_service, _engine, _calc_task
+    global measurement_service, topology_service, alarm_service, scenario_injector, _engine, _calc_task
     settings = get_settings()
     logger.info(f"Starting d5000-gateway in {settings.D5000_MODE.value.upper()} mode")
 
     measurement_service = MeasurementService()
     topology_service = TopologyService()
+    alarm_service = AlarmService()
 
     if settings.D5000_MODE == D5000Mode.MOCK:
         _engine = PowerFlowEngine(network_size=settings.PANDAPOWER_NETWORK_SIZE)
@@ -50,6 +57,12 @@ async def lifespan(app: FastAPI):
         measurements = _engine.extract_measurements(initial_result)
         measurement_service.update(measurements)
         logger.info(f"Initial measurements: {len(measurements)} points loaded")
+
+        scenario_injector = ScenarioInjector(
+            net=_engine.net,
+            alarm_callback=lambda alarm: alarm_service.push(alarm),
+        )
+        logger.info("ScenarioInjector initialized")
 
         async def on_result(result):
             ms = _engine.extract_measurements(result)
@@ -102,6 +115,8 @@ def create_app() -> FastAPI:
 
     app.include_router(measurements_router.router, prefix="/api/v1")
     app.include_router(topology_router.router, prefix="/api/v1")
+    app.include_router(scenarios_router.router, prefix="/api/v1")
+    app.include_router(alarms_router.router, prefix="/api/v1")
     return app
 
 

@@ -1,0 +1,29 @@
+services:
+  d5000-gateway:
+    build:
+      context: services/d5000-gateway
+      dockerfile: Dockerfile
+    ports:
+      - "8300:8300"
+    environment:
+      D5000_MODE: mock
+      PANDAPOWER_NETWORK_SIZE: case118
+      CALC_INTERVAL_SECONDS: "2.0"
+      KAFKA_ENABLED: "false"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8300/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  data-ingestion:
+    build:
+      context: services/gmcp/data-ingestion
+    ports:
+      - "8001:8001"
+    environment:
+      D5000_GATEWAY_URL: http://d5000-gateway:8300
+      KAFKA_ENABLED: "false"
+    depends_on:
+      d5000-gateway:
+        condition: service_healthy
