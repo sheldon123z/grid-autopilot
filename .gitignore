@@ -167,3 +167,6 @@ DOCUMENTATION_UPDATE_REPORT.md
 .vercel
 .env*.local
 frontend
+
+# Git worktrees
+.worktrees/
