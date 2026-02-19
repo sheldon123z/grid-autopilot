@@ -36,6 +36,8 @@ class PowerFlowEngine:
         self._last_converged = False
         self._last_result: Optional[PowerFlowResult] = None
         self.on_result: Optional[Callable] = None
+        from mock.load_variation import LoadVariationModel
+        self._load_model = LoadVariationModel()
         logger.info(
             f"PowerFlowEngine initialized: {network_size}, "
             f"{len(self.net.bus)} buses, {len(self.net.line)} lines"
@@ -157,6 +159,7 @@ class PowerFlowEngine:
         logger.info(f"Starting continuous power flow calculation, interval={interval_s}s")
         while True:
             loop_start = asyncio.get_event_loop().time()
+            self._load_model.apply_to_network(self.net)
             result = self.run_once()
             if self.on_result:
                 await self.on_result(result)
