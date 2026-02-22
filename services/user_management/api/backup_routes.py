@@ -10,9 +10,8 @@ Permission requirement: admin:backup (not enforced yet)
 import logging
 import sys
 from pathlib import Path
-from typing import Optional
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
 logger = logging.getLogger(__name__)
@@ -23,10 +22,10 @@ if str(_project_root) not in sys.path:
     sys.path.insert(0, str(_project_root))
 
 from shared.db.admin.backup_manager import (
-    trigger_backup,
-    list_backups,
     get_backup,
     get_backup_dir,
+    list_backups,
+    trigger_backup,
 )
 
 router = APIRouter(prefix="/api/v1/admin/backup", tags=["Database Backup"])
@@ -35,6 +34,7 @@ router = APIRouter(prefix="/api/v1/admin/backup", tags=["Database Backup"])
 # ---------------------------------------------------------------------------
 # Request / Response models
 # ---------------------------------------------------------------------------
+
 
 class TriggerBackupRequest(BaseModel):
     format: str = Field("custom", description="Backup format: custom | plain | directory")
@@ -45,10 +45,10 @@ class BackupStatusResponse(BaseModel):
     database: str
     filename: str
     status: str
-    started_at: Optional[str] = None
-    completed_at: Optional[str] = None
-    size_bytes: Optional[int] = None
-    error: Optional[str] = None
+    started_at: str | None = None
+    completed_at: str | None = None
+    size_bytes: int | None = None
+    error: str | None = None
     format: str = "custom"
 
 
@@ -61,6 +61,7 @@ class BackupListResponse(BaseModel):
 # ---------------------------------------------------------------------------
 # Endpoints
 # ---------------------------------------------------------------------------
+
 
 @router.post("/trigger", response_model=BackupStatusResponse, status_code=202)
 async def api_trigger_backup(body: TriggerBackupRequest = TriggerBackupRequest()):
@@ -140,7 +141,8 @@ async def api_list_backups():
 # Helpers
 # ---------------------------------------------------------------------------
 
-def _parse_db_url(url: str) -> tuple[str, int, str, Optional[str], str]:
+
+def _parse_db_url(url: str) -> tuple[str, int, str, str | None, str]:
     """Parse host, port, user, password, database from a SQLAlchemy URL."""
     from urllib.parse import urlparse
 

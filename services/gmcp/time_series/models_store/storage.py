@@ -1,4 +1,5 @@
 """File-system storage manager for custom model checkpoints and configs."""
+
 from __future__ import annotations
 
 import json
@@ -29,9 +30,7 @@ class ModelStorage:
     """
 
     def __init__(self, base_path: str | None = None):
-        self.base_path = Path(
-            base_path or os.environ.get("CUSTOM_MODEL_PATH", DEFAULT_MODEL_PATH)
-        )
+        self.base_path = Path(base_path or os.environ.get("CUSTOM_MODEL_PATH", DEFAULT_MODEL_PATH))
         self.base_path.mkdir(parents=True, exist_ok=True)
 
     # ------------------------------------------------------------------
@@ -61,8 +60,7 @@ class ModelStorage:
         size_mb = len(checkpoint_bytes) / (1024 * 1024)
         if size_mb > MAX_CHECKPOINT_SIZE_MB:
             raise ValueError(
-                f"Checkpoint size {size_mb:.1f} MB exceeds limit of "
-                f"{MAX_CHECKPOINT_SIZE_MB} MB"
+                f"Checkpoint size {size_mb:.1f} MB exceeds limit of " f"{MAX_CHECKPOINT_SIZE_MB} MB"
             )
 
         model_dir = self._model_dir(model_id)
@@ -71,9 +69,7 @@ class ModelStorage:
         # Write checkpoint
         checkpoint_path = model_dir / CHECKPOINT_FILENAME
         checkpoint_path.write_bytes(checkpoint_bytes)
-        logger.info(
-            "Saved checkpoint for model %s (%.1f MB)", model_id, size_mb
-        )
+        logger.info("Saved checkpoint for model %s (%.1f MB)", model_id, size_mb)
 
         # Write config
         config_path = model_dir / CONFIG_FILENAME
@@ -90,9 +86,7 @@ class ModelStorage:
         """
         config_path = self._model_dir(model_id) / CONFIG_FILENAME
         if not config_path.exists():
-            raise FileNotFoundError(
-                f"Config not found for model {model_id}: {config_path}"
-            )
+            raise FileNotFoundError(f"Config not found for model {model_id}: {config_path}")
         raw = json.loads(config_path.read_text())
         return ModelConfigSchema(**raw)
 
@@ -104,9 +98,7 @@ class ModelStorage:
         """
         ckpt = self._model_dir(model_id) / CHECKPOINT_FILENAME
         if not ckpt.exists():
-            raise FileNotFoundError(
-                f"Checkpoint not found for model {model_id}: {ckpt}"
-            )
+            raise FileNotFoundError(f"Checkpoint not found for model {model_id}: {ckpt}")
         return ckpt
 
     def delete_model(self, model_id: str) -> bool:
