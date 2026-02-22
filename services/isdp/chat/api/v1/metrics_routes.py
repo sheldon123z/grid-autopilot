@@ -29,11 +29,11 @@ class PerformanceMetric(BaseModel):
     )
     value: float = Field(..., description="指标值")
     unit: str = Field(default="ms", description="单位 (ms, score, 等)")
-    rating: Optional[Literal["good", "needs-improvement", "poor"]] = Field(
+    rating: Literal["good", "needs-improvement", "poor"] | None = Field(
         default=None, description="评级"
     )
     timestamp: int = Field(..., description="时间戳 (毫秒)")
-    context: Optional[dict] = Field(default=None, description="附加上下文")
+    context: dict | None = Field(default=None, description="附加上下文")
     url: str = Field(..., description="页面 URL")
     session_id: str = Field(..., description="会话 ID")
 
@@ -41,7 +41,7 @@ class PerformanceMetric(BaseModel):
 class MetricsBatchRequest(BaseModel):
     """批量性能指标上报请求"""
 
-    metrics: List[PerformanceMetric] = Field(..., min_length=1, max_length=100)
+    metrics: list[PerformanceMetric] = Field(..., min_length=1, max_length=100)
 
 
 class ErrorReport(BaseModel):
@@ -49,7 +49,7 @@ class ErrorReport(BaseModel):
 
     id: str = Field(..., description="错误 ID")
     message: str = Field(..., description="错误消息")
-    stack: Optional[str] = Field(default=None, description="堆栈跟踪")
+    stack: str | None = Field(default=None, description="堆栈跟踪")
     category: Literal["javascript", "promise", "resource", "api", "react", "custom"] = Field(
         default="custom", description="错误类别"
     )
@@ -59,8 +59,8 @@ class ErrorReport(BaseModel):
     timestamp: int = Field(..., description="时间戳 (毫秒)")
     url: str = Field(..., description="页面 URL")
     user_agent: str = Field(..., alias="userAgent", description="用户代理")
-    context: Optional[dict] = Field(default=None, description="附加上下文")
-    user_id: Optional[str] = Field(default=None, alias="userId", description="用户 ID")
+    context: dict | None = Field(default=None, description="附加上下文")
+    user_id: str | None = Field(default=None, alias="userId", description="用户 ID")
     session_id: str = Field(..., alias="sessionId", description="会话 ID")
     fingerprint: str = Field(..., description="错误指纹 (用于去重)")
 
@@ -71,7 +71,7 @@ class ErrorReport(BaseModel):
 class ErrorsBatchRequest(BaseModel):
     """批量错误报告请求"""
 
-    errors: List[ErrorReport] = Field(..., min_length=1, max_length=50)
+    errors: list[ErrorReport] = Field(..., min_length=1, max_length=50)
 
 
 class MetricsResponse(BaseModel):
@@ -99,9 +99,9 @@ class MetricsSummary(BaseModel):
     avg: float
     min: float
     max: float
-    p50: Optional[float] = None
-    p95: Optional[float] = None
-    p99: Optional[float] = None
+    p50: float | None = None
+    p95: float | None = None
+    p99: float | None = None
 
 
 class AggregatedMetricsResponse(BaseModel):
@@ -110,7 +110,7 @@ class AggregatedMetricsResponse(BaseModel):
     period_start: datetime
     period_end: datetime
     total_samples: int
-    metrics: List[MetricsSummary]
+    metrics: list[MetricsSummary]
 
 
 # ============================================
@@ -119,8 +119,8 @@ class AggregatedMetricsResponse(BaseModel):
 
 # Simple in-memory buffer for development
 # In production, replace with proper time-series database
-_metrics_buffer: List[dict] = []
-_errors_buffer: List[dict] = []
+_metrics_buffer: list[dict] = []
+_errors_buffer: list[dict] = []
 _error_fingerprints: set = set()  # For deduplication
 _max_buffer_size = 10000
 _max_fingerprints = 1000
@@ -140,7 +140,7 @@ def _trim_buffer() -> None:
         _error_fingerprints = set(list(_error_fingerprints)[-_max_fingerprints // 2 :])
 
 
-async def _process_metrics_batch(metrics: List[PerformanceMetric], user_id: Optional[str]) -> None:
+async def _process_metrics_batch(metrics: list[PerformanceMetric], user_id: str | None) -> None:
     """Background task to process metrics batch"""
     global _metrics_buffer
 
@@ -159,7 +159,7 @@ async def _process_metrics_batch(metrics: List[PerformanceMetric], user_id: Opti
     # Example: await timescale_client.insert_metrics(metrics)
 
 
-async def _process_errors_batch(errors: List[ErrorReport]) -> int:
+async def _process_errors_batch(errors: list[ErrorReport]) -> int:
     """Background task to process errors batch, returns deduplicated count"""
     global _errors_buffer, _error_fingerprints
 
@@ -192,7 +192,7 @@ async def _process_errors_batch(errors: List[ErrorReport]) -> int:
 async def receive_performance_metrics(
     request: MetricsBatchRequest,
     background_tasks: BackgroundTasks,
-    user_id: Optional[str] = Depends(get_current_user_id),
+    user_id: str | None = Depends(get_current_user_id),
 ) -> MetricsResponse:
     """
     接收前端性能指标批量上报
@@ -250,7 +250,7 @@ async def receive_error_reports(
 @router.get("/summary", response_model=AggregatedMetricsResponse)
 async def get_metrics_summary(
     period_hours: int = 24,
-    user_id: Optional[str] = Depends(get_current_user_id),
+    user_id: str | None = Depends(get_current_user_id),
 ) -> AggregatedMetricsResponse:
     """
     获取指标汇总统计
@@ -263,13 +263,11 @@ async def get_metrics_summary(
 
     # Filter metrics by time period
     period_metrics = [
-        m
-        for m in _metrics_buffer
-        if datetime.fromisoformat(m["received_at"]) >= period_start
+        m for m in _metrics_buffer if datetime.fromisoformat(m["received_at"]) >= period_start
     ]
 
     # Group by metric name
-    grouped: dict[str, List[float]] = {}
+    grouped: dict[str, list[float]] = {}
     for m in period_metrics:
         name = m["name"]
         if name not in grouped:
@@ -329,7 +327,7 @@ async def get_web_vitals_summary(
     }
 
     # Filter and group
-    vitals_data: dict[str, List[float]] = {k: [] for k in thresholds.keys()}
+    vitals_data: dict[str, list[float]] = {k: [] for k in thresholds}
 
     for m in _metrics_buffer:
         if datetime.fromisoformat(m["received_at"]) < period_start:
@@ -384,17 +382,16 @@ def _calculate_overall_score(vitals: dict) -> str:
 
     if all(s == "good" for s in statuses):
         return "good"
-    elif any(s == "poor" for s in statuses):
+    if any(s == "poor" for s in statuses):
         return "poor"
-    else:
-        return "needs-improvement"
+    return "needs-improvement"
 
 
 @router.get("/errors/recent")
 async def get_recent_errors(
     limit: int = 50,
-    category: Optional[str] = None,
-    severity: Optional[str] = None,
+    category: str | None = None,
+    severity: str | None = None,
 ) -> dict:
     """
     获取最近的错误报告

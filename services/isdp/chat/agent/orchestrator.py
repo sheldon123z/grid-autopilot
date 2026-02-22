@@ -13,9 +13,10 @@ MEMORY MANAGEMENT:
 import asyncio
 import logging
 import sys
-from datetime import datetime, timedelta, timezone
+from collections.abc import AsyncGenerator, Callable
+from datetime import UTC, datetime, timedelta, timezone
 from pathlib import Path
-from typing import Any, AsyncGenerator, Callable, Optional
+from typing import Any, Optional
 
 from langgraph.checkpoint.memory import MemorySaver
 from langgraph.graph import END, StateGraph
@@ -25,20 +26,14 @@ logger = logging.getLogger(__name__)
 
 sys.path.insert(0, str(Path(__file__).parent.parent.parent.parent.parent))
 
-from ..executions import ExecutionProgress, ExecutionSource, ExecutionSummary, InMemoryExecutionStore
+import contextlib
+
+from ..executions import (ExecutionProgress, ExecutionSource, ExecutionSummary,
+                          InMemoryExecutionStore)
 from .router import RouterAgent
-from .state import (
-    CardAction,
-    CardData,
-    ChatAgentState,
-    ExecutionPlan,
-    ExecutionStatus,
-    PlanStep,
-    TaskDefinition,
-    ToolCall,
-    ToolResult,
-    create_initial_chat_state,
-)
+from .state import (CardAction, CardData, ChatAgentState, ExecutionPlan,
+                    ExecutionStatus, PlanStep, TaskDefinition, ToolCall,
+                    ToolResult, create_initial_chat_state)
 
 
 class ExecutionEvent(BaseModel):
@@ -46,7 +41,7 @@ class ExecutionEvent(BaseModel):
 
     event_type: str
     data: dict[str, Any]
-    timestamp: Optional[str] = None
+    timestamp: str | None = None
 
     def __init__(self, **data):
         data.setdefault("timestamp", datetime.now().isoformat())
@@ -73,10 +68,10 @@ class ChatAgentOrchestrator:
 
     def __init__(
         self,
-        llm_client: Optional[Any] = None,
-        tool_registry: Optional[Any] = None,
-        checkpointer: Optional[Any] = None,
-        execution_store: Optional[InMemoryExecutionStore] = None,
+        llm_client: Any | None = None,
+        tool_registry: Any | None = None,
+        checkpointer: Any | None = None,
+        execution_store: InMemoryExecutionStore | None = None,
         retention_seconds: int = DEFAULT_RETENTION_SECONDS,
         max_entries: int = DEFAULT_MAX_ENTRIES,
         cleanup_interval_seconds: int = DEFAULT_CLEANUP_INTERVAL_SECONDS,
@@ -92,7 +87,7 @@ class ChatAgentOrchestrator:
         self._max_entries = max_entries
         self._cleanup_interval_seconds = cleanup_interval_seconds
         self._execution_timeout_seconds = execution_timeout_seconds
-        self._cleanup_task: Optional[asyncio.Task] = None
+        self._cleanup_task: asyncio.Task | None = None
         self._background_tasks: dict[str, asyncio.Task] = {}  # Track background execution tasks
         self._shutdown = False
         self._event_callbacks: list[Callable[[ExecutionEvent], None]] = []
@@ -119,19 +114,15 @@ class ChatAgentOrchestrator:
             for execution_id, task in list(self._background_tasks.items()):
                 if not task.done():
                     task.cancel()
-                    try:
+                    with contextlib.suppress(asyncio.CancelledError):
                         await task
-                    except asyncio.CancelledError:
-                        pass
                     self._mark_execution_terminal(execution_id, "cancelled")
             self._background_tasks.clear()
 
         if self._cleanup_task:
             self._cleanup_task.cancel()
-            try:
+            with contextlib.suppress(asyncio.CancelledError):
                 await self._cleanup_task
-            except asyncio.CancelledError:
-                pass
             self._cleanup_task = None
             logger.info("Orchestrator cleanup task stopped")
 
@@ -165,7 +156,7 @@ class ChatAgentOrchestrator:
         Note: Uses list(dict.items()) to take a snapshot and avoid
         'dictionary changed size during iteration' errors.
         """
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         cutoff = now - timedelta(seconds=self._retention_seconds)
         to_remove = []
 
@@ -174,14 +165,22 @@ class ChatAgentOrchestrator:
 
         for execution_id, entry in executions_snapshot:
             if entry.is_terminal:
-                updated_at = entry.updated_at.replace(tzinfo=timezone.utc) if entry.updated_at.tzinfo is None else entry.updated_at
+                updated_at = (
+                    entry.updated_at.replace(tzinfo=UTC)
+                    if entry.updated_at.tzinfo is None
+                    else entry.updated_at
+                )
                 if updated_at < cutoff:
                     to_remove.append(execution_id)
 
         if len(self._executions) > self._max_entries:
             # Re-snapshot for sorting since dict may have changed
             terminal_entries = sorted(
-                [(eid, e) for eid, e in list(self._executions.items()) if e.is_terminal and eid not in to_remove],
+                [
+                    (eid, e)
+                    for eid, e in list(self._executions.items())
+                    if e.is_terminal and eid not in to_remove
+                ],
                 key=lambda x: x[1].updated_at,
             )
             excess = len(self._executions) - self._max_entries
@@ -202,7 +201,7 @@ class ChatAgentOrchestrator:
             entry = self._executions[execution_id]
             entry.status = status
             entry.is_terminal = status in ("completed", "failed", "cancelled")
-            entry.updated_at = datetime.now(timezone.utc)
+            entry.updated_at = datetime.now(UTC)
 
     def get_memory_stats(self) -> dict[str, Any]:
         """Get memory usage statistics for monitoring."""
@@ -263,7 +262,9 @@ class ChatAgentOrchestrator:
                 updated_at=event.timestamp,
             )
         elif status:
-            self._execution_store.update(execution_id=execution_id, status=status, updated_at=event.timestamp)
+            self._execution_store.update(
+                execution_id=execution_id, status=status, updated_at=event.timestamp
+            )
 
     # ========== Execution Setup ==========
 
@@ -272,7 +273,7 @@ class ChatAgentOrchestrator:
         session_id: str,
         user_message: str,
         user_id: str,
-        file_ids: Optional[list[str]] = None,
+        file_ids: list[str] | None = None,
     ) -> tuple[ChatAgentState, str]:
         state = create_initial_chat_state(session_id, user_id)
         user_msg: dict[str, Any] = {"role": "user", "content": user_message}
@@ -281,7 +282,7 @@ class ChatAgentOrchestrator:
         state["messages"] = [user_msg]
 
         execution_id = state["execution_id"]
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
 
         self._executions[execution_id] = ExecutionEntry(
             state=state, status="running", created_at=now, updated_at=now, is_terminal=False
@@ -375,23 +376,34 @@ class ChatAgentOrchestrator:
             if yield_events:
                 yield ExecutionEvent(
                     event_type="status",
-                    data={"status": "completed", "execution_id": execution_id, "final_response": final_state.get("final_response")},
+                    data={
+                        "status": "completed",
+                        "execution_id": execution_id,
+                        "final_response": final_state.get("final_response"),
+                    },
                 )
 
         except Exception as e:
             self._mark_execution_terminal(execution_id, "failed")
             if self._execution_store:
-                self._execution_store.update(execution_id=execution_id, status="failed", updated_at=datetime.now().isoformat())
+                self._execution_store.update(
+                    execution_id=execution_id,
+                    status="failed",
+                    updated_at=datetime.now().isoformat(),
+                )
                 self._execution_store.append_event(
-                    execution_id=execution_id, event_type="error", timestamp=datetime.now().isoformat(), data={"error": str(e)}
+                    execution_id=execution_id,
+                    event_type="error",
+                    timestamp=datetime.now().isoformat(),
+                    data={"error": str(e)},
                 )
             if yield_events:
-                yield ExecutionEvent(event_type="error", data={"error": str(e), "execution_id": execution_id})
+                yield ExecutionEvent(
+                    event_type="error", data={"error": str(e), "execution_id": execution_id}
+                )
         finally:
-            try:
+            with contextlib.suppress(ValueError):
                 self._event_callbacks.remove(event_collector)
-            except ValueError:
-                pass
 
     def build_graph(self) -> StateGraph:
         """Build the LangGraph state graph"""
@@ -409,11 +421,25 @@ class ChatAgentOrchestrator:
         graph.add_node("deliver", self._deliver_node)
 
         graph.set_entry_point("route")
-        graph.add_conditional_edges("route", self._route_decision, {"plan": "plan", "execute": "execute", "deliver": "deliver"})
+        graph.add_conditional_edges(
+            "route",
+            self._route_decision,
+            {"plan": "plan", "execute": "execute", "deliver": "deliver"},
+        )
         graph.add_edge("plan", "execute")
-        graph.add_conditional_edges("execute", self._execute_decision, {"observe": "observe", "confirm": "confirm", "format": "format"})
-        graph.add_conditional_edges("confirm", self._confirm_decision, {"execute": "execute", "deliver": "deliver"})
-        graph.add_conditional_edges("observe", self._observe_decision, {"execute": "execute", "plan": "plan", "format": "format"})
+        graph.add_conditional_edges(
+            "execute",
+            self._execute_decision,
+            {"observe": "observe", "confirm": "confirm", "format": "format"},
+        )
+        graph.add_conditional_edges(
+            "confirm", self._confirm_decision, {"execute": "execute", "deliver": "deliver"}
+        )
+        graph.add_conditional_edges(
+            "observe",
+            self._observe_decision,
+            {"execute": "execute", "plan": "plan", "format": "format"},
+        )
         graph.add_edge("format", "deliver")
         graph.add_edge("deliver", END)
 
@@ -439,11 +465,25 @@ class ChatAgentOrchestrator:
             risk_level=result.risk_level,
         )
 
-        next_action = "deliver" if result.confidence < 0.5 else ("plan" if result.requires_planning else "execute")
+        next_action = (
+            "deliver"
+            if result.confidence < 0.5
+            else ("plan" if result.requires_planning else "execute")
+        )
 
-        self._emit_status("routed", module=result.module.value, task_type=result.task_type.value, next_action=next_action)
+        self._emit_status(
+            "routed",
+            module=result.module.value,
+            task_type=result.task_type.value,
+            next_action=next_action,
+        )
 
-        return {"task": task, "status": ExecutionStatus.ROUTING, "next_action": next_action, "updated_at": datetime.now().isoformat()}
+        return {
+            "task": task,
+            "status": ExecutionStatus.ROUTING,
+            "next_action": next_action,
+            "updated_at": datetime.now().isoformat(),
+        }
 
     async def _plan_node(self, state: ChatAgentState) -> dict:
         self._emit_status("planning", message="Generating execution plan...")
@@ -470,8 +510,15 @@ class ChatAgentOrchestrator:
         if not plan:
             task = state.get("task")
             if task and task.suggested_tools:
-                tool_results = await self._execute_tools([ToolCall(name=tool, params={}) for tool in task.suggested_tools[:1]])
-                return {"tool_results": tool_results, "status": ExecutionStatus.EXECUTING, "next_action": "format", "updated_at": datetime.now().isoformat()}
+                tool_results = await self._execute_tools(
+                    [ToolCall(name=tool, params={}) for tool in task.suggested_tools[:1]]
+                )
+                return {
+                    "tool_results": tool_results,
+                    "status": ExecutionStatus.EXECUTING,
+                    "next_action": "format",
+                    "updated_at": datetime.now().isoformat(),
+                }
             return {"next_action": "format", "updated_at": datetime.now().isoformat()}
 
         if step_index >= len(plan.steps):
@@ -480,9 +527,19 @@ class ChatAgentOrchestrator:
         current_step = plan.steps[step_index]
 
         if current_step.requires_confirmation and not state.get("user_confirmed"):
-            return {"requires_confirmation": True, "status": ExecutionStatus.CONFIRMING, "next_action": "confirm", "updated_at": datetime.now().isoformat()}
+            return {
+                "requires_confirmation": True,
+                "status": ExecutionStatus.CONFIRMING,
+                "next_action": "confirm",
+                "updated_at": datetime.now().isoformat(),
+            }
 
-        self._emit_status("executing", step=step_index + 1, total_steps=len(plan.steps), step_title=current_step.title)
+        self._emit_status(
+            "executing",
+            step=step_index + 1,
+            total_steps=len(plan.steps),
+            step_title=current_step.title,
+        )
 
         tool_results = await self._execute_tools(current_step.tools)
         current_step.status = "completed" if all(r.success for r in tool_results) else "failed"
@@ -504,7 +561,7 @@ class ChatAgentOrchestrator:
             return {"next_action": "format", "updated_at": datetime.now().isoformat()}
 
         current_step = plan.steps[step_index]
-        step_results = tool_results[-len(current_step.tools):] if current_step.tools else []
+        step_results = tool_results[-len(current_step.tools) :] if current_step.tools else []
         all_success = all(r.success for r in step_results)
 
         if not all_success:
@@ -513,23 +570,46 @@ class ChatAgentOrchestrator:
 
             if retry_count < max_retries:
                 self._emit_status("retrying", retry=retry_count + 1)
-                return {"retry_count": retry_count + 1, "next_action": "plan", "updated_at": datetime.now().isoformat()}
+                return {
+                    "retry_count": retry_count + 1,
+                    "next_action": "plan",
+                    "updated_at": datetime.now().isoformat(),
+                }
 
             errors = [r.error for r in step_results if not r.success and r.error]
-            return {"errors": errors, "status": ExecutionStatus.FAILED, "next_action": "format", "updated_at": datetime.now().isoformat()}
+            return {
+                "errors": errors,
+                "status": ExecutionStatus.FAILED,
+                "next_action": "format",
+                "updated_at": datetime.now().isoformat(),
+            }
 
         if step_index < len(plan.steps) - 1:
             self._emit_status("step_complete", step=step_index + 1, total_steps=len(plan.steps))
-            return {"current_step_index": step_index + 1, "next_action": "execute", "updated_at": datetime.now().isoformat()}
+            return {
+                "current_step_index": step_index + 1,
+                "next_action": "execute",
+                "updated_at": datetime.now().isoformat(),
+            }
 
         self._emit_status("execution_complete")
-        return {"status": ExecutionStatus.COMPLETED, "next_action": "format", "updated_at": datetime.now().isoformat()}
+        return {
+            "status": ExecutionStatus.COMPLETED,
+            "next_action": "format",
+            "updated_at": datetime.now().isoformat(),
+        }
 
     async def _confirm_node(self, state: ChatAgentState) -> dict:
-        self._emit_status("awaiting_confirmation", message="User confirmation required for this operation.")
+        self._emit_status(
+            "awaiting_confirmation", message="User confirmation required for this operation."
+        )
 
         if state.get("user_confirmed"):
-            return {"requires_confirmation": False, "next_action": "execute", "updated_at": datetime.now().isoformat()}
+            return {
+                "requires_confirmation": False,
+                "next_action": "execute",
+                "updated_at": datetime.now().isoformat(),
+            }
         return {"next_action": "deliver", "updated_at": datetime.now().isoformat()}
 
     async def _format_node(self, state: ChatAgentState) -> dict:
@@ -544,7 +624,12 @@ class ChatAgentOrchestrator:
         for card in cards:
             self._emit_event(ExecutionEvent(event_type="card", data=card.model_dump()))
 
-        return {"cards": cards, "status": ExecutionStatus.FORMATTING, "next_action": "deliver", "updated_at": datetime.now().isoformat()}
+        return {
+            "cards": cards,
+            "status": ExecutionStatus.FORMATTING,
+            "next_action": "deliver",
+            "updated_at": datetime.now().isoformat(),
+        }
 
     async def _deliver_node(self, state: ChatAgentState) -> dict:
         task = state.get("task")
@@ -560,7 +645,11 @@ class ChatAgentOrchestrator:
 
         self._emit_event(ExecutionEvent(event_type="message", data={"content": summary}))
 
-        return {"final_response": summary, "status": status, "updated_at": datetime.now().isoformat()}
+        return {
+            "final_response": summary,
+            "status": status,
+            "updated_at": datetime.now().isoformat(),
+        }
 
     # ========== Decision Functions ==========
 
@@ -589,7 +678,13 @@ class ChatAgentOrchestrator:
             ],
             "ticket": [
                 ("DATA_FETCH", "获取设备信息", "获取相关设备台账信息", ["query_topology"], False),
-                ("GENERATION", "生成票据", "根据设备和操作类型生成票据", ["generate_operation_ticket"], True),
+                (
+                    "GENERATION",
+                    "生成票据",
+                    "根据设备和操作类型生成票据",
+                    ["generate_operation_ticket"],
+                    True,
+                ),
             ],
             "report": [
                 ("DATA_FETCH", "收集数据", "收集报告所需数据", ["fetch_realtime_data"]),
@@ -625,7 +720,15 @@ class ChatAgentOrchestrator:
                 )
             ]
         else:
-            steps = [PlanStep(step_id="1", phase="EXECUTION", title="处理请求", description=task.intent, tools=[])]
+            steps = [
+                PlanStep(
+                    step_id="1",
+                    phase="EXECUTION",
+                    title="处理请求",
+                    description=task.intent,
+                    tools=[],
+                )
+            ]
 
         return ExecutionPlan(steps=steps)
 
@@ -635,7 +738,11 @@ class ChatAgentOrchestrator:
         results = []
 
         for tool in tools:
-            self._emit_event(ExecutionEvent(event_type="tool_start", data={"tool": tool.name, "params": tool.params}))
+            self._emit_event(
+                ExecutionEvent(
+                    event_type="tool_start", data={"tool": tool.name, "params": tool.params}
+                )
+            )
             start_time = datetime.now()
 
             try:
@@ -651,7 +758,12 @@ class ChatAgentOrchestrator:
                             duration_ms=int((datetime.now() - start_time).total_seconds() * 1000),
                         )
                     else:
-                        result = ToolResult(tool_call_id=tool.id, tool=tool.name, success=False, error=f"Tool '{tool.name}' not found")
+                        result = ToolResult(
+                            tool_call_id=tool.id,
+                            tool=tool.name,
+                            success=False,
+                            error=f"Tool '{tool.name}' not found",
+                        )
                 else:
                     result = ToolResult(
                         tool_call_id=tool.id,
@@ -670,7 +782,16 @@ class ChatAgentOrchestrator:
                 )
 
             results.append(result)
-            self._emit_event(ExecutionEvent(event_type="tool_end", data={"tool": tool.name, "success": result.success, "duration_ms": result.duration_ms}))
+            self._emit_event(
+                ExecutionEvent(
+                    event_type="tool_end",
+                    data={
+                        "tool": tool.name,
+                        "success": result.success,
+                        "duration_ms": result.duration_ms,
+                    },
+                )
+            )
 
         return results
 
@@ -678,7 +799,7 @@ class ChatAgentOrchestrator:
 
     async def _generate_cards(
         self,
-        task: Optional[TaskDefinition],
+        task: TaskDefinition | None,
         tool_results: list[ToolResult],
         errors: list[str],
     ) -> list[CardData]:
@@ -705,7 +826,7 @@ class ChatAgentOrchestrator:
         generator = card_configs.get(task_type, self._make_execution_log_card)
         return [generator(tool_results)]
 
-    def _find_tool_result(self, tool_results: list[ToolResult], tool_name: str) -> Optional[dict]:
+    def _find_tool_result(self, tool_results: list[ToolResult], tool_name: str) -> dict | None:
         for r in tool_results:
             if r.tool == tool_name and r.success:
                 return r.data
@@ -752,12 +873,21 @@ class ChatAgentOrchestrator:
         )
 
     def _make_query_card(self, tool_results: list[ToolResult]) -> CardData:
-        query_results = [{"source": r.tool, "data": r.data} for r in tool_results if r.success and r.data]
+        query_results = [
+            {"source": r.tool, "data": r.data} for r in tool_results if r.success and r.data
+        ]
         return CardData(
             card_type="data_display",
             title="查询结果",
-            content={"data_type": "table", "results": query_results, "timestamp": datetime.now().isoformat()},
-            actions=[CardAction(label="刷新", action="refresh"), CardAction(label="导出", action="export")],
+            content={
+                "data_type": "table",
+                "results": query_results,
+                "timestamp": datetime.now().isoformat(),
+            },
+            actions=[
+                CardAction(label="刷新", action="refresh"),
+                CardAction(label="导出", action="export"),
+            ],
         )
 
     def _make_execution_log_card(self, tool_results: list[ToolResult]) -> CardData:
@@ -768,14 +898,19 @@ class ChatAgentOrchestrator:
                 "current_step": "已完成",
                 "progress": 1.0,
                 "logs": [
-                    {"timestamp": r.timestamp, "level": "info" if r.success else "error", "tool": r.tool, "message": "执行成功" if r.success else r.error}
+                    {
+                        "timestamp": r.timestamp,
+                        "level": "info" if r.success else "error",
+                        "tool": r.tool,
+                        "message": "执行成功" if r.success else r.error,
+                    }
                     for r in tool_results
                 ],
             },
             actions=[],
         )
 
-    async def _generate_summary(self, task: Optional[TaskDefinition], cards: list[CardData]) -> str:
+    async def _generate_summary(self, task: TaskDefinition | None, cards: list[CardData]) -> str:
         if not task:
             return "请求已处理。"
 
@@ -799,32 +934,40 @@ class ChatAgentOrchestrator:
         session_id: str,
         user_message: str,
         user_id: str = "anonymous",
-        config: Optional[dict] = None,
-        file_ids: Optional[list[str]] = None,
-        timeout_seconds: Optional[int] = None,
+        config: dict | None = None,
+        file_ids: list[str] | None = None,
+        timeout_seconds: int | None = None,
     ) -> AsyncGenerator[ExecutionEvent, None]:
         """Run the agent with streaming events."""
-        state, execution_id = self._prepare_execution_state(session_id, user_message, user_id, file_ids)
+        state, execution_id = self._prepare_execution_state(
+            session_id, user_message, user_id, file_ids
+        )
         timeout = timeout_seconds or self._execution_timeout_seconds
 
-        yield ExecutionEvent(event_type="status", data={"status": "started", "execution_id": execution_id})
+        yield ExecutionEvent(
+            event_type="status", data={"status": "started", "execution_id": execution_id}
+        )
 
         try:
             async with asyncio.timeout(timeout):
-                async for event in self._run_graph(state, session_id, execution_id, yield_events=True):
+                async for event in self._run_graph(
+                    state, session_id, execution_id, yield_events=True
+                ):
                     yield event
-        except asyncio.TimeoutError:
+        except TimeoutError:
             logger.error(f"Streaming execution {execution_id} timed out after {timeout}s")
             self._mark_execution_terminal(execution_id, "failed")
-            yield ExecutionEvent(event_type="error", data={"error": f"Execution timed out after {timeout} seconds"})
+            yield ExecutionEvent(
+                event_type="error", data={"error": f"Execution timed out after {timeout} seconds"}
+            )
 
     async def start_background_execution(
         self,
         session_id: str,
         user_message: str,
         user_id: str = "anonymous",
-        file_ids: Optional[list[str]] = None,
-        timeout_seconds: Optional[int] = None,
+        file_ids: list[str] | None = None,
+        timeout_seconds: int | None = None,
     ) -> str:
         """Start execution in background without streaming.
 
@@ -838,20 +981,26 @@ class ChatAgentOrchestrator:
         Returns:
             execution_id for tracking the background task
         """
-        state, execution_id = self._prepare_execution_state(session_id, user_message, user_id, file_ids)
+        state, execution_id = self._prepare_execution_state(
+            session_id, user_message, user_id, file_ids
+        )
         timeout = timeout_seconds or self._execution_timeout_seconds
 
         async def runner():
             try:
                 async with asyncio.timeout(timeout):
-                    async for _ in self._run_graph(state, session_id, execution_id, yield_events=False):
+                    async for _ in self._run_graph(
+                        state, session_id, execution_id, yield_events=False
+                    ):
                         pass
-            except asyncio.TimeoutError:
+            except TimeoutError:
                 logger.error(f"Background execution {execution_id} timed out after {timeout}s")
                 self._mark_execution_terminal(execution_id, "failed")
                 if self._execution_store:
                     self._execution_store.append_event(
-                        execution_id, "error", data={"error": f"Execution timed out after {timeout} seconds"}
+                        execution_id,
+                        "error",
+                        data={"error": f"Execution timed out after {timeout} seconds"},
                     )
             except asyncio.CancelledError:
                 logger.info(f"Background execution {execution_id} was cancelled")
@@ -877,7 +1026,7 @@ class ChatAgentOrchestrator:
         self._background_tasks[execution_id] = task
         return execution_id
 
-    def get_execution_state(self, execution_id: str) -> Optional[dict]:
+    def get_execution_state(self, execution_id: str) -> dict | None:
         """Get current state of an execution."""
         entry = self._executions.get(execution_id)
         return {"state": entry.state, "status": entry.status} if entry else None
@@ -886,9 +1035,13 @@ class ChatAgentOrchestrator:
         if execution_id in self._executions:
             entry = self._executions[execution_id]
             entry.status = "paused"
-            entry.updated_at = datetime.now(timezone.utc)
+            entry.updated_at = datetime.now(UTC)
             if self._execution_store:
-                self._execution_store.update(execution_id=execution_id, status="paused", updated_at=datetime.now().isoformat())
+                self._execution_store.update(
+                    execution_id=execution_id,
+                    status="paused",
+                    updated_at=datetime.now().isoformat(),
+                )
             return True
         return False
 
@@ -897,9 +1050,13 @@ class ChatAgentOrchestrator:
             entry = self._executions[execution_id]
             if entry.status == "paused":
                 entry.status = "running"
-                entry.updated_at = datetime.now(timezone.utc)
+                entry.updated_at = datetime.now(UTC)
                 if self._execution_store:
-                    self._execution_store.update(execution_id=execution_id, status="running", updated_at=datetime.now().isoformat())
+                    self._execution_store.update(
+                        execution_id=execution_id,
+                        status="running",
+                        updated_at=datetime.now().isoformat(),
+                    )
                 return True
         return False
 
@@ -909,14 +1066,16 @@ class ChatAgentOrchestrator:
             task = self._background_tasks.get(execution_id)
             if task and not task.done():
                 task.cancel()
-                try:
+                with contextlib.suppress(asyncio.CancelledError):
                     await task
-                except asyncio.CancelledError:
-                    pass
                 # Task cleanup is handled by done callback
             self._mark_execution_terminal(execution_id, "cancelled")
             if self._execution_store:
-                self._execution_store.update(execution_id=execution_id, status="cancelled", updated_at=datetime.now().isoformat())
+                self._execution_store.update(
+                    execution_id=execution_id,
+                    status="cancelled",
+                    updated_at=datetime.now().isoformat(),
+                )
             return True
         return False
 
@@ -924,7 +1083,7 @@ class ChatAgentOrchestrator:
         if execution_id in self._executions:
             entry = self._executions[execution_id]
             entry.state["user_confirmed"] = confirmed
-            entry.updated_at = datetime.now(timezone.utc)
+            entry.updated_at = datetime.now(UTC)
             if self._execution_store:
                 self._execution_store.append_event(
                     execution_id=execution_id,
@@ -937,9 +1096,9 @@ class ChatAgentOrchestrator:
 
 
 def create_chat_agent_graph(
-    llm_client: Optional[Any] = None,
-    tool_registry: Optional[Any] = None,
-    execution_store: Optional[InMemoryExecutionStore] = None,
+    llm_client: Any | None = None,
+    tool_registry: Any | None = None,
+    execution_store: InMemoryExecutionStore | None = None,
 ) -> ChatAgentOrchestrator:
     """Factory function to create chat agent orchestrator.
 
@@ -949,4 +1108,6 @@ def create_chat_agent_graph(
     """
     if llm_client is not None:
         RouterAgent.configure(llm_client=llm_client)
-    return ChatAgentOrchestrator(llm_client=llm_client, tool_registry=tool_registry, execution_store=execution_store)
+    return ChatAgentOrchestrator(
+        llm_client=llm_client, tool_registry=tool_registry, execution_store=execution_store
+    )

@@ -4,14 +4,9 @@ Tests for risk controller module.
 
 import pytest
 
-from shared.security.risk import (
-    RiskLevel,
-    RiskCategory,
-    RiskOperation,
-    RiskAssessment,
-    ConfirmationRequest,
-    RiskController,
-)
+from shared.security.risk import (ConfirmationRequest, RiskAssessment,
+                                  RiskCategory, RiskController, RiskLevel,
+                                  RiskOperation)
 
 
 class TestRiskLevel:
