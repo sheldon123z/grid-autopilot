@@ -6,7 +6,7 @@ Responsible for synthesizing results, generating final outputs, and providing su
 
 import json
 import logging
-from typing import Any, Optional
+from typing import Any
 
 from pydantic import BaseModel, Field
 
@@ -91,8 +91,8 @@ class ReviewerRole(BaseRole):
 
     def __init__(
         self,
-        config: Optional[ReviewerConfig] = None,
-        llm_client: Optional[Any] = None,
+        config: ReviewerConfig | None = None,
+        llm_client: Any | None = None,
     ):
         """Initialize reviewer role.
 

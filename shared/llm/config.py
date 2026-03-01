@@ -8,7 +8,7 @@ managing LLM provider settings via environment variables or config files.
 import os
 from enum import Enum
 from functools import lru_cache
-from typing import Any, Dict, List, Optional, Union
+from typing import Any, Optional, Union
 
 from pydantic import BaseModel, Field, SecretStr, field_validator, model_validator
 
@@ -54,7 +54,7 @@ class VLLMConfig(BaseModel):
         default="Qwen/Qwen2.5-72B-Instruct",
         description="Model name to use",
     )
-    api_key: Optional[SecretStr] = Field(
+    api_key: SecretStr | None = Field(
         default=None,
         description="API key if required by vLLM server",
     )
@@ -79,8 +79,8 @@ class OpenAIConfig(BaseModel):
 
     api_key: SecretStr = Field(description="OpenAI API key")
     model: str = Field(default="gpt-4o", description="Model to use")
-    organization: Optional[str] = Field(default=None, description="Organization ID")
-    base_url: Optional[str] = Field(
+    organization: str | None = Field(default=None, description="Organization ID")
+    base_url: str | None = Field(
         default=None,
         description="Custom base URL (for proxies)",
     )
@@ -88,7 +88,7 @@ class OpenAIConfig(BaseModel):
 
     # Generation defaults
     default_temperature: float = Field(default=0.7, ge=0.0, le=2.0)
-    default_max_tokens: Optional[int] = Field(default=None, ge=1, le=128000)
+    default_max_tokens: int | None = Field(default=None, ge=1, le=128000)
 
     @field_validator("api_key", mode="before")
     @classmethod
@@ -106,7 +106,7 @@ class AnthropicConfig(BaseModel):
 
     api_key: SecretStr = Field(description="Anthropic API key")
     model: str = Field(default="claude-sonnet-4-20250514", description="Model to use")
-    base_url: Optional[str] = Field(
+    base_url: str | None = Field(
         default=None,
         description="Custom base URL",
     )
@@ -139,7 +139,7 @@ class AzureOpenAIConfig(BaseModel):
 
     # Generation defaults
     default_temperature: float = Field(default=0.7, ge=0.0, le=2.0)
-    default_max_tokens: Optional[int] = Field(default=None, ge=1, le=128000)
+    default_max_tokens: int | None = Field(default=None, ge=1, le=128000)
 
     @field_validator("api_key", mode="before")
     @classmethod
@@ -169,7 +169,7 @@ class OpenAICompatibleConfig(BaseModel):
 
     # Generation defaults
     default_temperature: float = Field(default=0.7, ge=0.0, le=2.0)
-    default_max_tokens: Optional[int] = Field(default=None, ge=1, le=128000)
+    default_max_tokens: int | None = Field(default=None, ge=1, le=128000)
 
     # Feature flags (not all compatible APIs support all features)
     supports_function_calling: bool = Field(
@@ -229,19 +229,19 @@ class OllamaConfig(BaseModel):
 
     # Generation defaults
     default_temperature: float = Field(default=0.7, ge=0.0, le=2.0)
-    default_max_tokens: Optional[int] = Field(default=4096, ge=1, le=128000)
+    default_max_tokens: int | None = Field(default=4096, ge=1, le=128000)
     default_top_p: float = Field(default=0.9, ge=0.0, le=1.0)
 
     # Ollama-specific options
-    keep_alive: Optional[str] = Field(
+    keep_alive: str | None = Field(
         default="5m",
         description="How long to keep model loaded in memory (e.g., '5m', '1h', '-1' for forever)",
     )
-    num_ctx: Optional[int] = Field(
+    num_ctx: int | None = Field(
         default=None,
         description="Context window size (overrides model default)",
     )
-    num_gpu: Optional[int] = Field(
+    num_gpu: int | None = Field(
         default=None,
         description="Number of GPU layers to use (0 = CPU only, -1 = all)",
     )
@@ -266,23 +266,19 @@ class LLMConfig(BaseModel):
     )
 
     # Provider-specific configurations
-    vllm: Optional[VLLMConfig] = Field(default=None, description="vLLM configuration")
-    openai: Optional[OpenAIConfig] = Field(default=None, description="OpenAI configuration")
-    anthropic: Optional[AnthropicConfig] = Field(
-        default=None, description="Anthropic configuration"
-    )
-    azure_openai: Optional[AzureOpenAIConfig] = Field(
+    vllm: VLLMConfig | None = Field(default=None, description="vLLM configuration")
+    openai: OpenAIConfig | None = Field(default=None, description="OpenAI configuration")
+    anthropic: AnthropicConfig | None = Field(default=None, description="Anthropic configuration")
+    azure_openai: AzureOpenAIConfig | None = Field(
         default=None, description="Azure OpenAI configuration"
     )
-    openai_compatible: Optional[OpenAICompatibleConfig] = Field(
+    openai_compatible: OpenAICompatibleConfig | None = Field(
         default=None, description="OpenAI-compatible API configuration"
     )
     openrouter: Optional["OpenRouterConfig"] = Field(
         default=None, description="OpenRouter unified API configuration"
     )
-    ollama: Optional[OllamaConfig] = Field(
-        default=None, description="Ollama local LLM configuration"
-    )
+    ollama: OllamaConfig | None = Field(default=None, description="Ollama local LLM configuration")
     deepseek: Optional["DeepSeekConfig"] = Field(
         default=None, description="DeepSeek API configuration"
     )
@@ -299,7 +295,7 @@ class LLMConfig(BaseModel):
     cache_ttl: int = Field(default=3600, ge=60, le=86400, description="Cache TTL in seconds")
 
     # Fallback providers (in order of preference)
-    fallback_providers: List[ProviderType] = Field(
+    fallback_providers: list[ProviderType] = Field(
         default_factory=list,
         description="Fallback providers if primary fails",
     )
@@ -334,7 +330,7 @@ class LLMConfig(BaseModel):
             raise ValueError("MiniMax configuration required when provider is 'minimax'")
         return self
 
-    def get_provider_config(self, provider: Optional[ProviderType] = None) -> Union[
+    def get_provider_config(self, provider: ProviderType | None = None) -> Union[
         VLLMConfig,
         OpenAIConfig,
         AnthropicConfig,
@@ -406,7 +402,7 @@ def get_llm_config_from_env() -> LLMConfig:
     provider_str = os.environ.get("LLM_PROVIDER", "vllm").lower()
     provider = ProviderType(provider_str)
 
-    config_dict: Dict[str, Any] = {"provider": provider}
+    config_dict: dict[str, Any] = {"provider": provider}
 
     # Load vLLM config
     if os.environ.get("VLLM_BASE_URL") or provider == ProviderType.VLLM:
@@ -590,18 +586,18 @@ class OpenRouterConfig(BaseModel):
 
     # Generation defaults
     default_temperature: float = Field(default=0.7, ge=0.0, le=2.0)
-    default_max_tokens: Optional[int] = Field(default=None, ge=1, le=200000)
+    default_max_tokens: int | None = Field(default=None, ge=1, le=200000)
 
     # OpenRouter-specific options
-    site_url: Optional[str] = Field(
+    site_url: str | None = Field(
         default=None,
         description="Your site URL for ranking on openrouter.ai",
     )
-    site_name: Optional[str] = Field(
+    site_name: str | None = Field(
         default=None,
         description="Your site name for display on openrouter.ai",
     )
-    provider_preferences: Optional[Dict[str, Any]] = Field(
+    provider_preferences: dict[str, Any] | None = Field(
         default=None,
         description="Provider routing preferences (e.g., prefer specific providers)",
     )
@@ -650,7 +646,7 @@ class DeepSeekConfig(BaseModel):
 
     # Generation defaults
     default_temperature: float = Field(default=0.7, ge=0.0, le=2.0)
-    default_max_tokens: Optional[int] = Field(default=4096, ge=1, le=64000)
+    default_max_tokens: int | None = Field(default=4096, ge=1, le=64000)
 
     @field_validator("api_key", mode="before")
     @classmethod
@@ -694,7 +690,7 @@ class KimiConfig(BaseModel):
 
     # Generation defaults
     default_temperature: float = Field(default=0.7, ge=0.0, le=1.0)
-    default_max_tokens: Optional[int] = Field(default=4096, ge=1, le=128000)
+    default_max_tokens: int | None = Field(default=4096, ge=1, le=128000)
 
     @field_validator("api_key", mode="before")
     @classmethod
@@ -739,10 +735,10 @@ class MiniMaxConfig(BaseModel):
 
     # Generation defaults
     default_temperature: float = Field(default=0.7, ge=0.0, le=2.0)
-    default_max_tokens: Optional[int] = Field(default=4096, ge=1, le=16000)
+    default_max_tokens: int | None = Field(default=4096, ge=1, le=16000)
 
     # MiniMax-specific options
-    tokens_to_generate: Optional[int] = Field(
+    tokens_to_generate: int | None = Field(
         default=None,
         description="Number of tokens to generate (alternative to max_tokens)",
     )

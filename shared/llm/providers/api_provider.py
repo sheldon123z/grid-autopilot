@@ -10,8 +10,9 @@ This module provides LLM providers for various remote APIs:
 
 import json
 import time
+from collections.abc import AsyncIterator, Iterator
 from datetime import datetime
-from typing import Any, AsyncIterator, Dict, Iterator, List, Optional
+from typing import Any
 
 import httpx
 
@@ -68,8 +69,8 @@ class OpenAIProvider(LLMProvider, HTTPClientMixin, OpenAIFormatMixin, StandardEr
             max_tokens=config.default_max_tokens,
         )
 
-        self._sync_client: Optional[httpx.Client] = None
-        self._async_client: Optional[httpx.AsyncClient] = None
+        self._sync_client: httpx.Client | None = None
+        self._async_client: httpx.AsyncClient | None = None
 
     @property
     def provider_name(self) -> str:
@@ -95,7 +96,7 @@ class OpenAIProvider(LLMProvider, HTTPClientMixin, OpenAIFormatMixin, StandardEr
     def _get_base_url(self) -> str:
         return self._base_url_str
 
-    def _get_headers(self) -> Dict[str, str]:
+    def _get_headers(self) -> dict[str, str]:
         headers = {
             "Content-Type": "application/json",
             "Authorization": f"Bearer {self._api_key}",
@@ -106,12 +107,12 @@ class OpenAIProvider(LLMProvider, HTTPClientMixin, OpenAIFormatMixin, StandardEr
 
     def _build_request_body(
         self,
-        messages: List[Message],
+        messages: list[Message],
         config: GenerationConfig,
         stream: bool = False,
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         """Build request body for OpenAI API."""
-        body: Dict[str, Any] = {
+        body: dict[str, Any] = {
             "model": self._model,
             "messages": [msg.to_dict() for msg in messages],
             "stream": stream,
@@ -149,22 +150,22 @@ class OpenAIProvider(LLMProvider, HTTPClientMixin, OpenAIFormatMixin, StandardEr
     def _handle_error(self, response: httpx.Response) -> None:
         self._handle_http_error(response)
 
-    def _parse_response(self, response_data: Dict[str, Any], latency_ms: float) -> LLMResponse:
+    def _parse_response(self, response_data: dict[str, Any], latency_ms: float) -> LLMResponse:
         return self._parse_openai_response(response_data, latency_ms)
 
     # Synchronous methods
     def generate(
         self,
         prompt: str,
-        config: Optional[GenerationConfig] = None,
+        config: GenerationConfig | None = None,
         **kwargs: Any,
     ) -> LLMResponse:
         return self.chat(self._messages_from_prompt(prompt), config, **kwargs)
 
     def chat(
         self,
-        messages: List[Message],
-        config: Optional[GenerationConfig] = None,
+        messages: list[Message],
+        config: GenerationConfig | None = None,
         **kwargs: Any,
     ) -> LLMResponse:
         self.validate_messages(messages)
@@ -185,15 +186,15 @@ class OpenAIProvider(LLMProvider, HTTPClientMixin, OpenAIFormatMixin, StandardEr
     def stream(
         self,
         prompt: str,
-        config: Optional[GenerationConfig] = None,
+        config: GenerationConfig | None = None,
         **kwargs: Any,
     ) -> Iterator[StreamChunk]:
         yield from self.stream_chat(self._messages_from_prompt(prompt), config, **kwargs)
 
     def stream_chat(
         self,
-        messages: List[Message],
-        config: Optional[GenerationConfig] = None,
+        messages: list[Message],
+        config: GenerationConfig | None = None,
         **kwargs: Any,
     ) -> Iterator[StreamChunk]:
         self.validate_messages(messages)
@@ -212,15 +213,15 @@ class OpenAIProvider(LLMProvider, HTTPClientMixin, OpenAIFormatMixin, StandardEr
     async def agenerate(
         self,
         prompt: str,
-        config: Optional[GenerationConfig] = None,
+        config: GenerationConfig | None = None,
         **kwargs: Any,
     ) -> LLMResponse:
         return await self.achat(self._messages_from_prompt(prompt), config, **kwargs)
 
     async def achat(
         self,
-        messages: List[Message],
-        config: Optional[GenerationConfig] = None,
+        messages: list[Message],
+        config: GenerationConfig | None = None,
         **kwargs: Any,
     ) -> LLMResponse:
         self.validate_messages(messages)
@@ -241,7 +242,7 @@ class OpenAIProvider(LLMProvider, HTTPClientMixin, OpenAIFormatMixin, StandardEr
     async def astream(
         self,
         prompt: str,
-        config: Optional[GenerationConfig] = None,
+        config: GenerationConfig | None = None,
         **kwargs: Any,
     ) -> AsyncIterator[StreamChunk]:
         async for chunk in self.astream_chat(self._messages_from_prompt(prompt), config, **kwargs):
@@ -249,8 +250,8 @@ class OpenAIProvider(LLMProvider, HTTPClientMixin, OpenAIFormatMixin, StandardEr
 
     async def astream_chat(
         self,
-        messages: List[Message],
-        config: Optional[GenerationConfig] = None,
+        messages: list[Message],
+        config: GenerationConfig | None = None,
         **kwargs: Any,
     ) -> AsyncIterator[StreamChunk]:
         self.validate_messages(messages)
@@ -295,8 +296,8 @@ class AnthropicProvider(LLMProvider, HTTPClientMixin, StandardErrorHandler):
             max_tokens=config.default_max_tokens,
         )
 
-        self._sync_client: Optional[httpx.Client] = None
-        self._async_client: Optional[httpx.AsyncClient] = None
+        self._sync_client: httpx.Client | None = None
+        self._async_client: httpx.AsyncClient | None = None
 
     @property
     def provider_name(self) -> str:
@@ -321,7 +322,7 @@ class AnthropicProvider(LLMProvider, HTTPClientMixin, StandardErrorHandler):
     def _get_base_url(self) -> str:
         return self._base_url_str
 
-    def _get_headers(self) -> Dict[str, str]:
+    def _get_headers(self) -> dict[str, str]:
         return {
             "Content-Type": "application/json",
             "x-api-key": self._api_key,
@@ -331,9 +332,7 @@ class AnthropicProvider(LLMProvider, HTTPClientMixin, StandardErrorHandler):
     def _get_error_prefix(self) -> str:
         return "Anthropic"
 
-    def _convert_messages(
-        self, messages: List[Message]
-    ) -> tuple[Optional[str], List[Dict[str, Any]]]:
+    def _convert_messages(self, messages: list[Message]) -> tuple[str | None, list[dict[str, Any]]]:
         """Convert messages to Anthropic format, extracting system message."""
         system_prompt = None
         converted = []
@@ -349,14 +348,14 @@ class AnthropicProvider(LLMProvider, HTTPClientMixin, StandardErrorHandler):
 
     def _build_request_body(
         self,
-        messages: List[Message],
+        messages: list[Message],
         config: GenerationConfig,
         stream: bool = False,
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         """Build request body for Anthropic API."""
         system_prompt, converted_messages = self._convert_messages(messages)
 
-        body: Dict[str, Any] = {
+        body: dict[str, Any] = {
             "model": self._model,
             "messages": converted_messages,
             "max_tokens": config.max_tokens or 4096,
@@ -383,7 +382,7 @@ class AnthropicProvider(LLMProvider, HTTPClientMixin, StandardErrorHandler):
     def _handle_error(self, response: httpx.Response) -> None:
         self._handle_http_error(response)
 
-    def _parse_response(self, response_data: Dict[str, Any], latency_ms: float) -> LLMResponse:
+    def _parse_response(self, response_data: dict[str, Any], latency_ms: float) -> LLMResponse:
         """Parse Anthropic API response."""
         content_blocks = response_data.get("content", [])
         text_content = ""
@@ -414,10 +413,10 @@ class AnthropicProvider(LLMProvider, HTTPClientMixin, StandardErrorHandler):
             latency_ms=latency_ms,
         )
 
-    def _messages_from_prompt(self, prompt: str) -> List[Message]:
+    def _messages_from_prompt(self, prompt: str) -> list[Message]:
         return [Message(role=MessageRole.USER, content=prompt)]
 
-    def _parse_anthropic_stream_event(self, event_data: Dict[str, Any]) -> Optional[StreamChunk]:
+    def _parse_anthropic_stream_event(self, event_data: dict[str, Any]) -> StreamChunk | None:
         """Parse a single Anthropic SSE event."""
         event_type = event_data.get("type")
 
@@ -451,9 +450,7 @@ class AnthropicProvider(LLMProvider, HTTPClientMixin, StandardErrorHandler):
             except json.JSONDecodeError:
                 continue
 
-    async def _aiter_anthropic_stream(
-        self, response: httpx.Response
-    ) -> AsyncIterator[StreamChunk]:
+    async def _aiter_anthropic_stream(self, response: httpx.Response) -> AsyncIterator[StreamChunk]:
         """Iterate over Anthropic SSE stream (async)."""
         async for line in response.aiter_lines():
             if not line or not line.startswith("data: "):
@@ -473,15 +470,15 @@ class AnthropicProvider(LLMProvider, HTTPClientMixin, StandardErrorHandler):
     def generate(
         self,
         prompt: str,
-        config: Optional[GenerationConfig] = None,
+        config: GenerationConfig | None = None,
         **kwargs: Any,
     ) -> LLMResponse:
         return self.chat(self._messages_from_prompt(prompt), config, **kwargs)
 
     def chat(
         self,
-        messages: List[Message],
-        config: Optional[GenerationConfig] = None,
+        messages: list[Message],
+        config: GenerationConfig | None = None,
         **kwargs: Any,
     ) -> LLMResponse:
         self.validate_messages(messages)
@@ -502,15 +499,15 @@ class AnthropicProvider(LLMProvider, HTTPClientMixin, StandardErrorHandler):
     def stream(
         self,
         prompt: str,
-        config: Optional[GenerationConfig] = None,
+        config: GenerationConfig | None = None,
         **kwargs: Any,
     ) -> Iterator[StreamChunk]:
         yield from self.stream_chat(self._messages_from_prompt(prompt), config, **kwargs)
 
     def stream_chat(
         self,
-        messages: List[Message],
-        config: Optional[GenerationConfig] = None,
+        messages: list[Message],
+        config: GenerationConfig | None = None,
         **kwargs: Any,
     ) -> Iterator[StreamChunk]:
         self.validate_messages(messages)
@@ -529,15 +526,15 @@ class AnthropicProvider(LLMProvider, HTTPClientMixin, StandardErrorHandler):
     async def agenerate(
         self,
         prompt: str,
-        config: Optional[GenerationConfig] = None,
+        config: GenerationConfig | None = None,
         **kwargs: Any,
     ) -> LLMResponse:
         return await self.achat(self._messages_from_prompt(prompt), config, **kwargs)
 
     async def achat(
         self,
-        messages: List[Message],
-        config: Optional[GenerationConfig] = None,
+        messages: list[Message],
+        config: GenerationConfig | None = None,
         **kwargs: Any,
     ) -> LLMResponse:
         self.validate_messages(messages)
@@ -558,7 +555,7 @@ class AnthropicProvider(LLMProvider, HTTPClientMixin, StandardErrorHandler):
     async def astream(
         self,
         prompt: str,
-        config: Optional[GenerationConfig] = None,
+        config: GenerationConfig | None = None,
         **kwargs: Any,
     ) -> AsyncIterator[StreamChunk]:
         async for chunk in self.astream_chat(self._messages_from_prompt(prompt), config, **kwargs):
@@ -566,8 +563,8 @@ class AnthropicProvider(LLMProvider, HTTPClientMixin, StandardErrorHandler):
 
     async def astream_chat(
         self,
-        messages: List[Message],
-        config: Optional[GenerationConfig] = None,
+        messages: list[Message],
+        config: GenerationConfig | None = None,
         **kwargs: Any,
     ) -> AsyncIterator[StreamChunk]:
         self.validate_messages(messages)
@@ -613,8 +610,8 @@ class AzureOpenAIProvider(LLMProvider, HTTPClientMixin, OpenAIFormatMixin, Stand
             max_tokens=config.default_max_tokens,
         )
 
-        self._sync_client: Optional[httpx.Client] = None
-        self._async_client: Optional[httpx.AsyncClient] = None
+        self._sync_client: httpx.Client | None = None
+        self._async_client: httpx.AsyncClient | None = None
 
     @property
     def provider_name(self) -> str:
@@ -639,7 +636,7 @@ class AzureOpenAIProvider(LLMProvider, HTTPClientMixin, OpenAIFormatMixin, Stand
     def _get_base_url(self) -> str:
         return f"{self._endpoint}/openai/deployments/{self._deployment}"
 
-    def _get_headers(self) -> Dict[str, str]:
+    def _get_headers(self) -> dict[str, str]:
         return {
             "Content-Type": "application/json",
             "api-key": self._api_key,
@@ -653,12 +650,12 @@ class AzureOpenAIProvider(LLMProvider, HTTPClientMixin, OpenAIFormatMixin, Stand
 
     def _build_request_body(
         self,
-        messages: List[Message],
+        messages: list[Message],
         config: GenerationConfig,
         stream: bool = False,
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         """Build request body for Azure OpenAI API."""
-        body: Dict[str, Any] = {
+        body: dict[str, Any] = {
             "messages": [msg.to_dict() for msg in messages],
             "stream": stream,
         }
@@ -691,22 +688,22 @@ class AzureOpenAIProvider(LLMProvider, HTTPClientMixin, OpenAIFormatMixin, Stand
     def _handle_error(self, response: httpx.Response) -> None:
         self._handle_http_error(response)
 
-    def _parse_response(self, response_data: Dict[str, Any], latency_ms: float) -> LLMResponse:
+    def _parse_response(self, response_data: dict[str, Any], latency_ms: float) -> LLMResponse:
         return self._parse_openai_response(response_data, latency_ms)
 
     # Synchronous methods
     def generate(
         self,
         prompt: str,
-        config: Optional[GenerationConfig] = None,
+        config: GenerationConfig | None = None,
         **kwargs: Any,
     ) -> LLMResponse:
         return self.chat(self._messages_from_prompt(prompt), config, **kwargs)
 
     def chat(
         self,
-        messages: List[Message],
-        config: Optional[GenerationConfig] = None,
+        messages: list[Message],
+        config: GenerationConfig | None = None,
         **kwargs: Any,
     ) -> LLMResponse:
         self.validate_messages(messages)
@@ -727,15 +724,15 @@ class AzureOpenAIProvider(LLMProvider, HTTPClientMixin, OpenAIFormatMixin, Stand
     def stream(
         self,
         prompt: str,
-        config: Optional[GenerationConfig] = None,
+        config: GenerationConfig | None = None,
         **kwargs: Any,
     ) -> Iterator[StreamChunk]:
         yield from self.stream_chat(self._messages_from_prompt(prompt), config, **kwargs)
 
     def stream_chat(
         self,
-        messages: List[Message],
-        config: Optional[GenerationConfig] = None,
+        messages: list[Message],
+        config: GenerationConfig | None = None,
         **kwargs: Any,
     ) -> Iterator[StreamChunk]:
         self.validate_messages(messages)
@@ -754,15 +751,15 @@ class AzureOpenAIProvider(LLMProvider, HTTPClientMixin, OpenAIFormatMixin, Stand
     async def agenerate(
         self,
         prompt: str,
-        config: Optional[GenerationConfig] = None,
+        config: GenerationConfig | None = None,
         **kwargs: Any,
     ) -> LLMResponse:
         return await self.achat(self._messages_from_prompt(prompt), config, **kwargs)
 
     async def achat(
         self,
-        messages: List[Message],
-        config: Optional[GenerationConfig] = None,
+        messages: list[Message],
+        config: GenerationConfig | None = None,
         **kwargs: Any,
     ) -> LLMResponse:
         self.validate_messages(messages)
@@ -783,7 +780,7 @@ class AzureOpenAIProvider(LLMProvider, HTTPClientMixin, OpenAIFormatMixin, Stand
     async def astream(
         self,
         prompt: str,
-        config: Optional[GenerationConfig] = None,
+        config: GenerationConfig | None = None,
         **kwargs: Any,
     ) -> AsyncIterator[StreamChunk]:
         async for chunk in self.astream_chat(self._messages_from_prompt(prompt), config, **kwargs):
@@ -791,8 +788,8 @@ class AzureOpenAIProvider(LLMProvider, HTTPClientMixin, OpenAIFormatMixin, Stand
 
     async def astream_chat(
         self,
-        messages: List[Message],
-        config: Optional[GenerationConfig] = None,
+        messages: list[Message],
+        config: GenerationConfig | None = None,
         **kwargs: Any,
     ) -> AsyncIterator[StreamChunk]:
         self.validate_messages(messages)
@@ -847,8 +844,8 @@ class OpenAICompatibleProvider(
             max_tokens=config.default_max_tokens,
         )
 
-        self._sync_client: Optional[httpx.Client] = None
-        self._async_client: Optional[httpx.AsyncClient] = None
+        self._sync_client: httpx.Client | None = None
+        self._async_client: httpx.AsyncClient | None = None
 
     @property
     def provider_name(self) -> str:
@@ -873,7 +870,7 @@ class OpenAICompatibleProvider(
     def _get_base_url(self) -> str:
         return self._base_url_str
 
-    def _get_headers(self) -> Dict[str, str]:
+    def _get_headers(self) -> dict[str, str]:
         return {
             "Content-Type": "application/json",
             "Authorization": f"Bearer {self._api_key}",
@@ -884,12 +881,12 @@ class OpenAICompatibleProvider(
 
     def _build_request_body(
         self,
-        messages: List[Message],
+        messages: list[Message],
         config: GenerationConfig,
         stream: bool = False,
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         """Build request body for OpenAI-compatible API."""
-        body: Dict[str, Any] = {
+        body: dict[str, Any] = {
             "model": self._model,
             "messages": [msg.to_dict() for msg in messages],
             "stream": stream,
@@ -921,7 +918,7 @@ class OpenAICompatibleProvider(
     def _handle_error(self, response: httpx.Response) -> None:
         self._handle_http_error(response)
 
-    def _parse_response(self, response_data: Dict[str, Any], latency_ms: float) -> LLMResponse:
+    def _parse_response(self, response_data: dict[str, Any], latency_ms: float) -> LLMResponse:
         return self._parse_openai_response(response_data, latency_ms)
 
     def _check_streaming_support(self) -> None:
@@ -936,15 +933,15 @@ class OpenAICompatibleProvider(
     def generate(
         self,
         prompt: str,
-        config: Optional[GenerationConfig] = None,
+        config: GenerationConfig | None = None,
         **kwargs: Any,
     ) -> LLMResponse:
         return self.chat(self._messages_from_prompt(prompt), config, **kwargs)
 
     def chat(
         self,
-        messages: List[Message],
-        config: Optional[GenerationConfig] = None,
+        messages: list[Message],
+        config: GenerationConfig | None = None,
         **kwargs: Any,
     ) -> LLMResponse:
         self.validate_messages(messages)
@@ -965,7 +962,7 @@ class OpenAICompatibleProvider(
     def stream(
         self,
         prompt: str,
-        config: Optional[GenerationConfig] = None,
+        config: GenerationConfig | None = None,
         **kwargs: Any,
     ) -> Iterator[StreamChunk]:
         self._check_streaming_support()
@@ -973,8 +970,8 @@ class OpenAICompatibleProvider(
 
     def stream_chat(
         self,
-        messages: List[Message],
-        config: Optional[GenerationConfig] = None,
+        messages: list[Message],
+        config: GenerationConfig | None = None,
         **kwargs: Any,
     ) -> Iterator[StreamChunk]:
         self._check_streaming_support()
@@ -994,15 +991,15 @@ class OpenAICompatibleProvider(
     async def agenerate(
         self,
         prompt: str,
-        config: Optional[GenerationConfig] = None,
+        config: GenerationConfig | None = None,
         **kwargs: Any,
     ) -> LLMResponse:
         return await self.achat(self._messages_from_prompt(prompt), config, **kwargs)
 
     async def achat(
         self,
-        messages: List[Message],
-        config: Optional[GenerationConfig] = None,
+        messages: list[Message],
+        config: GenerationConfig | None = None,
         **kwargs: Any,
     ) -> LLMResponse:
         self.validate_messages(messages)
@@ -1023,7 +1020,7 @@ class OpenAICompatibleProvider(
     async def astream(
         self,
         prompt: str,
-        config: Optional[GenerationConfig] = None,
+        config: GenerationConfig | None = None,
         **kwargs: Any,
     ) -> AsyncIterator[StreamChunk]:
         self._check_streaming_support()
@@ -1032,8 +1029,8 @@ class OpenAICompatibleProvider(
 
     async def astream_chat(
         self,
-        messages: List[Message],
-        config: Optional[GenerationConfig] = None,
+        messages: list[Message],
+        config: GenerationConfig | None = None,
         **kwargs: Any,
     ) -> AsyncIterator[StreamChunk]:
         self._check_streaming_support()

@@ -1,5 +1,5 @@
 from enum import Enum
-from typing import Optional
+
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -40,7 +40,7 @@ class Settings(BaseSettings):
     KAFKA_ENABLED: bool = False  # Mock 下默认关闭，避免依赖 Kafka
 
 
-_settings: Optional[Settings] = None
+_settings: Settings | None = None
 
 
 def get_settings() -> Settings:
