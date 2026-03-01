@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from datetime import datetime, timezone
+from datetime import UTC, datetime, timezone
 from decimal import Decimal
 from typing import Any, Optional
 from uuid import UUID
@@ -21,13 +21,8 @@ import asyncpg
 
 from ..repositories.execution_repository import ExecutionRepository
 from .config import ExecutionConfig
-from .models import (
-    ExecutionDetail,
-    ExecutionEventRecord,
-    ExecutionProgress,
-    ExecutionSource,
-    ExecutionSummary,
-)
+from .models import (ExecutionDetail, ExecutionEventRecord, ExecutionProgress,
+                     ExecutionSource, ExecutionSummary)
 from .store import TERMINAL_STATUSES, ExecutionLimitError
 
 logger = logging.getLogger(__name__)
@@ -113,8 +108,8 @@ class PostgresExecutionStore:
 
     def list(
         self,
-        session_id: Optional[str] = None,
-        status: Optional[str] = None,
+        session_id: str | None = None,
+        status: str | None = None,
         limit: int = 20,
     ) -> list[ExecutionSummary]:
         """List executions with optional filters.
@@ -123,21 +118,21 @@ class PostgresExecutionStore:
         """
         return self._run_sync(self.list_async(session_id, status, limit))
 
-    def get(self, execution_id: str) -> Optional[ExecutionSummary]:
+    def get(self, execution_id: str) -> ExecutionSummary | None:
         """Get an execution summary by ID.
 
         WARNING: Do not call from async context. Use get_async instead.
         """
         return self._run_sync(self.get_async(execution_id))
 
-    def get_detail(self, execution_id: str) -> Optional[ExecutionDetail]:
+    def get_detail(self, execution_id: str) -> ExecutionDetail | None:
         """Get detailed execution information.
 
         WARNING: Do not call from async context. Use get_detail_async instead.
         """
         return self._run_sync(self.get_detail_async(execution_id))
 
-    def update(self, execution_id: str, **updates) -> Optional[ExecutionSummary]:
+    def update(self, execution_id: str, **updates) -> ExecutionSummary | None:
         """Update an execution record.
 
         WARNING: Do not call from async context. Use update_async instead.
@@ -148,9 +143,9 @@ class PostgresExecutionStore:
         self,
         execution_id: str,
         progress: ExecutionProgress,
-        status: Optional[str] = None,
-        updated_at: Optional[str] = None,
-    ) -> Optional[ExecutionSummary]:
+        status: str | None = None,
+        updated_at: str | None = None,
+    ) -> ExecutionSummary | None:
         """Update execution progress.
 
         WARNING: Do not call from async context. Use update_progress_async instead.
@@ -165,14 +160,12 @@ class PostgresExecutionStore:
         event_type: str,
         timestamp: str,
         data: dict,
-    ) -> Optional[ExecutionEventRecord]:
+    ) -> ExecutionEventRecord | None:
         """Append an event to the execution's event stream.
 
         WARNING: Do not call from async context. Use append_event_async instead.
         """
-        return self._run_sync(
-            self.append_event_async(execution_id, event_type, timestamp, data)
-        )
+        return self._run_sync(self.append_event_async(execution_id, event_type, timestamp, data))
 
     def get_events(
         self,
@@ -184,27 +177,23 @@ class PostgresExecutionStore:
 
         WARNING: Do not call from async context. Use get_events_async instead.
         """
-        return self._run_sync(
-            self.get_events_async(execution_id, after_cursor, limit)
-        )
+        return self._run_sync(self.get_events_async(execution_id, after_cursor, limit))
 
     def update_result(
         self,
         execution_id: str,
-        cards: Optional[list[dict]] = None,
-        errors: Optional[list[str]] = None,
-        final_response: Optional[str] = None,
+        cards: list[dict] | None = None,
+        errors: list[str] | None = None,
+        final_response: str | None = None,
     ) -> None:
         """Update execution results.
 
         WARNING: Do not call from async context. Use update_result_async instead.
         """
-        self._run_sync(
-            self.update_result_async(execution_id, cards, errors, final_response)
-        )
+        self._run_sync(self.update_result_async(execution_id, cards, errors, final_response))
 
     def update_source(
-        self, execution_id: str, source: ExecutionSource, source_ref: Optional[str]
+        self, execution_id: str, source: ExecutionSource, source_ref: str | None
     ) -> None:
         """Update execution source information.
 
@@ -243,8 +232,8 @@ class PostgresExecutionStore:
 
     async def list_async(
         self,
-        session_id: Optional[str] = None,
-        status: Optional[str] = None,
+        session_id: str | None = None,
+        status: str | None = None,
         limit: int = 20,
     ) -> list[ExecutionSummary]:
         """Async version: List executions with optional filters."""
@@ -265,10 +254,10 @@ class PostgresExecutionStore:
         user_id: str,
         page: int = 1,
         page_size: int = 20,
-        status: Optional[str] = None,
-        statuses: Optional[list[str]] = None,
-        start_time: Optional[datetime] = None,
-        end_time: Optional[datetime] = None,
+        status: str | None = None,
+        statuses: list[str] | None = None,
+        start_time: datetime | None = None,
+        end_time: datetime | None = None,
     ) -> tuple[list[ExecutionSummary], int]:
         """List executions for a user with full pagination support."""
         rows, total = await self._repo.list_executions(
@@ -282,12 +271,12 @@ class PostgresExecutionStore:
         )
         return [self._row_to_summary(r) for r in rows], total
 
-    async def get_async(self, execution_id: str) -> Optional[ExecutionSummary]:
+    async def get_async(self, execution_id: str) -> ExecutionSummary | None:
         """Async version: Get an execution summary by ID."""
         row = await self._repo.get_execution(UUID(execution_id))
         return self._row_to_summary(row) if row else None
 
-    async def get_detail_async(self, execution_id: str) -> Optional[ExecutionDetail]:
+    async def get_detail_async(self, execution_id: str) -> ExecutionDetail | None:
         """Async version: Get detailed execution information."""
         row = await self._repo.get_execution(UUID(execution_id))
         if not row:
@@ -301,9 +290,7 @@ class PostgresExecutionStore:
             final_response=row.get("final_response"),
         )
 
-    async def update_async(
-        self, execution_id: str, **updates
-    ) -> Optional[ExecutionSummary]:
+    async def update_async(self, execution_id: str, **updates) -> ExecutionSummary | None:
         """Async version: Update an execution record."""
         # Handle status enum
         status = updates.get("status")
@@ -312,12 +299,11 @@ class PostgresExecutionStore:
 
         # Handle progress object
         progress = updates.pop("progress", None)
-        if progress:
-            if isinstance(progress, ExecutionProgress):
-                updates["progress_percentage"] = Decimal(str(progress.percentage))
-                updates["current_step"] = progress.current_step
-                updates["total_steps"] = progress.total_steps
-                updates["step_title"] = progress.step_title
+        if progress and isinstance(progress, ExecutionProgress):
+            updates["progress_percentage"] = Decimal(str(progress.percentage))
+            updates["current_step"] = progress.current_step
+            updates["total_steps"] = progress.total_steps
+            updates["step_title"] = progress.step_title
 
         # Check for terminal status
         status_val = updates.get("status")
@@ -342,9 +328,9 @@ class PostgresExecutionStore:
         self,
         execution_id: str,
         progress: ExecutionProgress,
-        status: Optional[str] = None,
-        updated_at: Optional[str] = None,
-    ) -> Optional[ExecutionSummary]:
+        status: str | None = None,
+        updated_at: str | None = None,
+    ) -> ExecutionSummary | None:
         """Async version: Update execution progress."""
         row = await self._repo.update_execution(
             execution_id=UUID(execution_id),
@@ -362,7 +348,7 @@ class PostgresExecutionStore:
         event_type: str,
         timestamp: str,
         data: dict,
-    ) -> Optional[ExecutionEventRecord]:
+    ) -> ExecutionEventRecord | None:
         """Async version: Append an event to the execution's event stream."""
         try:
             row = await self._repo.append_event(
@@ -416,9 +402,9 @@ class PostgresExecutionStore:
     async def update_result_async(
         self,
         execution_id: str,
-        cards: Optional[list[dict]] = None,
-        errors: Optional[list[str]] = None,
-        final_response: Optional[str] = None,
+        cards: list[dict] | None = None,
+        errors: list[str] | None = None,
+        final_response: str | None = None,
     ) -> None:
         """Async version: Update execution results."""
         updates: dict[str, Any] = {}
@@ -430,17 +416,13 @@ class PostgresExecutionStore:
             updates["final_response"] = final_response
 
         if updates:
-            await self._repo.update_execution(
-                execution_id=UUID(execution_id), **updates
-            )
+            await self._repo.update_execution(execution_id=UUID(execution_id), **updates)
 
     # =========================================================================
     # Service Recovery Methods
     # =========================================================================
 
-    async def recover_stale_executions(
-        self, stale_threshold_minutes: int = 10
-    ) -> int:
+    async def recover_stale_executions(self, stale_threshold_minutes: int = 10) -> int:
         """Mark stale running executions as failed.
 
         This should be called on service startup to clean up orphaned executions
@@ -511,14 +493,14 @@ class PostgresExecutionStore:
             source_ref=row.get("source_ref"),
             title=row.get("title"),
             status=row.get("status", "pending"),
-            created_at=created_at or datetime.now(timezone.utc).isoformat(),
-            updated_at=updated_at or datetime.now(timezone.utc).isoformat(),
+            created_at=created_at or datetime.now(UTC).isoformat(),
+            updated_at=updated_at or datetime.now(UTC).isoformat(),
             completed_at=completed_at,
             progress=progress,
         )
 
     @staticmethod
-    def _convert_errors(errors: Optional[list[str]]) -> Optional[list[dict]]:
+    def _convert_errors(errors: list[str] | None) -> list[dict] | None:
         """Convert error strings to error objects."""
         if errors is None:
             return None
