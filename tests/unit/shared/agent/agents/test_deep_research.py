@@ -7,23 +7,21 @@ Tests include:
 - System prompt configuration
 """
 
-import pytest
-from unittest.mock import MagicMock, patch
 from datetime import datetime
+from unittest.mock import MagicMock, patch
 
-from shared.agent.agents.deep_research import (
-    create_todo_list,
-    update_todo_item,
-    save_research_context,
-    query_knowledge_graph,
-    search_vector_db,
-    query_time_series,
-    web_search,
-    get_deep_research_tools,
-    create_deep_research_agent,
-    DEFAULT_SYSTEM_PROMPT,
-    GRID_SERVICE_TOOLS_DESCRIPTION,
-)
+import pytest
+
+from shared.agent.agents.deep_research import (DEFAULT_SYSTEM_PROMPT,
+                                               GRID_SERVICE_TOOLS_DESCRIPTION,
+                                               create_deep_research_agent,
+                                               create_todo_list,
+                                               get_deep_research_tools,
+                                               query_knowledge_graph,
+                                               query_time_series,
+                                               save_research_context,
+                                               search_vector_db,
+                                               update_todo_item, web_search)
 
 
 class TestCreateTodoListTool:
@@ -98,10 +96,12 @@ class TestUpdateTodoItemTool:
 
     def test_update_to_in_progress(self):
         """Test updating item to in_progress"""
-        result = update_todo_item.invoke({
-            "item_id": "test-id-1",
-            "status": "in_progress",
-        })
+        result = update_todo_item.invoke(
+            {
+                "item_id": "test-id-1",
+                "status": "in_progress",
+            }
+        )
 
         assert result["id"] == "test-id-1"
         assert result["status"] == "in_progress"
@@ -110,11 +110,13 @@ class TestUpdateTodoItemTool:
 
     def test_update_to_completed(self):
         """Test updating item to completed"""
-        result = update_todo_item.invoke({
-            "item_id": "test-id-2",
-            "status": "completed",
-            "result_summary": "成功找到3个相关案例",
-        })
+        result = update_todo_item.invoke(
+            {
+                "item_id": "test-id-2",
+                "status": "completed",
+                "result_summary": "成功找到3个相关案例",
+            }
+        )
 
         assert result["id"] == "test-id-2"
         assert result["status"] == "completed"
@@ -123,21 +125,25 @@ class TestUpdateTodoItemTool:
 
     def test_update_to_blocked(self):
         """Test updating item to blocked"""
-        result = update_todo_item.invoke({
-            "item_id": "test-id-3",
-            "status": "blocked",
-        })
+        result = update_todo_item.invoke(
+            {
+                "item_id": "test-id-3",
+                "status": "blocked",
+            }
+        )
 
         assert result["status"] == "blocked"
         assert "completed_at" not in result
 
     def test_update_to_skipped(self):
         """Test updating item to skipped"""
-        result = update_todo_item.invoke({
-            "item_id": "test-id-4",
-            "status": "skipped",
-            "result_summary": "任务不再需要",
-        })
+        result = update_todo_item.invoke(
+            {
+                "item_id": "test-id-4",
+                "status": "skipped",
+                "result_summary": "任务不再需要",
+            }
+        )
 
         assert result["status"] == "skipped"
         assert result["result_summary"] == "任务不再需要"
@@ -148,11 +154,13 @@ class TestSaveResearchContextTool:
 
     def test_save_notes(self):
         """Test saving research notes"""
-        result = save_research_context.invoke({
-            "filename": "analysis_notes.md",
-            "content": "# 故障分析笔记\n\n## 初步发现...",
-            "category": "notes",
-        })
+        result = save_research_context.invoke(
+            {
+                "filename": "analysis_notes.md",
+                "content": "# 故障分析笔记\n\n## 初步发现...",
+                "category": "notes",
+            }
+        )
 
         assert result["path"] == "/research/notes/analysis_notes.md"
         assert result["status"] == "saved"
@@ -160,50 +168,60 @@ class TestSaveResearchContextTool:
 
     def test_save_data(self):
         """Test saving data file"""
-        result = save_research_context.invoke({
-            "filename": "alarm_data.json",
-            "content": '{"alarms": []}',
-            "category": "data",
-        })
+        result = save_research_context.invoke(
+            {
+                "filename": "alarm_data.json",
+                "content": '{"alarms": []}',
+                "category": "data",
+            }
+        )
 
         assert result["path"] == "/research/data/alarm_data.json"
 
     def test_save_analysis(self):
         """Test saving analysis file"""
-        result = save_research_context.invoke({
-            "filename": "root_cause.md",
-            "content": "根因分析结果...",
-            "category": "analysis",
-        })
+        result = save_research_context.invoke(
+            {
+                "filename": "root_cause.md",
+                "content": "根因分析结果...",
+                "category": "analysis",
+            }
+        )
 
         assert result["path"] == "/research/analysis/root_cause.md"
 
     def test_save_report(self):
         """Test saving report file"""
-        result = save_research_context.invoke({
-            "filename": "final_report.md",
-            "content": "# 故障诊断报告\n\n...",
-            "category": "report",
-        })
+        result = save_research_context.invoke(
+            {
+                "filename": "final_report.md",
+                "content": "# 故障诊断报告\n\n...",
+                "category": "report",
+            }
+        )
 
         assert result["path"] == "/research/report/final_report.md"
 
     def test_default_category(self):
         """Test default category is notes"""
-        result = save_research_context.invoke({
-            "filename": "temp.txt",
-            "content": "临时内容",
-        })
+        result = save_research_context.invoke(
+            {
+                "filename": "temp.txt",
+                "content": "临时内容",
+            }
+        )
 
         assert result["path"] == "/research/notes/temp.txt"
 
     def test_content_size_recorded(self):
         """Test that content size is recorded"""
         content = "测试内容" * 100
-        result = save_research_context.invoke({
-            "filename": "test.txt",
-            "content": content,
-        })
+        result = save_research_context.invoke(
+            {
+                "filename": "test.txt",
+                "content": content,
+            }
+        )
 
         assert int(result["size"]) == len(content)
 
@@ -213,9 +231,11 @@ class TestQueryKnowledgeGraphTool:
 
     def test_basic_query(self):
         """Test basic knowledge graph query"""
-        result = query_knowledge_graph.invoke({
-            "query": "MATCH (n:Equipment) RETURN n LIMIT 10",
-        })
+        result = query_knowledge_graph.invoke(
+            {
+                "query": "MATCH (n:Equipment) RETURN n LIMIT 10",
+            }
+        )
 
         assert result["status"] == "success"
         assert result["query"] == "MATCH (n:Equipment) RETURN n LIMIT 10"
@@ -224,19 +244,23 @@ class TestQueryKnowledgeGraphTool:
 
     def test_query_with_entity_type(self):
         """Test query with entity type filter"""
-        result = query_knowledge_graph.invoke({
-            "query": "查找变压器故障",
-            "entity_type": "故障",
-        })
+        result = query_knowledge_graph.invoke(
+            {
+                "query": "查找变压器故障",
+                "entity_type": "故障",
+            }
+        )
 
         assert result["status"] == "success"
 
     def test_query_with_max_depth(self):
         """Test query with max depth"""
-        result = query_knowledge_graph.invoke({
-            "query": "设备关联关系",
-            "max_depth": 3,
-        })
+        result = query_knowledge_graph.invoke(
+            {
+                "query": "设备关联关系",
+                "max_depth": 3,
+            }
+        )
 
         assert result["status"] == "success"
 
@@ -246,11 +270,13 @@ class TestSearchVectorDbTool:
 
     def test_search_regulations(self):
         """Test searching regulations collection"""
-        result = search_vector_db.invoke({
-            "query": "变压器过负荷处理规程",
-            "collection": "regulations",
-            "top_k": 5,
-        })
+        result = search_vector_db.invoke(
+            {
+                "query": "变压器过负荷处理规程",
+                "collection": "regulations",
+                "top_k": 5,
+            }
+        )
 
         assert result["status"] == "success"
         assert result["collection"] == "regulations"
@@ -258,36 +284,44 @@ class TestSearchVectorDbTool:
 
     def test_search_cases(self):
         """Test searching cases collection"""
-        result = search_vector_db.invoke({
-            "query": "类似故障案例",
-            "collection": "cases",
-        })
+        result = search_vector_db.invoke(
+            {
+                "query": "类似故障案例",
+                "collection": "cases",
+            }
+        )
 
         assert result["collection"] == "cases"
 
     def test_search_papers(self):
         """Test searching papers collection"""
-        result = search_vector_db.invoke({
-            "query": "电网故障诊断方法",
-            "collection": "papers",
-        })
+        result = search_vector_db.invoke(
+            {
+                "query": "电网故障诊断方法",
+                "collection": "papers",
+            }
+        )
 
         assert result["collection"] == "papers"
 
     def test_search_equipment(self):
         """Test searching equipment collection"""
-        result = search_vector_db.invoke({
-            "query": "110kV变压器技术参数",
-            "collection": "equipment",
-        })
+        result = search_vector_db.invoke(
+            {
+                "query": "110kV变压器技术参数",
+                "collection": "equipment",
+            }
+        )
 
         assert result["collection"] == "equipment"
 
     def test_default_collection(self):
         """Test default collection is regulations"""
-        result = search_vector_db.invoke({
-            "query": "安全规程",
-        })
+        result = search_vector_db.invoke(
+            {
+                "query": "安全规程",
+            }
+        )
 
         assert result["collection"] == "regulations"
 
@@ -297,12 +331,14 @@ class TestQueryTimeSeriesTools:
 
     def test_query_time_series(self):
         """Test querying time series data"""
-        result = query_time_series.invoke({
-            "device_id": "T001",
-            "metric": "temperature",
-            "start_time": "2024-01-01T00:00:00",
-            "end_time": "2024-01-01T23:59:59",
-        })
+        result = query_time_series.invoke(
+            {
+                "device_id": "T001",
+                "metric": "temperature",
+                "start_time": "2024-01-01T00:00:00",
+                "end_time": "2024-01-01T23:59:59",
+            }
+        )
 
         assert result["status"] == "success"
         assert result["device_id"] == "T001"
@@ -316,9 +352,11 @@ class TestWebSearchTool:
 
     def test_basic_search(self):
         """Test basic web search"""
-        result = web_search.invoke({
-            "query": "电网故障诊断技术",
-        })
+        result = web_search.invoke(
+            {
+                "query": "电网故障诊断技术",
+            }
+        )
 
         assert result["status"] == "success"
         assert result["query"] == "电网故障诊断技术"
@@ -326,19 +364,23 @@ class TestWebSearchTool:
 
     def test_search_with_domain_focus(self):
         """Test search with domain focus"""
-        result = web_search.invoke({
-            "query": "变压器保护原理",
-            "domain_focus": "电力",
-        })
+        result = web_search.invoke(
+            {
+                "query": "变压器保护原理",
+                "domain_focus": "电力",
+            }
+        )
 
         assert result["status"] == "success"
 
     def test_search_with_max_results(self):
         """Test search with max results"""
-        result = web_search.invoke({
-            "query": "故障分析",
-            "max_results": 10,
-        })
+        result = web_search.invoke(
+            {
+                "query": "故障分析",
+                "max_results": 10,
+            }
+        )
 
         assert result["status"] == "success"
 
@@ -372,7 +414,7 @@ class TestCreateDeepResearchAgent:
 
     @pytest.mark.skipif(
         True,  # Skip in unit tests - requires full langgraph installation
-        reason="Integration test - requires langgraph create_react_agent"
+        reason="Integration test - requires langgraph create_react_agent",
     )
     def test_create_agent_returns_graph(self):
         """Test that create_deep_research_agent returns a compiled graph"""
@@ -397,6 +439,7 @@ class TestCreateDeepResearchAgent:
     def test_factory_accepts_custom_prompt(self):
         """Test that factory function signature accepts custom prompt"""
         import inspect
+
         sig = inspect.signature(create_deep_research_agent)
         params = list(sig.parameters.keys())
         assert "system_prompt" in params
@@ -406,12 +449,14 @@ class TestCreateDeepResearchAgent:
     def test_factory_accepts_additional_tools(self):
         """Test that factory accepts additional_tools parameter"""
         import inspect
+
         sig = inspect.signature(create_deep_research_agent)
         assert sig.parameters["additional_tools"].default is None
 
     def test_factory_default_max_iterations(self):
         """Test default max_iterations value"""
         import inspect
+
         sig = inspect.signature(create_deep_research_agent)
         assert sig.parameters["max_iterations"].default == 30
 

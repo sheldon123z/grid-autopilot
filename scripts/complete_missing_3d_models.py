@@ -5,11 +5,12 @@
 对于已有 image.png 但没有 model/ 目录的文件夹，使用现有图像生成 3D 模型
 """
 
+import concurrent.futures
 import os
 import sys
 import time
-import concurrent.futures
 from pathlib import Path
+
 from dotenv import load_dotenv
 
 # 强制 stdout 无缓冲

@@ -39,11 +39,8 @@ from typing import Any
 
 import numpy as np
 
-from ..framework.base import (
-    BaseModalityEncoder,
-    ModalityEmbedding,
-    ModalityType,
-)
+from ..framework.base import (BaseModalityEncoder, ModalityEmbedding,
+                              ModalityType)
 
 logger = logging.getLogger(__name__)
 
@@ -230,9 +227,7 @@ class TimeSeriesEmbeddingEncoder(BaseModalityEncoder):
         features = np.stack(features_list, axis=0)
 
         # Project to output dimension
-        features = self._project_to_output_dim(features)
-
-        return features
+        return self._project_to_output_dim(features)
 
     def _cnn_encode(self, signal: np.ndarray) -> np.ndarray:
         """
@@ -296,9 +291,7 @@ class TimeSeriesEmbeddingEncoder(BaseModalityEncoder):
         features = np.array(features_list)  # (batch, n_features)
 
         # Project to output dimension
-        features = self._project_to_output_dim(features)
-
-        return features
+        return self._project_to_output_dim(features)
 
     def _mock_encode(self, signal: np.ndarray) -> np.ndarray:
         """Mock encoding (random embeddings)."""
