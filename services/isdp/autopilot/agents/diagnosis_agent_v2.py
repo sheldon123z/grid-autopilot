@@ -6,11 +6,10 @@ fault analysis through alarm pattern analysis, event correlation,
 topology analysis, and LLM-powered root cause identification.
 """
 
-import json
 import logging
 from datetime import datetime
 from enum import Enum
-from typing import Annotated, Any, Optional
+from typing import Annotated, Any
 from uuid import uuid4
 
 from langchain_core.tools import tool
@@ -105,13 +104,13 @@ class DiagnosisState(TypedDict, total=False):
     phase: DiagnosisPhase
     incident_id: str
     alarms: list[dict[str, Any]]
-    alarm_analysis: Optional[dict[str, Any]]
+    alarm_analysis: dict[str, Any] | None
     correlated_events: list[dict[str, Any]]
-    topology_analysis: Optional[dict[str, Any]]
+    topology_analysis: dict[str, Any] | None
     root_cause_candidates: list[dict[str, Any]]
-    impact_analysis: Optional[dict[str, Any]]
-    diagnosis_result: Optional[dict[str, Any]]
-    knowledge_base_results: Optional[dict[str, Any]]
+    impact_analysis: dict[str, Any] | None
+    diagnosis_result: dict[str, Any] | None
+    knowledge_base_results: dict[str, Any] | None
 
 
 # =============================================================================
@@ -322,7 +321,10 @@ async def event_correlation_node(state: DiagnosisState) -> dict[str, Any]:
         }
     except Exception as e:
         logger.error(f"Event correlation failed: {e}")
-        return {"errors": [f"Event correlation error: {str(e)}"], "phase": DiagnosisPhase.TOPOLOGY_ANALYSIS}
+        return {
+            "errors": [f"Event correlation error: {str(e)}"],
+            "phase": DiagnosisPhase.TOPOLOGY_ANALYSIS,
+        }
 
 
 async def topology_analysis_node(state: DiagnosisState) -> dict[str, Any]:
@@ -344,7 +346,10 @@ async def topology_analysis_node(state: DiagnosisState) -> dict[str, Any]:
         }
     except Exception as e:
         logger.error(f"Topology analysis failed: {e}")
-        return {"errors": [f"Topology analysis error: {str(e)}"], "phase": DiagnosisPhase.ROOT_CAUSE_IDENTIFICATION}
+        return {
+            "errors": [f"Topology analysis error: {str(e)}"],
+            "phase": DiagnosisPhase.ROOT_CAUSE_IDENTIFICATION,
+        }
 
 
 # =============================================================================
@@ -451,7 +456,7 @@ def _perform_rule_based_analysis(
     return candidates
 
 
-def _create_root_cause_node(llm_provider: Optional[LLMProvider] = None):
+def _create_root_cause_node(llm_provider: LLMProvider | None = None):
     """Create the root cause identification node."""
 
     async def root_cause_identification_node(state: DiagnosisState) -> dict[str, Any]:
@@ -467,7 +472,11 @@ def _create_root_cause_node(llm_provider: Optional[LLMProvider] = None):
                 knowledge_results = await query_fault_knowledge.ainvoke(
                     {
                         "fault_type": first_alarm.get("alarm_type", "unknown"),
-                        "equipment_type": topology_analysis.get("equipment_type", "unknown") if topology_analysis else "unknown",
+                        "equipment_type": (
+                            topology_analysis.get("equipment_type", "unknown")
+                            if topology_analysis
+                            else "unknown"
+                        ),
                     }
                 )
             except Exception as e:
@@ -481,7 +490,9 @@ def _create_root_cause_node(llm_provider: Optional[LLMProvider] = None):
                 raw_content, parsed = await call_llm_for_analysis(
                     llm_provider,
                     ROOT_CAUSE_SYSTEM_PROMPT,
-                    _build_root_cause_prompt({**state, "knowledge_base_results": knowledge_results}),
+                    _build_root_cause_prompt(
+                        {**state, "knowledge_base_results": knowledge_results}
+                    ),
                 )
                 if parsed:
                     llm_reasoning = parsed.get("reasoning", "")
@@ -514,7 +525,9 @@ async def impact_assessment_node(state: DiagnosisState) -> dict[str, Any]:
 
     affected = list(set(a.get("equipment_id", "") for a in alarms if a.get("equipment_id")))
     if topology_analysis:
-        affected.extend(d.get("id", "") for d in topology_analysis.get("downstream", []) if d.get("id"))
+        affected.extend(
+            d.get("id", "") for d in topology_analysis.get("downstream", []) if d.get("id")
+        )
     affected = list(set(affected))
 
     critical_count = sum(1 for a in alarms if a.get("severity", "").lower() == "critical")
@@ -538,8 +551,12 @@ async def impact_assessment_node(state: DiagnosisState) -> dict[str, Any]:
             "impact_level": impact_level,
             "critical_alarms": critical_count,
             "major_alarms": major_count,
-            "voltage_levels_affected": [topology_analysis.get("voltage_level", "unknown")] if topology_analysis else [],
-            "substations_affected": topology_analysis.get("connected_substations", []) if topology_analysis else [],
+            "voltage_levels_affected": (
+                [topology_analysis.get("voltage_level", "unknown")] if topology_analysis else []
+            ),
+            "substations_affected": (
+                topology_analysis.get("connected_substations", []) if topology_analysis else []
+            ),
             "assessment_timestamp": datetime.now().isoformat(),
         },
         **increment_iteration(state),
@@ -587,7 +604,11 @@ async def report_generation_node(state: DiagnosisState) -> dict[str, Any]:
             confidence=0.0,
             affected_equipment=impact_analysis.get("affected_equipment", []),
             impact_level=impact_analysis.get("impact_level", "unknown"),
-            recommended_actions=["Manual inspection required", "Review all alarm logs", "Check equipment status"],
+            recommended_actions=[
+                "Manual inspection required",
+                "Review all alarm logs",
+                "Check equipment status",
+            ],
         )
 
     logger.info(f"Diagnosis complete: {result.root_cause} (confidence: {result.confidence:.2f})")
@@ -605,8 +626,8 @@ async def report_generation_node(state: DiagnosisState) -> dict[str, Any]:
 
 
 def create_diagnosis_graph(
-    llm_provider: Optional[LLMProvider] = None,
-    checkpointer: Optional[Any] = None,
+    llm_provider: LLMProvider | None = None,
+    checkpointer: Any | None = None,
 ):
     """Create and compile the diagnosis LangGraph."""
     builder = PhaseMachineBuilder(DiagnosisState, DiagnosisPhase)
@@ -615,14 +636,42 @@ def create_diagnosis_graph(
     builder.add_phase(
         DiagnosisPhase.INITIALIZATION,
         initialization_node,
-        conditional=lambda s: DiagnosisPhase.FAILED if s.get("status") == AgentStatus.FAILED else DiagnosisPhase.ALARM_ANALYSIS,
+        conditional=lambda s: (
+            DiagnosisPhase.FAILED
+            if s.get("status") == AgentStatus.FAILED
+            else DiagnosisPhase.ALARM_ANALYSIS
+        ),
     )
-    builder.add_phase(DiagnosisPhase.ALARM_ANALYSIS, alarm_analysis_node, next_phase=DiagnosisPhase.EVENT_CORRELATION)
-    builder.add_phase(DiagnosisPhase.EVENT_CORRELATION, event_correlation_node, next_phase=DiagnosisPhase.TOPOLOGY_ANALYSIS)
-    builder.add_phase(DiagnosisPhase.TOPOLOGY_ANALYSIS, topology_analysis_node, next_phase=DiagnosisPhase.ROOT_CAUSE_IDENTIFICATION)
-    builder.add_phase(DiagnosisPhase.ROOT_CAUSE_IDENTIFICATION, _create_root_cause_node(llm_provider), next_phase=DiagnosisPhase.IMPACT_ASSESSMENT)
-    builder.add_phase(DiagnosisPhase.IMPACT_ASSESSMENT, impact_assessment_node, next_phase=DiagnosisPhase.REPORT_GENERATION)
-    builder.add_phase(DiagnosisPhase.REPORT_GENERATION, report_generation_node, next_phase=DiagnosisPhase.COMPLETED)
+    builder.add_phase(
+        DiagnosisPhase.ALARM_ANALYSIS,
+        alarm_analysis_node,
+        next_phase=DiagnosisPhase.EVENT_CORRELATION,
+    )
+    builder.add_phase(
+        DiagnosisPhase.EVENT_CORRELATION,
+        event_correlation_node,
+        next_phase=DiagnosisPhase.TOPOLOGY_ANALYSIS,
+    )
+    builder.add_phase(
+        DiagnosisPhase.TOPOLOGY_ANALYSIS,
+        topology_analysis_node,
+        next_phase=DiagnosisPhase.ROOT_CAUSE_IDENTIFICATION,
+    )
+    builder.add_phase(
+        DiagnosisPhase.ROOT_CAUSE_IDENTIFICATION,
+        _create_root_cause_node(llm_provider),
+        next_phase=DiagnosisPhase.IMPACT_ASSESSMENT,
+    )
+    builder.add_phase(
+        DiagnosisPhase.IMPACT_ASSESSMENT,
+        impact_assessment_node,
+        next_phase=DiagnosisPhase.REPORT_GENERATION,
+    )
+    builder.add_phase(
+        DiagnosisPhase.REPORT_GENERATION,
+        report_generation_node,
+        next_phase=DiagnosisPhase.COMPLETED,
+    )
 
     builder.add_terminal_phase(DiagnosisPhase.COMPLETED, build_completion_node())
     builder.add_terminal_phase(DiagnosisPhase.FAILED, build_failure_node())
@@ -635,7 +684,7 @@ def create_initial_diagnosis_state(
     incident_id: str,
     alarms: list[dict[str, Any] | AlarmInfo],
     max_iterations: int = 20,
-    context: Optional[dict[str, Any]] = None,
+    context: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Create an initial state for the diagnosis graph."""
     alarm_dicts = []
@@ -667,8 +716,8 @@ def create_initial_diagnosis_state(
 async def run_diagnosis(
     incident_id: str,
     alarms: list[dict[str, Any] | AlarmInfo],
-    llm_provider: Optional[LLMProvider] = None,
-    thread_id: Optional[str] = None,
+    llm_provider: LLMProvider | None = None,
+    thread_id: str | None = None,
 ) -> DiagnosisResult:
     """Run a complete diagnosis workflow."""
     graph = create_diagnosis_graph(llm_provider=llm_provider)
@@ -680,7 +729,9 @@ async def run_diagnosis(
     result_dict = final_state.get("diagnosis_result")
     if result_dict:
         return DiagnosisResult(**result_dict)
-    return DiagnosisResult(fault_id=incident_id, root_cause="Diagnosis did not complete", confidence=0.0)
+    return DiagnosisResult(
+        fault_id=incident_id, root_cause="Diagnosis did not complete", confidence=0.0
+    )
 
 
 __all__ = [

@@ -5,11 +5,12 @@ Tests the complete grid multi-modal cognition flow:
 Data Ingestion → Vision/NLP/TimeSeries → Topology → Knowledge → Digital Twin
 """
 
-import pytest
 import asyncio
-from typing import Dict, Any
 from datetime import datetime
+from typing import Any
+
 import httpx
+import pytest
 
 
 class TestGMCPPerceptionWorkflow:
@@ -27,7 +28,7 @@ class TestGMCPPerceptionWorkflow:
     }
 
     @pytest.fixture
-    def sample_scada_data(self) -> Dict[str, Any]:
+    def sample_scada_data(self) -> dict[str, Any]:
         """Sample SCADA data for ingestion."""
         return {
             "source": "SCADA_SYSTEM",
@@ -41,7 +42,7 @@ class TestGMCPPerceptionWorkflow:
         }
 
     @pytest.fixture
-    def sample_image_data(self) -> Dict[str, Any]:
+    def sample_image_data(self) -> dict[str, Any]:
         """Sample image data for vision analysis."""
         # Simulated base64 image (would be actual image in production)
         return {
