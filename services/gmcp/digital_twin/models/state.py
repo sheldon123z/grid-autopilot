@@ -3,13 +3,13 @@ Equipment state domain models.
 """
 
 from datetime import datetime
-from enum import Enum
+from enum import Enum, StrEnum
 from typing import Any
 
 from pydantic import BaseModel, Field
 
 
-class EquipmentStatus(str, Enum):
+class EquipmentStatus(StrEnum):
     """Equipment operational status."""
 
     NORMAL = "normal"
@@ -20,7 +20,7 @@ class EquipmentStatus(str, Enum):
     UNKNOWN = "unknown"
 
 
-class SwitchPosition(str, Enum):
+class SwitchPosition(StrEnum):
     """Switch position states."""
 
     OPEN = "open"
@@ -28,7 +28,7 @@ class SwitchPosition(str, Enum):
     UNKNOWN = "unknown"
 
 
-class AlarmSeverity(str, Enum):
+class AlarmSeverity(StrEnum):
     """Alarm severity levels."""
 
     INFO = "info"
@@ -67,7 +67,7 @@ class EquipmentState(BaseModel):
         from_attributes = True
 
 
-class StateUpdateType(str, Enum):
+class StateUpdateType(StrEnum):
     """Types of state updates."""
 
     STATUS = "status"

@@ -6,26 +6,23 @@ from datetime import datetime, timedelta
 
 import pytest
 
-from services.isdp.scheduling.agent.state_graph import (
-    ActionType,
-    PlanState,
-    PlanningPhase,
-    StateGraph,
-)
+from services.isdp.scheduling.agent.state_graph import (ActionType,
+                                                        PlanningPhase,
+                                                        PlanState, StateGraph)
 from services.isdp.scheduling.agent.tools.base import ToolRegistry, ToolStatus
 from services.isdp.scheduling.agent.tools.check_constraints import (
-    CheckConstraintsTool,
-    ConstraintCheckInput,
-)
-from services.isdp.scheduling.agent.tools.estimate_risk import EstimateRiskTool, RiskEstimateInput
+    CheckConstraintsTool, ConstraintCheckInput)
+from services.isdp.scheduling.agent.tools.estimate_risk import (
+    EstimateRiskTool, RiskEstimateInput)
 from services.isdp.scheduling.agent.tools.query_topology import (
-    QueryTopologyTool,
-    TopologyQueryInput,
-)
-from services.isdp.scheduling.config import AgentConfig, SchedulerConfig, get_config, reset_config
+    QueryTopologyTool, TopologyQueryInput)
+from services.isdp.scheduling.config import (AgentConfig, SchedulerConfig,
+                                             get_config, reset_config)
 from services.isdp.scheduling.constraint_checker import ConstraintChecker
-from services.isdp.scheduling.optimizer import MockOptimizer, OptimizationStatus, TaskInput
-from services.isdp.scheduling.plan_generator import PlanGenerationRequest, PlanGenerator
+from services.isdp.scheduling.optimizer import (MockOptimizer,
+                                                OptimizationStatus, TaskInput)
+from services.isdp.scheduling.plan_generator import (PlanGenerationRequest,
+                                                     PlanGenerator)
 
 
 class TestConfig:

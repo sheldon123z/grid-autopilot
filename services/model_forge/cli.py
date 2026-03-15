@@ -7,10 +7,11 @@ Model Forge CLI - 命令行工具
     python cli.py server [选项]
 """
 
+import argparse
 import os
 import sys
-import argparse
 from pathlib import Path
+
 from dotenv import load_dotenv
 
 # 加载环境变量
@@ -19,7 +20,8 @@ load_dotenv()
 # 添加模块路径
 sys.path.insert(0, str(Path(__file__).parent))
 
-from core import ModelForgePipeline, PipelineConfig, PipelineStage  # noqa: E402
+from core import (ModelForgePipeline, PipelineConfig,  # noqa: E402
+                  PipelineStage)
 
 
 def create_pipeline(args) -> ModelForgePipeline:
