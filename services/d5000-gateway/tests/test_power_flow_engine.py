@@ -1,5 +1,6 @@
-import pytest
 import asyncio
+
+import pytest
 from mock.power_flow_engine import PowerFlowEngine, PowerFlowResult
 
 

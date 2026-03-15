@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """
 Performance Benchmark Tests
 
@@ -19,23 +18,18 @@ hard upper bounds to catch performance regressions.
 import asyncio
 import statistics
 import time
-from datetime import datetime, timezone
-from unittest.mock import AsyncMock, MagicMock, patch
+from datetime import UTC, datetime
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
-
-from chat.agent.router import RouterAgent, RoutingResult
-from chat.agent.state import ModuleType, TaskType
+from chat.agent.router import RouterAgent
 from chat.executions.config import ExecutionConfig
 from chat.executions.models import (
-    ExecutionEventRecord,
-    ExecutionProgress,
     ExecutionSource,
     ExecutionSummary,
 )
 from chat.executions.store import InMemoryExecutionStore
-from chat.services.notification_manager import ConnectionInfo, NotificationManager
-
+from chat.services.notification_manager import NotificationManager
 
 # ============================================================================
 # Helpers
@@ -43,10 +37,12 @@ from chat.services.notification_manager import ConnectionInfo, NotificationManag
 
 
 def _now_iso() -> str:
-    return datetime.now(timezone.utc).isoformat()
+    return datetime.now(UTC).isoformat()
 
 
-def _make_summary(exec_id: str, user_id: str = "user-1", session_id: str = "sess-1") -> ExecutionSummary:
+def _make_summary(
+    exec_id: str, user_id: str = "user-1", session_id: str = "sess-1"
+) -> ExecutionSummary:
     return ExecutionSummary(
         execution_id=exec_id,
         session_id=session_id,
@@ -129,7 +125,9 @@ class TestRouterRoutingLatency:
         ]
         for msg in messages:
             stats = _run_benchmark(lambda m=msg: self.router._rule_based_route(m), iterations=200)
-            assert stats["p95"] < 5, f"Rule-based route p95={stats['p95']:.2f}ms exceeds 5ms for: {msg}"
+            assert (
+                stats["p95"] < 5
+            ), f"Rule-based route p95={stats['p95']:.2f}ms exceeds 5ms for: {msg}"
 
     def test_rule_based_route_batch_throughput(self):
         """1000 route calls complete in <1 second total."""
@@ -194,7 +192,9 @@ class TestExecutionStorePerformance:
         store = _make_store()
         start = time.perf_counter()
         for i in range(1000):
-            store.create(_make_summary(f"exec-{i}", user_id=f"user-{i % 100}", session_id=f"sess-{i}"))
+            store.create(
+                _make_summary(f"exec-{i}", user_id=f"user-{i % 100}", session_id=f"sess-{i}")
+            )
         elapsed = time.perf_counter() - start
         assert elapsed < 2.0, f"1000 creates took {elapsed:.2f}s, exceeds 2s"
 
@@ -202,7 +202,9 @@ class TestExecutionStorePerformance:
         """Get by ID is fast even with 1000 stored executions."""
         store = _make_store()
         for i in range(1000):
-            store.create(_make_summary(f"exec-{i}", user_id=f"user-{i % 100}", session_id=f"sess-{i}"))
+            store.create(
+                _make_summary(f"exec-{i}", user_id=f"user-{i % 100}", session_id=f"sess-{i}")
+            )
 
         stats = _run_benchmark(lambda: store.get("exec-500"), iterations=500)
         assert stats["p95"] < 5, f"get p95={stats['p95']:.2f}ms exceeds 5ms with 1000 records"
@@ -211,7 +213,9 @@ class TestExecutionStorePerformance:
         """List with filtering is fast with 1000 records."""
         store = _make_store()
         for i in range(1000):
-            store.create(_make_summary(f"exec-{i}", user_id=f"user-{i % 50}", session_id=f"sess-{i % 10}"))
+            store.create(
+                _make_summary(f"exec-{i}", user_id=f"user-{i % 50}", session_id=f"sess-{i % 10}")
+            )
 
         # Filter by session
         stats = _run_benchmark(lambda: store.list(session_id="sess-5", limit=20), iterations=200)
@@ -313,6 +317,7 @@ class TestExecutionStorePerformance:
             if i % 2 == 0:
                 # Set completed_at to 2 hours ago so it passes retention cutoff
                 from datetime import timedelta
+
                 old_time = (datetime.now() - timedelta(hours=2)).isoformat()
                 store.update(f"exec-{i}", status="completed", completed_at=old_time)
 
@@ -418,6 +423,7 @@ class TestProviderManagerFailoverLatency:
 
     def _mock_provider(self, name="mock", fail=False):
         from shared.llm.provider import LLMProvider
+
         provider = MagicMock(spec=LLMProvider)
         provider.name = name
         if fail:
@@ -430,8 +436,8 @@ class TestProviderManagerFailoverLatency:
 
     def test_primary_success_latency(self):
         """Successful primary provider call adds minimal overhead."""
-        from shared.llm.factory import ProviderManager
         from shared.llm.config import LLMConfig
+        from shared.llm.factory import ProviderManager
 
         config = MagicMock(spec=LLMConfig)
         config.fallback_providers = []
@@ -445,8 +451,8 @@ class TestProviderManagerFailoverLatency:
 
     def test_failover_to_single_fallback_latency(self):
         """Failover to one fallback adds minimal overhead."""
-        from shared.llm.factory import ProviderManager
         from shared.llm.config import LLMConfig
+        from shared.llm.factory import ProviderManager
 
         config = MagicMock(spec=LLMConfig)
         config.fallback_providers = []
@@ -460,8 +466,8 @@ class TestProviderManagerFailoverLatency:
 
     def test_failover_chain_latency(self):
         """Failover through 5 providers stays bounded."""
-        from shared.llm.factory import ProviderManager
         from shared.llm.config import LLMConfig
+        from shared.llm.factory import ProviderManager
 
         config = MagicMock(spec=LLMConfig)
         config.fallback_providers = []
@@ -486,6 +492,7 @@ class TestEncryptionThroughput:
 
     def setup_method(self):
         from cryptography.fernet import Fernet
+
         from shared.security.encryption import EncryptionConfig, EncryptionManager
 
         key = Fernet.generate_key().decode()

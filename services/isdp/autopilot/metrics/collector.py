@@ -9,8 +9,9 @@ import asyncio
 import functools
 import logging
 import time
+from collections.abc import Callable
 from datetime import datetime
-from typing import Callable, Dict, Optional, TypeVar
+from typing import TypeVar
 
 from pydantic import BaseModel, Field
 
@@ -48,7 +49,7 @@ class SessionMetrics(BaseModel):
     """Metrics for a session."""
 
     session_id: str
-    cruise_id: Optional[str] = None
+    cruise_id: str | None = None
     total_steps: int = 0
     successful_steps: int = 0
     failed_steps: int = 0
@@ -57,7 +58,7 @@ class SessionMetrics(BaseModel):
     total_duration_seconds: float = 0.0
     avg_step_duration_seconds: float = 0.0
     started_at: datetime = Field(default_factory=datetime.utcnow)
-    completed_at: Optional[datetime] = None
+    completed_at: datetime | None = None
 
 
 class ToolMetrics(BaseModel):
@@ -71,7 +72,7 @@ class ToolMetrics(BaseModel):
     avg_duration_ms: float = 0.0
     min_duration_ms: float = float("inf")
     max_duration_ms: float = 0.0
-    last_invocation: Optional[datetime] = None
+    last_invocation: datetime | None = None
 
 
 class MetricsCollector:
@@ -95,17 +96,17 @@ class MetricsCollector:
         self.store = store
 
         # In-memory metric accumulators
-        self._tool_metrics: Dict[str, ToolMetrics] = {}
-        self._session_metrics: Dict[str, SessionMetrics] = {}
-        self._cruise_metrics: Dict[str, CruiseMetrics] = {}
+        self._tool_metrics: dict[str, ToolMetrics] = {}
+        self._session_metrics: dict[str, SessionMetrics] = {}
+        self._cruise_metrics: dict[str, CruiseMetrics] = {}
 
         # Active timers
-        self._active_timers: Dict[str, float] = {}
+        self._active_timers: dict[str, float] = {}
 
     def start_session(
         self,
         session_id: str,
-        cruise_id: Optional[str] = None,
+        cruise_id: str | None = None,
     ) -> SessionMetrics:
         """
         Start tracking metrics for a new session.
@@ -125,7 +126,7 @@ class MetricsCollector:
         logger.debug(f"Started session metrics: {session_id}")
         return metrics
 
-    def end_session(self, session_id: str) -> Optional[SessionMetrics]:
+    def end_session(self, session_id: str) -> SessionMetrics | None:
         """
         End a session and finalize its metrics.
 
@@ -156,7 +157,7 @@ class MetricsCollector:
         self,
         session_id: str,
         success: bool,
-        duration_seconds: Optional[float] = None,
+        duration_seconds: float | None = None,
     ) -> None:
         """
         Record a step execution in a session.
@@ -180,10 +181,10 @@ class MetricsCollector:
     def record_tool_invocation(
         self,
         tool_name: str,
-        session_id: Optional[str] = None,
+        session_id: str | None = None,
         success: bool = True,
         duration_ms: float = 0.0,
-        error: Optional[str] = None,
+        error: str | None = None,
     ) -> None:
         """
         Record a tool invocation.
@@ -240,7 +241,7 @@ class MetricsCollector:
         self,
         cruise_id: str,
         **updates,
-    ) -> Optional[CruiseMetrics]:
+    ) -> CruiseMetrics | None:
         """
         Update cruise metrics with new values.
 
@@ -309,19 +310,19 @@ class MetricsCollector:
         metrics = self._cruise_metrics[cruise_id]
         metrics.total_disposals_executed += 1
 
-    def get_tool_metrics(self, tool_name: str) -> Optional[ToolMetrics]:
+    def get_tool_metrics(self, tool_name: str) -> ToolMetrics | None:
         """Get metrics for a specific tool."""
         return self._tool_metrics.get(tool_name)
 
-    def get_all_tool_metrics(self) -> Dict[str, ToolMetrics]:
+    def get_all_tool_metrics(self) -> dict[str, ToolMetrics]:
         """Get metrics for all tools."""
         return dict(self._tool_metrics)
 
-    def get_session_metrics(self, session_id: str) -> Optional[SessionMetrics]:
+    def get_session_metrics(self, session_id: str) -> SessionMetrics | None:
         """Get metrics for a specific session."""
         return self._session_metrics.get(session_id)
 
-    def get_cruise_metrics(self, cruise_id: str) -> Optional[CruiseMetrics]:
+    def get_cruise_metrics(self, cruise_id: str) -> CruiseMetrics | None:
         """Get metrics for a specific cruise."""
         return self._cruise_metrics.get(cruise_id)
 
@@ -347,7 +348,7 @@ class MetricsCollector:
 
 
 # Global collector instance
-_global_collector: Optional[MetricsCollector] = None
+_global_collector: MetricsCollector | None = None
 
 
 def get_metrics_collector() -> MetricsCollector:
