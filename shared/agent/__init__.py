@@ -145,49 +145,42 @@ _LEGACY_DEPRECATION_MAP = {
 from shared.agent.base import (
     Agent,
     AgentState,
-    StepResult,
+)
+from shared.agent.base import (  # noqa: F401 - re-exported for backwards compatibility
+    AgentStatus as LegacyAgentStatus,
 )
 from shared.agent.base import (
-    AgentStatus as LegacyAgentStatus,  # noqa: F401 - re-exported for backwards compatibility
+    StepResult,
 )
 
 # =============================================================================
 # Compatibility Layer Imports
 # =============================================================================
-from shared.agent.compat import (
+from shared.agent.compat import (  # LangGraph adapter; Legacy adapters; State converters; Deprecation decorators; Migration utilities; Legacy wrapper
     AgentStateConverter,
     ExecutorAdapter,
-    # LangGraph adapter
     LangGraphAgentAdapter,
     LegacyAgentState,
-    # Legacy adapters
     LegacyToolAdapter,
-    # State converters
     PydanticStateConverter,
     create_adapter_from_graph_builder,
     create_migration_graph,
-    # Deprecation decorators
     deprecated_agent,
     deprecated_method,
-    # Migration utilities
     migrate_agent_state,
     migrate_agent_to_langgraph,
-    # Legacy wrapper
     wrap_legacy_agent,
 )
 
 # =============================================================================
 # LangGraph Core Imports (New API)
 # =============================================================================
-from shared.agent.core import (
-    # State
+from shared.agent.core import (  # State; Nodes; Reducers
     AgentStatus,
-    # Nodes
     BaseNode,
     BaseState,
     LLMNode,
     ToolNode,
-    # Reducers
     add_errors,
     add_to_list,
     create_state_class,
