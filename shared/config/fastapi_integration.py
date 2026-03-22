@@ -5,12 +5,14 @@ Provides utilities to integrate hot reload into FastAPI applications.
 """
 
 import logging
-from typing import Dict, Any, Callable, Optional
+from collections.abc import Callable
 from contextlib import asynccontextmanager
+from typing import Any, Dict, Optional
+
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
-from .hot_reload import get_config_manager, ConfigChangeEvent
+from .hot_reload import ConfigChangeEvent, get_config_manager
 
 logger = logging.getLogger(__name__)
 
@@ -52,7 +54,7 @@ class FastAPIConfigIntegration:
         ```
     """
 
-    def __init__(self, app: FastAPI, config_manager: Optional[Any] = None, auto_watch: bool = True):
+    def __init__(self, app: FastAPI, config_manager: Any | None = None, auto_watch: bool = True):
         """
         Initialize FastAPI config integration.
 
@@ -72,8 +74,8 @@ class FastAPIConfigIntegration:
         self._add_reload_endpoint()
 
     def load_config(
-        self, config_path: str, config_name: Optional[str] = None, watch: bool = True
-    ) -> Dict[str, Any]:
+        self, config_path: str, config_name: str | None = None, watch: bool = True
+    ) -> dict[str, Any]:
         """
         Load configuration file.
 
@@ -87,7 +89,7 @@ class FastAPIConfigIntegration:
         """
         return self.config_manager.load_config(config_path, config_name, watch)
 
-    def get_config(self, config_name: str) -> Dict[str, Any]:
+    def get_config(self, config_name: str) -> dict[str, Any]:
         """
         Get current configuration.
 
@@ -108,7 +110,7 @@ class FastAPIConfigIntegration:
         """
         self.config_manager.subscribe(callback)
 
-    def add_validator(self, config_name: str, validator: Callable[[Dict[str, Any]], bool]):
+    def add_validator(self, config_name: str, validator: Callable[[dict[str, Any]], bool]):
         """
         Add configuration validator.
 
@@ -177,29 +179,27 @@ class FastAPIConfigIntegration:
                             "config": self.config_manager.get_config(config_name),
                         }
                     )
-                else:
-                    return JSONResponse(
-                        status_code=500,
-                        content={
-                            "status": "error",
-                            "message": f"Failed to reload configuration '{config_name}'",
-                        },
-                    )
-            else:
-                # Reload all configs
-                configs = list(self.config_manager._configs.keys())
-                results = {}
-                for name in configs:
-                    results[name] = self.config_manager.reload_config(name)
-
-                success_count = sum(results.values())
                 return JSONResponse(
-                    {
-                        "status": "success" if success_count == len(configs) else "partial",
-                        "message": f"Reloaded {success_count}/{len(configs)} configurations",
-                        "results": results,
-                    }
+                    status_code=500,
+                    content={
+                        "status": "error",
+                        "message": f"Failed to reload configuration '{config_name}'",
+                    },
                 )
+            # Reload all configs
+            configs = list(self.config_manager._configs.keys())
+            results = {}
+            for name in configs:
+                results[name] = self.config_manager.reload_config(name)
+
+            success_count = sum(results.values())
+            return JSONResponse(
+                {
+                    "status": "success" if success_count == len(configs) else "partial",
+                    "message": f"Reloaded {success_count}/{len(configs)} configurations",
+                    "results": results,
+                }
+            )
 
         @self.app.get("/api/admin/config/{config_name}")
         async def get_config_endpoint(config_name: str):
@@ -249,10 +249,10 @@ class FastAPIConfigIntegration:
 def create_app_with_hot_reload(
     config_path: str,
     config_name: str = "service_config",
-    validator: Optional[Callable[[Dict[str, Any]], bool]] = None,
-    on_reload: Optional[Callable[[ConfigChangeEvent], None]] = None,
+    validator: Callable[[dict[str, Any]], bool] | None = None,
+    on_reload: Callable[[ConfigChangeEvent], None] | None = None,
     **fastapi_kwargs,
-) -> tuple[FastAPI, FastAPIConfigIntegration, Dict[str, Any]]:
+) -> tuple[FastAPI, FastAPIConfigIntegration, dict[str, Any]]:
     """
     Create FastAPI app with configuration hot reload enabled.
 
@@ -323,7 +323,7 @@ def example_service_with_hot_reload():
     import uvicorn
 
     # Define config validator
-    def validate_config(config: Dict[str, Any]) -> bool:
+    def validate_config(config: dict[str, Any]) -> bool:
         """Validate configuration has required fields."""
         required_fields = ["service_name", "port", "log_level"]
         return all(field in config for field in required_fields)

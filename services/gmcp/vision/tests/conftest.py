@@ -45,7 +45,7 @@ def sample_image():
 @pytest.fixture
 def mock_yolo_detector():
     """Mock YOLO detector."""
-    from yolo_detector import Detection, BBox
+    from yolo_detector import BBox, Detection
 
     detector = MagicMock()
     detector.is_mock = True
@@ -66,7 +66,7 @@ def mock_yolo_detector():
 @pytest.fixture
 def mock_ocr_engine():
     """Mock OCR engine."""
-    from ocr_engine import TextBlock, BBox
+    from ocr_engine import BBox, TextBlock
 
     engine = MagicMock()
     engine.is_mock = True

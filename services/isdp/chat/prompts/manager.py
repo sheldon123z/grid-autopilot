@@ -67,7 +67,7 @@ class PromptManager:
         if self._initialized:
             return
         self._templates: dict[str, PromptTemplate] = {}
-        self._prompt_dir: Optional[Path] = None
+        self._prompt_dir: Path | None = None
         self._initialized = True
         self._load_default_templates()
 
@@ -82,14 +82,9 @@ class PromptManager:
         so that every registered template carries its version, author,
         and changelog from a single source of truth.
         """
-        from .templates import (
-            EXECUTOR_PROMPT,
-            FORMATTER_PROMPT,
-            OBSERVER_PROMPT,
-            PLANNER_PROMPT,
-            PROMPT_META,
-            ROUTER_PROMPT,
-        )
+        from .templates import (EXECUTOR_PROMPT, FORMATTER_PROMPT,
+                                OBSERVER_PROMPT, PLANNER_PROMPT, PROMPT_META,
+                                ROUTER_PROMPT)
 
         def _meta(key: str) -> dict:
             return PROMPT_META.get(key, {})
@@ -161,11 +156,11 @@ class PromptManager:
             )
         self._templates[name] = template
 
-    def get(self, name: str) -> Optional[PromptTemplate]:
+    def get(self, name: str) -> PromptTemplate | None:
         """Get a prompt template by name"""
         return self._templates.get(name)
 
-    def get_version_info(self, name: str) -> Optional[dict]:
+    def get_version_info(self, name: str) -> dict | None:
         """Return version metadata for a registered prompt.
 
         Useful for audit logging and debugging which prompt version
@@ -198,7 +193,7 @@ class PromptManager:
 
     def load_from_file(self, name: str, filepath: str) -> PromptTemplate:
         """Load a prompt template from a file"""
-        with open(filepath, "r", encoding="utf-8") as f:
+        with open(filepath, encoding="utf-8") as f:
             content = f.read()
 
         # Extract metadata from file if present
@@ -232,7 +227,7 @@ class PromptManager:
         self.register(name, template)
         return template
 
-    def load_directory(self, directory: Optional[str] = None) -> int:
+    def load_directory(self, directory: str | None = None) -> int:
         """Load all prompt templates from a directory"""
         prompt_dir = Path(directory) if directory else self._prompt_dir
         if not prompt_dir or not prompt_dir.exists():
@@ -250,9 +245,9 @@ class PromptManager:
         self,
         base_prompt: str,
         role: str = "assistant",
-        capabilities: Optional[list[str]] = None,
-        constraints: Optional[list[str]] = None,
-        examples: Optional[list[dict]] = None,
+        capabilities: list[str] | None = None,
+        constraints: list[str] | None = None,
+        examples: list[dict] | None = None,
     ) -> str:
         """Build a complete system prompt with role, capabilities, and constraints"""
         parts = [base_prompt]
@@ -280,9 +275,9 @@ class PromptManager:
 
     def build_context_prompt(
         self,
-        session_context: Optional[dict] = None,
-        tool_results: Optional[list] = None,
-        current_plan: Optional[dict] = None,
+        session_context: dict | None = None,
+        tool_results: list | None = None,
+        current_plan: dict | None = None,
     ) -> str:
         """Build a context injection prompt"""
         parts = []
