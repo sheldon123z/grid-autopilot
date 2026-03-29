@@ -9,7 +9,7 @@ This module defines the power grid topology representation:
 
 from datetime import datetime
 from enum import Enum
-from typing import Any, Optional
+from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
@@ -58,19 +58,19 @@ class TopologyNode(GridBaseModel):
         ...,
         description="Type of topology node",
     )
-    voltage_level: Optional[VoltageLevel] = Field(
+    voltage_level: VoltageLevel | None = Field(
         default=None,
         description="Voltage level at this node",
     )
-    substation_id: Optional[str] = Field(
+    substation_id: str | None = Field(
         default=None,
         description="ID of the containing substation",
     )
-    device_id: Optional[str] = Field(
+    device_id: str | None = Field(
         default=None,
         description="ID of the associated device",
     )
-    island_id: Optional[str] = Field(
+    island_id: str | None = Field(
         default=None,
         description="ID of the electrical island this node belongs to",
     )
@@ -78,11 +78,11 @@ class TopologyNode(GridBaseModel):
         default=False,
         description="Whether the node is energized",
     )
-    coordinates_x: Optional[float] = Field(
+    coordinates_x: float | None = Field(
         default=None,
         description="X coordinate for visualization",
     )
-    coordinates_y: Optional[float] = Field(
+    coordinates_y: float | None = Field(
         default=None,
         description="Y coordinate for visualization",
     )
@@ -117,11 +117,11 @@ class TopologyEdge(GridBaseModel):
         ...,
         description="Type of topology edge",
     )
-    device_id: Optional[str] = Field(
+    device_id: str | None = Field(
         default=None,
         description="ID of the associated device",
     )
-    through_switch_id: Optional[str] = Field(
+    through_switch_id: str | None = Field(
         default=None,
         description="ID of the switch this edge passes through",
     )
@@ -189,7 +189,7 @@ class TopologyIsland(BaseModel):
         default=False,
         description="Whether the island is energized",
     )
-    voltage_level: Optional[VoltageLevel] = Field(
+    voltage_level: VoltageLevel | None = Field(
         default=None,
         description="Primary voltage level of the island",
     )
@@ -246,7 +246,7 @@ class TopologyGraph(GridBaseModel):
         description="Additional graph properties",
     )
 
-    def get_node_by_id(self, node_id: str) -> Optional[TopologyNode]:
+    def get_node_by_id(self, node_id: str) -> TopologyNode | None:
         """Find a node by its ID."""
         for node in self.nodes:
             if node.node_id == node_id:

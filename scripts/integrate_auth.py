@@ -12,7 +12,6 @@ Usage:
 
 import argparse
 from pathlib import Path
-from typing import List, Tuple
 
 # Service definitions
 SERVICES = {
@@ -79,7 +78,7 @@ def get_service_path(category: str, service: str) -> Path:
     return base_path / "services" / category / service / "main.py"
 
 
-def check_auth_integration(service_path: Path) -> Tuple[bool, List[str]]:
+def check_auth_integration(service_path: Path) -> tuple[bool, list[str]]:
     """
     Check if authentication is already integrated in a service.
 

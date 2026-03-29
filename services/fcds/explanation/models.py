@@ -6,7 +6,7 @@ FCDS Explanation Service Data Models
 
 from datetime import datetime
 from enum import Enum
-from typing import Any, Optional
+from typing import Any
 
 from pydantic import BaseModel, Field
 
@@ -104,7 +104,7 @@ class ExplanationResponse(BaseModel):
 
     decision_id: str = Field(description="决策ID")
     explanation_type: ExplanationType = Field(description="解释类型")
-    summary: Optional[DecisionSummary] = Field(default=None, description="决策摘要")
+    summary: DecisionSummary | None = Field(default=None, description="决策摘要")
     reasoning_chain: list[ReasoningStep] = Field(default_factory=list, description="推理链")
     risk_factors: list[RiskFactor] = Field(default_factory=list, description="风险因素")
     alternatives: list[AlternativeOption] = Field(default_factory=list, description="备选方案")
