@@ -22,8 +22,8 @@ class ValidationIssue(BaseModel):
     severity: str = "medium"  # low, medium, high, critical
     category: str  # accuracy, completeness, consistency, safety
     description: str
-    affected_step: Optional[str] = None
-    suggested_fix: Optional[str] = None
+    affected_step: str | None = None
+    suggested_fix: str | None = None
 
 
 class ValidationResult(BaseModel):
@@ -92,8 +92,8 @@ class CriticRole(BaseRole):
 
     def __init__(
         self,
-        config: Optional[CriticConfig] = None,
-        llm_client: Optional[Any] = None,
+        config: CriticConfig | None = None,
+        llm_client: Any | None = None,
     ):
         """Initialize critic role.
 

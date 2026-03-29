@@ -20,11 +20,11 @@ def __getattr__(name: str):
         from .pyg_gat import PyGGATModel
 
         return PyGGATModel
-    elif name == "GraphTransformerModel":
+    if name == "GraphTransformerModel":
         from .graph_transformer import GraphTransformerModel
 
         return GraphTransformerModel
-    elif name == "ONNXInferenceModel":
+    if name == "ONNXInferenceModel":
         from .onnx_inference import ONNXInferenceModel
 
         return ONNXInferenceModel
