@@ -23,7 +23,7 @@ class CruiseSummary(BaseModel):
     title: str = ""
     status: str = "completed"
     started_at: datetime
-    completed_at: Optional[datetime] = None
+    completed_at: datetime | None = None
     duration_hours: float = 0.0
 
     # Coverage metrics
@@ -57,8 +57,8 @@ class CruiseSummary(BaseModel):
     false_positive_rate: float = 0.0
 
     # Highlights
-    highlights: List[str] = Field(default_factory=list)
-    areas_for_improvement: List[str] = Field(default_factory=list)
+    highlights: list[str] = Field(default_factory=list)
+    areas_for_improvement: list[str] = Field(default_factory=list)
 
 
 class ImprovementReport(BaseModel):
@@ -89,9 +89,9 @@ class ImprovementReport(BaseModel):
     improvement_score: float = 0.0  # -100 to 100
 
     # Key changes
-    improvements: List[str] = Field(default_factory=list)
-    regressions: List[str] = Field(default_factory=list)
-    recommendations: List[str] = Field(default_factory=list)
+    improvements: list[str] = Field(default_factory=list)
+    regressions: list[str] = Field(default_factory=list)
+    recommendations: list[str] = Field(default_factory=list)
 
 
 class ReviewReport(BaseModel):
@@ -107,19 +107,19 @@ class ReviewReport(BaseModel):
     summary: CruiseSummary
 
     # Timeline
-    timeline: List[Dict[str, Any]] = Field(default_factory=list)
+    timeline: list[dict[str, Any]] = Field(default_factory=list)
 
     # Key events
-    key_events: List[Dict[str, Any]] = Field(default_factory=list)
+    key_events: list[dict[str, Any]] = Field(default_factory=list)
 
     # Lessons learned
-    lessons_learned: List[str] = Field(default_factory=list)
+    lessons_learned: list[str] = Field(default_factory=list)
 
     # Experience documentation
-    experience_entries: List[Dict[str, Any]] = Field(default_factory=list)
+    experience_entries: list[dict[str, Any]] = Field(default_factory=list)
 
     # Appendix
-    raw_metrics: Dict[str, Any] = Field(default_factory=dict)
+    raw_metrics: dict[str, Any] = Field(default_factory=dict)
 
 
 class MetricsReporter:
@@ -135,8 +135,8 @@ class MetricsReporter:
 
     def __init__(
         self,
-        collector: Optional[MetricsCollector] = None,
-        store: Optional[MetricsStore] = None,
+        collector: MetricsCollector | None = None,
+        store: MetricsStore | None = None,
     ):
         """
         Initialize MetricsReporter.
@@ -151,7 +151,7 @@ class MetricsReporter:
     async def generate_cruise_summary(
         self,
         cruise_id: str,
-        title: Optional[str] = None,
+        title: str | None = None,
     ) -> CruiseSummary:
         """
         Generate a summary of cruise effectiveness.
@@ -193,7 +193,7 @@ class MetricsReporter:
 
         return summary
 
-    def _generate_highlights(self, metrics: CruiseMetrics) -> List[str]:
+    def _generate_highlights(self, metrics: CruiseMetrics) -> list[str]:
         """Generate highlight items from metrics."""
         highlights = []
 
@@ -220,7 +220,7 @@ class MetricsReporter:
 
         return highlights
 
-    def _generate_improvements(self, metrics: CruiseMetrics) -> List[str]:
+    def _generate_improvements(self, metrics: CruiseMetrics) -> list[str]:
         """Generate areas for improvement from metrics."""
         improvements = []
 
@@ -247,7 +247,7 @@ class MetricsReporter:
     async def compare_with_previous(
         self,
         cruise_id: str,
-        previous_cruise_id: Optional[str] = None,
+        previous_cruise_id: str | None = None,
     ) -> ImprovementReport:
         """
         Compare current cruise metrics with previous.
@@ -339,14 +339,14 @@ class MetricsReporter:
         """Determine trend direction based on change and threshold."""
         if change > threshold:
             return "improved"
-        elif change < -threshold:
+        if change < -threshold:
             return "declined"
         return "stable"
 
     async def generate_review_report(
         self,
         cruise_id: str,
-        title: Optional[str] = None,
+        title: str | None = None,
         include_timeline: bool = True,
     ) -> ReviewReport:
         """
@@ -424,7 +424,7 @@ class MetricsReporter:
         self,
         summary: CruiseSummary,
         improvement: ImprovementReport,
-    ) -> List[str]:
+    ) -> list[str]:
         """Generate lessons learned from the cruise."""
         lessons = []
 
@@ -448,7 +448,7 @@ class MetricsReporter:
     def _generate_experience_entries(
         self,
         summary: CruiseSummary,
-    ) -> List[Dict[str, Any]]:
+    ) -> list[dict[str, Any]]:
         """Generate experience documentation entries."""
         entries = []
 

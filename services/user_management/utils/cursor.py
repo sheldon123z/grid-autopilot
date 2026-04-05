@@ -37,9 +37,7 @@ def encode_cursor(timestamp: datetime, record_id: UUID) -> str:
     # Serialize to JSON and encode as base64
     cursor_json = json.dumps(cursor_data, separators=(",", ":"))  # Compact JSON
     cursor_bytes = cursor_json.encode("utf-8")
-    cursor_base64 = base64.urlsafe_b64encode(cursor_bytes).decode("utf-8")
-
-    return cursor_base64
+    return base64.urlsafe_b64encode(cursor_bytes).decode("utf-8")
 
 
 def decode_cursor(cursor: str) -> tuple[datetime, UUID]:
@@ -115,9 +113,7 @@ def encode_cursor_generic(order_value: Any, record_id: UUID) -> str:
 
     cursor_json = json.dumps(cursor_data, separators=(",", ":"))
     cursor_bytes = cursor_json.encode("utf-8")
-    cursor_base64 = base64.urlsafe_b64encode(cursor_bytes).decode("utf-8")
-
-    return cursor_base64
+    return base64.urlsafe_b64encode(cursor_bytes).decode("utf-8")
 
 
 def decode_cursor_generic(cursor: str) -> tuple[Any, UUID]:

@@ -9,12 +9,7 @@ from datetime import datetime
 from typing import Any
 from uuid import uuid4
 
-from .base import (
-    SkillContext,
-    SkillPlugin,
-    SkillResult,
-    SkillStatus,
-)
+from .base import SkillContext, SkillPlugin, SkillResult, SkillStatus
 
 logger = logging.getLogger(__name__)
 
@@ -157,21 +152,20 @@ class KnowledgeSkill(SkillPlugin):
         try:
             if operation == "search":
                 return await self._search(context)
-            elif operation == "query":
+            if operation == "query":
                 return await self._query(context)
-            elif operation == "cite":
+            if operation == "cite":
                 return await self._cite(context)
-            elif operation == "add_entry":
+            if operation == "add_entry":
                 return await self._add_entry(context)
-            elif operation == "update_entry":
+            if operation == "update_entry":
                 return await self._update_entry(context)
-            elif operation == "get_versions":
+            if operation == "get_versions":
                 return await self._get_versions(context)
-            else:
-                return SkillResult(
-                    status=SkillStatus.FAILURE,
-                    error=f"Unknown operation: {operation}",
-                )
+            return SkillResult(
+                status=SkillStatus.FAILURE,
+                error=f"Unknown operation: {operation}",
+            )
         except Exception as e:
             logger.error(f"Knowledge error: {e}")
             return SkillResult(
