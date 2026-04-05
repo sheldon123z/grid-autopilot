@@ -13,21 +13,20 @@ Tests include:
 - create_initial_supervisor_state factory function
 """
 
-import pytest
-from datetime import datetime, timedelta
+from datetime import datetime
 from uuid import uuid4
 
 from shared.agent.supervisor.state import (
-    SupervisorPhase,
-    AgentExecStatus,
-    TodoItemStatus,
-    TodoItem,
     AgentExecInfo,
+    AgentExecStatus,
     InterventionRequest,
+    SupervisorPhase,
     SupervisorState,
+    TodoItem,
+    TodoItemStatus,
     _add_agent_execs,
-    _add_todo_items,
     _add_interventions,
+    _add_todo_items,
     create_initial_supervisor_state,
 )
 

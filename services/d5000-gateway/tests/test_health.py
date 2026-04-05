@@ -1,5 +1,5 @@
-import sys
 import os
+import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
@@ -8,7 +8,7 @@ import config as _cfg
 _cfg._settings = None
 
 import pytest
-from httpx import AsyncClient, ASGITransport
+from httpx import ASGITransport, AsyncClient
 
 
 @pytest.fixture(autouse=True)
@@ -17,8 +17,8 @@ def _init_services():
     import main
     from domain.measurement_service import MeasurementService
     from domain.topology_service import TopologyService
-    from mock.power_flow_engine import PowerFlowEngine
     from mock.network_builder import extract_topology_snapshot
+    from mock.power_flow_engine import PowerFlowEngine
 
     main.measurement_service = MeasurementService()
     main.topology_service = TopologyService()
@@ -41,9 +41,7 @@ def _init_services():
 async def test_health_endpoint():
     from main import app
 
-    async with AsyncClient(
-        transport=ASGITransport(app=app), base_url="http://test"
-    ) as client:
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         resp = await client.get("/health")
     assert resp.status_code == 200
     data = resp.json()
@@ -55,9 +53,7 @@ async def test_health_endpoint():
 async def test_measurements_endpoint_returns_data():
     from main import app
 
-    async with AsyncClient(
-        transport=ASGITransport(app=app), base_url="http://test"
-    ) as client:
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         resp = await client.get("/api/v1/measurements")
     assert resp.status_code == 200
     data = resp.json()
@@ -70,9 +66,7 @@ async def test_measurements_endpoint_returns_data():
 async def test_topology_snapshot_endpoint():
     from main import app
 
-    async with AsyncClient(
-        transport=ASGITransport(app=app), base_url="http://test"
-    ) as client:
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         resp = await client.get("/api/v1/topology/snapshot")
     assert resp.status_code == 200
     data = resp.json()

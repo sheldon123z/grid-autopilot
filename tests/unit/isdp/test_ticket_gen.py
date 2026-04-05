@@ -8,17 +8,16 @@ from pathlib import Path
 
 import pytest
 
-
 TICKET_GEN_DIR = Path(__file__).resolve().parents[3] / "services" / "isdp" / "ticket-gen"
 sys.path.insert(0, str(TICKET_GEN_DIR))
 
 from template_engine import TemplateEngine, TemplateError  # noqa: E402
-from ticket_generator import (
+from ticket_generator import (  # noqa: E402
     Ticket,
     TicketGenerator,
     TicketNumberGenerator,
     TicketType,
-)  # noqa: E402
+)
 from validator import TicketValidator  # noqa: E402
 
 
