@@ -51,7 +51,7 @@ ml = [
 vision = [
     # Computer Vision dependencies for GMCP Vision Service
     "ultralytics>=8.1.0",          # YOLOv8 for symbol detection
-    "paddleocr>=2.7.0",            # PaddleOCR for text recognition
+    "paddleocr>=3.4.0",            # PaddleOCR for text recognition
     "paddlepaddle>=2.5.0",         # PaddlePaddle (PaddleOCR dependency)
     "opencv-python>=4.8.0",        # Image processing
     "Pillow>=10.0.0",              # Image handling
