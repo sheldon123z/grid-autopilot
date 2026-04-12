@@ -27,12 +27,13 @@ Run with HTML report:
         --html=results/load_test_report.html
 """
 
+import logging
 import random
 import time
-from locust import HttpUser, task, between, events, LoadTestShape
-from locust.runners import MasterRunner
 from uuid import uuid4
-import logging
+
+from locust import HttpUser, LoadTestShape, between, events, task
+from locust.runners import MasterRunner
 
 # Configure logging
 logging.basicConfig(level=logging.INFO)

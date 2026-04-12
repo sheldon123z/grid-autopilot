@@ -17,7 +17,6 @@ import logging
 from datetime import datetime
 
 import numpy as np
-
 from forecasting.base import (
     BaseForecaster,
     ForecastOutput,
@@ -61,10 +60,10 @@ class DLinearForecaster(BaseForecaster):
     def fit(self, data: np.ndarray, timestamps: list[str] | None = None) -> None:
         """初始化模型"""
         import torch
-        import torch.nn as nn
 
         # 数据标准化
         from sklearn.preprocessing import StandardScaler
+
         self._scaler = StandardScaler()
         data_2d = data.reshape(-1, 1) if data.ndim == 1 else data
         self._scaler.fit(data_2d)
@@ -114,7 +113,7 @@ class DLinearForecaster(BaseForecaster):
         elif len(data_normalized) < seq_len:
             # 填充
             pad_len = seq_len - len(data_normalized)
-            data_normalized = np.pad(data_normalized, (pad_len, 0), mode='edge')
+            data_normalized = np.pad(data_normalized, (pad_len, 0), mode="edge")
 
         # 转换为 tensor [batch, seq_len, features]
         device = next(self._model.parameters()).device
@@ -125,16 +124,14 @@ class DLinearForecaster(BaseForecaster):
             output = self._model(x)
 
         # 后处理
-        predictions = output.cpu().numpy().flatten()[:request.horizon]
+        predictions = output.cpu().numpy().flatten()[: request.horizon]
 
         # 反标准化
         predictions = self._scaler.inverse_transform(predictions.reshape(-1, 1)).flatten()
 
         # 生成时间戳
         last_timestamp = (
-            request.timestamps[-1]
-            if request.timestamps
-            else datetime.now().isoformat()
+            request.timestamps[-1] if request.timestamps else datetime.now().isoformat()
         )
         timestamps = self.generate_timestamps(last_timestamp, request.horizon, request.freq)
 
@@ -167,7 +164,6 @@ class DLinearModel:
         kernel_size: int = 25,
         individual: bool = False,
     ):
-        import torch
         import torch.nn as nn
 
         self.seq_len = seq_len
@@ -181,26 +177,26 @@ class DLinearModel:
 
         # 线性层
         if individual:
-            self.Linear_Seasonal = nn.ModuleList([
-                nn.Linear(seq_len, pred_len) for _ in range(enc_in)
-            ])
-            self.Linear_Trend = nn.ModuleList([
-                nn.Linear(seq_len, pred_len) for _ in range(enc_in)
-            ])
+            self.Linear_Seasonal = nn.ModuleList(
+                [nn.Linear(seq_len, pred_len) for _ in range(enc_in)]
+            )
+            self.Linear_Trend = nn.ModuleList([nn.Linear(seq_len, pred_len) for _ in range(enc_in)])
         else:
             self.Linear_Seasonal = nn.Linear(seq_len, pred_len)
             self.Linear_Trend = nn.Linear(seq_len, pred_len)
 
         self._device = None
-        self._modules = nn.ModuleDict({
-            'avg_pool': self.avg_pool,
-        })
+        self._modules = nn.ModuleDict(
+            {
+                "avg_pool": self.avg_pool,
+            }
+        )
         if individual:
-            self._modules['Linear_Seasonal'] = nn.ModuleList(self.Linear_Seasonal)
-            self._modules['Linear_Trend'] = nn.ModuleList(self.Linear_Trend)
+            self._modules["Linear_Seasonal"] = nn.ModuleList(self.Linear_Seasonal)
+            self._modules["Linear_Trend"] = nn.ModuleList(self.Linear_Trend)
         else:
-            self._modules['Linear_Seasonal'] = self.Linear_Seasonal
-            self._modules['Linear_Trend'] = self.Linear_Trend
+            self._modules["Linear_Seasonal"] = self.Linear_Seasonal
+            self._modules["Linear_Trend"] = self.Linear_Trend
 
     def to(self, device):
         """移动到设备"""
@@ -228,14 +224,14 @@ class DLinearModel:
         # 分解：趋势 + 季节
         # 移动平均得到趋势
         padding = (self.kernel_size - 1) // 2
-        x_padded = F.pad(x.permute(0, 2, 1), (padding, padding), mode='replicate')
+        x_padded = F.pad(x.permute(0, 2, 1), (padding, padding), mode="replicate")
         trend = self.avg_pool(x_padded).permute(0, 2, 1)
 
         # 确保 trend 长度与 x 相同
         if trend.shape[1] > seq_len:
             trend = trend[:, :seq_len, :]
         elif trend.shape[1] < seq_len:
-            trend = F.pad(trend, (0, 0, 0, seq_len - trend.shape[1]), mode='replicate')
+            trend = F.pad(trend, (0, 0, 0, seq_len - trend.shape[1]), mode="replicate")
 
         seasonal = x - trend
 

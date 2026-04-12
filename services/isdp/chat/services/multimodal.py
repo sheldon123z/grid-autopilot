@@ -8,7 +8,7 @@ Supports OpenAI-style vision messages and base64 image encoding.
 import base64
 import logging
 from enum import Enum
-from typing import Any, Optional, Union
+from typing import Any, Union
 
 from pydantic import BaseModel, Field
 
@@ -87,7 +87,7 @@ async def get_image_url(
     source: str,
     source_type: ImageSource = ImageSource.FILE_ID,
     detail: ImageDetail = ImageDetail.AUTO,
-) -> Optional[dict]:
+) -> dict | None:
     """
     Get image URL object for multimodal message.
 
@@ -134,7 +134,7 @@ async def get_image_url(
 
 def convert_to_multimodal_message(
     message: dict[str, Any],
-    file_ids: Optional[list[str]] = None,
+    file_ids: list[str] | None = None,
 ) -> dict[str, Any]:
     """
     Convert a regular message to multimodal format if needed.

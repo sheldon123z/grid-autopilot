@@ -5,13 +5,12 @@ Role repository for role and permission management.
 import logging
 from uuid import UUID
 
+from models.database import Role, RolePermission, UserRole
 from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload
 
 from .base import BaseRepository
-
-from models.database import Role, RolePermission, UserRole
 
 logger = logging.getLogger(__name__)
 
