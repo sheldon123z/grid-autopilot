@@ -14,9 +14,9 @@ Features:
 import logging
 import random
 import threading
-from typing import Optional, List
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from dataclasses import dataclass
+from typing import List, Optional
 
 from sqlalchemy import create_engine, event, text
 from sqlalchemy.engine import Engine
@@ -53,7 +53,7 @@ class ReadWriteSplitConfig:
     def __init__(
         self,
         primary_url: str,
-        replica_urls: Optional[List[str]] = None,
+        replica_urls: list[str] | None = None,
         load_balance_strategy: str = "random",
         pool_size: int = 20,
         max_overflow: int = 10,
@@ -140,8 +140,8 @@ class ReadWriteSplitPool:
         )
 
         # Create replica engines (for reads)
-        self.replica_engines: List[Engine] = []
-        self.replica_session_makers: List[sessionmaker] = []
+        self.replica_engines: list[Engine] = []
+        self.replica_session_makers: list[sessionmaker] = []
 
         for replica_url in config.replica_urls:
             engine = self._create_engine(replica_url)
@@ -166,9 +166,7 @@ class ReadWriteSplitPool:
         """Create SQLAlchemy engine with connection pooling."""
         # Determine isolation level based on database type
         isolation_level = None
-        if "postgresql" in database_url:
-            isolation_level = "READ COMMITTED"
-        elif "mysql" in database_url:
+        if "postgresql" in database_url or "mysql" in database_url:
             isolation_level = "READ COMMITTED"
         # SQLite uses default isolation level
 
@@ -401,14 +399,12 @@ class ReadWriteSplitPool:
 
     def __del__(self):
         """Cleanup on deletion."""
-        try:
+        with suppress(Exception):
             self.dispose()
-        except Exception:
-            pass
 
 
 # Global read-write split pool instance
-_global_rw_pool: Optional[ReadWriteSplitPool] = None
+_global_rw_pool: ReadWriteSplitPool | None = None
 
 
 def initialize_rw_pool(config: ReadWriteSplitConfig) -> ReadWriteSplitPool:

@@ -9,22 +9,11 @@ from datetime import datetime
 from typing import Any, Optional
 
 from config import ExplanationConfig
-from models import (
-    AlternativeOption,
-    ComparisonRequest,
-    ComparisonResponse,
-    DecisionSummary,
-    ExplanationRequest,
-    ExplanationResponse,
-    ExplanationType,
-    ReasoningChainRequest,
-    ReasoningChainResponse,
-    ReasoningStep,
-    RiskAnalysisRequest,
-    RiskAnalysisResponse,
-    RiskFactor,
-    SeverityLevel,
-)
+from models import (AlternativeOption, ComparisonRequest, ComparisonResponse,
+                    DecisionSummary, ExplanationRequest, ExplanationResponse,
+                    ExplanationType, ReasoningChainRequest,
+                    ReasoningChainResponse, ReasoningStep, RiskAnalysisRequest,
+                    RiskAnalysisResponse, RiskFactor, SeverityLevel)
 from reasoning_chain import ReasoningChainBuilder
 
 logger = logging.getLogger(__name__)
@@ -81,7 +70,9 @@ class DecisionExplainer:
 
         elif request.explanation_type == ExplanationType.RISK_ANALYSIS:
             response.risk_factors = self.analyze_risks(request.decision_data, request.context)
-            response.natural_language_explanation = self._format_risks_as_text(response.risk_factors)
+            response.natural_language_explanation = self._format_risks_as_text(
+                response.risk_factors
+            )
 
         elif request.explanation_type == ExplanationType.COMPARISON:
             if request.include_alternatives:
@@ -257,9 +248,7 @@ class DecisionExplainer:
             severity = (
                 SeverityLevel.HIGH
                 if confidence_score < 0.5
-                else SeverityLevel.MEDIUM
-                if confidence_score < 0.6
-                else SeverityLevel.LOW
+                else SeverityLevel.MEDIUM if confidence_score < 0.6 else SeverityLevel.LOW
             )
             risk_factors.append(
                 RiskFactor(
@@ -419,12 +408,11 @@ class DecisionExplainer:
         """确定风险级别"""
         if risk_score >= 0.8:
             return SeverityLevel.CRITICAL
-        elif risk_score >= 0.6:
+        if risk_score >= 0.6:
             return SeverityLevel.HIGH
-        elif risk_score >= 0.3:
+        if risk_score >= 0.3:
             return SeverityLevel.MEDIUM
-        else:
-            return SeverityLevel.LOW
+        return SeverityLevel.LOW
 
     def _generate_objective(self, decision_type: str, decision_data: dict[str, Any]) -> str:
         """生成决策目标"""

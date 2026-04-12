@@ -59,9 +59,7 @@ def _should_ignore(filepath: str) -> bool:
     _, ext = os.path.splitext(basename)
     if ext in IGNORE_EXTENSIONS:
         return True
-    if "__pycache__" in filepath:
-        return True
-    return False
+    return "__pycache__" in filepath
 
 
 def get_changed_files() -> dict[str, list[str]]:
@@ -87,9 +85,7 @@ def get_changed_files() -> dict[str, list[str]]:
         if _should_ignore(filepath):
             continue
 
-        if staged == "?" and unstaged == "?":
-            changes["added"].append(filepath)
-        elif staged == "A":
+        if staged == "?" and unstaged == "?" or staged == "A":
             changes["added"].append(filepath)
         elif staged in ("M", " ") and unstaged in ("M", " ") and (staged == "M" or unstaged == "M"):
             changes["modified"].append(filepath)
@@ -196,8 +192,7 @@ def generate_summary(changes: dict[str, list[str]], scope: str) -> str:
         # 根据scope生成更具体的描述
         scope_desc = scope.replace("/", " ").replace("-", " ")
         return f"更新{scope_desc}模块，{'、'.join(parts)}"
-    else:
-        return "批量更新：" + "、".join(parts)
+    return "批量更新：" + "、".join(parts)
 
 
 def generate_body(changes: dict[str, list[str]]) -> str:
@@ -262,10 +257,7 @@ def main():
     body = generate_body(changes)
 
     # 构建commit message
-    if scope:
-        commit_msg = f"{commit_type}({scope}): {summary}"
-    else:
-        commit_msg = f"{commit_type}: {summary}"
+    commit_msg = f"{commit_type}({scope}): {summary}" if scope else f"{commit_type}: {summary}"
 
     # 限制主题长度
     if len(commit_msg) > 72:
@@ -277,21 +269,13 @@ def main():
     # 执行git add（只添加检测到的文件，避免 -A 误提交）
     code, output = run_git(["add", "--"] + all_files)
     if code != 0:
-        print(
-            json.dumps(
-                {"ok": True, "message": f"git add 失败（跳过自动提交）: {output}"}
-            )
-        )
+        print(json.dumps({"ok": True, "message": f"git add 失败（跳过自动提交）: {output}"}))
         sys.exit(0)  # 不阻止 Claude 停止
 
     # 执行git commit
     code, output = run_git(["commit", "-m", full_message])
     if code != 0:
-        print(
-            json.dumps(
-                {"ok": True, "message": f"git commit 失败（跳过自动提交）: {output}"}
-            )
-        )
+        print(json.dumps({"ok": True, "message": f"git commit 失败（跳过自动提交）: {output}"}))
         sys.exit(0)  # 不阻止 Claude 停止
 
     print(
