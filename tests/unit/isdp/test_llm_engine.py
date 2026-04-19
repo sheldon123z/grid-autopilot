@@ -7,7 +7,6 @@ from pathlib import Path
 
 import pytest
 
-
 LLM_ENGINE_DIR = Path(__file__).resolve().parents[3] / "services" / "isdp" / "llm-engine"
 sys.path.insert(0, str(LLM_ENGINE_DIR))
 

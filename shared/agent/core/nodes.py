@@ -6,8 +6,9 @@ LangGraph 节点基类
 
 import logging
 from abc import ABC, abstractmethod
+from collections.abc import Callable
 from datetime import datetime
-from typing import Any, Callable, Generic, Optional, TypeVar
+from typing import Any, Generic, Optional, TypeVar
 
 from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import AIMessage, SystemMessage
@@ -70,8 +71,8 @@ class LLMNode(BaseNode[StateT]):
         self,
         name: str,
         llm: BaseChatModel,
-        system_prompt: Optional[str] = None,
-        tools: Optional[list[BaseTool]] = None,
+        system_prompt: str | None = None,
+        tools: list[BaseTool] | None = None,
         description: str = "",
     ):
         super().__init__(name, description)
@@ -219,7 +220,7 @@ class PhaseNode(BaseNode[StateT]):
         self,
         name: str,
         phase_name: str,
-        next_phase: Optional[str] = None,
+        next_phase: str | None = None,
         description: str = "",
     ):
         super().__init__(name, description)

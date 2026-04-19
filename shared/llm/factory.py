@@ -9,28 +9,17 @@ from functools import lru_cache
 from inspect import isawaitable
 from typing import Optional, Union
 
-from shared.llm.config import (
-    AnthropicConfig,
-    AzureOpenAIConfig,
-    DeepSeekConfig,
-    KimiConfig,
-    LLMConfig,
-    MiniMaxConfig,
-    OllamaConfig,
-    OpenAICompatibleConfig,
-    OpenAIConfig,
-    OpenRouterConfig,
-    ProviderType,
-    VLLMConfig,
-    get_llm_config,
-)
+from shared.llm.config import (AnthropicConfig, AzureOpenAIConfig,
+                               DeepSeekConfig, KimiConfig, LLMConfig,
+                               MiniMaxConfig, OllamaConfig,
+                               OpenAICompatibleConfig, OpenAIConfig,
+                               OpenRouterConfig, ProviderType, VLLMConfig,
+                               get_llm_config)
 from shared.llm.provider import LLMProvider, LLMProviderError
-from shared.llm.providers.api_provider import (
-    AnthropicProvider,
-    AzureOpenAIProvider,
-    OpenAICompatibleProvider,
-    OpenAIProvider,
-)
+from shared.llm.providers.api_provider import (AnthropicProvider,
+                                               AzureOpenAIProvider,
+                                               OpenAICompatibleProvider,
+                                               OpenAIProvider)
 from shared.llm.providers.deepseek_provider import DeepSeekProvider
 from shared.llm.providers.kimi_provider import KimiProvider
 from shared.llm.providers.minimax_provider import MiniMaxProvider
@@ -40,20 +29,20 @@ from shared.llm.providers.vllm_provider import VLLMProvider
 
 
 def create_provider(
-    config: Union[
-        LLMConfig,
-        VLLMConfig,
-        OpenAIConfig,
-        AnthropicConfig,
-        AzureOpenAIConfig,
-        OpenAICompatibleConfig,
-        OpenRouterConfig,
-        OllamaConfig,
-        DeepSeekConfig,
-        KimiConfig,
-        MiniMaxConfig,
-    ],
-    provider_type: Optional[ProviderType] = None,
+    config: (
+        LLMConfig
+        | VLLMConfig
+        | OpenAIConfig
+        | AnthropicConfig
+        | AzureOpenAIConfig
+        | OpenAICompatibleConfig
+        | OpenRouterConfig
+        | OllamaConfig
+        | DeepSeekConfig
+        | KimiConfig
+        | MiniMaxConfig
+    ),
+    provider_type: ProviderType | None = None,
 ) -> LLMProvider:
     """
     Create an LLM provider based on configuration.
@@ -85,23 +74,23 @@ def create_provider(
     # Handle direct provider configs
     if isinstance(config, VLLMConfig):
         return VLLMProvider(config)
-    elif isinstance(config, OpenAIConfig):
+    if isinstance(config, OpenAIConfig):
         return OpenAIProvider(config)
-    elif isinstance(config, AnthropicConfig):
+    if isinstance(config, AnthropicConfig):
         return AnthropicProvider(config)
-    elif isinstance(config, AzureOpenAIConfig):
+    if isinstance(config, AzureOpenAIConfig):
         return AzureOpenAIProvider(config)
-    elif isinstance(config, OpenAICompatibleConfig):
+    if isinstance(config, OpenAICompatibleConfig):
         return OpenAICompatibleProvider(config)
-    elif isinstance(config, OpenRouterConfig):
+    if isinstance(config, OpenRouterConfig):
         return OpenRouterProvider(config)
-    elif isinstance(config, OllamaConfig):
+    if isinstance(config, OllamaConfig):
         return OllamaProvider(config)
-    elif isinstance(config, DeepSeekConfig):
+    if isinstance(config, DeepSeekConfig):
         return DeepSeekProvider(config)
-    elif isinstance(config, KimiConfig):
+    if isinstance(config, KimiConfig):
         return KimiProvider(config)
-    elif isinstance(config, MiniMaxConfig):
+    if isinstance(config, MiniMaxConfig):
         return MiniMaxProvider(config)
 
     # Handle LLMConfig
@@ -115,53 +104,52 @@ def create_provider(
             raise LLMProviderError("vLLM configuration is required")
         return VLLMProvider(config.vllm)
 
-    elif provider == ProviderType.OPENAI:
+    if provider == ProviderType.OPENAI:
         if config.openai is None:
             raise LLMProviderError("OpenAI configuration is required")
         return OpenAIProvider(config.openai)
 
-    elif provider == ProviderType.ANTHROPIC:
+    if provider == ProviderType.ANTHROPIC:
         if config.anthropic is None:
             raise LLMProviderError("Anthropic configuration is required")
         return AnthropicProvider(config.anthropic)
 
-    elif provider == ProviderType.AZURE_OPENAI:
+    if provider == ProviderType.AZURE_OPENAI:
         if config.azure_openai is None:
             raise LLMProviderError("Azure OpenAI configuration is required")
         return AzureOpenAIProvider(config.azure_openai)
 
-    elif provider == ProviderType.OPENAI_COMPATIBLE:
+    if provider == ProviderType.OPENAI_COMPATIBLE:
         if config.openai_compatible is None:
             raise LLMProviderError("OpenAI-compatible configuration is required")
         return OpenAICompatibleProvider(config.openai_compatible)
 
-    elif provider == ProviderType.OPENROUTER:
+    if provider == ProviderType.OPENROUTER:
         if config.openrouter is None:
             raise LLMProviderError("OpenRouter configuration is required")
         return OpenRouterProvider(config.openrouter)
 
-    elif provider == ProviderType.OLLAMA:
+    if provider == ProviderType.OLLAMA:
         if config.ollama is None:
             raise LLMProviderError("Ollama configuration is required")
         return OllamaProvider(config.ollama)
 
-    elif provider == ProviderType.DEEPSEEK:
+    if provider == ProviderType.DEEPSEEK:
         if config.deepseek is None:
             raise LLMProviderError("DeepSeek configuration is required")
         return DeepSeekProvider(config.deepseek)
 
-    elif provider == ProviderType.KIMI:
+    if provider == ProviderType.KIMI:
         if config.kimi is None:
             raise LLMProviderError("Kimi configuration is required")
         return KimiProvider(config.kimi)
 
-    elif provider == ProviderType.MINIMAX:
+    if provider == ProviderType.MINIMAX:
         if config.minimax is None:
             raise LLMProviderError("MiniMax configuration is required")
         return MiniMaxProvider(config.minimax)
 
-    else:
-        raise LLMProviderError(f"Unknown provider type: {provider}")
+    raise LLMProviderError(f"Unknown provider type: {provider}")
 
 
 @lru_cache(maxsize=1)
@@ -221,7 +209,7 @@ class ProviderManager:
             config: LLM configuration with primary and fallback providers
         """
         self._config = config
-        self._primary_provider: Optional[LLMProvider] = None
+        self._primary_provider: LLMProvider | None = None
         self._fallback_providers: list[LLMProvider] = []
         self._initialized = False
 
@@ -286,7 +274,7 @@ class ProviderManager:
 
         self._initialize()
         providers = self.get_all_providers()
-        last_error: Optional[Exception] = None
+        last_error: Exception | None = None
 
         for provider in providers:
             try:
@@ -317,7 +305,7 @@ class ProviderManager:
         """
         self._initialize()
         providers = self.get_all_providers()
-        last_error: Optional[Exception] = None
+        last_error: Exception | None = None
 
         for provider in providers:
             try:
@@ -349,7 +337,7 @@ class ProviderManager:
         """
         self._initialize()
         providers = self.get_all_providers()
-        last_error: Optional[Exception] = None
+        last_error: Exception | None = None
 
         for provider in providers:
             try:
@@ -380,7 +368,7 @@ class ProviderManager:
         """
         self._initialize()
         providers = self.get_all_providers()
-        last_error: Optional[Exception] = None
+        last_error: Exception | None = None
 
         for provider in providers:
             try:

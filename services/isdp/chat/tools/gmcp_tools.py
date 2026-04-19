@@ -9,17 +9,8 @@ consistency checking, knowledge graph, and digital twin tools.
 import os
 from typing import Optional
 
-from .base import (
-    BaseTool,
-    HttpToolAdapter,
-    RiskLevel,
-    ToolCategory,
-)
-from .registry import (
-    GridToolRegistry,
-    ToolDefinition,
-    get_tool_registry,
-)
+from .base import BaseTool, HttpToolAdapter, RiskLevel, ToolCategory
+from .registry import GridToolRegistry, ToolDefinition, get_tool_registry
 
 # Default service endpoints (configurable via environment)
 # Each GMCP service runs on its own port per CLAUDE.md port spec
@@ -32,7 +23,7 @@ GMCP_KNOWLEDGE_URL = os.getenv("GMCP_KNOWLEDGE_URL", "http://localhost:8007")
 GMCP_DIGITAL_TWIN_URL = os.getenv("GMCP_DIGITAL_TWIN_URL", "http://localhost:8008")
 
 
-def create_gmcp_tools(registry: Optional[GridToolRegistry] = None) -> list[BaseTool]:
+def create_gmcp_tools(registry: GridToolRegistry | None = None) -> list[BaseTool]:
     """Create and register all GMCP tools"""
     if registry is None:
         registry = get_tool_registry()
