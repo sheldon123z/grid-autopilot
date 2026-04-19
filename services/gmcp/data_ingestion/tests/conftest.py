@@ -44,7 +44,9 @@ def mock_kafka_publisher():
 def mock_normalizer():
     """Mock data normalizer."""
     normalizer = MagicMock()
-    normalizer.normalize = MagicMock(return_value={"value": 100.0, "timestamp": "2024-01-01T00:00:00Z"})
+    normalizer.normalize = MagicMock(
+        return_value={"value": 100.0, "timestamp": "2024-01-01T00:00:00Z"}
+    )
     return normalizer
 
 
