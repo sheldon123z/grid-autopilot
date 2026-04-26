@@ -9,9 +9,9 @@ from shared.feedback.collection.models import (
     Rejection,
 )
 from shared.feedback.optimization.aggregator import (
-    FeedbackAggregator,
     AggregationConfig,
     AggregationResult,
+    FeedbackAggregator,
 )
 from shared.feedback.optimization.prompt_optimizer import (
     PromptOptimizer,

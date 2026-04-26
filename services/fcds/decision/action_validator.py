@@ -8,9 +8,8 @@ from abc import ABC, abstractmethod
 from enum import Enum
 from typing import Any
 
-from pydantic import BaseModel, Field
-
 from environment import Action, GridState, OperationType
+from pydantic import BaseModel, Field
 
 
 class ViolationType(str, Enum):

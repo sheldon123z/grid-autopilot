@@ -19,7 +19,6 @@ import logging
 import os
 from abc import ABC, abstractmethod
 from datetime import datetime
-from typing import Dict
 
 logger = logging.getLogger(__name__)
 
@@ -67,7 +66,7 @@ class InMemoryTokenBlacklist(BaseTokenBlacklist):
 
     def __init__(self):
         # Dict mapping JTI to expiration time
-        self._blacklist: Dict[str, datetime] = {}
+        self._blacklist: dict[str, datetime] = {}
         logger.warning(
             "SECURITY WARNING: Using in-memory token blacklist. "
             "This is NOT distributed and will reset on service restart. "

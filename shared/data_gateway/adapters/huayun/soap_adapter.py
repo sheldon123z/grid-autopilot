@@ -10,7 +10,7 @@ import logging
 import time
 import xml.etree.ElementTree as ET
 from datetime import datetime
-from typing import Any, Optional
+from typing import Any
 
 from ...base import (
     AdapterStatus,
@@ -41,7 +41,7 @@ def build_soap_envelope(body_xml: str, action: str = "") -> str:
 </soap:Envelope>"""
 
 
-def parse_soap_response(xml_str: str) -> Optional[ET.Element]:
+def parse_soap_response(xml_str: str) -> ET.Element | None:
     """解析 SOAP 响应，提取 Body 内容"""
     try:
         root = ET.fromstring(xml_str)
@@ -66,14 +66,15 @@ class HuayunSOAPAdapter(CIMExchangeAdapter):
     def __init__(self, name: str, config: dict[str, Any] | None = None) -> None:
         super().__init__(name=name, config=config)
         self._wsdl_url = self.config.get("wsdl_url", "")
-        self._connected_since: Optional[datetime] = None
+        self._connected_since: datetime | None = None
 
     async def connect(self) -> None:
         """建立与华云 SOAP 服务的连接 (模拟)"""
         self._status = AdapterStatus.CONNECTING
         logger.info(
             "[%s] Connecting to Huayun SOAP service at %s",
-            self.name, self._wsdl_url or "(mock)",
+            self.name,
+            self._wsdl_url or "(mock)",
         )
         self._status = AdapterStatus.CONNECTED
         self._connected_since = datetime.utcnow()
@@ -92,7 +93,8 @@ class HuayunSOAPAdapter(CIMExchangeAdapter):
 
         logger.info(
             "[%s] SOAP request: %s",
-            self.name, query.query_type,
+            self.name,
+            query.query_type,
         )
 
         return DataBatch(
@@ -109,7 +111,8 @@ class HuayunSOAPAdapter(CIMExchangeAdapter):
 
         logger.info(
             "[%s] SOAP write: %d records",
-            self.name, data.count,
+            self.name,
+            data.count,
         )
         return {"written": data.count, "api": "SOAP", "status": "ok"}
 
@@ -126,8 +129,7 @@ class HuayunSOAPAdapter(CIMExchangeAdapter):
             details={
                 "wsdl_url": self._wsdl_url or "(mock)",
                 "connected_since": (
-                    self._connected_since.isoformat()
-                    if self._connected_since else None
+                    self._connected_since.isoformat() if self._connected_since else None
                 ),
             },
         )
@@ -155,7 +157,8 @@ class HuayunSOAPAdapter(CIMExchangeAdapter):
 
         logger.info(
             "[%s] SOAP import CIM document (size=%d bytes)",
-            self.name, len(envelope),
+            self.name,
+            len(envelope),
         )
         return {"imported": True, "api": "SOAP", "size_bytes": len(envelope)}
 

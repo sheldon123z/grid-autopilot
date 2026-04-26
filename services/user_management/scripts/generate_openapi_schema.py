@@ -8,6 +8,7 @@ for documentation and API client generation purposes.
 Usage:
     python scripts/generate_openapi_schema.py
 """
+
 import json
 import sys
 from pathlib import Path
