@@ -29,6 +29,7 @@ Tasks Covered:
 
 import argparse
 import asyncio
+import contextlib
 import json
 import logging
 import statistics
@@ -92,7 +93,7 @@ class PoolSnapshot:
 class ConnectionMetrics:
     """Metrics for connection acquisition."""
 
-    checkout_times_ms: List[float] = field(default_factory=list)
+    checkout_times_ms: list[float] = field(default_factory=list)
     checkout_errors: int = 0
     timeout_errors: int = 0
     total_checkouts: int = 0
@@ -123,9 +124,9 @@ class PoolValidationResult:
 
     is_valid: bool
     config: PoolConfig
-    issues: List[str] = field(default_factory=list)
-    recommendations: List[str] = field(default_factory=list)
-    benchmark_results: Optional[ConnectionMetrics] = None
+    issues: list[str] = field(default_factory=list)
+    recommendations: list[str] = field(default_factory=list)
+    benchmark_results: ConnectionMetrics | None = None
 
 
 @dataclass
@@ -135,12 +136,12 @@ class PoolMonitoringReport:
     timestamp: datetime
     database_url: str
     config: PoolConfig
-    snapshots: List[PoolSnapshot]
+    snapshots: list[PoolSnapshot]
     metrics: ConnectionMetrics
     validation: PoolValidationResult
-    summary: Dict[str, Any] = field(default_factory=dict)
+    summary: dict[str, Any] = field(default_factory=dict)
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         """Convert report to dictionary."""
         return {
             "timestamp": self.timestamp.isoformat(),
@@ -197,11 +198,11 @@ class ConnectionPoolMonitor:
     def __init__(
         self,
         database_url: str = "postgresql+asyncpg://postgres:postgres@localhost:5432/grid_autopilot",
-        config: Optional[PoolConfig] = None,
+        config: PoolConfig | None = None,
     ):
         self.database_url = database_url
         self.config = config or PoolConfig()
-        self.snapshots: List[PoolSnapshot] = []
+        self.snapshots: list[PoolSnapshot] = []
         self.metrics = ConnectionMetrics()
 
     async def create_engine(self):
@@ -258,7 +259,7 @@ class ConnectionPoolMonitor:
                 self.metrics.checkout_times_ms.append(checkout_time_ms)
                 self.metrics.total_checkouts += 1
                 return checkout_time_ms
-        except asyncio.TimeoutError:
+        except TimeoutError:
             self.metrics.timeout_errors += 1
             raise
         except Exception:
@@ -267,8 +268,8 @@ class ConnectionPoolMonitor:
 
     def validate_config(self) -> PoolValidationResult:
         """Validate pool configuration against best practices."""
-        issues: List[str] = []
-        recommendations: List[str] = []
+        issues: list[str] = []
+        recommendations: list[str] = []
         rec = self.RECOMMENDED_CONFIG
 
         # Check pool size
@@ -372,7 +373,7 @@ class ConnectionPoolMonitor:
         self,
         target_connections: int = 50,
         hold_time_seconds: float = 1.0,
-    ) -> List[PoolSnapshot]:
+    ) -> list[PoolSnapshot]:
         """Stress test the pool by opening many connections."""
         from sqlalchemy import text
 
@@ -381,8 +382,8 @@ class ConnectionPoolMonitor:
         )
 
         engine = await self.create_engine()
-        snapshots: List[PoolSnapshot] = []
-        connections: List[Any] = []
+        snapshots: list[PoolSnapshot] = []
+        connections: list[Any] = []
 
         try:
             # Gradually acquire connections
@@ -421,10 +422,8 @@ class ConnectionPoolMonitor:
         finally:
             # Release all connections
             for conn in connections:
-                try:
+                with contextlib.suppress(Exception):
                     await conn.close()
-                except Exception:
-                    pass
 
             await engine.dispose()
 
@@ -441,7 +440,7 @@ class ConnectionPoolMonitor:
     async def monitor_continuous(
         self,
         interval_seconds: int = 5,
-        duration_seconds: Optional[int] = None,
+        duration_seconds: int | None = None,
     ):
         """Continuously monitor pool state."""
         logger.info(f"Starting continuous monitoring (interval: {interval_seconds}s)")

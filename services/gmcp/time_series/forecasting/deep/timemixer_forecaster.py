@@ -16,8 +16,8 @@ import logging
 from typing import Any
 
 import numpy as np
-
-from forecasting.base import ForecastOutput, ForecastRequest, ModelCategory, ModelInfo
+from forecasting.base import (ForecastOutput, ForecastRequest, ModelCategory,
+                              ModelInfo)
 from forecasting.deep.base_deep_forecaster import BaseDeepForecaster
 
 logger = logging.getLogger(__name__)
@@ -123,12 +123,9 @@ class TimeMixerForecaster(BaseDeepForecaster):
                 def forward(self, x):
                     # x: [batch, seq_len, d_model]
                     # Token mixing
-                    x = x + self.token_mixer(self.norm1(x).permute(0, 2, 1)).permute(
-                        0, 2, 1
-                    )
+                    x = x + self.token_mixer(self.norm1(x).permute(0, 2, 1)).permute(0, 2, 1)
                     # Channel mixing
-                    x = x + self.channel_mixer(self.norm2(x))
-                    return x
+                    return x + self.channel_mixer(self.norm2(x))
 
             class TimeMixerModel(nn.Module):
                 def __init__(
@@ -148,25 +145,18 @@ class TimeMixerForecaster(BaseDeepForecaster):
                     self.n_features = n_features
 
                     # Multi-scale decomposition
-                    self.decomps = nn.ModuleList(
-                        [SeriesDecomp(k) for k in decomp_kernels]
-                    )
+                    self.decomps = nn.ModuleList([SeriesDecomp(k) for k in decomp_kernels])
 
                     # Embedding
                     self.embedding = nn.Linear(n_features, d_model)
 
                     # MLP-Mixer layers
                     self.mixers = nn.ModuleList(
-                        [
-                            MLPMixer(input_len, d_model, d_ff, dropout)
-                            for _ in range(n_layers)
-                        ]
+                        [MLPMixer(input_len, d_model, d_ff, dropout) for _ in range(n_layers)]
                     )
 
                     # Multi-scale fusion
-                    self.scale_fusion = nn.Linear(
-                        len(decomp_kernels) * d_model, d_model
-                    )
+                    self.scale_fusion = nn.Linear(len(decomp_kernels) * d_model, d_model)
 
                     # Output projection
                     self.projection = nn.Linear(input_len * d_model, pred_len * n_features)
@@ -192,9 +182,7 @@ class TimeMixerForecaster(BaseDeepForecaster):
                     # Flatten and project
                     fused = fused.reshape(batch_size, -1)
                     output = self.projection(fused)
-                    output = output.reshape(batch_size, self.pred_len, self.n_features)
-
-                    return output
+                    return output.reshape(batch_size, self.pred_len, self.n_features)
 
             return TimeMixerModel(
                 input_len=input_len,
@@ -322,9 +310,11 @@ class TimeMixerForecaster(BaseDeepForecaster):
                 predictions.extend(pred.tolist())
 
                 if len(predictions) < horizon:
-                    new_input = np.vstack([input_data[pred.shape[0]:], pred])
+                    new_input = np.vstack([input_data[pred.shape[0] :], pred])
                     input_data = (new_input - self._mean.squeeze()) / self._std.squeeze()
-                    input_tensor = torch.from_numpy(input_data.astype(np.float32)).unsqueeze(0).to(device)
+                    input_tensor = (
+                        torch.from_numpy(input_data.astype(np.float32)).unsqueeze(0).to(device)
+                    )
 
         predictions = np.array(predictions[:horizon])
         predictions = predictions * self._std.squeeze() + self._mean.squeeze()

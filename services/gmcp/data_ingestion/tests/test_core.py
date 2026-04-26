@@ -1,7 +1,8 @@
 """Tests for data-ingestion core business logic."""
 
-import pytest
 from unittest.mock import MagicMock, patch
+
+import pytest
 
 
 class TestProtocolAdapters:
@@ -72,7 +73,9 @@ class TestQualityChecker:
         data = {"value": 9999999.0, "timestamp": "2024-01-01T00:00:00Z"}
 
         # Mock to return invalid for out of range
-        mock_quality_checker.check = MagicMock(return_value={"is_valid": False, "quality_score": 0.1})
+        mock_quality_checker.check = MagicMock(
+            return_value={"is_valid": False, "quality_score": 0.1}
+        )
         result = mock_quality_checker.check(data)
 
         assert result["is_valid"] is False

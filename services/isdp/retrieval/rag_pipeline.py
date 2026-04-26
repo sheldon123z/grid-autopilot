@@ -7,10 +7,10 @@ context building and LLM-based answer generation.
 
 from typing import Any, Optional, Union
 
-from pydantic import BaseModel, Field
-
 from config import LLMConfig, RetrievalConfig
-from retriever.dense_retriever import DenseRetriever, RetrievalResponse, RetrievalResult
+from pydantic import BaseModel, Field
+from retriever.dense_retriever import (DenseRetriever, RetrievalResponse,
+                                       RetrievalResult)
 from retriever.hybrid_retriever import HybridRetriever
 from retriever.reranker import Reranker
 
@@ -26,7 +26,7 @@ class RAGContext(BaseModel):
         default="",
         description="Formatted context string for LLM",
     )
-    total_tokens: Optional[int] = Field(
+    total_tokens: int | None = Field(
         default=None,
         description="Estimated token count of context",
     )
@@ -146,10 +146,10 @@ Answer based on the context above. If the context doesn't provide enough informa
 
     def __init__(
         self,
-        retriever: Union[DenseRetriever, HybridRetriever],
-        reranker: Optional[Reranker] = None,
-        llm_config: Optional[LLMConfig] = None,
-        retrieval_config: Optional[RetrievalConfig] = None,
+        retriever: DenseRetriever | HybridRetriever,
+        reranker: Reranker | None = None,
+        llm_config: LLMConfig | None = None,
+        retrieval_config: RetrievalConfig | None = None,
         use_mock_llm: bool = False,
     ):
         """
@@ -167,7 +167,7 @@ Answer based on the context above. If the context doesn't provide enough informa
         self.llm_config = llm_config or LLMConfig()
         self.retrieval_config = retrieval_config or RetrievalConfig()
         self._use_mock_llm = use_mock_llm
-        self._llm_client: Optional[Any] = None
+        self._llm_client: Any | None = None
 
     async def initialize(self) -> None:
         """Initialize LLM client."""
@@ -195,11 +195,11 @@ Answer based on the context above. If the context doesn't provide enough informa
     async def query(
         self,
         query: str,
-        top_k: Optional[int] = None,
-        rerank_top_k: Optional[int] = None,
-        collection_name: Optional[str] = None,
-        system_prompt: Optional[str] = None,
-        prompt_template: Optional[str] = None,
+        top_k: int | None = None,
+        rerank_top_k: int | None = None,
+        collection_name: str | None = None,
+        system_prompt: str | None = None,
+        prompt_template: str | None = None,
     ) -> RAGResponse:
         """
         Execute RAG query: retrieve, optionally rerank, and generate.
@@ -269,7 +269,7 @@ Answer based on the context above. If the context doesn't provide enough informa
         generation_took_ms = (time.time() - generation_start) * 1000
 
         # Build sources list
-        sources = list(set(doc.source for doc in context_docs if doc.source))
+        sources = list({doc.source for doc in context_docs if doc.source})
 
         total_took_ms = (time.time() - start_time) * 1000
 
@@ -290,7 +290,7 @@ Answer based on the context above. If the context doesn't provide enough informa
     def _build_context(
         self,
         documents: list[RetrievalResult],
-        max_tokens: Optional[int] = None,
+        max_tokens: int | None = None,
     ) -> RAGContext:
         """
         Build context from retrieved documents.
@@ -335,8 +335,8 @@ Answer based on the context above. If the context doesn't provide enough informa
         self,
         query: str,
         context: RAGContext,
-        system_prompt: Optional[str] = None,
-        prompt_template: Optional[str] = None,
+        system_prompt: str | None = None,
+        prompt_template: str | None = None,
     ) -> str:
         """
         Generate answer using LLM.
@@ -385,8 +385,8 @@ Answer based on the context above. If the context doesn't provide enough informa
     async def retrieve_only(
         self,
         query: str,
-        top_k: Optional[int] = None,
-        collection_name: Optional[str] = None,
+        top_k: int | None = None,
+        collection_name: str | None = None,
     ) -> RetrievalResponse:
         """
         Perform retrieval without generation.

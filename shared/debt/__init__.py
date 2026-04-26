@@ -13,13 +13,8 @@ Components:
 - llm_analyzer: LLM-powered analysis and fix suggestions
 """
 
-from shared.debt.models import (
-    DebtCategory,
-    DebtItem,
-    DebtSeverity,
-    DebtSnapshot,
-    EffortEstimate,
-)
+from shared.debt.models import (DebtCategory, DebtItem, DebtSeverity,
+                                DebtSnapshot, EffortEstimate)
 
 __all__ = [
     "DebtCategory",
