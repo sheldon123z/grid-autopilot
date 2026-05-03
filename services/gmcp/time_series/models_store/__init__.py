@@ -16,22 +16,15 @@ Loader:
 Index:
     ModelIndex
 """
+
 from __future__ import annotations
 
 from .index import ModelIndex
 from .loader import TSLibModelLoader
-from .schemas import (
-    CustomModelInfo,
-    DomainSchema,
-    HyperparametersSchema,
-    ModelConfigSchema,
-    ModelMetadata,
-    ModelSection,
-    PredictRequest,
-    PredictResponse,
-    PreprocessingSchema,
-    TrainingInfoSchema,
-)
+from .schemas import (CustomModelInfo, DomainSchema, HyperparametersSchema,
+                      ModelConfigSchema, ModelMetadata, ModelSection,
+                      PredictRequest, PredictResponse, PreprocessingSchema,
+                      TrainingInfoSchema)
 from .storage import ModelStorage
 
 __all__ = [

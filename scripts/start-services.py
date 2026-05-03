@@ -11,7 +11,9 @@ PROJECT_ROOT = Path(__file__).parent.parent
 os.chdir(PROJECT_ROOT)
 
 # 设置环境变量
-os.environ["PYTHONPATH"] = f"{PROJECT_ROOT}:{PROJECT_ROOT}/shared:{os.environ.get('PYTHONPATH', '')}"
+os.environ["PYTHONPATH"] = (
+    f"{PROJECT_ROOT}:{PROJECT_ROOT}/shared:{os.environ.get('PYTHONPATH', '')}"
+)
 os.environ["JWT_SECRET_KEY"] = "dev_jwt_secret_key_for_local_development_only_2024_very_long_string"
 os.environ["ENVIRONMENT"] = "development"
 
@@ -20,7 +22,6 @@ os.environ["ENVIRONMENT"] = "development"
 SERVICES = [
     # 基础服务
     ("user-management", "services/user_management", 8000, "direct"),
-
     # GMCP 服务
     ("data-ingestion", "services/gmcp/data_ingestion", 8001, "direct"),
     ("time-series", "services/gmcp/time_series", 8002, "direct"),
@@ -30,7 +31,6 @@ SERVICES = [
     ("consistency", "services/gmcp/consistency", 8006, "direct"),
     ("knowledge", "services/gmcp/knowledge", 8007, "direct"),
     ("digital-twin", "services/gmcp/digital_twin", 8008, "direct"),
-
     # ISDP 服务
     ("llm-engine", "services/isdp/llm_engine", 8101, "direct"),
     ("retrieval", "services/isdp/retrieval", 8102, "direct"),
@@ -40,7 +40,6 @@ SERVICES = [
     ("task-graph", "services/isdp/task_graph", 8106, "direct"),
     ("human-ai", "services/isdp/human_ai", 8112, "direct"),
     ("chat", "services/isdp/chat", 8113, "main_dev"),
-
     # FCDS 服务
     ("alarm-fusion", "services/fcds/alarm_fusion", 8201, "direct"),
     ("situation", "services/fcds/situation", 8202, "module"),
@@ -49,6 +48,7 @@ SERVICES = [
     ("explanation", "services/fcds/explanation", 8205, "direct"),
     ("execution", "services/fcds/execution", 8206, "direct"),
 ]
+
 
 def start_service(name, path, port, mode):
     """启动单个服务"""
@@ -65,6 +65,7 @@ def start_service(name, path, port, mode):
 
     subprocess.run(cmd, shell=True, env=os.environ)
     print(f"  ✓ {name} (port {port})")
+
 
 def main():
     print("=" * 60)
@@ -86,6 +87,7 @@ def main():
     print("  - Frontend: http://localhost:5173")
     print("  - API Docs: http://localhost:8000/docs")
     print("\n查看日志: tail -f logs/*.log")
+
 
 if __name__ == "__main__":
     main()

@@ -6,9 +6,10 @@ Provides fallback strategies when tools or services are unavailable.
 
 import asyncio
 import logging
+from collections.abc import Callable
 from datetime import datetime, timedelta
-from enum import Enum
-from typing import Any, Callable, Dict, List, Optional, TypeVar
+from enum import Enum, StrEnum
+from typing import Any, Dict, List, Optional, TypeVar
 
 from pydantic import BaseModel
 
@@ -17,7 +18,7 @@ logger = logging.getLogger(__name__)
 T = TypeVar("T")
 
 
-class FallbackStrategy(str, Enum):
+class FallbackStrategy(StrEnum):
     """Available fallback strategies."""
 
     RETRY = "retry"  # Retry the operation
@@ -28,7 +29,7 @@ class FallbackStrategy(str, Enum):
     DEFAULT = "default"  # Return default value
 
 
-class ToolHealth(str, Enum):
+class ToolHealth(StrEnum):
     """Health status of a tool."""
 
     HEALTHY = "healthy"
@@ -42,13 +43,13 @@ class ToolHealthStatus(BaseModel):
 
     tool_name: str
     status: ToolHealth = ToolHealth.UNKNOWN
-    last_check: Optional[datetime] = None
-    last_success: Optional[datetime] = None
-    last_failure: Optional[datetime] = None
+    last_check: datetime | None = None
+    last_success: datetime | None = None
+    last_failure: datetime | None = None
     failure_count: int = 0
     success_count: int = 0
-    avg_response_time_ms: Optional[float] = None
-    error_message: Optional[str] = None
+    avg_response_time_ms: float | None = None
+    error_message: str | None = None
 
 
 class FallbackConfig(BaseModel):
@@ -59,8 +60,8 @@ class FallbackConfig(BaseModel):
     retry_delay_seconds: float = 1.0
     retry_backoff_factor: float = 2.0
     timeout_seconds: float = 30.0
-    substitute_tool: Optional[str] = None
-    default_value: Optional[Any] = None
+    substitute_tool: str | None = None
+    default_value: Any | None = None
     cache_ttl_seconds: int = 300
 
 
@@ -68,12 +69,12 @@ class FallbackResult(BaseModel):
     """Result from a fallback operation."""
 
     success: bool
-    result: Optional[Any] = None
+    result: Any | None = None
     strategy_used: FallbackStrategy
     attempts: int = 1
-    error: Optional[str] = None
+    error: str | None = None
     original_tool: str
-    substitute_tool_used: Optional[str] = None
+    substitute_tool_used: str | None = None
 
 
 class ToolHealthChecker:
@@ -101,8 +102,8 @@ class ToolHealthChecker:
         self.degraded_threshold = degraded_threshold
         self.health_window = timedelta(minutes=health_window_minutes)
 
-        self._tool_status: Dict[str, ToolHealthStatus] = {}
-        self._health_callbacks: List[Callable[[str, ToolHealth], None]] = []
+        self._tool_status: dict[str, ToolHealthStatus] = {}
+        self._health_callbacks: list[Callable[[str, ToolHealth], None]] = []
 
     def register_callback(
         self,
@@ -114,7 +115,7 @@ class ToolHealthChecker:
     def record_success(
         self,
         tool_name: str,
-        response_time_ms: Optional[float] = None,
+        response_time_ms: float | None = None,
     ) -> None:
         """
         Record a successful tool invocation.
@@ -151,7 +152,7 @@ class ToolHealthChecker:
     def record_failure(
         self,
         tool_name: str,
-        error_message: Optional[str] = None,
+        error_message: str | None = None,
     ) -> None:
         """
         Record a failed tool invocation.
@@ -188,7 +189,7 @@ class ToolHealthChecker:
             return ToolHealthStatus(tool_name=tool_name, status=ToolHealth.UNKNOWN)
         return self._tool_status[tool_name]
 
-    def get_all_health(self) -> Dict[str, ToolHealthStatus]:
+    def get_all_health(self) -> dict[str, ToolHealthStatus]:
         """Get health status for all tools."""
         return dict(self._tool_status)
 
@@ -215,8 +216,8 @@ class FallbackHandler:
 
     def __init__(
         self,
-        health_checker: Optional[ToolHealthChecker] = None,
-        default_config: Optional[FallbackConfig] = None,
+        health_checker: ToolHealthChecker | None = None,
+        default_config: FallbackConfig | None = None,
     ):
         """
         Initialize FallbackHandler.
@@ -229,16 +230,16 @@ class FallbackHandler:
         self.default_config = default_config or FallbackConfig()
 
         # Tool-specific configurations
-        self._tool_configs: Dict[str, FallbackConfig] = {}
+        self._tool_configs: dict[str, FallbackConfig] = {}
 
         # Tool substitution mappings
-        self._substitutions: Dict[str, str] = {}
+        self._substitutions: dict[str, str] = {}
 
         # Result cache
-        self._cache: Dict[str, tuple[Any, datetime]] = {}
+        self._cache: dict[str, tuple[Any, datetime]] = {}
 
         # User notification queue
-        self._notifications: List[Dict[str, Any]] = []
+        self._notifications: list[dict[str, Any]] = []
 
     def configure_tool(
         self,
@@ -350,7 +351,7 @@ class FallbackHandler:
                     original_tool=tool_name,
                 )
 
-            except asyncio.TimeoutError:
+            except TimeoutError:
                 last_error = f"Timeout after {config.timeout_seconds}s"
                 self.health_checker.record_failure(tool_name, last_error)
                 logger.warning(f"Tool {tool_name} timeout (attempt {attempts})")
@@ -503,7 +504,7 @@ class FallbackHandler:
         tool_name: str,
         args: tuple,
         kwargs: dict,
-    ) -> Optional[Any]:
+    ) -> Any | None:
         """Get cached result if valid."""
         cache_key = f"{tool_name}:{hash(str(args))}:{hash(str(sorted(kwargs.items())))}"
 
@@ -531,7 +532,7 @@ class FallbackHandler:
             }
         )
 
-    def get_notifications(self, clear: bool = True) -> List[Dict[str, Any]]:
+    def get_notifications(self, clear: bool = True) -> list[dict[str, Any]]:
         """Get pending notifications."""
         notifications = list(self._notifications)
         if clear:

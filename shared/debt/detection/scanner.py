@@ -4,15 +4,15 @@ Unified technical debt scanner.
 Orchestrates all detection modules to produce a comprehensive debt snapshot.
 """
 
+import subprocess
 from datetime import datetime
 from typing import Optional
-import subprocess
 
-from shared.debt.models import DebtItem, DebtSnapshot
 from shared.debt.detection.complexity import ComplexityScanner
 from shared.debt.detection.dependency import DependencyScanner
 from shared.debt.detection.smell import DeadCodeScanner, SmellScanner
 from shared.debt.detection.todo import TodoScanner
+from shared.debt.models import DebtItem, DebtSnapshot
 
 
 def get_git_commit_sha() -> str:
@@ -63,8 +63,8 @@ class DebtScanner:
         cc_threshold: int = 10,
         mi_threshold: float = 20.0,
         # Smell settings
-        select_rules: Optional[list[str]] = None,
-        ignore_rules: Optional[list[str]] = None,
+        select_rules: list[str] | None = None,
+        ignore_rules: list[str] | None = None,
         # Dependency settings
         check_outdated: bool = True,
         # TODO settings
@@ -123,7 +123,7 @@ class DebtScanner:
     def scan(
         self,
         paths: list[str],
-        previous_snapshot: Optional[DebtSnapshot] = None,
+        previous_snapshot: DebtSnapshot | None = None,
     ) -> DebtSnapshot:
         """
         Run all enabled scanners and produce a debt snapshot.
