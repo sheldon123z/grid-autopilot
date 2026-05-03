@@ -3,7 +3,6 @@ from fastapi.testclient import TestClient
 
 from services.isdp.verification.api.router import router
 
-
 app = FastAPI()
 app.include_router(router)
 

@@ -11,12 +11,11 @@ Provides API proxy layer for:
 """
 
 import logging
-from typing import Any, Optional
-
-from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
-from pydantic import BaseModel, Field
+from typing import Any
 
 from auth import TokenData, get_current_user_with_org
+from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
+from pydantic import BaseModel, Field
 
 from ...services.ragflow_service import (
     RAGFlowAuthError,
@@ -38,46 +37,46 @@ class CreateDatasetRequest(BaseModel):
     """Request to create a dataset."""
 
     name: str = Field(..., max_length=128, description="Dataset name")
-    description: Optional[str] = Field(None, description="Dataset description")
-    embedding_model: Optional[str] = Field(None, description="Embedding model")
+    description: str | None = Field(None, description="Dataset description")
+    embedding_model: str | None = Field(None, description="Embedding model")
     chunk_method: str = Field(
         default="naive",
         description="Chunking method: naive, qa, paper, book, laws, table, knowledge-graph, etc.",
     )
-    parser_config: Optional[dict] = Field(None, description="Parser configuration")
+    parser_config: dict | None = Field(None, description="Parser configuration")
     permission: str = Field(default="me", description="Access permission: me, team")
 
 
 class UpdateDatasetRequest(BaseModel):
     """Request to update a dataset."""
 
-    name: Optional[str] = Field(None, max_length=128)
-    description: Optional[str] = None
-    parser_config: Optional[dict] = None
+    name: str | None = Field(None, max_length=128)
+    description: str | None = None
+    parser_config: dict | None = None
 
 
 class RetrievalRequest(BaseModel):
     """Request for retrieval search."""
 
     question: str = Field(..., min_length=1, description="Query text")
-    dataset_ids: Optional[list[str]] = Field(None, description="Dataset IDs to search")
-    document_ids: Optional[list[str]] = Field(None, description="Document IDs to search")
+    dataset_ids: list[str] | None = Field(None, description="Dataset IDs to search")
+    document_ids: list[str] | None = Field(None, description="Document IDs to search")
     page: int = Field(default=1, ge=1)
     page_size: int = Field(default=30, ge=1, le=100)
-    similarity_threshold: Optional[float] = Field(None, ge=0.0, le=1.0)
-    vector_similarity_weight: Optional[float] = Field(None, ge=0.0, le=1.0)
-    top_k: Optional[int] = Field(None, ge=1, le=1024)
+    similarity_threshold: float | None = Field(None, ge=0.0, le=1.0)
+    vector_similarity_weight: float | None = Field(None, ge=0.0, le=1.0)
+    top_k: int | None = Field(None, ge=1, le=1024)
     keyword: bool = Field(default=False, description="Enable keyword matching")
     highlight: bool = Field(default=False, description="Enable highlight in results")
-    rerank_id: Optional[str] = Field(None, description="Reranker model ID")
-    metadata_condition: Optional[dict] = Field(None, description="Metadata filter conditions")
+    rerank_id: str | None = Field(None, description="Reranker model ID")
+    metadata_condition: dict | None = Field(None, description="Metadata filter conditions")
 
 
 class UpdateChunkRequest(BaseModel):
     """Request to update a chunk."""
 
-    content: Optional[str] = None
-    available: Optional[bool] = None
+    content: str | None = None
+    available: bool | None = None
 
 
 class CreateChatRequest(BaseModel):
@@ -85,14 +84,14 @@ class CreateChatRequest(BaseModel):
 
     name: str = Field(..., max_length=128)
     dataset_ids: list[str] = Field(..., min_length=1)
-    llm_model: Optional[str] = None
-    prompt: Optional[str] = None
+    llm_model: str | None = None
+    prompt: str | None = None
 
 
 class CreateSessionRequest(BaseModel):
     """Request to create a chat session."""
 
-    name: Optional[str] = None
+    name: str | None = None
 
 
 class RAGFlowAPIResponse(BaseModel):
@@ -101,7 +100,7 @@ class RAGFlowAPIResponse(BaseModel):
     success: bool
     code: int
     data: Any = None
-    message: Optional[str] = None
+    message: str | None = None
 
     @classmethod
     def from_ragflow(cls, response: RAGFlowResponse) -> "RAGFlowAPIResponse":
@@ -166,7 +165,7 @@ async def create_dataset(
 async def list_datasets(
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=20, ge=1, le=100),
-    name: Optional[str] = Query(default=None, description="Filter by name"),
+    name: str | None = Query(default=None, description="Filter by name"),
     _current_user: TokenData = Depends(get_current_user_with_org),
 ):
     """List all knowledge bases with pagination."""
@@ -288,7 +287,7 @@ async def list_documents(
     dataset_id: str,
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=30, ge=1, le=100),
-    keywords: Optional[str] = Query(default=None),
+    keywords: str | None = Query(default=None),
     _current_user: TokenData = Depends(get_current_user_with_org),
 ):
     """List documents in a knowledge base."""
@@ -334,7 +333,7 @@ async def delete_document(
 )
 async def parse_documents(
     dataset_id: str,
-    document_ids: Optional[list[str]] = None,
+    document_ids: list[str] | None = None,
     _current_user: TokenData = Depends(get_current_user_with_org),
 ):
     """Trigger document parsing (chunking)."""
@@ -374,7 +373,7 @@ async def list_chunks(
     document_id: str,
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=30, ge=1, le=100),
-    keywords: Optional[str] = Query(default=None),
+    keywords: str | None = Query(default=None),
     _current_user: TokenData = Depends(get_current_user_with_org),
 ):
     """List chunks of a document."""

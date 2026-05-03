@@ -5,12 +5,11 @@ Provides secure token creation, verification, and revocation support.
 """
 
 from datetime import datetime, timedelta
-from typing import Any, Optional, Tuple
+from typing import Any
 from uuid import UUID, uuid4
 
-from jose import jwt
-
 from config import settings
+from jose import jwt
 
 
 def create_access_token(
@@ -20,7 +19,7 @@ def create_access_token(
     roles: list[str],
     permissions: list[str],
     organization_id: int,
-) -> Tuple[str, str]:
+) -> tuple[str, str]:
     """
     Create JWT access token with JTI for revocation support.
 
@@ -88,7 +87,7 @@ def create_access_token_simple(
     return token
 
 
-def create_refresh_token(user_id: UUID, organization_id: int) -> Tuple[str, str]:
+def create_refresh_token(user_id: UUID, organization_id: int) -> tuple[str, str]:
     """
     Create JWT refresh token with JTI for revocation support.
 
@@ -161,7 +160,7 @@ def verify_token_type(payload: dict[str, Any], expected_type: str) -> bool:
     return payload.get("type") == expected_type
 
 
-def get_token_jti(payload: dict[str, Any]) -> Optional[str]:
+def get_token_jti(payload: dict[str, Any]) -> str | None:
     """
     Extract JTI (JWT ID) from token payload.
 
@@ -174,7 +173,7 @@ def get_token_jti(payload: dict[str, Any]) -> Optional[str]:
     return payload.get("jti")
 
 
-def get_token_expiration(payload: dict[str, Any]) -> Optional[datetime]:
+def get_token_expiration(payload: dict[str, Any]) -> datetime | None:
     """
     Extract expiration time from token payload.
 

@@ -12,8 +12,8 @@ restart.
 import asyncio
 import logging
 import random
-from datetime import datetime, time, timedelta, timezone
-from typing import Callable, Optional
+from collections.abc import Callable
+from datetime import UTC, datetime, time, timedelta
 
 logger = logging.getLogger(__name__)
 
@@ -45,9 +45,9 @@ class CleanupScheduler:
         self,
         cleanup_func: Callable[[], int],
         interval_hours: int = DEFAULT_INTERVAL_HOURS,
-        run_at_hour: Optional[int] = DEFAULT_RUN_AT_HOUR,
+        run_at_hour: int | None = DEFAULT_RUN_AT_HOUR,
         run_immediately: bool = False,
-        startup_recovery_func: Optional[Callable[..., int]] = None,
+        startup_recovery_func: Callable[..., int] | None = None,
         stale_threshold_minutes: int = 10,
     ) -> None:
         """Initialize the cleanup scheduler.
@@ -69,9 +69,9 @@ class CleanupScheduler:
         self._run_immediately = run_immediately
         self._startup_recovery_func = startup_recovery_func
         self._stale_threshold_minutes = stale_threshold_minutes
-        self._task: Optional[asyncio.Task] = None
+        self._task: asyncio.Task | None = None
         self._running = False
-        self._last_run: Optional[datetime] = None
+        self._last_run: datetime | None = None
         self._total_cleaned: int = 0
         self._total_recovered: int = 0
         self._consecutive_failures: int = 0
@@ -111,9 +111,7 @@ class CleanupScheduler:
                 pass
             self._task = None
 
-        logger.info(
-            f"Cleanup scheduler stopped (total cleaned: {self._total_cleaned})"
-        )
+        logger.info(f"Cleanup scheduler stopped (total cleaned: {self._total_cleaned})")
 
     async def run_now(self) -> int:
         """Run cleanup immediately (manual trigger).
@@ -131,7 +129,7 @@ class CleanupScheduler:
         """
         next_run_seconds = None
         if self._running and self._last_run:
-            elapsed = (datetime.now(timezone.utc) - self._last_run).total_seconds()
+            elapsed = (datetime.now(UTC) - self._last_run).total_seconds()
             next_run_seconds = max(0, self._interval_hours * 3600 - elapsed)
 
         return {
@@ -194,13 +192,9 @@ class CleanupScheduler:
                     self._stale_threshold_minutes,
                 )
                 if asyncio.iscoroutinefunction(self._startup_recovery_func):
-                    count = await self._startup_recovery_func(
-                        self._stale_threshold_minutes
-                    )
+                    count = await self._startup_recovery_func(self._stale_threshold_minutes)
                 else:
-                    count = self._startup_recovery_func(
-                        self._stale_threshold_minutes
-                    )
+                    count = self._startup_recovery_func(self._stale_threshold_minutes)
                 if count > 0:
                     logger.info("Startup recovery: %d stale executions recovered", count)
                 else:
@@ -214,7 +208,7 @@ class CleanupScheduler:
                     e,
                 )
                 if attempt < self.MAX_RETRIES:
-                    await asyncio.sleep(2 ** attempt)
+                    await asyncio.sleep(2**attempt)
         logger.warning("Startup recovery exhausted all retries")
         return 0
 
@@ -227,14 +221,14 @@ class CleanupScheduler:
         for attempt in range(1, self.MAX_RETRIES + 1):
             try:
                 logger.info("Starting scheduled cleanup (attempt %d)...", attempt)
-                start_time = datetime.now(timezone.utc)
+                start_time = datetime.now(UTC)
 
                 if asyncio.iscoroutinefunction(self._cleanup_func):
                     count = await self._cleanup_func()
                 else:
                     count = self._cleanup_func()
 
-                self._last_run = datetime.now(timezone.utc)
+                self._last_run = datetime.now(UTC)
                 self._total_cleaned += count
                 self._consecutive_failures = 0
 
@@ -255,10 +249,10 @@ class CleanupScheduler:
                     e,
                 )
                 if attempt < self.MAX_RETRIES:
-                    await asyncio.sleep(2 ** attempt)
+                    await asyncio.sleep(2**attempt)
 
         # All retries exhausted
-        self._last_run = datetime.now(timezone.utc)
+        self._last_run = datetime.now(UTC)
         self._consecutive_failures += 1
         return 0
 
@@ -271,10 +265,10 @@ class CleanupScheduler:
         if self._run_at_hour is None:
             return self._interval_hours * 3600
 
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         target_time = time(hour=self._run_at_hour, minute=0)
 
-        next_run = datetime.combine(now.date(), target_time, tzinfo=timezone.utc)
+        next_run = datetime.combine(now.date(), target_time, tzinfo=UTC)
         if next_run <= now:
             next_run = next_run + timedelta(days=1)
 
@@ -282,10 +276,10 @@ class CleanupScheduler:
 
 
 # Global scheduler instance
-_cleanup_scheduler: Optional[CleanupScheduler] = None
+_cleanup_scheduler: CleanupScheduler | None = None
 
 
-def get_cleanup_scheduler() -> Optional[CleanupScheduler]:
+def get_cleanup_scheduler() -> CleanupScheduler | None:
     """Get the global cleanup scheduler instance."""
     return _cleanup_scheduler
 
