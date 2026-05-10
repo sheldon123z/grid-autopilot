@@ -16,7 +16,6 @@ import logging
 from typing import Any
 
 import numpy as np
-
 from forecasting.base import ForecastOutput, ForecastRequest, ModelCategory, ModelInfo
 from forecasting.deep.base_deep_forecaster import BaseDeepForecaster
 
@@ -113,18 +112,14 @@ class PatchTSTForecaster(BaseDeepForecaster):
                     self.n_features = n_features
 
                     # Patch embedding
-                    self.patch_embedding = PatchEmbedding(
-                        patch_len, stride, d_model, n_features
-                    )
+                    self.patch_embedding = PatchEmbedding(patch_len, stride, d_model, n_features)
 
                     # Number of patches
                     num_patches = (input_len - patch_len) // stride + 1
                     self.num_patches = num_patches
 
                     # Positional encoding
-                    self.pos_embedding = nn.Parameter(
-                        torch.randn(1, num_patches, d_model) * 0.02
-                    )
+                    self.pos_embedding = nn.Parameter(torch.randn(1, num_patches, d_model) * 0.02)
 
                     # Transformer encoder
                     encoder_layer = nn.TransformerEncoderLayer(
@@ -134,9 +129,7 @@ class PatchTSTForecaster(BaseDeepForecaster):
                         dropout=dropout,
                         batch_first=True,
                     )
-                    self.transformer = nn.TransformerEncoder(
-                        encoder_layer, num_layers=n_layers
-                    )
+                    self.transformer = nn.TransformerEncoder(encoder_layer, num_layers=n_layers)
 
                     # Output projection
                     self.head = nn.Linear(d_model * num_patches, pred_len * n_features)
@@ -221,12 +214,8 @@ class PatchTSTForecaster(BaseDeepForecaster):
             y_train, y_val = y[:-val_size], y[-val_size:]
 
             # DataLoader
-            train_dataset = TensorDataset(
-                torch.from_numpy(X_train), torch.from_numpy(y_train)
-            )
-            train_loader = DataLoader(
-                train_dataset, batch_size=batch_size, shuffle=True
-            )
+            train_dataset = TensorDataset(torch.from_numpy(X_train), torch.from_numpy(y_train))
+            train_loader = DataLoader(train_dataset, batch_size=batch_size, shuffle=True)
 
             # Training
             device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
@@ -293,9 +282,7 @@ class PatchTSTForecaster(BaseDeepForecaster):
         # Take last input_len points
         input_data = data[-self._input_len :]
         input_data = (input_data - self._mean.squeeze()) / self._std.squeeze()
-        input_tensor = (
-            torch.from_numpy(input_data.astype(np.float32)).unsqueeze(0).to(device)
-        )
+        input_tensor = torch.from_numpy(input_data.astype(np.float32)).unsqueeze(0).to(device)
 
         # Predict iteratively if horizon > pred_len
         predictions = []
@@ -310,10 +297,10 @@ class PatchTSTForecaster(BaseDeepForecaster):
 
                 # Slide window
                 if len(predictions) < horizon:
-                    new_input = np.vstack(
-                        [current_input.cpu().numpy()[0, pred.shape[0] :], pred]
+                    new_input = np.vstack([current_input.cpu().numpy()[0, pred.shape[0] :], pred])
+                    current_input = (
+                        torch.from_numpy(new_input.astype(np.float32)).unsqueeze(0).to(device)
                     )
-                    current_input = torch.from_numpy(new_input.astype(np.float32)).unsqueeze(0).to(device)
 
         # Denormalize and truncate
         predictions = np.array(predictions[:horizon])

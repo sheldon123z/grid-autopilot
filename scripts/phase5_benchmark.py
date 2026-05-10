@@ -17,12 +17,16 @@ from shared.agent.multi.orchestrator.graph import (
     MultiAgentOrchestrator,
     OrchestrationConfig,
 )
-from shared.agent.multi.roles.executor import ExecutorRole
-from shared.agent.multi.roles.planner import PlannerRole, MockLLMClient as PlannerMock
 from shared.agent.multi.roles.critic import CriticRole, MockCriticLLMClient
-from shared.agent.multi.roles.reviewer import ReviewerRole, MockReviewerLLMClient
-from shared.feedback.optimization.aggregator import FeedbackAggregator, AggregationConfig
+from shared.agent.multi.roles.executor import ExecutorRole
+from shared.agent.multi.roles.planner import MockLLMClient as PlannerMock
+from shared.agent.multi.roles.planner import PlannerRole
+from shared.agent.multi.roles.reviewer import MockReviewerLLMClient, ReviewerRole
 from shared.feedback.collection.models import Feedback, FeedbackType, Rating
+from shared.feedback.optimization.aggregator import (
+    AggregationConfig,
+    FeedbackAggregator,
+)
 
 
 # Import from hyphenated directory using importlib
@@ -115,9 +119,7 @@ def benchmark_feedback_aggregation() -> float:
         )
         for _ in range(10)
     ]
-    aggregator = FeedbackAggregator(
-        config=AggregationConfig(min_samples=1, time_window_days=30)
-    )
+    aggregator = FeedbackAggregator(config=AggregationConfig(min_samples=1, time_window_days=30))
     start = time.perf_counter()
     aggregator.aggregate(feedback_items)
     return time.perf_counter() - start

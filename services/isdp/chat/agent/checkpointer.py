@@ -6,7 +6,7 @@ Supports both PostgresSaver (langgraph-checkpoint-postgres) and fallback to Memo
 """
 
 import logging
-from typing import Any, Optional
+from typing import Any
 
 from langgraph.checkpoint.memory import MemorySaver
 
@@ -32,7 +32,7 @@ class CheckpointerConfig:
     def __init__(
         self,
         use_postgres: bool = True,
-        connection_string: Optional[str] = None,
+        connection_string: str | None = None,
         pool_size: int = 5,
         table_name: str = "langgraph_checkpoints",
     ):
@@ -89,8 +89,8 @@ class CheckpointerManager:
     """
 
     def __init__(self):
-        self._checkpointer: Optional[Any] = None
-        self._config: Optional[CheckpointerConfig] = None
+        self._checkpointer: Any | None = None
+        self._config: CheckpointerConfig | None = None
         self._is_postgres: bool = False
 
     @property
@@ -159,7 +159,7 @@ def get_checkpointer_manager() -> CheckpointerManager:
 
 
 async def init_checkpointer(
-    connection_string: Optional[str] = None,
+    connection_string: str | None = None,
     use_postgres: bool = True,
 ) -> Any:
     """

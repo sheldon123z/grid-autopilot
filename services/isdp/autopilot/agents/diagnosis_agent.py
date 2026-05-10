@@ -8,9 +8,10 @@ This module implements an intelligent diagnosis agent that can:
 """
 
 import logging
+from collections.abc import Awaitable, Callable
 from datetime import datetime
 from enum import Enum
-from typing import Any, Awaitable, Callable, Optional
+from typing import Any
 
 from pydantic import BaseModel, Field
 
@@ -94,14 +95,14 @@ class DiagnosisState(AgentState):
     correlated_events: list[dict[str, Any]] = Field(
         default_factory=list, description="Correlated event groups"
     )
-    topology_analysis: Optional[dict[str, Any]] = Field(
+    topology_analysis: dict[str, Any] | None = Field(
         default=None, description="Topology analysis results"
     )
     root_cause_candidates: list[dict[str, Any]] = Field(
         default_factory=list, description="Root cause candidates"
     )
-    impact_analysis: Optional[dict[str, Any]] = Field(default=None, description="Impact assessment")
-    diagnosis_result: Optional[DiagnosisResult] = Field(
+    impact_analysis: dict[str, Any] | None = Field(default=None, description="Impact assessment")
+    diagnosis_result: DiagnosisResult | None = Field(
         default=None, description="Final diagnosis result"
     )
 
@@ -144,7 +145,7 @@ class GridDiagnosisAgent(Agent[DiagnosisState]):
     def __init__(
         self,
         name: str = "grid_diagnoser",
-        llm_fn: Optional[Callable[[list[dict]], Awaitable[str]]] = None,
+        llm_fn: Callable[[list[dict]], Awaitable[str]] | None = None,
         knowledge_service_url: str = "http://gmcp-knowledge:8007",
         max_iterations: int = 10,
         **kwargs: Any,
