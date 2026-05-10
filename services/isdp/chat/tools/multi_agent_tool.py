@@ -14,7 +14,7 @@ from .base import BaseTool, RiskLevel, ToolCategory, ToolResult
 class MultiAgentOrchestrateTool(BaseTool):
     """Tool wrapper for multi-agent orchestration."""
 
-    def __init__(self, orchestrator: Optional[MultiAgentOrchestrator] = None):
+    def __init__(self, orchestrator: MultiAgentOrchestrator | None = None):
         super().__init__(
             name="multi_agent_orchestrate",
             description="Use multi-agent orchestration for complex tasks.",
@@ -47,8 +47,8 @@ class MultiAgentOrchestrateTool(BaseTool):
     async def execute(
         self,
         user_intent: str,
-        context: Optional[dict[str, Any]] = None,
-        session_id: Optional[str] = None,
+        context: dict[str, Any] | None = None,
+        session_id: str | None = None,
     ) -> ToolResult:
         if os.getenv("FEATURE_MULTI_AGENT", "true").lower() not in {"1", "true", "yes"}:
             return ToolResult(

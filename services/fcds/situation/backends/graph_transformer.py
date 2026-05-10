@@ -12,13 +12,8 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
-from ..framework.base import (
-    AttentionWeights,
-    BaseSituationAwarenessModel,
-    NodeEmbeddings,
-    RiskScores,
-    Trajectories,
-)
+from ..framework.base import (AttentionWeights, BaseSituationAwarenessModel,
+                              NodeEmbeddings, RiskScores, Trajectories)
 
 # =============================================================================
 # Graph Transformer Architecture
@@ -79,8 +74,8 @@ class GraphTransformerLayer(nn.Module):
     def forward(
         self,
         x: torch.Tensor,
-        edge_index: Optional[torch.Tensor] = None,
-        edge_features: Optional[torch.Tensor] = None,
+        edge_index: torch.Tensor | None = None,
+        edge_features: torch.Tensor | None = None,
         return_attention: bool = False,
     ):
         """
@@ -192,8 +187,8 @@ class GraphTransformerEncoder(nn.Module):
     def forward(
         self,
         x: torch.Tensor,
-        edge_index: Optional[torch.Tensor] = None,
-        edge_features: Optional[torch.Tensor] = None,
+        edge_index: torch.Tensor | None = None,
+        edge_features: torch.Tensor | None = None,
         return_attention: bool = False,
     ):
         """
@@ -248,7 +243,7 @@ class GraphTransformerModel(BaseSituationAwarenessModel):
         num_heads: int = 8,
         dropout: float = 0.1,
         use_edge_features: bool = False,
-        forecast_horizons: Optional[List[int]] = None,
+        forecast_horizons: list[int] | None = None,
         device: str = "cpu",
     ):
         super().__init__(
@@ -307,10 +302,10 @@ class GraphTransformerModel(BaseSituationAwarenessModel):
         self,
         node_features: np.ndarray,
         edge_index: np.ndarray,
-        temporal_features: Optional[np.ndarray] = None,
-        edge_features: Optional[np.ndarray] = None,
+        temporal_features: np.ndarray | None = None,
+        edge_features: np.ndarray | None = None,
         return_attention: bool = False,
-    ) -> tuple[NodeEmbeddings, Optional[AttentionWeights]]:
+    ) -> tuple[NodeEmbeddings, AttentionWeights | None]:
         """Encode graph using Graph Transformer."""
         self.encoder.eval()
 
@@ -367,8 +362,8 @@ class GraphTransformerModel(BaseSituationAwarenessModel):
         self,
         node_features: np.ndarray,
         edge_index: np.ndarray,
-        horizons: List[int],
-        temporal_features: Optional[np.ndarray] = None,
+        horizons: list[int],
+        temporal_features: np.ndarray | None = None,
     ) -> Trajectories:
         """Forecast risk scores at multiple horizons."""
         self.encoder.eval()
@@ -395,7 +390,7 @@ class GraphTransformerModel(BaseSituationAwarenessModel):
             metadata={"model": self.name},
         )
 
-    def get_config(self) -> Dict[str, Any]:
+    def get_config(self) -> dict[str, Any]:
         """Get model configuration."""
         config = super().get_config()
         config.update(
