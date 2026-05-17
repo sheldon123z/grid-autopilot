@@ -5,24 +5,24 @@ import logging
 
 import pytest
 
-from shared.utils.logging import (
-    JsonFormatter,
-    RequestContext,
-    log_execution,
-    get_request_id,
-)
-from shared.utils.metrics import (
-    MetricsRegistry,
-    ServiceMetrics,
-    StubMetric,
-    StubHistogram,
-    DefaultBuckets,
-    counted,
-    timed,
-)
 from shared.utils.config import (
     ConfigLoader,
     deep_merge,
+)
+from shared.utils.logging import (
+    JsonFormatter,
+    RequestContext,
+    get_request_id,
+    log_execution,
+)
+from shared.utils.metrics import (
+    DefaultBuckets,
+    MetricsRegistry,
+    ServiceMetrics,
+    StubHistogram,
+    StubMetric,
+    counted,
+    timed,
 )
 
 

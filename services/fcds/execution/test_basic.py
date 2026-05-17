@@ -5,8 +5,6 @@ Run with: pytest test_basic.py -v
 """
 
 import pytest
-from datetime import datetime, timezone
-
 from config import ServiceConfig
 from executor import ExecutionEngine
 from models import (
