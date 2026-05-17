@@ -19,12 +19,8 @@ sys.path.insert(0, str(service_root))
 
 from fcds.explanation.config import ExplanationConfig
 from fcds.explanation.explainer import DecisionExplainer
-from fcds.explanation.models import (
-    ExplanationType,
-    SeverityLevel,
-)
+from fcds.explanation.models import ExplanationType, SeverityLevel
 from fcds.explanation.reasoning_chain import ReasoningChainBuilder
-
 
 # ============================================================================
 # Fixtures
@@ -85,7 +81,8 @@ def client_with_mock_auth():
     # Mock the authentication dependency
     async def mock_get_current_user():
         from collections import namedtuple
-        TokenData = namedtuple('TokenData', ['user_id', 'organization_id'])
+
+        TokenData = namedtuple("TokenData", ["user_id", "organization_id"])
         return TokenData(user_id="test_user", organization_id=1)
 
     # Override dependency - need to import from shared module
@@ -173,9 +170,7 @@ class TestReasoningChainBuilder:
     def test_to_graph(self, reasoning_builder):
         """Test converting to graph structure."""
         step1 = reasoning_builder.add_step("Step 1", "Reasoning 1", 0.9)
-        step2 = reasoning_builder.add_step(
-            "Step 2", "Reasoning 2", 0.8, dependencies=[step1]
-        )
+        step2 = reasoning_builder.add_step("Step 2", "Reasoning 2", 0.8, dependencies=[step1])
 
         graph = reasoning_builder.to_graph()
 
@@ -224,9 +219,7 @@ class TestReasoningChainBuilder:
     def test_circular_dependency_detection(self, reasoning_builder):
         """Test that circular dependencies can be detected in graph."""
         step1 = reasoning_builder.add_step("Step 1", "Reasoning 1", 0.9)
-        step2 = reasoning_builder.add_step(
-            "Step 2", "Reasoning 2", 0.8, dependencies=[step1]
-        )
+        step2 = reasoning_builder.add_step("Step 2", "Reasoning 2", 0.8, dependencies=[step1])
 
         # Manually create circular dependency for testing
         step1_obj = reasoning_builder.get_step(step1)

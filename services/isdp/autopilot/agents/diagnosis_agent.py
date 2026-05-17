@@ -8,9 +8,10 @@ This module implements an intelligent diagnosis agent that can:
 """
 
 import logging
+from collections.abc import Awaitable, Callable
 from datetime import datetime
-from enum import Enum
-from typing import Any, Awaitable, Callable, Optional
+from enum import Enum, StrEnum
+from typing import Any, Optional
 
 from pydantic import BaseModel, Field
 
@@ -21,7 +22,7 @@ from shared.agent.tools import Tool, ToolRegistry, tool
 logger = logging.getLogger(__name__)
 
 
-class DiagnosisPhase(str, Enum):
+class DiagnosisPhase(StrEnum):
     """Phases of the diagnosis process."""
 
     INITIALIZATION = "initialization"
@@ -94,14 +95,14 @@ class DiagnosisState(AgentState):
     correlated_events: list[dict[str, Any]] = Field(
         default_factory=list, description="Correlated event groups"
     )
-    topology_analysis: Optional[dict[str, Any]] = Field(
+    topology_analysis: dict[str, Any] | None = Field(
         default=None, description="Topology analysis results"
     )
     root_cause_candidates: list[dict[str, Any]] = Field(
         default_factory=list, description="Root cause candidates"
     )
-    impact_analysis: Optional[dict[str, Any]] = Field(default=None, description="Impact assessment")
-    diagnosis_result: Optional[DiagnosisResult] = Field(
+    impact_analysis: dict[str, Any] | None = Field(default=None, description="Impact assessment")
+    diagnosis_result: DiagnosisResult | None = Field(
         default=None, description="Final diagnosis result"
     )
 
@@ -144,7 +145,7 @@ class GridDiagnosisAgent(Agent[DiagnosisState]):
     def __init__(
         self,
         name: str = "grid_diagnoser",
-        llm_fn: Optional[Callable[[list[dict]], Awaitable[str]]] = None,
+        llm_fn: Callable[[list[dict]], Awaitable[str]] | None = None,
         knowledge_service_url: str = "http://gmcp-knowledge:8007",
         max_iterations: int = 10,
         **kwargs: Any,
@@ -342,7 +343,7 @@ class GridDiagnosisAgent(Agent[DiagnosisState]):
 
     async def _correlate_events(self, state: DiagnosisState) -> None:
         """Correlate events across equipment."""
-        equipment_ids = list(set(a.equipment_id for a in state.alarms))
+        equipment_ids = list({a.equipment_id for a in state.alarms})
 
         if state.alarms:
             timestamps = [a.timestamp for a in state.alarms]
@@ -413,7 +414,7 @@ class GridDiagnosisAgent(Agent[DiagnosisState]):
 
     async def _assess_impact(self, state: DiagnosisState) -> None:
         """Assess the impact of the fault."""
-        affected = list(set(a.equipment_id for a in state.alarms))
+        affected = list({a.equipment_id for a in state.alarms})
 
         state.impact_analysis = {
             "affected_equipment_count": len(affected),

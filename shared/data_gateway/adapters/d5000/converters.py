@@ -9,22 +9,11 @@ import logging
 from datetime import datetime
 from typing import Any
 
-from ...exchange.cim import (
-    ACLineSegment,
-    Breaker,
-    CIMDocument,
-    Disconnector,
-    PowerTransformer,
-    Substation,
-    VoltageLevel,
-)
+from ...exchange.cim import (ACLineSegment, Breaker, CIMDocument, Disconnector,
+                             PowerTransformer, Substation, VoltageLevel)
 from ...exchange.event import AlarmExchange, EventCategory, EventSeverity
-from ...exchange.measurement import (
-    MeasurementBatch,
-    MeasurementPoint,
-    MeasurementType,
-    QualityFlag,
-)
+from ...exchange.measurement import (MeasurementBatch, MeasurementPoint,
+                                     MeasurementType, QualityFlag)
 from .models import ASDUTypeId, D5000MeasurementPoint, D5000SOEEvent
 
 logger = logging.getLogger(__name__)
@@ -55,9 +44,7 @@ def d5000_point_to_measurement(
     timestamp: datetime | None = None,
 ) -> MeasurementPoint:
     """将 D5000 量测点转换为标准量测点"""
-    measurement_type = _ASDU_TO_MEASUREMENT_TYPE.get(
-        point.asdu_type, MeasurementType.TELEMETRY
-    )
+    measurement_type = _ASDU_TO_MEASUREMENT_TYPE.get(point.asdu_type, MeasurementType.TELEMETRY)
     # 应用变比和零漂
     calibrated_value = value * point.factor + point.offset
 
@@ -135,43 +122,55 @@ def cim_xml_to_document(xml_str: str) -> CIMDocument:
         tag = elem.tag.replace(f"{{{CIM_NS}}}", "")
 
         if tag == "Substation":
-            doc.substations.append(Substation(
-                mRID=_mrid(elem),
-                name=_text(elem, "IdentifiedObject.name"),
-                description=_text(elem, "IdentifiedObject.description"),
-                region=_text(elem, "Substation.Region"),
-            ))
+            doc.substations.append(
+                Substation(
+                    mRID=_mrid(elem),
+                    name=_text(elem, "IdentifiedObject.name"),
+                    description=_text(elem, "IdentifiedObject.description"),
+                    region=_text(elem, "Substation.Region"),
+                )
+            )
         elif tag == "VoltageLevel":
-            doc.voltage_levels.append(VoltageLevel(
-                mRID=_mrid(elem),
-                name=_text(elem, "IdentifiedObject.name"),
-                base_voltage_kv=_float(elem, "VoltageLevel.baseVoltage"),
-            ))
+            doc.voltage_levels.append(
+                VoltageLevel(
+                    mRID=_mrid(elem),
+                    name=_text(elem, "IdentifiedObject.name"),
+                    base_voltage_kv=_float(elem, "VoltageLevel.baseVoltage"),
+                )
+            )
         elif tag == "Breaker":
-            doc.breakers.append(Breaker(
-                mRID=_mrid(elem),
-                name=_text(elem, "IdentifiedObject.name"),
-                rated_current_a=_float(elem, "Switch.ratedCurrent"),
-            ))
+            doc.breakers.append(
+                Breaker(
+                    mRID=_mrid(elem),
+                    name=_text(elem, "IdentifiedObject.name"),
+                    rated_current_a=_float(elem, "Switch.ratedCurrent"),
+                )
+            )
         elif tag == "Disconnector":
-            doc.disconnectors.append(Disconnector(
-                mRID=_mrid(elem),
-                name=_text(elem, "IdentifiedObject.name"),
-            ))
+            doc.disconnectors.append(
+                Disconnector(
+                    mRID=_mrid(elem),
+                    name=_text(elem, "IdentifiedObject.name"),
+                )
+            )
         elif tag == "ACLineSegment":
-            doc.ac_line_segments.append(ACLineSegment(
-                mRID=_mrid(elem),
-                name=_text(elem, "IdentifiedObject.name"),
-                length_km=_float(elem, "Conductor.length"),
-                r_ohm_per_km=_float(elem, "ACLineSegment.r"),
-                x_ohm_per_km=_float(elem, "ACLineSegment.x"),
-            ))
+            doc.ac_line_segments.append(
+                ACLineSegment(
+                    mRID=_mrid(elem),
+                    name=_text(elem, "IdentifiedObject.name"),
+                    length_km=_float(elem, "Conductor.length"),
+                    r_ohm_per_km=_float(elem, "ACLineSegment.r"),
+                    x_ohm_per_km=_float(elem, "ACLineSegment.x"),
+                )
+            )
         elif tag == "PowerTransformer":
-            doc.power_transformers.append(PowerTransformer(
-                mRID=_mrid(elem),
-                name=_text(elem, "IdentifiedObject.name"),
-                rated_s_mva=_float(elem, "PowerTransformer.ratedS"),
-            ))
+            doc.power_transformers.append(
+                PowerTransformer(
+                    mRID=_mrid(elem),
+                    name=_text(elem, "IdentifiedObject.name"),
+                    rated_s_mva=_float(elem, "PowerTransformer.ratedS"),
+                )
+            )
 
     logger.info(
         "Parsed CIM document: %d equipment from D5000",

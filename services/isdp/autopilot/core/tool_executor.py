@@ -6,20 +6,13 @@ with execution tracking, retry logic, and observability features.
 
 import asyncio
 import logging
+from collections.abc import AsyncGenerator, Callable
 from datetime import datetime
-from typing import Any, AsyncGenerator, Callable, Optional
+from typing import Any, Optional
 from uuid import uuid4
 
-from .models import (
-    CardAction,
-    CardData,
-    CardType,
-    ExecutionPlan,
-    ExecutionStatus,
-    ExecutionTrace,
-    PlanStep,
-    PlanStepStatus,
-)
+from .models import (CardAction, CardData, CardType, ExecutionPlan,
+                     ExecutionStatus, ExecutionTrace, PlanStep, PlanStepStatus)
 
 logger = logging.getLogger(__name__)
 
@@ -430,7 +423,7 @@ class ToolExecutor:
 
     def __init__(
         self,
-        tools: Optional[dict[str, ToolAdapter]] = None,
+        tools: dict[str, ToolAdapter] | None = None,
         max_retries: int = 2,
         retry_delay_seconds: float = 1.0,
     ) -> None:
@@ -518,12 +511,12 @@ class ToolExecutor:
                 trace.duration_ms = (trace.completed_at - trace.started_at).total_seconds() * 1000
                 break
 
-            except asyncio.TimeoutError:
+            except TimeoutError:
                 trace.status = ExecutionStatus.TIMEOUT
                 trace.error_message = f"Execution timed out after {tool.timeout_seconds}s"
                 if attempt < self.max_retries:
                     # Exponential backoff: 1s, 2s, 4s, ... (capped at 30s)
-                    backoff = min(self.retry_delay_seconds * (2 ** attempt), 30.0)
+                    backoff = min(self.retry_delay_seconds * (2**attempt), 30.0)
                     logger.warning(
                         f"Tool {tool_name} timed out, retry {attempt + 1}/{self.max_retries} in {backoff}s"
                     )
@@ -536,7 +529,7 @@ class ToolExecutor:
                 trace.error_message = str(e)
                 if attempt < self.max_retries:
                     # Exponential backoff: 1s, 2s, 4s, ... (capped at 30s)
-                    backoff = min(self.retry_delay_seconds * (2 ** attempt), 30.0)
+                    backoff = min(self.retry_delay_seconds * (2**attempt), 30.0)
                     logger.warning(
                         f"Tool {tool_name} failed: {e}, retry {attempt + 1}/{self.max_retries} in {backoff}s"
                     )
@@ -547,14 +540,14 @@ class ToolExecutor:
         self._traces.append(trace)
         # Prevent unbounded memory growth: evict oldest traces
         if len(self._traces) > self._max_traces:
-            self._traces = self._traces[-self._max_traces:]
+            self._traces = self._traces[-self._max_traces :]
         self._notify_status(trace)
         return trace
 
     async def execute_step(
         self,
         step: PlanStep,
-        context: Optional[dict[str, Any]] = None,
+        context: dict[str, Any] | None = None,
     ) -> tuple[PlanStep, list[ExecutionTrace]]:
         """Execute all tools for a plan step.
 
@@ -602,7 +595,7 @@ class ToolExecutor:
     async def execute_plan(
         self,
         plan: ExecutionPlan,
-        context: Optional[dict[str, Any]] = None,
+        context: dict[str, Any] | None = None,
         pause_on_confirmation: bool = True,
     ) -> AsyncGenerator[tuple[PlanStep, list[ExecutionTrace]], None]:
         """Execute an entire plan, yielding after each step.
@@ -694,7 +687,7 @@ class ToolExecutor:
     def create_execution_card(
         self,
         traces: list[ExecutionTrace],
-        step: Optional[PlanStep] = None,
+        step: PlanStep | None = None,
     ) -> CardData:
         """Create a card for displaying execution status.
 
