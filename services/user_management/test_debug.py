@@ -6,11 +6,12 @@ import os
 # Set test database
 os.environ["DATABASE_URL"] = "sqlite+aiosqlite:///./test.db"
 
-from httpx import AsyncClient, ASGITransport
-from sqlalchemy.ext.asyncio import async_sessionmaker, AsyncSession, create_async_engine
-from main import app
 from database import Base, get_db
+from httpx import ASGITransport, AsyncClient
+from main import app
 from models.database import Organization, User
+from sqlalchemy.ext.asyncio import (AsyncSession, async_sessionmaker,
+                                    create_async_engine)
 from utils.password import hash_password
 
 

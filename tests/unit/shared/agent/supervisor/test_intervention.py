@@ -11,14 +11,13 @@ Tests include:
 - Decision to InterventionRequest conversion
 """
 
-import pytest
 from unittest.mock import MagicMock
 
-from shared.agent.supervisor.intervention import (
-    HumanInterventionDecider,
-    InterventionDecision,
-)
+import pytest
+
 from shared.agent.supervisor.config import HumanInterventionConfig
+from shared.agent.supervisor.intervention import (HumanInterventionDecider,
+                                                  InterventionDecision)
 
 
 class TestInterventionDecision:
@@ -97,9 +96,7 @@ class TestHumanInterventionDecider:
 
     def test_critical_operation_detected(self, default_decider):
         """Test detection of critical operations"""
-        decision = default_decider.should_involve_human(
-            task_text="需要执行停电操作以进行设备检修"
-        )
+        decision = default_decider.should_involve_human(task_text="需要执行停电操作以进行设备检修")
         assert decision.should_intervene is True
         assert decision.trigger_type == "critical_operation"
         assert decision.urgency == "high"
@@ -107,17 +104,13 @@ class TestHumanInterventionDecider:
 
     def test_multiple_critical_keywords(self, default_decider):
         """Test detection of multiple critical keywords"""
-        decision = default_decider.should_involve_human(
-            task_text="执行倒闸操作后，进行跳闸测试"
-        )
+        decision = default_decider.should_involve_human(task_text="执行倒闸操作后，进行跳闸测试")
         assert decision.should_intervene is True
         assert decision.trigger_type == "critical_operation"
 
     def test_no_critical_operation(self, default_decider):
         """Test normal operation without critical keywords"""
-        decision = default_decider.should_involve_human(
-            task_text="查询设备运行状态"
-        )
+        decision = default_decider.should_involve_human(task_text="查询设备运行状态")
         assert decision.should_intervene is False
 
     def test_empty_task_text(self, default_decider):
@@ -127,9 +120,7 @@ class TestHumanInterventionDecider:
 
     def test_custom_critical_keywords(self, custom_config_decider):
         """Test custom critical keywords"""
-        decision = custom_config_decider.should_involve_human(
-            task_text="这是一个危险的操作"
-        )
+        decision = custom_config_decider.should_involve_human(task_text="这是一个危险的操作")
         assert decision.should_intervene is True
         assert decision.trigger_type == "critical_operation"
 
@@ -207,9 +198,7 @@ class TestHumanInterventionDecider:
     def test_user_confirmation_request(self, default_decider):
         """Test user explicit confirmation request"""
         # Uses default confirmation keywords: ["请确认", "需要审批", "帮我检查"]
-        decision = default_decider.should_involve_human(
-            user_message="请确认一下这个方案"
-        )
+        decision = default_decider.should_involve_human(user_message="请确认一下这个方案")
         assert decision.should_intervene is True
         assert decision.trigger_type == "user_request"
         assert decision.urgency == "low"
@@ -217,24 +206,18 @@ class TestHumanInterventionDecider:
     def test_user_approval_request(self, default_decider):
         """Test user approval request"""
         # Uses default confirmation keywords: ["请确认", "需要审批", "帮我检查"]
-        decision = default_decider.should_involve_human(
-            user_message="这个方案需要审批"
-        )
+        decision = default_decider.should_involve_human(user_message="这个方案需要审批")
         assert decision.should_intervene is True
         assert decision.trigger_type == "user_request"
 
     def test_no_confirmation_in_message(self, default_decider):
         """Test normal user message without confirmation request"""
-        decision = default_decider.should_involve_human(
-            user_message="帮我分析一下故障原因"
-        )
+        decision = default_decider.should_involve_human(user_message="帮我分析一下故障原因")
         assert decision.should_intervene is False
 
     def test_custom_confirmation_keywords(self, custom_config_decider):
         """Test custom confirmation keywords"""
-        decision = custom_config_decider.should_involve_human(
-            user_message="请确认这个方案"
-        )
+        decision = custom_config_decider.should_involve_human(user_message="请确认这个方案")
         assert decision.should_intervene is True
         assert decision.trigger_type == "user_request"
 
@@ -300,17 +283,13 @@ class TestHumanInterventionDecider:
 
     def test_combined_safety_impact(self, default_decider):
         """Test combined high impact"""
-        decision = default_decider.should_involve_human(
-            affected_users=2000, cost_cny=20000
-        )
+        decision = default_decider.should_involve_human(affected_users=2000, cost_cny=20000)
         assert decision.should_intervene is True
         assert decision.trigger_type == "safety_impact"
 
     def test_low_safety_impact(self, default_decider):
         """Test low impact operation"""
-        decision = default_decider.should_involve_human(
-            affected_users=100, cost_cny=1000
-        )
+        decision = default_decider.should_involve_human(affected_users=100, cost_cny=1000)
         assert decision.should_intervene is False
 
     # ==========================================
@@ -349,9 +328,7 @@ class TestHumanInterventionDecider:
 
     def test_critical_operation_options(self, default_decider):
         """Test options for critical operation"""
-        decision = default_decider.should_involve_human(
-            task_text="执行停电操作"
-        )
+        decision = default_decider.should_involve_human(task_text="执行停电操作")
         assert "批准执行" in decision.options
         assert "取消操作" in decision.options
         assert decision.recommended_option == "批准执行"

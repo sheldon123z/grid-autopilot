@@ -13,14 +13,8 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
-
-from forecasting.base import (
-    BaseForecaster,
-    ForecastOutput,
-    ForecastRequest,
-    ModelCategory,
-    ModelInfo,
-)
+from forecasting.base import (BaseForecaster, ForecastOutput, ForecastRequest,
+                              ModelCategory, ModelInfo)
 
 logger = logging.getLogger(__name__)
 
@@ -49,6 +43,7 @@ class BaseDeepForecaster(BaseForecaster):
         """获取计算设备"""
         if self._device is None:
             import torch
+
             if torch.cuda.is_available():
                 self._device = "cuda"
             elif hasattr(torch.backends, "mps") and torch.backends.mps.is_available():
@@ -101,9 +96,7 @@ class BaseDeepForecaster(BaseForecaster):
 
         # 生成时间戳
         last_timestamp = (
-            request.timestamps[-1]
-            if request.timestamps
-            else datetime.now().isoformat()
+            request.timestamps[-1] if request.timestamps else datetime.now().isoformat()
         )
         timestamps = self.generate_timestamps(last_timestamp, request.horizon, request.freq)
 
@@ -166,8 +159,7 @@ class BaseDeepForecaster(BaseForecaster):
         elif data_normalized.ndim == 2:
             data_normalized = data_normalized.reshape(1, *data_normalized.shape)
 
-        tensor = torch.FloatTensor(data_normalized).to(self.device)
-        return tensor
+        return torch.FloatTensor(data_normalized).to(self.device)
 
     def _postprocess_output(self, output: Any, horizon: int) -> np.ndarray:
         """后处理模型输出"""

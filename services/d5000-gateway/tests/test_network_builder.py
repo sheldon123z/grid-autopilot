@@ -1,5 +1,6 @@
 import pytest
-from mock.network_builder import build_network, NetworkMeta, extract_topology_snapshot
+from mock.network_builder import (NetworkMeta, build_network,
+                                  extract_topology_snapshot)
 
 
 def test_build_case118_succeeds():
