@@ -34,7 +34,7 @@ from collections import defaultdict
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any
 
 # Add project paths
 PROJECT_ROOT = Path(__file__).parent.parent
@@ -54,11 +54,11 @@ class QueryProfile:
     """Profile information for a single query execution."""
 
     query: str
-    params: Optional[Dict] = None
+    params: dict | None = None
     duration_ms: float = 0.0
     rows_affected: int = 0
     timestamp: datetime = field(default_factory=datetime.utcnow)
-    explain_output: Optional[str] = None
+    explain_output: str | None = None
 
 
 @dataclass
@@ -71,7 +71,7 @@ class QueryStats:
     min_time_ms: float = float("inf")
     max_time_ms: float = 0.0
     avg_time_ms: float = 0.0
-    samples: List[QueryProfile] = field(default_factory=list)
+    samples: list[QueryProfile] = field(default_factory=list)
 
     def add_execution(self, profile: QueryProfile):
         """Add a query execution to the stats."""
@@ -88,11 +88,11 @@ class QueryProfiler:
 
     def __init__(self, slow_threshold_ms: float = 100.0):
         self.slow_threshold_ms = slow_threshold_ms
-        self.query_stats: Dict[str, QueryStats] = defaultdict(lambda: QueryStats(query_pattern=""))
-        self.slow_queries: List[QueryProfile] = []
+        self.query_stats: dict[str, QueryStats] = defaultdict(lambda: QueryStats(query_pattern=""))
+        self.slow_queries: list[QueryProfile] = []
         self.total_queries = 0
-        self.start_time: Optional[datetime] = None
-        self.end_time: Optional[datetime] = None
+        self.start_time: datetime | None = None
+        self.end_time: datetime | None = None
 
     def _normalize_query(self, query: str) -> str:
         """Normalize a query by replacing literal values with placeholders."""
@@ -117,7 +117,7 @@ class QueryProfiler:
         self,
         query: str,
         duration_ms: float,
-        params: Optional[Dict] = None,
+        params: dict | None = None,
         rows_affected: int = 0,
     ):
         """Record a query execution."""
@@ -143,11 +143,11 @@ class QueryProfiler:
             self.slow_queries.append(profile)
             logger.warning(f"Slow query detected ({duration_ms:.2f}ms): {query[:100]}...")
 
-    def get_slow_queries(self) -> List[QueryProfile]:
+    def get_slow_queries(self) -> list[QueryProfile]:
         """Get all queries that exceeded the threshold."""
         return sorted(self.slow_queries, key=lambda q: q.duration_ms, reverse=True)
 
-    def get_top_queries_by_time(self, n: int = 10) -> List[QueryStats]:
+    def get_top_queries_by_time(self, n: int = 10) -> list[QueryStats]:
         """Get top N queries by total execution time."""
         return sorted(
             self.query_stats.values(),
@@ -155,7 +155,7 @@ class QueryProfiler:
             reverse=True,
         )[:n]
 
-    def get_top_queries_by_count(self, n: int = 10) -> List[QueryStats]:
+    def get_top_queries_by_count(self, n: int = 10) -> list[QueryStats]:
         """Get top N most frequently executed queries."""
         return sorted(
             self.query_stats.values(),
@@ -163,7 +163,7 @@ class QueryProfiler:
             reverse=True,
         )[:n]
 
-    def generate_report(self) -> Dict[str, Any]:
+    def generate_report(self) -> dict[str, Any]:
         """Generate a comprehensive profiling report."""
         report = {
             "generated_at": datetime.now().isoformat(),
@@ -217,7 +217,7 @@ class QueryProfiler:
 
         return report
 
-    def _generate_recommendations(self) -> List[str]:
+    def _generate_recommendations(self) -> list[str]:
         """Generate optimization recommendations based on query patterns."""
         recommendations = []
 
@@ -286,8 +286,7 @@ async def analyze_database_indexes():
 
         async with engine.connect() as conn:
             # Get index usage statistics (PostgreSQL specific)
-            index_usage_query = text(
-                """
+            index_usage_query = text("""
                 SELECT
                     schemaname,
                     tablename,
@@ -298,8 +297,7 @@ async def analyze_database_indexes():
                 FROM pg_stat_user_indexes
                 WHERE schemaname = 'public'
                 ORDER BY idx_scan DESC
-            """
-            )
+            """)
 
             try:
                 result = await conn.execute(index_usage_query)
@@ -326,8 +324,7 @@ async def analyze_database_indexes():
                 print("Note: Index analysis requires PostgreSQL with pg_stat_user_indexes")
 
             # Analyze table sizes
-            table_size_query = text(
-                """
+            table_size_query = text("""
                 SELECT
                     relname AS table_name,
                     pg_size_pretty(pg_total_relation_size(relid)) AS total_size,
@@ -335,8 +332,7 @@ async def analyze_database_indexes():
                     pg_size_pretty(pg_indexes_size(relid)) AS index_size
                 FROM pg_catalog.pg_statio_user_tables
                 ORDER BY pg_total_relation_size(relid) DESC
-            """
-            )
+            """)
 
             try:
                 result = await conn.execute(table_size_query)
@@ -486,7 +482,7 @@ async def simulate_and_profile():
     return report
 
 
-def print_profiler_report(report: Dict[str, Any]):
+def print_profiler_report(report: dict[str, Any]):
     """Print the profiler report to console."""
     print("\n" + "=" * 80)
     print("QUERY PROFILER REPORT")

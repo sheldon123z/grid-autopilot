@@ -170,7 +170,11 @@ def test_reward_calculation() -> None:
     """Test reward calculation."""
     print_section("Test 3: Reward Calculation")
 
-    from services.fcds.decision.reward import GridMetrics, RewardCalculator, RewardConfig
+    from services.fcds.decision.reward import (
+        GridMetrics,
+        RewardCalculator,
+        RewardConfig,
+    )
 
     # Create reward calculator
     config = RewardConfig()
@@ -228,7 +232,11 @@ def test_environment() -> None:
     """Test grid environment."""
     print_section("Test 4: Grid Environment Simulation")
 
-    from services.fcds.decision.environment import Action, MockGridEnvironment, OperationType
+    from services.fcds.decision.environment import (
+        Action,
+        MockGridEnvironment,
+        OperationType,
+    )
 
     env = MockGridEnvironment()
 
