@@ -30,12 +30,8 @@ from typing import Any, Optional
 
 import httpx
 
-from .circuit_breaker import (
-    CircuitBreaker,
-    CircuitBreakerError,
-    CircuitState,
-    RetryExhaustedError,
-)
+from .circuit_breaker import (CircuitBreaker, CircuitBreakerError,
+                              CircuitState, RetryExhaustedError)
 
 logger = logging.getLogger(__name__)
 
@@ -43,6 +39,7 @@ logger = logging.getLogger(__name__)
 # ---------------------------------------------------------------------------
 # HTTP-specific Errors
 # ---------------------------------------------------------------------------
+
 
 class ServiceClientError(Exception):
     """Base exception for HTTP service client errors."""
@@ -60,11 +57,13 @@ class ServiceClientError(Exception):
 
 class ServiceUnavailableError(ServiceClientError):
     """Raised when the circuit breaker is open."""
+
     pass
 
 
 class RateLimitError(ServiceClientError):
     """Raised on HTTP 429."""
+
     pass
 
 
@@ -72,10 +71,11 @@ class RateLimitError(ServiceClientError):
 # HTTP-aware Retry Helper
 # ---------------------------------------------------------------------------
 
+
 async def http_retry_with_backoff(
     operation: str,
     coro_factory,
-    circuit: Optional[CircuitBreaker] = None,
+    circuit: CircuitBreaker | None = None,
     max_retries: int = 3,
     initial_delay: float = 0.5,
     max_delay: float = 30.0,
@@ -93,7 +93,7 @@ async def http_retry_with_backoff(
             status_code=503,
         )
 
-    last_exc: Optional[ServiceClientError] = None
+    last_exc: ServiceClientError | None = None
 
     for attempt in range(max_retries):
         try:
@@ -124,8 +124,7 @@ async def http_retry_with_backoff(
                 )
             elif status >= 500:
                 last_exc = ServiceClientError(
-                    f"Server error {status} for {operation}: "
-                    f"{e.response.text[:200]}",
+                    f"Server error {status} for {operation}: " f"{e.response.text[:200]}",
                     status_code=status,
                     retryable=True,
                 )
@@ -134,8 +133,7 @@ async def http_retry_with_backoff(
                 if circuit is not None:
                     await circuit.record_failure()
                 raise ServiceClientError(
-                    f"Client error {status} for {operation}: "
-                    f"{e.response.text[:200]}",
+                    f"Client error {status} for {operation}: " f"{e.response.text[:200]}",
                     status_code=status,
                     retryable=False,
                 ) from e
@@ -144,7 +142,7 @@ async def http_retry_with_backoff(
             await circuit.record_failure()
 
         if attempt < max_retries - 1 and last_exc and last_exc.retryable:
-            delay = min(initial_delay * (2 ** attempt), max_delay)
+            delay = min(initial_delay * (2**attempt), max_delay)
             if jitter:
                 delay += delay * random.uniform(0, 0.25)
             logger.warning(
@@ -181,6 +179,7 @@ __all__ = [
 # Base Service Client
 # ---------------------------------------------------------------------------
 
+
 class ServiceClient:
     """Async HTTP client with built-in retry and circuit breaker.
 
@@ -210,7 +209,7 @@ class ServiceClient:
         pool_timeout: float = 30.0,
         circuit_failure_threshold: int = 5,
         circuit_recovery_timeout: float = 60.0,
-        headers: Optional[dict[str, str]] = None,
+        headers: dict[str, str] | None = None,
     ) -> None:
         timeout = httpx.Timeout(
             connect=connect_timeout,
@@ -242,7 +241,7 @@ class ServiceClient:
         method: str,
         path: str,
         *,
-        operation: Optional[str] = None,
+        operation: str | None = None,
         **kwargs: Any,
     ) -> httpx.Response:
         """Send an HTTP request with retry and circuit breaker.

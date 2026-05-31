@@ -16,9 +16,9 @@ class MessageRepository:
         session_id: str,
         role: str,
         content: str,
-        tokens_used: Optional[int] = None,
-        latency_ms: Optional[float] = None,
-        metadata: Optional[dict[str, Any]] = None,
+        tokens_used: int | None = None,
+        latency_ms: float | None = None,
+        metadata: dict[str, Any] | None = None,
     ) -> dict:
         query = """
             INSERT INTO chat_messages (session_id, role, content, tokens_used, latency_ms, metadata)
@@ -42,7 +42,7 @@ class MessageRepository:
         session_id: str,
         limit: int,
         offset: int = 0,
-        before_id: Optional[str] = None,
+        before_id: str | None = None,
     ) -> tuple[list[dict], int]:
         """Get messages with optional cursor-based pagination.
 
@@ -68,15 +68,14 @@ class MessageRepository:
                 rows = await conn.fetch(query, session_id, limit, before_id)
             # Reverse to maintain chronological order
             return [dict(r) for r in reversed(rows)], int(total)
-        else:
-            # Offset-based pagination
-            query = """
+        # Offset-based pagination
+        query = """
                 SELECT * FROM chat_messages
                 WHERE session_id = $1
                 ORDER BY created_at ASC
                 LIMIT $2 OFFSET $3
             """
-            async with self._pool.acquire() as conn:
-                total = await conn.fetchval(count_query, session_id)
-                rows = await conn.fetch(query, session_id, limit, offset)
-            return [dict(r) for r in rows], int(total)
+        async with self._pool.acquire() as conn:
+            total = await conn.fetchval(count_query, session_id)
+            rows = await conn.fetch(query, session_id, limit, offset)
+        return [dict(r) for r in rows], int(total)

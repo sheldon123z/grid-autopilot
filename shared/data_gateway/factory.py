@@ -26,7 +26,7 @@ from .registry import AdapterRegistry
 logger = logging.getLogger(__name__)
 
 # 内置适配器类型映射
-_BUILTIN_TYPES: dict[str, Type[ExternalSystemAdapter]] = {
+_BUILTIN_TYPES: dict[str, type[ExternalSystemAdapter]] = {
     "d5000_cim": D5000CIMAdapter,
     "d5000_iec104": IEC104Adapter,
     "huayun_rest": HuayunRESTAdapter,
@@ -40,6 +40,7 @@ _ENV_VAR_PATTERN = re.compile(r"\$\{([^}:]+)(?::([^}]*))?\}")
 def _resolve_env_vars(value: Any) -> Any:
     """递归解析配置中的环境变量引用"""
     if isinstance(value, str):
+
         def _replace(match: re.Match) -> str:
             var_name = match.group(1)
             default = match.group(2) if match.group(2) is not None else ""
@@ -123,7 +124,8 @@ def create_registry_from_config(
         except Exception:
             logger.exception(
                 "Failed to create adapter '%s' (type=%s)",
-                instance_name, type_name,
+                instance_name,
+                type_name,
             )
 
     logger.info(
