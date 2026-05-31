@@ -6,8 +6,9 @@ conditional sections, and format validation.
 """
 
 import re
+from collections.abc import Callable
 from datetime import datetime
-from typing import Any, Callable, Optional
+from typing import Any
 
 from pydantic import BaseModel, Field
 
@@ -17,7 +18,7 @@ class TemplateVariable(BaseModel):
 
     name: str = Field(..., description="Variable name")
     value: Any = Field(default=None, description="Variable value")
-    formatter: Optional[str] = Field(default=None, description="Format specification")
+    formatter: str | None = Field(default=None, description="Format specification")
 
 
 class ConditionalSection(BaseModel):
@@ -25,7 +26,7 @@ class ConditionalSection(BaseModel):
 
     condition: str = Field(..., description="Condition expression")
     content: str = Field(..., description="Content to render if condition is true")
-    else_content: Optional[str] = Field(default=None, description="Content if condition is false")
+    else_content: str | None = Field(default=None, description="Content if condition is false")
 
 
 class TemplateError(Exception):
@@ -144,7 +145,7 @@ class TemplateEngine:
             return text
         return text[: length - 3] + "..."
 
-    def _apply_filter(self, value: Any, filter_name: str, filter_arg: Optional[str] = None) -> Any:
+    def _apply_filter(self, value: Any, filter_name: str, filter_arg: str | None = None) -> Any:
         """Apply a filter to a value."""
         if filter_name not in self._filters:
             if self.strict_mode:

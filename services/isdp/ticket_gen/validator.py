@@ -9,7 +9,7 @@ import re
 from abc import ABC, abstractmethod
 from datetime import datetime
 from enum import Enum
-from typing import Any, Optional
+from typing import Any
 
 from pydantic import BaseModel, Field
 from ticket_generator import Ticket, TicketStatus, TicketType
@@ -27,19 +27,19 @@ class ValidationIssue(BaseModel):
     """Individual validation issue."""
 
     severity: ValidationSeverity = Field(..., description="Issue severity")
-    field: Optional[str] = Field(default=None, description="Related field name")
+    field: str | None = Field(default=None, description="Related field name")
     code: str = Field(..., description="Issue code for programmatic handling")
     message: str = Field(..., description="Human-readable message")
-    message_zh: Optional[str] = Field(default=None, description="Chinese message")
-    suggestion: Optional[str] = Field(default=None, description="Suggested fix")
+    message_zh: str | None = Field(default=None, description="Chinese message")
+    suggestion: str | None = Field(default=None, description="Suggested fix")
 
 
 class ValidationResult(BaseModel):
     """Complete validation result."""
 
     is_valid: bool = Field(default=True, description="Whether validation passed")
-    ticket_id: Optional[str] = Field(default=None, description="Validated ticket ID")
-    ticket_type: Optional[TicketType] = Field(default=None, description="Ticket type")
+    ticket_id: str | None = Field(default=None, description="Validated ticket ID")
+    ticket_type: TicketType | None = Field(default=None, description="Ticket type")
     validated_at: datetime = Field(default_factory=datetime.now)
     issues: list[ValidationIssue] = Field(default_factory=list)
 
@@ -62,9 +62,9 @@ class ValidationResult(BaseModel):
         self,
         code: str,
         message: str,
-        field: Optional[str] = None,
-        message_zh: Optional[str] = None,
-        suggestion: Optional[str] = None,
+        field: str | None = None,
+        message_zh: str | None = None,
+        suggestion: str | None = None,
     ) -> None:
         """Add an error issue."""
         self.issues.append(
@@ -83,9 +83,9 @@ class ValidationResult(BaseModel):
         self,
         code: str,
         message: str,
-        field: Optional[str] = None,
-        message_zh: Optional[str] = None,
-        suggestion: Optional[str] = None,
+        field: str | None = None,
+        message_zh: str | None = None,
+        suggestion: str | None = None,
     ) -> None:
         """Add a warning issue."""
         self.issues.append(
@@ -100,7 +100,7 @@ class ValidationResult(BaseModel):
         )
 
     def add_info(
-        self, code: str, message: str, field: Optional[str] = None, message_zh: Optional[str] = None
+        self, code: str, message: str, field: str | None = None, message_zh: str | None = None
     ) -> None:
         """Add an info issue."""
         self.issues.append(
@@ -180,7 +180,7 @@ class FormatRule(ValidationRule):
     """
 
     def __init__(
-        self, field: str, pattern: str, message: str, message_zh: Optional[str] = None, **kwargs
+        self, field: str, pattern: str, message: str, message_zh: str | None = None, **kwargs
     ):
         """
         Initialize format validation rule.
@@ -374,8 +374,8 @@ class SafetyRule(ValidationRule):
         self,
         require_safety_measures: bool = True,
         minimum_measures: int = 3,
-        prohibited_operations: Optional[list[str]] = None,
-        high_risk_equipment: Optional[list[str]] = None,
+        prohibited_operations: list[str] | None = None,
+        high_risk_equipment: list[str] | None = None,
         **kwargs,
     ):
         """
@@ -756,8 +756,8 @@ class TicketValidator:
     def validate(
         self,
         ticket: Ticket,
-        context: Optional[dict[str, Any]] = None,
-        rules: Optional[list[str]] = None,
+        context: dict[str, Any] | None = None,
+        rules: list[str] | None = None,
     ) -> ValidationResult:
         """
         Validate a ticket against all configured rules.

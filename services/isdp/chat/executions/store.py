@@ -5,7 +5,6 @@ from __future__ import annotations
 import threading
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
-from typing import Optional
 
 from .config import ExecutionConfig
 from .models import (
@@ -49,7 +48,7 @@ class ExecutionRecord:
     events: list[ExecutionEventRecord] = field(default_factory=list)
     cards: list[dict] = field(default_factory=list)
     errors: list[str] = field(default_factory=list)
-    final_response: Optional[str] = None
+    final_response: str | None = None
     next_cursor: int = 1
 
 
@@ -64,7 +63,7 @@ class InMemoryExecutionStore:
     def _now(self) -> datetime:
         return datetime.now()
 
-    def _parse_ts(self, value: Optional[str]) -> Optional[datetime]:
+    def _parse_ts(self, value: str | None) -> datetime | None:
         if not value:
             return None
         try:
@@ -123,8 +122,8 @@ class InMemoryExecutionStore:
 
     def list(
         self,
-        session_id: Optional[str] = None,
-        status: Optional[str] = None,
+        session_id: str | None = None,
+        status: str | None = None,
         limit: int = 20,
     ) -> list[ExecutionSummary]:
         with self._lock:
@@ -137,13 +136,13 @@ class InMemoryExecutionStore:
             records.sort(key=lambda r: r.summary.updated_at, reverse=True)
             return [r.summary for r in records[:limit]]
 
-    def get(self, execution_id: str) -> Optional[ExecutionSummary]:
+    def get(self, execution_id: str) -> ExecutionSummary | None:
         with self._lock:
             self._cleanup_expired()
             record = self._executions.get(execution_id)
             return record.summary if record else None
 
-    def get_detail(self, execution_id: str) -> Optional[ExecutionDetail]:
+    def get_detail(self, execution_id: str) -> ExecutionDetail | None:
         with self._lock:
             self._cleanup_expired()
             record = self._executions.get(execution_id)
@@ -156,7 +155,7 @@ class InMemoryExecutionStore:
                 final_response=record.final_response,
             )
 
-    def update(self, execution_id: str, **updates) -> Optional[ExecutionSummary]:
+    def update(self, execution_id: str, **updates) -> ExecutionSummary | None:
         with self._lock:
             record = self._executions.get(execution_id)
             if not record:
@@ -177,9 +176,9 @@ class InMemoryExecutionStore:
         self,
         execution_id: str,
         progress: ExecutionProgress,
-        status: Optional[str] = None,
-        updated_at: Optional[str] = None,
-    ) -> Optional[ExecutionSummary]:
+        status: str | None = None,
+        updated_at: str | None = None,
+    ) -> ExecutionSummary | None:
         updates = {"progress": progress}
         if status:
             updates["status"] = status
@@ -193,7 +192,7 @@ class InMemoryExecutionStore:
         event_type: str,
         timestamp: str,
         data: dict,
-    ) -> Optional[ExecutionEventRecord]:
+    ) -> ExecutionEventRecord | None:
         with self._lock:
             record = self._executions.get(execution_id)
             if not record:
@@ -229,9 +228,9 @@ class InMemoryExecutionStore:
     def update_result(
         self,
         execution_id: str,
-        cards: Optional[list[dict]] = None,
-        errors: Optional[list[str]] = None,
-        final_response: Optional[str] = None,
+        cards: list[dict] | None = None,
+        errors: list[str] | None = None,
+        final_response: str | None = None,
     ) -> None:
         with self._lock:
             record = self._executions.get(execution_id)
@@ -245,6 +244,6 @@ class InMemoryExecutionStore:
                 record.final_response = final_response
 
     def update_source(
-        self, execution_id: str, source: ExecutionSource, source_ref: Optional[str]
+        self, execution_id: str, source: ExecutionSource, source_ref: str | None
     ) -> None:
         self.update(execution_id, source=source, source_ref=source_ref)

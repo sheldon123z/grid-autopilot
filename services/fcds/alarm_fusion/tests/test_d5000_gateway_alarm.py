@@ -1,11 +1,9 @@
 """Tests for D5000 Gateway alarm converter in alarm-fusion service."""
 
-import sys
-import os
-import types
 import importlib.util
-
-import pytest
+import os
+import sys
+import types
 
 # Manually bootstrap the alarm_fusion adapters package to avoid sys.modules
 # pollution when running alongside other adapter test suites (e.g. data_ingestion).
@@ -13,7 +11,7 @@ _svc_root = os.path.join(os.path.dirname(__file__), "..")
 _adapters_dir = os.path.join(_svc_root, "adapters")
 _shared_dir = os.path.join(_svc_root, "..", "..", "..", "shared")
 
-sys.path.insert(0, _svc_root)   # makes alarm_processor importable
+sys.path.insert(0, _svc_root)  # makes alarm_processor importable
 sys.path.insert(0, os.path.join(_svc_root, ".."))  # project root / services/fcds
 
 # Ensure shared is importable: project root must be in sys.path
