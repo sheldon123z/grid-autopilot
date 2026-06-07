@@ -4,8 +4,6 @@ Supervisor 配置模块
 定义 Supervisor Agent 的各项配置参数。
 """
 
-from typing import Any, Optional
-
 from pydantic import BaseModel, Field
 
 
@@ -31,8 +29,16 @@ class HumanInterventionConfig(BaseModel):
     max_failures: int = Field(2, ge=1, description="最大失败次数，超过触发人工干预")
     critical_keywords: list[str] = Field(
         default_factory=lambda: [
-            "停电", "倒闸", "跳闸", "紧急处置", "切除",
-            "隔离", "投运", "退运", "合闸", "分闸",
+            "停电",
+            "倒闸",
+            "跳闸",
+            "紧急处置",
+            "切除",
+            "隔离",
+            "投运",
+            "退运",
+            "合闸",
+            "分闸",
         ],
         description="关键操作关键词，匹配时触发人工确认",
     )
@@ -40,12 +46,8 @@ class HumanInterventionConfig(BaseModel):
         default_factory=lambda: ["请确认", "需要审批", "帮我检查"],
         description="用户显式确认请求关键词",
     )
-    escalation_timeout_minutes: int = Field(
-        5, ge=1, description="首次升级超时时间（分钟）"
-    )
-    supervisor_escalation_minutes: int = Field(
-        15, ge=1, description="主管级别升级超时时间（分钟）"
-    )
+    escalation_timeout_minutes: int = Field(5, ge=1, description="首次升级超时时间（分钟）")
+    supervisor_escalation_minutes: int = Field(15, ge=1, description="主管级别升级超时时间（分钟）")
     default_options: list[str] = Field(
         default_factory=lambda: ["批准", "拒绝", "修改", "延后"],
         description="默认干预选项",
@@ -57,7 +59,9 @@ class SupervisorConfig(BaseModel):
 
     # 基本配置
     model: str = Field("qwen2.5-72b", description="Supervisor 使用的 LLM 模型")
-    temperature: float = Field(0.3, ge=0.0, le=2.0, description="Supervisor 生成温度（偏低以保持稳定）")
+    temperature: float = Field(
+        0.3, ge=0.0, le=2.0, description="Supervisor 生成温度（偏低以保持稳定）"
+    )
     max_iterations: int = Field(20, ge=1, description="最大迭代轮次")
     timeout_seconds: float = Field(300.0, gt=0, description="总超时时间")
 
@@ -66,9 +70,7 @@ class SupervisorConfig(BaseModel):
         "mixed",
         description="调度模式: direct_handoff=直接移交, supervisor=supervisor调度, mixed=混合",
     )
-    handoff_threshold: float = Field(
-        0.5, ge=0.0, le=1.0, description="混合模式下判断复杂度的阈值"
-    )
+    handoff_threshold: float = Field(0.5, ge=0.0, le=1.0, description="混合模式下判断复杂度的阈值")
 
     # 子 Agent 配置
     deep_research: AgentConfig = Field(
@@ -112,7 +114,7 @@ class SupervisorConfig(BaseModel):
     )
 
     # 系统提示词
-    system_prompt: Optional[str] = Field(
+    system_prompt: str | None = Field(
         None,
         description="自定义系统提示词，为None时使用默认提示词",
     )
