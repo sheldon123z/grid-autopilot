@@ -2,10 +2,8 @@
 
 import pytest
 
-from shared.agent.multi.orchestrator.graph import (
-    MultiAgentOrchestrator,
-    OrchestrationConfig,
-)
+from shared.agent.multi.orchestrator.graph import (MultiAgentOrchestrator,
+                                                   OrchestrationConfig)
 from shared.agent.multi.roles.base import RoleType
 
 

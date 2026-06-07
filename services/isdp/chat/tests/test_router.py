@@ -7,20 +7,10 @@ Tests cover intent classification and module routing.
 from unittest.mock import MagicMock
 
 import pytest
-
-from chat.agent.router import (
-    RISK_INDICATORS,
-    ROUTING_RULES,
-    TASK_TYPE_RULES,
-    RouterAgent,
-    route_node,
-)
-from chat.agent.state import (
-    ModuleType,
-    RiskLevel,
-    TaskType,
-    create_initial_chat_state,
-)
+from chat.agent.router import (RISK_INDICATORS, ROUTING_RULES, TASK_TYPE_RULES,
+                               RouterAgent, route_node)
+from chat.agent.state import (ModuleType, RiskLevel, TaskType,
+                              create_initial_chat_state)
 
 
 class TestRouterAgent:

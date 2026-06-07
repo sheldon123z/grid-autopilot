@@ -6,30 +6,13 @@
 - Event: 事件/告警标准格式
 """
 
-from .cim import (
-    ACLineSegment,
-    Analog,
-    Bay,
-    Breaker,
-    CIMDocument,
-    ConnectivityNode,
-    Discrete,
-    Disconnector,
-    Equipment,
-    IdentifiedObject,
-    PowerSystemResource,
-    PowerTransformer,
-    Substation,
-    TopologicalNode,
-    VoltageLevel,
-)
+from .cim import (ACLineSegment, Analog, Bay, Breaker, CIMDocument,
+                  ConnectivityNode, Disconnector, Discrete, Equipment,
+                  IdentifiedObject, PowerSystemResource, PowerTransformer,
+                  Substation, TopologicalNode, VoltageLevel)
 from .event import AlarmExchange, EventSeverity
-from .measurement import (
-    MeasurementBatch,
-    MeasurementPoint,
-    MeasurementType,
-    QualityFlag,
-)
+from .measurement import (MeasurementBatch, MeasurementPoint, MeasurementType,
+                          QualityFlag)
 
 __all__ = [
     # CIM
