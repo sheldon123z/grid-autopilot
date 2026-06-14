@@ -29,8 +29,8 @@ class SpatialCorrelator:
 
     def __init__(
         self,
-        config: Optional[SpatialConfig] = None,
-        topology_service: Optional[Any] = None,
+        config: SpatialConfig | None = None,
+        topology_service: Any | None = None,
     ):
         """Initialize spatial correlator.
 
@@ -44,7 +44,7 @@ class SpatialCorrelator:
     async def correlate(
         self,
         alarms: list[RawAlarm],
-        topology_context: Optional[dict[str, Any]] = None,
+        topology_context: dict[str, Any] | None = None,
     ) -> list[AlarmCorrelation]:
         """Correlate alarms based on spatial/electrical relationships.
 
@@ -69,8 +69,8 @@ class SpatialCorrelator:
         self,
         alarm1: RawAlarm,
         alarm2: RawAlarm,
-        topology_context: Optional[dict[str, Any]],
-    ) -> Optional[AlarmCorrelation]:
+        topology_context: dict[str, Any] | None,
+    ) -> AlarmCorrelation | None:
         """Check if two alarms are spatially correlated."""
         confidence = 0.0
         explanation_parts = []
@@ -90,11 +90,10 @@ class SpatialCorrelator:
             distance = await self._get_electrical_distance(
                 alarm1.device_id, alarm2.device_id, topology_context
             )
-            if distance is not None:
-                if distance <= self.config.max_electrical_distance:
-                    distance_conf = 1.0 - (distance / (self.config.max_electrical_distance + 1))
-                    confidence += distance_conf * 0.5
-                    explanation_parts.append(f"Electrical distance: {distance}")
+            if distance is not None and distance <= self.config.max_electrical_distance:
+                distance_conf = 1.0 - (distance / (self.config.max_electrical_distance + 1))
+                confidence += distance_conf * 0.5
+                explanation_parts.append(f"Electrical distance: {distance}")
 
         # Check for common bus/line
         common_element = self._find_common_element(alarm1.device_id, alarm2.device_id)
@@ -118,8 +117,8 @@ class SpatialCorrelator:
         self,
         device1: str,
         device2: str,
-        topology_context: Optional[dict[str, Any]],
-    ) -> Optional[int]:
+        topology_context: dict[str, Any] | None,
+    ) -> int | None:
         """Get electrical distance between two devices.
 
         Returns number of switching elements between devices, or None if unknown.
@@ -148,7 +147,7 @@ class SpatialCorrelator:
         self,
         device1: str,
         device2: str,
-    ) -> Optional[int]:
+    ) -> int | None:
         """Estimate electrical distance from device names."""
         # Common naming conventions:
         # CB-101, CB-102 on same bus might be distance 2
@@ -171,7 +170,7 @@ class SpatialCorrelator:
         self,
         device1: str,
         device2: str,
-    ) -> Optional[str]:
+    ) -> str | None:
         """Find common connecting element between devices."""
         # Extract potential common elements from device names
         parts1 = set(device1.replace("-", "_").split("_"))
@@ -191,7 +190,7 @@ class SpatialCorrelator:
     async def get_affected_zone(
         self,
         alarm: RawAlarm,
-        topology_context: Optional[dict[str, Any]] = None,
+        topology_context: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
         """Get the affected zone for a given alarm.
 

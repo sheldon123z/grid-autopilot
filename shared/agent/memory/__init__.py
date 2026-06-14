@@ -37,26 +37,14 @@ Checkpointer Example:
 
 from shared.agent.memory.base import Memory
 from shared.agent.memory.checkpointers import (
-    CheckpointerConfig,
-    GridAsyncPostgresCheckpointer,
-    GridPostgresCheckpointer,
-    async_checkpointer_context,
-    checkpointer_context,
-    close_default_async_checkpointer,
-    close_default_checkpointer,
-    create_checkpointer,
-    get_default_async_checkpointer,
-    get_default_checkpointer,
-)
-from shared.agent.memory.conversation import (
-    ConversationMemory,
-    Message,
-    MessageRole,
-)
-from shared.agent.memory.working import (
-    WorkingMemory,
-    WorkingMemoryItem,
-)
+    CheckpointerConfig, GridAsyncPostgresCheckpointer,
+    GridPostgresCheckpointer, async_checkpointer_context, checkpointer_context,
+    close_default_async_checkpointer, close_default_checkpointer,
+    create_checkpointer, get_default_async_checkpointer,
+    get_default_checkpointer)
+from shared.agent.memory.conversation import (ConversationMemory, Message,
+                                              MessageRole)
+from shared.agent.memory.working import WorkingMemory, WorkingMemoryItem
 
 __all__ = [
     # Base memory

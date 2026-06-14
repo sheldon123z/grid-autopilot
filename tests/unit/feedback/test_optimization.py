@@ -2,21 +2,13 @@
 
 import pytest
 
-from shared.feedback.collection.models import (
-    Feedback,
-    FeedbackType,
-    Rating,
-    Rejection,
-)
-from shared.feedback.optimization.aggregator import (
-    FeedbackAggregator,
-    AggregationConfig,
-    AggregationResult,
-)
-from shared.feedback.optimization.prompt_optimizer import (
-    PromptOptimizer,
-    PromptStatus,
-)
+from shared.feedback.collection.models import (Feedback, FeedbackType, Rating,
+                                               Rejection)
+from shared.feedback.optimization.aggregator import (AggregationConfig,
+                                                     AggregationResult,
+                                                     FeedbackAggregator)
+from shared.feedback.optimization.prompt_optimizer import (PromptOptimizer,
+                                                           PromptStatus)
 
 
 class TestFeedbackAggregator:

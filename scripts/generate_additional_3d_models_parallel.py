@@ -5,23 +5,23 @@
 使用ThreadPoolExecutor并行处理
 """
 
-import sys
+import concurrent.futures
 import os
 import shutil
-import concurrent.futures
-from pathlib import Path
-from dataclasses import dataclass
-from typing import List
+import sys
 import time
+from dataclasses import dataclass
+from pathlib import Path
+from typing import List
 
 # 添加 model-forge 到路径（独立仓库）
 project_root = Path(__file__).parent.parent
 model_forge_path = Path.home() / "exps" / "model-forge"
 sys.path.insert(0, str(model_forge_path))
 
+from dotenv import load_dotenv
 from model_forge import ModelForgePipeline, PipelineConfig
 from model_forge.core.prompt_generator import IndustryDomain, RenderStyle
-from dotenv import load_dotenv
 
 # 加载环境变量
 load_dotenv(project_root / ".env")
@@ -47,7 +47,7 @@ class ModelSpec:
 
 
 # 新增电力设备3D模型列表
-NEW_MODELS: List[ModelSpec] = [
+NEW_MODELS: list[ModelSpec] = [
     ModelSpec(
         folder_name="lightning_rod_35kv",
         display_name="避雷针_35kV",
@@ -197,7 +197,7 @@ class ParallelModelGenerator:
                 "time": 0,
             }
 
-    def generate_all(self, models: List[ModelSpec] = None):
+    def generate_all(self, models: list[ModelSpec] = None):
         """并行生成所有模型"""
         if models is None:
             models = NEW_MODELS
