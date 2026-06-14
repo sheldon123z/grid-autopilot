@@ -45,22 +45,22 @@ FastAPI Integration:
 from .base import (
     BaseServiceSettings,
     DatabaseSettings,
-    RedisSettings,
     KafkaSettings,
-    preprocess_env_list,
+    RedisSettings,
     preprocess_database_url,
+    preprocess_env_list,
 )
 
 # Hot reload functionality
 from .hot_reload import (
-    ConfigManager,
     ConfigChangeEvent,
+    ConfigManager,
+    get_config,
     get_config_manager,
     load_config,
-    get_config,
-    subscribe_to_changes,
     start_watching,
     stop_watching,
+    subscribe_to_changes,
 )
 
 __all__ = [

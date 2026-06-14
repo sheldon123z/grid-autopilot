@@ -7,7 +7,6 @@ Provides time-series storage for metrics using TimescaleDB.
 import logging
 from datetime import datetime, timedelta
 from enum import Enum
-from typing import Dict, List, Optional
 
 from pydantic import BaseModel, Field
 
@@ -33,15 +32,15 @@ class MetricPoint(BaseModel):
     metric_name: str
     value: float
     timestamp: datetime = Field(default_factory=datetime.utcnow)
-    tags: Dict[str, str] = Field(default_factory=dict)
-    labels: Dict[str, str] = Field(default_factory=dict)
+    tags: dict[str, str] = Field(default_factory=dict)
+    labels: dict[str, str] = Field(default_factory=dict)
 
 
 class MetricSeries(BaseModel):
     """A time series of metric points."""
 
     metric_name: str
-    points: List[MetricPoint] = Field(default_factory=list)
+    points: list[MetricPoint] = Field(default_factory=list)
     start_time: datetime
     end_time: datetime
     resolution: str = "1m"  # 1m, 5m, 1h, 1d
@@ -56,7 +55,7 @@ class AggregatedMetric(BaseModel):
     count: int
     start_time: datetime
     end_time: datetime
-    tags: Dict[str, str] = Field(default_factory=dict)
+    tags: dict[str, str] = Field(default_factory=dict)
 
 
 class MetricsStore:
@@ -80,14 +79,14 @@ class MetricsStore:
         self.db = db_client
 
         # In-memory storage for development/testing
-        self._metrics: Dict[str, List[MetricPoint]] = {}
+        self._metrics: dict[str, list[MetricPoint]] = {}
 
     async def write_point(
         self,
         metric_name: str,
         value: float,
-        timestamp: Optional[datetime] = None,
-        tags: Optional[Dict[str, str]] = None,
+        timestamp: datetime | None = None,
+        tags: dict[str, str] | None = None,
     ) -> None:
         """
         Write a single metric point.
@@ -111,7 +110,7 @@ class MetricsStore:
 
         logger.debug(f"Wrote metric: {metric_name}={value}")
 
-    async def write_points(self, points: List[MetricPoint]) -> None:
+    async def write_points(self, points: list[MetricPoint]) -> None:
         """
         Write multiple metric points in batch.
 
@@ -129,10 +128,10 @@ class MetricsStore:
         self,
         metric_name: str,
         start_time: datetime,
-        end_time: Optional[datetime] = None,
-        tags: Optional[Dict[str, str]] = None,
+        end_time: datetime | None = None,
+        tags: dict[str, str] | None = None,
         limit: int = 1000,
-    ) -> List[MetricPoint]:
+    ) -> list[MetricPoint]:
         """
         Query metric points in a time range.
 
@@ -169,10 +168,10 @@ class MetricsStore:
         metric_name: str,
         aggregation: AggregationType,
         start_time: datetime,
-        end_time: Optional[datetime] = None,
-        tags: Optional[Dict[str, str]] = None,
-        group_by: Optional[List[str]] = None,
-    ) -> List[AggregatedMetric]:
+        end_time: datetime | None = None,
+        tags: dict[str, str] | None = None,
+        group_by: list[str] | None = None,
+    ) -> list[AggregatedMetric]:
         """
         Aggregate metric values over a time range.
 
@@ -202,7 +201,7 @@ class MetricsStore:
 
         # Group points if needed
         if group_by:
-            groups: Dict[tuple, List[MetricPoint]] = {}
+            groups: dict[tuple, list[MetricPoint]] = {}
             for point in points:
                 key = tuple(point.tags.get(g, "") for g in group_by)
                 if key not in groups:
@@ -247,7 +246,7 @@ class MetricsStore:
 
     def _calculate_aggregation(
         self,
-        values: List[float],
+        values: list[float],
         aggregation: AggregationType,
     ) -> float:
         """Calculate aggregated value."""
@@ -280,10 +279,10 @@ class MetricsStore:
         self,
         metric_name: str,
         start_time: datetime,
-        end_time: Optional[datetime] = None,
+        end_time: datetime | None = None,
         resolution: str = "1m",
         aggregation: AggregationType = AggregationType.AVG,
-        tags: Optional[Dict[str, str]] = None,
+        tags: dict[str, str] | None = None,
     ) -> MetricSeries:
         """
         Get a time series with specified resolution.
@@ -312,7 +311,7 @@ class MetricsStore:
         bucket_seconds = self._parse_resolution(resolution)
 
         # Group into buckets
-        buckets: Dict[datetime, List[float]] = {}
+        buckets: dict[datetime, list[float]] = {}
         for point in points:
             bucket_start = datetime.fromtimestamp(
                 (point.timestamp.timestamp() // bucket_seconds) * bucket_seconds

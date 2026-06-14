@@ -7,10 +7,11 @@ All protocol adapters (IEC 104, IEC 61850, MQTT, CDC) must implement this interf
 import asyncio
 import logging
 from abc import ABC, abstractmethod
+from collections.abc import AsyncIterator, Callable
 from dataclasses import dataclass, field
 from datetime import datetime
 from enum import Enum
-from typing import Any, AsyncIterator, Callable, Dict, Optional
+from typing import Any
 
 from pydantic import BaseModel, Field
 
@@ -59,16 +60,16 @@ class RawDataPoint:
     timestamp: datetime = field(default_factory=datetime.now)
     point_type: PointType = PointType.MEASURED_VALUE
     quality_flags: int = 0
-    ioa: Optional[int] = None  # Information Object Address for IEC protocols
-    tags: Dict[str, str] = field(default_factory=dict)
-    metadata: Dict[str, Any] = field(default_factory=dict)
+    ioa: int | None = None  # Information Object Address for IEC protocols
+    tags: dict[str, str] = field(default_factory=dict)
+    metadata: dict[str, Any] = field(default_factory=dict)
 
     def is_quality_good(self) -> bool:
         """Check if quality flags indicate good quality."""
         # Common quality flags: 0 = good, non-zero = has quality issues
         return self.quality_flags == 0
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         """Convert to dictionary representation."""
         return {
             "source_id": self.source_id,
@@ -105,14 +106,14 @@ class AdapterMetrics:
     points_received: int = 0
     points_errors: int = 0
     bytes_received: int = 0
-    last_data_time: Optional[datetime] = None
-    last_error: Optional[str] = None
-    last_error_time: Optional[datetime] = None
+    last_data_time: datetime | None = None
+    last_error: str | None = None
+    last_error_time: datetime | None = None
     connect_count: int = 0
     disconnect_count: int = 0
     uptime_seconds: float = 0.0
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         """Convert metrics to dictionary."""
         return {
             "source_id": self.source_id,
@@ -147,11 +148,11 @@ class BaseAdapter(ABC):
         self.config = config
         self._state = AdapterState.UNKNOWN
         self._metrics = AdapterMetrics(source_id=config.source_id)
-        self._data_callback: Optional[Callable[[RawDataPoint], None]] = None
-        self._error_callback: Optional[Callable[[Exception], None]] = None
-        self._state_callback: Optional[Callable[[AdapterState], None]] = None
+        self._data_callback: Callable[[RawDataPoint], None] | None = None
+        self._error_callback: Callable[[Exception], None] | None = None
+        self._state_callback: Callable[[AdapterState], None] | None = None
         self._running = False
-        self._connected_at: Optional[datetime] = None
+        self._connected_at: datetime | None = None
         self._lock = asyncio.Lock()
 
     @property
@@ -340,7 +341,7 @@ class BaseAdapter(ABC):
         # Default implementation - subclasses can override
         raise NotImplementedError("Subclass must implement read_data or override start()")
 
-    def get_status(self) -> Dict[str, Any]:
+    def get_status(self) -> dict[str, Any]:
         """
         Get the current adapter status.
 

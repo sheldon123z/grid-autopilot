@@ -7,14 +7,14 @@ using score fusion for improved recall.
 
 import math
 import re
+import sys
 from collections import Counter
 from dataclasses import dataclass, field
-from typing import Any, Optional
+from pathlib import Path
+from typing import Any
 
 from pydantic import BaseModel, Field
 
-import sys
-from pathlib import Path
 # Add parent directory to path for imports
 sys.path.insert(0, str(Path(__file__).parent.parent))
 from config import RetrievalConfig
@@ -64,7 +64,7 @@ class BM25Retriever:
     Implements Okapi BM25 algorithm for document ranking.
     """
 
-    def __init__(self, config: Optional[BM25Config] = None):
+    def __init__(self, config: BM25Config | None = None):
         """
         Initialize BM25 retriever.
 
@@ -72,7 +72,7 @@ class BM25Retriever:
             config: BM25 configuration.
         """
         self.config = config or BM25Config()
-        self._index: Optional[BM25Index] = None
+        self._index: BM25Index | None = None
 
     @property
     def is_indexed(self) -> bool:
@@ -229,8 +229,8 @@ class HybridRetriever:
     def __init__(
         self,
         dense_retriever: DenseRetriever,
-        config: Optional[RetrievalConfig] = None,
-        bm25_config: Optional[BM25Config] = None,
+        config: RetrievalConfig | None = None,
+        bm25_config: BM25Config | None = None,
     ):
         """
         Initialize hybrid retriever.
@@ -264,9 +264,9 @@ class HybridRetriever:
     async def retrieve(
         self,
         query: str,
-        top_k: Optional[int] = None,
-        collection_name: Optional[str] = None,
-        alpha: Optional[float] = None,
+        top_k: int | None = None,
+        collection_name: str | None = None,
+        alpha: float | None = None,
     ) -> RetrievalResponse:
         """
         Retrieve documents using hybrid search.
