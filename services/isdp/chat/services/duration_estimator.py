@@ -6,7 +6,6 @@ to wait or leave the page.
 """
 
 from enum import Enum
-from typing import Optional
 
 
 class TaskType(str, Enum):
@@ -52,44 +51,105 @@ DEFAULT_ESTIMATES: dict[str, int] = {
 # Keywords used to detect task type from user input
 TASK_TYPE_KEYWORDS: dict[str, list[str]] = {
     TaskType.QUERY.value: [
-        "查询", "query", "查找", "搜索", "获取", "查看",
-        "显示", "列出", "统计", "count", "list",
+        "查询",
+        "query",
+        "查找",
+        "搜索",
+        "获取",
+        "查看",
+        "显示",
+        "列出",
+        "统计",
+        "count",
+        "list",
     ],
     TaskType.LOOKUP.value: [
-        "知识", "knowledge", "规程", "标准", "规范",
-        "手册", "文档", "doc", "说明",
+        "知识",
+        "knowledge",
+        "规程",
+        "标准",
+        "规范",
+        "手册",
+        "文档",
+        "doc",
+        "说明",
     ],
     TaskType.ANALYSIS.value: [
-        "分析", "analysis", "analyze", "趋势", "对比",
-        "评估", "evaluate", "assess",
+        "分析",
+        "analysis",
+        "analyze",
+        "趋势",
+        "对比",
+        "评估",
+        "evaluate",
+        "assess",
     ],
     TaskType.TICKET.value: [
-        "票", "ticket", "工单", "任务单", "操作票",
-        "工作票", "倒闸",
+        "票",
+        "ticket",
+        "工单",
+        "任务单",
+        "操作票",
+        "工作票",
+        "倒闸",
     ],
     TaskType.SUMMARY.value: [
-        "总结", "summary", "概要", "摘要", "简报",
-        "汇总", "brief",
+        "总结",
+        "summary",
+        "概要",
+        "摘要",
+        "简报",
+        "汇总",
+        "brief",
     ],
     TaskType.DIAGNOSIS.value: [
-        "诊断", "diagnosis", "故障", "fault", "异常",
-        "排查", "定位", "troubleshoot", "问题",
+        "诊断",
+        "diagnosis",
+        "故障",
+        "fault",
+        "异常",
+        "排查",
+        "定位",
+        "troubleshoot",
+        "问题",
     ],
     TaskType.REPORT.value: [
-        "报告", "report", "报表", "详细分析", "完整",
-        "comprehensive", "详尽",
+        "报告",
+        "report",
+        "报表",
+        "详细分析",
+        "完整",
+        "comprehensive",
+        "详尽",
     ],
     TaskType.SCHEDULING.value: [
-        "调度", "schedule", "计划", "plan", "排程",
-        "优化", "optimize", "编排",
+        "调度",
+        "schedule",
+        "计划",
+        "plan",
+        "排程",
+        "优化",
+        "optimize",
+        "编排",
     ],
     TaskType.SIMULATION.value: [
-        "仿真", "simulation", "模拟", "simulate", "孪生",
-        "digital twin", "潮流", "power flow",
+        "仿真",
+        "simulation",
+        "模拟",
+        "simulate",
+        "孪生",
+        "digital twin",
+        "潮流",
+        "power flow",
     ],
     TaskType.COMPREHENSIVE.value: [
-        "综合", "全面", "多步骤", "完整流程", "端到端",
-        "end-to-end", "全流程",
+        "综合",
+        "全面",
+        "多步骤",
+        "完整流程",
+        "端到端",
+        "end-to-end",
+        "全流程",
     ],
 }
 
@@ -123,7 +183,7 @@ class DurationEstimator:
 
     def __init__(
         self,
-        custom_estimates: Optional[dict[str, int]] = None,
+        custom_estimates: dict[str, int] | None = None,
         seconds_per_step: int = DEFAULT_SECONDS_PER_STEP,
     ) -> None:
         """Initialize the duration estimator.
@@ -137,7 +197,7 @@ class DurationEstimator:
             self._estimates.update(custom_estimates)
         self._seconds_per_step = seconds_per_step
 
-    def detect_task_type(self, message: str) -> Optional[TaskType]:
+    def detect_task_type(self, message: str) -> TaskType | None:
         """Detect task type from user message content.
 
         Args:
@@ -176,7 +236,7 @@ class DurationEstimator:
         """
         return self._estimates.get(task_type.value, 60)
 
-    def estimate_from_message(self, message: str) -> Optional[int]:
+    def estimate_from_message(self, message: str) -> int | None:
         """Estimate duration from user message.
 
         Args:
@@ -192,9 +252,9 @@ class DurationEstimator:
 
     def refine_estimate(
         self,
-        task_type: Optional[TaskType] = None,
-        total_steps: Optional[int] = None,
-        base_estimate: Optional[int] = None,
+        task_type: TaskType | None = None,
+        total_steps: int | None = None,
+        base_estimate: int | None = None,
     ) -> int:
         """Refine duration estimate based on additional information.
 
@@ -225,7 +285,7 @@ class DurationEstimator:
 
         return estimate
 
-    def get_display_text(self, seconds: Optional[int]) -> str:
+    def get_display_text(self, seconds: int | None) -> str:
         """Convert seconds to human-readable display text.
 
         Args:
@@ -252,7 +312,7 @@ class DurationEstimator:
 
 
 # Global estimator instance
-_estimator: Optional[DurationEstimator] = None
+_estimator: DurationEstimator | None = None
 
 
 def get_duration_estimator() -> DurationEstimator:

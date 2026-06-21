@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """
 Encryption Module Unit Tests
 
@@ -21,13 +20,11 @@ from cryptography.fernet import Fernet
 from shared.security.encryption import (
     DecryptionError,
     EncryptionConfig,
-    EncryptionError,
     EncryptionManager,
     KeyManagementError,
     get_encryption_manager,
     init_encryption,
 )
-
 
 # ============================================================================
 # Helpers
@@ -362,6 +359,7 @@ class TestGlobalInstance:
     def teardown_method(self):
         """Reset global state."""
         import shared.security.encryption as enc_module
+
         enc_module._encryption_manager = None
 
     def test_init_encryption_sets_global(self):

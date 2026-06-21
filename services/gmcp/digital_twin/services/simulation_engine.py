@@ -8,10 +8,11 @@ event injection, and real-time streaming capabilities.
 import asyncio
 import logging
 from collections import deque
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from datetime import datetime
 from enum import Enum
-from typing import Any, Awaitable, Callable
+from typing import Any
 from uuid import uuid4
 
 try:

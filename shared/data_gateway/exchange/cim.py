@@ -29,17 +29,18 @@ from __future__ import annotations
 import uuid
 from datetime import datetime
 from enum import Enum
-from typing import Any, Optional
+from typing import Any
 
 from pydantic import BaseModel, Field
-
 
 # ---------------------------------------------------------------------------
 # CIM Enums
 # ---------------------------------------------------------------------------
 
+
 class PhaseCode(str, Enum):
     """相别编码 (IEC 61970-301)"""
+
     A = "A"
     B = "B"
     C = "C"
@@ -56,6 +57,7 @@ class PhaseCode(str, Enum):
 
 class SwitchState(str, Enum):
     """开关状态"""
+
     OPEN = "open"
     CLOSED = "closed"
     UNKNOWN = "unknown"
@@ -63,21 +65,23 @@ class SwitchState(str, Enum):
 
 class UnitSymbol(str, Enum):
     """量测单位 (IEC 61970-301)"""
-    V = "V"         # 电压 (伏特)
-    A = "A"         # 电流 (安培)
-    W = "W"         # 有功功率 (瓦特)
-    VA = "VA"       # 视在功率 (伏安)
-    VAR = "var"     # 无功功率 (乏)
-    WH = "Wh"       # 有功电能 (瓦时)
-    HZ = "Hz"       # 频率 (赫兹)
-    DEG = "deg"     # 角度 (度)
-    OHM = "ohm"     # 电阻 (欧姆)
-    S = "S"         # 电导 (西门子)
-    NONE = "none"   # 无量纲
+
+    V = "V"  # 电压 (伏特)
+    A = "A"  # 电流 (安培)
+    W = "W"  # 有功功率 (瓦特)
+    VA = "VA"  # 视在功率 (伏安)
+    VAR = "var"  # 无功功率 (乏)
+    WH = "Wh"  # 有功电能 (瓦时)
+    HZ = "Hz"  # 频率 (赫兹)
+    DEG = "deg"  # 角度 (度)
+    OHM = "ohm"  # 电阻 (欧姆)
+    S = "S"  # 电导 (西门子)
+    NONE = "none"  # 无量纲
 
 
 class EquipmentType(str, Enum):
     """设备类型"""
+
     BREAKER = "Breaker"
     DISCONNECTOR = "Disconnector"
     AC_LINE_SEGMENT = "ACLineSegment"
@@ -93,12 +97,14 @@ class EquipmentType(str, Enum):
 # CIM Base Classes
 # ---------------------------------------------------------------------------
 
+
 class IdentifiedObject(BaseModel):
     """CIM 标识对象基类 (IEC 61970-301 IdentifiedObject)
 
     所有 CIM 对象的根基类，提供 mRID (Master Resource ID)
     和基本命名属性。
     """
+
     mRID: str = Field(default_factory=lambda: str(uuid.uuid4()))
     name: str = ""
     description: str = ""
@@ -109,44 +115,51 @@ class IdentifiedObject(BaseModel):
 
 class PowerSystemResource(IdentifiedObject):
     """电力系统资源 (IEC 61970-301 PowerSystemResource)"""
-    location: Optional[str] = None
-    asset_id: Optional[str] = None
+
+    location: str | None = None
+    asset_id: str | None = None
 
 
 class Equipment(PowerSystemResource):
     """设备基类 (IEC 61970-301 Equipment)"""
-    equipment_type: Optional[EquipmentType] = None
+
+    equipment_type: EquipmentType | None = None
     in_service: bool = True
     normal_in_service: bool = True
     aggregate: bool = False
-    equipment_container_mRID: Optional[str] = None
+    equipment_container_mRID: str | None = None
 
 
 # ---------------------------------------------------------------------------
 # Equipment Subclasses
 # ---------------------------------------------------------------------------
 
+
 class Substation(PowerSystemResource):
     """变电站 (IEC 61970-301 Substation)"""
+
     region: str = ""
     voltage_levels: list[str] = Field(default_factory=list)
 
 
 class VoltageLevel(PowerSystemResource):
     """电压等级 (IEC 61970-301 VoltageLevel)"""
+
     base_voltage_kv: float = 0.0
-    substation_mRID: Optional[str] = None
+    substation_mRID: str | None = None
     bays: list[str] = Field(default_factory=list)
 
 
 class Bay(PowerSystemResource):
     """间隔 (IEC 61970-301 Bay)"""
-    voltage_level_mRID: Optional[str] = None
+
+    voltage_level_mRID: str | None = None
     bay_type: str = ""  # feeder, bus_section, transfer
 
 
 class Switch(Equipment):
     """开关基类"""
+
     normal_open: bool = False
     open: bool = False
     rated_current_a: float = 0.0
@@ -161,19 +174,22 @@ class Switch(Equipment):
 
 class Breaker(Switch):
     """断路器 (IEC 61970-301 Breaker)"""
-    equipment_type: Optional[EquipmentType] = EquipmentType.BREAKER
+
+    equipment_type: EquipmentType | None = EquipmentType.BREAKER
     breaking_capacity_mva: float = 0.0
     in_transit_time_s: float = 0.0
 
 
 class Disconnector(Switch):
     """隔离开关 (IEC 61970-301 Disconnector)"""
-    equipment_type: Optional[EquipmentType] = EquipmentType.DISCONNECTOR
+
+    equipment_type: EquipmentType | None = EquipmentType.DISCONNECTOR
 
 
 class ACLineSegment(Equipment):
     """交流线路段 (IEC 61970-301 ACLineSegment)"""
-    equipment_type: Optional[EquipmentType] = EquipmentType.AC_LINE_SEGMENT
+
+    equipment_type: EquipmentType | None = EquipmentType.AC_LINE_SEGMENT
     length_km: float = 0.0
     r_ohm_per_km: float = 0.0
     x_ohm_per_km: float = 0.0
@@ -184,11 +200,12 @@ class ACLineSegment(Equipment):
 
 class PowerTransformer(Equipment):
     """电力变压器 (IEC 61970-301 PowerTransformer)"""
-    equipment_type: Optional[EquipmentType] = EquipmentType.POWER_TRANSFORMER
+
+    equipment_type: EquipmentType | None = EquipmentType.POWER_TRANSFORMER
     rated_s_mva: float = 0.0
     high_voltage_kv: float = 0.0
     low_voltage_kv: float = 0.0
-    vector_group: str = ""       # Ynd11, Dyn11, etc.
+    vector_group: str = ""  # Ynd11, Dyn11, etc.
     tap_changer_present: bool = False
     tap_position: int = 0
     tap_min: int = -8
@@ -199,40 +216,45 @@ class PowerTransformer(Equipment):
 # Measurement Classes
 # ---------------------------------------------------------------------------
 
+
 class Analog(IdentifiedObject):
     """模拟量量测 (遥测) (IEC 61970-301 Analog)"""
-    measurement_type: str = ""   # e.g., "LinePower", "BusVoltage"
+
+    measurement_type: str = ""  # e.g., "LinePower", "BusVoltage"
     unit: UnitSymbol = UnitSymbol.NONE
     positive_flow_in: bool = True
     normal_value: float = 0.0
     max_value: float = 0.0
     min_value: float = 0.0
-    terminal_mRID: Optional[str] = None
-    equipment_mRID: Optional[str] = None
+    terminal_mRID: str | None = None
+    equipment_mRID: str | None = None
 
 
 class Discrete(IdentifiedObject):
     """离散量量测 (遥信) (IEC 61970-301 Discrete)"""
-    measurement_type: str = ""   # e.g., "SwitchPosition"
+
+    measurement_type: str = ""  # e.g., "SwitchPosition"
     normal_value: int = 0
     max_value: int = 1
     min_value: int = 0
-    terminal_mRID: Optional[str] = None
-    equipment_mRID: Optional[str] = None
+    terminal_mRID: str | None = None
+    equipment_mRID: str | None = None
 
 
 # ---------------------------------------------------------------------------
 # Topology Classes
 # ---------------------------------------------------------------------------
 
+
 class TopologicalNode(IdentifiedObject):
     """拓扑节点 (IEC 61970-301 TopologicalNode)
 
     表示一组通过闭合开关连接的 ConnectivityNode。
     """
+
     base_voltage_kv: float = 0.0
     connectivity_nodes: list[str] = Field(default_factory=list)
-    voltage_level_mRID: Optional[str] = None
+    voltage_level_mRID: str | None = None
 
 
 class ConnectivityNode(IdentifiedObject):
@@ -240,19 +262,22 @@ class ConnectivityNode(IdentifiedObject):
 
     设备端子之间的物理连接点。
     """
-    topological_node_mRID: Optional[str] = None
-    voltage_level_mRID: Optional[str] = None
+
+    topological_node_mRID: str | None = None
+    voltage_level_mRID: str | None = None
 
 
 # ---------------------------------------------------------------------------
 # CIM Document Container
 # ---------------------------------------------------------------------------
 
+
 class CIMDocument(BaseModel):
     """CIM RDF/XML 文档容器
 
     用于 CIM 模型的导入/导出，包含所有设备和拓扑数据。
     """
+
     header: dict[str, Any] = Field(default_factory=dict)
     created: datetime = Field(default_factory=datetime.utcnow)
     source: str = ""
@@ -279,7 +304,7 @@ class CIMDocument(BaseModel):
             + len(self.power_transformers)
         )
 
-    def get_by_mrid(self, mrid: str) -> Optional[IdentifiedObject]:
+    def get_by_mrid(self, mrid: str) -> IdentifiedObject | None:
         """按 mRID 查找任意 CIM 对象"""
         for collection in [
             self.substations,
