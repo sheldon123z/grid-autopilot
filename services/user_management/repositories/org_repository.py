@@ -5,12 +5,11 @@ Organization repository for organization management.
 import logging
 from uuid import UUID
 
+from models.database import Organization, User
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from .base import BaseRepository
-
-from models.database import Organization, User
 
 logger = logging.getLogger(__name__)
 
@@ -312,9 +311,8 @@ class OrganizationRepository(BaseRepository[Organization]):
             # Get primary organization
             org_query = select(Organization).where(Organization.id == user.organization_id)
             result = await self.session.execute(org_query)
-            organizations = list(result.scalars().all())
+            return list(result.scalars().all())
 
-            return organizations
         except Exception as e:
             logger.error(f"Error getting user organizations: {e}")
             raise
@@ -411,9 +409,8 @@ class OrganizationRepository(BaseRepository[Organization]):
             if soft_delete:
                 org = await self.deactivate_organization(organization_id)
                 return org is not None
-            else:
-                # Hard delete (cascades to users, roles, etc.)
-                return await self.delete(organization_id, soft_delete=False)
+            # Hard delete (cascades to users, roles, etc.)
+            return await self.delete(organization_id, soft_delete=False)
         except Exception as e:
             logger.error(f"Error deleting organization {organization_id}: {e}")
             raise

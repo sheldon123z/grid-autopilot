@@ -17,12 +17,8 @@ from langgraph.types import Command, interrupt
 
 from .config import SupervisorConfig
 from .intervention import HumanInterventionDecider, InterventionDecision
-from .state import (
-    InterventionRequest,
-    SupervisorPhase,
-    SupervisorState,
-    create_initial_supervisor_state,
-)
+from .state import (InterventionRequest, SupervisorPhase, SupervisorState,
+                    create_initial_supervisor_state)
 
 logger = logging.getLogger(__name__)
 
@@ -31,11 +27,13 @@ def _create_handoff_tools(config: SupervisorConfig) -> list[dict[str, Any]]:
     """创建 Handoff 工具定义，供 Supervisor 调度使用"""
     tools = []
     for agent_config in config.get_enabled_agents():
-        tools.append({
-            "name": f"transfer_to_{agent_config.name}",
-            "description": agent_config.description,
-            "agent_name": agent_config.name,
-        })
+        tools.append(
+            {
+                "name": f"transfer_to_{agent_config.name}",
+                "description": agent_config.description,
+                "agent_name": agent_config.name,
+            }
+        )
     return tools
 
 
@@ -76,19 +74,19 @@ def _build_human_intervention_node(
         )
 
         if decision.should_intervene:
-            logger.info(
-                f"触发人工干预: {decision.trigger_type} - {decision.reason}"
-            )
+            logger.info(f"触发人工干预: {decision.trigger_type} - {decision.reason}")
             intervention_req = decision.to_intervention_request(
                 context_summary=decision.reason,
                 timeout_minutes=decider.config.escalation_timeout_minutes,
             )
 
             # 使用 LangGraph interrupt 暂停执行
-            human_response = interrupt({
-                "type": "human_intervention",
-                "intervention": intervention_req,
-            })
+            human_response = interrupt(
+                {
+                    "type": "human_intervention",
+                    "intervention": intervention_req,
+                }
+            )
 
             # 人工响应后继续
             intervention_req["resolved"] = True
@@ -113,8 +111,8 @@ def _build_human_intervention_node(
 def create_grid_supervisor(
     llm: BaseChatModel,
     agents: dict[str, Any],
-    config: Optional[SupervisorConfig] = None,
-    checkpointer: Optional[Any] = None,
+    config: SupervisorConfig | None = None,
+    checkpointer: Any | None = None,
 ) -> StateGraph:
     """
     创建电网调度 Supervisor Agent
@@ -163,8 +161,8 @@ def create_grid_supervisor(
             # LangGraph Agent - 包装为节点函数
             def make_agent_node(name: str, agent: Any):
                 def agent_node(state: dict[str, Any]) -> dict[str, Any]:
-                    from datetime import datetime
                     import time
+                    from datetime import datetime
 
                     start_time = time.time()
 
@@ -175,18 +173,20 @@ def create_grid_supervisor(
 
                         return {
                             "messages": result.get("messages", []),
-                            "agent_executions": [{
-                                "agent_name": name,
-                                "status": "completed",
-                                "started_at": datetime.now().isoformat(),
-                                "completed_at": datetime.now().isoformat(),
-                                "duration_ms": duration_ms,
-                                "tokens_input": result.get("tokens_input", 0),
-                                "tokens_output": result.get("tokens_output", 0),
-                                "result_summary": str(result.get("output", ""))[:500],
-                                "error": None,
-                                "retry_count": 0,
-                            }],
+                            "agent_executions": [
+                                {
+                                    "agent_name": name,
+                                    "status": "completed",
+                                    "started_at": datetime.now().isoformat(),
+                                    "completed_at": datetime.now().isoformat(),
+                                    "duration_ms": duration_ms,
+                                    "tokens_input": result.get("tokens_input", 0),
+                                    "tokens_output": result.get("tokens_output", 0),
+                                    "result_summary": str(result.get("output", ""))[:500],
+                                    "error": None,
+                                    "retry_count": 0,
+                                }
+                            ],
                             "current_agent": None,
                             "phase": SupervisorPhase.AGGREGATING,
                         }
@@ -194,13 +194,15 @@ def create_grid_supervisor(
                         duration_ms = int((time.time() - start_time) * 1000)
                         logger.error(f"Agent {name} 执行失败: {e}")
                         return {
-                            "agent_executions": [{
-                                "agent_name": name,
-                                "status": "failed",
-                                "duration_ms": duration_ms,
-                                "error": str(e),
-                                "retry_count": 0,
-                            }],
+                            "agent_executions": [
+                                {
+                                    "agent_name": name,
+                                    "status": "failed",
+                                    "duration_ms": duration_ms,
+                                    "error": str(e),
+                                    "retry_count": 0,
+                                }
+                            ],
                             "current_agent": None,
                             "phase": SupervisorPhase.AGGREGATING,
                         }
