@@ -45,26 +45,12 @@ Authentication flow:
     4. When access_token expires, use refresh_token to get new tokens
 """
 
-from .fastapi_auth import (
-    FastAPIAuthIntegration,
-    LoginRequest,
-    RegisterRequest,
-    UserResponse,
-    setup_authentication,
-)
-from .jwt_auth import (
-    JWTAuth,
-    JWTConfig,
-    TokenData,
-    TokenPair,
-    User,
-    get_current_user,
-    get_current_user_with_org,
-    get_jwt_auth,
-    require_permission,
-    require_permissions,
-    require_roles,
-)
+from .fastapi_auth import (FastAPIAuthIntegration, LoginRequest,
+                           RegisterRequest, UserResponse, setup_authentication)
+from .jwt_auth import (JWTAuth, JWTConfig, TokenData, TokenPair, User,
+                       get_current_user, get_current_user_with_org,
+                       get_jwt_auth, require_permission, require_permissions,
+                       require_roles)
 
 __all__ = [
     # JWT Auth

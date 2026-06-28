@@ -1,6 +1,7 @@
-import pytest
-import sys
 import os
+import sys
+
+import pytest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
@@ -17,7 +18,7 @@ def test_load_factor_in_valid_range():
 def test_load_factor_has_noise():
     model = LoadVariationModel()
     factors = [model.get_current_load_factor() for _ in range(10)]
-    assert len(set(round(f, 5) for f in factors)) > 1
+    assert len({round(f, 5) for f in factors}) > 1
 
 
 def test_apply_to_network():

@@ -5,11 +5,12 @@ Tests the complete fault collaborative decision flow:
 Alarm Fusion → Situation Awareness → Diagnosis → Decision Making
 """
 
-import pytest
 import asyncio
-from typing import Dict, Any, List
 from datetime import datetime, timedelta
+from typing import Any, Dict, List
+
 import httpx
+import pytest
 
 
 class TestFCDSFaultHandlingWorkflow:
@@ -23,7 +24,7 @@ class TestFCDSFaultHandlingWorkflow:
     }
 
     @pytest.fixture
-    def sample_alarm_sequence(self) -> List[Dict[str, Any]]:
+    def sample_alarm_sequence(self) -> list[dict[str, Any]]:
         """Sample alarm sequence for fault detection."""
         base_time = datetime.now()
         return [
