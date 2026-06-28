@@ -3,11 +3,11 @@
 import pytest
 
 from shared.agent.multi.consensus.mechanism import (
-    ConsensusMechanism,
+    ConflictType,
     ConsensusConfig,
+    ConsensusMechanism,
     Vote,
     VoteType,
-    ConflictType,
 )
 from shared.agent.multi.roles.base import RoleOutput, RoleType
 

@@ -7,7 +7,6 @@ based on configuration.
 
 from functools import lru_cache
 from inspect import isawaitable
-from typing import Optional, Union
 
 from shared.llm.config import (
     AnthropicConfig,
@@ -40,20 +39,20 @@ from shared.llm.providers.vllm_provider import VLLMProvider
 
 
 def create_provider(
-    config: Union[
-        LLMConfig,
-        VLLMConfig,
-        OpenAIConfig,
-        AnthropicConfig,
-        AzureOpenAIConfig,
-        OpenAICompatibleConfig,
-        OpenRouterConfig,
-        OllamaConfig,
-        DeepSeekConfig,
-        KimiConfig,
-        MiniMaxConfig,
-    ],
-    provider_type: Optional[ProviderType] = None,
+    config: (
+        LLMConfig
+        | VLLMConfig
+        | OpenAIConfig
+        | AnthropicConfig
+        | AzureOpenAIConfig
+        | OpenAICompatibleConfig
+        | OpenRouterConfig
+        | OllamaConfig
+        | DeepSeekConfig
+        | KimiConfig
+        | MiniMaxConfig
+    ),
+    provider_type: ProviderType | None = None,
 ) -> LLMProvider:
     """
     Create an LLM provider based on configuration.
@@ -221,7 +220,7 @@ class ProviderManager:
             config: LLM configuration with primary and fallback providers
         """
         self._config = config
-        self._primary_provider: Optional[LLMProvider] = None
+        self._primary_provider: LLMProvider | None = None
         self._fallback_providers: list[LLMProvider] = []
         self._initialized = False
 
@@ -286,7 +285,7 @@ class ProviderManager:
 
         self._initialize()
         providers = self.get_all_providers()
-        last_error: Optional[Exception] = None
+        last_error: Exception | None = None
 
         for provider in providers:
             try:
@@ -317,7 +316,7 @@ class ProviderManager:
         """
         self._initialize()
         providers = self.get_all_providers()
-        last_error: Optional[Exception] = None
+        last_error: Exception | None = None
 
         for provider in providers:
             try:
@@ -349,7 +348,7 @@ class ProviderManager:
         """
         self._initialize()
         providers = self.get_all_providers()
-        last_error: Optional[Exception] = None
+        last_error: Exception | None = None
 
         for provider in providers:
             try:
@@ -380,7 +379,7 @@ class ProviderManager:
         """
         self._initialize()
         providers = self.get_all_providers()
-        last_error: Optional[Exception] = None
+        last_error: Exception | None = None
 
         for provider in providers:
             try:
