@@ -6,7 +6,6 @@ Groups alarms based on temporal proximity and sequence patterns.
 
 import logging
 from datetime import datetime
-from typing import Optional
 
 from pydantic import BaseModel, Field
 
@@ -26,7 +25,7 @@ class TemporalConfig(BaseModel):
 class TemporalGrouper:
     """Groups alarms based on temporal proximity."""
 
-    def __init__(self, config: Optional[TemporalConfig] = None):
+    def __init__(self, config: TemporalConfig | None = None):
         """Initialize temporal grouper.
 
         Args:
@@ -229,7 +228,7 @@ class TemporalGrouper:
         self,
         alarms: list[RawAlarm],
         pattern: list[str],
-    ) -> Optional[list[str]]:
+    ) -> list[str] | None:
         """Find a specific pattern in alarm sequence."""
         alarm_types = [a.type.value for a in alarms]
 

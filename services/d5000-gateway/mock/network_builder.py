@@ -1,18 +1,18 @@
-import sys
 import os
+import sys
 from dataclasses import dataclass
 
 import pandapower.networks as pn
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 from domain.models import (
-    TopologySnapshot,
-    Substation,
-    Switch,
     Busbar,
     BusbarStatus,
     Line,
+    Substation,
+    Switch,
     SwitchPosition,
+    TopologySnapshot,
 )
 
 
@@ -69,26 +69,36 @@ def extract_topology_snapshot(net, source_mode: str = "mock") -> TopologySnapsho
             for sw_idx in net.switch[sw_mask].index:
                 sw = net.switch.loc[sw_idx]
                 closed = bool(sw.get("closed", True))
-                switches.append(Switch(
-                    id=f"SW_{bus_idx}_{sw_idx}",
-                    name=f"{sw_idx}号开关",
-                    position=SwitchPosition.CLOSED if closed else SwitchPosition.OPEN,
-                ))
+                switches.append(
+                    Switch(
+                        id=f"SW_{bus_idx}_{sw_idx}",
+                        name=f"{sw_idx}号开关",
+                        position=SwitchPosition.CLOSED if closed else SwitchPosition.OPEN,
+                    )
+                )
 
-        busbars = [Busbar(
-            id=f"BUS_{bus_idx}_A",
-            name=f"{name} I母",
-            voltage_level=f"{vn_kv:.0f}kV",
-            status=BusbarStatus.ENERGIZED if bus.get("in_service", True) else BusbarStatus.DE_ENERGIZED,
-        )]
+        busbars = [
+            Busbar(
+                id=f"BUS_{bus_idx}_A",
+                name=f"{name} I母",
+                voltage_level=f"{vn_kv:.0f}kV",
+                status=(
+                    BusbarStatus.ENERGIZED
+                    if bus.get("in_service", True)
+                    else BusbarStatus.DE_ENERGIZED
+                ),
+            )
+        ]
 
-        substations.append(Substation(
-            id=f"SUB{bus_idx:03d}",
-            name=name,
-            voltage_levels=[f"{vn_kv:.0f}kV"],
-            switches=switches,
-            busbars=busbars,
-        ))
+        substations.append(
+            Substation(
+                id=f"SUB{bus_idx:03d}",
+                name=name,
+                voltage_levels=[f"{vn_kv:.0f}kV"],
+                switches=switches,
+                busbars=busbars,
+            )
+        )
 
     lines = []
     for line_idx in net.line.index:
@@ -96,15 +106,21 @@ def extract_topology_snapshot(net, source_mode: str = "mock") -> TopologySnapsho
         from_bus = int(line.from_bus)
         to_bus = int(line.to_bus)
         raw_line_name = line.get("name", None)
-        line_name = str(raw_line_name) if raw_line_name is not None and raw_line_name != "" else f"Line_{line_idx}"
-        lines.append(Line(
-            id=f"LINE_{from_bus:03d}_{to_bus:03d}_{line_idx}",
-            name=line_name,
-            from_substation_id=f"SUB{from_bus:03d}",
-            to_substation_id=f"SUB{to_bus:03d}",
-            voltage_level=f"{net.bus.at[from_bus, 'vn_kv']:.0f}kV",
-            length_km=float(line.get("length_km", 0.0)),
-        ))
+        line_name = (
+            str(raw_line_name)
+            if raw_line_name is not None and raw_line_name != ""
+            else f"Line_{line_idx}"
+        )
+        lines.append(
+            Line(
+                id=f"LINE_{from_bus:03d}_{to_bus:03d}_{line_idx}",
+                name=line_name,
+                from_substation_id=f"SUB{from_bus:03d}",
+                to_substation_id=f"SUB{to_bus:03d}",
+                voltage_level=f"{net.bus.at[from_bus, 'vn_kv']:.0f}kV",
+                length_km=float(line.get("length_km", 0.0)),
+            )
+        )
 
     return TopologySnapshot(
         substations=substations,
