@@ -12,9 +12,10 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+from collections.abc import Callable
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
-from typing import TYPE_CHECKING, Any, Callable, Optional
+from datetime import UTC, datetime
+from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
     import asyncpg
@@ -27,8 +28,8 @@ logger = logging.getLogger(__name__)
 class ConnectionInfo:
     """Information about a WebSocket connection."""
 
-    websocket: "WebSocket"
-    connected_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
+    websocket: WebSocket
+    connected_at: datetime = field(default_factory=lambda: datetime.now(UTC))
     subscriptions: set[str] = field(default_factory=set)  # Specific execution IDs
     subscribe_all: bool = True  # Subscribe to all user's executions
 
@@ -70,7 +71,7 @@ class NotificationManager:
 
     def __init__(
         self,
-        pool: "asyncpg.Pool",
+        pool: asyncpg.Pool,
         max_connections_per_user: int = DEFAULT_MAX_CONNECTIONS,
         channel: str = DEFAULT_CHANNEL,
     ) -> None:
@@ -90,8 +91,8 @@ class NotificationManager:
         self._lock = asyncio.Lock()
 
         # LISTEN state
-        self._listen_connection: Optional["asyncpg.Connection"] = None
-        self._listen_task: Optional[asyncio.Task] = None
+        self._listen_connection: asyncpg.Connection | None = None
+        self._listen_task: asyncio.Task | None = None
         self._running = False
 
         # Callbacks for external notification handlers
@@ -101,9 +102,7 @@ class NotificationManager:
     # Connection Management
     # =========================================================================
 
-    async def add_connection(
-        self, user_id: str, websocket: "WebSocket"
-    ) -> ConnectionInfo:
+    async def add_connection(self, user_id: str, websocket: WebSocket) -> ConnectionInfo:
         """Add a WebSocket connection for a user.
 
         If the user has reached the connection limit, the oldest connection
@@ -125,9 +124,7 @@ class NotificationManager:
             # Check connection limit and close oldest if needed
             if len(user_conns) >= self._max_connections:
                 oldest = min(user_conns, key=lambda c: c.connected_at)
-                await self._close_connection(
-                    oldest, code=4002, reason="Connection limit reached"
-                )
+                await self._close_connection(oldest, code=4002, reason="Connection limit reached")
                 user_conns.discard(oldest)
 
             # Add new connection
@@ -140,9 +137,7 @@ class NotificationManager:
             )
             return conn_info
 
-    async def remove_connection(
-        self, user_id: str, websocket: "WebSocket"
-    ) -> None:
+    async def remove_connection(self, user_id: str, websocket: WebSocket) -> None:
         """Remove a WebSocket connection for a user.
 
         Args:
@@ -174,8 +169,8 @@ class NotificationManager:
     async def update_subscription(
         self,
         user_id: str,
-        websocket: "WebSocket",
-        execution_ids: Optional[list[str]] = None,
+        websocket: WebSocket,
+        execution_ids: list[str] | None = None,
     ) -> None:
         """Update subscription filter for a connection.
 
@@ -198,7 +193,7 @@ class NotificationManager:
                         conn.subscriptions = set(execution_ids)
                     break
 
-    def get_connection_count(self, user_id: Optional[str] = None) -> int:
+    def get_connection_count(self, user_id: str | None = None) -> int:
         """Get the number of active connections.
 
         Args:
@@ -219,7 +214,7 @@ class NotificationManager:
         self,
         user_id: str,
         message: dict[str, Any],
-        execution_id: Optional[str] = None,
+        execution_id: str | None = None,
     ) -> int:
         """Broadcast a message to all connections for a user.
 
@@ -267,10 +262,10 @@ class NotificationManager:
         user_id: str,
         execution_id: str,
         status: str,
-        progress: Optional[float] = None,
-        title: Optional[str] = None,
-        step_title: Optional[str] = None,
-        completed_at: Optional[str] = None,
+        progress: float | None = None,
+        title: str | None = None,
+        step_title: str | None = None,
+        completed_at: str | None = None,
     ) -> int:
         """Broadcast an execution update notification.
 
@@ -298,12 +293,10 @@ class NotificationManager:
                 "step_title": step_title,
                 "completed_at": completed_at,
             },
-            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "timestamp": datetime.now(UTC).isoformat(),
         }
 
-        return await self.broadcast_to_user(
-            user_id, message, execution_id=execution_id
-        )
+        return await self.broadcast_to_user(user_id, message, execution_id=execution_id)
 
     # =========================================================================
     # PostgreSQL LISTEN
@@ -363,9 +356,7 @@ class NotificationManager:
                 self._listen_connection = await self._pool.acquire()
 
                 # Set up LISTEN
-                await self._listen_connection.add_listener(
-                    self._channel, self._handle_notification
-                )
+                await self._listen_connection.add_listener(self._channel, self._handle_notification)
 
                 logger.info(f"Listening on channel: {self._channel}")
                 backoff = 1  # Reset backoff on successful connection
@@ -411,7 +402,7 @@ class NotificationManager:
 
     def _handle_notification(
         self,
-        connection: "asyncpg.Connection",
+        connection: asyncpg.Connection,
         pid: int,
         channel: str,
         payload: str,
@@ -481,9 +472,7 @@ class NotificationManager:
     # Callback Registration
     # =========================================================================
 
-    def add_notification_callback(
-        self, callback: Callable[[dict], asyncio.Future]
-    ) -> None:
+    def add_notification_callback(self, callback: Callable[[dict], asyncio.Future]) -> None:
         """Register a callback for notifications.
 
         Args:
@@ -491,9 +480,7 @@ class NotificationManager:
         """
         self._notification_callbacks.append(callback)
 
-    def remove_notification_callback(
-        self, callback: Callable[[dict], asyncio.Future]
-    ) -> None:
+    def remove_notification_callback(self, callback: Callable[[dict], asyncio.Future]) -> None:
         """Remove a registered callback.
 
         Args:
@@ -523,7 +510,7 @@ class NotificationManager:
         except Exception as e:
             logger.debug(f"Error closing WebSocket: {e}")
 
-    async def send_heartbeat(self, user_id: str, websocket: "WebSocket") -> bool:
+    async def send_heartbeat(self, user_id: str, websocket: WebSocket) -> bool:
         """Send a heartbeat ping to a connection.
 
         Args:
@@ -534,10 +521,12 @@ class NotificationManager:
             True if ping was sent successfully
         """
         try:
-            await websocket.send_json({
-                "type": "ping",
-                "timestamp": datetime.now(timezone.utc).isoformat(),
-            })
+            await websocket.send_json(
+                {
+                    "type": "ping",
+                    "timestamp": datetime.now(UTC).isoformat(),
+                }
+            )
             return True
         except Exception:
             return False

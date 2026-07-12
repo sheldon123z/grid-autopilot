@@ -10,9 +10,8 @@ This script performs the following tasks:
 """
 
 import sys
-from pathlib import Path
-from typing import Dict, List
 from datetime import datetime
+from pathlib import Path
 
 
 class DocumentationUpdater:
@@ -23,10 +22,10 @@ class DocumentationUpdater:
         self.services_dir = repo_root / "services"
         self.docs_dir = repo_root / "docs"
         self.shared_dir = repo_root / "shared"
-        self.changes: List[Dict] = []
-        self.missing_docs: List[str] = []
+        self.changes: list[dict] = []
+        self.missing_docs: list[str] = []
 
-    def scan_services(self) -> Dict[str, List[Path]]:
+    def scan_services(self) -> dict[str, list[Path]]:
         """Scan services directory for Python modules."""
         services = {}
         if not self.services_dir.exists():
@@ -41,7 +40,7 @@ class DocumentationUpdater:
 
         return services
 
-    def check_missing_documentation(self) -> List[str]:
+    def check_missing_documentation(self) -> list[str]:
         """Check for services and modules missing documentation."""
         missing = []
 
@@ -221,7 +220,7 @@ See `requirements.txt` or `pyproject.toml` for dependencies.
 """
 
         # Group by directory
-        by_directory: Dict[str, List[Path]] = {}
+        by_directory: dict[str, list[Path]] = {}
         for doc_file in doc_files:
             dir_name = str(doc_file.parent) if doc_file.parent != Path(".") else "Root"
             if dir_name not in by_directory:

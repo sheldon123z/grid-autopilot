@@ -5,7 +5,7 @@ Monitors execution progress, detects anomalies, and maintains execution logs.
 """
 
 import logging
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 from models import (
@@ -107,7 +107,11 @@ class ExecutionMonitor:
         # Check for steps taking too long
         for step in execution.steps:
             # Check duration (either from start_time or directly set)
-            if step.status == StepStatus.RUNNING and step.duration_seconds and step.duration_seconds > 300:
+            if (
+                step.status == StepStatus.RUNNING
+                and step.duration_seconds
+                and step.duration_seconds > 300
+            ):
                 anomalies.append(
                     {
                         "type": "step_timeout_warning",
@@ -115,7 +119,7 @@ class ExecutionMonitor:
                         "step_id": step.step_id,
                         "description": f"Long-running step detected: {step.duration_seconds:.0f} seconds",
                         "message": f"Step {step.step_number} has been running for {step.duration_seconds:.0f} seconds",
-                        "detected_at": datetime.now(timezone.utc).isoformat(),
+                        "detected_at": datetime.now(UTC).isoformat(),
                     }
                 )
 
@@ -128,7 +132,7 @@ class ExecutionMonitor:
                         "step_id": step.step_id,
                         "description": f"Step has high retry count: {step.retry_count}",
                         "message": f"Step {step.step_number} has been retried {step.retry_count} times",
-                        "detected_at": datetime.now(timezone.utc).isoformat(),
+                        "detected_at": datetime.now(UTC).isoformat(),
                     }
                 )
 
@@ -142,7 +146,7 @@ class ExecutionMonitor:
                     "description": f"Multiple step failures detected: {len(failed_steps)} failures",
                     "message": f"{len(failed_steps)} steps have failed",
                     "failed_steps": [s.step_id for s in failed_steps],
-                    "detected_at": datetime.now(timezone.utc).isoformat(),
+                    "detected_at": datetime.now(UTC).isoformat(),
                 }
             )
 
@@ -159,7 +163,7 @@ class ExecutionMonitor:
                     "severity": "warning",
                     "description": f"Long-running execution detected: {execution.duration_seconds:.0f} seconds",
                     "message": f"Execution has been running for {execution.duration_seconds:.0f} seconds",
-                    "detected_at": datetime.now(timezone.utc).isoformat(),
+                    "detected_at": datetime.now(UTC).isoformat(),
                 }
             )
 
@@ -171,7 +175,7 @@ class ExecutionMonitor:
                 and current_step.status == StepStatus.RUNNING
                 and current_step.start_time
             ):
-                elapsed = (datetime.now(timezone.utc) - current_step.start_time).total_seconds()
+                elapsed = (datetime.now(UTC) - current_step.start_time).total_seconds()
                 if elapsed > 600:  # 10 minutes with no completion
                     anomalies.append(
                         {
@@ -180,13 +184,15 @@ class ExecutionMonitor:
                             "step_id": current_step.step_id,
                             "description": f"Stuck step detected: no progress for {elapsed:.0f} seconds",
                             "message": f"Step {current_step.step_number} appears to be stuck (no progress for {elapsed:.0f} seconds)",
-                            "detected_at": datetime.now(timezone.utc).isoformat(),
+                            "detected_at": datetime.now(UTC).isoformat(),
                         }
                     )
 
         if anomalies:
             self.anomaly_detections += len(anomalies)
-            logger.warning(f"Detected {len(anomalies)} anomalies in execution {execution.execution_id}")
+            logger.warning(
+                f"Detected {len(anomalies)} anomalies in execution {execution.execution_id}"
+            )
 
         return anomalies
 
@@ -211,7 +217,7 @@ class ExecutionMonitor:
             self.logs[execution_id] = []
 
         log_entry = ExecutionLogEntry(
-            timestamp=datetime.now(timezone.utc),
+            timestamp=datetime.now(UTC),
             level=level,
             message=message,
             step_id=step_id,

@@ -8,11 +8,10 @@ configured bounds.  Designed to run as a background asyncio task.
 import asyncio
 import logging
 from dataclasses import dataclass
-from typing import Optional
 
 import asyncpg
 
-from .async_pool import get_async_pool, get_pool_stats
+from .async_pool import get_pool_stats
 
 logger = logging.getLogger(__name__)
 
@@ -54,14 +53,14 @@ class PoolAutoscaler:
 
     def __init__(
         self,
-        config: Optional[AutoscalerConfig] = None,
-        pool: Optional[asyncpg.Pool] = None,
+        config: AutoscalerConfig | None = None,
+        pool: asyncpg.Pool | None = None,
     ) -> None:
         self._config = config or AutoscalerConfig()
         self._pool = pool
         self._running = False
         self._last_adjustment: float = 0.0
-        self._current_target: Optional[int] = None
+        self._current_target: int | None = None
         self._history: list[dict] = []
 
     async def run(self) -> None:
@@ -118,9 +117,7 @@ class PoolAutoscaler:
             loop = asyncio.get_event_loop()
             now = loop.time()
             if now - self._last_adjustment < self._config.cooldown_seconds:
-                logger.debug(
-                    "Autoscaler cooldown active (recommendation=%s)", recommendation
-                )
+                logger.debug("Autoscaler cooldown active (recommendation=%s)", recommendation)
                 return
 
             self._last_adjustment = now
