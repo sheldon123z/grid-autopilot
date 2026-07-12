@@ -9,12 +9,7 @@ from datetime import datetime
 from typing import Any
 from uuid import uuid4
 
-from .base import (
-    SkillContext,
-    SkillPlugin,
-    SkillResult,
-    SkillStatus,
-)
+from .base import SkillContext, SkillPlugin, SkillResult, SkillStatus
 
 logger = logging.getLogger(__name__)
 
@@ -56,19 +51,18 @@ class DisposalSkill(SkillPlugin):
         try:
             if operation == "generate_ticket":
                 return await self._generate_ticket(context)
-            elif operation == "send_notification":
+            if operation == "send_notification":
                 return await self._send_notification(context)
-            elif operation == "suggest_parameters":
+            if operation == "suggest_parameters":
                 return await self._suggest_parameters(context)
-            elif operation == "assess_disposal_risk":
+            if operation == "assess_disposal_risk":
                 return await self._assess_disposal_risk(context)
-            elif operation == "create_action_plan":
+            if operation == "create_action_plan":
                 return await self._create_action_plan(context)
-            else:
-                return SkillResult(
-                    status=SkillStatus.FAILURE,
-                    error=f"Unknown operation: {operation}",
-                )
+            return SkillResult(
+                status=SkillStatus.FAILURE,
+                error=f"Unknown operation: {operation}",
+            )
         except Exception as e:
             logger.error(f"Disposal error: {e}")
             return SkillResult(

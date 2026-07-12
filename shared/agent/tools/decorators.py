@@ -15,8 +15,9 @@ Example:
         return eval(expression)
 """
 
+from collections.abc import Callable
 from functools import wraps
-from typing import Any, Callable, Optional, TypeVar, Union, overload
+from typing import Any, Optional, TypeVar, Union, overload
 
 from shared.agent.tools.base import FunctionTool, Tool
 from shared.agent.tools.registry import get_default_registry
@@ -31,25 +32,25 @@ def tool(func: F) -> Tool: ...
 @overload
 def tool(
     *,
-    name: Optional[str] = None,
-    description: Optional[str] = None,
+    name: str | None = None,
+    description: str | None = None,
     version: str = "1.0.0",
     requires_confirmation: bool = False,
     register: bool = False,
-    namespace: Optional[str] = None,
+    namespace: str | None = None,
 ) -> Callable[[F], Tool]: ...
 
 
 def tool(
-    func: Optional[F] = None,
+    func: F | None = None,
     *,
-    name: Optional[str] = None,
-    description: Optional[str] = None,
+    name: str | None = None,
+    description: str | None = None,
     version: str = "1.0.0",
     requires_confirmation: bool = False,
     register: bool = False,
-    namespace: Optional[str] = None,
-) -> Union[Tool, Callable[[F], Tool]]:
+    namespace: str | None = None,
+) -> Tool | Callable[[F], Tool]:
     """Decorator to convert a function into a Tool.
 
     Can be used with or without arguments:
@@ -103,7 +104,7 @@ def tool(
 
 def with_retry(
     max_retries: int = 3,
-    retry_on: Optional[tuple[type[Exception], ...]] = None,
+    retry_on: tuple[type[Exception], ...] | None = None,
     backoff_factor: float = 1.0,
 ) -> Callable[[F], F]:
     """Decorator to add retry logic to a tool function.
@@ -186,15 +187,14 @@ def with_timeout(timeout_seconds: float) -> Callable[[F], F]:
         async def async_wrapper(*args: Any, **kwargs: Any) -> Any:
             try:
                 return await asyncio.wait_for(fn(*args, **kwargs), timeout=timeout_seconds)
-            except asyncio.TimeoutError:
+            except TimeoutError:
                 raise TimeoutError(f"Tool execution timed out after {timeout_seconds}s")
 
         if asyncio.iscoroutinefunction(fn):
             return async_wrapper  # type: ignore
-        else:
-            # For sync functions, we can't easily add timeout
-            # Just return the original function
-            return fn
+        # For sync functions, we can't easily add timeout
+        # Just return the original function
+        return fn
 
     return decorator
 

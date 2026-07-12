@@ -1,6 +1,7 @@
 """Tests for context injector."""
 
 import pytest
+
 from services.isdp.chat.services.context_injector import ContextInjector
 
 

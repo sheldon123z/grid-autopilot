@@ -19,15 +19,14 @@ Example:
 import asyncio
 import inspect
 import logging
-from typing import Any, Callable, Optional, Type, TypeVar, Union
+from collections.abc import Callable
+from typing import Any, Optional, Type, TypeVar, Union
 
 from pydantic import BaseModel, Field, create_model
 
 try:
-    from langchain_core.callbacks import (
-        AsyncCallbackManagerForToolRun,
-        CallbackManagerForToolRun,
-    )
+    from langchain_core.callbacks import (AsyncCallbackManagerForToolRun,
+                                          CallbackManagerForToolRun)
     from langchain_core.tools import BaseTool, StructuredTool
 
     LANGCHAIN_AVAILABLE = True
@@ -49,12 +48,7 @@ except ImportError:
     CallbackManagerForToolRun = None  # type: ignore
 
 
-from shared.agent.tools.base import (
-    FunctionTool,
-    Tool,
-    ToolInput,
-    ToolResult,
-)
+from shared.agent.tools.base import FunctionTool, Tool, ToolInput, ToolResult
 
 logger = logging.getLogger(__name__)
 
@@ -88,10 +82,10 @@ class LegacyToolWrapper(BaseTool if LANGCHAIN_AVAILABLE else object):  # type: i
     name: str = ""
     description: str = ""
     return_direct: bool = False
-    args_schema: Optional[Type[BaseModel]] = None
+    args_schema: type[BaseModel] | None = None
 
     # Store reference to the legacy tool
-    legacy_tool: Optional[Tool] = None
+    legacy_tool: Tool | None = None
 
     class Config:
         """Pydantic configuration."""
@@ -129,7 +123,7 @@ class LegacyToolWrapper(BaseTool if LANGCHAIN_AVAILABLE else object):  # type: i
         # Store reference to legacy tool
         self.legacy_tool = legacy_tool
 
-    def _build_args_schema(self, legacy_tool: Tool) -> Type[BaseModel]:
+    def _build_args_schema(self, legacy_tool: Tool) -> type[BaseModel]:
         """Build a Pydantic model for the tool's input schema.
 
         Args:
@@ -208,7 +202,7 @@ class LegacyToolWrapper(BaseTool if LANGCHAIN_AVAILABLE else object):  # type: i
             # Try to provide a meaningful string representation
             if isinstance(result.data, str):
                 return result.data
-            elif isinstance(result.data, (dict, list)):
+            if isinstance(result.data, (dict, list)):
                 import json
 
                 try:
@@ -382,16 +376,16 @@ def convert_legacy_tools(
 
 
 def langchain_tool(
-    func: Optional[F] = None,
+    func: F | None = None,
     *,
-    name: Optional[str] = None,
-    description: Optional[str] = None,
+    name: str | None = None,
+    description: str | None = None,
     version: str = "1.0.0",
     requires_confirmation: bool = False,
     return_direct: bool = False,
     register: bool = False,
-    namespace: Optional[str] = None,
-) -> Union[BaseTool, Callable[[F], BaseTool]]:
+    namespace: str | None = None,
+) -> BaseTool | Callable[[F], BaseTool]:
     """Enhanced decorator that creates both legacy Tool and LangChain BaseTool.
 
     This decorator provides a unified way to define tools that are compatible
@@ -527,7 +521,7 @@ class DualTool:
         )
 
         # Lazily create LangChain tool
-        self._langchain_tool: Optional[BaseTool] = None
+        self._langchain_tool: BaseTool | None = None
 
     @property
     def legacy(self) -> Tool:
@@ -565,7 +559,7 @@ class DualTool:
 
     async def __call__(
         self,
-        input_data: Optional[ToolInput] = None,
+        input_data: ToolInput | None = None,
         **kwargs: Any,
     ) -> ToolResult:
         """Call the tool using the legacy interface.
@@ -589,14 +583,14 @@ class DualTool:
 
 
 def dual_tool(
-    func: Optional[F] = None,
+    func: F | None = None,
     *,
-    name: Optional[str] = None,
-    description: Optional[str] = None,
+    name: str | None = None,
+    description: str | None = None,
     version: str = "1.0.0",
     requires_confirmation: bool = False,
     return_direct: bool = False,
-) -> Union[DualTool, Callable[[F], DualTool]]:
+) -> DualTool | Callable[[F], DualTool]:
     """Decorator to create a DualTool from a function.
 
     Creates a tool that provides both legacy and LangChain interfaces.
@@ -646,7 +640,7 @@ def create_langchain_tool_from_schema(
     name: str,
     description: str,
     func: Callable[..., Any],
-    args_schema: Optional[Type[BaseModel]] = None,
+    args_schema: type[BaseModel] | None = None,
     return_direct: bool = False,
 ) -> BaseTool:
     """Create a LangChain tool directly from a function and optional schema.

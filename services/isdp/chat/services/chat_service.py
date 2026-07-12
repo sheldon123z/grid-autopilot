@@ -1,7 +1,8 @@
 """Chat service core logic."""
 
+from collections.abc import AsyncGenerator
 from datetime import datetime
-from typing import Any, AsyncGenerator, Optional, Union
+from typing import Any, Optional, Union
 
 from ..config import ServiceSettings
 from ..repositories.message_repository import MessageRepository
@@ -18,7 +19,7 @@ class ChatService:
         settings: ServiceSettings,
         session_repo: SessionRepository,
         message_repo: MessageRepository,
-        llm_client: Union[LLMEngineClient, UnifiedLLMClient],
+        llm_client: LLMEngineClient | UnifiedLLMClient,
     ) -> None:
         self._settings = settings
         self._session_repo = session_repo
@@ -34,15 +35,15 @@ class ChatService:
     ) -> tuple[list[dict], int]:
         return await self._session_repo.list_sessions(user_id, page, page_size)
 
-    async def get_session(self, session_id: str) -> Optional[dict]:
+    async def get_session(self, session_id: str) -> dict | None:
         return await self._session_repo.get_session(session_id)
 
     async def update_session(
         self,
         session_id: str,
-        title: Optional[str] = None,
-        context: Optional[dict[str, Any]] = None,
-    ) -> Optional[dict]:
+        title: str | None = None,
+        context: dict[str, Any] | None = None,
+    ) -> dict | None:
         return await self._session_repo.update_session(
             session_id, title=title, context_data=context
         )
@@ -55,7 +56,7 @@ class ChatService:
         session_id: str,
         limit: int,
         offset: int = 0,
-        before_id: Optional[str] = None,
+        before_id: str | None = None,
     ) -> tuple[list[dict], int]:
         """Get messages with optional cursor-based pagination.
 
@@ -65,15 +66,13 @@ class ChatService:
             offset: Offset for pagination (ignored if before_id is provided)
             before_id: Return messages older than this message ID (cursor-based)
         """
-        return await self._message_repo.get_messages(
-            session_id, limit, offset, before_id
-        )
+        return await self._message_repo.get_messages(session_id, limit, offset, before_id)
 
     async def send_message_stream(
         self,
         session_id: str,
         content: str,
-        context_override: Optional[dict[str, Any]] = None,
+        context_override: dict[str, Any] | None = None,
     ) -> AsyncGenerator[str, None]:
         session = await self._session_repo.get_session(session_id)
         if not session:
@@ -126,7 +125,7 @@ class ChatService:
         self,
         session_id: str,
         content: str,
-        context_override: Optional[dict[str, Any]] = None,
+        context_override: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
         session = await self._session_repo.get_session(session_id)
         if not session:
