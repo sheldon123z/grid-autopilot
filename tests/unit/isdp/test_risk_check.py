@@ -5,11 +5,11 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
-
 RISK_CHECK_DIR = Path(__file__).resolve().parents[3] / "services" / "isdp" / "risk-check"
 sys.path.insert(0, str(RISK_CHECK_DIR))
 
-from power_flow import BusResult, ConvergenceStatus, PowerFlowResult  # noqa: E402
+from power_flow import (BusResult, ConvergenceStatus,  # noqa: E402
+                        PowerFlowResult)
 from risk_evaluator import RiskEvaluator  # noqa: E402
 from safety_checker import SafetyChecker, SafetySeverity  # noqa: E402
 

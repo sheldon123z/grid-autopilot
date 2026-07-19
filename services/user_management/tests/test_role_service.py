@@ -2,11 +2,12 @@
 Tests for role service.
 """
 
-import pytest
 from uuid import uuid4
 
-from services.role_service import RoleService
+import pytest
 from models.schemas import RoleCreate, RoleUpdate
+
+from services.role_service import RoleService
 
 
 @pytest.mark.asyncio

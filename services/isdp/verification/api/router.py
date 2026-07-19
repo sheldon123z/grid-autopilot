@@ -19,11 +19,11 @@ from ..rules.validator import SequenceValidator, TicketValidator
 router = APIRouter(prefix="/api/v1/verification", tags=["verification"])
 
 # Singleton instances
-_rule_engine: Optional[RuleEngine] = None
-_sequence_validator: Optional[SequenceValidator] = None
-_ticket_validator: Optional[TicketValidator] = None
-_interpreter: Optional[LLMInterpreter] = None
-_update_notifier: Optional[RegulationUpdateNotifier] = None
+_rule_engine: RuleEngine | None = None
+_sequence_validator: SequenceValidator | None = None
+_ticket_validator: TicketValidator | None = None
+_interpreter: LLMInterpreter | None = None
+_update_notifier: RegulationUpdateNotifier | None = None
 
 
 class VerificationWebSocketManager:
@@ -129,7 +129,7 @@ class RegulationSearchRequest(BaseModel):
     """Request for regulation search."""
 
     query: str
-    category: Optional[str] = None
+    category: str | None = None
     limit: int = Field(10, ge=1, le=100)
 
 
@@ -149,8 +149,8 @@ class RegulationUpdateRequest(BaseModel):
 
     regulation_id: str
     new_version: str
-    effective_date: Optional[str] = None
-    notes: Optional[str] = None
+    effective_date: str | None = None
+    notes: str | None = None
     affected_rules: list[str] = Field(default_factory=list)
 
 
@@ -246,18 +246,17 @@ async def interpret_regulation(request: InterpretRequest) -> InterpretationResul
         Interpretation result with guidance
     """
     interpreter = get_interpreter()
-    result = await interpreter.interpret(
+    return await interpreter.interpret(
         request.context,
         request.question,
         request.regulations,
     )
-    return result
 
 
 @router.get("/regulations", response_model=list[RegulationResponse])
 async def search_regulations(
     query: str,
-    category: Optional[str] = None,
+    category: str | None = None,
     limit: int = 10,
 ) -> list[RegulationResponse]:
     """Search regulations by keyword.
@@ -349,7 +348,7 @@ async def verification_websocket(websocket: WebSocket) -> None:
 
 @router.get("/rules")
 async def list_rules(
-    rule_type: Optional[str] = None,
+    rule_type: str | None = None,
     enabled_only: bool = True,
 ) -> dict:
     """List available verification rules.

@@ -7,13 +7,8 @@ This framework provides:
 - Configuration-driven model selection
 """
 
-from .base import (
-    AttentionWeights,
-    NodeEmbeddings,
-    RiskScores,
-    SituationAwarenessModel,
-    Trajectories,
-)
+from .base import (AttentionWeights, NodeEmbeddings, RiskScores,
+                   SituationAwarenessModel, Trajectories)
 from .registry import ModelRegistry, get_model
 
 __all__ = [

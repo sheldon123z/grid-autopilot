@@ -8,7 +8,8 @@ Provides:
 """
 
 import logging
-from typing import Any, Callable, Dict, Optional, Type
+from collections.abc import Callable
+from typing import Any, Dict, Optional, Type
 
 from .base import SituationAwarenessModel
 
@@ -30,15 +31,15 @@ class ModelRegistry:
         backends = ModelRegistry.list_backends()
     """
 
-    _backends: Dict[str, Type[SituationAwarenessModel]] = {}
-    _factories: Dict[str, Callable[..., SituationAwarenessModel]] = {}
+    _backends: dict[str, type[SituationAwarenessModel]] = {}
+    _factories: dict[str, Callable[..., SituationAwarenessModel]] = {}
 
     @classmethod
     def register(
         cls,
         name: str,
-        model_class: Optional[Type[SituationAwarenessModel]] = None,
-        factory: Optional[Callable[..., SituationAwarenessModel]] = None,
+        model_class: type[SituationAwarenessModel] | None = None,
+        factory: Callable[..., SituationAwarenessModel] | None = None,
     ) -> None:
         """
         Register a model backend.
@@ -59,7 +60,7 @@ class ModelRegistry:
     def get(
         cls,
         name: str,
-        config: Optional[Dict[str, Any]] = None,
+        config: dict[str, Any] | None = None,
         fallback_to_mock: bool = True,
     ) -> SituationAwarenessModel:
         """
@@ -106,7 +107,7 @@ class ModelRegistry:
         raise ValueError(f"Backend '{name}' not registered. " f"Available: {cls.list_backends()}")
 
     @classmethod
-    def _get_mock(cls, config: Dict[str, Any]) -> SituationAwarenessModel:
+    def _get_mock(cls, config: dict[str, Any]) -> SituationAwarenessModel:
         """Get mock implementation as fallback."""
         if "mock" in cls._backends:
             return cls._backends["mock"](**config)
@@ -246,7 +247,7 @@ class MockSTGNNAdapter(SituationAwarenessModel):
 # Convenience function
 def get_model(
     backend: str = "mock",
-    config: Optional[Dict[str, Any]] = None,
+    config: dict[str, Any] | None = None,
     fallback_to_mock: bool = True,
 ) -> SituationAwarenessModel:
     """
