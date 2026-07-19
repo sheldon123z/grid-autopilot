@@ -1,8 +1,9 @@
 """Pydantic schemas for custom model management."""
+
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Any, Literal, Optional
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 

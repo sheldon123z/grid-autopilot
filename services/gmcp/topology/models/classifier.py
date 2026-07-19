@@ -4,8 +4,6 @@ Topology node classification model.
 Classifies nodes based on their learned embeddings from the GNN.
 """
 
-from typing import Optional
-
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
@@ -154,7 +152,7 @@ class TopologyClassifier(nn.Module):
         self,
         data: Data,
         labels: torch.Tensor,
-        class_weights: Optional[torch.Tensor] = None,
+        class_weights: torch.Tensor | None = None,
     ) -> torch.Tensor:
         """
         Compute cross-entropy loss.

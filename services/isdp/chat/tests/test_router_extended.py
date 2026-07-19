@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """
 RouterAgent Extended Tests
 
@@ -14,26 +13,19 @@ Tests cover:
 """
 
 import json
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
-
 from chat.agent.router import (
-    RISK_INDICATORS,
-    ROUTING_RULES,
-    TASK_TYPE_RULES,
     RouterAgent,
-    RoutingResult,
     route_node,
 )
 from chat.agent.state import (
     ExecutionStatus,
     ModuleType,
-    RiskLevel,
     TaskType,
     create_initial_chat_state,
 )
-
 
 # ============================================================================
 # Helpers
@@ -57,13 +49,19 @@ def _make_multimodal_message(text_parts, image_urls=None):
     content = []
     for text in text_parts:
         content.append({"type": "text", "text": text})
-    for url in (image_urls or []):
+    for url in image_urls or []:
         content.append({"type": "image_url", "image_url": {"url": url}})
     return {"role": "user", "content": content}
 
 
-def _make_llm_response(module="gmcp", task_type="query", sub_module="data-ingestion",
-                        intent="test", risk_level="low", confidence=0.9):
+def _make_llm_response(
+    module="gmcp",
+    task_type="query",
+    sub_module="data-ingestion",
+    intent="test",
+    risk_level="low",
+    confidence=0.9,
+):
     """Create a mock LLM response with JSON content."""
     data = {
         "module": module,
@@ -75,13 +73,7 @@ def _make_llm_response(module="gmcp", task_type="query", sub_module="data-ingest
         "suggested_tools": [],
         "risk_level": risk_level,
     }
-    return {
-        "choices": [{
-            "message": {
-                "content": f"```json\n{json.dumps(data)}\n```"
-            }
-        }]
-    }
+    return {"choices": [{"message": {"content": f"```json\n{json.dumps(data)}\n```"}}]}
 
 
 # ============================================================================
@@ -96,10 +88,15 @@ class TestLLMRouting:
     async def test_llm_route_success(self):
         """Successful LLM call returns high-confidence result."""
         llm_client = AsyncMock()
-        llm_client.chat_completion = AsyncMock(return_value=_make_llm_response(
-            module="fcds", task_type="diagnosis", sub_module="diagnosis",
-            intent="故障诊断", risk_level="high",
-        ))
+        llm_client.chat_completion = AsyncMock(
+            return_value=_make_llm_response(
+                module="fcds",
+                task_type="diagnosis",
+                sub_module="diagnosis",
+                intent="故障诊断",
+                risk_level="high",
+            )
+        )
 
         router = RouterAgent(llm_client=llm_client)
         state = _make_state("请诊断这个故障")
@@ -115,9 +112,7 @@ class TestLLMRouting:
     async def test_llm_route_fallback_on_exception(self):
         """LLM exception falls back to rule-based routing."""
         llm_client = AsyncMock()
-        llm_client.chat_completion = AsyncMock(
-            side_effect=ConnectionError("LLM unreachable")
-        )
+        llm_client.chat_completion = AsyncMock(side_effect=ConnectionError("LLM unreachable"))
 
         router = RouterAgent(llm_client=llm_client)
         state = _make_state("查询实时数据")
@@ -134,9 +129,9 @@ class TestLLMRouting:
         # The LLM always returns 0.9 confidence in _parse_llm_response,
         # but if the LLM returns invalid JSON, _parse_llm_response falls back
         llm_client = AsyncMock()
-        llm_client.chat_completion = AsyncMock(return_value={
-            "choices": [{"message": {"content": "I'm not sure about the intent."}}]
-        })
+        llm_client.chat_completion = AsyncMock(
+            return_value={"choices": [{"message": {"content": "I'm not sure about the intent."}}]}
+        )
 
         router = RouterAgent(llm_client=llm_client)
         state = _make_state("告警诊断")
@@ -151,9 +146,9 @@ class TestLLMRouting:
     async def test_llm_route_invalid_json_response(self):
         """LLM returning non-JSON falls back to rule-based."""
         llm_client = AsyncMock()
-        llm_client.chat_completion = AsyncMock(return_value={
-            "choices": [{"message": {"content": "This is not JSON at all."}}]
-        })
+        llm_client.chat_completion = AsyncMock(
+            return_value={"choices": [{"message": {"content": "This is not JSON at all."}}]}
+        )
 
         router = RouterAgent(llm_client=llm_client)
         state = _make_state("检修计划")
@@ -167,13 +162,11 @@ class TestLLMRouting:
     async def test_llm_route_partial_json(self):
         """LLM returning partial JSON uses what's available."""
         llm_client = AsyncMock()
-        llm_client.chat_completion = AsyncMock(return_value={
-            "choices": [{
-                "message": {
-                    "content": '{"module": "gmcp", "task_type": "query"}'
-                }
-            }]
-        })
+        llm_client.chat_completion = AsyncMock(
+            return_value={
+                "choices": [{"message": {"content": '{"module": "gmcp", "task_type": "query"}'}}]
+            }
+        )
 
         router = RouterAgent(llm_client=llm_client)
         state = _make_state("查询数据")
@@ -188,13 +181,13 @@ class TestLLMRouting:
     async def test_llm_route_invalid_module_value(self):
         """LLM returning invalid module value falls back to rule-based."""
         llm_client = AsyncMock()
-        llm_client.chat_completion = AsyncMock(return_value={
-            "choices": [{
-                "message": {
-                    "content": '{"module": "invalid_module", "task_type": "query"}'
-                }
-            }]
-        })
+        llm_client.chat_completion = AsyncMock(
+            return_value={
+                "choices": [
+                    {"message": {"content": '{"module": "invalid_module", "task_type": "query"}'}}
+                ]
+            }
+        )
 
         router = RouterAgent(llm_client=llm_client)
         state = _make_state("告警处理")
@@ -263,19 +256,23 @@ class TestMultimodalMessageExtraction:
 
     def test_extract_multimodal_with_image(self):
         """Extract text from multimodal message with image."""
-        messages = [_make_multimodal_message(
-            text_parts=["识别图中的设备"],
-            image_urls=["data:image/png;base64,abc123"],
-        )]
+        messages = [
+            _make_multimodal_message(
+                text_parts=["识别图中的设备"],
+                image_urls=["data:image/png;base64,abc123"],
+            )
+        ]
         result = self.router._extract_last_user_message(messages)
         assert result == "识别图中的设备"
 
     def test_extract_multimodal_no_text(self):
         """Multimodal message with only images returns empty string."""
-        messages = [_make_multimodal_message(
-            text_parts=[],
-            image_urls=["data:image/png;base64,abc123"],
-        )]
+        messages = [
+            _make_multimodal_message(
+                text_parts=[],
+                image_urls=["data:image/png;base64,abc123"],
+            )
+        ]
         result = self.router._extract_last_user_message(messages)
         assert result == ""
 
@@ -307,10 +304,12 @@ class TestMultimodalMessageExtraction:
     async def test_route_multimodal_message_end_to_end(self):
         """Full routing with multimodal message extracts text for classification."""
         state = create_initial_chat_state(session_id="test")
-        state["messages"] = [_make_multimodal_message(
-            text_parts=["请识别这张图片中的设备缺陷"],
-            image_urls=["data:image/png;base64,xyz"],
-        )]
+        state["messages"] = [
+            _make_multimodal_message(
+                text_parts=["请识别这张图片中的设备缺陷"],
+                image_urls=["data:image/png;base64,xyz"],
+            )
+        ]
 
         result = await self.router.route(state)
 
@@ -366,9 +365,9 @@ class TestConfidenceThreshold:
         """
         llm_client = AsyncMock()
         # This returns a non-JSON response, so _parse_llm_response falls back
-        llm_client.chat_completion = AsyncMock(return_value={
-            "choices": [{"message": {"content": "no json here"}}]
-        })
+        llm_client.chat_completion = AsyncMock(
+            return_value={"choices": [{"message": {"content": "no json here"}}]}
+        )
 
         router = RouterAgent(llm_client=llm_client)
         state = _make_state("查询告警数据")
@@ -473,6 +472,7 @@ class TestSingletonPattern:
     def teardown_method(self):
         """Reset singleton after each test."""
         import chat.agent.router as router_module
+
         router_module._router_instance = None
 
     def test_configure_creates_instance(self):
@@ -493,6 +493,7 @@ class TestSingletonPattern:
     def test_get_instance_without_configure(self):
         """get_instance() without prior configure() creates a bare instance."""
         import chat.agent.router as router_module
+
         router_module._router_instance = None
 
         instance = RouterAgent.get_instance()
@@ -727,6 +728,7 @@ class TestRouteNodeIntegration:
     def teardown_method(self):
         """Reset singleton."""
         import chat.agent.router as router_module
+
         router_module._router_instance = None
 
     @pytest.mark.asyncio
@@ -777,9 +779,12 @@ class TestRouteNodeIntegration:
         """route_node uses the module-level singleton."""
         # Configure with a custom LLM
         mock_llm = AsyncMock()
-        mock_llm.chat_completion = AsyncMock(return_value=_make_llm_response(
-            module="fcds", task_type="diagnosis",
-        ))
+        mock_llm.chat_completion = AsyncMock(
+            return_value=_make_llm_response(
+                module="fcds",
+                task_type="diagnosis",
+            )
+        )
         RouterAgent.configure(llm_client=mock_llm)
 
         state = _make_state("请诊断故障")
