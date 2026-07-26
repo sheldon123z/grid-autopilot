@@ -24,9 +24,11 @@ import functools
 import inspect
 import logging
 import warnings
+from collections.abc import Callable
 from datetime import datetime
 from enum import Enum
-from typing import Any, Callable, Generic, Optional, Type, TypeVar, Union, cast, get_type_hints, overload
+from typing import (Any, Generic, Optional, Type, TypeVar, Union, cast,
+                    get_type_hints, overload)
 from uuid import uuid4
 
 from langgraph.graph import END, START, StateGraph
@@ -53,9 +55,9 @@ T = TypeVar("T")
 
 def _build_deprecation_message(
     name: str,
-    message: Optional[str] = None,
-    replacement: Optional[str] = None,
-    version: Optional[str] = None,
+    message: str | None = None,
+    replacement: str | None = None,
+    version: str | None = None,
     prefix: str = "",
 ) -> str:
     """Build a deprecation warning message."""
@@ -80,20 +82,22 @@ def _emit_deprecation_warning(old_api: str, new_api: str, version: str = "2.0.0"
 
 
 def deprecated_agent(
-    cls: Optional[Type[T]] = None,
+    cls: type[T] | None = None,
     *,
-    message: Optional[str] = None,
-    replacement: Optional[str] = None,
-    version: Optional[str] = None,
-) -> Union[Type[T], Callable[[Type[T]], Type[T]]]:
+    message: str | None = None,
+    replacement: str | None = None,
+    version: str | None = None,
+) -> type[T] | Callable[[type[T]], type[T]]:
     """为遗留 Agent 类添加弃用警告。"""
 
-    def decorator(klass: Type[T]) -> Type[T]:
+    def decorator(klass: type[T]) -> type[T]:
         original_init = klass.__init__
 
         @functools.wraps(original_init)
         def new_init(self: Any, *args: Any, **kwargs: Any) -> None:
-            msg = _build_deprecation_message(klass.__name__, message, replacement, version, "Class ")
+            msg = _build_deprecation_message(
+                klass.__name__, message, replacement, version, "Class "
+            )
             warnings.warn(msg, DeprecationWarning, stacklevel=2)
             original_init(self, *args, **kwargs)
 
@@ -104,16 +108,18 @@ def deprecated_agent(
 
 
 def deprecated_method(
-    message: Optional[str] = None,
+    message: str | None = None,
     *,
-    replacement: Optional[str] = None,
-    version: Optional[str] = None,
+    replacement: str | None = None,
+    version: str | None = None,
 ) -> Callable[[Callable[P, R]], Callable[P, R]]:
     """为遗留方法添加弃用警告。"""
 
     def decorator(func: Callable[P, R]) -> Callable[P, R]:
         def emit_warning():
-            msg = _build_deprecation_message(func.__name__, message, replacement, version, "Method ")
+            msg = _build_deprecation_message(
+                func.__name__, message, replacement, version, "Method "
+            )
             warnings.warn(msg, DeprecationWarning, stacklevel=3)
 
         @functools.wraps(func)
@@ -141,13 +147,13 @@ class PydanticStateConverter(Generic[PydanticT, TypedDictT]):
 
     def __init__(
         self,
-        pydantic_class: Type[PydanticT],
-        typeddict_class: Optional[Type[TypedDictT]] = None,
+        pydantic_class: type[PydanticT],
+        typeddict_class: type[TypedDictT] | None = None,
         *,
-        field_mapping: Optional[dict[str, str]] = None,
-        custom_serializers: Optional[dict[str, Callable[[Any], Any]]] = None,
-        custom_deserializers: Optional[dict[str, Callable[[Any], Any]]] = None,
-        exclude_fields: Optional[set[str]] = None,
+        field_mapping: dict[str, str] | None = None,
+        custom_serializers: dict[str, Callable[[Any], Any]] | None = None,
+        custom_deserializers: dict[str, Callable[[Any], Any]] | None = None,
+        exclude_fields: set[str] | None = None,
     ):
         self._pydantic_class = pydantic_class
         self._typeddict_class = typeddict_class
@@ -161,7 +167,7 @@ class PydanticStateConverter(Generic[PydanticT, TypedDictT]):
             datetime: lambda dt: dt.isoformat() if dt else None,
             Enum: lambda e: e.value if e else None,
         }
-        self._default_deserializers: dict[str, Callable[[Any, Type], Any]] = {
+        self._default_deserializers: dict[str, Callable[[Any, type], Any]] = {
             "datetime": lambda v, _: datetime.fromisoformat(v) if v else None,
         }
 
@@ -189,7 +195,7 @@ class PydanticStateConverter(Generic[PydanticT, TypedDictT]):
             return {k: self._serialize_value(f"{field}.{k}", v) for k, v in value.items()}
         return value
 
-    def _deserialize_value(self, field: str, value: Any, target_type: Optional[Type] = None) -> Any:
+    def _deserialize_value(self, field: str, value: Any, target_type: type | None = None) -> Any:
         """反序列化单个值。"""
         if field in self._deserializers:
             return self._deserializers[field](value)
@@ -244,8 +250,8 @@ class AgentStateConverter(PydanticStateConverter[AgentState, TypedDictT]):
 
     def __init__(
         self,
-        pydantic_class: Type[AgentState] = AgentState,
-        typeddict_class: Optional[Type[TypedDictT]] = None,
+        pydantic_class: type[AgentState] = AgentState,
+        typeddict_class: type[TypedDictT] | None = None,
         **kwargs: Any,
     ):
         default_serializers = {
@@ -286,11 +292,11 @@ class LangGraphAgentAdapter(Agent[StateT], Generic[StateT]):
         name: str,
         *,
         description: str = ...,
-        state_class: Optional[Type[StateT]] = ...,
-        state_converter: Optional[PydanticStateConverter] = ...,
-        input_transformer: Optional[Callable[[dict[str, Any]], dict[str, Any]]] = ...,
-        output_transformer: Optional[Callable[[dict[str, Any]], StateT]] = ...,
-        config: Optional[dict[str, Any]] = ...,
+        state_class: type[StateT] | None = ...,
+        state_converter: PydanticStateConverter | None = ...,
+        input_transformer: Callable[[dict[str, Any]], dict[str, Any]] | None = ...,
+        output_transformer: Callable[[dict[str, Any]], StateT] | None = ...,
+        config: dict[str, Any] | None = ...,
         max_iterations: int = ...,
     ) -> None: ...
 
@@ -298,33 +304,55 @@ class LangGraphAgentAdapter(Agent[StateT], Generic[StateT]):
     def __init__(
         self,
         agent: Any,
-        state_mapping: Optional[Callable[[dict], Any]] = ...,
-        result_mapping: Optional[Callable[[Any], dict]] = ...,
+        state_mapping: Callable[[dict], Any] | None = ...,
+        result_mapping: Callable[[Any], dict] | None = ...,
     ) -> None: ...
 
     def __init__(
         self,
         graph_or_agent: Any = None,
         name_or_state_mapping: Any = None,
-        result_mapping: Optional[Callable[[Any], dict]] = None,
+        result_mapping: Callable[[Any], dict] | None = None,
         *,
-        graph: Optional[CompiledStateGraph] = None,
-        name: Optional[str] = None,
+        graph: CompiledStateGraph | None = None,
+        name: str | None = None,
         description: str = "",
-        state_class: Optional[Type[StateT]] = None,
-        state_converter: Optional[PydanticStateConverter] = None,
-        input_transformer: Optional[Callable[[dict[str, Any]], dict[str, Any]]] = None,
-        output_transformer: Optional[Callable[[dict[str, Any]], StateT]] = None,
-        config: Optional[dict[str, Any]] = None,
+        state_class: type[StateT] | None = None,
+        state_converter: PydanticStateConverter | None = None,
+        input_transformer: Callable[[dict[str, Any]], dict[str, Any]] | None = None,
+        output_transformer: Callable[[dict[str, Any]], StateT] | None = None,
+        config: dict[str, Any] | None = None,
         max_iterations: int = 10,
     ):
         if graph is not None:
-            self._init_new_api(graph, name or "langgraph_agent", description, state_class,
-                              state_converter, input_transformer, output_transformer, config, max_iterations)
+            self._init_new_api(
+                graph,
+                name or "langgraph_agent",
+                description,
+                state_class,
+                state_converter,
+                input_transformer,
+                output_transformer,
+                config,
+                max_iterations,
+            )
         elif isinstance(graph_or_agent, CompiledStateGraph):
-            resolved_name = name_or_state_mapping if isinstance(name_or_state_mapping, str) else "langgraph_agent"
-            self._init_new_api(graph_or_agent, resolved_name, description, state_class,
-                              state_converter, input_transformer, output_transformer, config, max_iterations)
+            resolved_name = (
+                name_or_state_mapping
+                if isinstance(name_or_state_mapping, str)
+                else "langgraph_agent"
+            )
+            self._init_new_api(
+                graph_or_agent,
+                resolved_name,
+                description,
+                state_class,
+                state_converter,
+                input_transformer,
+                output_transformer,
+                config,
+                max_iterations,
+            )
         else:
             self._init_legacy_api(graph_or_agent, name_or_state_mapping, result_mapping)
 
@@ -333,11 +361,11 @@ class LangGraphAgentAdapter(Agent[StateT], Generic[StateT]):
         graph: CompiledStateGraph,
         name: str,
         description: str,
-        state_class: Optional[Type[StateT]],
-        state_converter: Optional[PydanticStateConverter],
-        input_transformer: Optional[Callable[[dict[str, Any]], dict[str, Any]]],
-        output_transformer: Optional[Callable[[dict[str, Any]], StateT]],
-        config: Optional[dict[str, Any]],
+        state_class: type[StateT] | None,
+        state_converter: PydanticStateConverter | None,
+        input_transformer: Callable[[dict[str, Any]], dict[str, Any]] | None,
+        output_transformer: Callable[[dict[str, Any]], StateT] | None,
+        config: dict[str, Any] | None,
         max_iterations: int,
     ) -> None:
         super().__init__(name=name, description=description, max_iterations=max_iterations)
@@ -352,8 +380,8 @@ class LangGraphAgentAdapter(Agent[StateT], Generic[StateT]):
     def _init_legacy_api(
         self,
         agent: Any,
-        state_mapping: Optional[Callable[[dict], Any]],
-        result_mapping: Optional[Callable[[Any], dict]],
+        state_mapping: Callable[[dict], Any] | None,
+        result_mapping: Callable[[Any], dict] | None,
     ) -> None:
         _emit_deprecation_warning(
             "LangGraphAgentAdapter(agent, state_mapping, result_mapping)",
@@ -399,7 +427,7 @@ class LangGraphAgentAdapter(Agent[StateT], Generic[StateT]):
         return updates
 
     @property
-    def graph(self) -> Optional[CompiledStateGraph]:
+    def graph(self) -> CompiledStateGraph | None:
         return self._graph
 
     def _prepare_input(self, **kwargs: Any) -> dict[str, Any]:
@@ -451,7 +479,7 @@ class LangGraphAgentAdapter(Agent[StateT], Generic[StateT]):
             metadata=result.get("metadata", {}),
         )
 
-    async def run(self, initial_state: Optional[StateT] = None, **kwargs: Any) -> StateT:
+    async def run(self, initial_state: StateT | None = None, **kwargs: Any) -> StateT:
         """运行 Agent（使用底层 LangGraph 实现）。"""
         if self._is_legacy_mode:
             if not hasattr(self, "_legacy_agent"):
@@ -479,7 +507,9 @@ class LangGraphAgentAdapter(Agent[StateT], Generic[StateT]):
             return self._prepare_output(result)
         except Exception as e:
             logger.error(f"LangGraph execution failed: {e}")
-            error_state = self._create_default_state({"status": "failed", "errors": [str(e)], **kwargs})
+            error_state = self._create_default_state(
+                {"status": "failed", "errors": [str(e)], **kwargs}
+            )
             return cast(StateT, error_state)
 
     async def stream(self, **kwargs: Any):
@@ -503,13 +533,18 @@ class LangGraphAgentAdapter(Agent[StateT], Generic[StateT]):
                 return self._result_mapping(result)
             except Exception as e:
                 logger.error(f"Error in legacy agent adapter: {e}")
-                return {"errors": [f"Legacy agent error: {str(e)}"], "updated_at": datetime.now().isoformat()}
+                return {
+                    "errors": [f"Legacy agent error: {str(e)}"],
+                    "updated_at": datetime.now().isoformat(),
+                }
         return await self._graph.ainvoke(state)
 
     def as_node(self) -> Callable[[dict], Any]:
         """获取用于 LangGraph 的节点函数。"""
+
         async def node(state: dict) -> dict:
             return await self.invoke(state)
+
         node.__name__ = f"agent_{self.name}"
         return node
 
@@ -546,19 +581,24 @@ class LegacyToolAdapter:
     """Adapter to use legacy Tool instances with LangGraph ToolNode."""
 
     def __init__(self, tool: Any):
-        _emit_deprecation_warning("LegacyToolAdapter", "convert_legacy_tool from shared.agent.tools.converters")
+        _emit_deprecation_warning(
+            "LegacyToolAdapter", "convert_legacy_tool from shared.agent.tools.converters"
+        )
         self.tool = tool
         self.name = tool.name
         self.description = tool.description
 
     async def invoke(self, input_args: dict) -> str:
         from shared.agent.tools.base import ToolInput
+
         tool_input = ToolInput(context=input_args)
 
         try:
             result = await self.tool(tool_input)
             if result.is_success:
-                return "Operation completed successfully." if result.data is None else str(result.data)
+                return (
+                    "Operation completed successfully." if result.data is None else str(result.data)
+                )
             return f"Error: {result.error or 'Unknown error'}"
         except Exception as e:
             logger.error(f"Error in legacy tool {self.name}: {e}")
@@ -577,7 +617,9 @@ class ExecutorAdapter:
             messages = state.get("messages", [])
             if messages:
                 last_message = messages[-1]
-                input_text = last_message.content if hasattr(last_message, "content") else str(last_message)
+                input_text = (
+                    last_message.content if hasattr(last_message, "content") else str(last_message)
+                )
             else:
                 input_text = state.get("input", "")
 
@@ -588,6 +630,7 @@ class ExecutorAdapter:
                 updates["output"] = result.output
                 try:
                     from langchain_core.messages import AIMessage
+
                     updates["messages"] = [AIMessage(content=result.output)]
                 except ImportError:
                     pass
@@ -600,11 +643,15 @@ class ExecutorAdapter:
             return updates
         except Exception as e:
             logger.error(f"Error in executor adapter: {e}")
-            return {"errors": [f"Executor error: {str(e)}"], "updated_at": datetime.now().isoformat()}
+            return {
+                "errors": [f"Executor error: {str(e)}"],
+                "updated_at": datetime.now().isoformat(),
+            }
 
     def as_node(self) -> Callable[[dict], Any]:
         async def node(state: dict) -> dict:
             return await self.invoke(state)
+
         node.__name__ = "legacy_executor"
         return node
 
@@ -616,6 +663,7 @@ class ExecutorAdapter:
 
 class LegacyAgentState(TypedDict, total=False):
     """遗留 Agent 包装器的状态类型。"""
+
     id: str
     messages: list[dict[str, Any]]
     status: str
@@ -632,8 +680,8 @@ class LegacyAgentState(TypedDict, total=False):
 def wrap_legacy_agent(
     agent: Agent[StateT],
     *,
-    state_class: Optional[Type[TypedDict]] = None,
-    checkpointer: Optional[Any] = None,
+    state_class: type[TypedDict] | None = None,
+    checkpointer: Any | None = None,
 ) -> CompiledStateGraph:
     """将遗留 Agent 包装为 LangGraph 图。"""
     state_type = state_class or LegacyAgentState
@@ -698,7 +746,10 @@ def wrap_legacy_agent(
         except Exception as e:
             logger.warning(f"on_run_complete hook failed: {e}")
 
-        return {"status": state.get("status", "completed"), "updated_at": datetime.now().isoformat()}
+        return {
+            "status": state.get("status", "completed"),
+            "updated_at": datetime.now().isoformat(),
+        }
 
     def should_continue(state: dict[str, Any]) -> str:
         status = state.get("status", "running")
@@ -706,7 +757,11 @@ def wrap_legacy_agent(
         max_iterations = state.get("max_iterations", 10)
         step_result = state.get("_step_result", {})
 
-        if step_result.get("should_stop", False) or status in ("completed", "failed") or iteration >= max_iterations:
+        if (
+            step_result.get("should_stop", False)
+            or status in ("completed", "failed")
+            or iteration >= max_iterations
+        ):
             return "finalize"
         return "step"
 
@@ -729,7 +784,7 @@ def wrap_legacy_agent(
 # =============================================================================
 
 
-def migrate_agent_state(legacy_state: Any, target_state_class: Type[TypedDictT]) -> TypedDictT:
+def migrate_agent_state(legacy_state: Any, target_state_class: type[TypedDictT]) -> TypedDictT:
     """Migrate a legacy AgentState to a LangGraph-compatible state."""
     _emit_deprecation_warning("migrate_agent_state", "direct LangGraph state initialization")
 
@@ -740,7 +795,11 @@ def migrate_agent_state(legacy_state: Any, target_state_class: Type[TypedDictT])
 
     for attr in ["messages", "context", "metadata"]:
         if hasattr(legacy_state, attr):
-            state_dict[attr] = list(getattr(legacy_state, attr)) if attr == "messages" else dict(getattr(legacy_state, attr))
+            state_dict[attr] = (
+                list(getattr(legacy_state, attr))
+                if attr == "messages"
+                else dict(getattr(legacy_state, attr))
+            )
 
     if hasattr(legacy_state, "errors"):
         state_dict["errors"] = list(legacy_state.errors)
@@ -754,8 +813,8 @@ def migrate_agent_state(legacy_state: Any, target_state_class: Type[TypedDictT])
 
 def create_migration_graph(
     legacy_agent: Any,
-    state_class: Type[TypedDictT],
-    checkpointer: Optional[Any] = None,
+    state_class: type[TypedDictT],
+    checkpointer: Any | None = None,
 ) -> Any:
     """Create a LangGraph that wraps a legacy agent for gradual migration."""
     _emit_deprecation_warning("create_migration_graph", "wrap_legacy_agent or PhaseMachineBuilder")
@@ -766,19 +825,23 @@ def create_adapter_from_graph_builder(
     graph_builder: Callable[..., CompiledStateGraph],
     name: str,
     *,
-    state_class: Optional[Type[StateT]] = None,
+    state_class: type[StateT] | None = None,
     **adapter_kwargs: Any,
 ) -> Callable[..., LangGraphAgentAdapter[StateT]]:
     """从图构建函数创建适配器工厂。"""
 
     def factory(*args: Any, **kwargs: Any) -> LangGraphAgentAdapter[StateT]:
         graph = graph_builder(*args, **kwargs)
-        return LangGraphAgentAdapter(graph=graph, name=name, state_class=state_class, **adapter_kwargs)
+        return LangGraphAgentAdapter(
+            graph=graph, name=name, state_class=state_class, **adapter_kwargs
+        )
 
     return factory
 
 
-def migrate_agent_to_langgraph(agent_class: Type[Agent[StateT]]) -> Type[LangGraphAgentAdapter[StateT]]:
+def migrate_agent_to_langgraph(
+    agent_class: type[Agent[StateT]],
+) -> type[LangGraphAgentAdapter[StateT]]:
     """生成将遗留 Agent 类迁移到 LangGraph 的适配器类。"""
 
     class MigratedAgent(LangGraphAgentAdapter[StateT]):
@@ -798,7 +861,7 @@ def migrate_agent_to_langgraph(agent_class: Type[Agent[StateT]]) -> Type[LangGra
             return self._original_agent.tools
 
         @property
-        def memory(self) -> Optional[Any]:
+        def memory(self) -> Any | None:
             return self._original_agent.memory
 
     MigratedAgent.__name__ = f"Migrated{agent_class.__name__}"

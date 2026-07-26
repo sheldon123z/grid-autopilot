@@ -5,7 +5,8 @@ Responsible for invoking tools and services to accomplish sub-goals.
 """
 
 import logging
-from typing import Any, Callable, Optional
+from collections.abc import Callable
+from typing import Any, Optional
 
 from pydantic import BaseModel, Field
 
@@ -20,7 +21,7 @@ class ToolResult(BaseModel):
     tool_name: str
     success: bool
     result: Any = None
-    error: Optional[str] = None
+    error: str | None = None
     duration_ms: float = 0.0
 
 
@@ -37,8 +38,8 @@ class ExecutorRole(BaseRole):
 
     def __init__(
         self,
-        config: Optional[ExecutorConfig] = None,
-        tool_registry: Optional[dict[str, Callable]] = None,
+        config: ExecutorConfig | None = None,
+        tool_registry: dict[str, Callable] | None = None,
     ):
         """Initialize executor role.
 
@@ -201,7 +202,7 @@ class ExecutorRole(BaseRole):
                     duration_ms=duration_ms,
                 )
 
-            except asyncio.TimeoutError:
+            except TimeoutError:
                 retries += 1
                 logger.warning(f"Tool {tool_name} timed out, retry {retries}")
 

@@ -30,9 +30,10 @@ import asyncio
 import logging
 import random
 import time
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
-from enum import Enum
-from typing import Awaitable, Callable, Optional, TypeVar
+from enum import Enum, StrEnum
+from typing import Optional, TypeVar
 
 logger = logging.getLogger(__name__)
 
@@ -42,6 +43,7 @@ T = TypeVar("T")
 # ---------------------------------------------------------------------------
 # Errors
 # ---------------------------------------------------------------------------
+
 
 class CircuitBreakerError(Exception):
     """Raised when the circuit breaker is open and rejects a request."""
@@ -63,7 +65,7 @@ class RetryExhaustedError(Exception):
         self,
         message: str,
         *,
-        last_exception: Optional[BaseException] = None,
+        last_exception: BaseException | None = None,
         attempts: int = 0,
     ) -> None:
         super().__init__(message)
@@ -75,8 +77,10 @@ class RetryExhaustedError(Exception):
 # Circuit Breaker
 # ---------------------------------------------------------------------------
 
-class CircuitState(str, Enum):
+
+class CircuitState(StrEnum):
     """Three states of a circuit breaker."""
+
     CLOSED = "closed"
     OPEN = "open"
     HALF_OPEN = "half_open"
@@ -179,16 +183,17 @@ class CircuitBreaker:
 # Retry Helper
 # ---------------------------------------------------------------------------
 
+
 async def retry_with_backoff(
     operation: str,
     coro_factory: Callable[[], Awaitable[T]],
     *,
-    circuit: Optional[CircuitBreaker] = None,
+    circuit: CircuitBreaker | None = None,
     max_retries: int = 3,
     initial_delay: float = 0.5,
     max_delay: float = 30.0,
     jitter: bool = True,
-    retryable: Optional[Callable[[BaseException], bool]] = None,
+    retryable: Callable[[BaseException], bool] | None = None,
 ) -> T:
     """Execute *coro_factory()* with retry, back-off, and optional circuit breaker.
 
@@ -221,7 +226,7 @@ async def retry_with_backoff(
         )
 
     should_retry = retryable or (lambda _: True)
-    last_exc: Optional[BaseException] = None
+    last_exc: BaseException | None = None
 
     for attempt in range(max_retries):
         try:
@@ -240,7 +245,7 @@ async def retry_with_backoff(
                 raise
 
             if attempt < max_retries - 1:
-                delay = min(initial_delay * (2 ** attempt), max_delay)
+                delay = min(initial_delay * (2**attempt), max_delay)
                 if jitter:
                     delay += delay * random.uniform(0, 0.25)
                 logger.warning(
