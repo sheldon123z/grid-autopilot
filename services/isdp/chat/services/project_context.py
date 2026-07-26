@@ -6,7 +6,6 @@ Supports full text, summary, and RAG-based context retrieval.
 """
 
 import logging
-from typing import Optional
 
 from ..models.project import (
     ContentStrategy,
@@ -49,8 +48,8 @@ class ProjectContextManager:
 
     def __init__(
         self,
-        config: Optional[ProjectContextConfig] = None,
-        embedding_client: Optional[object] = None,
+        config: ProjectContextConfig | None = None,
+        embedding_client: object | None = None,
     ):
         self.config = config or ProjectContextConfig()
         self._embedding_client = embedding_client
@@ -59,8 +58,8 @@ class ProjectContextManager:
     async def get_project_context(
         self,
         project_id: str,
-        user_query: Optional[str] = None,
-        strategy: Optional[ContentStrategy] = None,
+        user_query: str | None = None,
+        strategy: ContentStrategy | None = None,
     ) -> ProjectContext:
         """
         Build project context for injection into conversation.
@@ -289,7 +288,7 @@ class ProjectContextManager:
         self,
         project_id: str,
         message_content: str,
-        message_id: Optional[str] = None,
+        message_id: str | None = None,
     ) -> list[ProjectMemory]:
         """
         Extract memories from a conversation message.

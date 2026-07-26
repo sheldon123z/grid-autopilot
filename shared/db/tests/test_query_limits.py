@@ -5,13 +5,13 @@ These tests verify that query limits are properly enforced to prevent
 resource exhaustion from unbounded queries.
 """
 
-import pytest
 from unittest.mock import Mock
+
+import pytest
+from repositories.base_repository import BaseRepository
 from sqlalchemy import Column, Integer, String
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import DeclarativeBase
-
-from repositories.base_repository import BaseRepository
 
 
 class Base(DeclarativeBase):
