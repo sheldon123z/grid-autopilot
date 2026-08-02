@@ -14,14 +14,9 @@ sys.path.insert(0, str(Path(__file__).parent))
 
 from config import config
 from risk_predictor import RiskPredictor, TimeHorizon
-from situation_encoder import (
-    AlarmState,
-    DeviceType,
-    GridSituation,
-    MeasurementState,
-    SituationEncoder,
-    TopologyState,
-)
+from situation_encoder import (AlarmState, DeviceType, GridSituation,
+                               MeasurementState, SituationEncoder,
+                               TopologyState)
 from situation_evaluator import SituationEvaluator
 from stgnn import MockSTGNN
 

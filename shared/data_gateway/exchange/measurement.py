@@ -14,34 +14,37 @@ References:
 from __future__ import annotations
 
 from datetime import datetime
-from enum import Enum
+from enum import Enum, StrEnum
 from typing import Any, Optional
 
 from pydantic import BaseModel, Field
 
 
-class MeasurementType(str, Enum):
+class MeasurementType(StrEnum):
     """量测类型"""
-    TELEMETRY = "telemetry"           # 遥测 (模拟量: 电压/电流/功率)
-    STATUS = "status"                 # 遥信 (离散量: 开关位置)
-    ACCUMULATOR = "accumulator"       # 遥脉 (累计量: 电能)
-    PMU = "pmu"                       # 相量量测 (幅值+相角)
+
+    TELEMETRY = "telemetry"  # 遥测 (模拟量: 电压/电流/功率)
+    STATUS = "status"  # 遥信 (离散量: 开关位置)
+    ACCUMULATOR = "accumulator"  # 遥脉 (累计量: 电能)
+    PMU = "pmu"  # 相量量测 (幅值+相角)
 
 
-class QualityFlag(str, Enum):
+class QualityFlag(StrEnum):
     """数据质量标记 (IEC 61850 Quality)"""
-    GOOD = "good"                     # 数据有效
-    SUSPECT = "suspect"               # 数据可疑
-    BAD = "bad"                       # 数据无效
-    OVERFLOW = "overflow"             # 量程溢出
-    OLD_DATA = "old_data"             # 数据超时
-    SUBSTITUTED = "substituted"       # 替代值
-    OSCILLATORY = "oscillatory"       # 数据振荡
-    TEST = "test"                     # 测试数据
+
+    GOOD = "good"  # 数据有效
+    SUSPECT = "suspect"  # 数据可疑
+    BAD = "bad"  # 数据无效
+    OVERFLOW = "overflow"  # 量程溢出
+    OLD_DATA = "old_data"  # 数据超时
+    SUBSTITUTED = "substituted"  # 替代值
+    OSCILLATORY = "oscillatory"  # 数据振荡
+    TEST = "test"  # 测试数据
 
 
 class MeasurementPoint(BaseModel):
     """单个量测点数据"""
+
     point_id: int
     name: str = ""
     measurement_type: MeasurementType
@@ -49,17 +52,18 @@ class MeasurementPoint(BaseModel):
     quality: QualityFlag = QualityFlag.GOOD
     timestamp: datetime = Field(default_factory=datetime.utcnow)
     unit: str = ""
-    equipment_mRID: Optional[str] = None
+    equipment_mRID: str | None = None
     description: str = ""
 
     # PMU 扩展字段
-    magnitude: Optional[float] = None
-    angle_deg: Optional[float] = None
-    frequency_hz: Optional[float] = None
+    magnitude: float | None = None
+    angle_deg: float | None = None
+    frequency_hz: float | None = None
 
 
 class QualitySummary(BaseModel):
     """数据质量统计摘要"""
+
     total: int = 0
     good: int = 0
     suspect: int = 0
@@ -79,6 +83,7 @@ class MeasurementBatch(BaseModel):
 
     包含一批量测点数据和质量统计。
     """
+
     source: str
     timestamp: datetime = Field(default_factory=datetime.utcnow)
     points: list[MeasurementPoint] = Field(default_factory=list)

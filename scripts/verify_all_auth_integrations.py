@@ -43,7 +43,7 @@ SERVICES = {
 }
 
 
-def check_service_integration(category: str, service: str) -> Tuple[bool, List[str]]:
+def check_service_integration(category: str, service: str) -> tuple[bool, list[str]]:
     """
     Check if a service has properly integrated authentication.
 
@@ -103,7 +103,7 @@ def main():
     print("=" * 70)
     print()
 
-    results: Dict[str, Dict[str, Tuple[bool, List[str]]]] = {}
+    results: dict[str, dict[str, tuple[bool, list[str]]]] = {}
     total_services = 0
     integrated_services = 0
 
@@ -144,9 +144,8 @@ def main():
     if integrated_services == total_services:
         print("🎉 All services have authentication integrated!")
         return 0
-    else:
-        print("⚠️  Some services still need integration work.")
-        return 1
+    print("⚠️  Some services still need integration work.")
+    return 1
 
 
 if __name__ == "__main__":
