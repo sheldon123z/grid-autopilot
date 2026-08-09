@@ -5,8 +5,6 @@ Provides Pydantic configuration models for Neo4j connection,
 service settings, and knowledge graph parameters.
 """
 
-from typing import Optional
-
 from pydantic import BaseModel, Field
 from pydantic_settings import BaseSettings
 
@@ -194,7 +192,7 @@ class ServiceSettings(BaseSettings):
 
 
 # Global settings instance
-_settings: Optional[ServiceSettings] = None
+_settings: ServiceSettings | None = None
 
 
 def get_settings() -> ServiceSettings:

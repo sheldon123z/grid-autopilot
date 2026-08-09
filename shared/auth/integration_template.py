@@ -33,7 +33,6 @@ Usage:
 """
 
 import logging
-from typing import Optional
 
 from fastapi import FastAPI
 
@@ -47,7 +46,7 @@ def setup_service_auth(
     jwt_secret_key: str,
     access_token_expire_minutes: int = 30,
     refresh_token_expire_days: int = 7,
-    service_name: Optional[str] = None,
+    service_name: str | None = None,
 ) -> None:
     """
     Setup JWT authentication for a FastAPI service.
