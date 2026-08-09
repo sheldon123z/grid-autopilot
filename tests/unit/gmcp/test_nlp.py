@@ -1,7 +1,8 @@
 """Tests for GMCP NLP Service - Standalone Tests."""
 
 import re
-from typing import List, Dict, Any, Optional
+from typing import Any, Dict, List, Optional
+
 from pydantic import BaseModel
 
 
@@ -30,19 +31,19 @@ class IntentResult(BaseModel):
 
     intent: str
     confidence: float
-    slots: Dict[str, Any] = {}
+    slots: dict[str, Any] = {}
 
 
 class NLPResponse(BaseModel):
     """NLP analysis response."""
 
-    entities: Optional[List[Entity]] = None
-    relations: Optional[List[Relation]] = None
-    intent: Optional[IntentResult] = None
+    entities: list[Entity] | None = None
+    relations: list[Relation] | None = None
+    intent: IntentResult | None = None
     processing_time_ms: float
 
 
-def extract_mock_entities(text: str) -> List[Entity]:
+def extract_mock_entities(text: str) -> list[Entity]:
     """Extract entities from text using pattern matching."""
     entities = []
 
@@ -81,12 +82,11 @@ def classify_mock_intent(text: str) -> IntentResult:
     """Classify intent from text."""
     if any(kw in text for kw in ["故障", "报警", "异常"]):
         return IntentResult(intent="REPORT_FAULT", confidence=0.9)
-    elif any(kw in text for kw in ["操作", "合闸", "分闸", "执行"]):
+    if any(kw in text for kw in ["操作", "合闸", "分闸", "执行"]):
         return IntentResult(intent="REQUEST_OPERATION", confidence=0.85)
-    elif any(kw in text for kw in ["状态", "运行", "情况"]):
+    if any(kw in text for kw in ["状态", "运行", "情况"]):
         return IntentResult(intent="QUERY_STATUS", confidence=0.8)
-    else:
-        return IntentResult(intent="GENERAL_INQUIRY", confidence=0.7)
+    return IntentResult(intent="GENERAL_INQUIRY", confidence=0.7)
 
 
 class TestEntity:

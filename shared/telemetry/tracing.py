@@ -35,7 +35,8 @@ Usage:
 
 import functools
 import logging
-from typing import Any, Callable, Dict, Optional
+from collections.abc import Callable
+from typing import Any, Dict, Optional
 
 logger = logging.getLogger(__name__)
 
@@ -45,16 +46,12 @@ try:
     from opentelemetry.exporter.jaeger.thrift import JaegerExporter
     from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
     from opentelemetry.instrumentation.requests import RequestsInstrumentor
-    from opentelemetry.sdk.resources import Resource, SERVICE_NAME
+    from opentelemetry.sdk.resources import SERVICE_NAME, Resource
     from opentelemetry.sdk.trace import TracerProvider
-    from opentelemetry.sdk.trace.export import (
-        BatchSpanProcessor,
-        ConsoleSpanExporter,
-    )
-    from opentelemetry.sdk.trace.sampling import (
-        ParentBasedTraceIdRatioBased,
-        TraceIdRatioBased,
-    )
+    from opentelemetry.sdk.trace.export import (BatchSpanProcessor,
+                                                ConsoleSpanExporter)
+    from opentelemetry.sdk.trace.sampling import (ParentBasedTraceIdRatioBased,
+                                                  TraceIdRatioBased)
 
     OTEL_AVAILABLE = True
 except ImportError:
@@ -66,7 +63,7 @@ except ImportError:
 # Global Tracer Instance
 # =============================================================================
 
-tracer: Optional[Any] = None
+tracer: Any | None = None
 
 
 # =============================================================================
@@ -76,8 +73,8 @@ tracer: Optional[Any] = None
 
 def setup_tracing(
     service_name: str,
-    jaeger_endpoint: Optional[str] = None,
-    otlp_endpoint: Optional[str] = None,
+    jaeger_endpoint: str | None = None,
+    otlp_endpoint: str | None = None,
     sampling_rate: float = 1.0,
     console_export: bool = False,
 ) -> None:
@@ -128,9 +125,8 @@ def setup_tracing(
         # OTLP exporter (modern alternative, supported by Jaeger, Tempo, etc.)
         if otlp_endpoint:
             try:
-                from opentelemetry.exporter.otlp.proto.grpc.trace_exporter import (
-                    OTLPSpanExporter,
-                )
+                from opentelemetry.exporter.otlp.proto.grpc.trace_exporter import \
+                    OTLPSpanExporter
 
                 otlp_exporter = OTLPSpanExporter(endpoint=otlp_endpoint)
                 provider.add_span_processor(BatchSpanProcessor(otlp_exporter))
@@ -151,15 +147,19 @@ def setup_tracing(
 
         # Configure W3C TraceContext propagation for cross-service correlation
         try:
-            from opentelemetry.propagate import set_global_textmap
-            from opentelemetry.propagators.composite import CompositeTextMapPropagator
-            from opentelemetry.trace.propagation import TraceContextTextMapPropagator
             from opentelemetry.baggage.propagation import W3CBaggagePropagator
+            from opentelemetry.propagate import set_global_textmap
+            from opentelemetry.propagators.composite import \
+                CompositeTextMapPropagator
+            from opentelemetry.trace.propagation import \
+                TraceContextTextMapPropagator
 
-            propagator = CompositeTextMapPropagator([
-                TraceContextTextMapPropagator(),
-                W3CBaggagePropagator(),
-            ])
+            propagator = CompositeTextMapPropagator(
+                [
+                    TraceContextTextMapPropagator(),
+                    W3CBaggagePropagator(),
+                ]
+            )
             set_global_textmap(propagator)
             logger.info(f"[{service_name}] W3C TraceContext propagation configured")
         except ImportError:
@@ -204,8 +204,8 @@ def setup_fastapi_tracing(app, service_name: str) -> None:
 
 
 def trace_function(
-    span_name: Optional[str] = None,
-    attributes: Optional[Dict[str, Any]] = None,
+    span_name: str | None = None,
+    attributes: dict[str, Any] | None = None,
 ):
     """
     Decorator to automatically trace a function.
@@ -256,8 +256,8 @@ def trace_function(
 
 
 def trace_async_function(
-    span_name: Optional[str] = None,
-    attributes: Optional[Dict[str, Any]] = None,
+    span_name: str | None = None,
+    attributes: dict[str, Any] | None = None,
 ):
     """
     Decorator to automatically trace an async function.
@@ -311,7 +311,7 @@ def trace_async_function(
 
 def create_span(
     name: str,
-    attributes: Optional[Dict[str, Any]] = None,
+    attributes: dict[str, Any] | None = None,
 ):
     """
     Create a span manually (for use with context manager).
@@ -364,7 +364,7 @@ def add_span_attribute(key: str, value: Any) -> None:
         logger.debug(f"Failed to add span attribute: {e}")
 
 
-def add_span_event(name: str, attributes: Optional[Dict] = None) -> None:
+def add_span_event(name: str, attributes: dict | None = None) -> None:
     """
     Add an event to the current span.
 
@@ -383,7 +383,7 @@ def add_span_event(name: str, attributes: Optional[Dict] = None) -> None:
         logger.debug(f"Failed to add span event: {e}")
 
 
-def get_trace_id() -> Optional[str]:
+def get_trace_id() -> str | None:
     """
     Get the current trace ID.
 
@@ -403,7 +403,7 @@ def get_trace_id() -> Optional[str]:
         return None
 
 
-def get_span_id() -> Optional[str]:
+def get_span_id() -> str | None:
     """
     Get the current span ID.
 
@@ -428,7 +428,7 @@ def get_span_id() -> Optional[str]:
 # =============================================================================
 
 
-def inject_trace_context(carrier: Dict[str, str]) -> Dict[str, str]:
+def inject_trace_context(carrier: dict[str, str]) -> dict[str, str]:
     """Inject current trace context into a carrier (e.g., HTTP headers, Kafka headers).
 
     Use this when making outbound HTTP calls or sending Kafka messages
@@ -464,7 +464,7 @@ def inject_trace_context(carrier: Dict[str, str]) -> Dict[str, str]:
     return carrier
 
 
-def extract_trace_context(carrier: Dict[str, str]) -> Any:
+def extract_trace_context(carrier: dict[str, str]) -> Any:
     """Extract trace context from a carrier (e.g., HTTP headers, Kafka headers).
 
     Use this in incoming request handlers to restore trace context

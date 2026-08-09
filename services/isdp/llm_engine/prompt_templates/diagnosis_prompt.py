@@ -7,13 +7,8 @@ including alarm correlation, root cause analysis, and impact assessment.
 
 from typing import Optional
 
-from .base import (
-    DIAGNOSIS_SYSTEM_PROMPT,
-    PromptCategory,
-    PromptTemplate,
-    PromptVariable,
-    VariableType,
-)
+from .base import (DIAGNOSIS_SYSTEM_PROMPT, PromptCategory, PromptTemplate,
+                   PromptVariable, VariableType)
 
 # Fault analysis template
 FAULT_ANALYSIS_TEMPLATE = PromptTemplate(
@@ -628,7 +623,7 @@ DIAGNOSIS_TEMPLATES: dict[str, PromptTemplate] = {
 }
 
 
-def get_diagnosis_template(name: str) -> Optional[PromptTemplate]:
+def get_diagnosis_template(name: str) -> PromptTemplate | None:
     """
     Get a diagnosis template by name.
 
