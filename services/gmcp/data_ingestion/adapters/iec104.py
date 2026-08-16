@@ -6,6 +6,7 @@ from SCADA systems in power grid control centers.
 """
 
 import asyncio
+import contextlib
 import logging
 import struct
 from datetime import datetime
@@ -14,13 +15,8 @@ from typing import Any, Dict, List, Optional
 
 from pydantic import Field
 
-from .base import (
-    AdapterConfig,
-    AdapterState,
-    BaseAdapter,
-    PointType,
-    RawDataPoint,
-)
+from .base import (AdapterConfig, AdapterState, BaseAdapter, PointType,
+                   RawDataPoint)
 
 logger = logging.getLogger(__name__)
 
@@ -90,7 +86,7 @@ class IEC104Config(AdapterConfig):
     t3: int = Field(default=20, description="Test frame send timeout")
 
     # Data mapping
-    data_mappings: List[Dict[str, Any]] = Field(
+    data_mappings: list[dict[str, Any]] = Field(
         default_factory=list, description="IOA to measurement type mappings"
     )
 
@@ -199,12 +195,12 @@ class IEC104Adapter(BaseAdapter):
     def __init__(self, config: IEC104Config):
         super().__init__(config)
         self.iec_config = config
-        self._reader: Optional[asyncio.StreamReader] = None
-        self._writer: Optional[asyncio.StreamWriter] = None
+        self._reader: asyncio.StreamReader | None = None
+        self._writer: asyncio.StreamWriter | None = None
         self._send_seq = 0
         self._recv_seq = 0
-        self._receive_task: Optional[asyncio.Task] = None
-        self._heartbeat_task: Optional[asyncio.Task] = None
+        self._receive_task: asyncio.Task | None = None
+        self._heartbeat_task: asyncio.Task | None = None
         self._data_queue: asyncio.Queue = asyncio.Queue()
 
     async def connect(self) -> bool:
@@ -231,12 +227,11 @@ class IEC104Adapter(BaseAdapter):
                     f"IEC 104 connection established to {self.iec_config.host}:{self.iec_config.port}"
                 )
                 return True
-            else:
-                logger.error("Failed to receive STARTDT confirmation")
-                await self._set_state(AdapterState.ERROR)
-                return False
+            logger.error("Failed to receive STARTDT confirmation")
+            await self._set_state(AdapterState.ERROR)
+            return False
 
-        except asyncio.TimeoutError:
+        except TimeoutError:
             logger.error(f"Connection timeout to {self.iec_config.host}:{self.iec_config.port}")
             await self._set_state(AdapterState.ERROR)
             return False
@@ -269,9 +264,8 @@ class IEC104Adapter(BaseAdapter):
 
     async def start(self) -> None:
         """Start receiving data from IEC 104 server."""
-        if self._state != AdapterState.CONNECTED:
-            if not await self.connect():
-                return
+        if self._state != AdapterState.CONNECTED and not await self.connect():
+            return
 
         self._running = True
 
@@ -292,18 +286,14 @@ class IEC104Adapter(BaseAdapter):
 
         if self._receive_task:
             self._receive_task.cancel()
-            try:
+            with contextlib.suppress(asyncio.CancelledError):
                 await self._receive_task
-            except asyncio.CancelledError:
-                pass
             self._receive_task = None
 
         if self._heartbeat_task:
             self._heartbeat_task.cancel()
-            try:
+            with contextlib.suppress(asyncio.CancelledError):
                 await self._heartbeat_task
-            except asyncio.CancelledError:
-                pass
             self._heartbeat_task = None
 
         await self.disconnect()
@@ -341,7 +331,7 @@ class IEC104Adapter(BaseAdapter):
 
                     await self._process_frame(frame_data)
 
-            except asyncio.TimeoutError:
+            except TimeoutError:
                 # Send test frame if no data received
                 await self._send_test_frame()
             except asyncio.CancelledError:
@@ -412,7 +402,7 @@ class IEC104Adapter(BaseAdapter):
 
     async def _parse_information_object(
         self, type_id: int, asdu: bytes, offset: int, sq: bool, index: int
-    ) -> Optional[RawDataPoint]:
+    ) -> RawDataPoint | None:
         """Parse a single information object from ASDU."""
 
         # Get IOA (Information Object Address)

@@ -2,30 +2,25 @@
 User management API routes.
 """
 
-from enum import Enum
+from enum import Enum, StrEnum
 from typing import Optional
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query, Request, UploadFile, File, HTTPException, status
+from database import get_db
+from fastapi import (APIRouter, Depends, File, HTTPException, Query, Request,
+                     UploadFile, status)
+from middleware.auth import CurrentUser, get_current_user, require_permission
+from models.schemas import (AvatarUploadResponse, UserCreate, UserListResponse,
+                            UserProfileResponse, UserProfileUpdate,
+                            UserResponse, UserUpdate)
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from database import get_db
-from middleware.auth import require_permission, get_current_user, CurrentUser
-from models.schemas import (
-    UserCreate,
-    UserUpdate,
-    UserResponse,
-    UserListResponse,
-    UserProfileResponse,
-    UserProfileUpdate,
-    AvatarUploadResponse,
-)
 from services.user_service import UserService
 
 
 # P0 SECURITY FIX: Whitelist for order_by parameter to prevent SQL injection
 # OWASP Reference: A03:2021 - Injection
-class UserSortField(str, Enum):
+class UserSortField(StrEnum):
     """Allowed fields for sorting users. Using Enum prevents SQL injection attacks."""
 
     CREATED_AT = "created_at"
@@ -151,8 +146,8 @@ async def upload_my_avatar(
 async def get_users(
     page: int = Query(1, ge=1),
     size: int = Query(20, ge=1, le=100),
-    search: Optional[str] = None,
-    is_active: Optional[bool] = None,
+    search: str | None = None,
+    is_active: bool | None = None,
     current_user: CurrentUser = Depends(require_permission("users:read")),
     db: AsyncSession = Depends(get_db),
 ):
@@ -173,10 +168,10 @@ async def get_users(
 
 @router.get("/cursor", response_model=dict)
 async def get_users_cursor(
-    cursor: Optional[str] = Query(None, description="Cursor for pagination"),
+    cursor: str | None = Query(None, description="Cursor for pagination"),
     size: int = Query(20, ge=1, le=100),
-    search: Optional[str] = None,
-    is_active: Optional[bool] = None,
+    search: str | None = None,
+    is_active: bool | None = None,
     order_by: UserSortField = Query(
         UserSortField.CREATED_AT,
         description="Column to order by (whitelist: created_at, updated_at, username, email, last_login_at)",

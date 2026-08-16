@@ -7,17 +7,11 @@ Provides module-specific execution logic and tool selection.
 
 import logging
 from abc import ABC, abstractmethod
-from enum import Enum
+from enum import Enum, StrEnum
 from typing import Any, Optional
 
-from .state import (
-    ChatAgentState,
-    ExecutionPlan,
-    ModuleType,
-    PlanStep,
-    TaskDefinition,
-    ToolCall,
-)
+from .state import (ChatAgentState, ExecutionPlan, ModuleType, PlanStep,
+                    TaskDefinition, ToolCall)
 
 logger = logging.getLogger(__name__)
 
@@ -26,10 +20,12 @@ logger = logging.getLogger(__name__)
 # Tool stub registry - single source of truth for tool implementation status
 # ---------------------------------------------------------------------------
 
-class ToolStatus(str, Enum):
+
+class ToolStatus(StrEnum):
     """Implementation status of a tool."""
+
     IMPLEMENTED = "implemented"  # HTTP adapter registered, backend endpoint exists
-    STUB = "stub"               # Name defined but backend not yet integrated
+    STUB = "stub"  # Name defined but backend not yet integrated
 
 
 class _ToolEntry:
@@ -57,29 +53,24 @@ class ToolStubRegistry:
     def __init__(self) -> None:
         self._entries: dict[str, _ToolEntry] = {}
 
-    def register(
-        self, name: str, module: str, sub_module: str, status: ToolStatus
-    ) -> None:
+    def register(self, name: str, module: str, sub_module: str, status: ToolStatus) -> None:
         self._entries[name] = _ToolEntry(name, module, sub_module, status)
 
-    def all_tools(self, module: Optional[str] = None) -> list[str]:
+    def all_tools(self, module: str | None = None) -> list[str]:
+        return [e.name for e in self._entries.values() if module is None or e.module == module]
+
+    def implemented_tools(self, module: str | None = None) -> list[str]:
         return [
-            e.name for e in self._entries.values()
-            if module is None or e.module == module
+            e.name
+            for e in self._entries.values()
+            if e.status == ToolStatus.IMPLEMENTED and (module is None or e.module == module)
         ]
 
-    def implemented_tools(self, module: Optional[str] = None) -> list[str]:
+    def stub_tools(self, module: str | None = None) -> list[str]:
         return [
-            e.name for e in self._entries.values()
-            if e.status == ToolStatus.IMPLEMENTED
-            and (module is None or e.module == module)
-        ]
-
-    def stub_tools(self, module: Optional[str] = None) -> list[str]:
-        return [
-            e.name for e in self._entries.values()
-            if e.status == ToolStatus.STUB
-            and (module is None or e.module == module)
+            e.name
+            for e in self._entries.values()
+            if e.status == ToolStatus.STUB and (module is None or e.module == module)
         ]
 
     def is_implemented(self, name: str) -> bool:
@@ -121,120 +112,121 @@ def _populate_default_entries(r: ToolStubRegistry) -> None:
 
     # ====== GMCP ======
     # data-ingestion (8001)
-    r.register("query_data_sources",    "gmcp", "data-ingestion", I)
-    r.register("fetch_realtime_data",   "gmcp", "data-ingestion", I)
+    r.register("query_data_sources", "gmcp", "data-ingestion", I)
+    r.register("fetch_realtime_data", "gmcp", "data-ingestion", I)
     r.register("fetch_historical_data", "gmcp", "data-ingestion", I)
     # time-series (8002)
-    r.register("analyze_trend",         "gmcp", "time-series", I)
-    r.register("detect_anomaly",        "gmcp", "time-series", I)
-    r.register("forecast_value",        "gmcp", "time-series", S)
+    r.register("analyze_trend", "gmcp", "time-series", I)
+    r.register("detect_anomaly", "gmcp", "time-series", I)
+    r.register("forecast_value", "gmcp", "time-series", S)
     # vision (8003)
-    r.register("identify_equipment",    "gmcp", "vision", I)
-    r.register("detect_defect",         "gmcp", "vision", I)
-    r.register("read_meter",            "gmcp", "vision", I)
-    r.register("analyze_thermal",       "gmcp", "vision", I)
+    r.register("identify_equipment", "gmcp", "vision", I)
+    r.register("detect_defect", "gmcp", "vision", I)
+    r.register("read_meter", "gmcp", "vision", I)
+    r.register("analyze_thermal", "gmcp", "vision", I)
     # nlp (8004)
-    r.register("extract_entities",      "gmcp", "nlp", I)
-    r.register("classify_defect",       "gmcp", "nlp", I)
-    r.register("summarize_report",      "gmcp", "nlp", I)
+    r.register("extract_entities", "gmcp", "nlp", I)
+    r.register("classify_defect", "gmcp", "nlp", I)
+    r.register("summarize_report", "gmcp", "nlp", I)
     # topology (8005)
-    r.register("query_topology",        "gmcp", "topology", I)
-    r.register("trace_path",            "gmcp", "topology", I)
-    r.register("find_connected",        "gmcp", "topology", I)
+    r.register("query_topology", "gmcp", "topology", I)
+    r.register("trace_path", "gmcp", "topology", I)
+    r.register("find_connected", "gmcp", "topology", I)
     # consistency (8006)
-    r.register("check_consistency",     "gmcp", "consistency", I)
-    r.register("validate_model",        "gmcp", "consistency", I)
+    r.register("check_consistency", "gmcp", "consistency", I)
+    r.register("validate_model", "gmcp", "consistency", I)
     # knowledge (8007)
-    r.register("query_knowledge",       "gmcp", "knowledge", I)
-    r.register("search_regulation",     "gmcp", "knowledge", I)
-    r.register("find_similar_case",     "gmcp", "knowledge", I)
+    r.register("query_knowledge", "gmcp", "knowledge", I)
+    r.register("search_regulation", "gmcp", "knowledge", I)
+    r.register("find_similar_case", "gmcp", "knowledge", I)
     # digital-twin (8008)
-    r.register("get_twin_state",        "gmcp", "digital-twin", I)
-    r.register("simulate_scenario",     "gmcp", "digital-twin", I)
-    r.register("predict_state",         "gmcp", "digital-twin", S)
+    r.register("get_twin_state", "gmcp", "digital-twin", I)
+    r.register("simulate_scenario", "gmcp", "digital-twin", I)
+    r.register("predict_state", "gmcp", "digital-twin", S)
 
     # ====== ISDP ======
     # scheduling (8103)
-    r.register("generate_plan",         "isdp", "scheduling", I)
-    r.register("optimize_plan",         "isdp", "scheduling", I)
-    r.register("check_constraints",     "isdp", "scheduling", I)
-    r.register("resolve_conflicts",     "isdp", "scheduling", S)
+    r.register("generate_plan", "isdp", "scheduling", I)
+    r.register("optimize_plan", "isdp", "scheduling", I)
+    r.register("check_constraints", "isdp", "scheduling", I)
+    r.register("resolve_conflicts", "isdp", "scheduling", S)
     # risk-check (8104)
-    r.register("run_power_flow",        "isdp", "risk-check", I)
-    r.register("run_contingency",       "isdp", "risk-check", I)
-    r.register("assess_risk",           "isdp", "risk-check", I)
-    r.register("check_safety",          "isdp", "risk-check", S)
+    r.register("run_power_flow", "isdp", "risk-check", I)
+    r.register("run_contingency", "isdp", "risk-check", I)
+    r.register("assess_risk", "isdp", "risk-check", I)
+    r.register("check_safety", "isdp", "risk-check", S)
     # ticket-gen (8105)
-    r.register("generate_operation_ticket",  "isdp", "ticket-gen", S)
-    r.register("generate_work_ticket",       "isdp", "ticket-gen", S)
-    r.register("generate_switching_ticket",  "isdp", "ticket-gen", S)
-    r.register("validate_ticket",            "isdp", "ticket-gen", S)
+    r.register("generate_operation_ticket", "isdp", "ticket-gen", S)
+    r.register("generate_work_ticket", "isdp", "ticket-gen", S)
+    r.register("generate_switching_ticket", "isdp", "ticket-gen", S)
+    r.register("validate_ticket", "isdp", "ticket-gen", S)
     # retrieval (8102)
-    r.register("search_documents",      "isdp", "retrieval", I)
-    r.register("search_cases",          "isdp", "retrieval", I)
-    r.register("search_regulations",    "isdp", "retrieval", I)
-    r.register("get_embeddings",        "isdp", "retrieval", S)
+    r.register("search_documents", "isdp", "retrieval", I)
+    r.register("search_cases", "isdp", "retrieval", I)
+    r.register("search_regulations", "isdp", "retrieval", I)
+    r.register("get_embeddings", "isdp", "retrieval", S)
     # autopilot (8111)
-    r.register("start_cruise",          "isdp", "autopilot", I)
-    r.register("pause_cruise",          "isdp", "autopilot", I)
-    r.register("get_cruise_status",     "isdp", "autopilot", I)
+    r.register("start_cruise", "isdp", "autopilot", I)
+    r.register("pause_cruise", "isdp", "autopilot", I)
+    r.register("get_cruise_status", "isdp", "autopilot", I)
     r.register("generate_cruise_report", "isdp", "autopilot", S)
     # task-graph (8106)
-    r.register("decompose_task",        "isdp", "task-graph", I)
-    r.register("schedule_subtasks",     "isdp", "task-graph", I)
-    r.register("get_dependencies",      "isdp", "task-graph", I)
+    r.register("decompose_task", "isdp", "task-graph", I)
+    r.register("schedule_subtasks", "isdp", "task-graph", I)
+    r.register("get_dependencies", "isdp", "task-graph", I)
 
     # ====== FCDS ======
     # alarm-fusion (8201)
-    r.register("fetch_alarms",          "fcds", "alarm-fusion", I)
-    r.register("cluster_alarms",        "fcds", "alarm-fusion", I)
-    r.register("correlate_alarms",      "fcds", "alarm-fusion", I)
-    r.register("acknowledge_alarm",     "fcds", "alarm-fusion", I)
+    r.register("fetch_alarms", "fcds", "alarm-fusion", I)
+    r.register("cluster_alarms", "fcds", "alarm-fusion", I)
+    r.register("correlate_alarms", "fcds", "alarm-fusion", I)
+    r.register("acknowledge_alarm", "fcds", "alarm-fusion", I)
     # situation (8202)
-    r.register("get_overview",          "fcds", "situation", I)
-    r.register("fcds_analyze_trend",    "fcds", "situation", I)
-    r.register("predict_risk",          "fcds", "situation", I)
-    r.register("get_warnings",          "fcds", "situation", I)
+    r.register("get_overview", "fcds", "situation", I)
+    r.register("fcds_analyze_trend", "fcds", "situation", I)
+    r.register("predict_risk", "fcds", "situation", I)
+    r.register("get_warnings", "fcds", "situation", I)
     # diagnosis (8203)
-    r.register("diagnose_fault",        "fcds", "diagnosis", I)
-    r.register("trace_root_cause",      "fcds", "diagnosis", I)
-    r.register("assess_impact",         "fcds", "diagnosis", I)
-    r.register("get_evidence",          "fcds", "diagnosis", I)
+    r.register("diagnose_fault", "fcds", "diagnosis", I)
+    r.register("trace_root_cause", "fcds", "diagnosis", I)
+    r.register("assess_impact", "fcds", "diagnosis", I)
+    r.register("get_evidence", "fcds", "diagnosis", I)
     # decision (8204)
-    r.register("generate_plans",        "fcds", "decision", I)
-    r.register("compare_plans",         "fcds", "decision", I)
-    r.register("select_best_plan",      "fcds", "decision", I)
-    r.register("get_procedures",        "fcds", "decision", S)
+    r.register("generate_plans", "fcds", "decision", I)
+    r.register("compare_plans", "fcds", "decision", I)
+    r.register("select_best_plan", "fcds", "decision", I)
+    r.register("get_procedures", "fcds", "decision", S)
     # evaluation
-    r.register("evaluate_plan",         "fcds", "evaluation", S)
-    r.register("simulate_effect",       "fcds", "evaluation", S)
-    r.register("assess_safety",         "fcds", "evaluation", S)
+    r.register("evaluate_plan", "fcds", "evaluation", S)
+    r.register("simulate_effect", "fcds", "evaluation", S)
+    r.register("assess_safety", "fcds", "evaluation", S)
     # explanation (8113)
-    r.register("explain_plan",          "fcds", "explanation", I)
-    r.register("explain_reasoning",     "fcds", "explanation", I)
-    r.register("generate_report",       "fcds", "explanation", I)
+    r.register("explain_plan", "fcds", "explanation", I)
+    r.register("explain_reasoning", "fcds", "explanation", I)
+    r.register("generate_report", "fcds", "explanation", I)
     # execution (8114)
-    r.register("start_execution",       "fcds", "execution", I)
-    r.register("monitor_progress",      "fcds", "execution", I)
-    r.register("handle_exception",      "fcds", "execution", S)
-    r.register("verify_completion",     "fcds", "execution", I)
+    r.register("start_execution", "fcds", "execution", I)
+    r.register("monitor_progress", "fcds", "execution", I)
+    r.register("handle_exception", "fcds", "execution", S)
+    r.register("verify_completion", "fcds", "execution", I)
 
 
 # ---------------------------------------------------------------------------
 # Base module agent
 # ---------------------------------------------------------------------------
 
+
 class BaseModuleAgent(ABC):
     """Base class for module-specific agents"""
 
     def __init__(
         self,
-        llm_client: Optional[Any] = None,
-        tool_registry: Optional[Any] = None,
+        llm_client: Any | None = None,
+        tool_registry: Any | None = None,
     ):
         self.llm_client = llm_client
         self.tool_registry = tool_registry
-        self._prompt_template: Optional[str] = None
+        self._prompt_template: str | None = None
         self._stub_registry = ToolStubRegistry.default()
 
     @property
@@ -276,7 +268,7 @@ class BaseModuleAgent(ABC):
         """Load module prompt template"""
         if self._prompt_template is None:
             try:
-                with open(self.get_prompt_path(), "r", encoding="utf-8") as f:
+                with open(self.get_prompt_path(), encoding="utf-8") as f:
                     self._prompt_template = f.read()
             except FileNotFoundError:
                 self._prompt_template = f"# {self.module_type.value.upper()} Module\n\nHandle {self.module_type.value} related tasks."
@@ -728,8 +720,8 @@ class FCDSModuleAgent(BaseModuleAgent):
 
 def get_module_agent(
     module_type: ModuleType,
-    llm_client: Optional[Any] = None,
-    tool_registry: Optional[Any] = None,
+    llm_client: Any | None = None,
+    tool_registry: Any | None = None,
 ) -> BaseModuleAgent:
     """Factory function to get module-specific agent"""
     agents = {

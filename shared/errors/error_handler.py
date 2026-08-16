@@ -33,8 +33,9 @@ Usage:
 import functools
 import logging
 import time
-from typing import Any, Callable, Dict, Optional, Type
-from enum import Enum
+from collections.abc import Callable
+from enum import Enum, StrEnum
+from typing import Any, Dict, Optional, Type
 
 logger = logging.getLogger(__name__)
 
@@ -44,7 +45,7 @@ logger = logging.getLogger(__name__)
 # =============================================================================
 
 
-class ErrorCategory(str, Enum):
+class ErrorCategory(StrEnum):
     """Categories for error classification."""
 
     CLIENT_ERROR = "client_error"  # 4xx - client's fault
@@ -75,7 +76,7 @@ class GridAutopilotError(Exception):
         message: str,
         category: ErrorCategory = ErrorCategory.SERVER_ERROR,
         status_code: int = 500,
-        details: Optional[Dict[str, Any]] = None,
+        details: dict[str, Any] | None = None,
     ):
         super().__init__(message)
         self.message = message
@@ -83,7 +84,7 @@ class GridAutopilotError(Exception):
         self.status_code = status_code
         self.details = details or {}
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         """Convert error to dictionary for JSON response."""
         return {
             "error": {
@@ -104,7 +105,7 @@ class GridAutopilotError(Exception):
 class ValidationError(GridAutopilotError):
     """Validation failed (400)."""
 
-    def __init__(self, message: str, details: Optional[Dict] = None):
+    def __init__(self, message: str, details: dict | None = None):
         super().__init__(
             message=message,
             category=ErrorCategory.VALIDATION_ERROR,
@@ -116,7 +117,7 @@ class ValidationError(GridAutopilotError):
 class AuthenticationError(GridAutopilotError):
     """Authentication required or failed (401)."""
 
-    def __init__(self, message: str = "Authentication required", details: Optional[Dict] = None):
+    def __init__(self, message: str = "Authentication required", details: dict | None = None):
         super().__init__(
             message=message,
             category=ErrorCategory.AUTHENTICATION_ERROR,
@@ -128,7 +129,7 @@ class AuthenticationError(GridAutopilotError):
 class AuthorizationError(GridAutopilotError):
     """Authorization failed - insufficient permissions (403)."""
 
-    def __init__(self, message: str = "Insufficient permissions", details: Optional[Dict] = None):
+    def __init__(self, message: str = "Insufficient permissions", details: dict | None = None):
         super().__init__(
             message=message,
             category=ErrorCategory.AUTHORIZATION_ERROR,
@@ -140,7 +141,7 @@ class AuthorizationError(GridAutopilotError):
 class NotFoundError(GridAutopilotError):
     """Resource not found (404)."""
 
-    def __init__(self, resource: str, resource_id: Optional[str] = None):
+    def __init__(self, resource: str, resource_id: str | None = None):
         message = f"{resource} not found"
         if resource_id:
             message += f": {resource_id}"
@@ -156,7 +157,7 @@ class NotFoundError(GridAutopilotError):
 class RateLimitError(GridAutopilotError):
     """Rate limit exceeded (429)."""
 
-    def __init__(self, message: str = "Rate limit exceeded", retry_after: Optional[int] = None):
+    def __init__(self, message: str = "Rate limit exceeded", retry_after: int | None = None):
         details = {}
         if retry_after:
             details["retry_after"] = retry_after
@@ -172,7 +173,7 @@ class RateLimitError(GridAutopilotError):
 class ServiceUnavailableError(GridAutopilotError):
     """Service temporarily unavailable (503)."""
 
-    def __init__(self, service: str, message: Optional[str] = None):
+    def __init__(self, service: str, message: str | None = None):
         msg = message or f"Service {service} is temporarily unavailable"
         super().__init__(
             message=msg,
@@ -204,7 +205,7 @@ def retry_with_backoff(
     initial_delay: float = 1.0,
     backoff_factor: float = 2.0,
     exceptions: tuple = (Exception,),
-    on_retry: Optional[Callable] = None,
+    on_retry: Callable | None = None,
 ):
     """
     Decorator for automatic retry with exponential backoff.
@@ -253,6 +254,7 @@ def retry_with_backoff(
 
                     # Exponential backoff
                     delay *= backoff_factor
+            return None
 
         return wrapper
 
@@ -264,7 +266,7 @@ def retry_with_backoff(
 # =============================================================================
 
 
-class CircuitState(str, Enum):
+class CircuitState(StrEnum):
     """Circuit breaker states."""
 
     CLOSED = "closed"  # Normal operation
@@ -295,7 +297,7 @@ class CircuitBreaker:
         self,
         failure_threshold: int = 5,
         timeout: float = 60.0,
-        expected_exception: Type[Exception] = Exception,
+        expected_exception: type[Exception] = Exception,
     ):
         """
         Initialize circuit breaker.
@@ -417,8 +419,8 @@ def build_error_response(
     message: str,
     category: ErrorCategory = ErrorCategory.SERVER_ERROR,
     status_code: int = 500,
-    details: Optional[Dict] = None,
-) -> Dict[str, Any]:
+    details: dict | None = None,
+) -> dict[str, Any]:
     """
     Build a standardized error response.
 

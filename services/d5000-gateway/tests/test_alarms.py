@@ -1,11 +1,12 @@
-import pytest
-import sys
 import os
+import sys
+
+import pytest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
-from domain.models import Alarm, AlarmSeverity, AlarmType
 from domain.alarm_service import AlarmService
+from domain.models import Alarm, AlarmSeverity, AlarmType
 
 
 def test_alarm_service_buffers_alarms():
@@ -25,9 +26,11 @@ def test_alarm_service_buffers_alarms():
 def test_alarm_service_respects_max_buffer():
     service = AlarmService(max_buffer=3)
     for i in range(5):
-        service.push(Alarm(
-            alarm_type=AlarmType.LINE_TRIP,
-            severity=AlarmSeverity.WARNING,
-            device_id=f"LINE_{i:03d}",
-        ))
+        service.push(
+            Alarm(
+                alarm_type=AlarmType.LINE_TRIP,
+                severity=AlarmSeverity.WARNING,
+                device_id=f"LINE_{i:03d}",
+            )
+        )
     assert len(service.get_recent(n=10)) == 3

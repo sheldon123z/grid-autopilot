@@ -8,12 +8,13 @@ Tests include:
 - @with_cache decorator
 """
 
-import pytest
 import asyncio
 from unittest.mock import MagicMock, patch
 
-from shared.agent.tools.decorators import tool, with_retry
+import pytest
+
 from shared.agent.tools.base import FunctionTool, Tool
+from shared.agent.tools.decorators import tool, with_retry
 
 
 class TestToolDecorator:
@@ -110,6 +111,7 @@ class TestToolDecorator:
 
     def test_tool_with_register_flag(self):
         """Test register flag (without actual registration check)"""
+
         # This tests that the decorator accepts the flag
         @tool(register=False)
         def no_register_tool() -> str:

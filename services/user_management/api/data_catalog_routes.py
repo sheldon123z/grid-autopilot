@@ -22,12 +22,8 @@ _project_root = Path(__file__).resolve().parents[3]
 if str(_project_root) not in sys.path:
     sys.path.insert(0, str(_project_root))
 
-from shared.db.admin.catalog import (
-    list_tables,
-    get_table_columns,
-    get_table_indexes,
-    get_table_statistics,
-)
+from shared.db.admin.catalog import (get_table_columns, get_table_indexes,
+                                     get_table_statistics, list_tables)
 
 router = APIRouter(prefix="/api/v1/admin/data-catalog", tags=["Data Catalog"])
 
@@ -35,6 +31,7 @@ router = APIRouter(prefix="/api/v1/admin/data-catalog", tags=["Data Catalog"])
 # ---------------------------------------------------------------------------
 # Response models
 # ---------------------------------------------------------------------------
+
 
 class TableInfo(BaseModel):
     table_name: str
@@ -52,8 +49,8 @@ class ColumnInfo(BaseModel):
     column_name: str
     data_type: str
     is_nullable: str
-    column_default: Optional[str] = None
-    character_maximum_length: Optional[int] = None
+    column_default: str | None = None
+    character_maximum_length: int | None = None
     ordinal_position: int
 
 
@@ -77,22 +74,22 @@ class IndexesResponse(BaseModel):
 
 
 class TableStatistics(BaseModel):
-    seq_scan: Optional[int] = None
-    seq_tup_read: Optional[int] = None
-    idx_scan: Optional[int] = None
-    idx_tup_fetch: Optional[int] = None
-    n_tup_ins: Optional[int] = None
-    n_tup_upd: Optional[int] = None
-    n_tup_del: Optional[int] = None
-    n_live_tup: Optional[int] = None
-    n_dead_tup: Optional[int] = None
-    last_vacuum: Optional[str] = None
-    last_autovacuum: Optional[str] = None
-    last_analyze: Optional[str] = None
-    last_autoanalyze: Optional[str] = None
-    table_size_bytes: Optional[int] = None
-    index_size_bytes: Optional[int] = None
-    total_size_bytes: Optional[int] = None
+    seq_scan: int | None = None
+    seq_tup_read: int | None = None
+    idx_scan: int | None = None
+    idx_tup_fetch: int | None = None
+    n_tup_ins: int | None = None
+    n_tup_upd: int | None = None
+    n_tup_del: int | None = None
+    n_live_tup: int | None = None
+    n_dead_tup: int | None = None
+    last_vacuum: str | None = None
+    last_autovacuum: str | None = None
+    last_analyze: str | None = None
+    last_autoanalyze: str | None = None
+    table_size_bytes: int | None = None
+    index_size_bytes: int | None = None
+    total_size_bytes: int | None = None
 
 
 class TableStatisticsResponse(BaseModel):
@@ -104,16 +101,18 @@ class TableStatisticsResponse(BaseModel):
 # Helper
 # ---------------------------------------------------------------------------
 
+
 async def _get_raw_asyncpg():
     """Get a raw asyncpg connection via SQLAlchemy engine."""
     from database.connection import engine
-    sa_conn = await engine.raw_connection()
-    return sa_conn
+
+    return await engine.raw_connection()
 
 
 # ---------------------------------------------------------------------------
 # Endpoints
 # ---------------------------------------------------------------------------
+
 
 @router.get("/tables", response_model=TablesResponse)
 async def api_list_tables(
@@ -144,7 +143,9 @@ async def api_get_columns(
         raw = sa_conn.connection
         columns = await get_table_columns(raw, table_name, schema=schema)
         if not columns:
-            raise HTTPException(status_code=404, detail=f"Table '{table_name}' not found in schema '{schema}'")
+            raise HTTPException(
+                status_code=404, detail=f"Table '{table_name}' not found in schema '{schema}'"
+            )
         return ColumnsResponse(
             table_name=table_name,
             count=len(columns),
@@ -184,7 +185,9 @@ async def api_get_statistics(
         raw = sa_conn.connection
         stats = await get_table_statistics(raw, table_name, schema=schema)
         if not stats:
-            raise HTTPException(status_code=404, detail=f"No statistics found for table '{table_name}'")
+            raise HTTPException(
+                status_code=404, detail=f"No statistics found for table '{table_name}'"
+            )
 
         # Convert datetime objects to strings for serialization
         for key in ("last_vacuum", "last_autovacuum", "last_analyze", "last_autoanalyze"):

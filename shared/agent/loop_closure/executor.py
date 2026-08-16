@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """
 Agent Executor with Timeout, Retry, and Circuit Breaker.
 
@@ -15,17 +14,18 @@ import asyncio
 import logging
 import random
 import time
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
-from enum import Enum
-from typing import Any, Awaitable, Callable, Optional, TypeVar
+from enum import Enum, StrEnum
+from typing import Any, Optional, TypeVar
 
 logger = logging.getLogger(__name__)
 
 T = TypeVar("T")
 
 
-class CircuitState(str, Enum):
+class CircuitState(StrEnum):
     """Circuit breaker states."""
 
     CLOSED = "closed"  # Normal operation
@@ -38,8 +38,8 @@ class ExecutionResult:
     """Result of an agent execution attempt."""
 
     success: bool
-    result: Optional[Any] = None
-    error: Optional[Exception] = None
+    result: Any | None = None
+    error: Exception | None = None
     attempts: int = 1
     total_time_ms: float = 0.0
     was_timeout: bool = False
@@ -83,7 +83,7 @@ class CircuitBreaker:
     def __init__(
         self,
         agent_name: str,
-        config: Optional[CircuitBreakerConfig] = None,
+        config: CircuitBreakerConfig | None = None,
     ):
         """
         Initialize circuit breaker.
@@ -98,16 +98,15 @@ class CircuitBreaker:
         self._state = CircuitState.CLOSED
         self._failure_count = 0
         self._success_count = 0
-        self._last_failure_time: Optional[datetime] = None
+        self._last_failure_time: datetime | None = None
         self._half_open_calls = 0
 
     @property
     def state(self) -> CircuitState:
         """Get current circuit state, checking for timeout recovery."""
-        if self._state == CircuitState.OPEN:
-            if self._should_attempt_reset():
-                self._state = CircuitState.HALF_OPEN
-                self._half_open_calls = 0
+        if self._state == CircuitState.OPEN and self._should_attempt_reset():
+            self._state = CircuitState.HALF_OPEN
+            self._half_open_calls = 0
         return self._state
 
     def can_execute(self) -> bool:
@@ -116,10 +115,10 @@ class CircuitBreaker:
 
         if state == CircuitState.CLOSED:
             return True
-        elif state == CircuitState.HALF_OPEN:
+        if state == CircuitState.HALF_OPEN:
             return self._half_open_calls < self.config.half_open_max_calls
-        else:  # OPEN
-            return False
+        # OPEN
+        return False
 
     def record_success(self) -> None:
         """Record a successful execution."""
@@ -248,8 +247,8 @@ class AgentExecutor:
 
     def __init__(
         self,
-        timeout_config: Optional[TimeoutConfig] = None,
-        retry_config: Optional[RetryConfig] = None,
+        timeout_config: TimeoutConfig | None = None,
+        retry_config: RetryConfig | None = None,
     ):
         """
         Initialize the executor.
@@ -276,9 +275,9 @@ class AgentExecutor:
     async def execute_with_timeout(
         self,
         coro: Awaitable[T],
-        timeout: Optional[float] = None,
+        timeout: float | None = None,
         agent_name: str = "default",
-        task_id: Optional[str] = None,
+        task_id: str | None = None,
     ) -> ExecutionResult:
         """
         Execute an async operation with timeout.
@@ -293,9 +292,7 @@ class AgentExecutor:
             ExecutionResult with success/failure status
         """
         if timeout is None:
-            timeout = self.DEFAULT_TIMEOUTS.get(
-                agent_name, self.timeout_config.timeout_seconds
-            )
+            timeout = self.DEFAULT_TIMEOUTS.get(agent_name, self.timeout_config.timeout_seconds)
 
         # Check circuit breaker
         breaker = self.get_circuit_breaker(agent_name)
@@ -324,7 +321,7 @@ class AgentExecutor:
                 total_time_ms=(time.time() - start_time) * 1000,
             )
 
-        except asyncio.TimeoutError:
+        except TimeoutError:
             breaker.record_failure()
             logger.warning(f"Agent {agent_name} timed out after {timeout}s")
 
@@ -364,8 +361,8 @@ class AgentExecutor:
         self,
         func: Callable[[], Awaitable[T]],
         agent_name: str = "default",
-        max_attempts: Optional[int] = None,
-        retryable_exceptions: Optional[tuple[type[Exception], ...]] = None,
+        max_attempts: int | None = None,
+        retryable_exceptions: tuple[type[Exception], ...] | None = None,
     ) -> ExecutionResult:
         """
         Execute with exponential backoff retry.
@@ -382,7 +379,7 @@ class AgentExecutor:
         max_attempts = max_attempts or self.retry_config.max_attempts
         retryable = retryable_exceptions or (Exception,)
 
-        last_error: Optional[Exception] = None
+        last_error: Exception | None = None
         total_time_start = time.time()
 
         for attempt in range(1, max_attempts + 1):
@@ -407,9 +404,7 @@ class AgentExecutor:
 
             except retryable as e:
                 last_error = e
-                logger.warning(
-                    f"Attempt {attempt}/{max_attempts} failed for {agent_name}: {e}"
-                )
+                logger.warning(f"Attempt {attempt}/{max_attempts} failed for {agent_name}: {e}")
 
             # Calculate backoff delay
             if attempt < max_attempts:
@@ -449,7 +444,7 @@ class AgentExecutor:
             # Wait for graceful shutdown
             await asyncio.wait_for(asyncio.shield(task), timeout=timeout)
             return True
-        except (asyncio.TimeoutError, asyncio.CancelledError):
+        except (TimeoutError, asyncio.CancelledError):
             # Force kill if graceful shutdown times out
             if not task.done():
                 task.cancel()
@@ -486,10 +481,7 @@ class AgentExecutor:
 
     def get_all_circuit_stats(self) -> dict[str, dict[str, Any]]:
         """Get statistics for all circuit breakers."""
-        return {
-            name: breaker.get_stats()
-            for name, breaker in self._circuit_breakers.items()
-        }
+        return {name: breaker.get_stats() for name, breaker in self._circuit_breakers.items()}
 
     def reset_circuit_breaker(self, agent_name: str) -> None:
         """Reset circuit breaker for an agent."""
