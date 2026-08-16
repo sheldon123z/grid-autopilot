@@ -8,8 +8,9 @@ using a state machine approach.
 import copy
 import logging
 import uuid
+from collections.abc import Callable
 from datetime import datetime
-from typing import Any, Callable, Optional, TypedDict
+from typing import Any, TypedDict
 
 from pydantic import BaseModel, Field
 
@@ -39,9 +40,9 @@ class OrchestrationState(TypedDict, total=False):
     iteration_count: int
     max_iterations: int
     should_terminate: bool
-    final_output: Optional[dict[str, Any]]
-    error: Optional[str]
-    last_checkpoint_id: Optional[str]
+    final_output: dict[str, Any] | None
+    error: str | None
+    last_checkpoint_id: str | None
 
 
 class OrchestrationConfig(BaseModel):
@@ -72,14 +73,14 @@ class MultiAgentOrchestrator:
 
     def __init__(
         self,
-        config: Optional[OrchestrationConfig] = None,
-        planner: Optional[PlannerRole] = None,
-        executor: Optional[ExecutorRole] = None,
-        critic: Optional[CriticRole] = None,
-        reviewer: Optional[ReviewerRole] = None,
-        consensus: Optional[ConsensusMechanism] = None,
-        decomposer: Optional[TaskDecomposer] = None,
-        tool_registry: Optional[dict[str, Callable]] = None,
+        config: OrchestrationConfig | None = None,
+        planner: PlannerRole | None = None,
+        executor: ExecutorRole | None = None,
+        critic: CriticRole | None = None,
+        reviewer: ReviewerRole | None = None,
+        consensus: ConsensusMechanism | None = None,
+        decomposer: TaskDecomposer | None = None,
+        tool_registry: dict[str, Callable] | None = None,
     ):
         """Initialize the orchestrator.
 
@@ -128,8 +129,8 @@ class MultiAgentOrchestrator:
     async def run(
         self,
         user_intent: str,
-        context: Optional[dict[str, Any]] = None,
-        session_id: Optional[str] = None,
+        context: dict[str, Any] | None = None,
+        session_id: str | None = None,
     ) -> OrchestrationState:
         """Run the multi-agent orchestration.
 
@@ -195,8 +196,8 @@ class MultiAgentOrchestrator:
     def _initialize_state(
         self,
         user_intent: str,
-        context: Optional[dict[str, Any]],
-        session_id: Optional[str],
+        context: dict[str, Any] | None,
+        session_id: str | None,
     ) -> OrchestrationState:
         """Initialize orchestration state."""
         return OrchestrationState(
@@ -409,7 +410,7 @@ class MultiAgentOrchestrator:
             )
         return trace
 
-    def _save_checkpoint(self, state: OrchestrationState) -> Optional[str]:
+    def _save_checkpoint(self, state: OrchestrationState) -> str | None:
         """Save a checkpoint of the orchestration state."""
         if not self.config.enable_checkpoints:
             return None
@@ -428,7 +429,7 @@ class MultiAgentOrchestrator:
         """List stored checkpoint IDs."""
         return list(self._checkpoint_order)
 
-    def get_checkpoint(self, checkpoint_id: str) -> Optional[OrchestrationState]:
+    def get_checkpoint(self, checkpoint_id: str) -> OrchestrationState | None:
         """Retrieve a checkpoint by ID."""
         state = self._checkpoints.get(checkpoint_id)
         return copy.deepcopy(state) if state else None

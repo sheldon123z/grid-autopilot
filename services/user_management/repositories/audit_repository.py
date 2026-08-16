@@ -7,12 +7,11 @@ from datetime import datetime, timedelta
 from typing import Any
 from uuid import UUID
 
+from models.database import AuditLog
 from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from .base import BaseRepository
-
-from models.database import AuditLog
 
 logger = logging.getLogger(__name__)
 
