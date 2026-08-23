@@ -20,7 +20,7 @@ logger = logging.getLogger(__name__)
 class RuleParser:
     """Parses and loads verification rules from files."""
 
-    def __init__(self, rules_dir: Optional[Path] = None):
+    def __init__(self, rules_dir: Path | None = None):
         """Initialize rule parser.
 
         Args:
@@ -90,7 +90,7 @@ class RuleParser:
         except Exception as e:
             logger.error(f"Failed to load rules from {filepath}: {e}")
 
-    def _parse_rule(self, data: dict) -> Optional[Rule]:
+    def _parse_rule(self, data: dict) -> Rule | None:
         """Parse a single rule from dictionary.
 
         Args:
@@ -146,7 +146,7 @@ class RuleParser:
 
         return rules
 
-    def get_by_id(self, rule_id: str) -> Optional[Rule]:
+    def get_by_id(self, rule_id: str) -> Rule | None:
         """Get a rule by its ID."""
         return self._rules.get(rule_id)
 

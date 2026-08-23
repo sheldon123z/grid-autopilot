@@ -62,7 +62,9 @@ class TestSourceEndpoints:
     @pytest.mark.skip(reason="Authentication needs to be mocked properly")
     def test_get_source_by_id(self, client, mock_auth_token):
         """Test getting specific source status."""
-        response = client.get("/api/v1/sources/source_001", headers={"Authorization": mock_auth_token})
+        response = client.get(
+            "/api/v1/sources/source_001", headers={"Authorization": mock_auth_token}
+        )
         # Will be 404 if source doesn't exist, 200 if it does
         assert response.status_code in [200, 404]
 

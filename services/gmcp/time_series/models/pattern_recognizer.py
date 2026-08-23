@@ -6,14 +6,14 @@ recurring patterns in power grid time-series data.
 """
 
 from dataclasses import dataclass
-from enum import Enum
+from enum import Enum, StrEnum
 from typing import Any
 
 import torch
 import torch.nn as nn
 
 
-class PatternType(str, Enum):
+class PatternType(StrEnum):
     """Types of patterns recognized."""
 
     PERIODIC = "periodic"  # Regular periodic patterns
@@ -68,10 +68,9 @@ class PatternRecognizer(nn.Module):
         kernel_sizes = kernel_sizes or [3, 5, 7]
 
         # Multi-scale CNN for pattern detection
-        self.convs = nn.ModuleList([
-            nn.Conv1d(input_dim, hidden_dim, k, padding=k // 2)
-            for k in kernel_sizes
-        ])
+        self.convs = nn.ModuleList(
+            [nn.Conv1d(input_dim, hidden_dim, k, padding=k // 2) for k in kernel_sizes]
+        )
 
         # Combine multi-scale features
         combined_dim = hidden_dim * len(kernel_sizes)
