@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """
 Integration tests for the data gateway module.
 
@@ -9,9 +8,7 @@ All adapters run in mock mode — no actual external system connections.
 """
 
 import sys
-from dataclasses import asdict
 from pathlib import Path
-from unittest.mock import AsyncMock
 
 import pytest
 
@@ -27,6 +24,7 @@ if str(_project_root) not in sys.path:
 # ===========================================================================
 # Base adapter classes
 # ===========================================================================
+
 
 class TestAdapterBaseClasses:
     """Test the data gateway base classes."""
@@ -67,7 +65,7 @@ class TestAdapterBaseClasses:
         assert batch.empty is True
 
     def test_health_status_dataclass(self):
-        from shared.data_gateway.base import HealthStatus, AdapterStatus
+        from shared.data_gateway.base import AdapterStatus, HealthStatus
 
         hs = HealthStatus(
             healthy=True,
@@ -83,41 +81,68 @@ class TestAdapterBaseClasses:
 # Adapter registry
 # ===========================================================================
 
+
 class TestAdapterRegistry:
     """Test the adapter registry lifecycle."""
 
     def test_register_type(self):
-        from shared.data_gateway.registry import AdapterRegistry
         from shared.data_gateway.base import ExternalSystemAdapter
+        from shared.data_gateway.registry import AdapterRegistry
 
         # Create a minimal concrete adapter for testing
         class DummyAdapter(ExternalSystemAdapter):
-            async def connect(self): pass
-            async def disconnect(self): pass
-            async def read_data(self, query): pass
-            async def write_data(self, data): pass
-            async def subscribe(self, topic, callback): pass
+            async def connect(self):
+                pass
+
+            async def disconnect(self):
+                pass
+
+            async def read_data(self, query):
+                pass
+
+            async def write_data(self, data):
+                pass
+
+            async def subscribe(self, topic, callback):
+                pass
+
             async def health_check(self):
-                from shared.data_gateway.base import HealthStatus, AdapterStatus
-                return HealthStatus(healthy=True, latency_ms=0, adapter_status=AdapterStatus.CONNECTED)
+                from shared.data_gateway.base import AdapterStatus, HealthStatus
+
+                return HealthStatus(
+                    healthy=True, latency_ms=0, adapter_status=AdapterStatus.CONNECTED
+                )
 
         registry = AdapterRegistry()
         registry.register_type("dummy", DummyAdapter)
         assert "dummy" in registry._types
 
     def test_register_overwrite_warning(self):
-        from shared.data_gateway.registry import AdapterRegistry
         from shared.data_gateway.base import ExternalSystemAdapter
+        from shared.data_gateway.registry import AdapterRegistry
 
         class A1(ExternalSystemAdapter):
-            async def connect(self): pass
-            async def disconnect(self): pass
-            async def read_data(self, query): pass
-            async def write_data(self, data): pass
-            async def subscribe(self, topic, callback): pass
+            async def connect(self):
+                pass
+
+            async def disconnect(self):
+                pass
+
+            async def read_data(self, query):
+                pass
+
+            async def write_data(self, data):
+                pass
+
+            async def subscribe(self, topic, callback):
+                pass
+
             async def health_check(self):
-                from shared.data_gateway.base import HealthStatus, AdapterStatus
-                return HealthStatus(healthy=True, latency_ms=0, adapter_status=AdapterStatus.CONNECTED)
+                from shared.data_gateway.base import AdapterStatus, HealthStatus
+
+                return HealthStatus(
+                    healthy=True, latency_ms=0, adapter_status=AdapterStatus.CONNECTED
+                )
 
         class A2(A1):
             pass
@@ -128,21 +153,35 @@ class TestAdapterRegistry:
         assert registry._types["adapter"] is A2
 
     def test_create_instance(self):
-        from shared.data_gateway.registry import AdapterRegistry
         from shared.data_gateway.base import ExternalSystemAdapter
+        from shared.data_gateway.registry import AdapterRegistry
 
         class DummyAdapter(ExternalSystemAdapter):
             def __init__(self, name=None, config=None):
                 self.name = name
                 self.config = config or {}
-            async def connect(self): pass
-            async def disconnect(self): pass
-            async def read_data(self, query): pass
-            async def write_data(self, data): pass
-            async def subscribe(self, topic, callback): pass
+
+            async def connect(self):
+                pass
+
+            async def disconnect(self):
+                pass
+
+            async def read_data(self, query):
+                pass
+
+            async def write_data(self, data):
+                pass
+
+            async def subscribe(self, topic, callback):
+                pass
+
             async def health_check(self):
-                from shared.data_gateway.base import HealthStatus, AdapterStatus
-                return HealthStatus(healthy=True, latency_ms=0, adapter_status=AdapterStatus.CONNECTED)
+                from shared.data_gateway.base import AdapterStatus, HealthStatus
+
+                return HealthStatus(
+                    healthy=True, latency_ms=0, adapter_status=AdapterStatus.CONNECTED
+                )
 
         registry = AdapterRegistry()
         registry.register_type("dummy", DummyAdapter)
@@ -154,6 +193,7 @@ class TestAdapterRegistry:
 # ===========================================================================
 # CIM exchange models
 # ===========================================================================
+
 
 class TestCIMExchangeModels:
     """Test the CIM data exchange models."""
@@ -203,6 +243,7 @@ class TestCIMExchangeModels:
 # Measurement exchange models
 # ===========================================================================
 
+
 class TestMeasurementExchange:
     """Test measurement data exchange models."""
 
@@ -219,7 +260,10 @@ class TestMeasurementExchange:
     def test_measurement_batch(self):
         try:
             from shared.data_gateway.exchange.measurement import (
-                MeasurementBatch, MeasurementPoint, MeasurementType, QualityFlag,
+                MeasurementBatch,
+                MeasurementPoint,
+                MeasurementType,
+                QualityFlag,
             )
         except ImportError:
             pytest.skip("MeasurementBatch not available")
@@ -241,6 +285,7 @@ class TestMeasurementExchange:
 # ===========================================================================
 # Event exchange models
 # ===========================================================================
+
 
 class TestEventExchange:
     """Test event exchange models."""
@@ -279,6 +324,7 @@ class TestEventExchange:
 # ===========================================================================
 # D5000 adapter models
 # ===========================================================================
+
 
 class TestD5000AdapterModels:
     """Test D5000 adapter data models."""
@@ -323,6 +369,7 @@ class TestD5000AdapterModels:
 # Huayun adapter models
 # ===========================================================================
 
+
 class TestHuayunAdapterModels:
     """Test Huayun adapter data models."""
 
@@ -362,6 +409,7 @@ class TestHuayunAdapterModels:
 # ===========================================================================
 # Internal event bus
 # ===========================================================================
+
 
 class TestInternalEventBus:
     """Test the unified internal event bus."""
@@ -414,6 +462,7 @@ class TestInternalEventBus:
 # ===========================================================================
 # Gateway config loading
 # ===========================================================================
+
 
 class TestGatewayConfig:
     """Test data gateway configuration loading."""
@@ -490,22 +539,26 @@ class TestGatewayConfig:
 # Cross-module import smoke tests
 # ===========================================================================
 
+
 class TestDataGatewayImports:
     """Verify that all data gateway modules are importable without error."""
 
     def test_base_module(self):
         from shared.data_gateway import base
+
         assert hasattr(base, "ExternalSystemAdapter")
         assert hasattr(base, "DataQuery")
         assert hasattr(base, "DataBatch")
 
     def test_registry_module(self):
         from shared.data_gateway import registry
+
         assert hasattr(registry, "AdapterRegistry")
 
     def test_exchange_cim(self):
         try:
             from shared.data_gateway.exchange import cim
+
             assert cim is not None
         except ImportError:
             pytest.skip("CIM exchange not available")
@@ -513,6 +566,7 @@ class TestDataGatewayImports:
     def test_exchange_measurement(self):
         try:
             from shared.data_gateway.exchange import measurement
+
             assert measurement is not None
         except ImportError:
             pytest.skip("Measurement exchange not available")
@@ -520,6 +574,7 @@ class TestDataGatewayImports:
     def test_exchange_event(self):
         try:
             from shared.data_gateway.exchange import event
+
             assert event is not None
         except ImportError:
             pytest.skip("Event exchange not available")
@@ -527,6 +582,7 @@ class TestDataGatewayImports:
     def test_d5000_adapter_package(self):
         try:
             from shared.data_gateway.adapters import d5000
+
             assert d5000 is not None
         except ImportError:
             pytest.skip("D5000 adapter package not available")
@@ -534,6 +590,7 @@ class TestDataGatewayImports:
     def test_huayun_adapter_package(self):
         try:
             from shared.data_gateway.adapters import huayun
+
             assert huayun is not None
         except ImportError:
             pytest.skip("Huayun adapter package not available")
@@ -541,6 +598,7 @@ class TestDataGatewayImports:
     def test_internal_event_bus(self):
         try:
             from shared.data_gateway.internal import event_bus
+
             assert event_bus is not None
         except ImportError:
             pytest.skip("Internal event bus not available")

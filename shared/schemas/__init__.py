@@ -75,7 +75,7 @@ class SchemaParseError(SchemaError):
     pass
 
 
-def load_schema(schema_name: str) -> Dict[str, Any]:
+def load_schema(schema_name: str) -> dict[str, Any]:
     """
     Load an Avro schema by name.
 
@@ -101,14 +101,14 @@ def load_schema(schema_name: str) -> Dict[str, Any]:
         raise SchemaNotFoundError(f"Schema file not found: {schema_file}")
 
     try:
-        with open(schema_file, "r", encoding="utf-8") as f:
+        with open(schema_file, encoding="utf-8") as f:
             schema = json.load(f)
         return schema
     except json.JSONDecodeError as e:
         raise SchemaParseError(f"Failed to parse schema '{schema_name}': {e}")
 
 
-def load_schema_from_file(file_path: Union[str, Path]) -> Dict[str, Any]:
+def load_schema_from_file(file_path: str | Path) -> dict[str, Any]:
     """
     Load an Avro schema from a specific file path.
 
@@ -128,14 +128,14 @@ def load_schema_from_file(file_path: Union[str, Path]) -> Dict[str, Any]:
         raise SchemaNotFoundError(f"Schema file not found: {path}")
 
     try:
-        with open(path, "r", encoding="utf-8") as f:
+        with open(path, encoding="utf-8") as f:
             schema = json.load(f)
         return schema
     except json.JSONDecodeError as e:
         raise SchemaParseError(f"Failed to parse schema file '{path}': {e}")
 
 
-def get_schema_for_topic(topic: str) -> Optional[Dict[str, Any]]:
+def get_schema_for_topic(topic: str) -> dict[str, Any] | None:
     """
     Get the Avro schema for a Kafka topic.
 
@@ -151,7 +151,7 @@ def get_schema_for_topic(topic: str) -> Optional[Dict[str, Any]]:
     return load_schema(schema_name)
 
 
-def list_schemas() -> List[str]:
+def list_schemas() -> list[str]:
     """
     List all available schema names.
 
@@ -194,8 +194,8 @@ class SchemaRegistry:
         Args:
             cache_enabled: Whether to cache loaded schemas (default: True)
         """
-        self._cache: Dict[str, Dict[str, Any]] = {}
-        self._avro_cache: Dict[str, Any] = {}
+        self._cache: dict[str, dict[str, Any]] = {}
+        self._avro_cache: dict[str, Any] = {}
         self._cache_enabled = cache_enabled
         self._avro_available = self._check_avro_available()
 
@@ -212,7 +212,7 @@ class SchemaRegistry:
             )
             return False
 
-    def get_schema(self, schema_name: str) -> Dict[str, Any]:
+    def get_schema(self, schema_name: str) -> dict[str, Any]:
         """
         Get a schema by name (with caching).
 
@@ -266,7 +266,7 @@ class SchemaRegistry:
 
         return avro_schema
 
-    def validate(self, schema_name: str, data: Dict[str, Any], strict: bool = False) -> bool:
+    def validate(self, schema_name: str, data: dict[str, Any], strict: bool = False) -> bool:
         """
         Validate data against a schema.
 
@@ -302,7 +302,7 @@ class SchemaRegistry:
                 raise SchemaValidationError(f"Validation error: {e}")
             return False
 
-    def _validate_avro(self, schema_name: str, data: Dict[str, Any], strict: bool) -> bool:
+    def _validate_avro(self, schema_name: str, data: dict[str, Any], strict: bool) -> bool:
         """Validate using Apache Avro library."""
         import io
 
@@ -323,7 +323,7 @@ class SchemaRegistry:
                 raise SchemaValidationError(f"Avro validation failed: {e}")
             return False
 
-    def _validate_basic(self, schema: Dict[str, Any], data: Dict[str, Any], strict: bool) -> bool:
+    def _validate_basic(self, schema: dict[str, Any], data: dict[str, Any], strict: bool) -> bool:
         """Basic validation without Avro library."""
         errors = []
 
@@ -368,7 +368,7 @@ class SchemaRegistry:
 
 
 # Default registry instance
-_default_registry: Optional[SchemaRegistry] = None
+_default_registry: SchemaRegistry | None = None
 
 
 def get_default_registry() -> SchemaRegistry:
