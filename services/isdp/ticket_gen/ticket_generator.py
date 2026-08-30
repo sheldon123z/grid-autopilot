@@ -7,7 +7,7 @@ data population, step ordering, and ticket numbering.
 
 from datetime import datetime
 from enum import Enum
-from typing import Any, Optional
+from typing import Any
 from uuid import uuid4
 
 from pydantic import BaseModel, Field, field_validator
@@ -45,14 +45,14 @@ class OperationStep(BaseModel):
 
     step_number: int = Field(..., ge=1, description="Step sequence number")
     content: str = Field(..., min_length=1, description="Step content description")
-    expected_result: Optional[str] = Field(default=None, description="Expected result")
-    equipment_id: Optional[str] = Field(default=None, description="Related equipment ID")
+    expected_result: str | None = Field(default=None, description="Expected result")
+    equipment_id: str | None = Field(default=None, description="Related equipment ID")
     is_key_step: bool = Field(default=False, description="Whether this is a key step")
     requires_verification: bool = Field(default=False, description="Requires verification")
-    execution_time: Optional[datetime] = Field(default=None, description="Actual execution time")
-    executor_name: Optional[str] = Field(default=None, description="Step executor name")
+    execution_time: datetime | None = Field(default=None, description="Actual execution time")
+    executor_name: str | None = Field(default=None, description="Step executor name")
     supervisor_confirmed: bool = Field(default=False, description="Supervisor confirmation")
-    remarks: Optional[str] = Field(default=None, description="Additional remarks")
+    remarks: str | None = Field(default=None, description="Additional remarks")
 
 
 class Signature(BaseModel):
@@ -60,9 +60,9 @@ class Signature(BaseModel):
 
     role: str = Field(..., description="Signer role (operator, supervisor, dispatcher)")
     name: str = Field(..., description="Signer name")
-    employee_id: Optional[str] = Field(default=None, description="Employee ID")
-    signature_time: Optional[datetime] = Field(default=None, description="Signature time")
-    signature_data: Optional[str] = Field(default=None, description="Digital signature data")
+    employee_id: str | None = Field(default=None, description="Employee ID")
+    signature_time: datetime | None = Field(default=None, description="Signature time")
+    signature_data: str | None = Field(default=None, description="Digital signature data")
     is_valid: bool = Field(default=False, description="Whether signature is valid")
 
 
@@ -71,11 +71,11 @@ class SafetyMeasure(BaseModel):
 
     measure_type: str = Field(..., description="Type of safety measure")
     description: str = Field(..., description="Measure description")
-    equipment_id: Optional[str] = Field(default=None, description="Related equipment")
-    location: Optional[str] = Field(default=None, description="Measure location")
+    equipment_id: str | None = Field(default=None, description="Related equipment")
+    location: str | None = Field(default=None, description="Measure location")
     verified: bool = Field(default=False, description="Whether measure is verified")
-    verified_by: Optional[str] = Field(default=None, description="Verifier name")
-    verified_time: Optional[datetime] = Field(default=None, description="Verification time")
+    verified_by: str | None = Field(default=None, description="Verifier name")
+    verified_time: datetime | None = Field(default=None, description="Verification time")
 
 
 class Ticket(BaseModel):
@@ -94,41 +94,41 @@ class Ticket(BaseModel):
 
     # Basic information
     title: str = Field(..., min_length=5, max_length=200, description="Ticket title")
-    description: Optional[str] = Field(default=None, description="Detailed description")
+    description: str | None = Field(default=None, description="Detailed description")
 
     # Time information
     created_at: datetime = Field(default_factory=datetime.now, description="Creation time")
     updated_at: datetime = Field(default_factory=datetime.now, description="Last update time")
-    issue_time: Optional[datetime] = Field(default=None, description="Issue time")
-    effective_time: Optional[datetime] = Field(default=None, description="Effective time")
-    expiry_time: Optional[datetime] = Field(default=None, description="Expiry time")
-    scheduled_start: Optional[datetime] = Field(default=None, description="Scheduled start")
-    scheduled_end: Optional[datetime] = Field(default=None, description="Scheduled end")
-    actual_start: Optional[datetime] = Field(default=None, description="Actual start time")
-    actual_end: Optional[datetime] = Field(default=None, description="Actual end time")
+    issue_time: datetime | None = Field(default=None, description="Issue time")
+    effective_time: datetime | None = Field(default=None, description="Effective time")
+    expiry_time: datetime | None = Field(default=None, description="Expiry time")
+    scheduled_start: datetime | None = Field(default=None, description="Scheduled start")
+    scheduled_end: datetime | None = Field(default=None, description="Scheduled end")
+    actual_start: datetime | None = Field(default=None, description="Actual start time")
+    actual_end: datetime | None = Field(default=None, description="Actual end time")
 
     # Personnel information
     operator_name: str = Field(..., description="Operator name")
-    operator_id: Optional[str] = Field(default=None, description="Operator employee ID")
+    operator_id: str | None = Field(default=None, description="Operator employee ID")
     supervisor_name: str = Field(..., description="Supervisor name")
-    supervisor_id: Optional[str] = Field(default=None, description="Supervisor employee ID")
-    dispatcher_name: Optional[str] = Field(default=None, description="Dispatcher name")
-    dispatcher_id: Optional[str] = Field(default=None, description="Dispatcher employee ID")
-    work_leader_name: Optional[str] = Field(default=None, description="Work leader name")
-    team_members: Optional[list[str]] = Field(default=None, description="Team member names")
+    supervisor_id: str | None = Field(default=None, description="Supervisor employee ID")
+    dispatcher_name: str | None = Field(default=None, description="Dispatcher name")
+    dispatcher_id: str | None = Field(default=None, description="Dispatcher employee ID")
+    work_leader_name: str | None = Field(default=None, description="Work leader name")
+    team_members: list[str] | None = Field(default=None, description="Team member names")
 
     # Equipment information
     equipment_name: str = Field(..., description="Equipment name")
-    equipment_id: Optional[str] = Field(default=None, description="Equipment ID")
-    voltage_level: Optional[str] = Field(default=None, description="Voltage level")
-    substation: Optional[str] = Field(default=None, description="Substation name")
-    bay: Optional[str] = Field(default=None, description="Bay name")
+    equipment_id: str | None = Field(default=None, description="Equipment ID")
+    voltage_level: str | None = Field(default=None, description="Voltage level")
+    substation: str | None = Field(default=None, description="Substation name")
+    bay: str | None = Field(default=None, description="Bay name")
 
     # Operation details
-    operation_type: Optional[str] = Field(default=None, description="Operation type")
-    operation_purpose: Optional[str] = Field(default=None, description="Operation purpose")
-    work_content: Optional[str] = Field(default=None, description="Work content")
-    risk_level: Optional[str] = Field(default=None, description="Risk level")
+    operation_type: str | None = Field(default=None, description="Operation type")
+    operation_purpose: str | None = Field(default=None, description="Operation purpose")
+    work_content: str | None = Field(default=None, description="Work content")
+    risk_level: str | None = Field(default=None, description="Risk level")
 
     # Steps and measures
     steps: list[OperationStep] = Field(default_factory=list, description="Operation steps")
@@ -138,7 +138,7 @@ class Ticket(BaseModel):
     signatures: list[Signature] = Field(default_factory=list, description="Signatures")
 
     # Additional data
-    dispatch_order_number: Optional[str] = Field(default=None, description="Dispatch order number")
+    dispatch_order_number: str | None = Field(default=None, description="Dispatch order number")
     related_tickets: list[str] = Field(default_factory=list, description="Related ticket IDs")
     attachments: list[str] = Field(default_factory=list, description="Attachment file paths")
     metadata: dict[str, Any] = Field(default_factory=dict, description="Additional metadata")
@@ -166,7 +166,7 @@ class Ticket(BaseModel):
     def add_step(
         self,
         content: str,
-        expected_result: Optional[str] = None,
+        expected_result: str | None = None,
         is_key_step: bool = False,
         **kwargs,
     ) -> OperationStep:
@@ -196,7 +196,7 @@ class Ticket(BaseModel):
         self.updated_at = datetime.now()
         return signature
 
-    def get_step(self, step_number: int) -> Optional[OperationStep]:
+    def get_step(self, step_number: int) -> OperationStep | None:
         """Get step by number."""
         for step in self.steps:
             if step.step_number == step_number:
@@ -263,7 +263,7 @@ class TicketNumberGenerator:
         self._counters: dict[str, int] = {}
 
     def generate(
-        self, ticket_type: TicketType, year: Optional[int] = None, sequence: Optional[int] = None
+        self, ticket_type: TicketType, year: int | None = None, sequence: int | None = None
     ) -> str:
         """
         Generate a new ticket number.

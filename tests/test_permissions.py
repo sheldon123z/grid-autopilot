@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """
 Permission System Unit Tests
 
@@ -12,17 +11,14 @@ Tests cover:
 - Global checker lifecycle
 """
 
-import asyncio
-from unittest.mock import patch
-
 import pytest
 
 from shared.security.permissions import (
+    ROLE_PERMISSIONS,
     Permission,
     PermissionChecker,
     PermissionDeniedError,
     Role,
-    ROLE_PERMISSIONS,
     UserContext,
     get_permission_checker,
     get_roles_for_permission,
@@ -30,7 +26,6 @@ from shared.security.permissions import (
     set_permission_checker,
     validate_permission_string,
 )
-
 
 # ============================================================================
 # Helpers
@@ -131,13 +126,17 @@ class TestUserContext:
         """has_any_permission returns True if any matches."""
         user = _make_user(roles=[Role.OPERATOR])
         assert user.has_any_permission([Permission.ALARM_READ, Permission.ALARM_WRITE]) is True
-        assert user.has_any_permission([Permission.ALARM_WRITE, Permission.DISPOSAL_EXECUTE]) is False
+        assert (
+            user.has_any_permission([Permission.ALARM_WRITE, Permission.DISPOSAL_EXECUTE]) is False
+        )
 
     def test_has_all_permissions(self):
         """has_all_permissions returns True only if all match."""
         user = _make_user(roles=[Role.ENGINEER])
         assert user.has_all_permissions([Permission.ALARM_READ, Permission.TICKET_CREATE]) is True
-        assert user.has_all_permissions([Permission.ALARM_READ, Permission.DISPOSAL_EXECUTE]) is False
+        assert (
+            user.has_all_permissions([Permission.ALARM_READ, Permission.DISPOSAL_EXECUTE]) is False
+        )
 
     def test_no_roles_no_permissions(self):
         """User without roles or permissions has nothing."""
@@ -204,7 +203,9 @@ class TestPermissionChecker:
         assert checker.check_permission(Permission.DISPOSAL_EXECUTE, raise_exception=False) is False
 
         # Explicit context: admin can
-        assert checker.check_permission(Permission.DISPOSAL_EXECUTE, user_context=admin_user) is True
+        assert (
+            checker.check_permission(Permission.DISPOSAL_EXECUTE, user_context=admin_user) is True
+        )
 
     def test_set_user_context(self):
         """set_user_context changes the default context."""
@@ -227,7 +228,10 @@ class TestPermissionChecker:
         user = _make_user(roles=[Role.OPERATOR])
         checker = PermissionChecker(user_context=user)
 
-        assert checker.check_any_permission([Permission.ALARM_READ, Permission.DISPOSAL_EXECUTE]) is True
+        assert (
+            checker.check_any_permission([Permission.ALARM_READ, Permission.DISPOSAL_EXECUTE])
+            is True
+        )
 
     def test_check_any_permission_none_match_raises(self):
         """check_any_permission raises when none match."""
@@ -291,10 +295,12 @@ class TestRequirePermissionDecorator:
     def teardown_method(self):
         """Reset global checker."""
         import shared.security.permissions as perm_module
+
         perm_module._global_checker = None
 
     def test_sync_function_authorized(self):
         """Decorated sync function executes when authorized."""
+
         @require_permission(Permission.ALARM_READ)
         def read_alarms(user_context):
             return "alarms"
@@ -305,6 +311,7 @@ class TestRequirePermissionDecorator:
 
     def test_sync_function_denied(self):
         """Decorated sync function raises when denied."""
+
         @require_permission(Permission.DISPOSAL_EXECUTE)
         def execute_disposal(user_context):
             return "executed"
@@ -316,6 +323,7 @@ class TestRequirePermissionDecorator:
     @pytest.mark.asyncio
     async def test_async_function_authorized(self):
         """Decorated async function executes when authorized."""
+
         @require_permission(Permission.TICKET_CREATE)
         async def create_ticket(user_context):
             return "ticket"
@@ -327,6 +335,7 @@ class TestRequirePermissionDecorator:
     @pytest.mark.asyncio
     async def test_async_function_denied(self):
         """Decorated async function raises when denied."""
+
         @require_permission(Permission.SYSTEM_ADMIN)
         async def admin_action(user_context):
             return "admin"
@@ -337,6 +346,7 @@ class TestRequirePermissionDecorator:
 
     def test_positional_user_context(self):
         """Decorator finds user_context in positional args."""
+
         @require_permission(Permission.ALARM_READ)
         def read_alarms(user_context):
             return "ok"
@@ -394,6 +404,7 @@ class TestGlobalChecker:
 
     def teardown_method(self):
         import shared.security.permissions as perm_module
+
         perm_module._global_checker = None
 
     def test_get_permission_checker_creates_default(self):

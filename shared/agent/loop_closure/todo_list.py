@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """
 TodoList Implementation for Agent Task Tracking.
 
@@ -11,7 +10,7 @@ from __future__ import annotations
 import uuid
 from datetime import datetime
 from enum import Enum
-from typing import Any, Optional
+from typing import Any
 
 from pydantic import BaseModel, Field
 
@@ -70,8 +69,8 @@ class TodoItem(BaseModel):
     metadata: dict[str, Any] = Field(default_factory=dict)
     created_at: datetime = Field(default_factory=datetime.utcnow)
     updated_at: datetime = Field(default_factory=datetime.utcnow)
-    completed_at: Optional[datetime] = None
-    result: Optional[Any] = None
+    completed_at: datetime | None = None
+    result: Any | None = None
 
     def is_terminal(self) -> bool:
         """Check if item is in a terminal state."""
@@ -106,7 +105,7 @@ class AgentTodoList:
         self,
         session_id: str,
         agent_id: str,
-        items: Optional[list[TodoItem]] = None,
+        items: list[TodoItem] | None = None,
     ):
         """
         Initialize a new todo list.
@@ -162,8 +161,8 @@ class AgentTodoList:
         title: str,
         description: str = "",
         priority: int = 3,
-        depends_on: Optional[list[str]] = None,
-        metadata: Optional[dict[str, Any]] = None,
+        depends_on: list[str] | None = None,
+        metadata: dict[str, Any] | None = None,
     ) -> TodoItem:
         """
         Add a single todo item dynamically.
@@ -191,9 +190,9 @@ class AgentTodoList:
     def update_todo(
         self,
         item_id: str,
-        status: Optional[TodoItemStatus] = None,
-        result: Optional[Any] = None,
-        metadata_update: Optional[dict[str, Any]] = None,
+        status: TodoItemStatus | None = None,
+        result: Any | None = None,
+        metadata_update: dict[str, Any] | None = None,
     ) -> TodoItem:
         """
         Update a todo item with status transition validation.
@@ -219,9 +218,7 @@ class AgentTodoList:
         # Validate status transition
         if status is not None and status != item.status:
             if not item.status.can_transition_to(status):
-                raise ValueError(
-                    f"Invalid status transition: {item.status} -> {status}"
-                )
+                raise ValueError(f"Invalid status transition: {item.status} -> {status}")
             item.status = status
 
             if status == TodoItemStatus.COMPLETED:
@@ -268,7 +265,7 @@ class AgentTodoList:
                 "terminal_ratio": 1.0,
             }
 
-        counts = {status: 0 for status in TodoItemStatus}
+        counts = dict.fromkeys(TodoItemStatus, 0)
         for item in self.items.values():
             counts[item.status] += 1
 
@@ -303,15 +300,14 @@ class AgentTodoList:
                 unmet = [
                     dep_id
                     for dep_id in item.depends_on
-                    if dep_id in self.items
-                    and not self.items[dep_id].is_terminal()
+                    if dep_id in self.items and not self.items[dep_id].is_terminal()
                 ]
                 if unmet:
                     blocked.append(item)
 
         return blocked
 
-    def get_next_actionable(self) -> Optional[TodoItem]:
+    def get_next_actionable(self) -> TodoItem | None:
         """
         Get the next actionable item based on priority and dependencies.
 
@@ -327,8 +323,7 @@ class AgentTodoList:
             # Check if all dependencies are completed
             if item.depends_on:
                 all_deps_complete = all(
-                    self.items.get(dep_id, TodoItem(title="")).status
-                    == TodoItemStatus.COMPLETED
+                    self.items.get(dep_id, TodoItem(title="")).status == TodoItemStatus.COMPLETED
                     for dep_id in item.depends_on
                 )
                 if not all_deps_complete:

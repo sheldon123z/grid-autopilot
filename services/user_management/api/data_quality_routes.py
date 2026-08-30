@@ -8,7 +8,6 @@ Permission requirement: admin:data_quality (not enforced yet)
 """
 
 import logging
-from typing import Optional
 
 from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel, Field
@@ -21,6 +20,7 @@ router = APIRouter(prefix="/api/v1/admin/data-quality", tags=["Data Quality"])
 # ---------------------------------------------------------------------------
 # Response models
 # ---------------------------------------------------------------------------
+
 
 class ColumnNullRate(BaseModel):
     column_name: str
@@ -81,8 +81,10 @@ class QualityOverviewResponse(BaseModel):
 # Helper
 # ---------------------------------------------------------------------------
 
+
 async def _get_raw():
     from database.connection import engine
+
     sa_conn = await engine.raw_connection()
     return sa_conn
 
@@ -90,6 +92,7 @@ async def _get_raw():
 # ---------------------------------------------------------------------------
 # Endpoints
 # ---------------------------------------------------------------------------
+
 
 @router.get("/null-rates/{table_name}", response_model=NullRateResponse)
 async def get_null_rates(table_name: str):
@@ -119,12 +122,14 @@ async def get_null_rates(table_name: str):
                 f'SELECT count(*) FROM "{table_name}" WHERE "{col}" IS NULL'
             )
             rate = round(null_count / max(total, 1) * 100, 2)
-            results.append(ColumnNullRate(
-                column_name=col,
-                total_rows=total,
-                null_count=null_count,
-                null_rate=rate,
-            ))
+            results.append(
+                ColumnNullRate(
+                    column_name=col,
+                    total_rows=total,
+                    null_count=null_count,
+                    null_rate=rate,
+                )
+            )
 
         return NullRateResponse(table_name=table_name, columns=results)
     except HTTPException:
@@ -139,7 +144,7 @@ async def get_null_rates(table_name: str):
 @router.get("/duplicates/{table_name}", response_model=DuplicateResponse)
 async def get_duplicates(
     table_name: str,
-    columns: Optional[str] = Query(None, description="Comma-separated column names to check"),
+    columns: str | None = Query(None, description="Comma-separated column names to check"),
 ):
     """
     Compute duplicate rate for specified columns (or all columns) in a table.
@@ -164,18 +169,18 @@ async def get_duplicates(
 
         results = []
         for col in col_names:
-            distinct = await raw.fetchval(
-                f'SELECT count(DISTINCT "{col}") FROM "{table_name}"'
-            )
+            distinct = await raw.fetchval(f'SELECT count(DISTINCT "{col}") FROM "{table_name}"')
             dup_count = total - distinct
             dup_rate = round(dup_count / max(total, 1) * 100, 2)
-            results.append(DuplicateInfo(
-                column_name=col,
-                total_rows=total,
-                distinct_count=distinct,
-                duplicate_count=dup_count,
-                duplicate_rate=dup_rate,
-            ))
+            results.append(
+                DuplicateInfo(
+                    column_name=col,
+                    total_rows=total,
+                    distinct_count=distinct,
+                    duplicate_count=dup_count,
+                    duplicate_rate=dup_rate,
+                )
+            )
 
         return DuplicateResponse(table_name=table_name, columns=results)
     except HTTPException:
@@ -245,15 +250,17 @@ async def check_foreign_key_integrity(
             if orphan_count > 0:
                 violation_count += 1
 
-            checks.append(ForeignKeyCheck(
-                constraint_name=fk["constraint_name"],
-                source_table=src_table,
-                source_column=src_col,
-                target_table=tgt_table,
-                target_column=tgt_col,
-                orphan_count=max(orphan_count, 0),
-                status=status,
-            ))
+            checks.append(
+                ForeignKeyCheck(
+                    constraint_name=fk["constraint_name"],
+                    source_table=src_table,
+                    source_column=src_col,
+                    target_table=tgt_table,
+                    target_column=tgt_col,
+                    orphan_count=max(orphan_count, 0),
+                    status=status,
+                )
+            )
 
         return ForeignKeyResponse(
             schema_name=schema,
@@ -289,14 +296,16 @@ async def get_quality_overview():
             try:
                 total = await raw.fetchval(f'SELECT count(*) FROM "{tname}"')
                 if total == 0:
-                    results.append(OverallQuality(
-                        table_name=tname,
-                        total_rows=0,
-                        columns_with_nulls=0,
-                        total_columns=0,
-                        avg_null_rate=0.0,
-                        quality_score=100.0,
-                    ))
+                    results.append(
+                        OverallQuality(
+                            table_name=tname,
+                            total_rows=0,
+                            columns_with_nulls=0,
+                            total_columns=0,
+                            avg_null_rate=0.0,
+                            quality_score=100.0,
+                        )
+                    )
                     continue
 
                 cols = await raw.fetch(
@@ -310,9 +319,7 @@ async def get_quality_overview():
 
                 for c in cols:
                     cn = c["column_name"]
-                    nc = await raw.fetchval(
-                        f'SELECT count(*) FROM "{tname}" WHERE "{cn}" IS NULL'
-                    )
+                    nc = await raw.fetchval(f'SELECT count(*) FROM "{tname}" WHERE "{cn}" IS NULL')
                     rate = nc / total * 100
                     null_rates.append(rate)
                     if nc > 0:
@@ -321,14 +328,16 @@ async def get_quality_overview():
                 avg_null = sum(null_rates) / len(null_rates) if null_rates else 0
                 quality = max(0, 100 - avg_null)
 
-                results.append(OverallQuality(
-                    table_name=tname,
-                    total_rows=total,
-                    columns_with_nulls=cols_with_nulls,
-                    total_columns=total_cols,
-                    avg_null_rate=round(avg_null, 2),
-                    quality_score=round(quality, 2),
-                ))
+                results.append(
+                    OverallQuality(
+                        table_name=tname,
+                        total_rows=total,
+                        columns_with_nulls=cols_with_nulls,
+                        total_columns=total_cols,
+                        avg_null_rate=round(avg_null, 2),
+                        quality_score=round(quality, 2),
+                    )
+                )
             except Exception as exc:
                 logger.warning("Quality check skipped for %s: %s", tname, exc)
 
