@@ -38,13 +38,11 @@ class ServiceConfig(BaseModel):
     port: int = Field(default=8203, ge=1024, le=65535, description="服务端口")
     log_level: str = Field(default="INFO", description="日志级别")
     enable_cors: bool = Field(default=True, description="启用CORS")
-    cors_allowed_origins: List[str] = Field(
+    cors_allowed_origins: list[str] = Field(
         default=["http://localhost:3000", "http://localhost:5173"],
         description="CORS allowed origins - must be explicit in production",
     )
-    cors_allow_credentials: bool = Field(
-        default=True, description="Allow credentials in CORS"
-    )
+    cors_allow_credentials: bool = Field(default=True, description="Allow credentials in CORS")
     max_workers: int = Field(default=4, description="最大工作线程数")
     history_retention_days: int = Field(default=30, description="诊断历史保留天数")
 
@@ -57,7 +55,7 @@ class ServiceConfig(BaseModel):
 
     @field_validator("cors_allowed_origins", mode="before")
     @classmethod
-    def parse_cors_origins(cls, v: Union[str, List[str]]) -> List[str]:
+    def parse_cors_origins(cls, v: str | list[str]) -> list[str]:
         """Parse CORS origins, supports comma-separated string."""
         if isinstance(v, str):
             return [origin.strip() for origin in v.split(",") if origin.strip()]
@@ -89,13 +87,13 @@ class AppConfig(BaseModel):
     service: ServiceConfig = Field(default_factory=ServiceConfig)
 
     # 外部服务配置
-    alarm_fusion_url: Optional[str] = Field(
+    alarm_fusion_url: str | None = Field(
         default="http://alarm-fusion:8201", description="告警汇聚服务URL"
     )
-    situation_url: Optional[str] = Field(
+    situation_url: str | None = Field(
         default="http://situation:8202", description="态势感知服务URL"
     )
-    knowledge_graph_url: Optional[str] = Field(
+    knowledge_graph_url: str | None = Field(
         default="http://knowledge:8007", description="知识图谱服务URL"
     )
 

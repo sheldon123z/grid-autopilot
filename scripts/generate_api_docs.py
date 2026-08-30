@@ -8,7 +8,7 @@ This script imports each FastAPI service and exports its OpenAPI schema to JSON.
 import json
 import sys
 from pathlib import Path
-from typing import List, Dict, Any
+from typing import Any, Dict, List
 
 # Add service paths
 BASE_DIR = Path(__file__).parent.parent
@@ -16,7 +16,7 @@ sys.path.insert(0, str(BASE_DIR))
 sys.path.insert(0, str(BASE_DIR / "shared"))
 
 
-def get_service_info() -> List[Dict[str, Any]]:
+def get_service_info() -> list[dict[str, Any]]:
     """Get information about all services."""
     return [
         # ISDP Services
@@ -169,7 +169,7 @@ def get_service_info() -> List[Dict[str, Any]]:
     ]
 
 
-def extract_openapi_schema(service_info: Dict[str, Any]) -> Dict[str, Any] | None:
+def extract_openapi_schema(service_info: dict[str, Any]) -> dict[str, Any] | None:
     """
     Extract OpenAPI schema from a service's FastAPI app.
 
@@ -237,14 +237,14 @@ def extract_openapi_schema(service_info: Dict[str, Any]) -> Dict[str, Any] | Non
             sys.path.remove(str(service_path.parent))
 
 
-def save_schema(schema: Dict[str, Any], output_path: Path):
+def save_schema(schema: dict[str, Any], output_path: Path):
     """Save OpenAPI schema to JSON file."""
     with open(output_path, "w", encoding="utf-8") as f:
         json.dump(schema, f, indent=2, ensure_ascii=False)
     print(f"  → Saved to: {output_path}")
 
 
-def generate_api_index(services: List[Dict[str, Any]], output_dir: Path):
+def generate_api_index(services: list[dict[str, Any]], output_dir: Path):
     """Generate an index page for all API documentation."""
     index_content = """# Grid AutoPilot - API Documentation
 
