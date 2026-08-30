@@ -11,7 +11,7 @@ python-dotenv>=1.0.0
 PyJWT>=2.8.0  # JWT token handling
 passlib[bcrypt]>=1.7.4  # Password hashing
 python-multipart>=0.0.6  # OAuth2 form data support
-cryptography>=41.0.0  # Symmetric encryption (Fernet, AES-256-GCM)
+cryptography>=50.0.1  # Symmetric encryption (Fernet, AES-256-GCM)
 
 # Configuration hot reload
 watchdog>=3.0.0  # File system event monitoring
