@@ -14,7 +14,7 @@ python-multipart>=0.0.6  # OAuth2 form data support
 cryptography>=41.0.0  # Symmetric encryption (Fernet, AES-256-GCM)
 
 # Configuration hot reload
-watchdog>=3.0.0  # File system event monitoring
+watchdog>=6.0.0  # File system event monitoring
 PyYAML>=6.0.1    # YAML configuration files
 
 # Observability and monitoring
