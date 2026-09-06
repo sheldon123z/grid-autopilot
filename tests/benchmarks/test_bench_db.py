@@ -8,11 +8,10 @@ overhead using mocked asyncpg pool to isolate repository logic.
 import asyncio
 import time
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime, timezone
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
-
 
 # ---------------------------------------------------------------------------
 # Mock asyncpg infrastructure
@@ -22,17 +21,20 @@ import pytest
 def _make_mock_pool(fetchrow_result=None, fetch_result=None, fetchval_result=0):
     """Create a mock asyncpg pool that returns pre-built results."""
     conn = AsyncMock()
-    conn.fetchrow = AsyncMock(return_value=fetchrow_result or {
-        "id": uuid.uuid4(),
-        "session_id": uuid.uuid4(),
-        "user_id": uuid.uuid4(),
-        "status": "running",
-        "title": "Test execution",
-        "source": "chat-agent",
-        "progress": 0,
-        "created_at": datetime.now(timezone.utc),
-        "updated_at": datetime.now(timezone.utc),
-    })
+    conn.fetchrow = AsyncMock(
+        return_value=fetchrow_result
+        or {
+            "id": uuid.uuid4(),
+            "session_id": uuid.uuid4(),
+            "user_id": uuid.uuid4(),
+            "status": "running",
+            "title": "Test execution",
+            "source": "chat-agent",
+            "progress": 0,
+            "created_at": datetime.now(UTC),
+            "updated_at": datetime.now(UTC),
+        }
+    )
     conn.fetch = AsyncMock(return_value=fetch_result or [])
     conn.fetchval = AsyncMock(return_value=fetchval_result)
     conn.execute = AsyncMock()
@@ -60,6 +62,7 @@ class TestExecutionRepositoryBenchmarks:
     @pytest.fixture
     def repo_and_pool(self):
         from chat.repositories.execution_repository import ExecutionRepository
+
         pool, conn = _make_mock_pool(fetchval_result=0)
         repo = ExecutionRepository(pool)
         return repo, pool, conn
@@ -83,9 +86,7 @@ class TestExecutionRepositoryBenchmarks:
         per_call = elapsed_ms / iterations
 
         # Repository overhead (sans DB) should be < 1ms
-        assert per_call < 1.0, (
-            f"create_execution overhead {per_call:.3f}ms > 1ms target"
-        )
+        assert per_call < 1.0, f"create_execution overhead {per_call:.3f}ms > 1ms target"
 
     def test_create_execution_with_benchmark(self, repo_and_pool, benchmark):
         """pytest-benchmark: create_execution."""
@@ -93,13 +94,15 @@ class TestExecutionRepositoryBenchmarks:
         session_id = uuid.uuid4()
         user_id = uuid.uuid4()
 
-        benchmark(lambda: asyncio.run(
-            repo.create_execution(
-                session_id=session_id,
-                user_id=user_id,
-                title="Benchmark",
+        benchmark(
+            lambda: asyncio.run(
+                repo.create_execution(
+                    session_id=session_id,
+                    user_id=user_id,
+                    title="Benchmark",
+                )
             )
-        ))
+        )
 
     @pytest.mark.asyncio
     async def test_get_execution_latency(self, repo_and_pool):
@@ -115,9 +118,7 @@ class TestExecutionRepositoryBenchmarks:
         elapsed_ms = (time.perf_counter() - start) * 1000
         per_call = elapsed_ms / iterations
 
-        assert per_call < 0.5, (
-            f"Mock fetchrow overhead {per_call:.3f}ms > 0.5ms"
-        )
+        assert per_call < 0.5, f"Mock fetchrow overhead {per_call:.3f}ms > 0.5ms"
 
 
 # ===========================================================================
@@ -131,6 +132,7 @@ class TestMessageRepositoryBenchmarks:
     @pytest.fixture
     def repo_and_pool(self):
         from chat.repositories.message_repository import MessageRepository
+
         pool, conn = _make_mock_pool(
             fetch_result=[
                 {
@@ -139,7 +141,7 @@ class TestMessageRepositoryBenchmarks:
                     "role": "user",
                     "content": f"Message {i}",
                     "tokens_used": 50,
-                    "created_at": datetime.now(timezone.utc),
+                    "created_at": datetime.now(UTC),
                 }
                 for i in range(20)
             ],
@@ -165,9 +167,7 @@ class TestMessageRepositoryBenchmarks:
         elapsed_ms = (time.perf_counter() - start) * 1000
         per_call = elapsed_ms / iterations
 
-        assert per_call < 1.0, (
-            f"create_message overhead {per_call:.3f}ms > 1ms"
-        )
+        assert per_call < 1.0, f"create_message overhead {per_call:.3f}ms > 1ms"
 
     @pytest.mark.asyncio
     async def test_get_messages_pagination_latency(self, repo_and_pool):
@@ -185,21 +185,21 @@ class TestMessageRepositoryBenchmarks:
         elapsed_ms = (time.perf_counter() - start) * 1000
         per_call = elapsed_ms / iterations
 
-        assert per_call < 1.0, (
-            f"get_messages overhead {per_call:.3f}ms > 1ms"
-        )
+        assert per_call < 1.0, f"get_messages overhead {per_call:.3f}ms > 1ms"
 
     def test_message_create_with_benchmark(self, repo_and_pool, benchmark):
         """pytest-benchmark: create_message."""
         repo, _, _ = repo_and_pool
 
-        benchmark(lambda: asyncio.run(
-            repo.create_message(
-                session_id="session-bench",
-                role="user",
-                content="Benchmark message",
+        benchmark(
+            lambda: asyncio.run(
+                repo.create_message(
+                    session_id="session-bench",
+                    role="user",
+                    content="Benchmark message",
+                )
             )
-        ))
+        )
 
 
 if __name__ == "__main__":

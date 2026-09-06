@@ -6,25 +6,25 @@
 支持并行处理多个模型生成任务
 """
 
-import sys
+import concurrent.futures
+import json
 import os
 import shutil
-import concurrent.futures
-from pathlib import Path
-from typing import List, Dict, Any
-from dataclasses import dataclass
-import time
-import json
+import sys
 import threading
+import time
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any, Dict, List
 
 # 添加 model-forge 到路径（独立仓库位于上层目录）
 project_root = Path(__file__).parent.parent
 model_forge_path = project_root.parent / "model-forge"
 sys.path.insert(0, str(model_forge_path))
 
+from dotenv import load_dotenv
 from model_forge import ModelForgePipeline, PipelineConfig
 from model_forge.core.prompt_generator import IndustryDomain, RenderStyle
-from dotenv import load_dotenv
 
 # 加载环境变量
 load_dotenv(project_root / ".env")
@@ -52,7 +52,7 @@ class ModelSpec:
 
 
 # 模型生成列表
-MODELS_TO_GENERATE: List[ModelSpec] = [
+MODELS_TO_GENERATE: list[ModelSpec] = [
     ModelSpec(
         folder_name="ct_220kv",
         display_name="电流互感器_220kV",
@@ -140,7 +140,7 @@ class ParallelModelGenerator:
             max_workers: 最大并行工作线程数（建议2-4，避免API限流）
         """
         self.max_workers = max_workers
-        self.results: Dict[str, Dict[str, Any]] = {}
+        self.results: dict[str, dict[str, Any]] = {}
         self.lock = threading.Lock()
 
         # 创建管道配置
@@ -156,7 +156,7 @@ class ParallelModelGenerator:
         """为每个线程创建独立的pipeline实例"""
         return ModelForgePipeline(self.config)
 
-    def _generate_single_model(self, spec: ModelSpec, index: int, total: int) -> Dict[str, Any]:
+    def _generate_single_model(self, spec: ModelSpec, index: int, total: int) -> dict[str, Any]:
         """
         生成单个模型
 
@@ -234,7 +234,7 @@ class ParallelModelGenerator:
                 "time": 0,
             }
 
-    def generate_all(self, models: List[ModelSpec] = None) -> List[Dict[str, Any]]:
+    def generate_all(self, models: list[ModelSpec] = None) -> list[dict[str, Any]]:
         """
         并行生成所有模型
 
@@ -289,7 +289,7 @@ class ParallelModelGenerator:
 
         return results
 
-    def _print_summary(self, results: List[Dict[str, Any]], total_time: float):
+    def _print_summary(self, results: list[dict[str, Any]], total_time: float):
         """打印生成汇总"""
         print("\n" + "=" * 70)
         print("生成汇总")
@@ -321,7 +321,7 @@ class ParallelModelGenerator:
         )
         print(f"总耗时: {total_time:.1f}秒 (并行加速 ~{self.max_workers}x)")
 
-    def _save_log(self, results: List[Dict[str, Any]], total_time: float):
+    def _save_log(self, results: list[dict[str, Any]], total_time: float):
         """保存生成日志"""
         log_file = OUTPUT_BASE / "batch_generation_log.json"
 

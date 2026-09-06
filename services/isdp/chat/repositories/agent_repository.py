@@ -9,7 +9,7 @@ Provides database operations for:
 - State checkpoint storage
 """
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime, timezone
 from typing import Any, Optional
 from uuid import UUID
 
@@ -38,16 +38,16 @@ class AgentRepository:
         session_id: UUID,
         caller_agent: str,
         callee_agent: str,
-        parent_span_id: Optional[str] = None,
-        user_id: Optional[UUID] = None,
-        input_summary: Optional[str] = None,
-        output_summary: Optional[str] = None,
+        parent_span_id: str | None = None,
+        user_id: UUID | None = None,
+        input_summary: str | None = None,
+        output_summary: str | None = None,
         status: str = "started",
-        error_message: Optional[str] = None,
-        duration_ms: Optional[int] = None,
+        error_message: str | None = None,
+        duration_ms: int | None = None,
         tokens_input: int = 0,
         tokens_output: int = 0,
-        metadata: Optional[dict] = None,
+        metadata: dict | None = None,
     ) -> dict[str, Any]:
         """Insert an audit log entry."""
         import json
@@ -65,11 +65,21 @@ class AgentRepository:
             )
             RETURNING id, created_at
             """,
-            trace_id, span_id, parent_span_id, session_id, user_id,
-            caller_agent, callee_agent,
-            (input_summary or "")[:500], (output_summary or "")[:500],
-            status, error_message, duration_ms,
-            tokens_input, tokens_output, json.dumps(metadata or {}),
+            trace_id,
+            span_id,
+            parent_span_id,
+            session_id,
+            user_id,
+            caller_agent,
+            callee_agent,
+            (input_summary or "")[:500],
+            (output_summary or "")[:500],
+            status,
+            error_message,
+            duration_ms,
+            tokens_input,
+            tokens_output,
+            json.dumps(metadata or {}),
         )
         return dict(row)
 
@@ -77,12 +87,12 @@ class AgentRepository:
         self,
         audit_id: UUID,
         *,
-        status: Optional[str] = None,
-        output_summary: Optional[str] = None,
-        error_message: Optional[str] = None,
-        duration_ms: Optional[int] = None,
-        tokens_input: Optional[int] = None,
-        tokens_output: Optional[int] = None,
+        status: str | None = None,
+        output_summary: str | None = None,
+        error_message: str | None = None,
+        duration_ms: int | None = None,
+        tokens_input: int | None = None,
+        tokens_output: int | None = None,
     ) -> None:
         """Update an audit log entry (e.g., on completion)."""
         updates = []
@@ -139,13 +149,13 @@ class AgentRepository:
             ORDER BY created_at ASC
             LIMIT $2 OFFSET $3
             """,
-            session_id, limit, offset,
+            session_id,
+            limit,
+            offset,
         )
         return [dict(r) for r in rows]
 
-    async def get_audit_logs_by_trace(
-        self, trace_id: str
-    ) -> list[dict[str, Any]]:
+    async def get_audit_logs_by_trace(self, trace_id: str) -> list[dict[str, Any]]:
         """Query audit logs for a trace (call chain)."""
         rows = await self._pool.fetch(
             """
@@ -167,12 +177,12 @@ class AgentRepository:
         session_id: UUID,
         trigger_reason: str,
         trigger_type: str,
-        user_id: Optional[UUID] = None,
-        context_summary: Optional[str] = None,
-        context_snapshot: Optional[dict] = None,
-        options: Optional[list[str]] = None,
-        recommended_option: Optional[str] = None,
-        confidence_score: Optional[float] = None,
+        user_id: UUID | None = None,
+        context_summary: str | None = None,
+        context_snapshot: dict | None = None,
+        options: list[str] | None = None,
+        recommended_option: str | None = None,
+        confidence_score: float | None = None,
         urgency: str = "medium",
         timeout_minutes: int = 10,
     ) -> dict[str, Any]:
@@ -191,10 +201,16 @@ class AgentRepository:
             )
             RETURNING *
             """,
-            session_id, user_id, trigger_reason, trigger_type,
-            context_summary, json.dumps(context_snapshot or {}),
+            session_id,
+            user_id,
+            trigger_reason,
+            trigger_type,
+            context_summary,
+            json.dumps(context_snapshot or {}),
             json.dumps(options or []),
-            recommended_option, confidence_score, urgency,
+            recommended_option,
+            confidence_score,
+            urgency,
             timeout_minutes,
         )
         return dict(row)
@@ -204,11 +220,11 @@ class AgentRepository:
         intervention_id: UUID,
         *,
         selected_option: str,
-        user_comment: Optional[str] = None,
-        responder_user_id: Optional[UUID] = None,
+        user_comment: str | None = None,
+        responder_user_id: UUID | None = None,
     ) -> dict[str, Any]:
         """Resolve a pending intervention."""
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         row = await self._pool.fetchrow(
             """
             UPDATE agent_interventions
@@ -221,16 +237,17 @@ class AgentRepository:
             WHERE id = $1 AND status = 'pending'
             RETURNING *
             """,
-            intervention_id, selected_option, user_comment,
-            responder_user_id, now,
+            intervention_id,
+            selected_option,
+            user_comment,
+            responder_user_id,
+            now,
         )
         if not row:
             return {}
         return dict(row)
 
-    async def get_pending_interventions(
-        self, session_id: UUID
-    ) -> list[dict[str, Any]]:
+    async def get_pending_interventions(self, session_id: UUID) -> list[dict[str, Any]]:
         """Get all pending interventions for a session."""
         rows = await self._pool.fetch(
             """
@@ -280,8 +297,8 @@ class AgentRepository:
         self,
         *,
         session_id: UUID,
-        title: Optional[str] = None,
-        description: Optional[str] = None,
+        title: str | None = None,
+        description: str | None = None,
     ) -> dict[str, Any]:
         """Create a new TodoList."""
         row = await self._pool.fetchrow(
@@ -290,7 +307,9 @@ class AgentRepository:
             VALUES ($1, $2, $3)
             RETURNING *
             """,
-            session_id, title, description,
+            session_id,
+            title,
+            description,
         )
         return dict(row)
 
@@ -301,7 +320,7 @@ class AgentRepository:
         session_id: UUID,
         description: str,
         priority: int = 5,
-        blocked_by: Optional[list[UUID]] = None,
+        blocked_by: list[UUID] | None = None,
     ) -> dict[str, Any]:
         """Add an item to a TodoList."""
         row = await self._pool.fetchrow(
@@ -310,7 +329,11 @@ class AgentRepository:
             VALUES ($1, $2, $3, $4, $5)
             RETURNING *
             """,
-            list_id, session_id, description, priority, blocked_by or [],
+            list_id,
+            session_id,
+            description,
+            priority,
+            blocked_by or [],
         )
         # Update list count
         await self._pool.execute(
@@ -327,10 +350,10 @@ class AgentRepository:
         self,
         item_id: UUID,
         status: str,
-        result_summary: Optional[str] = None,
+        result_summary: str | None = None,
     ) -> dict[str, Any]:
         """Update a TodoItem's status."""
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         completed_at = now if status == "completed" else None
 
         row = await self._pool.fetchrow(
@@ -340,7 +363,10 @@ class AgentRepository:
             WHERE id = $1
             RETURNING *
             """,
-            item_id, status, result_summary, completed_at,
+            item_id,
+            status,
+            result_summary,
+            completed_at,
         )
 
         if row and status == "completed":
@@ -355,9 +381,7 @@ class AgentRepository:
 
         return dict(row) if row else {}
 
-    async def get_todo_list_with_items(
-        self, list_id: UUID
-    ) -> dict[str, Any]:
+    async def get_todo_list_with_items(self, list_id: UUID) -> dict[str, Any]:
         """Get a TodoList with all its items."""
         list_row = await self._pool.fetchrow(
             "SELECT * FROM agent_todo_lists WHERE id = $1", list_id
@@ -377,9 +401,7 @@ class AgentRepository:
         result["items"] = [dict(i) for i in items]
         return result
 
-    async def get_session_todo_lists(
-        self, session_id: UUID
-    ) -> list[dict[str, Any]]:
+    async def get_session_todo_lists(self, session_id: UUID) -> list[dict[str, Any]]:
         """Get all TodoLists for a session."""
         rows = await self._pool.fetch(
             """
@@ -411,13 +433,13 @@ class AgentRepository:
             SET agent_mode = $3, updated_at = NOW()
             RETURNING *
             """,
-            session_id, user_id, agent_mode,
+            session_id,
+            user_id,
+            agent_mode,
         )
         return dict(row)
 
-    async def get_agent_session(
-        self, session_id: UUID
-    ) -> Optional[dict[str, Any]]:
+    async def get_agent_session(self, session_id: UUID) -> dict[str, Any] | None:
         """Get an agent session by session ID."""
         row = await self._pool.fetchrow(
             "SELECT * FROM agent_sessions WHERE session_id = $1",
@@ -447,13 +469,15 @@ class AgentRepository:
                 last_activity_at = NOW()
             WHERE session_id = $1
             """,
-            session_id, agent_calls_delta, interventions_delta,
-            tokens_input_delta, tokens_output_delta, duration_ms_delta,
+            session_id,
+            agent_calls_delta,
+            interventions_delta,
+            tokens_input_delta,
+            tokens_output_delta,
+            duration_ms_delta,
         )
 
-    async def expire_idle_sessions(
-        self, idle_minutes: int = 30
-    ) -> int:
+    async def expire_idle_sessions(self, idle_minutes: int = 30) -> int:
         """Mark idle sessions as expired."""
         result = await self._pool.execute(
             """
@@ -471,9 +495,7 @@ class AgentRepository:
     # Agent Configs
     # =========================================================================
 
-    async def get_active_config(
-        self, config_key: str
-    ) -> Optional[dict[str, Any]]:
+    async def get_active_config(self, config_key: str) -> dict[str, Any] | None:
         """Get the active configuration for a key."""
         row = await self._pool.fetchrow(
             """
@@ -491,46 +513,48 @@ class AgentRepository:
         config_key: str,
         config_data: dict,
         *,
-        description: Optional[str] = None,
-        created_by: Optional[UUID] = None,
+        description: str | None = None,
+        created_by: UUID | None = None,
     ) -> dict[str, Any]:
         """Save a new config version (deactivates previous)."""
         import json
 
-        async with self._pool.acquire() as conn:
-            async with conn.transaction():
-                # Get next version
-                current = await conn.fetchval(
-                    """
+        async with self._pool.acquire() as conn, conn.transaction():
+            # Get next version
+            current = await conn.fetchval(
+                """
                     SELECT MAX(version) FROM agent_configs
                     WHERE config_key = $1
                     """,
-                    config_key,
-                )
-                next_version = (current or 0) + 1
+                config_key,
+            )
+            next_version = (current or 0) + 1
 
-                # Deactivate previous
-                await conn.execute(
-                    """
+            # Deactivate previous
+            await conn.execute(
+                """
                     UPDATE agent_configs
                     SET is_active = false
                     WHERE config_key = $1 AND is_active = true
                     """,
-                    config_key,
-                )
+                config_key,
+            )
 
-                # Insert new version
-                row = await conn.fetchrow(
-                    """
+            # Insert new version
+            row = await conn.fetchrow(
+                """
                     INSERT INTO agent_configs (
                         config_key, version, config_data, description, created_by
                     ) VALUES ($1, $2, $3::jsonb, $4, $5)
                     RETURNING *
                     """,
-                    config_key, next_version, json.dumps(config_data),
-                    description, created_by,
-                )
-                return dict(row)
+                config_key,
+                next_version,
+                json.dumps(config_data),
+                description,
+                created_by,
+            )
+            return dict(row)
 
     # =========================================================================
     # Checkpoints
@@ -543,8 +567,8 @@ class AgentRepository:
         thread_id: str,
         checkpoint_id: str,
         state_data: dict,
-        step_label: Optional[str] = None,
-        agent_name: Optional[str] = None,
+        step_label: str | None = None,
+        agent_name: str | None = None,
     ) -> dict[str, Any]:
         """Save a state checkpoint."""
         import json
@@ -566,15 +590,17 @@ class AgentRepository:
                 agent_name = $7
             RETURNING *
             """,
-            session_id, thread_id, checkpoint_id,
-            state_json, state_size,
-            step_label, agent_name,
+            session_id,
+            thread_id,
+            checkpoint_id,
+            state_json,
+            state_size,
+            step_label,
+            agent_name,
         )
         return dict(row)
 
-    async def get_latest_checkpoint(
-        self, session_id: UUID
-    ) -> Optional[dict[str, Any]]:
+    async def get_latest_checkpoint(self, session_id: UUID) -> dict[str, Any] | None:
         """Get the most recent checkpoint for a session."""
         row = await self._pool.fetchrow(
             """
@@ -587,9 +613,7 @@ class AgentRepository:
         )
         return dict(row) if row else None
 
-    async def list_checkpoints(
-        self, session_id: UUID
-    ) -> list[dict[str, Any]]:
+    async def list_checkpoints(self, session_id: UUID) -> list[dict[str, Any]]:
         """List all checkpoints for a session."""
         rows = await self._pool.fetch(
             """
