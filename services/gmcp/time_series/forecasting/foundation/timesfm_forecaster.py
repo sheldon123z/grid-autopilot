@@ -14,10 +14,8 @@ HuggingFace: google/timesfm-1.0-200m
 from __future__ import annotations
 
 import logging
-from typing import Any
 
 import numpy as np
-
 from forecasting.base import ForecastOutput, ForecastRequest, ModelCategory, ModelInfo
 from forecasting.deep.base_deep_forecaster import BaseDeepForecaster
 
@@ -129,7 +127,7 @@ class TimesFMForecaster(BaseDeepForecaster):
         import torch
 
         # Prepare input
-        context = data[-self.context_length:] if len(data) > self.context_length else data
+        context = data[-self.context_length :] if len(data) > self.context_length else data
 
         # Normalize
         mean = np.mean(context)
@@ -194,10 +192,10 @@ class TimesFMForecaster(BaseDeepForecaster):
         # Weighted ensemble
         weights = [0.3, 0.2, 0.3, 0.2]
         predictions = (
-            weights[0] * trend_pred +
-            weights[1] * es_pred +
-            weights[2] * seasonal_pred +
-            weights[3] * drift_pred
+            weights[0] * trend_pred
+            + weights[1] * es_pred
+            + weights[2] * seasonal_pred
+            + weights[3] * drift_pred
         )
 
         timestamps = self._generate_timestamps(request, horizon)

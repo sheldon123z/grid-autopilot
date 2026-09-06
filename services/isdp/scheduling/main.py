@@ -12,16 +12,16 @@ import uuid
 from contextlib import asynccontextmanager
 from datetime import datetime
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any
 
 from fastapi import (
     BackgroundTasks,
     Depends,
     FastAPI,
     HTTPException,
-    Path as FastAPIPath,
-    Query,
 )
+from fastapi import Path as FastAPIPath
+from fastapi import Query
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
@@ -39,40 +39,39 @@ if not os.environ.get("PYTHONPATH"):
         sys.path.insert(0, str(_service_dir))
 # ==============================================================================
 
-from config import get_config
-from agent import SchedulingAgent, PlanState, PlanningPhase
-from plan_generator import (
-    PlanGenerator,
-    PlanGenerationRequest,
-    SchedulingPlan,
-    SchedulingTask,
+from agent import PlanningPhase, PlanState, SchedulingAgent
+from auth import (
+    TokenData,
+    get_current_user_with_org,
 )
+from auth.integration_template import setup_service_auth
+from config import get_config
 from constraint_checker import ConstraintChecker
 
 # Shared infrastructure modules
 from errors import (
     GridAutopilotError,
-    ServiceUnavailableError,
     NotFoundError,
+    ServiceUnavailableError,
     ValidationError,
     setup_fastapi_error_handlers,
 )
 from health import (
     HealthChecker,
 )
+from plan_generator import (
+    PlanGenerationRequest,
+    PlanGenerator,
+    SchedulingPlan,
+    SchedulingTask,
+)
 from telemetry import (
-    setup_tracing,
-    setup_fastapi_tracing,
-    trace_async_function,
     add_span_attribute,
     add_span_event,
+    setup_fastapi_tracing,
+    setup_tracing,
+    trace_async_function,
 )
-from auth import (
-    get_current_user_with_org,
-    TokenData,
-)
-from auth.integration_template import setup_service_auth
-
 
 # Configure logging
 logging.basicConfig(
@@ -84,7 +83,7 @@ logger = logging.getLogger(__name__)
 # In-memory storage for plans (use database in production)
 _plans_store: dict[str, SchedulingPlan] = {}
 _agent_sessions: dict[str, PlanState] = {}
-_health_checker: Optional[HealthChecker] = None
+_health_checker: HealthChecker | None = None
 
 
 # Request/Response Models
@@ -110,8 +109,8 @@ class ScheduleRequest(BaseModel):
     equipment_ids: list[str] = Field(
         description="Equipment IDs to work on", examples=[["T1-220kV", "CB1-220kV"]]
     )
-    start_time: Optional[datetime] = Field(default=None, description="Requested start time")
-    end_time: Optional[datetime] = Field(default=None, description="Requested end/deadline time")
+    start_time: datetime | None = Field(default=None, description="Requested start time")
+    end_time: datetime | None = Field(default=None, description="Requested end/deadline time")
     priority: int = Field(default=5, ge=1, le=10, description="Operation priority")
     resources: list[str] = Field(default_factory=list, description="Available resources")
     personnel: list[str] = Field(default_factory=list, description="Available personnel")
@@ -133,8 +132,8 @@ class ScheduleResponse(BaseModel):
     plan_id: str = Field(description="Generated plan ID")
     status: str = Field(description="Plan status")
     message: str = Field(description="Status message")
-    plan: Optional[SchedulingPlan] = Field(default=None, description="Full plan")
-    agent_session_id: Optional[str] = Field(default=None, description="Agent session ID")
+    plan: SchedulingPlan | None = Field(default=None, description="Full plan")
+    agent_session_id: str | None = Field(default=None, description="Agent session ID")
 
 
 class ValidateRequest(BaseModel):
@@ -146,8 +145,8 @@ class ValidateRequest(BaseModel):
         check_types: Types of checks to perform.
     """
 
-    plan_id: Optional[str] = Field(default=None, description="Plan ID to validate")
-    plan: Optional[SchedulingPlan] = Field(default=None, description="Inline plan to validate")
+    plan_id: str | None = Field(default=None, description="Plan ID to validate")
+    plan: SchedulingPlan | None = Field(default=None, description="Inline plan to validate")
     check_types: list[str] = Field(
         default_factory=lambda: ["time", "resource", "safety", "sequence"],
         description="Types of checks to perform",
@@ -501,7 +500,7 @@ async def validate_plan(
     add_span_attribute("organization_id", str(current_user.organization_id))
 
     # Get plan to validate
-    plan: Optional[SchedulingPlan] = None
+    plan: SchedulingPlan | None = None
 
     if request.plan_id:
         plan = _plans_store.get(request.plan_id)
@@ -583,7 +582,7 @@ async def get_plan(
 @app.get("/v1/plans", response_model=PlanListResponse, tags=["Scheduling"])
 async def list_plans(
     current_user: TokenData = Depends(get_current_user_with_org),
-    status: Optional[str] = Query(default=None, description="Filter by status"),
+    status: str | None = Query(default=None, description="Filter by status"),
     page: int = Query(default=1, ge=1, description="Page number"),
     page_size: int = Query(default=20, ge=1, le=100, description="Page size"),
 ) -> PlanListResponse:
@@ -671,14 +670,14 @@ class ApproveRejectRequest(BaseModel):
         approved_by: User who approved/rejected.
     """
 
-    reason: Optional[str] = Field(default=None, description="Reason for the action")
-    approved_by: Optional[str] = Field(default=None, description="User who performed the action")
+    reason: str | None = Field(default=None, description="Reason for the action")
+    approved_by: str | None = Field(default=None, description="User who performed the action")
 
 
 @app.post("/v1/plans/{plan_id}/approve", response_model=SchedulingPlan, tags=["Scheduling"])
 async def approve_plan(
     plan_id: str = FastAPIPath(description="Plan ID to approve"),
-    request: Optional[ApproveRejectRequest] = None,
+    request: ApproveRejectRequest | None = None,
     current_user: TokenData = Depends(get_current_user_with_org),
 ) -> SchedulingPlan:
     """Approve a scheduling plan.
@@ -733,7 +732,7 @@ async def approve_plan(
 @app.post("/v1/plans/{plan_id}/reject", response_model=SchedulingPlan, tags=["Scheduling"])
 async def reject_plan(
     plan_id: str = FastAPIPath(description="Plan ID to reject"),
-    request: Optional[ApproveRejectRequest] = None,
+    request: ApproveRejectRequest | None = None,
     current_user: TokenData = Depends(get_current_user_with_org),
 ) -> SchedulingPlan:
     """Reject a scheduling plan.
@@ -868,7 +867,7 @@ def _convert_agent_state_to_plan(state: PlanState, request: ScheduleRequest) -> 
     Returns:
         Scheduling plan created from agent state.
     """
-    from plan_generator import TaskType, TaskStatus
+    from plan_generator import TaskStatus, TaskType
 
     plan = SchedulingPlan(
         name=f"AI Plan - {request.operation_type.title()}",
