@@ -1,16 +1,10 @@
 """Tests for FCDS diagnosis fault_locator.py."""
 
-import pytest
 from datetime import datetime
 
-from fault_locator import (
-    FaultLocation,
-    FaultLocator,
-    LocationMethod,
-    MeasurementData,
-    MockFaultLocator,
-    TopologyInfo,
-)
+import pytest
+from fault_locator import (FaultLocation, FaultLocator, LocationMethod,
+                           MeasurementData, MockFaultLocator, TopologyInfo)
 
 
 class TestLocationMethod:

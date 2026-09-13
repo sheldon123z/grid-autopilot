@@ -64,10 +64,10 @@ class SemanticAggregator:
 
     def __init__(
         self,
-        config: Optional[SemanticConfig] = None,
-        temporal_grouper: Optional[TemporalGrouper] = None,
-        spatial_correlator: Optional[SpatialCorrelator] = None,
-        llm_client: Optional[Any] = None,
+        config: SemanticConfig | None = None,
+        temporal_grouper: TemporalGrouper | None = None,
+        spatial_correlator: SpatialCorrelator | None = None,
+        llm_client: Any | None = None,
     ):
         """Initialize semantic aggregator.
 
@@ -97,7 +97,7 @@ class SemanticAggregator:
     async def aggregate(
         self,
         alarms: list[RawAlarm],
-        topology_context: Optional[dict[str, Any]] = None,
+        topology_context: dict[str, Any] | None = None,
     ) -> list[AggregatedAlarm]:
         """Aggregate alarms into semantic groups.
 
