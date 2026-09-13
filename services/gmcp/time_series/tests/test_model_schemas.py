@@ -22,7 +22,6 @@ from models_store.schemas import (
     TrainingInfoSchema,
 )
 
-
 # ============================================================================
 # HyperparametersSchema
 # ============================================================================
@@ -83,9 +82,7 @@ class TestTrainingInfoSchema:
         assert ti.metrics == {}
 
     def test_custom_metrics(self):
-        ti = TrainingInfoSchema(
-            dataset="ETTh1", metrics={"mse": 0.35, "mae": 0.42}
-        )
+        ti = TrainingInfoSchema(dataset="ETTh1", metrics={"mse": 0.35, "mae": 0.42})
         assert ti.dataset == "ETTh1"
         assert ti.metrics["mse"] == 0.35
 
@@ -176,9 +173,7 @@ class TestModelSection:
             ModelSection(name="m", class_name="C", task_name="invalid_task")
 
     def test_description_zh(self):
-        ms = ModelSection(
-            name="m", class_name="C", description_zh="DLinear 长期预测模型"
-        )
+        ms = ModelSection(name="m", class_name="C", description_zh="DLinear 长期预测模型")
         assert ms.description_zh == "DLinear 长期预测模型"
 
 
