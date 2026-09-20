@@ -13,7 +13,8 @@ sys.path.insert(0, str(Path(__file__).parent.parent.parent.parent))
 
 from services.fcds.decision.action_validator import ActionValidator
 from services.fcds.decision.config import ServiceConfig
-from services.fcds.decision.decision_generator import DecisionGenerator, DecisionRequest
+from services.fcds.decision.decision_generator import (DecisionGenerator,
+                                                       DecisionRequest)
 from services.fcds.decision.environment import MockGridEnvironment
 from services.fcds.decision.mappo_agent import MAPPOCoordinator
 
@@ -102,7 +103,8 @@ def test_validation() -> None:
     """Test action validation."""
     print_section("Test 2: Action Validation")
 
-    from services.fcds.decision.environment import Action, GridState, OperationType
+    from services.fcds.decision.environment import (Action, GridState,
+                                                    OperationType)
 
     # Create test state
     state = GridState(
@@ -170,7 +172,8 @@ def test_reward_calculation() -> None:
     """Test reward calculation."""
     print_section("Test 3: Reward Calculation")
 
-    from services.fcds.decision.reward import GridMetrics, RewardCalculator, RewardConfig
+    from services.fcds.decision.reward import (GridMetrics, RewardCalculator,
+                                               RewardConfig)
 
     # Create reward calculator
     config = RewardConfig()
@@ -228,7 +231,9 @@ def test_environment() -> None:
     """Test grid environment."""
     print_section("Test 4: Grid Environment Simulation")
 
-    from services.fcds.decision.environment import Action, MockGridEnvironment, OperationType
+    from services.fcds.decision.environment import (Action,
+                                                    MockGridEnvironment,
+                                                    OperationType)
 
     env = MockGridEnvironment()
 
