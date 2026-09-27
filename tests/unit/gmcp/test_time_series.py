@@ -1,8 +1,9 @@
 """Tests for GMCP Time-Series Service - Standalone Tests."""
 
 import math
-from typing import List, Dict, Any, Optional
 from enum import Enum
+from typing import Any
+
 from pydantic import BaseModel
 
 
@@ -20,13 +21,13 @@ class AnomalyResult(BaseModel):
     """Anomaly detection result."""
 
     is_anomaly: bool
-    anomaly_type: Optional[AnomalyType] = None
+    anomaly_type: AnomalyType | None = None
     anomaly_score: float
     threshold: float
     confidence: float
     explanation: str = ""
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         return {
             "is_anomaly": self.is_anomaly,
             "anomaly_type": self.anomaly_type.value if self.anomaly_type else None,
@@ -53,7 +54,7 @@ class AnomalyDetector:
         self._running_var = 0.0
         self._sample_count = 0
 
-    def detect(self, values: List[float]) -> List[AnomalyResult]:
+    def detect(self, values: list[float]) -> list[AnomalyResult]:
         """Detect anomalies in a list of values."""
         results = []
 
@@ -111,7 +112,7 @@ class TimeSeriesImputer:
     def __init__(self, method: str = "linear"):
         self.method = method
 
-    def impute(self, data: List[float]) -> List[float]:
+    def impute(self, data: list[float]) -> list[float]:
         """Impute missing values (NaN)."""
         result = data.copy()
 
@@ -149,7 +150,7 @@ class OutlierDetector:
         self.method = method
         self.threshold = threshold
 
-    def detect(self, data: List[float]) -> List[int]:
+    def detect(self, data: list[float]) -> list[int]:
         """Detect outlier indices."""
         if len(data) < 2:
             return []
@@ -184,8 +185,8 @@ class TimeSeriesAligner:
 
     def align(
         self,
-        timestamps: List[float],
-        values: List[float],
+        timestamps: list[float],
+        values: list[float],
     ) -> tuple:
         """Align time series to target frequency."""
         if not timestamps or not values:
@@ -213,8 +214,8 @@ class TimeSeriesAligner:
     def _interpolate(
         self,
         t: float,
-        timestamps: List[float],
-        values: List[float],
+        timestamps: list[float],
+        values: list[float],
     ) -> float:
         """Interpolate value at time t."""
         for i in range(len(timestamps) - 1):
@@ -227,10 +228,10 @@ class TimeSeriesAligner:
 class StatisticalFeatureExtractor:
     """Statistical feature extraction."""
 
-    def __init__(self, window_sizes: Optional[List[int]] = None):
+    def __init__(self, window_sizes: list[int] | None = None):
         self.window_sizes = window_sizes or [5, 10, 20]
 
-    def extract(self, data: List[float]) -> Dict[str, float]:
+    def extract(self, data: list[float]) -> dict[str, float]:
         """Extract basic statistical features."""
         n = len(data)
         if n == 0:
@@ -248,7 +249,7 @@ class StatisticalFeatureExtractor:
             "range": max(data) - min(data),
         }
 
-    def extract_windowed(self, data: List[float]) -> Dict[str, float]:
+    def extract_windowed(self, data: list[float]) -> dict[str, float]:
         """Extract windowed features."""
         features = self.extract(data)
 

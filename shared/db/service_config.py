@@ -9,7 +9,6 @@ and teardown.
 
 import logging
 from contextlib import asynccontextmanager
-from typing import Optional
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -36,7 +35,7 @@ class ServiceDatabaseConfig(BaseSettings):
     DB_HOST: str = "localhost"
     DB_PORT: int = 5432
     DB_USER: str = "grid_user"
-    DB_PASSWORD: Optional[str] = "grid_password_change_me"
+    DB_PASSWORD: str | None = "grid_password_change_me"
     DB_NAME: str = "grid_autopilot"
 
     # Connection pool sizing
