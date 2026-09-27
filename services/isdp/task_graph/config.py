@@ -14,7 +14,7 @@ def _convert_database_url(url: str) -> str:
         return url
     if url.startswith("postgres://"):
         return url.replace("postgres://", "postgresql+asyncpg://", 1)
-    elif url.startswith("postgresql://") and "+asyncpg" not in url:
+    if url.startswith("postgresql://") and "+asyncpg" not in url:
         return url.replace("postgresql://", "postgresql+asyncpg://", 1)
     return url
 
@@ -68,5 +68,7 @@ def get_config() -> ServiceConfig:
         max_concurrent_tasks=int(os.getenv("TASK_GRAPH_MAX_CONCURRENT", "50")),
         task_timeout_seconds=int(os.getenv("TASK_GRAPH_TIMEOUT", "3600")),
         db_url=_get_database_url(),
-        jwt_secret_key=os.getenv("JWT_SECRET_KEY", "DEV_ONLY_INSECURE_KEY_DO_NOT_USE_IN_PRODUCTION"),
+        jwt_secret_key=os.getenv(
+            "JWT_SECRET_KEY", "DEV_ONLY_INSECURE_KEY_DO_NOT_USE_IN_PRODUCTION"
+        ),
     )

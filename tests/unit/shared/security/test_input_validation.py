@@ -11,17 +11,10 @@ import uuid
 import pytest
 
 from shared.security.input_validation import (
-    MAX_CONTENT_DISPOSITION_FILENAME_LENGTH,
-    MAX_FILENAME_LENGTH,
-    sanitize_content_disposition_filename,
-    sanitize_filename,
-    strip_html_tags,
-    validate_enum_value,
-    validate_storage_path,
-    validate_string_input,
-    validate_uuid_format,
-)
-
+    MAX_CONTENT_DISPOSITION_FILENAME_LENGTH, MAX_FILENAME_LENGTH,
+    sanitize_content_disposition_filename, sanitize_filename, strip_html_tags,
+    validate_enum_value, validate_storage_path, validate_string_input,
+    validate_uuid_format)
 
 # ===========================================================================
 # sanitize_filename
@@ -245,17 +238,13 @@ class TestValidateStringInput:
             validate_string_input("abc 123!", "code", pattern=r"^[a-z0-9]+$")
 
     def test_html_stripped_by_default(self):
-        result = validate_string_input(
-            "<script>alert(1)</script>hello", "content"
-        )
+        result = validate_string_input("<script>alert(1)</script>hello", "content")
         assert "<script>" not in result
         assert "hello" in result
 
     def test_html_allowed_when_specified(self):
-        result = validate_string_input(
-            "<b>bold</b>", "content", allow_html=True
-        )
-        assert "<b>bold</b>" == result
+        result = validate_string_input("<b>bold</b>", "content", allow_html=True)
+        assert result == "<b>bold</b>"
 
     def test_non_string_raises(self):
         with pytest.raises(ValueError, match="must be a string"):
