@@ -4,18 +4,10 @@ import logging
 from pathlib import Path
 from typing import Optional
 
-from ..models.project import (
-    ContentStrategy,
-    MemoryCreate,
-    MemoryType,
-    ProcessingStatus,
-    Project,
-    ProjectCreate,
-    ProjectDocument,
-    ProjectMemory,
-    ProjectSummary,
-    ProjectUpdate,
-)
+from ..models.project import (ContentStrategy, MemoryCreate, MemoryType,
+                              ProcessingStatus, Project, ProjectCreate,
+                              ProjectDocument, ProjectMemory, ProjectSummary,
+                              ProjectUpdate)
 from ..repositories.project_repository import project_repository
 
 logger = logging.getLogger(__name__)
@@ -36,7 +28,7 @@ class ProjectService:
         logger.info(f"Created project {project.id}")
         return project
 
-    async def get_project(self, project_id: str, user_id: str) -> Optional[Project]:
+    async def get_project(self, project_id: str, user_id: str) -> Project | None:
         """Get a project by ID, verifying ownership."""
         project = await self.repo.get_project(project_id)
         if project and project.user_id == user_id:
@@ -58,7 +50,7 @@ class ProjectService:
         project_id: str,
         user_id: str,
         data: ProjectUpdate,
-    ) -> Optional[Project]:
+    ) -> Project | None:
         """Update a project."""
         # Verify ownership
         project = await self.get_project(project_id, user_id)
@@ -95,7 +87,7 @@ class ProjectService:
         filename: str,
         file_content: bytes,
         content_strategy: ContentStrategy = ContentStrategy.AUTO,
-    ) -> Optional[ProjectDocument]:
+    ) -> ProjectDocument | None:
         """Upload a document to a project."""
         # Verify project ownership
         project = await self.get_project(project_id, user_id)
@@ -131,7 +123,7 @@ class ProjectService:
         self,
         project_id: str,
         user_id: str,
-        status: Optional[ProcessingStatus] = None,
+        status: ProcessingStatus | None = None,
     ) -> list[ProjectDocument]:
         """List documents for a project."""
         project = await self.get_project(project_id, user_id)
@@ -140,7 +132,7 @@ class ProjectService:
 
         return await self.repo.list_documents(project_id, status)
 
-    async def get_document(self, document_id: str, user_id: str) -> Optional[ProjectDocument]:
+    async def get_document(self, document_id: str, user_id: str) -> ProjectDocument | None:
         """Get a document by ID."""
         document = await self.repo.get_document(document_id)
         if not document:
@@ -176,7 +168,7 @@ class ProjectService:
         project_id: str,
         user_id: str,
         data: MemoryCreate,
-    ) -> Optional[ProjectMemory]:
+    ) -> ProjectMemory | None:
         """Add a memory to a project."""
         project = await self.get_project(project_id, user_id)
         if not project:
@@ -189,7 +181,7 @@ class ProjectService:
         self,
         project_id: str,
         user_id: str,
-        memory_type: Optional[MemoryType] = None,
+        memory_type: MemoryType | None = None,
     ) -> list[ProjectMemory]:
         """List memories for a project."""
         project = await self.get_project(project_id, user_id)

@@ -6,13 +6,13 @@ and scoring rubrics.
 """
 
 from datetime import datetime
-from enum import Enum
+from enum import Enum, StrEnum
 from typing import Any, Optional
 
 from pydantic import BaseModel, Field
 
 
-class ScenarioCategory(str, Enum):
+class ScenarioCategory(StrEnum):
     """Category of evaluation scenario."""
 
     FAULT_DIAGNOSIS = "fault_diagnosis"
@@ -21,7 +21,7 @@ class ScenarioCategory(str, Enum):
     MULTI_STEP_REASONING = "multi_step_reasoning"
 
 
-class DifficultyLevel(str, Enum):
+class DifficultyLevel(StrEnum):
     """Difficulty classification for scenarios."""
 
     ROUTINE = "routine"
@@ -44,7 +44,7 @@ class ScenarioInput(BaseModel):
 class ExpectedOutput(BaseModel):
     """Expected output for a scenario."""
 
-    diagnosis: Optional[str] = Field(None, description="Expected fault diagnosis")
+    diagnosis: str | None = Field(None, description="Expected fault diagnosis")
     recommendations: list[str] = Field(default_factory=list, description="Expected recommendations")
     actions: list[dict[str, Any]] = Field(default_factory=list, description="Expected actions")
     required_fields: list[str] = Field(

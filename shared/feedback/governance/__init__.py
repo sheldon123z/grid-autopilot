@@ -1,7 +1,8 @@
 """Learning pipeline governance components."""
 
-from .approval import ApprovalWorkflow, ApprovalRequest, ApprovalStatus, ApprovalConfig
-from .audit import LearningAudit, AuditEntry, AuditAction, AuditConfig
+from .approval import (ApprovalConfig, ApprovalRequest, ApprovalStatus,
+                       ApprovalWorkflow)
+from .audit import AuditAction, AuditConfig, AuditEntry, LearningAudit
 
 __all__ = [
     "ApprovalWorkflow",
