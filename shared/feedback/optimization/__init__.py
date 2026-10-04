@@ -1,7 +1,7 @@
 """Feedback optimization components."""
 
-from .aggregator import FeedbackAggregator, AggregationResult, AggregationConfig
-from .prompt_optimizer import PromptOptimizer, PromptVersion, PromptOptimizerConfig
+from .aggregator import AggregationConfig, AggregationResult, FeedbackAggregator
+from .prompt_optimizer import PromptOptimizer, PromptOptimizerConfig, PromptVersion
 
 __all__ = [
     "FeedbackAggregator",

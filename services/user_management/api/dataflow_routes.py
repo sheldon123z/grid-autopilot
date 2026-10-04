@@ -8,10 +8,8 @@ Permission requirement: admin:dataflow (not enforced yet)
 """
 
 import logging
-import time
-from typing import Optional
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter
 from pydantic import BaseModel, Field
 
 logger = logging.getLogger(__name__)
@@ -23,44 +21,45 @@ router = APIRouter(prefix="/api/v1/admin/dataflow", tags=["Data Flow"])
 # Response models
 # ---------------------------------------------------------------------------
 
+
 class KafkaTopicInfo(BaseModel):
     topic: str
     partition_count: int
-    replication_factor: Optional[int] = None
+    replication_factor: int | None = None
 
 
 class KafkaTopicsResponse(BaseModel):
     status: str = Field(description="healthy | unreachable")
-    broker_count: Optional[int] = None
+    broker_count: int | None = None
     topics: list[KafkaTopicInfo] = Field(default_factory=list)
-    error: Optional[str] = None
+    error: str | None = None
 
 
 class ConsumerGroupInfo(BaseModel):
     group_id: str
-    state: Optional[str] = None
-    members: Optional[int] = None
+    state: str | None = None
+    members: int | None = None
     topics: list[str] = Field(default_factory=list)
 
 
 class ConsumerGroupsResponse(BaseModel):
     status: str
     groups: list[ConsumerGroupInfo] = Field(default_factory=list)
-    error: Optional[str] = None
+    error: str | None = None
 
 
 class RedisStreamInfo(BaseModel):
     stream_name: str
     length: int
-    first_entry: Optional[str] = None
-    last_entry: Optional[str] = None
+    first_entry: str | None = None
+    last_entry: str | None = None
     groups: int = 0
 
 
 class RedisStreamsResponse(BaseModel):
     status: str
     streams: list[RedisStreamInfo] = Field(default_factory=list)
-    error: Optional[str] = None
+    error: str | None = None
 
 
 class DataFlowOverview(BaseModel):
@@ -72,6 +71,7 @@ class DataFlowOverview(BaseModel):
 # ---------------------------------------------------------------------------
 # Endpoints
 # ---------------------------------------------------------------------------
+
 
 @router.get("/overview", response_model=DataFlowOverview)
 async def get_dataflow_overview():
@@ -111,6 +111,7 @@ async def get_redis_streams():
 # Internal helpers
 # ---------------------------------------------------------------------------
 
+
 async def _get_kafka_topics() -> KafkaTopicsResponse:
     """Query Kafka for topic metadata via kafka-python or confluent-kafka."""
     try:
@@ -127,12 +128,17 @@ async def _get_kafka_topics() -> KafkaTopicsResponse:
 
         topic_list = []
         for t in topics_metadata:
-            topic_list.append(KafkaTopicInfo(
-                topic=t["topic"],
-                partition_count=len(t.get("partitions", [])),
-                replication_factor=t.get("partitions", [{}])[0].get("replicas", None)
-                    if t.get("partitions") else None,
-            ))
+            topic_list.append(
+                KafkaTopicInfo(
+                    topic=t["topic"],
+                    partition_count=len(t.get("partitions", [])),
+                    replication_factor=(
+                        t.get("partitions", [{}])[0].get("replicas", None)
+                        if t.get("partitions")
+                        else None
+                    ),
+                )
+            )
 
         admin.close()
         return KafkaTopicsResponse(
@@ -159,10 +165,12 @@ async def _get_kafka_topics_confluent() -> KafkaTopicsResponse:
         for name, topic_meta in metadata.topics.items():
             if name.startswith("__"):
                 continue
-            topics.append(KafkaTopicInfo(
-                topic=name,
-                partition_count=len(topic_meta.partitions),
-            ))
+            topics.append(
+                KafkaTopicInfo(
+                    topic=name,
+                    partition_count=len(topic_meta.partitions),
+                )
+            )
 
         return KafkaTopicsResponse(
             status="healthy",
@@ -201,12 +209,16 @@ async def _get_kafka_consumer_groups() -> ConsumerGroupsResponse:
             future = admin.list_consumer_groups()
             group_list = future.result(timeout=3)
             result = [
-                ConsumerGroupInfo(group_id=g.group_id, state=str(g.state) if hasattr(g, "state") else None)
+                ConsumerGroupInfo(
+                    group_id=g.group_id, state=str(g.state) if hasattr(g, "state") else None
+                )
                 for g in group_list.valid
             ]
             return ConsumerGroupsResponse(status="healthy", groups=result)
         except ImportError:
-            return ConsumerGroupsResponse(status="unreachable", error="No Kafka client library installed")
+            return ConsumerGroupsResponse(
+                status="unreachable", error="No Kafka client library installed"
+            )
         except Exception as exc:
             return ConsumerGroupsResponse(status="unreachable", error=str(exc)[:300])
     except Exception as exc:
@@ -228,13 +240,21 @@ async def _get_redis_streams() -> RedisStreamsResponse:
                 name = key.decode() if isinstance(key, bytes) else key
                 info = await r.xinfo_stream(key)
                 groups_info = await r.xinfo_groups(key)
-                streams.append(RedisStreamInfo(
-                    stream_name=name,
-                    length=info.get("length", 0),
-                    first_entry=str(info.get("first-entry", [""])[0]) if info.get("first-entry") else None,
-                    last_entry=str(info.get("last-entry", [""])[0]) if info.get("last-entry") else None,
-                    groups=len(groups_info),
-                ))
+                streams.append(
+                    RedisStreamInfo(
+                        stream_name=name,
+                        length=info.get("length", 0),
+                        first_entry=(
+                            str(info.get("first-entry", [""])[0])
+                            if info.get("first-entry")
+                            else None
+                        ),
+                        last_entry=(
+                            str(info.get("last-entry", [""])[0]) if info.get("last-entry") else None
+                        ),
+                        groups=len(groups_info),
+                    )
+                )
 
         await r.aclose()
         return RedisStreamsResponse(status="healthy", streams=streams)

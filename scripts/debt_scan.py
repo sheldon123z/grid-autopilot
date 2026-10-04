@@ -16,7 +16,6 @@ import argparse
 import json
 import sys
 from pathlib import Path
-from typing import Optional
 
 import yaml
 
@@ -45,7 +44,7 @@ def get_phase_threshold(config: dict, phase: int) -> int:
     return phase_config.get("thresholds", {}).get("health_score", 60)
 
 
-def find_service_path(config: dict, service_name: str) -> Optional[str]:
+def find_service_path(config: dict, service_name: str) -> str | None:
     """Find service path by name across all phases."""
     for phase_num, phase_config in config.get("phases", {}).items():
         for service in phase_config.get("services", []):
@@ -196,9 +195,9 @@ Examples:
 
     # Import after path setup
     from shared.debt.detection import DebtScanner
+    from shared.debt.metrics import DebtMetrics
     from shared.debt.registry import DebtRegistry
     from shared.debt.reporter import DebtReporter
-    from shared.debt.metrics import DebtMetrics
 
     # Load phase configuration
     phase_config = load_phase_config(project_root)

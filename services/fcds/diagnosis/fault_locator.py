@@ -8,7 +8,6 @@ import logging
 import random
 from datetime import datetime
 from enum import Enum
-from typing import Dict, List, Optional, Tuple
 
 from pydantic import BaseModel, Field
 
@@ -29,23 +28,23 @@ class FaultLocation(BaseModel):
     """故障位置"""
 
     device_id: str = Field(description="设备ID")
-    device_name: Optional[str] = Field(None, description="设备名称")
-    device_type: Optional[str] = Field(None, description="设备类型")
-    section: Optional[str] = Field(None, description="区段/间隔")
-    substation: Optional[str] = Field(None, description="变电站")
-    voltage_level: Optional[float] = Field(None, description="电压等级（kV）")
+    device_name: str | None = Field(None, description="设备名称")
+    device_type: str | None = Field(None, description="设备类型")
+    section: str | None = Field(None, description="区段/间隔")
+    substation: str | None = Field(None, description="变电站")
+    voltage_level: float | None = Field(None, description="电压等级（kV）")
     probability: float = Field(ge=0.0, le=1.0, description="概率")
-    distance_from_source: Optional[float] = Field(None, description="距离源点距离（km）")
+    distance_from_source: float | None = Field(None, description="距离源点距离（km）")
     method: LocationMethod = Field(description="定位方法")
-    confidence_interval: Optional[Tuple[float, float]] = Field(None, description="置信区间（km）")
+    confidence_interval: tuple[float, float] | None = Field(None, description="置信区间（km）")
 
 
 class TopologyInfo(BaseModel):
     """拓扑信息"""
 
     device_id: str
-    upstream_devices: List[str] = Field(default_factory=list)
-    downstream_devices: List[str] = Field(default_factory=list)
+    upstream_devices: list[str] = Field(default_factory=list)
+    downstream_devices: list[str] = Field(default_factory=list)
     substation: str
     voltage_level: float
     device_type: str
@@ -55,9 +54,9 @@ class MeasurementData(BaseModel):
     """测量数据"""
 
     device_id: str
-    voltage: Optional[float] = None
-    current: Optional[float] = None
-    impedance: Optional[float] = None
+    voltage: float | None = None
+    current: float | None = None
+    impedance: float | None = None
     timestamp: datetime
 
 
@@ -67,10 +66,10 @@ class FaultLocator:
     def locate(
         self,
         fault_type: str,
-        measurements: List[MeasurementData],
-        topology: Dict[str, TopologyInfo],
-        alarm_devices: List[str],
-    ) -> List[FaultLocation]:
+        measurements: list[MeasurementData],
+        topology: dict[str, TopologyInfo],
+        alarm_devices: list[str],
+    ) -> list[FaultLocation]:
         """
         定位故障位置
 
@@ -125,10 +124,10 @@ class MockFaultLocator(FaultLocator):
     def locate(
         self,
         fault_type: str,
-        measurements: List[MeasurementData],
-        topology: Dict[str, TopologyInfo],
-        alarm_devices: List[str],
-    ) -> List[FaultLocation]:
+        measurements: list[MeasurementData],
+        topology: dict[str, TopologyInfo],
+        alarm_devices: list[str],
+    ) -> list[FaultLocation]:
         """定位故障（多方法融合）"""
 
         logger.info(f"Locating {fault_type} fault with {len(measurements)} measurements")
@@ -161,7 +160,7 @@ class MockFaultLocator(FaultLocator):
 
         return fused_locations[:10]  # 返回前10个最可能的位置
 
-    def _impedance_based_location(self, measurements: List[MeasurementData]) -> List[FaultLocation]:
+    def _impedance_based_location(self, measurements: list[MeasurementData]) -> list[FaultLocation]:
         """基于阻抗的定位"""
         locations = []
 
@@ -200,7 +199,7 @@ class MockFaultLocator(FaultLocator):
 
         return locations
 
-    def _traveling_wave_location(self, measurements: List[MeasurementData]) -> List[FaultLocation]:
+    def _traveling_wave_location(self, measurements: list[MeasurementData]) -> list[FaultLocation]:
         """基于行波的定位"""
         locations = []
 
@@ -238,8 +237,8 @@ class MockFaultLocator(FaultLocator):
         return locations
 
     def _graph_based_location(
-        self, topology: Dict[str, TopologyInfo], alarm_devices: List[str]
-    ) -> List[FaultLocation]:
+        self, topology: dict[str, TopologyInfo], alarm_devices: list[str]
+    ) -> list[FaultLocation]:
         """基于图拓扑的分析"""
         locations = []
 
@@ -285,8 +284,8 @@ class MockFaultLocator(FaultLocator):
         return locations
 
     def _pattern_matching_location(
-        self, fault_type: str, alarm_devices: List[str]
-    ) -> List[FaultLocation]:
+        self, fault_type: str, alarm_devices: list[str]
+    ) -> list[FaultLocation]:
         """基于模式匹配的定位"""
         locations = []
 
@@ -318,11 +317,11 @@ class MockFaultLocator(FaultLocator):
 
         return locations
 
-    def _fuse_locations(self, locations: List[FaultLocation]) -> List[FaultLocation]:
+    def _fuse_locations(self, locations: list[FaultLocation]) -> list[FaultLocation]:
         """融合多种方法的定位结果"""
 
         # 按设备ID分组
-        device_locations: Dict[str, List[FaultLocation]] = {}
+        device_locations: dict[str, list[FaultLocation]] = {}
         for loc in locations:
             if loc.device_id not in device_locations:
                 device_locations[loc.device_id] = []
@@ -368,7 +367,7 @@ class MockFaultLocator(FaultLocator):
         return fused
 
     def refine_location(
-        self, initial_location: FaultLocation, additional_measurements: List[MeasurementData]
+        self, initial_location: FaultLocation, additional_measurements: list[MeasurementData]
     ) -> FaultLocation:
         """精化故障定位"""
 

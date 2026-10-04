@@ -15,15 +15,16 @@ Supports:
 - Graph models (GNN, GAT)
 """
 
-import logging
 import asyncio
-import time
-from typing import Any, Dict, Optional, Callable, Tuple
-from dataclasses import dataclass, field
-from collections import deque
-from datetime import datetime, timedelta
 import hashlib
 import json
+import logging
+import time
+from collections import deque
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from datetime import datetime, timedelta
+from typing import Any
 
 logger = logging.getLogger(__name__)
 
@@ -37,8 +38,8 @@ class InferenceRequest:
     model_name: str
     timestamp: float = field(default_factory=time.time)
     priority: int = 0  # Higher = more urgent
-    callback: Optional[Callable] = None
-    metadata: Dict[str, Any] = field(default_factory=dict)
+    callback: Callable | None = None
+    metadata: dict[str, Any] = field(default_factory=dict)
 
 
 @dataclass
@@ -52,7 +53,7 @@ class InferenceResult:
     cached: bool = False
     batch_size: int = 1
     timestamp: float = field(default_factory=time.time)
-    metadata: Dict[str, Any] = field(default_factory=dict)
+    metadata: dict[str, Any] = field(default_factory=dict)
 
 
 @dataclass
@@ -191,7 +192,7 @@ class ResultCache:
             config: Optimization configuration
         """
         self.config = config
-        self.cache: Dict[str, Tuple[InferenceResult, datetime]] = {}
+        self.cache: dict[str, tuple[InferenceResult, datetime]] = {}
         self.hits = 0
         self.misses = 0
 
@@ -216,7 +217,7 @@ class ResultCache:
         hash_input = f"{model_name}:{input_str}"
         return hashlib.sha256(hash_input.encode()).hexdigest()
 
-    def get(self, input_data: Any, model_name: str) -> Optional[InferenceResult]:
+    def get(self, input_data: Any, model_name: str) -> InferenceResult | None:
         """
         Get cached result if available.
 
@@ -279,7 +280,7 @@ class ResultCache:
         total = self.hits + self.misses
         return self.hits / total if total > 0 else 0.0
 
-    def stats(self) -> Dict[str, Any]:
+    def stats(self) -> dict[str, Any]:
         """Get cache statistics."""
         return {
             "size": len(self.cache),
@@ -320,7 +321,7 @@ class OptimizedInferenceEngine:
         ```
     """
 
-    def __init__(self, model_inference_fn: Callable, config: Optional[OptimizationConfig] = None):
+    def __init__(self, model_inference_fn: Callable, config: OptimizationConfig | None = None):
         """
         Initialize optimized inference engine.
 
@@ -413,7 +414,7 @@ class OptimizedInferenceEngine:
 
             return result
 
-    def stats(self) -> Dict[str, Any]:
+    def stats(self) -> dict[str, Any]:
         """
         Get engine statistics.
 
