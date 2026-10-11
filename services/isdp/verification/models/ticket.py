@@ -5,13 +5,13 @@ Defines ticket structure, field validation, and suggestion models.
 """
 
 from datetime import datetime
-from enum import Enum
+from enum import Enum, StrEnum
 from typing import Any, Optional
 
 from pydantic import BaseModel, Field
 
 
-class FieldType(str, Enum):
+class FieldType(StrEnum):
     """Type of ticket field."""
 
     TEXT = "text"
@@ -32,11 +32,11 @@ class TicketField(BaseModel):
     type: FieldType = Field(FieldType.TEXT, description="Field type")
     required: bool = Field(False, description="Whether field is required")
     options: list[str] = Field(default_factory=list, description="Options for select fields")
-    validation_regex: Optional[str] = Field(None, description="Regex for validation")
-    min_value: Optional[float] = Field(None, description="Minimum value for numbers")
-    max_value: Optional[float] = Field(None, description="Maximum value for numbers")
-    default_value: Optional[Any] = Field(None, description="Default value")
-    depends_on: Optional[str] = Field(None, description="Field this depends on")
+    validation_regex: str | None = Field(None, description="Regex for validation")
+    min_value: float | None = Field(None, description="Minimum value for numbers")
+    max_value: float | None = Field(None, description="Maximum value for numbers")
+    default_value: Any | None = Field(None, description="Default value")
+    depends_on: str | None = Field(None, description="Field this depends on")
 
 
 class FieldSuggestion(BaseModel):
@@ -49,7 +49,7 @@ class FieldSuggestion(BaseModel):
         ..., description="Source of suggestion (template, history, device_registry)"
     )
     alternatives: list[Any] = Field(default_factory=list, description="Alternative values")
-    explanation: Optional[str] = Field(None, description="Why this value was suggested")
+    explanation: str | None = Field(None, description="Why this value was suggested")
 
 
 class FieldValidationResult(BaseModel):
@@ -57,11 +57,9 @@ class FieldValidationResult(BaseModel):
 
     field_name: str = Field(..., description="Name of the field")
     is_valid: bool = Field(..., description="Whether field value is valid")
-    current_value: Optional[Any] = Field(None, description="Current field value")
-    error_message: Optional[str] = Field(None, description="Error message if invalid")
-    suggestion: Optional[FieldSuggestion] = Field(
-        None, description="Suggested correction if invalid"
-    )
+    current_value: Any | None = Field(None, description="Current field value")
+    error_message: str | None = Field(None, description="Error message if invalid")
+    suggestion: FieldSuggestion | None = Field(None, description="Suggested correction if invalid")
 
 
 class TicketValidation(BaseModel):
@@ -115,10 +113,10 @@ class OperationSequence(BaseModel):
     )
     isolation_points: list[str] = Field(default_factory=list, description="Isolation points")
     grounding_points: list[str] = Field(default_factory=list, description="Grounding points")
-    safety_zone: Optional[str] = Field(None, description="Defined safety zone")
+    safety_zone: str | None = Field(None, description="Defined safety zone")
     created_at: datetime = Field(default_factory=datetime.utcnow)
 
-    def get_step(self, step_number: int) -> Optional[OperationStep]:
+    def get_step(self, step_number: int) -> OperationStep | None:
         """Get a specific step by number."""
         for step in self.steps:
             if step.step_number == step_number:

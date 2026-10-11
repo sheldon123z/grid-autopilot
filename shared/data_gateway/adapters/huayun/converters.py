@@ -7,26 +7,13 @@ from __future__ import annotations
 
 import logging
 
-from ...exchange.cim import (
-    ACLineSegment,
-    Breaker,
-    Disconnector,
-    PowerTransformer,
-    Substation,
-)
+from ...exchange.cim import (ACLineSegment, Breaker, Disconnector,
+                             PowerTransformer, Substation)
 from ...exchange.event import AlarmExchange, EventCategory, EventSeverity
-from ...exchange.measurement import (
-    MeasurementPoint,
-    MeasurementType,
-    QualityFlag,
-)
-from .models import (
-    HuayunAlarm,
-    HuayunAlarmLevel,
-    HuayunFeederSection,
-    HuayunSwitchDevice,
-    HuayunTransformerDistrict,
-)
+from ...exchange.measurement import (MeasurementPoint, MeasurementType,
+                                     QualityFlag)
+from .models import (HuayunAlarm, HuayunAlarmLevel, HuayunFeederSection,
+                     HuayunSwitchDevice, HuayunTransformerDistrict)
 
 logger = logging.getLogger(__name__)
 
