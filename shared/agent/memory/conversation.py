@@ -4,9 +4,10 @@ This module provides conversation history management
 for multi-turn agent interactions.
 """
 
+from collections.abc import Iterator
 from datetime import datetime
 from enum import Enum
-from typing import Any, Iterator, Optional
+from typing import Any
 
 from pydantic import BaseModel, Field
 
@@ -38,9 +39,9 @@ class Message(BaseModel):
 
     role: MessageRole = Field(description="Message role")
     content: str = Field(description="Message content")
-    name: Optional[str] = Field(default=None, description="Sender name")
-    tool_call_id: Optional[str] = Field(default=None, description="Tool call ID for tool responses")
-    tool_calls: Optional[list[dict[str, Any]]] = Field(
+    name: str | None = Field(default=None, description="Sender name")
+    tool_call_id: str | None = Field(default=None, description="Tool call ID for tool responses")
+    tool_calls: list[dict[str, Any]] | None = Field(
         default=None, description="Tool calls made by assistant"
     )
     metadata: dict[str, Any] = Field(default_factory=dict, description="Additional metadata")
@@ -112,8 +113,8 @@ class ConversationMemory(Memory[Message]):
 
     def __init__(
         self,
-        max_messages: Optional[int] = None,
-        system_message: Optional[str] = None,
+        max_messages: int | None = None,
+        system_message: str | None = None,
     ):
         """Initialize conversation memory.
 
@@ -128,7 +129,7 @@ class ConversationMemory(Memory[Message]):
         if system_message:
             self.add_message(MessageRole.SYSTEM, system_message)
 
-    def store(self, key: str, value: Message, metadata: Optional[dict[str, Any]] = None) -> None:
+    def store(self, key: str, value: Message, metadata: dict[str, Any] | None = None) -> None:
         """Store a message (key is ignored, uses append).
 
         Args:
@@ -141,7 +142,7 @@ class ConversationMemory(Memory[Message]):
         self._messages.append(value)
         self._enforce_limit()
 
-    def retrieve(self, key: str) -> Optional[Message]:
+    def retrieve(self, key: str) -> Message | None:
         """Retrieve a message by index or tool_call_id.
 
         Args:
@@ -198,10 +199,10 @@ class ConversationMemory(Memory[Message]):
         self,
         role: MessageRole | str,
         content: str,
-        name: Optional[str] = None,
-        tool_call_id: Optional[str] = None,
-        tool_calls: Optional[list[dict[str, Any]]] = None,
-        metadata: Optional[dict[str, Any]] = None,
+        name: str | None = None,
+        tool_call_id: str | None = None,
+        tool_calls: list[dict[str, Any]] | None = None,
+        metadata: dict[str, Any] | None = None,
     ) -> Message:
         """Add a message to the conversation.
 
@@ -231,7 +232,7 @@ class ConversationMemory(Memory[Message]):
         self._enforce_limit()
         return message
 
-    def add_user_message(self, content: str, metadata: Optional[dict[str, Any]] = None) -> Message:
+    def add_user_message(self, content: str, metadata: dict[str, Any] | None = None) -> Message:
         """Add a user message.
 
         Args:
@@ -246,8 +247,8 @@ class ConversationMemory(Memory[Message]):
     def add_assistant_message(
         self,
         content: str,
-        tool_calls: Optional[list[dict[str, Any]]] = None,
-        metadata: Optional[dict[str, Any]] = None,
+        tool_calls: list[dict[str, Any]] | None = None,
+        metadata: dict[str, Any] | None = None,
     ) -> Message:
         """Add an assistant message.
 
@@ -267,8 +268,8 @@ class ConversationMemory(Memory[Message]):
         self,
         name: str,
         content: str,
-        tool_call_id: Optional[str] = None,
-        metadata: Optional[dict[str, Any]] = None,
+        tool_call_id: str | None = None,
+        metadata: dict[str, Any] | None = None,
     ) -> Message:
         """Add a tool response message.
 
@@ -285,9 +286,7 @@ class ConversationMemory(Memory[Message]):
             MessageRole.TOOL, content, name=name, tool_call_id=tool_call_id, metadata=metadata
         )
 
-    def add_system_message(
-        self, content: str, metadata: Optional[dict[str, Any]] = None
-    ) -> Message:
+    def add_system_message(self, content: str, metadata: dict[str, Any] | None = None) -> Message:
         """Add a system message.
 
         Args:
@@ -301,8 +300,8 @@ class ConversationMemory(Memory[Message]):
 
     def get_messages(
         self,
-        limit: Optional[int] = None,
-        role: Optional[MessageRole] = None,
+        limit: int | None = None,
+        role: MessageRole | None = None,
         include_system: bool = True,
     ) -> list[Message]:
         """Get messages from conversation.
@@ -333,7 +332,7 @@ class ConversationMemory(Memory[Message]):
 
         return messages
 
-    def get_last_message(self, role: Optional[MessageRole] = None) -> Optional[Message]:
+    def get_last_message(self, role: MessageRole | None = None) -> Message | None:
         """Get the last message.
 
         Args:
@@ -345,7 +344,7 @@ class ConversationMemory(Memory[Message]):
         messages = self.get_messages(role=role)
         return messages[-1] if messages else None
 
-    def to_openai_messages(self, limit: Optional[int] = None) -> list[dict[str, Any]]:
+    def to_openai_messages(self, limit: int | None = None) -> list[dict[str, Any]]:
         """Convert to OpenAI API message format.
 
         Args:
@@ -358,8 +357,8 @@ class ConversationMemory(Memory[Message]):
         return [m.to_openai_format() for m in messages]
 
     def to_anthropic_messages(
-        self, limit: Optional[int] = None
-    ) -> tuple[Optional[str], list[dict[str, Any]]]:
+        self, limit: int | None = None
+    ) -> tuple[str | None, list[dict[str, Any]]]:
         """Convert to Anthropic API message format.
 
         Args:
@@ -385,7 +384,7 @@ class ConversationMemory(Memory[Message]):
         matches = [m for m in self._messages if query_lower in m.content.lower()]
         return matches[:limit]
 
-    def prune(self, keep_count: Optional[int] = None) -> int:
+    def prune(self, keep_count: int | None = None) -> int:
         """Remove old messages.
 
         Args:

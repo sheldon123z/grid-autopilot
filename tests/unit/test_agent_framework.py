@@ -11,25 +11,25 @@ Tests cover:
 import pytest
 
 from shared.agent.base import Agent, AgentState, AgentStatus, StepResult
-from shared.agent.tools.base import (
-    Tool,
-    ToolResult,
-    ToolInput,
-    ToolStatus,
-)
-from shared.agent.tools.registry import ToolRegistry
-from shared.agent.tools.decorators import tool
-from shared.agent.memory.conversation import ConversationMemory, MessageRole
-from shared.agent.memory.working import WorkingMemory
 from shared.agent.executor import (
-    ExecutorConfig,
     ExecutionPhase,
     ExecutionResult,
+    ExecutorConfig,
     ReActExecutor,
     ReActState,
     SimpleReActAgent,
     ToolCall,
 )
+from shared.agent.memory.conversation import ConversationMemory, MessageRole
+from shared.agent.memory.working import WorkingMemory
+from shared.agent.tools.base import (
+    Tool,
+    ToolInput,
+    ToolResult,
+    ToolStatus,
+)
+from shared.agent.tools.decorators import tool
+from shared.agent.tools.registry import ToolRegistry
 
 
 class TestAgentState:
