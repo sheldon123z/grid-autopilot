@@ -9,7 +9,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Optional
 
-from shared.debt.models import DebtSnapshot, DebtSeverity, DebtCategory
+from shared.debt.models import DebtCategory, DebtSeverity, DebtSnapshot
 
 
 def _get_val(v):
@@ -172,9 +172,9 @@ class DebtReporter:
         score = self.snapshot.health_score
         if score >= 90:
             return "🟢"
-        elif score >= 70:
+        if score >= 70:
             return "🟡"
-        elif score >= 50:
+        if score >= 50:
             return "🟠"
         return "🔴"
 
@@ -183,7 +183,7 @@ class DebtReporter:
         trend = self.snapshot.trend
         if trend == "improving":
             return "📈"
-        elif trend == "degrading":
+        if trend == "degrading":
             return "📉"
         return "➡️"
 
@@ -197,7 +197,7 @@ class DebtReporter:
         # Simple HTML wrapper around markdown (could be enhanced)
         md = self.to_markdown()
 
-        html = f"""<!DOCTYPE html>
+        return f"""<!DOCTYPE html>
 <html>
 <head>
     <meta charset="utf-8">
@@ -220,12 +220,11 @@ class DebtReporter:
 </pre>
 </body>
 </html>"""
-        return html
 
     def save(
         self,
         output_dir: Path,
-        formats: Optional[list[str]] = None,
+        formats: list[str] | None = None,
     ) -> list[Path]:
         """
         Save reports in specified formats.

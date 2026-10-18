@@ -4,12 +4,8 @@ Resilience patterns for Digital Twin Service.
 Provides circuit breaker, retry, and rate limiting functionality.
 """
 
-from .circuit_breaker import (
-    CircuitBreaker,
-    CircuitBreakerConfig,
-    CircuitBreakerError,
-    CircuitState,
-)
+from .circuit_breaker import (CircuitBreaker, CircuitBreakerConfig,
+                              CircuitBreakerError, CircuitState)
 from .retry import RetryConfig, retry_async, with_retry
 
 __all__ = [

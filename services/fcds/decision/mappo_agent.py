@@ -7,10 +7,9 @@ Multi-Agent Proximal Policy Optimization for coordinated grid decisions.
 from typing import Any
 
 import numpy as np
-from pydantic import BaseModel, Field
-
 from config import MAPPOConfig
 from environment import Action, OperationType
+from pydantic import BaseModel, Field
 
 
 class ActorNetwork(BaseModel):
@@ -39,8 +38,7 @@ class ActorNetwork(BaseModel):
         # Mock forward pass - in reality would use PyTorch
         # Simple linear transformation with tanh activation
         np.tanh(observation[: self.hidden_dim])
-        logits = np.random.randn(self.output_dim)  # Mock output
-        return logits
+        return np.random.randn(self.output_dim)  # Mock output
 
     def sample_action(self, observation: np.ndarray) -> tuple[np.ndarray, float]:
         """Sample action from policy.
@@ -254,14 +252,12 @@ class MockMAPPOAgent:
             self.stats.average_reward = self.stats.total_reward / self.stats.total_episodes
 
         # Mock training metrics
-        metrics = {
+        return {
             "policy_loss": np.random.randn() * 0.1,
             "value_loss": np.random.randn() * 0.1,
             "entropy": np.random.rand() * 0.5,
             "kl_divergence": np.random.rand() * 0.01,
         }
-
-        return metrics
 
     def save(self, path: str) -> None:
         """Save agent model.
@@ -300,10 +296,9 @@ class MockMAPPOAgent:
 
         # Get parameters (remaining dimensions)
         parameters = {}
-        if operation_type == OperationType.TRANSFER_LOAD:
-            if len(action_vec) > 26:
-                parameters["amount"] = float(action_vec[26] * 100)  # Scale to MW
-                parameters["target_bus"] = int(action_vec[27] * 10) if len(action_vec) > 27 else 0
+        if operation_type == OperationType.TRANSFER_LOAD and len(action_vec) > 26:
+            parameters["amount"] = float(action_vec[26] * 100)  # Scale to MW
+            parameters["target_bus"] = int(action_vec[27] * 10) if len(action_vec) > 27 else 0
 
         return Action(
             agent_id=self.agent_id,

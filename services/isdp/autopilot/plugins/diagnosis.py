@@ -9,12 +9,7 @@ from datetime import datetime
 from typing import Any
 from uuid import uuid4
 
-from .base import (
-    SkillContext,
-    SkillPlugin,
-    SkillResult,
-    SkillStatus,
-)
+from .base import SkillContext, SkillPlugin, SkillResult, SkillStatus
 
 logger = logging.getLogger(__name__)
 
@@ -56,19 +51,18 @@ class DiagnosisSkill(SkillPlugin):
         try:
             if operation == "diagnose":
                 return await self._full_diagnosis(context)
-            elif operation == "analyze_alarms":
+            if operation == "analyze_alarms":
                 return await self._analyze_alarms(context)
-            elif operation == "correlate_topology":
+            if operation == "correlate_topology":
                 return await self._correlate_topology(context)
-            elif operation == "detect_anomalies":
+            if operation == "detect_anomalies":
                 return await self._detect_anomalies(context)
-            elif operation == "localize_fault":
+            if operation == "localize_fault":
                 return await self._localize_fault(context)
-            else:
-                return SkillResult(
-                    status=SkillStatus.FAILURE,
-                    error=f"Unknown operation: {operation}",
-                )
+            return SkillResult(
+                status=SkillStatus.FAILURE,
+                error=f"Unknown operation: {operation}",
+            )
         except Exception as e:
             logger.error(f"Diagnosis error: {e}")
             return SkillResult(
@@ -359,12 +353,11 @@ class DiagnosisSkill(SkillPlugin):
 
         if by_severity.get("critical", 0) > 0:
             return "critical"
-        elif by_severity.get("error", 0) > 0 or by_severity.get("high", 0) > 0:
+        if by_severity.get("error", 0) > 0 or by_severity.get("high", 0) > 0:
             return "high"
-        elif by_severity.get("warning", 0) > 0:
+        if by_severity.get("warning", 0) > 0:
             return "medium"
-        else:
-            return "low"
+        return "low"
 
     def _generate_recommendations(self, hypotheses: list[dict]) -> list[str]:
         """Generate recommendations based on hypotheses."""

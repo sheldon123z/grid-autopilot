@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """
 Unit tests for StateCheckpointer.
 
@@ -10,17 +9,16 @@ Tests cover:
 - Thread configuration
 """
 
-import pytest
 import sys
 from pathlib import Path
+
+import pytest
 
 # Add shared module path
 sys.path.insert(0, str((Path(__file__).parents[6] / "shared").resolve()))
 
-from agent.loop_closure.checkpointer import (
-    CheckpointMetadata,
-    StateCheckpointer,
-)
+from agent.loop_closure.checkpointer import (CheckpointMetadata,
+                                             StateCheckpointer)
 
 
 class TestCheckpointMetadata:
@@ -130,15 +128,11 @@ class TestStateCheckpointer:
         )
 
         # Include terminal
-        all_checkpoints = await checkpointer.list_checkpoints(
-            "sess-1", include_terminal=True
-        )
+        all_checkpoints = await checkpointer.list_checkpoints("sess-1", include_terminal=True)
         assert len(all_checkpoints) == 2
 
         # Exclude terminal
-        active_checkpoints = await checkpointer.list_checkpoints(
-            "sess-1", include_terminal=False
-        )
+        active_checkpoints = await checkpointer.list_checkpoints("sess-1", include_terminal=False)
         assert len(active_checkpoints) == 1
 
     @pytest.mark.asyncio
@@ -187,9 +181,7 @@ class TestStateCheckpointer:
             await asyncio.sleep(0.01)
 
         # Keep only 2
-        deleted = await checkpointer.cleanup_old_checkpoints(
-            session_id="sess-1", keep=2
-        )
+        deleted = await checkpointer.cleanup_old_checkpoints(session_id="sess-1", keep=2)
 
         assert deleted == 3
 
@@ -220,9 +212,7 @@ class TestStateCheckpointer:
     @pytest.mark.asyncio
     async def test_get_thread_config_new(self, checkpointer):
         """Should create new thread config for new session."""
-        config = await checkpointer.get_thread_config(
-            "new-session", create_if_missing=True
-        )
+        config = await checkpointer.get_thread_config("new-session", create_if_missing=True)
 
         assert "configurable" in config
         assert "thread_id" in config["configurable"]
@@ -244,9 +234,7 @@ class TestStateCheckpointer:
     async def test_get_thread_config_missing_raises(self, checkpointer):
         """Should raise when no checkpoint and create_if_missing=False."""
         with pytest.raises(ValueError, match="No checkpoint found"):
-            await checkpointer.get_thread_config(
-                "nonexistent", create_if_missing=False
-            )
+            await checkpointer.get_thread_config("nonexistent", create_if_missing=False)
 
     @pytest.mark.asyncio
     async def test_resume_from_checkpoint_by_session(self, checkpointer):

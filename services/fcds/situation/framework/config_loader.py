@@ -55,7 +55,7 @@ class ConfigLoader:
     """
 
     @staticmethod
-    def load_from_yaml(config_path: str) -> Dict[str, Any]:
+    def load_from_yaml(config_path: str) -> dict[str, Any]:
         """Load configuration from YAML file."""
         if not YAML_AVAILABLE:
             raise RuntimeError("PyYAML not installed. Install with: pip install pyyaml")
@@ -64,14 +64,14 @@ class ConfigLoader:
         if not path.exists():
             raise FileNotFoundError(f"Config file not found: {config_path}")
 
-        with open(path, "r") as f:
+        with open(path) as f:
             config = yaml.safe_load(f)
 
         logger.info(f"Loaded config from {config_path}")
         return config
 
     @staticmethod
-    def load_from_env() -> Dict[str, Any]:
+    def load_from_env() -> dict[str, Any]:
         """Load configuration from environment variables."""
         config = {}
 
@@ -111,7 +111,7 @@ class ConfigLoader:
         return config
 
     @staticmethod
-    def merge_configs(*configs: Dict[str, Any]) -> Dict[str, Any]:
+    def merge_configs(*configs: dict[str, Any]) -> dict[str, Any]:
         """
         Merge multiple config dicts (later configs override earlier ones).
 
@@ -134,9 +134,9 @@ class ConfigLoader:
     @classmethod
     def load_config(
         cls,
-        config_path: Optional[str] = None,
+        config_path: str | None = None,
         use_env: bool = True,
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         """
         Load configuration from all sources and merge.
 
@@ -173,8 +173,8 @@ class ConfigLoader:
 
 
 def create_model_from_config(
-    config_path: Optional[str] = None,
-    backend: Optional[str] = None,
+    config_path: str | None = None,
+    backend: str | None = None,
     **overrides,
 ) -> SituationAwarenessModel:
     """
@@ -236,15 +236,15 @@ class ModelManager:
     Allows switching between backends at runtime without service restart.
     """
 
-    def __init__(self, config_path: Optional[str] = None):
+    def __init__(self, config_path: str | None = None):
         self.config_path = config_path
-        self.current_model: Optional[SituationAwarenessModel] = None
-        self.current_backend: Optional[str] = None
+        self.current_model: SituationAwarenessModel | None = None
+        self.current_backend: str | None = None
 
     def load_model(
         self,
-        backend: Optional[str] = None,
-        config: Optional[Dict[str, Any]] = None,
+        backend: str | None = None,
+        config: dict[str, Any] | None = None,
         **overrides,
     ) -> SituationAwarenessModel:
         """
@@ -306,10 +306,10 @@ class ModelManager:
 # =============================================================================
 
 # Global instance for convenience
-_global_manager: Optional[ModelManager] = None
+_global_manager: ModelManager | None = None
 
 
-def get_global_model_manager(config_path: Optional[str] = None) -> ModelManager:
+def get_global_model_manager(config_path: str | None = None) -> ModelManager:
     """Get or create global model manager."""
     global _global_manager
     if _global_manager is None:
