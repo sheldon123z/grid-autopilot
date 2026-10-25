@@ -189,7 +189,7 @@ def add_auth_to_routes(main_path: Path) -> bool:
     return True
 
 
-def integrate_service(service_path: str, repo_root: Path) -> Tuple[bool, str]:
+def integrate_service(service_path: str, repo_root: Path) -> tuple[bool, str]:
     """Integrate authentication into a single service."""
     service_dir = repo_root / service_path
     service_name = service_path.replace("services/", "").replace("/", "-")
@@ -218,8 +218,7 @@ def integrate_service(service_path: str, repo_root: Path) -> Tuple[bool, str]:
 
     if all_success:
         return True, "✅ Integration complete"
-    else:
-        return False, "⚠️  Partial integration - manual review needed"
+    return False, "⚠️  Partial integration - manual review needed"
 
 
 def main():

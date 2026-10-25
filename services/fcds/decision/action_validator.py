@@ -5,15 +5,14 @@ Validates safety, sequencing, and resource constraints for grid actions.
 """
 
 from abc import ABC, abstractmethod
-from enum import Enum
+from enum import Enum, StrEnum
 from typing import Any
 
+from environment import Action, GridState, OperationType
 from pydantic import BaseModel, Field
 
-from environment import Action, GridState, OperationType
 
-
-class ViolationType(str, Enum):
+class ViolationType(StrEnum):
     """Types of validation violations."""
 
     SAFETY = "safety"  # Safety constraint violation
