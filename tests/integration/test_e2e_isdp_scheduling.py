@@ -5,11 +5,12 @@ Tests the complete intelligent scheduling decision flow:
 LLM Engine → Knowledge Retrieval → Scheduling → Risk Check → Ticket Generation
 """
 
-import pytest
 import asyncio
-from typing import Dict, Any
 from datetime import datetime, timedelta
+from typing import Any
+
 import httpx
+import pytest
 
 
 class TestISDPSchedulingWorkflow:
@@ -24,7 +25,7 @@ class TestISDPSchedulingWorkflow:
     }
 
     @pytest.fixture
-    def sample_operation_request(self) -> Dict[str, Any]:
+    def sample_operation_request(self) -> dict[str, Any]:
         """Sample operation request for scheduling."""
         return {
             "operation_type": "line_maintenance",

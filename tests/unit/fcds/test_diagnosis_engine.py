@@ -1,9 +1,9 @@
 """Tests for FCDS diagnosis_engine.py - Main Diagnosis Engine."""
 
-import pytest
 from datetime import datetime
 from unittest.mock import Mock
 
+import pytest
 from diagnosis_engine import (
     DiagnosisEngine,
     DiagnosisHistory,

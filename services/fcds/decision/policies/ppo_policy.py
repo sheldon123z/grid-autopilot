@@ -5,7 +5,7 @@ Implements the DecisionPolicy protocol using Proximal Policy Optimization.
 """
 
 import logging
-from typing import Any, Dict, List, Optional
+from typing import Any
 
 import numpy as np
 
@@ -46,10 +46,10 @@ class PPOPolicy:
 
     def __init__(
         self,
-        config: Optional[PolicyConfig] = None,
+        config: PolicyConfig | None = None,
         env=None,
-        model_path: Optional[str] = None,
-        tensorboard_log: Optional[str] = None,
+        model_path: str | None = None,
+        tensorboard_log: str | None = None,
     ):
         if not SB3_AVAILABLE:
             raise ImportError(
@@ -120,7 +120,7 @@ class PPOPolicy:
 
     def select_actions(
         self,
-        observations: List[np.ndarray],
+        observations: list[np.ndarray],
         deterministic: bool = False,
         **kwargs,
     ) -> ActionResult:
@@ -163,7 +163,7 @@ class PPOPolicy:
 
     def update(
         self,
-        trajectories: List[Trajectory],
+        trajectories: list[Trajectory],
     ) -> TrainingMetrics:
         """
         Update PPO policy from trajectories.
@@ -213,7 +213,7 @@ class PPOPolicy:
         self.model = PPO.load(path, env=self.env)
         logging.info(f"[PPOPolicy] Loaded model from {path}")
 
-    def get_config(self) -> Dict[str, Any]:
+    def get_config(self) -> dict[str, Any]:
         """Get policy configuration."""
         return {
             "name": self.name,
@@ -268,10 +268,10 @@ class MetricsCallback(BaseCallback):
 
 
 def create_ppo_policy(
-    config: Optional[PolicyConfig] = None,
+    config: PolicyConfig | None = None,
     env=None,
-    model_path: Optional[str] = None,
-    tensorboard_log: Optional[str] = None,
+    model_path: str | None = None,
+    tensorboard_log: str | None = None,
 ) -> PPOPolicy:
     """
     Create a PPO policy instance.

@@ -8,12 +8,13 @@ Tests complete user workflows including:
 - Error recovery workflow (failure → retry → fallback → recovery)
 """
 
-import pytest
 import asyncio
 from datetime import datetime
-from typing import Any, Optional
-from unittest.mock import AsyncMock, MagicMock, patch
+from typing import Any
+from unittest.mock import MagicMock
 from uuid import uuid4
+
+import pytest
 
 # Test fixtures and helpers
 
@@ -21,7 +22,7 @@ from uuid import uuid4
 class MockLLM:
     """Mock LLM for E2E testing."""
 
-    def __init__(self, responses: Optional[list[str]] = None):
+    def __init__(self, responses: list[str] | None = None):
         self.responses = responses or ["Mock LLM response"]
         self.call_count = 0
 
@@ -63,27 +64,36 @@ def mock_llm():
 def mock_agents():
     """Create mock agents for testing."""
     return {
-        "deep_research": MockAgent("deep_research", {
-            "output": "研究完成：电网负荷分析显示峰值在18:00-20:00",
-            "confidence": 0.92,
-            "tokens_input": 500,
-            "tokens_output": 200,
-        }),
-        "knowledge_retrieval": MockAgent("knowledge_retrieval", {
-            "output": "找到5条相关记录：设备运行规程、历史案例等",
-            "confidence": 0.95,
-            "tokens_input": 300,
-            "tokens_output": 150,
-        }),
-        "brainstorm": MockAgent("brainstorm", {
-            "output": "生成3个方案：A-紧急调度、B-负荷转移、C-储能投入",
-            "solutions": [
-                {"name": "A", "score": 0.85},
-                {"name": "B", "score": 0.78},
-                {"name": "C", "score": 0.72},
-            ],
-            "confidence": 0.88,
-        }),
+        "deep_research": MockAgent(
+            "deep_research",
+            {
+                "output": "研究完成：电网负荷分析显示峰值在18:00-20:00",
+                "confidence": 0.92,
+                "tokens_input": 500,
+                "tokens_output": 200,
+            },
+        ),
+        "knowledge_retrieval": MockAgent(
+            "knowledge_retrieval",
+            {
+                "output": "找到5条相关记录：设备运行规程、历史案例等",
+                "confidence": 0.95,
+                "tokens_input": 300,
+                "tokens_output": 150,
+            },
+        ),
+        "brainstorm": MockAgent(
+            "brainstorm",
+            {
+                "output": "生成3个方案：A-紧急调度、B-负荷转移、C-储能投入",
+                "solutions": [
+                    {"name": "A", "score": 0.85},
+                    {"name": "B", "score": 0.78},
+                    {"name": "C", "score": 0.72},
+                ],
+                "confidence": 0.88,
+            },
+        ),
     }
 
 
@@ -101,8 +111,8 @@ class TestResearchWorkflow:
     @pytest.mark.asyncio
     async def test_complete_research_flow(self, mock_llm, mock_agents):
         """Test complete research workflow from user query to final response."""
-        from shared.agent.supervisor.factory import create_grid_supervisor
         from shared.agent.supervisor.config import SupervisorConfig
+        from shared.agent.supervisor.factory import create_grid_supervisor
         from shared.agent.supervisor.state import create_initial_supervisor_state
 
         config = SupervisorConfig(max_iterations=5)
@@ -113,9 +123,7 @@ class TestResearchWorkflow:
         )
 
         initial_state = create_initial_supervisor_state(session_id="e2e-research-001")
-        initial_state["messages"] = [
-            {"role": "user", "content": "分析近一周的电网负荷变化趋势"}
-        ]
+        initial_state["messages"] = [{"role": "user", "content": "分析近一周的电网负荷变化趋势"}]
         initial_state["current_agent"] = "deep_research"
 
         assert graph is not None
@@ -124,8 +132,8 @@ class TestResearchWorkflow:
     @pytest.mark.asyncio
     async def test_research_with_knowledge_enhancement(self, mock_llm, mock_agents):
         """Test research enhanced with knowledge retrieval."""
-        from shared.agent.supervisor.factory import create_grid_supervisor
         from shared.agent.supervisor.config import SupervisorConfig
+        from shared.agent.supervisor.factory import create_grid_supervisor
 
         config = SupervisorConfig()
         graph = create_grid_supervisor(
@@ -162,8 +170,8 @@ class TestBrainstormWorkflow:
     @pytest.mark.asyncio
     async def test_complete_brainstorm_flow(self, mock_llm, mock_agents):
         """Test complete brainstorm workflow from request to solution comparison."""
-        from shared.agent.supervisor.factory import create_grid_supervisor
         from shared.agent.supervisor.config import SupervisorConfig
+        from shared.agent.supervisor.factory import create_grid_supervisor
         from shared.agent.supervisor.state import create_initial_supervisor_state
 
         config = SupervisorConfig(max_iterations=5)
@@ -174,9 +182,7 @@ class TestBrainstormWorkflow:
         )
 
         initial_state = create_initial_supervisor_state(session_id="e2e-brainstorm-001")
-        initial_state["messages"] = [
-            {"role": "user", "content": "设计三个应对峰值负荷的方案"}
-        ]
+        initial_state["messages"] = [{"role": "user", "content": "设计三个应对峰值负荷的方案"}]
         initial_state["current_agent"] = "brainstorm"
 
         assert graph is not None
@@ -185,9 +191,9 @@ class TestBrainstormWorkflow:
     async def test_brainstorm_generates_multiple_solutions(self, mock_agents):
         """Test that brainstorm generates multiple ranked solutions."""
         brainstorm_agent = mock_agents["brainstorm"]
-        result = brainstorm_agent.invoke({
-            "messages": [{"role": "user", "content": "生成多个方案"}]
-        })
+        result = brainstorm_agent.invoke(
+            {"messages": [{"role": "user", "content": "生成多个方案"}]}
+        )
 
         assert "solutions" in result
         assert len(result["solutions"]) >= 2
@@ -198,8 +204,8 @@ class TestBrainstormWorkflow:
     @pytest.mark.asyncio
     async def test_brainstorm_four_phase_workflow(self, mock_llm, mock_agents):
         """Test brainstorm follows four-phase workflow (发散-评估-收敛-精炼)."""
-        from shared.agent.supervisor.factory import create_grid_supervisor
         from shared.agent.supervisor.config import SupervisorConfig
+        from shared.agent.supervisor.factory import create_grid_supervisor
 
         config = SupervisorConfig()
         graph = create_grid_supervisor(
@@ -228,8 +234,8 @@ class TestInterventionWorkflow:
     async def test_intervention_triggered_for_critical_operation(self, mock_llm, mock_agents):
         """Test that intervention is triggered for critical operations."""
         from shared.agent.supervisor.intervention import (
-            HumanInterventionDecider,
             HumanInterventionConfig,
+            HumanInterventionDecider,
         )
 
         config = HumanInterventionConfig(
@@ -253,8 +259,8 @@ class TestInterventionWorkflow:
     async def test_intervention_provides_options(self, mock_llm, mock_agents):
         """Test that intervention provides clear options for user."""
         from shared.agent.supervisor.intervention import (
-            HumanInterventionDecider,
             HumanInterventionConfig,
+            HumanInterventionDecider,
         )
 
         config = HumanInterventionConfig()
@@ -347,8 +353,8 @@ class TestErrorRecoveryWorkflow:
     async def test_fallback_to_simpler_agent(self, mock_llm, mock_agents):
         """Test fallback to simpler agent when complex agent fails."""
         # Simulate deep_research failing, falling back to knowledge_retrieval
-        from shared.agent.supervisor.factory import create_grid_supervisor
         from shared.agent.supervisor.config import SupervisorConfig
+        from shared.agent.supervisor.factory import create_grid_supervisor
 
         config = SupervisorConfig()
 
@@ -414,14 +420,18 @@ class TestErrorRecoveryWorkflow:
     @pytest.mark.asyncio
     async def test_circuit_breaker_activation(self):
         """Test circuit breaker activates after repeated failures."""
-        from shared.agent.loop_closure.executor import CircuitBreaker, CircuitBreakerConfig, CircuitState
+        from shared.agent.loop_closure.executor import (
+            CircuitBreaker,
+            CircuitBreakerConfig,
+            CircuitState,
+        )
 
         breaker = CircuitBreaker(
             "test_agent",
             CircuitBreakerConfig(
                 failure_threshold=2,
                 timeout_seconds=0.1,
-            )
+            ),
         )
 
         # Trigger failures
@@ -450,8 +460,8 @@ class TestCompleteUserJourney:
     @pytest.mark.asyncio
     async def test_user_asks_research_question(self, mock_llm, mock_agents):
         """Test complete flow: user asks research question and gets comprehensive answer."""
-        from shared.agent.supervisor.factory import create_grid_supervisor
         from shared.agent.supervisor.config import SupervisorConfig
+        from shared.agent.supervisor.factory import create_grid_supervisor
 
         config = SupervisorConfig()
         graph = create_grid_supervisor(
@@ -471,8 +481,8 @@ class TestCompleteUserJourney:
     @pytest.mark.asyncio
     async def test_user_requests_solution_design(self, mock_llm, mock_agents):
         """Test complete flow: user requests solution and gets comparison."""
-        from shared.agent.supervisor.factory import create_grid_supervisor
         from shared.agent.supervisor.config import SupervisorConfig
+        from shared.agent.supervisor.factory import create_grid_supervisor
 
         config = SupervisorConfig()
         graph = create_grid_supervisor(
@@ -481,9 +491,9 @@ class TestCompleteUserJourney:
             config=config,
         )
 
-        brainstorm_result = mock_agents["brainstorm"].invoke({
-            "messages": [{"role": "user", "content": "设计方案"}]
-        })
+        brainstorm_result = mock_agents["brainstorm"].invoke(
+            {"messages": [{"role": "user", "content": "设计方案"}]}
+        )
 
         assert "solutions" in brainstorm_result
         assert len(brainstorm_result["solutions"]) >= 2
