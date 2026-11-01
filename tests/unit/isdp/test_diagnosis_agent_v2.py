@@ -8,39 +8,22 @@ including:
 - Graph construction and execution
 """
 
-import pytest
 from datetime import datetime
-from unittest.mock import AsyncMock, MagicMock
 from typing import Any
+from unittest.mock import AsyncMock, MagicMock
+
+import pytest
 
 # Import the module under test
-from services.isdp.autopilot.agents.diagnosis_agent_v2 import (
-    # Data models
-    AlarmInfo,
-    DiagnosisResult,
-    DiagnosisPhase,
-    analyze_alarms,
-    correlate_events,
-    query_fault_topology,
-    query_fault_knowledge,
-    DIAGNOSIS_TOOLS,
-    # Node functions
-    initialization_node,
-    alarm_analysis_node,
-    event_correlation_node,
-    topology_analysis_node,
-    impact_assessment_node,
-    report_generation_node,
-    _create_root_cause_node,
-    _perform_rule_based_analysis,
-    # Graph creation
-    create_diagnosis_graph,
-    create_initial_diagnosis_state,
-    # Convenience
-    run_diagnosis,
-)
+from services.isdp.autopilot.agents.diagnosis_agent_v2 import (  # Data models; Graph creation; Node functions; Convenience
+    DIAGNOSIS_TOOLS, AlarmInfo, DiagnosisPhase, DiagnosisResult,
+    _create_root_cause_node, _perform_rule_based_analysis, alarm_analysis_node,
+    analyze_alarms, correlate_events, create_diagnosis_graph,
+    create_initial_diagnosis_state, event_correlation_node,
+    impact_assessment_node, initialization_node, query_fault_knowledge,
+    query_fault_topology, report_generation_node, run_diagnosis,
+    topology_analysis_node)
 from shared.agent.core import AgentStatus
-
 
 # =============================================================================
 # Test Fixtures
@@ -120,9 +103,7 @@ def initial_state(sample_alarms: list[dict[str, Any]]) -> dict[str, Any]:
 def mock_llm_provider():
     """Create a mock LLM provider for testing."""
     mock = MagicMock()
-    mock.achat = AsyncMock(
-        return_value=MagicMock(
-            content="""{
+    mock.achat = AsyncMock(return_value=MagicMock(content="""{
             "reasoning": "Based on the alarm sequence analysis, the first alarm was overcurrent on XFMR-T1, followed by a breaker trip. This suggests an overload or short circuit condition on the transformer primary winding.",
             "root_causes": [
                 {
@@ -133,9 +114,7 @@ def mock_llm_provider():
                     "mechanism": "Excessive current flow caused by potential insulation breakdown or external short circuit"
                 }
             ]
-        }"""
-        )
-    )
+        }"""))
     return mock
 
 

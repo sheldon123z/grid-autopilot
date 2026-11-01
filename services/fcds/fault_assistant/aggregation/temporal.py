@@ -26,7 +26,7 @@ class TemporalConfig(BaseModel):
 class TemporalGrouper:
     """Groups alarms based on temporal proximity."""
 
-    def __init__(self, config: Optional[TemporalConfig] = None):
+    def __init__(self, config: TemporalConfig | None = None):
         """Initialize temporal grouper.
 
         Args:
@@ -94,8 +94,8 @@ class TemporalGrouper:
         correlations = self._create_temporal_correlations(alarms)
 
         # Extract affected equipment and substations
-        affected_equipment = list(set(a.device_id for a in alarms))
-        affected_substations = list(set(a.substation for a in alarms if a.substation))
+        affected_equipment = list({a.device_id for a in alarms})
+        affected_substations = list({a.substation for a in alarms if a.substation})
 
         return AlarmGroup(
             group_id=f"temporal_{group_id}_{datetime.utcnow().strftime('%Y%m%d%H%M%S')}",
@@ -229,7 +229,7 @@ class TemporalGrouper:
         self,
         alarms: list[RawAlarm],
         pattern: list[str],
-    ) -> Optional[list[str]]:
+    ) -> list[str] | None:
         """Find a specific pattern in alarm sequence."""
         alarm_types = [a.type.value for a in alarms]
 

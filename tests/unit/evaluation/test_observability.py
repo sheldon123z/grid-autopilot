@@ -6,28 +6,14 @@ from pathlib import Path
 
 import pytest
 
-from shared.observability.tracing import (
-    init_tracing,
-    get_tracer,
-    Tracer,
-    AgentSpan,
-    trace_agent_execution,
-    trace_llm_call,
-    trace_tool_call,
-    _mask_pii,
-)
-from shared.observability.metrics import (
-    init_metrics,
-    record_agent_request,
-    record_llm_tokens,
-    record_tool_call,
-)
-from shared.observability.audit import (
-    AuditLogger,
-    AuditEvent,
-    AuditEventType,
-    AuditSeverity,
-)
+from shared.observability.audit import (AuditEvent, AuditEventType,
+                                        AuditLogger, AuditSeverity)
+from shared.observability.metrics import (init_metrics, record_agent_request,
+                                          record_llm_tokens, record_tool_call)
+from shared.observability.tracing import (AgentSpan, Tracer, _mask_pii,
+                                          get_tracer, init_tracing,
+                                          trace_agent_execution,
+                                          trace_llm_call, trace_tool_call)
 
 
 class TestTracing:
@@ -62,18 +48,16 @@ class TestTracing:
         """Test nested span hierarchy."""
         tracer = get_tracer()
 
-        with tracer.start_span("parent") as parent:
-            with tracer.start_span("child") as child:
-                assert child.context.parent_span_id == parent.context.span_id
-                assert child.context.trace_id == parent.context.trace_id
+        with tracer.start_span("parent") as parent, tracer.start_span("child") as child:
+            assert child.context.parent_span_id == parent.context.span_id
+            assert child.context.trace_id == parent.context.trace_id
 
     def test_span_error_handling(self):
         """Test span captures errors."""
         tracer = get_tracer()
 
-        with pytest.raises(ValueError):
-            with tracer.start_span("error-span") as span:
-                raise ValueError("Test error")
+        with pytest.raises(ValueError), tracer.start_span("error-span") as span:
+            raise ValueError("Test error")
 
         assert span.status == "ERROR"
 

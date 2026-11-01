@@ -4,26 +4,21 @@ Integration tests for error handling infrastructure.
 Tests the error handling modules across Grid AutoPilot services.
 """
 
-import pytest
 import asyncio
-import time
 import sys
+import time
 from pathlib import Path
+
+import pytest
 
 # Add shared modules to path
 sys.path.insert(0, str(Path(__file__).parent.parent.parent.parent / "shared"))
 
-from errors.error_handler import (
-    ValidationError,
-    AuthenticationError,
-    AuthorizationError,
-    NotFoundError,
-    RateLimitError,
-    ServiceUnavailableError,
-    TimeoutError as GridTimeoutError,
-    retry_with_backoff,
-    CircuitBreaker,
-)
+from errors.error_handler import (AuthenticationError, AuthorizationError,
+                                  CircuitBreaker, NotFoundError,
+                                  RateLimitError, ServiceUnavailableError)
+from errors.error_handler import TimeoutError as GridTimeoutError
+from errors.error_handler import ValidationError, retry_with_backoff
 
 
 class TestGridAutopilotErrors:
@@ -172,7 +167,7 @@ class TestRetryWithBackoff:
             call_count += 1
             if call_count == 1:
                 raise ValueError("Retryable")
-            elif call_count == 2:
+            if call_count == 2:
                 raise TypeError("Not retryable")
             return "success"
 

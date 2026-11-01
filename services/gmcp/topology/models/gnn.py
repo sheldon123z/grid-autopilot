@@ -20,7 +20,8 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 from torch_geometric.data import Data
-from torch_geometric.nn import GATConv, global_add_pool, global_max_pool, global_mean_pool
+from torch_geometric.nn import (GATConv, global_add_pool, global_max_pool,
+                                global_mean_pool)
 
 
 class GridTopologyGNN(nn.Module):
@@ -157,8 +158,8 @@ class GridTopologyGNN(nn.Module):
         x: torch.Tensor,
         edge_index: torch.Tensor,
         node_types: torch.Tensor,
-        edge_attr: Optional[torch.Tensor] = None,
-        batch: Optional[torch.Tensor] = None,
+        edge_attr: torch.Tensor | None = None,
+        batch: torch.Tensor | None = None,
     ) -> dict[str, torch.Tensor]:
         """
         Forward pass of the GNN.
