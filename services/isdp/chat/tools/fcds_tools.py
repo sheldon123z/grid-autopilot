@@ -7,7 +7,6 @@ evaluation, explanation, and execution monitoring tools.
 """
 
 import os
-from typing import Optional
 
 from .base import (
     BaseTool,
@@ -31,7 +30,7 @@ FCDS_EXPLANATION_URL = os.getenv("FCDS_EXPLANATION_URL", "http://localhost:8113"
 FCDS_EXECUTION_URL = os.getenv("FCDS_EXECUTION_URL", "http://localhost:8114")
 
 
-def create_fcds_tools(registry: Optional[GridToolRegistry] = None) -> list[BaseTool]:
+def create_fcds_tools(registry: GridToolRegistry | None = None) -> list[BaseTool]:
     """Create and register all FCDS tools"""
     if registry is None:
         registry = get_tool_registry()

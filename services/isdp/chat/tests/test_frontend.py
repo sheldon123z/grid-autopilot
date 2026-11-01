@@ -5,7 +5,6 @@ Tests cover quick actions, card actions, and event models.
 """
 
 import pytest
-
 from chat.agent.frontend.card_actions import (
     CardActionResult,
     CardActionType,
