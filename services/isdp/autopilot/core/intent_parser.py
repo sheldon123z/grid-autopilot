@@ -7,7 +7,7 @@ natural language input into structured TaskDefinition objects.
 import json
 import logging
 from datetime import datetime
-from typing import Any, Optional
+from typing import Any
 from uuid import uuid4
 
 from pydantic import ValidationError
@@ -160,7 +160,7 @@ class IntentParser:
     def __init__(
         self,
         llm_provider: LLMProvider,
-        config: Optional[GenerationConfig] = None,
+        config: GenerationConfig | None = None,
     ) -> None:
         """Initialize the IntentParser.
 
@@ -177,7 +177,7 @@ class IntentParser:
     async def parse(
         self,
         user_input: str,
-        context: Optional[dict[str, Any]] = None,
+        context: dict[str, Any] | None = None,
     ) -> TaskDefinition:
         """Parse user input into a TaskDefinition.
 
@@ -362,7 +362,7 @@ class TaskExtractor:
     context from various sources (knowledge base, history, etc.)
     """
 
-    def __init__(self, llm_provider: Optional[LLMProvider] = None) -> None:
+    def __init__(self, llm_provider: LLMProvider | None = None) -> None:
         """Initialize the TaskExtractor.
 
         Args:
@@ -373,7 +373,7 @@ class TaskExtractor:
     async def enrich(
         self,
         task: TaskDefinition,
-        context: Optional[dict[str, Any]] = None,
+        context: dict[str, Any] | None = None,
     ) -> TaskDefinition:
         """Enrich a task definition with additional context.
 

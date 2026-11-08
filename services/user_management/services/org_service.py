@@ -2,14 +2,13 @@
 Organization management service.
 """
 
-from typing import Optional
 from uuid import UUID
 
 from fastapi import HTTPException, status
+from models.schemas import OrganizationCreate, OrganizationResponse, OrganizationUpdate
+from repositories.org_repository import OrganizationRepository
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from models.schemas import OrganizationCreate, OrganizationUpdate, OrganizationResponse
-from repositories.org_repository import OrganizationRepository
 from .audit_service import AuditService
 
 
@@ -25,8 +24,8 @@ class OrgService:
         self,
         org_create: OrganizationCreate,
         current_user_id: UUID,
-        ip_address: Optional[str] = None,
-        user_agent: Optional[str] = None,
+        ip_address: str | None = None,
+        user_agent: str | None = None,
     ) -> OrganizationResponse:
         """Create a new organization."""
         # Check if slug already exists
@@ -76,7 +75,7 @@ class OrgService:
         self,
         page: int = 1,
         size: int = 20,
-        is_active: Optional[bool] = None,
+        is_active: bool | None = None,
     ):
         """Get paginated list of organizations."""
         orgs, total = await self.org_repo.get_organizations_paginated(
@@ -106,7 +105,7 @@ class OrgService:
             "pages": (total + size - 1) // size if total > 0 else 0,
         }
 
-    async def get_organization_by_id(self, org_id: int) -> Optional[OrganizationResponse]:
+    async def get_organization_by_id(self, org_id: int) -> OrganizationResponse | None:
         """Get organization by ID."""
         org = await self.org_repo.get_by_id(org_id)
         if not org:
@@ -132,8 +131,8 @@ class OrgService:
         org_id: int,
         org_update: OrganizationUpdate,
         current_user_id: UUID,
-        ip_address: Optional[str] = None,
-        user_agent: Optional[str] = None,
+        ip_address: str | None = None,
+        user_agent: str | None = None,
     ) -> OrganizationResponse:
         """Update organization."""
         org = await self.org_repo.get_by_id(org_id)
@@ -188,8 +187,8 @@ class OrgService:
         self,
         org_id: int,
         current_user_id: UUID,
-        ip_address: Optional[str] = None,
-        user_agent: Optional[str] = None,
+        ip_address: str | None = None,
+        user_agent: str | None = None,
     ):
         """Delete organization."""
         org = await self.org_repo.get_by_id(org_id)
