@@ -27,8 +27,8 @@ class NodeEmbeddings:
     """Container for node-level embeddings from a model."""
 
     embeddings: np.ndarray  # Shape: (num_nodes, embedding_dim)
-    node_ids: Optional[List[str]] = None  # Optional node identifiers
-    metadata: Dict[str, Any] = field(default_factory=dict)
+    node_ids: list[str] | None = None  # Optional node identifiers
+    metadata: dict[str, Any] = field(default_factory=dict)
 
     @property
     def num_nodes(self) -> int:
@@ -44,11 +44,11 @@ class RiskScores:
     """Container for node-level risk predictions."""
 
     scores: np.ndarray  # Shape: (num_nodes,), values in [0, 1]
-    node_ids: Optional[List[str]] = None
-    confidence: Optional[np.ndarray] = None  # Per-node confidence
-    metadata: Dict[str, Any] = field(default_factory=dict)
+    node_ids: list[str] | None = None
+    confidence: np.ndarray | None = None  # Per-node confidence
+    metadata: dict[str, Any] = field(default_factory=dict)
 
-    def get_high_risk_nodes(self, threshold: float = 0.7) -> List[int]:
+    def get_high_risk_nodes(self, threshold: float = 0.7) -> list[int]:
         """Get indices of nodes with risk above threshold."""
         return np.where(self.scores > threshold)[0].tolist()
 
@@ -66,9 +66,9 @@ class Trajectories:
     """Container for multi-horizon risk forecasts."""
 
     predictions: np.ndarray  # Shape: (num_horizons, num_nodes)
-    horizons: List[int]  # Time horizons in minutes
-    confidence: Optional[np.ndarray] = None  # Shape: (num_horizons,)
-    metadata: Dict[str, Any] = field(default_factory=dict)
+    horizons: list[int]  # Time horizons in minutes
+    confidence: np.ndarray | None = None  # Shape: (num_horizons,)
+    metadata: dict[str, Any] = field(default_factory=dict)
 
     def get_horizon_prediction(self, horizon: int) -> np.ndarray:
         """Get prediction for specific horizon."""
@@ -86,9 +86,9 @@ class Trajectories:
 class AttentionWeights:
     """Container for attention weights from model."""
 
-    spatial: Optional[List[np.ndarray]] = None  # Per-layer spatial attention
-    temporal: Optional[np.ndarray] = None  # Shape: (num_nodes, temporal_window)
-    metadata: Dict[str, Any] = field(default_factory=dict)
+    spatial: list[np.ndarray] | None = None  # Per-layer spatial attention
+    temporal: np.ndarray | None = None  # Shape: (num_nodes, temporal_window)
+    metadata: dict[str, Any] = field(default_factory=dict)
 
     @property
     def has_spatial(self) -> bool:
@@ -161,10 +161,10 @@ class SituationAwarenessModel(Protocol):
         self,
         node_features: np.ndarray,
         edge_index: np.ndarray,
-        temporal_features: Optional[np.ndarray] = None,
-        edge_features: Optional[np.ndarray] = None,
+        temporal_features: np.ndarray | None = None,
+        edge_features: np.ndarray | None = None,
         return_attention: bool = False,
-    ) -> tuple[NodeEmbeddings, Optional[AttentionWeights]]:
+    ) -> tuple[NodeEmbeddings, AttentionWeights | None]:
         """
         Encode graph structure and features to node-level embeddings.
 
@@ -201,8 +201,8 @@ class SituationAwarenessModel(Protocol):
         self,
         node_features: np.ndarray,
         edge_index: np.ndarray,
-        horizons: List[int],
-        temporal_features: Optional[np.ndarray] = None,
+        horizons: list[int],
+        temporal_features: np.ndarray | None = None,
     ) -> Trajectories:
         """
         Forecast risk scores at multiple future time horizons.
@@ -222,7 +222,7 @@ class SituationAwarenessModel(Protocol):
         """Check if model is ready for inference."""
         return True  # Default implementation
 
-    def get_config(self) -> Dict[str, Any]:
+    def get_config(self) -> dict[str, Any]:
         """Get model configuration for logging/debugging."""
         return {
             "name": self.name,
@@ -286,7 +286,7 @@ class BaseSituationAwarenessModel:
     def _mark_loaded(self):
         self._loaded = True
 
-    def get_config(self) -> Dict[str, Any]:
+    def get_config(self) -> dict[str, Any]:
         return {
             "name": self.name,
             "hidden_dim": self.hidden_dim,

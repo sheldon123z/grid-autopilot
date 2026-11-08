@@ -9,7 +9,7 @@ import json
 import logging
 import re
 from dataclasses import dataclass, field
-from enum import Enum
+from enum import Enum, StrEnum
 from typing import Any, Generic, Optional, TypeVar
 
 logger = logging.getLogger(__name__)
@@ -35,7 +35,7 @@ class ValidationError(ParseError):
     pass
 
 
-class ActionType(str, Enum):
+class ActionType(StrEnum):
     """Action type enumeration for extracted actions."""
 
     SWITCH = "switch"
@@ -60,7 +60,7 @@ class ExtractedAction:
     parameters: dict[str, Any] = field(default_factory=dict)
     priority: int = 0
     preconditions: list[str] = field(default_factory=list)
-    expected_result: Optional[str] = None
+    expected_result: str | None = None
     safety_notes: list[str] = field(default_factory=list)
 
     def to_dict(self) -> dict:
@@ -81,7 +81,7 @@ class ParseResult(Generic[T]):
     """Result of parsing operation."""
 
     success: bool
-    data: Optional[T] = None
+    data: T | None = None
     raw_text: str = ""
     errors: list[str] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
@@ -241,7 +241,7 @@ class ResponseParser:
             warnings=warnings,
         )
 
-    def _repair_json(self, text: str) -> Optional[str]:
+    def _repair_json(self, text: str) -> str | None:
         """
         Attempt to repair common JSON issues.
 
@@ -378,7 +378,7 @@ class ResponseParser:
 
         return actions
 
-    def _parse_action_dict(self, data: dict) -> Optional[ExtractedAction]:
+    def _parse_action_dict(self, data: dict) -> ExtractedAction | None:
         """Parse a single action from a dictionary."""
         # Try to determine action type
         action_type = ActionType.UNKNOWN
@@ -597,9 +597,8 @@ class ResponseParser:
                 if not isinstance(value, int) or isinstance(value, bool):
                     errors.append(f"{path}: Expected integer, got {type(value).__name__}")
 
-            elif schema_type == "boolean":
-                if not isinstance(value, bool):
-                    errors.append(f"{path}: Expected boolean, got {type(value).__name__}")
+            elif schema_type == "boolean" and not isinstance(value, bool):
+                errors.append(f"{path}: Expected boolean, got {type(value).__name__}")
 
         validate_value(data, schema, "$")
         return len(errors) == 0, errors
@@ -638,7 +637,7 @@ class ResponseParser:
 
 
 # Global parser instance
-_parser: Optional[ResponseParser] = None
+_parser: ResponseParser | None = None
 
 
 def get_parser() -> ResponseParser:

@@ -10,7 +10,7 @@ import logging
 import time
 from dataclasses import dataclass, field
 from datetime import datetime
-from enum import Enum
+from enum import Enum, StrEnum
 from typing import Any, Protocol
 from uuid import uuid4
 
@@ -28,7 +28,7 @@ except ImportError:
     pd = None
 
 
-class SolverType(str, Enum):
+class SolverType(StrEnum):
     """Power flow solver algorithms."""
 
     NEWTON_RAPHSON = "nr"
@@ -37,7 +37,7 @@ class SolverType(str, Enum):
     DC_POWER_FLOW = "dc"
 
 
-class ConvergenceStatus(str, Enum):
+class ConvergenceStatus(StrEnum):
     """Power flow convergence status."""
 
     CONVERGED = "converged"
