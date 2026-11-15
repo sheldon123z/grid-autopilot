@@ -8,7 +8,7 @@ import logging
 import re
 import uuid
 from datetime import datetime, timedelta
-from typing import Any, Optional
+from typing import Any
 
 from models import (
     Dependency,
@@ -94,9 +94,9 @@ class TaskDecomposer:
         task_type: str,
         equipment_ids: list[str],
         priority: int = 3,
-        start_time: Optional[datetime] = None,
-        custom_subtasks: Optional[list[dict[str, Any]]] = None,
-        metadata: Optional[dict[str, Any]] = None,
+        start_time: datetime | None = None,
+        custom_subtasks: list[dict[str, Any]] | None = None,
+        metadata: dict[str, Any] | None = None,
     ) -> TaskGraph:
         """Decompose a task into a graph.
 
@@ -153,7 +153,7 @@ class TaskDecomposer:
             graph.resources[resource.id] = resource
 
         # Create subtasks
-        prev_task_id: Optional[str] = None
+        prev_task_id: str | None = None
         current_time = start_time or datetime.now()
 
         for i, subtask_def in enumerate(subtask_defs):
@@ -202,7 +202,7 @@ class TaskDecomposer:
     def decompose_from_text(
         self,
         text: str,
-        equipment_ids: Optional[list[str]] = None,
+        equipment_ids: list[str] | None = None,
     ) -> TaskGraph:
         """Decompose a task from natural language description.
 
@@ -339,8 +339,8 @@ class TaskDecomposer:
         self,
         graph: TaskGraph,
         tasks: list[TaskNode],
-        predecessor_id: Optional[str] = None,
-        successor_id: Optional[str] = None,
+        predecessor_id: str | None = None,
+        successor_id: str | None = None,
     ) -> None:
         """Add parallel tasks to a graph.
 

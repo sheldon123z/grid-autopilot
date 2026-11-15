@@ -14,7 +14,7 @@ Design Philosophy:
 from abc import abstractmethod
 from dataclasses import dataclass, field
 from enum import Enum
-from typing import Any, Dict, List, Optional, Protocol, runtime_checkable
+from typing import Any, Protocol, runtime_checkable
 
 import numpy as np
 
@@ -55,9 +55,9 @@ class PolicyConfig:
     rl_weight: float = 0.7  # Weight for RL vs rule-based in hybrid
 
     # Additional settings
-    extra: Dict[str, Any] = field(default_factory=dict)
+    extra: dict[str, Any] = field(default_factory=dict)
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         return {
             "hidden_dim": self.hidden_dim,
             "num_agents": self.num_agents,
@@ -87,16 +87,16 @@ class ActionResult:
     Compatible with existing Action model in decision_generator.py.
     """
 
-    actions: List[Dict[str, Any]]  # List of action dicts per agent
-    log_probs: Optional[np.ndarray] = None  # Log probabilities (for RL)
-    values: Optional[np.ndarray] = None  # Value estimates (for RL)
-    metadata: Dict[str, Any] = field(default_factory=dict)
+    actions: list[dict[str, Any]]  # List of action dicts per agent
+    log_probs: np.ndarray | None = None  # Log probabilities (for RL)
+    values: np.ndarray | None = None  # Value estimates (for RL)
+    metadata: dict[str, Any] = field(default_factory=dict)
 
     @property
     def num_actions(self) -> int:
         return len(self.actions)
 
-    def get_action(self, agent_id: int) -> Optional[Dict[str, Any]]:
+    def get_action(self, agent_id: int) -> dict[str, Any] | None:
         """Get action for specific agent."""
         for action in self.actions:
             if action.get("agent_id") == agent_id:
@@ -113,7 +113,7 @@ class TrainingMetrics:
     entropy: float = 0.0
     kl_divergence: float = 0.0
     total_loss: float = 0.0
-    extra: Dict[str, Any] = field(default_factory=dict)
+    extra: dict[str, Any] = field(default_factory=dict)
 
 
 @dataclass
@@ -124,9 +124,9 @@ class Trajectory:
     actions: np.ndarray  # (timesteps, action_dim)
     rewards: np.ndarray  # (timesteps,)
     dones: np.ndarray  # (timesteps,)
-    next_observations: Optional[np.ndarray] = None
-    log_probs: Optional[np.ndarray] = None
-    values: Optional[np.ndarray] = None
+    next_observations: np.ndarray | None = None
+    log_probs: np.ndarray | None = None
+    values: np.ndarray | None = None
 
 
 # =============================================================================
@@ -184,7 +184,7 @@ class DecisionPolicy(Protocol):
     @abstractmethod
     def select_actions(
         self,
-        observations: List[np.ndarray],
+        observations: list[np.ndarray],
         deterministic: bool = False,
         **kwargs,
     ) -> ActionResult:
@@ -204,7 +204,7 @@ class DecisionPolicy(Protocol):
     @abstractmethod
     def update(
         self,
-        trajectories: List[Trajectory],
+        trajectories: list[Trajectory],
     ) -> TrainingMetrics:
         """
         Update policy from collected experience (for trainable policies).
@@ -233,7 +233,7 @@ class DecisionPolicy(Protocol):
         """Load policy from disk."""
         pass
 
-    def get_config(self) -> Dict[str, Any]:
+    def get_config(self) -> dict[str, Any]:
         """Get policy configuration for logging/debugging."""
         return {
             "name": self.name,
@@ -259,7 +259,7 @@ class BaseDecisionPolicy:
         self,
         name: str,
         policy_type: PolicyType,
-        config: Optional[PolicyConfig] = None,
+        config: PolicyConfig | None = None,
         requires_training: bool = False,
         is_mock: bool = False,
     ):
@@ -305,7 +305,7 @@ class BaseDecisionPolicy:
         """Load policy - override in subclass if needed."""
         pass
 
-    def get_config(self) -> Dict[str, Any]:
+    def get_config(self) -> dict[str, Any]:
         return {
             "name": self.name,
             "policy_type": self.policy_type.value,
@@ -315,6 +315,6 @@ class BaseDecisionPolicy:
         }
 
     # Default no-op update for non-trainable policies
-    def update(self, trajectories: List[Trajectory]) -> TrainingMetrics:
+    def update(self, trajectories: list[Trajectory]) -> TrainingMetrics:
         """Default no-op update for non-trainable policies."""
         return TrainingMetrics()
