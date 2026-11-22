@@ -39,8 +39,8 @@ logger = logging.getLogger(__name__)
 T = TypeVar("T")
 
 # Singleton instance holder
-_default_checkpointer: Optional["GridPostgresCheckpointer"] = None
-_default_async_checkpointer: Optional["GridAsyncPostgresCheckpointer"] = None
+_default_checkpointer: GridPostgresCheckpointer | None = None
+_default_async_checkpointer: GridAsyncPostgresCheckpointer | None = None
 
 
 class CheckpointerConfig(BaseModel):
@@ -88,7 +88,7 @@ class CheckpointerConfig(BaseModel):
     ttl_days: int = Field(default=0, ge=0, description="Days to keep checkpoints (0 = no cleanup)")
 
     # Optional full connection URL (overrides individual params)
-    connection_url: Optional[str] = Field(default=None, description="Full connection URL")
+    connection_url: str | None = Field(default=None, description="Full connection URL")
 
     model_config = {"extra": "forbid"}
 
@@ -143,11 +143,10 @@ class CheckpointerConfig(BaseModel):
                 f"postgresql://{self.user}:{password}@{self.host}:{self.port}"
                 f"/{self.database}?sslmode={self.ssl_mode}"
             )
-        else:
-            return (
-                f"postgresql://{self.user}@{self.host}:{self.port}"
-                f"/{self.database}?sslmode={self.ssl_mode}"
-            )
+        return (
+            f"postgresql://{self.user}@{self.host}:{self.port}"
+            f"/{self.database}?sslmode={self.ssl_mode}"
+        )
 
     def get_pool_kwargs(self) -> dict[str, Any]:
         """Get connection pool configuration kwargs.
@@ -178,7 +177,7 @@ class GridPostgresCheckpointer:
 
     def __init__(
         self,
-        config: Optional[CheckpointerConfig] = None,
+        config: CheckpointerConfig | None = None,
         auto_setup: bool = True,
     ):
         """Initialize the checkpointer.
@@ -207,7 +206,7 @@ class GridPostgresCheckpointer:
             raise RuntimeError("Checkpointer not opened. Use 'with' context or call open().")
         return self._saver
 
-    def open(self) -> "GridPostgresCheckpointer":
+    def open(self) -> GridPostgresCheckpointer:
         """Open the checkpointer connection.
 
         Returns:
@@ -256,7 +255,7 @@ class GridPostgresCheckpointer:
                 self._saver = None
                 self._context = None
 
-    def __enter__(self) -> "GridPostgresCheckpointer":
+    def __enter__(self) -> GridPostgresCheckpointer:
         """Context manager entry."""
         return self.open()
 
@@ -270,7 +269,7 @@ class GridPostgresCheckpointer:
         url: str,
         auto_setup: bool = True,
         **kwargs: Any,
-    ) -> "GridPostgresCheckpointer":
+    ) -> GridPostgresCheckpointer:
         """Create checkpointer from connection URL.
 
         Args:
@@ -299,7 +298,7 @@ class GridAsyncPostgresCheckpointer:
 
     def __init__(
         self,
-        config: Optional[CheckpointerConfig] = None,
+        config: CheckpointerConfig | None = None,
         auto_setup: bool = True,
     ):
         """Initialize the async checkpointer.
@@ -328,7 +327,7 @@ class GridAsyncPostgresCheckpointer:
             raise RuntimeError("Checkpointer not opened. Use 'async with' context or call open().")
         return self._saver
 
-    async def open(self) -> "GridAsyncPostgresCheckpointer":
+    async def open(self) -> GridAsyncPostgresCheckpointer:
         """Open the async checkpointer connection.
 
         Returns:
@@ -377,7 +376,7 @@ class GridAsyncPostgresCheckpointer:
                 self._saver = None
                 self._context = None
 
-    async def __aenter__(self) -> "GridAsyncPostgresCheckpointer":
+    async def __aenter__(self) -> GridAsyncPostgresCheckpointer:
         """Async context manager entry."""
         return await self.open()
 
@@ -391,7 +390,7 @@ class GridAsyncPostgresCheckpointer:
         url: str,
         auto_setup: bool = True,
         **kwargs: Any,
-    ) -> "GridAsyncPostgresCheckpointer":
+    ) -> GridAsyncPostgresCheckpointer:
         """Create async checkpointer from connection URL.
 
         Args:
@@ -407,7 +406,7 @@ class GridAsyncPostgresCheckpointer:
 
 
 def create_checkpointer(
-    config: Optional[CheckpointerConfig] = None,
+    config: CheckpointerConfig | None = None,
     async_mode: bool = False,
     auto_setup: bool = True,
 ) -> GridPostgresCheckpointer | GridAsyncPostgresCheckpointer:
@@ -523,7 +522,7 @@ async def close_default_async_checkpointer() -> None:
 
 @contextmanager
 def checkpointer_context(
-    config: Optional[CheckpointerConfig] = None,
+    config: CheckpointerConfig | None = None,
     auto_setup: bool = True,
 ):
     """Context manager for synchronous checkpointer.
@@ -551,7 +550,7 @@ def checkpointer_context(
 
 @asynccontextmanager
 async def async_checkpointer_context(
-    config: Optional[CheckpointerConfig] = None,
+    config: CheckpointerConfig | None = None,
     auto_setup: bool = True,
 ):
     """Async context manager for async checkpointer.

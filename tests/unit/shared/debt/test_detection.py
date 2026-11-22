@@ -11,8 +11,7 @@ class TestTodoScanner:
         """Test scanning a file with TODO markers."""
         # Create test file
         test_file = tmp_path / "test.py"
-        test_file.write_text(
-            """
+        test_file.write_text("""
 # TODO: Implement feature X
 def foo():
     pass
@@ -21,8 +20,7 @@ def foo():
 def bar():
     # HACK: Temporary workaround
     return None
-"""
-        )
+""")
 
         scanner = TodoScanner()
         items = scanner.scan_file(test_file)
@@ -46,13 +44,11 @@ def bar():
     def test_scan_file_no_todos(self, tmp_path):
         """Test scanning a file without TODO markers."""
         test_file = tmp_path / "clean.py"
-        test_file.write_text(
-            """
+        test_file.write_text("""
 def foo():
     '''A clean function.'''
     return 42
-"""
-        )
+""")
 
         scanner = TodoScanner()
         items = scanner.scan_file(test_file)
@@ -62,12 +58,10 @@ def foo():
     def test_scan_with_attribution(self, tmp_path):
         """Test scanning TODOs with attribution."""
         test_file = tmp_path / "attributed.py"
-        test_file.write_text(
-            """
+        test_file.write_text("""
 # TODO(john): Refactor this function
 # FIXME(2024-01-15): Fix before release
-"""
-        )
+""")
 
         scanner = TodoScanner()
         items = scanner.scan_file(test_file)
@@ -92,12 +86,10 @@ def foo():
     def test_include_notes(self, tmp_path):
         """Test including NOTE markers."""
         test_file = tmp_path / "noted.py"
-        test_file.write_text(
-            """
+        test_file.write_text("""
 # NOTE: This is important
 # TODO: Do this
-"""
-        )
+""")
 
         # Without notes
         scanner_no_notes = TodoScanner(include_notes=False)
@@ -112,12 +104,10 @@ def foo():
     def test_custom_markers(self, tmp_path):
         """Test scanning with custom markers."""
         test_file = tmp_path / "custom.py"
-        test_file.write_text(
-            """
+        test_file.write_text("""
 # TODO: Standard todo
 # CUSTOM: Custom marker
-"""
-        )
+""")
 
         scanner = TodoScanner(markers=["CUSTOM"])
         items = scanner.scan_file(test_file)

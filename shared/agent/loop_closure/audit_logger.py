@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """
 Audit Logging for Agent Execution.
 
@@ -68,24 +67,24 @@ class AuditLogEntry:
     id: str = field(default_factory=lambda: str(uuid.uuid4()))
     session_id: str = ""
     trace_id: str = ""
-    parent_span_id: Optional[str] = None
+    parent_span_id: str | None = None
     span_id: str = field(default_factory=lambda: str(uuid.uuid4())[:16])
     agent_name: str = ""
-    caller_agent: Optional[str] = None
+    caller_agent: str | None = None
     operation: str = "invoke"
     input_summary: str = ""
     output_summary: str = ""
     status: str = "started"
-    error_message: Optional[str] = None
+    error_message: str | None = None
     started_at: datetime = field(default_factory=datetime.utcnow)
-    ended_at: Optional[datetime] = None
-    duration_ms: Optional[float] = None
+    ended_at: datetime | None = None
+    duration_ms: float | None = None
     metadata: dict[str, Any] = field(default_factory=dict)
 
     def complete(
         self,
         output: Any = None,
-        error: Optional[Exception] = None,
+        error: Exception | None = None,
     ) -> None:
         """Mark the entry as complete with output or error."""
         self.ended_at = datetime.utcnow()
@@ -156,7 +155,7 @@ class AuditLogger:
 
     def __init__(
         self,
-        repository: Optional[Any] = None,
+        repository: Any | None = None,
         mask_pii: bool = True,
     ):
         """
@@ -177,11 +176,11 @@ class AuditLogger:
         session_id: str,
         agent_name: str,
         operation: str = "invoke",
-        input_data: Optional[Any] = None,
-        trace_id: Optional[str] = None,
-        parent_span_id: Optional[str] = None,
-        caller_agent: Optional[str] = None,
-        metadata: Optional[dict[str, Any]] = None,
+        input_data: Any | None = None,
+        trace_id: str | None = None,
+        parent_span_id: str | None = None,
+        caller_agent: str | None = None,
+        metadata: dict[str, Any] | None = None,
     ) -> AuditLogEntry:
         """
         Log the start of an agent call.
@@ -230,9 +229,9 @@ class AuditLogger:
     async def complete_call(
         self,
         entry_id: str,
-        output_data: Optional[Any] = None,
-        error: Optional[Exception] = None,
-    ) -> Optional[AuditLogEntry]:
+        output_data: Any | None = None,
+        error: Exception | None = None,
+    ) -> AuditLogEntry | None:
         """
         Complete a logged call with output or error.
 
@@ -289,13 +288,10 @@ class AuditLogger:
                 offset=offset,
             )
             return [self._record_to_entry(r) for r in records]
-        else:
-            # In-memory query
-            entries = [
-                e for e in self._entries.values() if e.session_id == session_id
-            ]
-            entries.sort(key=lambda x: x.started_at, reverse=True)
-            return entries[offset : offset + limit]
+        # In-memory query
+        entries = [e for e in self._entries.values() if e.session_id == session_id]
+        entries.sort(key=lambda x: x.started_at, reverse=True)
+        return entries[offset : offset + limit]
 
     async def query_by_trace(
         self,
@@ -313,10 +309,9 @@ class AuditLogger:
         if self.repository:
             records = await self.repository.query_audit_logs_by_trace(trace_id=trace_id)
             return [self._record_to_entry(r) for r in records]
-        else:
-            entries = [e for e in self._entries.values() if e.trace_id == trace_id]
-            entries.sort(key=lambda x: x.started_at)
-            return entries
+        entries = [e for e in self._entries.values() if e.trace_id == trace_id]
+        entries.sort(key=lambda x: x.started_at)
+        return entries
 
     async def get_call_chain(
         self,
@@ -401,7 +396,7 @@ class AuditLogger:
         if self.repository:
             await self.repository.update_audit_log(entry.id, entry.to_dict())
 
-    async def _get_entry(self, entry_id: str) -> Optional[AuditLogEntry]:
+    async def _get_entry(self, entry_id: str) -> AuditLogEntry | None:
         """Get an entry by ID."""
         if entry_id in self._entries:
             return self._entries[entry_id]

@@ -13,14 +13,10 @@ from pydantic import BaseModel, Field
 
 from ..models.alarm import AggregatedAlarm
 from ..models.evidence import EvidenceChain
-from ..models.recommendation import (
-    DisposalRecommendation,
-    RecommendationPriority,
-    RecommendationStep,
-    SafetyLevel,
-    SafetyPrecaution,
-    StepType,
-)
+from ..models.recommendation import (DisposalRecommendation,
+                                     RecommendationPriority,
+                                     RecommendationStep, SafetyLevel,
+                                     SafetyPrecaution, StepType)
 
 logger = logging.getLogger(__name__)
 
@@ -86,10 +82,10 @@ class RecommendationEngine:
 
     def __init__(
         self,
-        config: Optional[RecommendationEngineConfig] = None,
-        regulation_service: Optional[Any] = None,
-        case_database: Optional[Any] = None,
-        llm_client: Optional[Any] = None,
+        config: RecommendationEngineConfig | None = None,
+        regulation_service: Any | None = None,
+        case_database: Any | None = None,
+        llm_client: Any | None = None,
     ):
         """Initialize recommendation engine.
 
@@ -119,8 +115,8 @@ class RecommendationEngine:
     async def generate(
         self,
         aggregated: AggregatedAlarm,
-        evidence: Optional[EvidenceChain] = None,
-        context: Optional[dict[str, Any]] = None,
+        evidence: EvidenceChain | None = None,
+        context: dict[str, Any] | None = None,
     ) -> DisposalRecommendation:
         """Generate disposal recommendation for a fault.
 
