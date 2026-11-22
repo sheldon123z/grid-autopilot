@@ -1,4 +1,5 @@
 """人机协同管理器"""
+
 import logging
 from datetime import datetime, timedelta
 from typing import Any
@@ -6,12 +7,10 @@ from uuid import UUID
 
 from config import settings
 from models import (
-    ApprovalRequest,
     ApprovalResponse,
     ApprovalStatus,
     CollaborationStats,
     EscalationReason,
-    EscalationRequest,
     EscalationResult,
 )
 
@@ -53,9 +52,7 @@ class CollaborationManager:
         Returns:
             ApprovalResponse: 审批响应
         """
-        expires_at = datetime.now() + timedelta(
-            seconds=settings.approval_timeout_seconds
-        )
+        expires_at = datetime.now() + timedelta(seconds=settings.approval_timeout_seconds)
 
         assigned_operator = self._get_available_operator(task_type, priority)
 
@@ -81,23 +78,14 @@ class CollaborationManager:
 
         return response
 
-    def _get_available_operator(
-        self,
-        task_type: str,
-        priority: str
-    ) -> str | None:
+    def _get_available_operator(self, task_type: str, priority: str) -> str | None:
         """获取可用的操作员
 
         TODO: 实际实现应该查询操作员排班系统
         """
         return f"operator-{task_type[:3]}-001"
 
-    def approve(
-        self,
-        approval_id: UUID,
-        approver_id: str,
-        comments: str | None = None
-    ) -> bool:
+    def approve(self, approval_id: UUID, approver_id: str, comments: str | None = None) -> bool:
         """批准任务"""
         if approval_id not in self._approval_requests:
             return False
@@ -108,12 +96,7 @@ class CollaborationManager:
         logger.info(f"Task approved: {request.task_id} by {approver_id}")
         return True
 
-    def reject(
-        self,
-        approval_id: UUID,
-        rejector_id: str,
-        reason: str | None = None
-    ) -> bool:
+    def reject(self, approval_id: UUID, rejector_id: str, reason: str | None = None) -> bool:
         """拒绝任务"""
         if approval_id not in self._approval_requests:
             return False
@@ -164,9 +147,7 @@ class CollaborationManager:
         return result
 
     def _determine_escalation_priority(
-        self,
-        reason: EscalationReason,
-        context: dict[str, Any]
+        self, reason: EscalationReason, context: dict[str, Any]
     ) -> str:
         """确定升级优先级"""
         if reason == EscalationReason.HIGH_RISK:
@@ -178,11 +159,7 @@ class CollaborationManager:
             return "high" if confidence < 0.3 else "normal"
         return "normal"
 
-    def _assign_escalation_handler(
-        self,
-        reason: EscalationReason,
-        priority: str
-    ) -> str | None:
+    def _assign_escalation_handler(self, reason: EscalationReason, priority: str) -> str | None:
         """分配升级处理人员
 
         TODO: 实际实现应该查询值班系统
@@ -203,34 +180,23 @@ class CollaborationManager:
         today = datetime.now().date()
 
         pending = sum(
-            1 for r in self._approval_requests.values()
-            if r.status == ApprovalStatus.PENDING
+            1 for r in self._approval_requests.values() if r.status == ApprovalStatus.PENDING
         )
 
         today_requests = [
-            r for r in self._approval_requests.values()
-            if r.created_at.date() == today
+            r for r in self._approval_requests.values() if r.created_at.date() == today
         ]
 
-        approved_today = sum(
-            1 for r in today_requests
-            if r.status == ApprovalStatus.APPROVED
-        )
+        approved_today = sum(1 for r in today_requests if r.status == ApprovalStatus.APPROVED)
 
-        rejected_today = sum(
-            1 for r in today_requests
-            if r.status == ApprovalStatus.REJECTED
-        )
+        rejected_today = sum(1 for r in today_requests if r.status == ApprovalStatus.REJECTED)
 
-        escalated_today = sum(
-            1 for e in self._escalations.values()
-            if e.timestamp.date() == today
-        )
+        escalated_today = sum(1 for e in self._escalations.values() if e.timestamp.date() == today)
 
         return CollaborationStats(
             pending_approvals=pending,
             approved_today=approved_today,
             rejected_today=rejected_today,
             escalated_today=escalated_today,
-            average_response_time_seconds=0.0  # TODO: 实际计算
+            average_response_time_seconds=0.0,  # TODO: 实际计算
         )

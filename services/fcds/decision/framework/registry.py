@@ -8,7 +8,8 @@ Provides:
 """
 
 import logging
-from typing import Any, Callable, Dict, Optional, Type
+from collections.abc import Callable
+from typing import Any
 
 from .base import DecisionPolicy, PolicyConfig, PolicyType
 
@@ -30,15 +31,15 @@ class PolicyRegistry:
         backends = PolicyRegistry.list_backends()
     """
 
-    _backends: Dict[str, Type[DecisionPolicy]] = {}
-    _factories: Dict[str, Callable[..., DecisionPolicy]] = {}
+    _backends: dict[str, type[DecisionPolicy]] = {}
+    _factories: dict[str, Callable[..., DecisionPolicy]] = {}
 
     @classmethod
     def register(
         cls,
         name: str,
-        policy_class: Optional[Type[DecisionPolicy]] = None,
-        factory: Optional[Callable[..., DecisionPolicy]] = None,
+        policy_class: type[DecisionPolicy] | None = None,
+        factory: Callable[..., DecisionPolicy] | None = None,
     ) -> None:
         """
         Register a policy backend.
@@ -59,7 +60,7 @@ class PolicyRegistry:
     def get(
         cls,
         name: str,
-        config: Optional[Dict[str, Any]] = None,
+        config: dict[str, Any] | None = None,
         fallback_to_mock: bool = True,
     ) -> DecisionPolicy:
         """
@@ -104,7 +105,7 @@ class PolicyRegistry:
         raise ValueError(f"Backend '{name}' not registered. " f"Available: {cls.list_backends()}")
 
     @classmethod
-    def _get_mock(cls, config: Dict[str, Any]) -> DecisionPolicy:
+    def _get_mock(cls, config: dict[str, Any]) -> DecisionPolicy:
         """Get mock implementation as fallback."""
         if "mock" in cls._factories:
             return cls._factories["mock"](**config)
@@ -144,7 +145,7 @@ class MockPolicy(DecisionPolicy):
     Generates random actions within valid bounds.
     """
 
-    def __init__(self, config: Optional[PolicyConfig] = None):
+    def __init__(self, config: PolicyConfig | None = None):
         self._config = config or PolicyConfig()
 
     @property
@@ -199,7 +200,7 @@ class MockPolicy(DecisionPolicy):
 
 def get_policy(
     backend: str = "mock",
-    config: Optional[Dict[str, Any]] = None,
+    config: dict[str, Any] | None = None,
     fallback_to_mock: bool = True,
 ) -> DecisionPolicy:
     """

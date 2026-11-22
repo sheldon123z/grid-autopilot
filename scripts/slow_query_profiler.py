@@ -39,7 +39,7 @@ import sys
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any
 
 # Configure logging
 logging.basicConfig(
@@ -58,7 +58,7 @@ class SlowQuery:
     """Represents a slow query with its statistics."""
 
     query: str
-    query_id: Optional[str] = None
+    query_id: str | None = None
     calls: int = 0
     total_time_ms: float = 0.0
     mean_time_ms: float = 0.0
@@ -90,12 +90,12 @@ class QueryPlan:
     startup_cost: float = 0.0
     rows: int = 0
     width: int = 0
-    actual_time_ms: Optional[float] = None
-    planning_time_ms: Optional[float] = None
-    execution_time_ms: Optional[float] = None
-    nodes: List[Dict[str, Any]] = field(default_factory=list)
-    warnings: List[str] = field(default_factory=list)
-    recommendations: List[str] = field(default_factory=list)
+    actual_time_ms: float | None = None
+    planning_time_ms: float | None = None
+    execution_time_ms: float | None = None
+    nodes: list[dict[str, Any]] = field(default_factory=list)
+    warnings: list[str] = field(default_factory=list)
+    recommendations: list[str] = field(default_factory=list)
 
 
 @dataclass
@@ -105,12 +105,12 @@ class ProfilingReport:
     timestamp: datetime
     database_url: str
     threshold_ms: float
-    slow_queries: List[SlowQuery]
-    query_plans: List[QueryPlan]
-    statistics: Dict[str, Any]
-    recommendations: List[str]
+    slow_queries: list[SlowQuery]
+    query_plans: list[QueryPlan]
+    statistics: dict[str, Any]
+    recommendations: list[str]
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         """Convert report to dictionary."""
         return {
             "timestamp": self.timestamp.isoformat(),
@@ -165,24 +165,22 @@ class SlowQueryProfiler:
         self.database_url = database_url
         self.threshold_ms = threshold_ms
 
-    async def get_slow_queries_from_pg_stat(self) -> List[SlowQuery]:
+    async def get_slow_queries_from_pg_stat(self) -> list[SlowQuery]:
         """Get slow queries from pg_stat_statements extension."""
         from sqlalchemy import text
         from sqlalchemy.ext.asyncio import create_async_engine
 
         engine = create_async_engine(self.database_url)
-        queries: List[SlowQuery] = []
+        queries: list[SlowQuery] = []
 
         try:
             async with engine.connect() as conn:
                 # Check if pg_stat_statements is available
-                check_query = text(
-                    """
+                check_query = text("""
                     SELECT EXISTS (
                         SELECT 1 FROM pg_extension WHERE extname = 'pg_stat_statements'
                     )
-                """
-                )
+                """)
                 result = await conn.execute(check_query)
                 has_extension = result.scalar()
 
@@ -194,8 +192,7 @@ class SlowQueryProfiler:
                     return queries
 
                 # Get slow queries
-                query = text(
-                    """
+                query = text("""
                     SELECT
                         query,
                         queryid::text,
@@ -215,8 +212,7 @@ class SlowQueryProfiler:
                     AND dbid = (SELECT oid FROM pg_database WHERE datname = current_database())
                     ORDER BY total_exec_time DESC
                     LIMIT 100
-                """
-                )
+                """)
 
                 result = await conn.execute(query, {"threshold": self.threshold_ms})
                 rows = result.fetchall()
@@ -327,7 +323,7 @@ class SlowQueryProfiler:
         query_upper = query.strip().upper()
         return query_upper.startswith("SELECT") or query_upper.startswith("WITH")
 
-    def _extract_plan_nodes(self, plan_node: Dict, depth: int = 0) -> List[Dict]:
+    def _extract_plan_nodes(self, plan_node: dict, depth: int = 0) -> list[dict]:
         """Recursively extract plan nodes."""
         nodes = [
             {
@@ -343,7 +339,7 @@ class SlowQueryProfiler:
 
         return nodes
 
-    def _identify_warnings(self, plan_node: Dict, plan_text: str) -> List[str]:
+    def _identify_warnings(self, plan_node: dict, plan_text: str) -> list[str]:
         """Identify potential issues in the execution plan."""
         warnings = []
 
@@ -381,7 +377,7 @@ class SlowQueryProfiler:
 
         return warnings
 
-    def _generate_recommendations(self, plan_node: Dict, plan_text: str) -> List[str]:
+    def _generate_recommendations(self, plan_node: dict, plan_text: str) -> list[str]:
         """Generate optimization recommendations."""
         recommendations = []
 
@@ -414,7 +410,7 @@ class SlowQueryProfiler:
 
         return recommendations
 
-    async def get_table_statistics(self) -> Dict[str, Any]:
+    async def get_table_statistics(self) -> dict[str, Any]:
         """Get table statistics relevant to query optimization."""
         from sqlalchemy import text
         from sqlalchemy.ext.asyncio import create_async_engine
@@ -425,8 +421,7 @@ class SlowQueryProfiler:
         try:
             async with engine.connect() as conn:
                 # Get table statistics
-                query = text(
-                    """
+                query = text("""
                     SELECT
                         relname AS table_name,
                         n_live_tup AS row_count,
@@ -438,8 +433,7 @@ class SlowQueryProfiler:
                     FROM pg_stat_user_tables
                     WHERE schemaname = 'public'
                     ORDER BY n_live_tup DESC
-                """
-                )
+                """)
 
                 result = await conn.execute(query)
                 rows = result.fetchall()
@@ -483,7 +477,7 @@ class SlowQueryProfiler:
         table_stats = await self.get_table_statistics()
 
         # Analyze top slow queries
-        query_plans: List[QueryPlan] = []
+        query_plans: list[QueryPlan] = []
         if slow_queries:
             logger.info(f"Analyzing top {analyze_top_queries} queries...")
             for sq in slow_queries[:analyze_top_queries]:
@@ -523,10 +517,10 @@ class SlowQueryProfiler:
 
     def _generate_overall_recommendations(
         self,
-        slow_queries: List[SlowQuery],
-        query_plans: List[QueryPlan],
-        table_stats: Dict[str, Any],
-    ) -> List[str]:
+        slow_queries: list[SlowQuery],
+        query_plans: list[QueryPlan],
+        table_stats: dict[str, Any],
+    ) -> list[str]:
         """Generate overall optimization recommendations."""
         recommendations = []
 
@@ -572,7 +566,7 @@ class SlowQueryProfiler:
             all_plan_recs.extend(plan.recommendations)
 
         # Count common recommendations
-        rec_counts: Dict[str, int] = {}
+        rec_counts: dict[str, int] = {}
         for rec in all_plan_recs:
             key = rec[:50]  # Group similar recommendations
             rec_counts[key] = rec_counts.get(key, 0) + 1
