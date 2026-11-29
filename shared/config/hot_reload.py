@@ -4,16 +4,18 @@ Configuration hot reload system.
 Watches configuration files for changes and reloads them without service restart.
 """
 
+import json
 import logging
 import time
-from pathlib import Path
-from typing import Dict, Any, Callable, Optional, List
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
+from pathlib import Path
+from typing import Any, Dict, List, Optional
+
 import yaml
-import json
+from watchdog.events import FileModifiedEvent, FileSystemEventHandler
 from watchdog.observers import Observer
-from watchdog.events import FileSystemEventHandler, FileModifiedEvent
 
 logger = logging.getLogger(__name__)
 
@@ -23,9 +25,9 @@ class ConfigChangeEvent:
     """Configuration change event."""
 
     config_file: str
-    old_config: Dict[str, Any]
-    new_config: Dict[str, Any]
-    changed_keys: List[str]
+    old_config: dict[str, Any]
+    new_config: dict[str, Any]
+    changed_keys: list[str]
     timestamp: datetime
 
 
@@ -91,16 +93,16 @@ class ConfigManager:
     """
 
     def __init__(self):
-        self._configs: Dict[str, Dict[str, Any]] = {}
-        self._watched_files: Dict[str, str] = {}  # file_path -> config_name
-        self._subscribers: List[Callable[[ConfigChangeEvent], None]] = []
-        self._validators: Dict[str, Callable[[Dict[str, Any]], bool]] = {}
-        self._observer: Optional[Observer] = None
+        self._configs: dict[str, dict[str, Any]] = {}
+        self._watched_files: dict[str, str] = {}  # file_path -> config_name
+        self._subscribers: list[Callable[[ConfigChangeEvent], None]] = []
+        self._validators: dict[str, Callable[[dict[str, Any]], bool]] = {}
+        self._observer: Observer | None = None
         self._watching = False
 
     def load_config(
-        self, config_path: str, config_name: Optional[str] = None, watch: bool = True
-    ) -> Dict[str, Any]:
+        self, config_path: str, config_name: str | None = None, watch: bool = True
+    ) -> dict[str, Any]:
         """
         Load configuration from file.
 
@@ -139,7 +141,7 @@ class ConfigManager:
         logger.info(f"Loaded configuration '{config_name}' from {config_path}")
         return config
 
-    def get_config(self, config_name: str) -> Dict[str, Any]:
+    def get_config(self, config_name: str) -> dict[str, Any]:
         """
         Get current configuration.
 
@@ -201,7 +203,7 @@ class ConfigManager:
             self._subscribers.remove(callback)
             logger.debug(f"Removed config change subscriber: {callback.__name__}")
 
-    def add_validator(self, config_name: str, validator: Callable[[Dict[str, Any]], bool]):
+    def add_validator(self, config_name: str, validator: Callable[[dict[str, Any]], bool]):
         """
         Add validation function for configuration.
 
@@ -231,7 +233,7 @@ class ConfigManager:
 
         # Watch directories containing config files
         watched_dirs = set()
-        for config_path in self._watched_files.keys():
+        for config_path in self._watched_files:
             config_dir = str(Path(config_path).parent)
             if config_dir not in watched_dirs:
                 self._observer.schedule(event_handler, config_dir, recursive=False)
@@ -256,19 +258,18 @@ class ConfigManager:
         self._watching = False
         logger.info("Configuration hot reload disabled")
 
-    def _load_file(self, file_path: str) -> Dict[str, Any]:
+    def _load_file(self, file_path: str) -> dict[str, Any]:
         """
         Load configuration from file.
 
         Supports YAML and JSON formats.
         """
-        with open(file_path, "r", encoding="utf-8") as f:
+        with open(file_path, encoding="utf-8") as f:
             if file_path.endswith(".yaml") or file_path.endswith(".yml"):
                 return yaml.safe_load(f) or {}
-            elif file_path.endswith(".json"):
+            if file_path.endswith(".json"):
                 return json.load(f)
-            else:
-                raise ValueError(f"Unsupported config format: {file_path}")
+            raise ValueError(f"Unsupported config format: {file_path}")
 
     def _handle_file_change(self, file_path: str) -> bool:
         """
@@ -297,12 +298,11 @@ class ConfigManager:
 
             # Validate new configuration
             validator = self._validators.get(config_name)
-            if validator:
-                if not validator(new_config):
-                    logger.error(
-                        f"Validation failed for configuration '{config_name}', rejecting changes"
-                    )
-                    return False
+            if validator and not validator(new_config):
+                logger.error(
+                    f"Validation failed for configuration '{config_name}', rejecting changes"
+                )
+                return False
 
             # Apply new configuration
             self._configs[config_name] = new_config
@@ -329,8 +329,8 @@ class ConfigManager:
             return False
 
     def _find_changed_keys(
-        self, old: Dict[str, Any], new: Dict[str, Any], prefix: str = ""
-    ) -> List[str]:
+        self, old: dict[str, Any], new: dict[str, Any], prefix: str = ""
+    ) -> list[str]:
         """
         Find changed keys between two configurations.
 
@@ -373,7 +373,7 @@ class ConfigManager:
 
 
 # Global config manager instance
-_global_config_manager: Optional[ConfigManager] = None
+_global_config_manager: ConfigManager | None = None
 
 
 def get_config_manager() -> ConfigManager:
@@ -393,8 +393,8 @@ def get_config_manager() -> ConfigManager:
 
 
 def load_config(
-    config_path: str, config_name: Optional[str] = None, watch: bool = True
-) -> Dict[str, Any]:
+    config_path: str, config_name: str | None = None, watch: bool = True
+) -> dict[str, Any]:
     """
     Load configuration using global config manager.
 
@@ -410,7 +410,7 @@ def load_config(
     return manager.load_config(config_path, config_name, watch)
 
 
-def get_config(config_name: str) -> Dict[str, Any]:
+def get_config(config_name: str) -> dict[str, Any]:
     """
     Get configuration using global config manager.
 
