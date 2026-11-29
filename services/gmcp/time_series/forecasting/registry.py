@@ -8,7 +8,8 @@ Model Registry for Time-Series Forecasting
 from __future__ import annotations
 
 import logging
-from typing import TYPE_CHECKING, Callable
+from collections.abc import Callable
+from typing import TYPE_CHECKING
 
 from forecasting.base import BaseForecaster, ModelCategory, ModelInfo
 
@@ -376,61 +377,73 @@ class ModelRegistry:
 # Lazy import functions to avoid loading all models at startup
 def _import_prophet_forecaster():
     from forecasting.classical.prophet_forecaster import ProphetForecaster
+
     return ProphetForecaster()
 
 
 def _import_arima_forecaster():
     from forecasting.classical.arima_forecaster import ARIMAForecaster
+
     return ARIMAForecaster()
 
 
 def _import_ets_forecaster():
     from forecasting.classical.ets_forecaster import ETSForecaster
+
     return ETSForecaster()
 
 
 def _import_patchtst_forecaster():
     from forecasting.deep.patchtst_forecaster import PatchTSTForecaster
+
     return PatchTSTForecaster()
 
 
 def _import_itransformer_forecaster():
     from forecasting.deep.itransformer_forecaster import iTransformerForecaster
+
     return iTransformerForecaster()
 
 
 def _import_timemixer_forecaster():
     from forecasting.deep.timemixer_forecaster import TimeMixerForecaster
+
     return TimeMixerForecaster()
 
 
 def _import_dlinear_forecaster():
     from forecasting.deep.dlinear_forecaster import DLinearForecaster
+
     return DLinearForecaster()
 
 
 def _import_informer_forecaster():
     from forecasting.deep.informer_forecaster import InformerForecaster
+
     return InformerForecaster()
 
 
 def _import_autoformer_forecaster():
     from forecasting.deep.autoformer_forecaster import AutoformerForecaster
+
     return AutoformerForecaster()
 
 
 def _import_timesnet_forecaster():
     from forecasting.deep.timesnet_forecaster import TimesNetForecaster
+
     return TimesNetForecaster()
 
 
 def _import_timesfm_forecaster():
     from forecasting.foundation.timesfm_forecaster import TimesFMForecaster
+
     return TimesFMForecaster()
 
 
 def _import_chronos_forecaster():
     from forecasting.foundation.chronos_forecaster import ChronosForecaster
+
     return ChronosForecaster()
 
 

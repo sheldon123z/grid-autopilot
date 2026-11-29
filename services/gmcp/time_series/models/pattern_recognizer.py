@@ -68,10 +68,9 @@ class PatternRecognizer(nn.Module):
         kernel_sizes = kernel_sizes or [3, 5, 7]
 
         # Multi-scale CNN for pattern detection
-        self.convs = nn.ModuleList([
-            nn.Conv1d(input_dim, hidden_dim, k, padding=k // 2)
-            for k in kernel_sizes
-        ])
+        self.convs = nn.ModuleList(
+            [nn.Conv1d(input_dim, hidden_dim, k, padding=k // 2) for k in kernel_sizes]
+        )
 
         # Combine multi-scale features
         combined_dim = hidden_dim * len(kernel_sizes)
