@@ -10,10 +10,9 @@ Tests include:
 """
 
 import pytest
-from unittest.mock import MagicMock, AsyncMock
 
+from shared.agent.tools.base import Tool, ToolInput, ToolResult
 from shared.agent.tools.registry import ToolRegistry, get_default_registry
-from shared.agent.tools.base import Tool, ToolInput, ToolResult, ToolStatus
 
 
 class MockTool(Tool[str]):

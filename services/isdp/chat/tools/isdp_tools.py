@@ -7,7 +7,6 @@ autopilot, and task graph tools.
 """
 
 import os
-from typing import Optional
 
 from .base import (
     BaseTool,
@@ -32,7 +31,7 @@ ISDP_AUTOPILOT_URL = os.getenv("ISDP_AUTOPILOT_URL", "http://localhost:8111")
 ISDP_TASK_GRAPH_URL = os.getenv("ISDP_TASK_GRAPH_URL", "http://localhost:8106")
 
 
-def create_isdp_tools(registry: Optional[GridToolRegistry] = None) -> list[BaseTool]:
+def create_isdp_tools(registry: GridToolRegistry | None = None) -> list[BaseTool]:
     """Create and register all ISDP tools"""
     if registry is None:
         registry = get_tool_registry()

@@ -10,7 +10,7 @@ Knowledge Retrieval Agent
 """
 
 import logging
-from typing import Any, Optional
+from typing import Any
 
 from langchain_core.language_models import BaseChatModel
 from langchain_core.tools import tool
@@ -66,7 +66,7 @@ def kg_query_topology(
 @tool
 def kg_query_fault_patterns(
     equipment_type: str,
-    fault_type: Optional[str] = None,
+    fault_type: str | None = None,
     limit: int = 10,
 ) -> dict[str, Any]:
     """
@@ -117,7 +117,7 @@ def kg_hierarchical_query(
 @tool
 def vector_search_regulations(
     query: str,
-    regulation_type: Optional[str] = None,
+    regulation_type: str | None = None,
     top_k: int = 5,
 ) -> dict[str, Any]:
     """
@@ -143,8 +143,8 @@ def vector_search_regulations(
 @tool
 def vector_search_cases(
     query: str,
-    time_range: Optional[str] = None,
-    region: Optional[str] = None,
+    time_range: str | None = None,
+    region: str | None = None,
     top_k: int = 5,
 ) -> dict[str, Any]:
     """
@@ -171,7 +171,7 @@ def vector_search_cases(
 @tool
 def vector_search_papers(
     query: str,
-    paper_type: Optional[str] = None,
+    paper_type: str | None = None,
     top_k: int = 5,
 ) -> dict[str, Any]:
     """
@@ -197,7 +197,7 @@ def vector_search_papers(
 @tool
 def vector_search_equipment_docs(
     query: str,
-    manufacturer: Optional[str] = None,
+    manufacturer: str | None = None,
     top_k: int = 5,
 ) -> dict[str, Any]:
     """
@@ -223,7 +223,7 @@ def vector_search_equipment_docs(
 @tool
 def hybrid_search(
     query: str,
-    sources: Optional[list[str]] = None,
+    sources: list[str] | None = None,
     top_k: int = 10,
 ) -> dict[str, Any]:
     """
@@ -266,8 +266,8 @@ def get_knowledge_retrieval_tools() -> list:
 def create_knowledge_retrieval_agent(
     llm: BaseChatModel,
     *,
-    system_prompt: Optional[str] = None,
-    additional_tools: Optional[list] = None,
+    system_prompt: str | None = None,
+    additional_tools: list | None = None,
 ) -> Any:
     """
     创建 Knowledge Retrieval Agent

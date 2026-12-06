@@ -8,26 +8,26 @@ Tests the complete flow of:
 - Message flow through the graph
 """
 
+from typing import Any
+from unittest.mock import MagicMock, patch
+
 import pytest
-from datetime import datetime
-from typing import Any, Dict
-from unittest.mock import AsyncMock, MagicMock, patch
+
+from shared.agent.supervisor.config import SupervisorConfig
 
 # Import the actual supervisor factory
 from shared.agent.supervisor.factory import (
-    create_grid_supervisor,
-    _create_handoff_tools,
     _build_human_intervention_node,
-)
-from shared.agent.supervisor.config import SupervisorConfig, AgentConfig
-from shared.agent.supervisor.state import (
-    SupervisorPhase,
-    SupervisorState,
-    create_initial_supervisor_state,
+    _create_handoff_tools,
+    create_grid_supervisor,
 )
 from shared.agent.supervisor.intervention import (
-    HumanInterventionDecider,
     HumanInterventionConfig,
+    HumanInterventionDecider,
+)
+from shared.agent.supervisor.state import (
+    SupervisorPhase,
+    create_initial_supervisor_state,
 )
 
 
@@ -39,7 +39,7 @@ class MockAgent:
         self.response = response
         self.invoke_count = 0
 
-    def invoke(self, state: Dict[str, Any]) -> Dict[str, Any]:
+    def invoke(self, state: dict[str, Any]) -> dict[str, Any]:
         """Simulate agent invocation."""
         self.invoke_count += 1
         return {

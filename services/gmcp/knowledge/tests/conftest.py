@@ -56,4 +56,9 @@ def sample_relation():
 @pytest.fixture
 def sample_query():
     """Sample Cypher query."""
-    return {"query": "MATCH (n:Equipment) RETURN n LIMIT 10", "is_cypher": True, "parameters": {}, "limit": 10}
+    return {
+        "query": "MATCH (n:Equipment) RETURN n LIMIT 10",
+        "is_cypher": True,
+        "parameters": {},
+        "limit": 10,
+    }

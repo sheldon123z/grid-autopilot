@@ -1,5 +1,6 @@
 import asyncio
 from datetime import datetime
+
 from fastapi import APIRouter
 from fastapi.responses import StreamingResponse
 
@@ -30,11 +31,11 @@ async def alarm_stream():
                 try:
                     alarm = await asyncio.wait_for(queue.get(), timeout=1.0)
                     yield f"event: alarm\ndata: {alarm.model_dump_json()}\n\n"
-                except asyncio.TimeoutError:
+                except TimeoutError:
                     pass
                 if now - last_heartbeat >= heartbeat_interval:
                     ts = datetime.utcnow().isoformat()
-                    yield f"event: heartbeat\ndata: {{\"ts\": \"{ts}\"}}\n\n"
+                    yield f'event: heartbeat\ndata: {{"ts": "{ts}"}}\n\n'
                     last_heartbeat = now
         finally:
             alarm_service.unsubscribe(queue)

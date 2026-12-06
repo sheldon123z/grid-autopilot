@@ -2,22 +2,21 @@
 Authentication API routes.
 """
 
-from fastapi import APIRouter, Depends, Request
-from sqlalchemy.ext.asyncio import AsyncSession
-
 from database import get_db
-from middleware.auth import get_current_user, CurrentUser
+from fastapi import APIRouter, Depends, Request
+from middleware.auth import CurrentUser, get_current_user
 from middleware.rate_limit import rate_limit_login
 from models.schemas import (
+    ChangePasswordRequest,
     LoginRequest,
     LoginResponse,
     RefreshTokenRequest,
     RegisterRequest,
     TokenResponse,
-    ChangePasswordRequest,
 )
-from services.auth_service import AuthService
+from sqlalchemy.ext.asyncio import AsyncSession
 
+from services.auth_service import AuthService
 
 router = APIRouter(prefix="/api/v1/auth", tags=["Authentication"])
 

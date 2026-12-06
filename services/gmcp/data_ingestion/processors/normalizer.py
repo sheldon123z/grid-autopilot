@@ -9,9 +9,8 @@ from datetime import datetime
 from enum import Enum
 from typing import Any
 
-from pydantic import BaseModel, Field
-
 from adapters.base import PointType, RawDataPoint
+from pydantic import BaseModel, Field
 
 
 class NormalizerConfig(BaseModel):
@@ -20,9 +19,7 @@ class NormalizerConfig(BaseModel):
     apply_scale_factors: bool = Field(default=True, description="Apply scale factors")
     convert_to_si: bool = Field(default=True, description="Convert to SI units")
     normalize_quality: bool = Field(default=True, description="Normalize quality flags")
-    default_equipment_prefix: str = Field(
-        default="EQ_", description="Default equipment ID prefix"
-    )
+    default_equipment_prefix: str = Field(default="EQ_", description="Default equipment ID prefix")
 
 
 class NormalizedMeasurementType(str, Enum):

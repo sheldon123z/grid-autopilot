@@ -6,7 +6,7 @@ with configurable dimension weighting.
 """
 
 import logging
-from typing import Any, Optional
+from typing import Any
 
 from pydantic import BaseModel, Field
 
@@ -35,9 +35,9 @@ class CompositeScorer(BaseScorer):
 
     def __init__(
         self,
-        config: Optional[CompositeScorerConfig] = None,
-        llm_scorer: Optional[LLMJudgeScorer] = None,
-        rule_scorer: Optional[RuleBasedScorer] = None,
+        config: CompositeScorerConfig | None = None,
+        llm_scorer: LLMJudgeScorer | None = None,
+        rule_scorer: RuleBasedScorer | None = None,
     ):
         """Initialize composite scorer.
 
@@ -89,12 +89,12 @@ class CompositeScorer(BaseScorer):
         self,
         scenario: Scenario,
         agent_output: dict[str, Any],
-        reference_output: Optional[dict[str, Any]] = None,
+        reference_output: dict[str, Any] | None = None,
     ) -> ScoringResult:
         """Score agent output using both LLM and rule-based evaluation."""
         # Run both scorers
-        llm_result: Optional[ScoringResult] = None
-        rule_result: Optional[ScoringResult] = None
+        llm_result: ScoringResult | None = None
+        rule_result: ScoringResult | None = None
 
         if self.config.use_llm_for_semantic:
             try:

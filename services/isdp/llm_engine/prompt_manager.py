@@ -11,7 +11,7 @@ Provides centralized management of prompt templates including:
 import json
 import logging
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any
 
 from prompt_templates import (
     DIAGNOSIS_TEMPLATES,
@@ -55,9 +55,9 @@ class PromptManager:
 
     def __init__(
         self,
-        template_dir: Optional[str] = None,
+        template_dir: str | None = None,
         enable_caching: bool = True,
-        default_system_prompt: Optional[str] = None,
+        default_system_prompt: str | None = None,
     ):
         """
         Initialize the prompt manager.
@@ -110,7 +110,7 @@ class PromptManager:
 
         for json_file in json_files:
             try:
-                with open(json_file, "r", encoding="utf-8") as f:
+                with open(json_file, encoding="utf-8") as f:
                     data = json.load(f)
 
                 template = PromptTemplate.from_dict(data)
@@ -152,7 +152,7 @@ class PromptManager:
 
     def list_templates(
         self,
-        category: Optional[PromptCategory] = None,
+        category: PromptCategory | None = None,
         include_custom: bool = True,
     ) -> list[dict[str, Any]]:
         """
@@ -384,7 +384,7 @@ class PromptManager:
     def export_template(
         self,
         template_name: str,
-        output_path: Optional[str] = None,
+        output_path: str | None = None,
     ) -> dict[str, Any]:
         """
         Export a template to JSON.
@@ -433,7 +433,7 @@ class PromptManager:
 
 
 # Global prompt manager instance
-_prompt_manager: Optional[PromptManager] = None
+_prompt_manager: PromptManager | None = None
 
 
 def get_prompt_manager() -> PromptManager:
@@ -445,9 +445,9 @@ def get_prompt_manager() -> PromptManager:
 
 
 def create_prompt_manager(
-    template_dir: Optional[str] = None,
+    template_dir: str | None = None,
     enable_caching: bool = True,
-    default_system_prompt: Optional[str] = None,
+    default_system_prompt: str | None = None,
 ) -> PromptManager:
     """
     Create and set the global prompt manager.

@@ -3,12 +3,10 @@ Audit service for logging system operations.
 """
 
 from datetime import datetime
-from typing import Optional
 from uuid import UUID
 
-from sqlalchemy.ext.asyncio import AsyncSession
-
 from repositories.audit_repository import AuditRepository
+from sqlalchemy.ext.asyncio import AsyncSession
 
 
 class AuditService:
@@ -20,17 +18,17 @@ class AuditService:
 
     async def create_audit_log(
         self,
-        user_id: Optional[UUID],
-        organization_id: Optional[int],
+        user_id: UUID | None,
+        organization_id: int | None,
         action: str,
-        resource_type: Optional[str] = None,
-        resource_id: Optional[str] = None,
-        old_values: Optional[dict] = None,
-        new_values: Optional[dict] = None,
-        ip_address: Optional[str] = None,
-        user_agent: Optional[str] = None,
+        resource_type: str | None = None,
+        resource_id: str | None = None,
+        old_values: dict | None = None,
+        new_values: dict | None = None,
+        ip_address: str | None = None,
+        user_agent: str | None = None,
         status: str = "success",
-        error_message: Optional[str] = None,
+        error_message: str | None = None,
     ):
         """
         Create an audit log entry.
@@ -66,12 +64,12 @@ class AuditService:
         self,
         page: int = 1,
         size: int = 20,
-        user_id: Optional[UUID] = None,
-        organization_id: Optional[int] = None,
-        action: Optional[str] = None,
-        resource_type: Optional[str] = None,
-        start_date: Optional[datetime] = None,
-        end_date: Optional[datetime] = None,
+        user_id: UUID | None = None,
+        organization_id: int | None = None,
+        action: str | None = None,
+        resource_type: str | None = None,
+        start_date: datetime | None = None,
+        end_date: datetime | None = None,
     ):
         """
         Get paginated audit logs with filters.

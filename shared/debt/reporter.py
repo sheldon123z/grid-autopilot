@@ -7,9 +7,8 @@ Generates reports in various formats (JSON, Markdown, HTML).
 import json
 from datetime import datetime
 from pathlib import Path
-from typing import Optional
 
-from shared.debt.models import DebtSnapshot, DebtSeverity, DebtCategory
+from shared.debt.models import DebtCategory, DebtSeverity, DebtSnapshot
 
 
 def _get_val(v):
@@ -225,7 +224,7 @@ class DebtReporter:
     def save(
         self,
         output_dir: Path,
-        formats: Optional[list[str]] = None,
+        formats: list[str] | None = None,
     ) -> list[Path]:
         """
         Save reports in specified formats.

@@ -10,10 +10,9 @@ Deep Research Agent
 """
 
 import logging
-from typing import Any, Optional
+from typing import Any
 
 from langchain_core.language_models import BaseChatModel
-from langchain_core.messages import SystemMessage
 from langchain_core.tools import tool
 
 logger = logging.getLogger(__name__)
@@ -70,15 +69,17 @@ def create_todo_list(tasks: list[dict[str, Any]]) -> dict[str, Any]:
 
     items = []
     for i, task in enumerate(tasks):
-        items.append({
-            "id": str(uuid4()),
-            "index": i,
-            "description": task.get("description", ""),
-            "status": "pending",
-            "priority": task.get("priority", i + 1),
-            "blocked_by": task.get("blocked_by", []),
-            "created_at": datetime.now().isoformat(),
-        })
+        items.append(
+            {
+                "id": str(uuid4()),
+                "index": i,
+                "description": task.get("description", ""),
+                "status": "pending",
+                "priority": task.get("priority", i + 1),
+                "blocked_by": task.get("blocked_by", []),
+                "created_at": datetime.now().isoformat(),
+            }
+        )
 
     return {
         "list_id": str(uuid4()),
@@ -92,7 +93,7 @@ def create_todo_list(tasks: list[dict[str, Any]]) -> dict[str, Any]:
 def update_todo_item(
     item_id: str,
     status: str,
-    result_summary: Optional[str] = None,
+    result_summary: str | None = None,
 ) -> dict[str, Any]:
     """
     更新TodoList中某个任务的状态
@@ -147,7 +148,7 @@ def save_research_context(
 @tool
 def query_knowledge_graph(
     query: str,
-    entity_type: Optional[str] = None,
+    entity_type: str | None = None,
     max_depth: int = 2,
 ) -> dict[str, Any]:
     """
@@ -230,7 +231,7 @@ def query_time_series(
 @tool
 def web_search(
     query: str,
-    domain_focus: Optional[str] = None,
+    domain_focus: str | None = None,
     max_results: int = 5,
 ) -> dict[str, Any]:
     """
@@ -268,8 +269,8 @@ def get_deep_research_tools() -> list:
 def create_deep_research_agent(
     llm: BaseChatModel,
     *,
-    system_prompt: Optional[str] = None,
-    additional_tools: Optional[list] = None,
+    system_prompt: str | None = None,
+    additional_tools: list | None = None,
     max_iterations: int = 30,
 ) -> Any:
     """
@@ -302,8 +303,7 @@ def create_deep_research_agent(
     )
 
     logger.info(
-        f"Deep Research Agent 创建完成 - "
-        f"工具数: {len(tools)}, 最大迭代: {max_iterations}"
+        f"Deep Research Agent 创建完成 - " f"工具数: {len(tools)}, 最大迭代: {max_iterations}"
     )
 
     return agent

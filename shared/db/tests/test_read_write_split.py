@@ -4,20 +4,20 @@ Tests for read-write split functionality.
 Phase 2.8.5 - Read-Write Splitting
 """
 
-import pytest
-from unittest.mock import MagicMock
-from sqlalchemy import text
-
 import sys
 from pathlib import Path
+from unittest.mock import MagicMock
+
+import pytest
+from sqlalchemy import text
 
 # Add parent directory to path for imports
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
 from shared.db.read_write_split import (
+    DatabaseEndpoint,
     ReadWriteSplitConfig,
     ReadWriteSplitPool,
-    DatabaseEndpoint,
 )
 
 
@@ -328,7 +328,7 @@ class TestGlobalFunctions:
 
     def test_initialize_and_get_rw_pool(self):
         """Test global pool initialization and retrieval."""
-        from shared.db.read_write_split import initialize_rw_pool, get_rw_pool
+        from shared.db.read_write_split import get_rw_pool, initialize_rw_pool
 
         config = ReadWriteSplitConfig(
             primary_url="sqlite:///test.db",
@@ -346,10 +346,10 @@ class TestGlobalFunctions:
 
     def test_get_rw_pool_not_initialized(self):
         """Test error when getting pool before initialization."""
-        from shared.db.read_write_split import get_rw_pool
-
         # Clear global pool
         import sys
+
+        from shared.db.read_write_split import get_rw_pool
 
         module = sys.modules["shared.db.read_write_split"]
         original_pool = getattr(module, "_global_rw_pool", None)

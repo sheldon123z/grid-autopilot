@@ -4,31 +4,32 @@ Integration Tests for Agent Execution Flow
 Tests end-to-end agent execution scenarios across GMCP, ISDP, and FCDS modules.
 """
 
-import pytest
 from unittest.mock import MagicMock
 
-from services.isdp.chat.agent.orchestrator import ChatAgentOrchestrator
-from services.isdp.chat.agent.router import RouterAgent
-from services.isdp.chat.agent.modules import (
-    GMCPModuleAgent,
-    ISDPModuleAgent,
-    FCDSModuleAgent,
-)
-from services.isdp.chat.agent.state import (
-    ModuleType,
-    TaskType,
-    RiskLevel,
-    ExecutionStatus,
-    create_initial_chat_state,
-)
+import pytest
+
 from services.isdp.chat.agent.frontend.events import (
-    EventType,
-    StatusEvent,
-    ProgressEvent,
-    ToolCallEvent,
     CardEvent,
     DoneEvent,
+    EventType,
+    ProgressEvent,
+    StatusEvent,
+    ToolCallEvent,
     create_event,
+)
+from services.isdp.chat.agent.modules import (
+    FCDSModuleAgent,
+    GMCPModuleAgent,
+    ISDPModuleAgent,
+)
+from services.isdp.chat.agent.orchestrator import ChatAgentOrchestrator
+from services.isdp.chat.agent.router import RouterAgent
+from services.isdp.chat.agent.state import (
+    ExecutionStatus,
+    ModuleType,
+    RiskLevel,
+    TaskType,
+    create_initial_chat_state,
 )
 from services.isdp.chat.tools.registry import get_tool_registry
 

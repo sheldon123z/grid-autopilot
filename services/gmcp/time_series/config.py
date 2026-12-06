@@ -7,7 +7,6 @@ supporting environment variables and YAML configuration files.
 
 from enum import Enum
 from functools import lru_cache
-from typing import List, Optional
 
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -97,7 +96,7 @@ class StatisticalFeaturesConfig(BaseSettings):
     )
 
     enabled: bool = Field(default=True, description="Enable statistical features")
-    features: List[str] = Field(
+    features: list[str] = Field(
         default=[
             "mean",
             "std",
@@ -112,7 +111,7 @@ class StatisticalFeaturesConfig(BaseSettings):
         ],
         description="List of statistical features to compute",
     )
-    window_sizes: List[int] = Field(
+    window_sizes: list[int] = Field(
         default=[60, 300, 900], description="Window sizes in seconds (1min, 5min, 15min)"
     )
 
@@ -219,7 +218,7 @@ class RedisConfig(BaseSettings):
     host: str = Field(default="localhost", description="Redis host")
     port: int = Field(default=6379, ge=1, le=65535, description="Redis port")
     db: int = Field(default=0, ge=0, description="Redis database number")
-    password: Optional[str] = Field(default=None, description="Redis password")
+    password: str | None = Field(default=None, description="Redis password")
     cache_ttl: int = Field(default=3600, ge=0, description="Cache TTL in seconds")
 
 
@@ -252,7 +251,7 @@ class ServiceConfig(BaseSettings):
     request_timeout: float = Field(default=30.0, gt=0, description="Request timeout in seconds")
 
     # Model settings
-    model_path: Optional[str] = Field(default=None, description="Path to model weights")
+    model_path: str | None = Field(default=None, description="Path to model weights")
 
     # Sub-configurations
     transformer: TransformerConfig = Field(default_factory=TransformerConfig)
@@ -265,7 +264,7 @@ class ServiceConfig(BaseSettings):
     redis: RedisConfig = Field(default_factory=RedisConfig)
 
 
-@lru_cache()
+@lru_cache
 def get_config() -> ServiceConfig:
     """Get cached service configuration."""
     return ServiceConfig()

@@ -4,18 +4,19 @@ RAGFlow API Routes Unit Tests
 Tests for the RAGFlow proxy API routes.
 """
 
-import pytest
-from unittest.mock import AsyncMock, MagicMock, patch
-from fastapi import FastAPI
-from fastapi.testclient import TestClient
-from httpx import AsyncClient
-
 # Import the routes module
 import sys
+from unittest.mock import AsyncMock, patch
+
+import pytest
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+
 sys.path.insert(0, "services/isdp/chat")
 
-from api.v1.ragflow_routes import router
+import builtins
 
+from api.v1.ragflow_routes import router
 
 # ============ Fixtures ============
 
@@ -172,9 +173,7 @@ class TestDocumentEndpoints:
         """Test deleting a document."""
         mock_ragflow_service.delete_document = AsyncMock(return_value=True)
 
-        response = client.delete(
-            "/api/v1/ragflow/datasets/ds_123/documents/doc_456"
-        )
+        response = client.delete("/api/v1/ragflow/datasets/ds_123/documents/doc_456")
 
         assert response.status_code == 200
 
@@ -197,9 +196,7 @@ class TestChunkEndpoints:
             }
         )
 
-        response = client.get(
-            "/api/v1/ragflow/datasets/ds_123/documents/doc_456/chunks"
-        )
+        response = client.get("/api/v1/ragflow/datasets/ds_123/documents/doc_456/chunks")
 
         assert response.status_code == 200
         data = response.json()
@@ -255,9 +252,7 @@ class TestRetrievalEndpoint:
 
     async def test_retrieve_with_filters(self, client, mock_ragflow_service):
         """Test retrieval with metadata filters."""
-        mock_ragflow_service.retrieve = AsyncMock(
-            return_value={"chunks": [], "total": 0}
-        )
+        mock_ragflow_service.retrieve = AsyncMock(return_value={"chunks": [], "total": 0})
 
         response = client.post(
             "/api/v1/ragflow/retrieval",
@@ -265,9 +260,7 @@ class TestRetrievalEndpoint:
                 "question": "Test",
                 "dataset_ids": ["ds_123"],
                 "metadata_condition": {
-                    "conditions": [
-                        {"name": "type", "comparison_operator": "==", "value": "doc"}
-                    ]
+                    "conditions": [{"name": "type", "comparison_operator": "==", "value": "doc"}]
                 },
             },
         )
@@ -372,9 +365,7 @@ class TestErrorHandling:
 
     async def test_circuit_breaker_open(self, client, mock_ragflow_service):
         """Test response when circuit breaker is open."""
-        mock_ragflow_service.retrieve = AsyncMock(
-            side_effect=Exception("Circuit breaker is open")
-        )
+        mock_ragflow_service.retrieve = AsyncMock(side_effect=Exception("Circuit breaker is open"))
 
         response = client.post(
             "/api/v1/ragflow/retrieval",
@@ -385,9 +376,8 @@ class TestErrorHandling:
 
     async def test_ragflow_timeout(self, client, mock_ragflow_service):
         """Test handling of RAGFlow timeouts."""
-        from asyncio import TimeoutError
 
-        mock_ragflow_service.list_datasets = AsyncMock(side_effect=TimeoutError())
+        mock_ragflow_service.list_datasets = AsyncMock(side_effect=builtins.TimeoutError())
 
         response = client.get("/api/v1/ragflow/datasets")
 

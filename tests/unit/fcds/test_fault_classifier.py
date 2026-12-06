@@ -1,8 +1,8 @@
 """Tests for FCDS diagnosis fault_classifier.py."""
 
-import pytest
 from datetime import datetime
 
+import pytest
 from fault_classifier import (
     AlarmInfo,
     ElectricalFeatures,

@@ -9,7 +9,7 @@ from __future__ import annotations
 import logging
 import time
 from datetime import datetime
-from typing import Any, Optional
+from typing import Any
 
 from ...base import (
     AdapterStatus,
@@ -41,15 +41,16 @@ class HuayunRESTAdapter(ExternalSystemAdapter):
         self._base_url = self.config.get("base_url", "")
         self._client_id = self.config.get("client_id", "")
         self._timeout = self.config.get("timeout", 30)
-        self._token: Optional[HuayunOAuth2Token] = None
-        self._connected_since: Optional[datetime] = None
+        self._token: HuayunOAuth2Token | None = None
+        self._connected_since: datetime | None = None
 
     async def connect(self) -> None:
         """建立连接并获取 OAuth2 令牌 (模拟)"""
         self._status = AdapterStatus.CONNECTING
         logger.info(
             "[%s] Connecting to Huayun REST API at %s",
-            self.name, self._base_url or "(mock)",
+            self.name,
+            self._base_url or "(mock)",
         )
 
         # 模拟 OAuth2 令牌获取
@@ -100,7 +101,9 @@ class HuayunRESTAdapter(ExternalSystemAdapter):
         await self._ensure_token()
         logger.info(
             "[%s] REST GET %s params=%s",
-            self.name, query.query_type, query.parameters,
+            self.name,
+            query.query_type,
+            query.parameters,
         )
 
         # 框架实现: 返回空数据
@@ -122,7 +125,8 @@ class HuayunRESTAdapter(ExternalSystemAdapter):
         await self._ensure_token()
         logger.info(
             "[%s] REST POST: %d records",
-            self.name, data.count,
+            self.name,
+            data.count,
         )
         return {"written": data.count, "api": "REST", "status": "ok"}
 
@@ -138,12 +142,9 @@ class HuayunRESTAdapter(ExternalSystemAdapter):
             adapter_status=self._status,
             details={
                 "base_url": self._base_url or "(mock)",
-                "token_valid": (
-                    self._token is not None and not self._token.is_expired
-                ),
+                "token_valid": (self._token is not None and not self._token.is_expired),
                 "connected_since": (
-                    self._connected_since.isoformat()
-                    if self._connected_since else None
+                    self._connected_since.isoformat() if self._connected_since else None
                 ),
             },
         )

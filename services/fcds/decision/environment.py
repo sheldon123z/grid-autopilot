@@ -8,9 +8,8 @@ from enum import Enum
 from typing import Any
 
 import numpy as np
-from pydantic import BaseModel, Field
-
 from config import EnvironmentConfig
+from pydantic import BaseModel, Field
 from reward import GridMetrics, RewardCalculator
 
 

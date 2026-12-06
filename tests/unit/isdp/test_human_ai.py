@@ -5,7 +5,7 @@ Tests for feedback collection and human-AI collaboration functionality.
 """
 
 import sys
-from datetime import datetime, timedelta
+from datetime import datetime
 from pathlib import Path
 from uuid import UUID, uuid4
 
@@ -21,12 +21,10 @@ from collaboration_manager import CollaborationManager
 from feedback_collector import FeedbackCollector
 from main import app
 from models import (
-    ApprovalRequest,
     ApprovalStatus,
     EscalationReason,
     FeedbackType,
 )
-
 
 # ============================================================================
 # Fixtures
@@ -475,11 +473,14 @@ class TestAPIEndpoints:
     def test_get_decision_feedback_api(self, client, sample_decision_id):
         """Test getting decision feedback via API."""
         # Submit feedback first
-        client.post("/v1/feedback", json={
-            "decision_id": sample_decision_id,
-            "feedback_type": "rating",
-            "score": 4,
-        })
+        client.post(
+            "/v1/feedback",
+            json={
+                "decision_id": sample_decision_id,
+                "feedback_type": "rating",
+                "score": 4,
+            },
+        )
 
         response = client.get(f"/v1/feedback/decision/{sample_decision_id}")
         assert response.status_code == status.HTTP_200_OK
@@ -507,16 +508,17 @@ class TestAPIEndpoints:
     def test_approve_task_api(self, client, sample_task_id):
         """Test approving task via API."""
         # Create approval request
-        create_resp = client.post("/v1/approval/request", json={
-            "task_id": sample_task_id,
-            "task_type": "test",
-        })
+        create_resp = client.post(
+            "/v1/approval/request",
+            json={
+                "task_id": sample_task_id,
+                "task_type": "test",
+            },
+        )
         approval_id = create_resp.json()["approval_id"]
 
         # Approve
-        response = client.post(
-            f"/v1/approval/{approval_id}/approve?approver_id=operator_001"
-        )
+        response = client.post(f"/v1/approval/{approval_id}/approve?approver_id=operator_001")
         assert response.status_code == status.HTTP_200_OK
 
         data = response.json()
@@ -525,16 +527,19 @@ class TestAPIEndpoints:
     def test_reject_task_api(self, client, sample_task_id):
         """Test rejecting task via API."""
         # Create approval request
-        create_resp = client.post("/v1/approval/request", json={
-            "task_id": sample_task_id,
-            "task_type": "test",
-        })
+        create_resp = client.post(
+            "/v1/approval/request",
+            json={
+                "task_id": sample_task_id,
+                "task_type": "test",
+            },
+        )
         approval_id = create_resp.json()["approval_id"]
 
         # Reject
         response = client.post(
             f"/v1/approval/{approval_id}/reject",
-            params={"rejector_id": "operator_002", "reason": "Too risky"}
+            params={"rejector_id": "operator_002", "reason": "Too risky"},
         )
         assert response.status_code == status.HTTP_200_OK
 
@@ -544,10 +549,13 @@ class TestAPIEndpoints:
     def test_get_task_approval_status_api(self, client, sample_task_id):
         """Test getting task approval status via API."""
         # Create approval request
-        client.post("/v1/approval/request", json={
-            "task_id": sample_task_id,
-            "task_type": "test",
-        })
+        client.post(
+            "/v1/approval/request",
+            json={
+                "task_id": sample_task_id,
+                "task_type": "test",
+            },
+        )
 
         response = client.get(f"/v1/approval/task/{sample_task_id}/status")
         assert response.status_code == status.HTTP_200_OK
@@ -593,9 +601,7 @@ class TestAPIEndpoints:
     def test_approve_nonexistent_approval_api(self, client):
         """Test approving non-existent approval returns 404."""
         fake_id = str(uuid4())
-        response = client.post(
-            f"/v1/approval/{fake_id}/approve?approver_id=op1"
-        )
+        response = client.post(f"/v1/approval/{fake_id}/approve?approver_id=op1")
         assert response.status_code == status.HTTP_404_NOT_FOUND
 
     def test_get_nonexistent_task_status_api(self, client):

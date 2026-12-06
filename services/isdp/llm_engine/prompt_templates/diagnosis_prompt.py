@@ -5,8 +5,6 @@ Provides specialized prompts for analyzing and diagnosing power grid faults,
 including alarm correlation, root cause analysis, and impact assessment.
 """
 
-from typing import Optional
-
 from .base import (
     DIAGNOSIS_SYSTEM_PROMPT,
     PromptCategory,
@@ -628,7 +626,7 @@ DIAGNOSIS_TEMPLATES: dict[str, PromptTemplate] = {
 }
 
 
-def get_diagnosis_template(name: str) -> Optional[PromptTemplate]:
+def get_diagnosis_template(name: str) -> PromptTemplate | None:
     """
     Get a diagnosis template by name.
 

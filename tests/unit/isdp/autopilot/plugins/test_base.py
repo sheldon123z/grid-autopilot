@@ -2,18 +2,18 @@
 Tests for plugin base module.
 """
 
-import pytest
-
 import sys
+
+import pytest
 
 sys.path.insert(0, "/Users/zhengxiaodong/exps/grid-autopilot/services/isdp/autopilot")
 
 from plugins.base import (
-    SkillPlugin,
+    SkillConfigSchema,
     SkillContext,
+    SkillPlugin,
     SkillResult,
     SkillStatus,
-    SkillConfigSchema,
 )
 
 

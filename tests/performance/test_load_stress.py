@@ -4,12 +4,13 @@ Load and stress tests for Grid AutoPilot services.
 Tests system behavior under sustained load and extreme stress conditions.
 """
 
-import pytest
 import asyncio
-import time
-from typing import Dict, Any, List
-import httpx
 import random
+import time
+from typing import Any
+
+import httpx
+import pytest
 
 
 class LoadTestResults:
@@ -19,8 +20,8 @@ class LoadTestResults:
         self.requests_sent: int = 0
         self.requests_success: int = 0
         self.requests_failed: int = 0
-        self.latencies: List[float] = []
-        self.errors: Dict[str, int] = {}
+        self.latencies: list[float] = []
+        self.errors: dict[str, int] = {}
         self.start_time: float = 0
         self.end_time: float = 0
 
@@ -36,7 +37,7 @@ class LoadTestResults:
             if error_type:
                 self.errors[error_type] = self.errors.get(error_type, 0) + 1
 
-    def get_summary(self) -> Dict[str, Any]:
+    def get_summary(self) -> dict[str, Any]:
         """Get test summary."""
         duration = self.end_time - self.start_time
         throughput = self.requests_sent / duration if duration > 0 else 0

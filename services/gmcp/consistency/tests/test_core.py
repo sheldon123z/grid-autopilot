@@ -3,8 +3,6 @@
 import sys
 from pathlib import Path
 
-import pytest
-
 # Add service root to path
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
@@ -40,7 +38,7 @@ class TestGraphValidation:
 
     def test_validate_matching_graphs(self):
         """Test validation of matching graphs."""
-        from main import validate_graphs, GraphNode, GraphEdge
+        from main import GraphEdge, GraphNode, validate_graphs
 
         nodes = [
             GraphNode(id="n1", type="substation", label="变电站1"),
@@ -49,7 +47,9 @@ class TestGraphValidation:
 
         edges = [GraphEdge(source="n1", target="n2")]
 
-        discrepancies, matched_nodes, matched_edges = validate_graphs(nodes, edges, nodes, edges, False)
+        discrepancies, matched_nodes, matched_edges = validate_graphs(
+            nodes, edges, nodes, edges, False
+        )
 
         assert len(discrepancies) == 0
         assert matched_nodes == 2
@@ -57,7 +57,7 @@ class TestGraphValidation:
 
     def test_validate_missing_node(self):
         """Test validation with missing node."""
-        from main import validate_graphs, GraphNode, GraphEdge
+        from main import GraphNode, validate_graphs
 
         graph_nodes = [
             GraphNode(id="n1", type="substation", label="变电站1"),
@@ -73,7 +73,7 @@ class TestGraphValidation:
 
     def test_validate_type_mismatch(self):
         """Test validation with type mismatch."""
-        from main import validate_graphs, GraphNode
+        from main import GraphNode, validate_graphs
 
         graph_nodes = [GraphNode(id="n1", type="substation", label="变电站1")]
         diagram_nodes = [GraphNode(id="n1", type="transformer", label="变电站1")]
@@ -85,7 +85,7 @@ class TestGraphValidation:
 
     def test_validate_missing_edge(self):
         """Test validation with missing edge."""
-        from main import validate_graphs, GraphNode, GraphEdge
+        from main import GraphEdge, GraphNode, validate_graphs
 
         nodes = [
             GraphNode(id="n1", type="substation"),
@@ -106,7 +106,7 @@ class TestStrictMode:
 
     def test_strict_mode_label_check(self):
         """Test strict mode label similarity checking."""
-        from main import validate_graphs, GraphNode
+        from main import GraphNode, validate_graphs
 
         graph_nodes = [GraphNode(id="n1", type="substation", label="变电站A")]
         diagram_nodes = [GraphNode(id="n1", type="substation", label="变电站B")]

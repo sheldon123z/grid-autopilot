@@ -5,8 +5,6 @@ Provides specialized prompts for generating power grid operation tickets,
 including switching orders, work permits, and equipment operation tickets.
 """
 
-from typing import Optional
-
 from .base import (
     TICKET_SYSTEM_PROMPT,
     PromptCategory,
@@ -600,7 +598,7 @@ TICKET_TEMPLATES: dict[str, PromptTemplate] = {
 }
 
 
-def get_ticket_template(name: str) -> Optional[PromptTemplate]:
+def get_ticket_template(name: str) -> PromptTemplate | None:
     """
     Get a ticket template by name.
 

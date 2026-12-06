@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """
 Loop Closure Mechanisms for Multi-Agent System.
 
@@ -16,12 +15,12 @@ These components work together to prevent runaway agent execution and ensure
 task completion with proper validation.
 """
 
-from .todo_list import TodoItem, TodoItemStatus, AgentTodoList
-from .validator import ResultValidator, ValidationError
-from .cycle_detector import CycleDetector, CycleDetectedError
-from .executor import AgentExecutor, CircuitBreaker
 from .audit_logger import AuditLogger
 from .checkpointer import StateCheckpointer
+from .cycle_detector import CycleDetectedError, CycleDetector
+from .executor import AgentExecutor, CircuitBreaker
+from .todo_list import AgentTodoList, TodoItem, TodoItemStatus
+from .validator import ResultValidator, ValidationError
 
 __all__ = [
     # TodoList

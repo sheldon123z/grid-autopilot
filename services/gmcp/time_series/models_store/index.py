@@ -1,4 +1,5 @@
 """In-memory metadata index with lazy model loading and prediction."""
+
 from __future__ import annotations
 
 import logging
@@ -185,9 +186,7 @@ class ModelIndex:
     # Helpers
     # ------------------------------------------------------------------
 
-    def _config_to_metadata(
-        self, model_id: str, config: ModelConfigSchema
-    ) -> ModelMetadata:
+    def _config_to_metadata(self, model_id: str, config: ModelConfigSchema) -> ModelMetadata:
         return ModelMetadata(
             model_id=model_id,
             name=config.model.name,

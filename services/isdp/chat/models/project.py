@@ -3,7 +3,7 @@
 import uuid
 from datetime import datetime
 from enum import Enum
-from typing import Any, Optional
+from typing import Any
 
 from pydantic import BaseModel, Field
 
@@ -52,40 +52,40 @@ class Project(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
     user_id: str
     name: str
-    description: Optional[str] = None
+    description: str | None = None
     icon: str = "📁"
     settings: ProjectSettings = Field(default_factory=ProjectSettings)
     created_at: datetime = Field(default_factory=datetime.utcnow)
     updated_at: datetime = Field(default_factory=datetime.utcnow)
-    archived_at: Optional[datetime] = None
+    archived_at: datetime | None = None
 
 
 class ProjectCreate(BaseModel):
     """Project creation request."""
 
     name: str
-    description: Optional[str] = None
+    description: str | None = None
     icon: str = "📁"
-    settings: Optional[ProjectSettings] = None
+    settings: ProjectSettings | None = None
 
 
 class ProjectUpdate(BaseModel):
     """Project update request."""
 
-    name: Optional[str] = None
-    description: Optional[str] = None
-    icon: Optional[str] = None
-    settings: Optional[ProjectSettings] = None
+    name: str | None = None
+    description: str | None = None
+    icon: str | None = None
+    settings: ProjectSettings | None = None
 
 
 class DocumentMetadata(BaseModel):
     """Document metadata."""
 
-    page_count: Optional[int] = None
-    word_count: Optional[int] = None
-    language: Optional[str] = None
+    page_count: int | None = None
+    word_count: int | None = None
+    language: str | None = None
     encoding: str = "utf-8"
-    mime_type: Optional[str] = None
+    mime_type: str | None = None
     extra: dict[str, Any] = Field(default_factory=dict)
 
 
@@ -100,11 +100,11 @@ class ProjectDocument(BaseModel):
     storage_path: str
     processing_status: ProcessingStatus = ProcessingStatus.PENDING
     content_strategy: ContentStrategy = ContentStrategy.AUTO
-    full_text: Optional[str] = None
-    summary: Optional[str] = None
+    full_text: str | None = None
+    summary: str | None = None
     chunk_count: int = 0
     metadata: DocumentMetadata = Field(default_factory=DocumentMetadata)
-    error_message: Optional[str] = None
+    error_message: str | None = None
     created_at: datetime = Field(default_factory=datetime.utcnow)
     updated_at: datetime = Field(default_factory=datetime.utcnow)
 
@@ -125,8 +125,8 @@ class DocumentChunk(BaseModel):
     document_id: str
     chunk_index: int
     content: str
-    embedding: Optional[list[float]] = None
-    token_count: Optional[int] = None
+    embedding: list[float] | None = None
+    token_count: int | None = None
     metadata: dict[str, Any] = Field(default_factory=dict)
     created_at: datetime = Field(default_factory=datetime.utcnow)
 
@@ -148,10 +148,10 @@ class ProjectMemory(BaseModel):
     project_id: str
     memory_type: MemoryType
     content: str
-    source_message_id: Optional[str] = None
+    source_message_id: str | None = None
     confidence: float = 1.0
     created_at: datetime = Field(default_factory=datetime.utcnow)
-    expires_at: Optional[datetime] = None
+    expires_at: datetime | None = None
 
 
 class MemoryCreate(BaseModel):
@@ -159,9 +159,9 @@ class MemoryCreate(BaseModel):
 
     memory_type: MemoryType
     content: str
-    source_message_id: Optional[str] = None
+    source_message_id: str | None = None
     confidence: float = 1.0
-    expires_at: Optional[datetime] = None
+    expires_at: datetime | None = None
 
 
 class ProjectSummary(BaseModel):
@@ -169,14 +169,14 @@ class ProjectSummary(BaseModel):
 
     id: str
     name: str
-    description: Optional[str]
+    description: str | None
     icon: str
     session_count: int = 0
     document_count: int = 0
     memory_count: int = 0
     created_at: datetime
     updated_at: datetime
-    archived_at: Optional[datetime] = None
+    archived_at: datetime | None = None
 
 
 class ProjectContext(BaseModel):
