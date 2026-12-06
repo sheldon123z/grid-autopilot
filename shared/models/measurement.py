@@ -10,15 +10,11 @@ This module defines measurement and telemetry data models:
 from datetime import datetime
 from typing import Optional
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import (BaseModel, ConfigDict, Field, field_validator,
+                      model_validator)
 
-from .base import (
-    GridBaseModel,
-    MeasurementType,
-    QualityCode,
-    SwitchPosition,
-    generate_uuid,
-)
+from .base import (GridBaseModel, MeasurementType, QualityCode, SwitchPosition,
+                   generate_uuid)
 
 
 class MeasurementValue(BaseModel):
@@ -214,17 +210,17 @@ class SwitchStatus(GridBaseModel):
         default=QualityCode.GOOD,
         description="Data quality indicator",
     )
-    reason: Optional[str] = Field(
+    reason: str | None = Field(
         default=None,
         max_length=255,
         description="Reason for the current position or last change",
     )
-    changed_by: Optional[str] = Field(
+    changed_by: str | None = Field(
         default=None,
         max_length=100,
         description="User or system that made the last change",
     )
-    previous_position: Optional[SwitchPosition] = Field(
+    previous_position: SwitchPosition | None = Field(
         default=None,
         description="Previous position before the last change",
     )

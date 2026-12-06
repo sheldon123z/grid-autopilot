@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """
 Cycle Detection for Agent Execution.
 
@@ -96,9 +95,7 @@ class CycleDetector:
 
         # Session-specific tracking
         self._call_history: dict[str, list[CallRecord]] = defaultdict(list)
-        self._call_counts: dict[str, dict[str, int]] = defaultdict(
-            lambda: defaultdict(int)
-        )
+        self._call_counts: dict[str, dict[str, int]] = defaultdict(lambda: defaultdict(int))
         self._current_depth: dict[str, int] = defaultdict(int)
         self._call_stack: dict[str, list[str]] = defaultdict(list)
 
@@ -107,7 +104,7 @@ class CycleDetector:
         caller: str,
         callee: str,
         session_id: str,
-        metadata: Optional[dict[str, Any]] = None,
+        metadata: dict[str, Any] | None = None,
     ) -> None:
         """
         Check for cycles and record the call if safe.
@@ -202,7 +199,7 @@ class CycleDetector:
         caller: str,
         callee: str,
         session_id: str,
-        metadata: Optional[dict[str, Any]] = None,
+        metadata: dict[str, Any] | None = None,
     ) -> None:
         """Record a successful call."""
         record = CallRecord(
@@ -248,7 +245,7 @@ class CycleDetector:
         if stack:
             stack.pop()
 
-    def reset(self, session_id: Optional[str] = None) -> None:
+    def reset(self, session_id: str | None = None) -> None:
         """
         Reset tracking counters.
 
@@ -303,7 +300,7 @@ class CycleDetector:
         caller: str,
         callee: str,
         session_id: str,
-    ) -> tuple[bool, Optional[str]]:
+    ) -> tuple[bool, str | None]:
         """
         Check if a call would be safe without recording it.
 

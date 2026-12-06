@@ -8,12 +8,8 @@ import json
 import subprocess
 from pathlib import Path
 
-from shared.debt.models import (
-    DebtCategory,
-    DebtItem,
-    DebtSeverity,
-    EffortEstimate,
-)
+from shared.debt.models import (DebtCategory, DebtItem, DebtSeverity,
+                                EffortEstimate)
 
 
 def get_severity_from_grade(grade: str) -> DebtSeverity:
@@ -33,11 +29,11 @@ def get_effort_from_complexity(complexity: int) -> EffortEstimate:
     """Estimate effort based on complexity score."""
     if complexity <= 10:
         return EffortEstimate.XS
-    elif complexity <= 20:
+    if complexity <= 20:
         return EffortEstimate.S
-    elif complexity <= 30:
+    if complexity <= 30:
         return EffortEstimate.M
-    elif complexity <= 50:
+    if complexity <= 50:
         return EffortEstimate.L
     return EffortEstimate.XL
 

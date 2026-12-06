@@ -4,20 +4,19 @@ Decision Generation for Grid Fault Handling
 Generates multi-step decision plans using MAPPO agents.
 """
 
-from datetime import datetime, timezone
-from enum import Enum
+from datetime import UTC, datetime, timezone
+from enum import Enum, StrEnum
 from typing import Any
 
 import numpy as np
-from pydantic import BaseModel, Field
-
 from action_validator import ActionValidator, ValidationResult
 from config import ServiceConfig
 from environment import Action, GridState, MockGridEnvironment, OperationType
 from mappo_agent import MAPPOCoordinator
+from pydantic import BaseModel, Field
 
 
-class DecisionType(str, Enum):
+class DecisionType(StrEnum):
     """Types of grid decisions."""
 
     ISOLATION = "isolation"  # Isolate faulty equipment
@@ -58,7 +57,7 @@ class Decision(BaseModel):
     steps: list[DecisionStep] = Field(description="Ordered sequence of steps")
 
     # Metadata
-    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
     confidence_score: float = Field(default=0.0, ge=0.0, le=1.0, description="Decision confidence")
     estimated_total_duration: float = Field(
         default=0.0, ge=0.0, description="Total estimated time (seconds)"
@@ -247,12 +246,11 @@ class DecisionGenerator:
 
         if "short_circuit" in fault_type or "fault" in fault_type:
             return DecisionType.ISOLATION
-        elif "overload" in fault_type:
+        if "overload" in fault_type:
             return DecisionType.LOAD_TRANSFER
-        elif "topology" in fault_type:
+        if "topology" in fault_type:
             return DecisionType.TOPOLOGY_RECONFIGURATION
-        else:
-            return DecisionType.RESTORATION
+        return DecisionType.RESTORATION
 
     def _classify_step_type(self, actions: list[Action]) -> DecisionType:
         """Classify step type based on actions."""
@@ -263,12 +261,11 @@ class DecisionGenerator:
 
         if open_breakers > close_breakers:
             return DecisionType.ISOLATION
-        elif load_transfers > 0:
+        if load_transfers > 0:
             return DecisionType.LOAD_TRANSFER
-        elif close_breakers > 0:
+        if close_breakers > 0:
             return DecisionType.RESTORATION
-        else:
-            return DecisionType.TOPOLOGY_RECONFIGURATION
+        return DecisionType.TOPOLOGY_RECONFIGURATION
 
     def _describe_expected_outcome(self, actions: list[Action]) -> str:
         """Generate expected outcome description."""

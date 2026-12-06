@@ -13,13 +13,8 @@ from fastapi.testclient import TestClient
 sys.path.insert(0, str(Path(__file__).parent.parent))
 sys.path.insert(0, str(Path(__file__).parents[4] / "shared"))
 
-from models_store.schemas import (
-    ModelConfigSchema,
-    ModelMetadata,
-    ModelSection,
-    PredictResponse,
-)
-
+from models_store.schemas import (ModelConfigSchema, ModelMetadata,
+                                  ModelSection, PredictResponse)
 
 # ============================================================================
 # App setup with mocked auth
@@ -40,7 +35,7 @@ def _make_test_app() -> FastAPI:
         roles=["admin"],
     )
 
-    from routers.model_management import router, get_current_user_with_org
+    from routers.model_management import get_current_user_with_org, router
 
     # Override the auth dependency to bypass real JWT validation
     app.dependency_overrides[get_current_user_with_org] = lambda: mock_user
@@ -112,7 +107,11 @@ class TestUploadModel:
         resp = client.post(
             "/api/v1/custom-models/upload",
             files={
-                "checkpoint": ("model.pth", io.BytesIO(checkpoint_bytes), "application/octet-stream"),
+                "checkpoint": (
+                    "model.pth",
+                    io.BytesIO(checkpoint_bytes),
+                    "application/octet-stream",
+                ),
                 "config": ("model_config.json", io.BytesIO(config_bytes), "application/json"),
             },
         )

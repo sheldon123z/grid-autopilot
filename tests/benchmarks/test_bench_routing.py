@@ -9,10 +9,8 @@ import asyncio
 import time
 
 import pytest
-
 from chat.agent.router import RouterAgent, RoutingResult
 from chat.agent.state import ModuleType, TaskType
-
 
 # ---------------------------------------------------------------------------
 # Fixtures
@@ -101,9 +99,9 @@ class TestRuleBasedRoutingPerformance:
             elapsed_ms = (time.perf_counter() - start) * 1000
             max_latency_ms = max(max_latency_ms, elapsed_ms)
 
-        assert max_latency_ms < 50.0, (
-            f"Rule-based routing max latency {max_latency_ms:.2f}ms exceeds 50ms target"
-        )
+        assert (
+            max_latency_ms < 50.0
+        ), f"Rule-based routing max latency {max_latency_ms:.2f}ms exceeds 50ms target"
 
     @pytest.mark.asyncio
     async def test_routing_throughput(self, router_no_llm):
@@ -111,15 +109,13 @@ class TestRuleBasedRoutingPerformance:
         state = _make_state("查看10kV变电站的实时数据和拓扑结构")
         iterations = 5000
 
-        total_ms, per_call_ms = await _bench_async(
-            lambda: router_no_llm.route(state), iterations
-        )
+        total_ms, per_call_ms = await _bench_async(lambda: router_no_llm.route(state), iterations)
 
         throughput = iterations / (total_ms / 1000)
         # Should handle at least 10000 routing decisions per second
-        assert throughput > 10000, (
-            f"Routing throughput {throughput:.0f} ops/s below 10000 ops/s target"
-        )
+        assert (
+            throughput > 10000
+        ), f"Routing throughput {throughput:.0f} ops/s below 10000 ops/s target"
 
     @pytest.mark.asyncio
     async def test_routing_correctness_across_modules(self, router_no_llm):
@@ -133,9 +129,9 @@ class TestRuleBasedRoutingPerformance:
         for message, expected_module in test_cases:
             state = _make_state(message)
             result = await router_no_llm.route(state)
-            assert result.module == expected_module, (
-                f"'{message}' routed to {result.module}, expected {expected_module}"
-            )
+            assert (
+                result.module == expected_module
+            ), f"'{message}' routed to {result.module}, expected {expected_module}"
 
 
 class TestRuleBasedRoutingSubComponents:

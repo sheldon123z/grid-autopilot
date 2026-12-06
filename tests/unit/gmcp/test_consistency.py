@@ -1,9 +1,10 @@
 """Tests for GMCP Consistency Service - Standalone Tests."""
 
-from enum import Enum
-from typing import List, Dict, Any, Optional
-from pydantic import BaseModel
 from difflib import SequenceMatcher
+from enum import Enum
+from typing import Any, Dict, List, Optional
+
+from pydantic import BaseModel
 
 
 # Inline model definitions for testing
@@ -31,8 +32,8 @@ class GraphNode(BaseModel):
 
     id: str
     type: str
-    label: Optional[str] = None
-    properties: Dict[str, Any] = {}
+    label: str | None = None
+    properties: dict[str, Any] = {}
 
 
 class GraphEdge(BaseModel):
@@ -51,8 +52,8 @@ class Discrepancy(BaseModel):
     severity: DiscrepancySeverity
     source: str
     description: str
-    affected_entities: List[str]
-    suggested_fix: Optional[str] = None
+    affected_entities: list[str]
+    suggested_fix: str | None = None
 
 
 class ValidationResult(BaseModel):
@@ -60,13 +61,13 @@ class ValidationResult(BaseModel):
 
     is_consistent: bool
     consistency_score: float
-    discrepancies: List[Discrepancy]
+    discrepancies: list[Discrepancy]
     matched_nodes: int
     matched_edges: int
     processing_time_ms: float
 
 
-def compute_label_similarity(label1: Optional[str], label2: Optional[str]) -> float:
+def compute_label_similarity(label1: str | None, label2: str | None) -> float:
     """Compute similarity between two labels."""
     if label1 is None and label2 is None:
         return 1.0
@@ -76,10 +77,10 @@ def compute_label_similarity(label1: Optional[str], label2: Optional[str]) -> fl
 
 
 def validate_graphs(
-    graph_nodes: List[GraphNode],
-    graph_edges: List[GraphEdge],
-    diagram_nodes: List[GraphNode],
-    diagram_edges: List[GraphEdge],
+    graph_nodes: list[GraphNode],
+    graph_edges: list[GraphEdge],
+    diagram_nodes: list[GraphNode],
+    diagram_edges: list[GraphEdge],
 ) -> tuple:
     """Validate graphs and find discrepancies."""
     discrepancies = []

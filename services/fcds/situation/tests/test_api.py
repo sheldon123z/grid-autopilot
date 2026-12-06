@@ -6,13 +6,8 @@ import pytest
 from httpx import AsyncClient
 
 from ..main import app
-from ..situation_encoder import (
-    AlarmState,
-    DeviceType,
-    GridSituation,
-    MeasurementState,
-    TopologyState,
-)
+from ..situation_encoder import (AlarmState, DeviceType, GridSituation,
+                                 MeasurementState, TopologyState)
 
 
 @pytest.fixture

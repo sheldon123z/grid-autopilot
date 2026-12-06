@@ -5,16 +5,10 @@ Phase 2.8.5 - Read-Write Splitting Integration
 """
 
 import pytest
+from database.connection import (get_connection_stats, get_db, get_read_db,
+                                 get_write_db, rw_manager)
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
-
-from database.connection import (
-    get_db,
-    get_read_db,
-    get_write_db,
-    get_connection_stats,
-    rw_manager,
-)
 
 
 class TestReadWriteSplitIntegration:

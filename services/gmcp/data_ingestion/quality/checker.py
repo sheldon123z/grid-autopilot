@@ -10,14 +10,15 @@ Implements various quality checks:
 
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
-from enum import Enum
+from enum import Enum, StrEnum
 from typing import Any
 
 from config import QualityConfig
-from processors.normalizer import NormalizedDataPoint, NormalizedMeasurementType
+from processors.normalizer import (NormalizedDataPoint,
+                                   NormalizedMeasurementType)
 
 
-class QualityCheckResult(str, Enum):
+class QualityCheckResult(StrEnum):
     """Quality check result enumeration."""
 
     PASSED = "passed"

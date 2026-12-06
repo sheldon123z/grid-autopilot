@@ -11,24 +11,10 @@ from datetime import datetime
 from typing import Any, Optional
 from uuid import uuid4
 
-from shared.llm import (
-    GenerationConfig,
-    LLMProvider,
-    Message,
-    MessageRole,
-)
+from shared.llm import GenerationConfig, LLMProvider, Message, MessageRole
 
-from .models import (
-    CardAction,
-    CardData,
-    CardType,
-    ExecutionPlan,
-    PlanStep,
-    PlanStepPhase,
-    PlanStepStatus,
-    TaskDefinition,
-    TaskType,
-)
+from .models import (CardAction, CardData, CardType, ExecutionPlan, PlanStep,
+                     PlanStepPhase, PlanStepStatus, TaskDefinition, TaskType)
 
 logger = logging.getLogger(__name__)
 
@@ -109,7 +95,7 @@ class PlanGenerator:
     def __init__(
         self,
         llm_provider: LLMProvider,
-        config: Optional[GenerationConfig] = None,
+        config: GenerationConfig | None = None,
     ) -> None:
         """Initialize the PlanGenerator.
 
@@ -126,7 +112,7 @@ class PlanGenerator:
     async def generate(
         self,
         task: TaskDefinition,
-        context: Optional[dict[str, Any]] = None,
+        context: dict[str, Any] | None = None,
     ) -> ExecutionPlan:
         """Generate an execution plan for a task.
 
@@ -148,7 +134,7 @@ class PlanGenerator:
                 response = await self._llm_provider.achat(messages, self._config)
             steps, reasoning = self._parse_response(response.content)
             logger.info(f"LLM generated {len(steps)} steps")
-        except asyncio.TimeoutError:
+        except TimeoutError:
             logger.warning("LLM plan generation timed out after 60s, using rule-based fallback")
             steps = self._generate_rule_based_plan(task)
             reasoning = "Rule-based plan generation (LLM timeout)"
@@ -161,7 +147,7 @@ class PlanGenerator:
         total_duration = sum(s.estimated_duration_seconds for s in steps)
 
         # Create the plan
-        plan = ExecutionPlan(
+        return ExecutionPlan(
             plan_id=f"PLAN-{uuid4().hex[:8].upper()}",
             task_id=task.id,
             steps=steps,
@@ -174,13 +160,11 @@ class PlanGenerator:
             },
         )
 
-        return plan
-
     async def replan(
         self,
         plan: ExecutionPlan,
         feedback: str,
-        context: Optional[dict[str, Any]] = None,
+        context: dict[str, Any] | None = None,
     ) -> ExecutionPlan:
         """Replan based on user feedback.
 
@@ -252,7 +236,7 @@ class PlanGenerator:
     def _build_generation_messages(
         self,
         task: TaskDefinition,
-        context: Optional[dict[str, Any]],
+        context: dict[str, Any] | None,
     ) -> list[Message]:
         """Build messages for plan generation.
 
@@ -785,7 +769,7 @@ class ReplanHandler:
         plan: ExecutionPlan,
         step_id: int,
         action: str,
-        feedback: Optional[str] = None,
+        feedback: str | None = None,
     ) -> ExecutionPlan:
         """Handle feedback for a specific step.
 
@@ -811,12 +795,11 @@ class ReplanHandler:
                 step.status = PlanStepStatus.SKIPPED
             else:
                 logger.warning(f"Step {step_id} cannot be skipped")
-        elif action == "modify":
-            if feedback:
-                return await self._plan_generator.replan(
-                    plan,
-                    f"Modify step {step_id}: {feedback}",
-                )
+        elif action == "modify" and feedback:
+            return await self._plan_generator.replan(
+                plan,
+                f"Modify step {step_id}: {feedback}",
+            )
 
         plan.updated_at = datetime.utcnow()
         return plan

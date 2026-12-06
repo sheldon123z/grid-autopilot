@@ -24,7 +24,7 @@ class InterpretationResult(BaseModel):
     requires_human_review: bool = Field(False, description="Whether human review is recommended")
     edge_case_detected: bool = Field(False, description="Whether this is an edge case")
     explanation: str = Field("", description="Detailed explanation of reasoning")
-    suggested_action: Optional[str] = Field(None, description="Suggested action if any")
+    suggested_action: str | None = Field(None, description="Suggested action if any")
 
 
 class LLMInterpreterConfig(BaseModel):
@@ -74,8 +74,8 @@ class LLMInterpreter:
 
     def __init__(
         self,
-        config: Optional[LLMInterpreterConfig] = None,
-        llm_client: Optional[Any] = None,
+        config: LLMInterpreterConfig | None = None,
+        llm_client: Any | None = None,
     ):
         """Initialize LLM interpreter.
 
@@ -103,7 +103,7 @@ class LLMInterpreter:
         self,
         context: dict[str, Any],
         question: str,
-        regulations: Optional[list[dict[str, str]]] = None,
+        regulations: list[dict[str, str]] | None = None,
     ) -> InterpretationResult:
         """Interpret regulations for a specific context.
 

@@ -27,12 +27,13 @@ Run with HTML report:
         --html=results/load_test_report.html
 """
 
+import logging
 import random
 import time
-from locust import HttpUser, task, between, events, LoadTestShape
-from locust.runners import MasterRunner
 from uuid import uuid4
-import logging
+
+from locust import HttpUser, LoadTestShape, between, events, task
+from locust.runners import MasterRunner
 
 # Configure logging
 logging.basicConfig(level=logging.INFO)
@@ -465,18 +466,17 @@ class StepLoadShape(LoadTestShape):
         if current_step == 0:
             # Ramp up to 50
             return (self.step_load, self.spawn_rate)
-        elif current_step == 1:
+        if current_step == 1:
             # Hold at 50
             return (self.step_load, self.spawn_rate)
-        elif current_step == 2:
+        if current_step == 2:
             # Ramp up to 100
             return (self.step_load * 2, self.spawn_rate)
-        elif current_step == 3:
+        if current_step == 3:
             # Hold at 100
             return (self.step_load * 2, self.spawn_rate)
-        else:
-            # Ramp down
-            return (self.step_load // 2, self.spawn_rate)
+        # Ramp down
+        return (self.step_load // 2, self.spawn_rate)
 
 
 class SpikeLoadShape(LoadTestShape):
@@ -496,16 +496,15 @@ class SpikeLoadShape(LoadTestShape):
 
         if run_time < 60:
             return (20, 5)
-        elif run_time < 90:
+        if run_time < 90:
             return (200, 50)  # Spike!
-        elif run_time < 150:
+        if run_time < 150:
             return (20, 5)
-        elif run_time < 180:
+        if run_time < 180:
             return (200, 50)  # Another spike
-        elif run_time < 240:
+        if run_time < 240:
             return (20, 5)
-        else:
-            return None
+        return None
 
 
 # ==================== Event Handlers ====================

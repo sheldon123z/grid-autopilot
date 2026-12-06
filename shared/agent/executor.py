@@ -7,9 +7,10 @@ for agent tool calling and reasoning.
 import asyncio
 import json
 import logging
+from collections.abc import Awaitable, Callable
 from datetime import datetime
-from enum import Enum
-from typing import Any, Awaitable, Callable, Optional
+from enum import Enum, StrEnum
+from typing import Any, Optional
 
 from pydantic import BaseModel, Field
 
@@ -21,7 +22,7 @@ from shared.agent.tools.registry import ToolRegistry
 logger = logging.getLogger(__name__)
 
 
-class ExecutionPhase(str, Enum):
+class ExecutionPhase(StrEnum):
     """Phase of the ReAct execution loop."""
 
     THINK = "think"
@@ -69,8 +70,8 @@ class ToolCall(BaseModel):
     id: str = Field(description="Call ID")
     name: str = Field(description="Tool name")
     arguments: dict[str, Any] = Field(default_factory=dict)
-    result: Optional[Any] = Field(default=None)
-    error: Optional[str] = Field(default=None)
+    result: Any | None = Field(default=None)
+    error: str | None = Field(default=None)
     execution_time_ms: float = Field(default=0.0)
 
     @property
@@ -94,12 +95,12 @@ class ExecutionResult(BaseModel):
     """
 
     success: bool = Field(description="Whether execution succeeded")
-    final_answer: Optional[str] = Field(default=None)
+    final_answer: str | None = Field(default=None)
     iterations: int = Field(default=0)
     tool_calls: list[ToolCall] = Field(default_factory=list)
     messages: list[dict[str, Any]] = Field(default_factory=list)
     total_time_ms: float = Field(default=0.0)
-    error: Optional[str] = Field(default=None)
+    error: str | None = Field(default=None)
     metadata: dict[str, Any] = Field(default_factory=dict)
 
 
@@ -112,7 +113,7 @@ class ReActState(AgentState):
     phase: ExecutionPhase = Field(
         default=ExecutionPhase.THINK, description="Current execution phase"
     )
-    thought: Optional[str] = Field(default=None, description="Current thought/reasoning")
+    thought: str | None = Field(default=None, description="Current thought/reasoning")
     pending_tool_calls: list[ToolCall] = Field(
         default_factory=list, description="Pending tool calls"
     )
@@ -122,7 +123,7 @@ class ReActState(AgentState):
     observations: list[str] = Field(
         default_factory=list, description="Observations from tool calls"
     )
-    final_answer: Optional[str] = Field(default=None, description="Final answer")
+    final_answer: str | None = Field(default=None, description="Final answer")
 
 
 class ReActExecutor:
@@ -155,9 +156,9 @@ class ReActExecutor:
 
     def __init__(
         self,
-        registry: Optional[ToolRegistry] = None,
-        config: Optional[ExecutorConfig] = None,
-        memory: Optional[ConversationMemory] = None,
+        registry: ToolRegistry | None = None,
+        config: ExecutorConfig | None = None,
+        memory: ConversationMemory | None = None,
     ):
         """Initialize the executor.
 
@@ -174,8 +175,8 @@ class ReActExecutor:
         self,
         goal: str,
         think_fn: Callable[[ReActState], Awaitable[tuple[str, list[ToolCall]]]],
-        reflect_fn: Optional[Callable[[ReActState], Awaitable[tuple[bool, Optional[str]]]]] = None,
-        initial_context: Optional[dict[str, Any]] = None,
+        reflect_fn: Callable[[ReActState], Awaitable[tuple[bool, str | None]]] | None = None,
+        initial_context: dict[str, Any] | None = None,
     ) -> ExecutionResult:
         """Execute the ReAct loop.
 
@@ -261,7 +262,7 @@ class ReActExecutor:
                         state.set_status(AgentStatus.COMPLETED)
                         break
 
-        except asyncio.TimeoutError:
+        except TimeoutError:
             state.add_error("Execution timed out")
             state.set_status(AgentStatus.FAILED)
         except Exception as e:
@@ -359,10 +360,9 @@ class ReActExecutor:
                     call.result = result.data
                     call.execution_time_ms = result.execution_time_ms
                     return call
-                else:
-                    last_error = result.error
+                last_error = result.error
 
-            except asyncio.TimeoutError:
+            except TimeoutError:
                 last_error = f"Tool timed out after {self.config.tool_timeout_seconds}s"
             except Exception as e:
                 last_error = str(e)
@@ -430,10 +430,9 @@ class ReActExecutor:
             if format == "json":
                 return json.dumps({"tool": call.name, "result": call.result})
             return f"[{call.name}] Result: {call.result}"
-        else:
-            if format == "json":
-                return json.dumps({"tool": call.name, "error": call.error})
-            return f"[{call.name}] Error: {call.error}"
+        if format == "json":
+            return json.dumps({"tool": call.name, "error": call.error})
+        return f"[{call.name}] Error: {call.error}"
 
 
 class SimpleReActAgent(Agent[ReActState]):
@@ -454,9 +453,9 @@ class SimpleReActAgent(Agent[ReActState]):
     def __init__(
         self,
         name: str,
-        tools: Optional[list[Tool]] = None,
-        llm_fn: Optional[Callable[[list[dict]], Awaitable[str]]] = None,
-        config: Optional[ExecutorConfig] = None,
+        tools: list[Tool] | None = None,
+        llm_fn: Callable[[list[dict]], Awaitable[str]] | None = None,
+        config: ExecutorConfig | None = None,
         **kwargs: Any,
     ):
         """Initialize the agent.
@@ -512,7 +511,7 @@ class SimpleReActAgent(Agent[ReActState]):
         )
 
     async def run(
-        self, initial_state: Optional[ReActState] = None, goal: Optional[str] = None, **kwargs: Any
+        self, initial_state: ReActState | None = None, goal: str | None = None, **kwargs: Any
     ) -> ReActState:
         """Run the ReAct agent.
 
@@ -528,10 +527,7 @@ class SimpleReActAgent(Agent[ReActState]):
             goal = kwargs.get("goal", "Complete the task")
 
         # Create state
-        if initial_state is not None:
-            state = initial_state
-        else:
-            state = self.create_initial_state(**kwargs)
+        state = initial_state if initial_state is not None else self.create_initial_state(**kwargs)
 
         # Define think function using LLM
         async def think(s: ReActState) -> tuple[str, list[ToolCall]]:
@@ -554,7 +550,7 @@ class SimpleReActAgent(Agent[ReActState]):
             return response, tool_calls
 
         # Define reflect function
-        async def reflect(s: ReActState) -> tuple[bool, Optional[str]]:
+        async def reflect(s: ReActState) -> tuple[bool, str | None]:
             # Check if we have a final answer
             if s.final_answer:
                 return True, s.final_answer

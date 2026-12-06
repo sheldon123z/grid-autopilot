@@ -48,7 +48,7 @@ BASELINES = {
 }
 
 
-def load_locust_results() -> Optional[Dict]:
+def load_locust_results() -> dict | None:
     """Load Locust results if available."""
     locust_files = list(RESULTS_DIR.glob("*_stats.json"))
     if not locust_files:
@@ -60,7 +60,7 @@ def load_locust_results() -> Optional[Dict]:
         return json.load(f)
 
 
-def load_benchmark_results() -> Optional[Dict]:
+def load_benchmark_results() -> dict | None:
     """Load pytest-benchmark results if available."""
     benchmark_dir = PROJECT_ROOT / ".benchmarks"
     if not benchmark_dir.exists():
@@ -82,7 +82,7 @@ def evaluate_against_baseline(
     baseline_key: str,
     baseline_value: float,
     higher_is_better: bool = False,
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     """Evaluate a metric against its baseline."""
     if higher_is_better:
         passed = actual_value >= baseline_value
@@ -102,8 +102,8 @@ def evaluate_against_baseline(
 
 
 def generate_markdown_report(
-    load_results: Optional[Dict] = None,
-    benchmark_results: Optional[Dict] = None,
+    load_results: dict | None = None,
+    benchmark_results: dict | None = None,
     include_recommendations: bool = True,
 ) -> str:
     """Generate a Markdown performance report."""

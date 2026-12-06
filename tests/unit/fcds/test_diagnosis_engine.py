@@ -1,31 +1,17 @@
 """Tests for FCDS diagnosis_engine.py - Main Diagnosis Engine."""
 
-import pytest
 from datetime import datetime
 from unittest.mock import Mock
 
-from diagnosis_engine import (
-    DiagnosisEngine,
-    DiagnosisHistory,
-    DiagnosisRequest,
-    DiagnosisResult,
-    DiagnosisStatus,
-)
-from fault_classifier import (
-    AlarmInfo,
-    ElectricalFeatures,
-    FaultClassification,
-    FaultSeverity,
-    FaultType,
-    MockFaultClassifier,
-)
-from fault_locator import (
-    FaultLocation,
-    LocationMethod,
-    MeasurementData,
-    MockFaultLocator,
-    TopologyInfo,
-)
+import pytest
+from diagnosis_engine import (DiagnosisEngine, DiagnosisHistory,
+                              DiagnosisRequest, DiagnosisResult,
+                              DiagnosisStatus)
+from fault_classifier import (AlarmInfo, ElectricalFeatures,
+                              FaultClassification, FaultSeverity, FaultType,
+                              MockFaultClassifier)
+from fault_locator import (FaultLocation, LocationMethod, MeasurementData,
+                           MockFaultLocator, TopologyInfo)
 
 
 class TestDiagnosisStatus:

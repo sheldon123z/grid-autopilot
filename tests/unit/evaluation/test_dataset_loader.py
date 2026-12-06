@@ -7,11 +7,9 @@ from pathlib import Path
 import pytest
 
 from services.isdp.evaluation.dataset.loader import DatasetLoader
-from services.isdp.evaluation.models.scenario import (
-    Scenario,
-    ScenarioCategory,
-    DifficultyLevel,
-)
+from services.isdp.evaluation.models.scenario import (DifficultyLevel,
+                                                      Scenario,
+                                                      ScenarioCategory)
 
 
 @pytest.fixture

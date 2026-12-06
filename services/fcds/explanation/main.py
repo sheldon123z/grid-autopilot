@@ -31,23 +31,15 @@ if not os.environ.get("PYTHONPATH"):
 
 from auth import TokenData, get_current_user_with_org
 from auth.integration_template import setup_service_auth
-from errors import ServiceUnavailableError, setup_fastapi_error_handlers
-from health import HealthChecker
-from telemetry import add_span_attribute, setup_fastapi_tracing, setup_tracing
-
 from config import check_security_config, config
+from errors import ServiceUnavailableError, setup_fastapi_error_handlers
 from explainer import DecisionExplainer
-from models import (
-    ComparisonRequest,
-    ComparisonResponse,
-    ExplanationRequest,
-    ExplanationResponse,
-    ReasoningChainRequest,
-    ReasoningChainResponse,
-    RiskAnalysisRequest,
-    RiskAnalysisResponse,
-    SeverityLevel,
-)
+from health import HealthChecker
+from models import (ComparisonRequest, ComparisonResponse, ExplanationRequest,
+                    ExplanationResponse, ReasoningChainRequest,
+                    ReasoningChainResponse, RiskAnalysisRequest,
+                    RiskAnalysisResponse, SeverityLevel)
+from telemetry import add_span_attribute, setup_fastapi_tracing, setup_tracing
 
 # 配置日志
 logging.basicConfig(
@@ -61,8 +53,8 @@ logger = logging.getLogger(__name__)
 class AppState:
     """应用状态"""
 
-    explainer: Optional[DecisionExplainer] = None
-    health_checker: Optional[HealthChecker] = None
+    explainer: DecisionExplainer | None = None
+    health_checker: HealthChecker | None = None
 
 
 app_state = AppState()
@@ -259,9 +251,7 @@ async def get_reasoning_chain(
         # 构建推理链
         from reasoning_chain import ReasoningChainBuilder
 
-        reasoning_chain = app_state.explainer.build_reasoning_chain(
-            request.decision_data, {}
-        )
+        reasoning_chain = app_state.explainer.build_reasoning_chain(request.decision_data, {})
 
         # 生成可视化数据
         chain_graph = {}
@@ -330,7 +320,10 @@ async def analyze_risks(
         overall_risk = request.decision_data.get("risk_score", 0.0)
         if not overall_risk and risk_factors:
             # 如果没有提供总体风险，基于风险因素计算
-            overall_risk = sum(r.probability * (0.25 * (list(SeverityLevel).index(r.severity) + 1)) for r in risk_factors) / len(risk_factors)
+            overall_risk = sum(
+                r.probability * (0.25 * (list(SeverityLevel).index(r.severity) + 1))
+                for r in risk_factors
+            ) / len(risk_factors)
 
         risk_level = app_state.explainer._determine_risk_level(overall_risk)
 
@@ -349,9 +342,7 @@ async def analyze_risks(
 
         for risk in risk_factors:
             if risk.severity.value in ["high", "critical"]:
-                recommendations.append(
-                    f"Address {risk.severity.value} severity risk: {risk.name}"
-                )
+                recommendations.append(f"Address {risk.severity.value} severity risk: {risk.name}")
 
         if not recommendations:
             recommendations.append("Risk level acceptable, proceed with standard protocols")

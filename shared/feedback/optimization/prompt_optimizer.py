@@ -8,7 +8,7 @@ import json
 import logging
 import uuid
 from datetime import datetime
-from enum import Enum
+from enum import Enum, StrEnum
 from typing import Any, Optional
 
 from pydantic import BaseModel, Field
@@ -18,7 +18,7 @@ from .aggregator import TemplateMetrics
 logger = logging.getLogger(__name__)
 
 
-class PromptStatus(str, Enum):
+class PromptStatus(StrEnum):
     """Status of a prompt version."""
 
     DRAFT = "draft"
@@ -37,10 +37,10 @@ class PromptVersion(BaseModel):
     prompt_text: str
     status: PromptStatus = PromptStatus.DRAFT
     created_at: datetime = Field(default_factory=datetime.utcnow)
-    activated_at: Optional[datetime] = None
-    parent_version_id: Optional[str] = None
-    performance_delta: Optional[float] = None
-    change_summary: Optional[str] = None
+    activated_at: datetime | None = None
+    parent_version_id: str | None = None
+    performance_delta: float | None = None
+    change_summary: str | None = None
     metadata: dict[str, Any] = Field(default_factory=dict)
 
 
@@ -122,8 +122,8 @@ class PromptOptimizer:
 
     def __init__(
         self,
-        config: Optional[PromptOptimizerConfig] = None,
-        llm_client: Optional[Any] = None,
+        config: PromptOptimizerConfig | None = None,
+        llm_client: Any | None = None,
     ):
         """Initialize prompt optimizer.
 
@@ -143,7 +143,7 @@ class PromptOptimizer:
         metrics: TemplateMetrics,
         correction_examples: list[dict[str, str]],
         issues: list[str],
-    ) -> Optional[ImprovementSuggestion]:
+    ) -> ImprovementSuggestion | None:
         """Generate a prompt improvement suggestion.
 
         Args:
@@ -211,8 +211,8 @@ class PromptOptimizer:
         self,
         template_id: str,
         prompt_text: str,
-        parent_version_id: Optional[str] = None,
-        change_summary: Optional[str] = None,
+        parent_version_id: str | None = None,
+        change_summary: str | None = None,
     ) -> PromptVersion:
         """Create a new prompt version.
 
@@ -250,8 +250,8 @@ class PromptOptimizer:
     def activate_version(
         self,
         version_id: str,
-        performance_delta: Optional[float] = None,
-    ) -> Optional[PromptVersion]:
+        performance_delta: float | None = None,
+    ) -> PromptVersion | None:
         """Activate a prompt version.
 
         Args:
@@ -279,7 +279,7 @@ class PromptOptimizer:
 
         return None
 
-    def rollback_version(self, template_id: str) -> Optional[PromptVersion]:
+    def rollback_version(self, template_id: str) -> PromptVersion | None:
         """Rollback to previous version.
 
         Args:
@@ -372,7 +372,7 @@ class PromptOptimizer:
             key=lambda v: v.version_number,
         )
 
-    def get_active_version(self, template_id: str) -> Optional[PromptVersion]:
+    def get_active_version(self, template_id: str) -> PromptVersion | None:
         """Get active version for a template.
 
         Args:
@@ -412,7 +412,7 @@ class PromptOptimizer:
         current_version_id: str,
         response: str,
         corrections: list[dict[str, str]],
-    ) -> Optional[ImprovementSuggestion]:
+    ) -> ImprovementSuggestion | None:
         """Parse LLM response into improvement suggestion."""
         try:
             if "```json" in response:

@@ -34,7 +34,7 @@ class RetentionPolicy:
     timestamp_column: str = "created_at"
     retention_period: timedelta = field(default_factory=lambda: timedelta(days=90))
     batch_size: int = 1000
-    archive_table: Optional[str] = None
+    archive_table: str | None = None
 
 
 # ---------------------------------------------------------------------------
@@ -55,7 +55,7 @@ def register_policy(policy: RetentionPolicy) -> None:
     )
 
 
-def get_policy(table: str) -> Optional[RetentionPolicy]:
+def get_policy(table: str) -> RetentionPolicy | None:
     """Return the policy for *table* or ``None``."""
     return _policies.get(table)
 
@@ -72,7 +72,7 @@ def list_policies() -> list[RetentionPolicy]:
 
 async def apply_policy(
     policy: RetentionPolicy,
-    pool: Optional[asyncpg.Pool] = None,
+    pool: asyncpg.Pool | None = None,
     dry_run: bool = False,
 ) -> int:
     """Apply a single retention policy, deleting (or archiving) expired rows.
@@ -145,7 +145,7 @@ async def apply_policy(
 
 
 async def apply_all_policies(
-    pool: Optional[asyncpg.Pool] = None,
+    pool: asyncpg.Pool | None = None,
     dry_run: bool = False,
 ) -> dict[str, int]:
     """Apply every registered retention policy.

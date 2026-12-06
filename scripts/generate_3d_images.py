@@ -7,8 +7,9 @@
 
 import base64
 import json
-from pathlib import Path
 from datetime import datetime
+from pathlib import Path
+
 from google import genai
 from google.genai import types
 
@@ -278,8 +279,7 @@ Style: infrastructure photography, dramatic scale""",
 
 def init_client():
     """初始化 Gemini 客户端"""
-    client = genai.Client(api_key=API_KEY)
-    return client
+    return genai.Client(api_key=API_KEY)
 
 
 def generate_image(client, equipment_id: str, config: dict) -> Path | None:

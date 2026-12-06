@@ -199,10 +199,9 @@ class RealOCREngine:
 
         if chinese_ratio > 0.5:
             return "zh"
-        elif chinese_ratio > 0:
+        if chinese_ratio > 0:
             return "mixed"
-        else:
-            return "en"
+        return "en"
 
 
 class MockOCREngine:

@@ -6,8 +6,9 @@ conditional sections, and format validation.
 """
 
 import re
+from collections.abc import Callable
 from datetime import datetime
-from typing import Any, Callable, Optional
+from typing import Any, Optional
 
 from pydantic import BaseModel, Field
 
@@ -17,7 +18,7 @@ class TemplateVariable(BaseModel):
 
     name: str = Field(..., description="Variable name")
     value: Any = Field(default=None, description="Variable value")
-    formatter: Optional[str] = Field(default=None, description="Format specification")
+    formatter: str | None = Field(default=None, description="Format specification")
 
 
 class ConditionalSection(BaseModel):
@@ -25,7 +26,7 @@ class ConditionalSection(BaseModel):
 
     condition: str = Field(..., description="Condition expression")
     content: str = Field(..., description="Content to render if condition is true")
-    else_content: Optional[str] = Field(default=None, description="Content if condition is false")
+    else_content: str | None = Field(default=None, description="Content if condition is false")
 
 
 class TemplateError(Exception):
@@ -144,7 +145,7 @@ class TemplateEngine:
             return text
         return text[: length - 3] + "..."
 
-    def _apply_filter(self, value: Any, filter_name: str, filter_arg: Optional[str] = None) -> Any:
+    def _apply_filter(self, value: Any, filter_name: str, filter_arg: str | None = None) -> Any:
         """Apply a filter to a value."""
         if filter_name not in self._filters:
             if self.strict_mode:
@@ -281,9 +282,7 @@ class TemplateEngine:
         result = self._process_conditionals(result, context)
 
         # Substitute remaining variables
-        result = self._substitute_variables(result, context)
-
-        return result
+        return self._substitute_variables(result, context)
 
     def validate_template(self, template: str) -> tuple[bool, list[str]]:
         """
@@ -346,7 +345,7 @@ class TemplateEngine:
         for match in re.finditer(r"\{%\s*for\s+\w+\s+in\s+(\w+)\s*%\}", template):
             variables.add(match.group(1))
 
-        return sorted(list(variables))
+        return sorted(variables)
 
 
 class ChineseTextProcessor:
@@ -370,11 +369,11 @@ class ChineseTextProcessor:
         """
         width = 0
         for char in text:
-            if "\u4e00" <= char <= "\u9fff":  # CJK Unified Ideographs
-                width += 2
-            elif "\u3000" <= char <= "\u303f":  # CJK Punctuation
-                width += 2
-            elif "\uff00" <= char <= "\uffef":  # Fullwidth Forms
+            if (
+                "\u4e00" <= char <= "\u9fff"
+                or "\u3000" <= char <= "\u303f"
+                or "\uff00" <= char <= "\uffef"
+            ):  # CJK Unified Ideographs
                 width += 2
             else:
                 width += 1
@@ -398,12 +397,12 @@ class ChineseTextProcessor:
 
         if align == "left":
             return text + " " * padding_needed
-        elif align == "right":
+        if align == "right":
             return " " * padding_needed + text
-        else:  # center
-            left_padding = padding_needed // 2
-            right_padding = padding_needed - left_padding
-            return " " * left_padding + text + " " * right_padding
+        # center
+        left_padding = padding_needed // 2
+        right_padding = padding_needed - left_padding
+        return " " * left_padding + text + " " * right_padding
 
     @staticmethod
     def wrap_text(text: str, max_width: int) -> list[str]:

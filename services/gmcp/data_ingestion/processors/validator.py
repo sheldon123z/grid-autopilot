@@ -3,13 +3,13 @@
 Provides data validation functionality.
 """
 
-from enum import Enum
+from enum import Enum, StrEnum
 from typing import Any
 
 from pydantic import BaseModel, Field
 
 
-class ValidationLevel(str, Enum):
+class ValidationLevel(StrEnum):
     """Severity level of validation result."""
 
     INFO = "info"
@@ -21,9 +21,7 @@ class ValidationResult(BaseModel):
     """Result of a validation check."""
 
     valid: bool = Field(description="Whether data passed validation")
-    level: ValidationLevel = Field(
-        default=ValidationLevel.INFO, description="Validation level"
-    )
+    level: ValidationLevel = Field(default=ValidationLevel.INFO, description="Validation level")
     message: str | None = Field(default=None, description="Validation message")
     field: str | None = Field(default=None, description="Field that failed validation")
 

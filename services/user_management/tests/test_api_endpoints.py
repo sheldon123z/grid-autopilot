@@ -4,7 +4,6 @@ Integration tests for API endpoints.
 
 import pytest
 from httpx import AsyncClient
-
 from main import app
 from utils.jwt import create_access_token
 

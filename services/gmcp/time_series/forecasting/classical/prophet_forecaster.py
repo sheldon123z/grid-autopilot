@@ -15,14 +15,8 @@ from datetime import datetime
 from typing import Any
 
 import numpy as np
-
-from forecasting.base import (
-    BaseForecaster,
-    ForecastOutput,
-    ForecastRequest,
-    ModelCategory,
-    ModelInfo,
-)
+from forecasting.base import (BaseForecaster, ForecastOutput, ForecastRequest,
+                              ModelCategory, ModelInfo)
 
 logger = logging.getLogger(__name__)
 
@@ -72,10 +66,12 @@ class ProphetForecaster(BaseForecaster):
                 for i in range(len(data))
             ]
 
-        df = pd.DataFrame({
-            "ds": pd.to_datetime(timestamps),
-            "y": data.flatten(),
-        })
+        df = pd.DataFrame(
+            {
+                "ds": pd.to_datetime(timestamps),
+                "y": data.flatten(),
+            }
+        )
 
         # 配置模型
         model_config = {
@@ -153,7 +149,11 @@ class ProphetForecaster(BaseForecaster):
             model_id="prophet",
             processing_time_ms=processing_time,
             metadata={
-                "changepoints": len(self._prophet_model.changepoints) if self._prophet_model.changepoints is not None else 0,
+                "changepoints": (
+                    len(self._prophet_model.changepoints)
+                    if self._prophet_model.changepoints is not None
+                    else 0
+                ),
             },
         )
 
@@ -172,18 +172,20 @@ class ProphetForecaster(BaseForecaster):
     def _add_chinese_holidays(self) -> None:
         """添加中国节假日"""
         try:
-            from chinese_calendar import get_holidays
             import pandas as pd
+            from chinese_calendar import get_holidays
 
             holidays = []
             for year in range(2020, 2030):
                 for date in get_holidays(year):
-                    holidays.append({
-                        "holiday": "chinese_holiday",
-                        "ds": pd.Timestamp(date),
-                        "lower_window": -1,
-                        "upper_window": 1,
-                    })
+                    holidays.append(
+                        {
+                            "holiday": "chinese_holiday",
+                            "ds": pd.Timestamp(date),
+                            "lower_window": -1,
+                            "upper_window": 1,
+                        }
+                    )
 
             if holidays:
                 self._prophet_model.holidays = pd.DataFrame(holidays)

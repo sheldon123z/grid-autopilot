@@ -2,14 +2,12 @@
 
 import pytest
 
-from shared.agent.multi.decomposition.strategy import (
-    TaskDecomposer,
-    DecompositionConfig,
-    DecompositionStrategy,
-    DecompositionResult,
-    SubTask,
-    SubTaskPriority,
-)
+from shared.agent.multi.decomposition.strategy import (DecompositionConfig,
+                                                       DecompositionResult,
+                                                       DecompositionStrategy,
+                                                       SubTask,
+                                                       SubTaskPriority,
+                                                       TaskDecomposer)
 from shared.agent.multi.roles.base import RoleType
 
 

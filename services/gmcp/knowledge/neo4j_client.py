@@ -6,8 +6,9 @@ pooling, transaction management, and error handling.
 """
 
 import logging
+from collections.abc import AsyncGenerator, Generator
 from contextlib import asynccontextmanager, contextmanager
-from typing import Any, AsyncGenerator, Dict, Generator, List, Optional
+from typing import Any, Dict, List, Optional
 
 from neo4j import AsyncGraphDatabase, AsyncSession, GraphDatabase, Session
 from neo4j.exceptions import Neo4jError, ServiceUnavailable
@@ -32,7 +33,7 @@ class Neo4jConnectionError(Neo4jClientError):
 class Neo4jQueryError(Neo4jClientError):
     """Query execution error."""
 
-    def __init__(self, message: str, query: Optional[str] = None):
+    def __init__(self, message: str, query: str | None = None):
         super().__init__(message)
         self.query = query
 
@@ -87,7 +88,7 @@ class Neo4jClient:
         return self._driver
 
     @contextmanager
-    def session(self, database: Optional[str] = None) -> Generator[Session, None, None]:
+    def session(self, database: str | None = None) -> Generator[Session, None, None]:
         """
         Get a Neo4j session.
 
@@ -107,9 +108,9 @@ class Neo4jClient:
     def execute_query(
         self,
         query: str,
-        parameters: Optional[Dict[str, Any]] = None,
-        database: Optional[str] = None,
-    ) -> List[Dict[str, Any]]:
+        parameters: dict[str, Any] | None = None,
+        database: str | None = None,
+    ) -> list[dict[str, Any]]:
         """
         Execute a Cypher query and return results.
 
@@ -132,9 +133,9 @@ class Neo4jClient:
     def execute_write(
         self,
         query: str,
-        parameters: Optional[Dict[str, Any]] = None,
-        database: Optional[str] = None,
-    ) -> Dict[str, Any]:
+        parameters: dict[str, Any] | None = None,
+        database: str | None = None,
+    ) -> dict[str, Any]:
         """
         Execute a write query and return summary.
 
@@ -167,7 +168,7 @@ class Neo4jClient:
             logger.error(f"Write query failed: {e}\nQuery: {query}")
             raise Neo4jQueryError(str(e), query)
 
-    def check_health(self) -> Dict[str, Any]:
+    def check_health(self) -> dict[str, Any]:
         """
         Check Neo4j connection health.
 
@@ -233,7 +234,7 @@ class AsyncNeo4jClient:
         return self._driver
 
     @asynccontextmanager
-    async def session(self, database: Optional[str] = None) -> AsyncGenerator[AsyncSession, None]:
+    async def session(self, database: str | None = None) -> AsyncGenerator[AsyncSession, None]:
         """
         Get an async Neo4j session.
 
@@ -253,9 +254,9 @@ class AsyncNeo4jClient:
     async def execute_query(
         self,
         query: str,
-        parameters: Optional[Dict[str, Any]] = None,
-        database: Optional[str] = None,
-    ) -> List[Dict[str, Any]]:
+        parameters: dict[str, Any] | None = None,
+        database: str | None = None,
+    ) -> list[dict[str, Any]]:
         """
         Execute a Cypher query and return results.
 
@@ -270,8 +271,7 @@ class AsyncNeo4jClient:
         try:
             async with self.session(database) as session:
                 result = await session.run(query, parameters or {})
-                records = await result.data()
-                return records
+                return await result.data()
         except Neo4jError as e:
             logger.error(f"Query execution failed: {e}\nQuery: {query}")
             raise Neo4jQueryError(str(e), query)
@@ -279,9 +279,9 @@ class AsyncNeo4jClient:
     async def execute_write(
         self,
         query: str,
-        parameters: Optional[Dict[str, Any]] = None,
-        database: Optional[str] = None,
-    ) -> Dict[str, Any]:
+        parameters: dict[str, Any] | None = None,
+        database: str | None = None,
+    ) -> dict[str, Any]:
         """
         Execute a write query and return summary.
 
@@ -314,7 +314,7 @@ class AsyncNeo4jClient:
             logger.error(f"Write query failed: {e}\nQuery: {query}")
             raise Neo4jQueryError(str(e), query)
 
-    async def check_health(self) -> Dict[str, Any]:
+    async def check_health(self) -> dict[str, Any]:
         """
         Check Neo4j connection health.
 

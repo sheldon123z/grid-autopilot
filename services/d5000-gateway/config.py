@@ -1,9 +1,10 @@
-from enum import Enum
+from enum import Enum, StrEnum
 from typing import Optional
+
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
-class D5000Mode(str, Enum):
+class D5000Mode(StrEnum):
     MOCK = "mock"
     REAL = "real"
 
@@ -40,7 +41,7 @@ class Settings(BaseSettings):
     KAFKA_ENABLED: bool = False  # Mock 下默认关闭，避免依赖 Kafka
 
 
-_settings: Optional[Settings] = None
+_settings: Settings | None = None
 
 
 def get_settings() -> Settings:

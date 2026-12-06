@@ -68,9 +68,9 @@ class ServiceProcess:
     """服务进程信息"""
 
     config: ServiceConfig
-    process: Optional[subprocess.Popen] = None
+    process: subprocess.Popen | None = None
     status: str = "stopped"
-    start_time: Optional[float] = None
+    start_time: float | None = None
 
 
 class ServiceManager:

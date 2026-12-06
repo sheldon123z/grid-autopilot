@@ -7,13 +7,8 @@ including daily scheduling, maintenance planning, and emergency response.
 
 from typing import Optional
 
-from .base import (
-    SCHEDULING_SYSTEM_PROMPT,
-    PromptCategory,
-    PromptTemplate,
-    PromptVariable,
-    VariableType,
-)
+from .base import (SCHEDULING_SYSTEM_PROMPT, PromptCategory, PromptTemplate,
+                   PromptVariable, VariableType)
 
 # Daily scheduling template
 DAILY_SCHEDULE_TEMPLATE = PromptTemplate(
@@ -513,7 +508,7 @@ SCHEDULING_TEMPLATES: dict[str, PromptTemplate] = {
 }
 
 
-def get_scheduling_template(name: str) -> Optional[PromptTemplate]:
+def get_scheduling_template(name: str) -> PromptTemplate | None:
     """
     Get a scheduling template by name.
 

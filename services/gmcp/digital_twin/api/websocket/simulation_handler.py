@@ -131,9 +131,7 @@ class SimulationWebSocketHandler:
             status = "paused"
         elif action == "stop":
             status = "stopped"
-        elif action == "seek":
-            status = "running"
-        elif action == "set_speed":
+        elif action == "seek" or action == "set_speed":
             status = "running"
         else:
             await websocket.send_json(

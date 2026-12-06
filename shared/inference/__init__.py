@@ -39,14 +39,9 @@ Example:
     ```
 """
 
-from .optimization import (
-    OptimizedInferenceEngine,
-    OptimizationConfig,
-    InferenceRequest,
-    InferenceResult,
-    BatchProcessor,
-    ResultCache,
-)
+from .optimization import (BatchProcessor, InferenceRequest, InferenceResult,
+                           OptimizationConfig, OptimizedInferenceEngine,
+                           ResultCache)
 
 __all__ = [
     "OptimizedInferenceEngine",

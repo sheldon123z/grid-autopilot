@@ -7,7 +7,7 @@ Handles synchronization of external updates to knowledge bases.
 import logging
 import uuid
 from datetime import datetime
-from enum import Enum
+from enum import Enum, StrEnum
 from typing import Any, Optional
 
 from pydantic import BaseModel, Field
@@ -15,7 +15,7 @@ from pydantic import BaseModel, Field
 logger = logging.getLogger(__name__)
 
 
-class SyncType(str, Enum):
+class SyncType(StrEnum):
     """Types of synchronization."""
 
     REGULATION = "regulation"
@@ -24,7 +24,7 @@ class SyncType(str, Enum):
     DEVICE_DATA = "device_data"
 
 
-class SyncStatus(str, Enum):
+class SyncStatus(StrEnum):
     """Synchronization status."""
 
     PENDING = "pending"
@@ -39,8 +39,8 @@ class RuleChange(BaseModel):
 
     rule_id: str
     change_type: str  # added, modified, removed
-    old_value: Optional[str] = None
-    new_value: Optional[str] = None
+    old_value: str | None = None
+    new_value: str | None = None
     affected_procedures: list[str] = Field(default_factory=list)
 
 
@@ -51,14 +51,14 @@ class SyncResult(BaseModel):
     sync_type: SyncType
     status: SyncStatus
     started_at: datetime = Field(default_factory=datetime.utcnow)
-    completed_at: Optional[datetime] = None
-    source_url: Optional[str] = None
-    source_version: Optional[str] = None
+    completed_at: datetime | None = None
+    source_url: str | None = None
+    source_version: str | None = None
     changes_detected: int = 0
     changes_applied: int = 0
     rule_changes: list[RuleChange] = Field(default_factory=list)
     affected_decisions: list[str] = Field(default_factory=list)
-    error: Optional[str] = None
+    error: str | None = None
     metadata: dict[str, Any] = Field(default_factory=dict)
 
 
@@ -69,7 +69,7 @@ class KnowledgeVersion(BaseModel):
     created_at: datetime = Field(default_factory=datetime.utcnow)
     source: str
     sync_id: str
-    description: Optional[str] = None
+    description: str | None = None
     is_active: bool = True
 
 
@@ -95,9 +95,9 @@ class KnowledgeSync:
 
     def __init__(
         self,
-        config: Optional[SyncConfig] = None,
-        rule_parser: Optional[Any] = None,
-        vectorizer: Optional[Any] = None,
+        config: SyncConfig | None = None,
+        rule_parser: Any | None = None,
+        vectorizer: Any | None = None,
     ):
         """Initialize knowledge sync.
 
@@ -116,7 +116,7 @@ class KnowledgeSync:
         self,
         source_url: str,
         document_content: str,
-        source_version: Optional[str] = None,
+        source_version: str | None = None,
     ) -> SyncResult:
         """Synchronize regulation updates.
 
@@ -298,7 +298,7 @@ class KnowledgeSync:
         """
         return sorted(self._versions, key=lambda v: v.created_at, reverse=True)
 
-    def get_version_at_time(self, timestamp: datetime) -> Optional[KnowledgeVersion]:
+    def get_version_at_time(self, timestamp: datetime) -> KnowledgeVersion | None:
         """Get version at a specific point in time.
 
         Args:

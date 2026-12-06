@@ -4,12 +4,13 @@ Model Forge API Routes - FastAPI 路由定义
 使用独立的 model-forge 仓库作为后端
 """
 
+import asyncio
 import os
 import sys
-import asyncio
 from pathlib import Path
 from typing import Optional
-from fastapi import APIRouter, HTTPException, BackgroundTasks
+
+from fastapi import APIRouter, BackgroundTasks, HTTPException
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
@@ -57,10 +58,10 @@ class GenerateRequest(BaseModel):
     """生成请求"""
 
     description: str = Field(..., description="设备描述/需求", min_length=10)
-    equipment_type: Optional[str] = Field(None, description="设备类型，如：变压器、断路器等")
-    voltage_level: Optional[str] = Field(None, description="电压等级，如：220kV、500kV等")
-    custom_prompt: Optional[str] = Field(None, description="自定义提示词（跳过AI生成prompt）")
-    mesh_quality: Optional[str] = Field("medium", description="面数质量：high/medium/low")
+    equipment_type: str | None = Field(None, description="设备类型，如：变压器、断路器等")
+    voltage_level: str | None = Field(None, description="电压等级，如：220kV、500kV等")
+    custom_prompt: str | None = Field(None, description="自定义提示词（跳过AI生成prompt）")
+    mesh_quality: str | None = Field("medium", description="面数质量：high/medium/low")
 
     class Config:
         json_schema_extra = {
@@ -87,21 +88,21 @@ class JobStatusResponse(BaseModel):
     job_id: str
     stage: str
     description: str
-    prompt: Optional[str] = None
-    image_path: Optional[str] = None
-    model_dir: Optional[str] = None
-    model_files: Optional[list] = None
-    error: Optional[str] = None
-    created_at: Optional[str] = None
-    completed_at: Optional[str] = None
+    prompt: str | None = None
+    image_path: str | None = None
+    model_dir: str | None = None
+    model_files: list | None = None
+    error: str | None = None
+    created_at: str | None = None
+    completed_at: str | None = None
 
 
 class PromptGenerateRequest(BaseModel):
     """Prompt生成请求"""
 
     description: str = Field(..., description="设备描述")
-    equipment_type: Optional[str] = None
-    voltage_level: Optional[str] = None
+    equipment_type: str | None = None
+    voltage_level: str | None = None
 
 
 class PromptGenerateResponse(BaseModel):

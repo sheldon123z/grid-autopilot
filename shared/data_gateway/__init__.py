@@ -7,15 +7,8 @@
 - AdapterRegistry: 适配器注册中心
 """
 
-from .base import (
-    AdapterStatus,
-    CIMExchangeAdapter,
-    DataBatch,
-    DataQuery,
-    ExternalSystemAdapter,
-    HealthStatus,
-    ScadaProtocolAdapter,
-)
+from .base import (AdapterStatus, CIMExchangeAdapter, DataBatch, DataQuery,
+                   ExternalSystemAdapter, HealthStatus, ScadaProtocolAdapter)
 from .registry import AdapterRegistry, AdapterRegistryError
 
 __all__ = [

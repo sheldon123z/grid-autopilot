@@ -8,17 +8,13 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-from models_store.storage import (
-    CHECKPOINT_FILENAME,
-    CONFIG_FILENAME,
-    MAX_CHECKPOINT_SIZE_MB,
-    ModelStorage,
-)
-
+from models_store.storage import (CHECKPOINT_FILENAME, CONFIG_FILENAME,
+                                  MAX_CHECKPOINT_SIZE_MB, ModelStorage)
 
 # ============================================================================
 # Helpers
 # ============================================================================
+
 
 def _make_config_dict() -> dict:
     """Minimal valid ModelConfigSchema as a dict."""

@@ -4,12 +4,8 @@ Tests for audit logger module.
 
 import pytest
 
-from shared.security.audit import (
-    AuditAction,
-    AuditLog,
-    AuditQueryParams,
-    AuditLogger,
-)
+from shared.security.audit import (AuditAction, AuditLog, AuditLogger,
+                                   AuditQueryParams)
 
 
 class TestAuditAction:

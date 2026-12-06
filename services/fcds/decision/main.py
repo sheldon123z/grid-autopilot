@@ -30,27 +30,16 @@ if not os.environ.get("PYTHONPATH"):
         sys.path.insert(0, str(_service_dir))
 # ==============================================================================
 
-from errors import (
-    ServiceUnavailableError,
-    setup_fastapi_error_handlers,
-)
-from health import HealthChecker
-from telemetry import (
-    setup_tracing,
-    setup_fastapi_tracing,
-    add_span_attribute,
-)
-from auth import (
-    get_current_user_with_org,
-    TokenData,
-)
-from auth.integration_template import setup_service_auth
-
 from action_validator import ActionValidator
+from auth import TokenData, get_current_user_with_org
+from auth.integration_template import setup_service_auth
 from config import ServiceConfig, config
 from decision_generator import Decision, DecisionGenerator, DecisionRequest
 from environment import GridState, MockGridEnvironment
+from errors import ServiceUnavailableError, setup_fastapi_error_handlers
+from health import HealthChecker
 from mappo_agent import MAPPOCoordinator
+from telemetry import add_span_attribute, setup_fastapi_tracing, setup_tracing
 
 # Configure logging
 logging.basicConfig(

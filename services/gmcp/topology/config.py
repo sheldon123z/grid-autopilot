@@ -18,7 +18,7 @@ def _convert_database_url(url: str) -> str:
         return url
     if url.startswith("postgres://"):
         return url.replace("postgres://", "postgresql+asyncpg://", 1)
-    elif url.startswith("postgresql://") and "+asyncpg" not in url:
+    if url.startswith("postgresql://") and "+asyncpg" not in url:
         return url.replace("postgresql://", "postgresql+asyncpg://", 1)
     return url
 
@@ -43,7 +43,7 @@ class DatabaseConfig(BaseSettings):
     """Database configuration with DATABASE_URL support."""
 
     # Primary: Use DATABASE_URL if set (12-factor app standard)
-    database_url: Optional[str] = Field(
+    database_url: str | None = Field(
         default=None,
         description="Database URL (overrides postgres_dsn if set)",
     )
@@ -185,7 +185,7 @@ class ServiceConfig(BaseSettings):
         }
 
 
-@lru_cache()
+@lru_cache
 def get_config() -> ServiceConfig:
     """Get cached service configuration."""
     return ServiceConfig()

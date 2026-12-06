@@ -2,16 +2,12 @@
 Tests for cursor-based pagination.
 """
 
-import pytest
 from datetime import datetime
 from uuid import uuid4
 
-from utils.cursor import (
-    encode_cursor,
-    decode_cursor,
-    encode_cursor_generic,
-    decode_cursor_generic,
-)
+import pytest
+from utils.cursor import (decode_cursor, decode_cursor_generic, encode_cursor,
+                          encode_cursor_generic)
 
 
 class TestCursorUtilities:

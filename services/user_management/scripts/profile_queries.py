@@ -30,13 +30,13 @@ Dependencies:
 
 import argparse
 import json
+import logging
+import re
 import statistics
 import time
 from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any, Dict, List
-import logging
-import re
 
 # Configure logging
 logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s")
@@ -304,15 +304,15 @@ class QueryProfile:
     description: str
     category: str
     expected_time_ms: float = 0.0
-    actual_times_ms: List[float] = field(default_factory=list)
+    actual_times_ms: list[float] = field(default_factory=list)
     execution_plan: str = ""
     uses_index: bool = False
-    index_names: List[str] = field(default_factory=list)
+    index_names: list[str] = field(default_factory=list)
     scan_type: str = ""  # "Index Scan", "Seq Scan", "Bitmap Index Scan", etc.
     estimated_rows: int = 0
     actual_rows: int = 0
-    warnings: List[str] = field(default_factory=list)
-    recommendations: List[str] = field(default_factory=list)
+    warnings: list[str] = field(default_factory=list)
+    recommendations: list[str] = field(default_factory=list)
 
     @property
     def avg_time_ms(self) -> float:
@@ -343,7 +343,7 @@ class QueryProfile:
         """How many times slower than expected."""
         return self.avg_time_ms / self.expected_time_ms if self.expected_time_ms > 0 else 0.0
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         return {
             "name": self.name,
             "description": self.description,
@@ -373,7 +373,7 @@ class IndexProfile:
 
     name: str
     table: str
-    columns: List[str]
+    columns: list[str]
     exists: bool = False
     size_bytes: int = 0
     usage_count: int = 0
@@ -393,8 +393,8 @@ class QueryProfiler:
         self.db_url = db_url
         self.demo_mode = demo_mode
         self.engine = None
-        self.profiles: Dict[str, QueryProfile] = {}
-        self.index_profiles: Dict[str, IndexProfile] = {}
+        self.profiles: dict[str, QueryProfile] = {}
+        self.index_profiles: dict[str, IndexProfile] = {}
 
         if db_url and not demo_mode:
             try:
@@ -474,7 +474,7 @@ class QueryProfiler:
         finally:
             session.close()
 
-    def _parse_execution_plan(self, profile: QueryProfile, plan_lines: List[str]):
+    def _parse_execution_plan(self, profile: QueryProfile, plan_lines: list[str]):
         """Parse PostgreSQL EXPLAIN output."""
         plan_text = "\n".join(plan_lines)
 
@@ -506,7 +506,7 @@ class QueryProfiler:
         if actual_matches:
             profile.actual_rows = int(actual_matches[0])
 
-    def _analyze_profile(self, profile: QueryProfile, query_def: Dict):
+    def _analyze_profile(self, profile: QueryProfile, query_def: dict):
         """Analyze profile and generate recommendations."""
         # Check if query is slow
         if profile.is_slow:
@@ -553,7 +553,7 @@ class QueryProfiler:
                     "Consider adding index that includes ORDER BY columns"
                 )
 
-    def verify_indexes(self) -> Dict[str, List[IndexProfile]]:
+    def verify_indexes(self) -> dict[str, list[IndexProfile]]:
         """Verify expected indexes exist."""
         results = {}
 
@@ -586,8 +586,7 @@ class QueryProfiler:
                 results[table] = []
 
                 # Get actual indexes
-                idx_query = text(
-                    """
+                idx_query = text("""
                     SELECT
                         i.relname as index_name,
                         a.attname as column_name,
@@ -600,8 +599,7 @@ class QueryProfiler:
                     JOIN pg_attribute a ON a.attrelid = t.oid AND a.attnum = ANY(ix.indkey)
                     WHERE t.relname = :table_name
                     ORDER BY i.relname, a.attnum
-                """
-                )
+                """)
 
                 result = session.execute(idx_query, {"table_name": table})
                 actual_indexes = {}
@@ -642,8 +640,8 @@ class QueryProfiler:
         return results
 
     def profile_all(
-        self, categories: List[str] = None, iterations: int = 10
-    ) -> Dict[str, QueryProfile]:
+        self, categories: list[str] = None, iterations: int = 10
+    ) -> dict[str, QueryProfile]:
         """Profile all queries or those in specified categories."""
         for query_key, query_def in PROFILE_QUERIES.items():
             if categories and query_def["category"] not in categories:
@@ -656,7 +654,7 @@ class QueryProfiler:
 
         return self.profiles
 
-    def generate_report(self) -> Dict[str, Any]:
+    def generate_report(self) -> dict[str, Any]:
         """Generate comprehensive profiling report."""
         report = {
             "metadata": {
@@ -756,7 +754,7 @@ class QueryProfiler:
 
         return report
 
-    def print_report(self, report: Dict[str, Any]):
+    def print_report(self, report: dict[str, Any]):
         """Print report to console."""
         print("\n" + "=" * 80)
         print("SQL QUERY PERFORMANCE PROFILE REPORT")

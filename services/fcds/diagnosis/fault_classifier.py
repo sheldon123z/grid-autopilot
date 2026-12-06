@@ -6,7 +6,7 @@
 
 import logging
 from datetime import datetime
-from enum import Enum
+from enum import Enum, StrEnum
 from typing import Dict, List, Optional
 
 from pydantic import BaseModel, Field
@@ -14,7 +14,7 @@ from pydantic import BaseModel, Field
 logger = logging.getLogger(__name__)
 
 
-class FaultType(str, Enum):
+class FaultType(StrEnum):
     """故障类型枚举"""
 
     SHORT_CIRCUIT = "short_circuit"  # 短路故障
@@ -31,7 +31,7 @@ class FaultType(str, Enum):
     UNKNOWN = "unknown"  # 未知故障
 
 
-class FaultSeverity(str, Enum):
+class FaultSeverity(StrEnum):
     """故障严重程度"""
 
     CRITICAL = "critical"  # 严重故障
@@ -43,17 +43,17 @@ class FaultSeverity(str, Enum):
 class ElectricalFeatures(BaseModel):
     """电气特征"""
 
-    voltage_a: Optional[float] = Field(None, description="A相电压（kV）")
-    voltage_b: Optional[float] = Field(None, description="B相电压（kV）")
-    voltage_c: Optional[float] = Field(None, description="C相电压（kV）")
-    current_a: Optional[float] = Field(None, description="A相电流（A）")
-    current_b: Optional[float] = Field(None, description="B相电流（A）")
-    current_c: Optional[float] = Field(None, description="C相电流（A）")
-    frequency: Optional[float] = Field(None, description="频率（Hz）")
-    active_power: Optional[float] = Field(None, description="有功功率（MW）")
-    reactive_power: Optional[float] = Field(None, description="无功功率（MVar）")
-    power_factor: Optional[float] = Field(None, description="功率因数")
-    thd: Optional[float] = Field(None, description="总谐波畸变率（%）")
+    voltage_a: float | None = Field(None, description="A相电压（kV）")
+    voltage_b: float | None = Field(None, description="B相电压（kV）")
+    voltage_c: float | None = Field(None, description="C相电压（kV）")
+    current_a: float | None = Field(None, description="A相电流（A）")
+    current_b: float | None = Field(None, description="B相电流（A）")
+    current_c: float | None = Field(None, description="C相电流（A）")
+    frequency: float | None = Field(None, description="频率（Hz）")
+    active_power: float | None = Field(None, description="有功功率（MW）")
+    reactive_power: float | None = Field(None, description="无功功率（MVar）")
+    power_factor: float | None = Field(None, description="功率因数")
+    thd: float | None = Field(None, description="总谐波畸变率（%）")
 
 
 class AlarmInfo(BaseModel):
@@ -73,7 +73,7 @@ class FaultClassification(BaseModel):
     fault_type: FaultType
     confidence: float = Field(ge=0.0, le=1.0)
     severity: FaultSeverity
-    contributing_factors: List[str] = Field(default_factory=list)
+    contributing_factors: list[str] = Field(default_factory=list)
     timestamp: datetime = Field(default_factory=datetime.now)
 
 
@@ -83,9 +83,9 @@ class FaultClassifier:
     def classify(
         self,
         electrical_features: ElectricalFeatures,
-        alarms: List[AlarmInfo],
-        historical_context: Optional[Dict] = None,
-    ) -> List[FaultClassification]:
+        alarms: list[AlarmInfo],
+        historical_context: dict | None = None,
+    ) -> list[FaultClassification]:
         """
         对故障进行分类
 
@@ -135,9 +135,9 @@ class MockFaultClassifier(FaultClassifier):
     def classify(
         self,
         electrical_features: ElectricalFeatures,
-        alarms: List[AlarmInfo],
-        historical_context: Optional[Dict] = None,
-    ) -> List[FaultClassification]:
+        alarms: list[AlarmInfo],
+        historical_context: dict | None = None,
+    ) -> list[FaultClassification]:
         """分类故障"""
 
         logger.info(f"Classifying fault with {len(alarms)} alarms")
@@ -193,7 +193,7 @@ class MockFaultClassifier(FaultClassifier):
 
         return classifications
 
-    def _analyze_electrical_features(self, features: ElectricalFeatures) -> List[str]:
+    def _analyze_electrical_features(self, features: ElectricalFeatures) -> list[str]:
         """分析电气特征"""
         indicators = []
 
@@ -247,7 +247,7 @@ class MockFaultClassifier(FaultClassifier):
 
         return indicators
 
-    def _analyze_alarms(self, alarms: List[AlarmInfo]) -> List[str]:
+    def _analyze_alarms(self, alarms: list[AlarmInfo]) -> list[str]:
         """分析告警模式"""
         indicators = []
 
@@ -291,13 +291,13 @@ class MockFaultClassifier(FaultClassifier):
         return indicators
 
     def get_confidence_scores(
-        self, electrical_features: ElectricalFeatures, alarms: List[AlarmInfo]
-    ) -> Dict[FaultType, float]:
+        self, electrical_features: ElectricalFeatures, alarms: list[AlarmInfo]
+    ) -> dict[FaultType, float]:
         """获取所有故障类型的置信度评分"""
 
         classifications = self.classify(electrical_features, alarms)
 
-        scores = {ft: 0.0 for ft in FaultType}
+        scores = dict.fromkeys(FaultType, 0.0)
         for cls in classifications:
             scores[cls.fault_type] = cls.confidence
 

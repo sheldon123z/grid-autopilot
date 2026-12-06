@@ -8,16 +8,15 @@ Tests for audit log endpoints including:
 - Filter by date range, action, user
 """
 
-import pytest
 from datetime import datetime, timedelta
+
+import pytest
+from database import Base
 from fastapi.testclient import TestClient
+from main import app
+from models.database import AuditLog, Organization, User
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
-
-from main import app
-from models.database import User, Organization, AuditLog
-from database import Base
-
 
 # Test database setup
 TEST_DATABASE_URL = "sqlite:///./test_audit_api.db"

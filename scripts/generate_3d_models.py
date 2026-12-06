@@ -6,14 +6,15 @@
 支持批量异步处理
 """
 
+import base64
+import json
 import os
 import sys
-import json
 import time
-import base64
-import requests
-from pathlib import Path
 from datetime import datetime
+from pathlib import Path
+
+import requests
 from dotenv import load_dotenv
 
 # 加载环境变量
@@ -121,8 +122,8 @@ def get_task_status(task_id: str) -> dict:
 
 def download_model(url: str, output_path: Path) -> bool:
     """下载3D模型文件（支持zip格式自动解压）"""
-    import zipfile
     import tempfile
+    import zipfile
 
     try:
         response = requests.get(url, stream=True, timeout=120)
@@ -213,8 +214,7 @@ def submit_task(equipment_id: str, config: dict) -> dict:
                 "equipment_id": equipment_id,
                 "config": config,
             }
-        else:
-            return {"status": "error", "message": str(result), "equipment_id": equipment_id}
+        return {"status": "error", "message": str(result), "equipment_id": equipment_id}
 
     except Exception as e:
         print(f"     ❌ 提交失败: {e}")
@@ -252,9 +252,9 @@ def check_and_download():
     """检查任务状态并下载完成的模型"""
     if not TASKS_FILE.exists():
         print("❌ 未找到待处理任务文件，请先运行 submit 命令")
-        return
+        return None
 
-    with open(TASKS_FILE, "r", encoding="utf-8") as f:
+    with open(TASKS_FILE, encoding="utf-8") as f:
         data = json.load(f)
 
     tasks = data.get("tasks", [])
@@ -262,7 +262,7 @@ def check_and_download():
 
     if not pending_tasks:
         print("没有待处理的任务")
-        return
+        return None
 
     print(f"\n🔍 检查 {len(pending_tasks)} 个任务状态...")
 

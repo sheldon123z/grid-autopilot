@@ -8,10 +8,11 @@ Tests cover:
 - Conflict detection
 """
 
-import pytest
-from datetime import datetime, timedelta
-import sys
 import importlib.util
+import sys
+from datetime import datetime, timedelta
+
+import pytest
 
 
 # Load modules with dynamic imports to handle relative imports

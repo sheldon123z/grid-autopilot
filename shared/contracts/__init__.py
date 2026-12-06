@@ -6,12 +6,8 @@
 - 预定义契约: 数据网关、GMCP、ISDP、FCDS
 """
 
-from .base import (
-    ContractRegistry,
-    ContractViolationError,
-    EndpointContract,
-    ServiceContract,
-)
+from .base import (ContractRegistry, ContractViolationError, EndpointContract,
+                   ServiceContract)
 
 __all__ = [
     "ContractRegistry",

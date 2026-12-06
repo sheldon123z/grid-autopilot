@@ -18,6 +18,7 @@ Usage:
     result = policy.select_actions(observations)
 """
 
+import contextlib
 import logging
 from dataclasses import dataclass, field
 from enum import Enum, auto
@@ -25,13 +26,8 @@ from typing import Any, Dict, List, Optional
 
 import numpy as np
 
-from ..framework.base import (
-    ActionResult,
-    PolicyConfig,
-    PolicyType,
-    TrainingMetrics,
-    Trajectory,
-)
+from ..framework.base import (ActionResult, PolicyConfig, PolicyType,
+                              TrainingMetrics, Trajectory)
 
 logger = logging.getLogger(__name__)
 
@@ -79,8 +75,8 @@ class OperationRule:
 
     name: str
     priority: RulePriority
-    conditions: List[RuleCondition]
-    actions: List[RuleAction]
+    conditions: list[RuleCondition]
+    actions: list[RuleAction]
     max_applications: int = 1  # Max times this rule can fire per step
     cooldown_steps: int = 0  # Steps to wait before re-applying
     enabled: bool = True
@@ -89,13 +85,13 @@ class OperationRule:
     _last_applied_step: int = field(default=-100, init=False, repr=False)
     _application_count: int = field(default=0, init=False, repr=False)
 
-    def check_conditions(self, state_dict: Dict[str, Any]) -> bool:
+    def check_conditions(self, state_dict: dict[str, Any]) -> bool:
         """Check if all conditions are satisfied."""
         if not self.enabled:
             return False
         return all(cond.check(state_dict) for cond in self.conditions)
 
-    def generate_actions(self, state_dict: Dict[str, Any], agent_id: int = 0) -> List[Dict]:
+    def generate_actions(self, state_dict: dict[str, Any], agent_id: int = 0) -> list[dict]:
         """Generate action dicts from rule actions."""
         result = []
         for action in self.actions:
@@ -292,7 +288,7 @@ class RuleFactory:
 
     # Helper methods for target selection
     @staticmethod
-    def _get_upstream_breaker(state: Dict) -> Optional[str]:
+    def _get_upstream_breaker(state: dict) -> str | None:
         """Get upstream breaker near fault location."""
         fault_loc = state.get("fault_location", "")
         if not fault_loc:
@@ -305,7 +301,7 @@ class RuleFactory:
             return "Breaker_0"
 
     @staticmethod
-    def _get_downstream_breaker(state: Dict) -> Optional[str]:
+    def _get_downstream_breaker(state: dict) -> str | None:
         """Get downstream breaker near fault location."""
         fault_loc = state.get("fault_location", "")
         if not fault_loc:
@@ -318,7 +314,7 @@ class RuleFactory:
             return "Breaker_1"
 
     @staticmethod
-    def _get_voltage_violation_bus(state: Dict) -> Optional[str]:
+    def _get_voltage_violation_bus(state: dict) -> str | None:
         """Get bus with voltage violation."""
         voltages = state.get("bus_voltages", [])
         for i, v in enumerate(voltages):
@@ -327,7 +323,7 @@ class RuleFactory:
         return None
 
     @staticmethod
-    def _get_restoration_breaker(state: Dict) -> Optional[str]:
+    def _get_restoration_breaker(state: dict) -> str | None:
         """Get breaker that can restore service when closed."""
         breaker_states = state.get("breaker_states", [])
         fault_loc = state.get("fault_location", "")
@@ -336,10 +332,8 @@ class RuleFactory:
         # Find first open breaker not near fault
         fault_idx = -1
         if fault_loc:
-            try:
+            with contextlib.suppress(ValueError, IndexError):
                 fault_idx = int(fault_loc.split("_")[-1])
-            except (ValueError, IndexError):
-                pass
 
         for i, bs in enumerate(breaker_states):
             if bs == 0:  # Open breaker
@@ -350,7 +344,7 @@ class RuleFactory:
         return None
 
     @staticmethod
-    def _get_high_load_bus(state: Dict) -> Optional[str]:
+    def _get_high_load_bus(state: dict) -> str | None:
         """Get bus with highest load."""
         loads = state.get("bus_loads", [])
         if not loads:
@@ -359,7 +353,7 @@ class RuleFactory:
         return f"Bus_{max_idx}"
 
     @staticmethod
-    def _get_low_load_bus(state: Dict) -> Optional[str]:
+    def _get_low_load_bus(state: dict) -> str | None:
         """Get bus with lowest load."""
         loads = state.get("bus_loads", [])
         if not loads:
@@ -368,7 +362,7 @@ class RuleFactory:
         return f"Bus_{min_idx}"
 
     @staticmethod
-    def _get_overloaded_line_bus(state: Dict) -> Optional[str]:
+    def _get_overloaded_line_bus(state: dict) -> str | None:
         """Get bus connected to overloaded line."""
         flows = state.get("line_power_flow", [])
         for i, flow in enumerate(flows):
@@ -377,7 +371,7 @@ class RuleFactory:
         return None
 
     @staticmethod
-    def _get_available_capacity_bus(state: Dict) -> Optional[str]:
+    def _get_available_capacity_bus(state: dict) -> str | None:
         """Get bus with available capacity."""
         loads = state.get("bus_loads", [])
         if not loads:
@@ -414,8 +408,8 @@ class RuleBasedPolicy:
 
     def __init__(
         self,
-        config: Optional[PolicyConfig] = None,
-        rules: Optional[List[OperationRule]] = None,
+        config: PolicyConfig | None = None,
+        rules: list[OperationRule] | None = None,
     ):
         self._config = config or PolicyConfig()
         self._name = "rule-based"
@@ -432,7 +426,7 @@ class RuleBasedPolicy:
 
         logger.info(f"RuleBasedPolicy initialized with {len(self._rules)} rules")
 
-    def _create_default_rules(self) -> List[OperationRule]:
+    def _create_default_rules(self) -> list[OperationRule]:
         """Create default set of grid operation rules."""
         return [
             RuleFactory.create_fault_isolation_rule(),
@@ -460,7 +454,7 @@ class RuleBasedPolicy:
 
     def select_actions(
         self,
-        observations: List[np.ndarray],
+        observations: list[np.ndarray],
         deterministic: bool = True,  # Always deterministic for rule-based
         **kwargs,
     ) -> ActionResult:
@@ -540,7 +534,7 @@ class RuleBasedPolicy:
             },
         )
 
-    def update(self, trajectories: List[Trajectory]) -> TrainingMetrics:
+    def update(self, trajectories: list[Trajectory]) -> TrainingMetrics:
         """
         Update policy from experience.
 
@@ -572,7 +566,7 @@ class RuleBasedPolicy:
         for rule in self._rules:
             rule.reset()
 
-    def _decode_observation(self, obs: np.ndarray) -> Dict[str, Any]:
+    def _decode_observation(self, obs: np.ndarray) -> dict[str, Any]:
         """
         Decode observation array back to state dictionary.
 
@@ -648,7 +642,7 @@ class RuleBasedPolicy:
 
         return "\n".join(explanation_parts)
 
-    def get_rule_stats(self) -> Dict[str, Dict[str, Any]]:
+    def get_rule_stats(self) -> dict[str, dict[str, Any]]:
         """Get statistics for all rules."""
         return {
             rule.name: {

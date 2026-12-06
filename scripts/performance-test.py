@@ -37,13 +37,13 @@ import json
 import statistics
 import sys
 import time
+import tracemalloc
 from collections import defaultdict
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 from uuid import uuid4
-import tracemalloc
 
 # Add parent directory to path for imports
 PROJECT_ROOT = Path(__file__).parent.parent
@@ -77,11 +77,11 @@ class PerformanceMetrics:
     """Container for performance test metrics."""
 
     name: str
-    samples: List[float] = field(default_factory=list)
+    samples: list[float] = field(default_factory=list)
     errors: int = 0
     total_requests: int = 0
-    start_time: Optional[float] = None
-    end_time: Optional[float] = None
+    start_time: float | None = None
+    end_time: float | None = None
 
     @property
     def avg_ms(self) -> float:
@@ -151,7 +151,7 @@ class PerformanceMetrics:
             self.errors += 1
         self.total_requests += 1
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         """Convert metrics to dictionary."""
         return {
             "name": self.name,
@@ -174,8 +174,8 @@ class PerformanceTestRunner:
 
     def __init__(self, base_url: str = "http://localhost:8001"):
         self.base_url = base_url
-        self.results: Dict[str, PerformanceMetrics] = {}
-        self.test_data: Dict[str, Any] = {}
+        self.results: dict[str, PerformanceMetrics] = {}
+        self.test_data: dict[str, Any] = {}
 
     async def setup_test_data(self):
         """Set up test data for performance tests."""
@@ -409,7 +409,7 @@ class PerformanceTestRunner:
         self,
         num_organizations: int = 5,
         queries_per_org: int = 20,
-    ) -> Dict[str, PerformanceMetrics]:
+    ) -> dict[str, PerformanceMetrics]:
         """
         Test multi-tenant query performance.
 
@@ -475,7 +475,7 @@ class PerformanceTestRunner:
             "filtered": org_metrics,
         }
 
-    async def _get_auth_token(self) -> Optional[str]:
+    async def _get_auth_token(self) -> str | None:
         """Get authentication token for API calls."""
         import httpx
 
@@ -494,7 +494,7 @@ class PerformanceTestRunner:
             pass
         return None
 
-    def generate_report(self) -> Dict[str, Any]:
+    def generate_report(self) -> dict[str, Any]:
         """Generate comprehensive performance report."""
         report = {
             "generated_at": datetime.now().isoformat(),
@@ -591,7 +591,7 @@ class DatabaseProfiler:
     """Database query profiler for identifying slow queries."""
 
     def __init__(self):
-        self.query_times: Dict[str, List[float]] = defaultdict(list)
+        self.query_times: dict[str, list[float]] = defaultdict(list)
 
     async def profile_queries(self):
         """Profile database queries using SQLAlchemy event listeners."""
@@ -599,7 +599,7 @@ class DatabaseProfiler:
         # to capture query execution times
         pass
 
-    def get_slow_queries(self, threshold_ms: float = 100) -> List[Dict]:
+    def get_slow_queries(self, threshold_ms: float = 100) -> list[dict]:
         """Get queries that exceed the threshold."""
         slow_queries = []
         for query, times in self.query_times.items():
@@ -1063,7 +1063,7 @@ class TestAsyncBenchmark:
     return benchmark_path
 
 
-def print_report(report: Dict[str, Any]):
+def print_report(report: dict[str, Any]):
     """Print performance report to console."""
     print("\n" + "=" * 80)
     print("PERFORMANCE TEST REPORT")

@@ -4,17 +4,13 @@ Basic tests for FCDS Execution Service
 Run with: pytest test_basic.py -v
 """
 
-import pytest
 from datetime import datetime, timezone
 
+import pytest
 from config import ServiceConfig
 from executor import ExecutionEngine
-from models import (
-    ExecutionStatus,
-    ExecutionStep,
-    StartExecutionRequest,
-    StepStatus,
-)
+from models import (ExecutionStatus, ExecutionStep, StartExecutionRequest,
+                    StepStatus)
 from monitor import ExecutionMonitor
 from rollback import RollbackManager
 

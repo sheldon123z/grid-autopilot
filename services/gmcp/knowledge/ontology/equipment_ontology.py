@@ -6,11 +6,11 @@ power system equipment nodes and relationships in Neo4j.
 """
 
 from dataclasses import dataclass, field
-from enum import Enum
+from enum import Enum, StrEnum
 from typing import Any, Dict, List, Optional, Set
 
 
-class NodeLabel(str, Enum):
+class NodeLabel(StrEnum):
     """Node labels for the knowledge graph."""
 
     # Equipment nodes
@@ -32,7 +32,7 @@ class NodeLabel(str, Enum):
     MAINTENANCE = "Maintenance"
 
 
-class EquipmentLabel(str, Enum):
+class EquipmentLabel(StrEnum):
     """Equipment-specific labels."""
 
     SUBSTATION = "Substation"
@@ -47,7 +47,7 @@ class EquipmentLabel(str, Enum):
     REACTOR = "Reactor"
 
 
-class RelationshipType(str, Enum):
+class RelationshipType(StrEnum):
     """Relationship types for the knowledge graph."""
 
     # Structural relationships
@@ -79,7 +79,7 @@ class RelationshipType(str, Enum):
     AFFECTS = "AFFECTS"
 
 
-class EquipmentProperty(str, Enum):
+class EquipmentProperty(StrEnum):
     """Common equipment properties."""
 
     # Identity
@@ -133,7 +133,7 @@ class PropertyDefinition:
     indexed: bool = False
     unique: bool = False
     description: str = ""
-    default: Optional[Any] = None
+    default: Any | None = None
 
 
 @dataclass
@@ -141,8 +141,8 @@ class NodeSchema:
     """Schema definition for a node type."""
 
     label: str
-    properties: List[PropertyDefinition] = field(default_factory=list)
-    additional_labels: List[str] = field(default_factory=list)
+    properties: list[PropertyDefinition] = field(default_factory=list)
+    additional_labels: list[str] = field(default_factory=list)
     description: str = ""
 
 
@@ -151,9 +151,9 @@ class RelationshipSchema:
     """Schema definition for a relationship type."""
 
     type: str
-    source_labels: List[str] = field(default_factory=list)
-    target_labels: List[str] = field(default_factory=list)
-    properties: List[PropertyDefinition] = field(default_factory=list)
+    source_labels: list[str] = field(default_factory=list)
+    target_labels: list[str] = field(default_factory=list)
+    properties: list[PropertyDefinition] = field(default_factory=list)
     description: str = ""
 
 
@@ -161,17 +161,17 @@ class RelationshipSchema:
 class EquipmentSchema:
     """Complete equipment schema for the knowledge graph."""
 
-    nodes: Dict[str, NodeSchema] = field(default_factory=dict)
-    relationships: Dict[str, RelationshipSchema] = field(default_factory=dict)
+    nodes: dict[str, NodeSchema] = field(default_factory=dict)
+    relationships: dict[str, RelationshipSchema] = field(default_factory=dict)
 
-    def get_all_labels(self) -> Set[str]:
+    def get_all_labels(self) -> set[str]:
         """Get all node labels in the schema."""
         labels = set(self.nodes.keys())
         for node in self.nodes.values():
             labels.update(node.additional_labels)
         return labels
 
-    def get_all_relationship_types(self) -> Set[str]:
+    def get_all_relationship_types(self) -> set[str]:
         """Get all relationship types in the schema."""
         return set(self.relationships.keys())
 

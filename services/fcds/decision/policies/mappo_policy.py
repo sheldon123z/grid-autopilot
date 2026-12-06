@@ -14,13 +14,8 @@ import torch.nn as nn
 import torch.nn.functional as F
 from torch.distributions import Categorical
 
-from ..framework.base import (
-    ActionResult,
-    PolicyConfig,
-    PolicyType,
-    TrainingMetrics,
-    Trajectory,
-)
+from ..framework.base import (ActionResult, PolicyConfig, PolicyType,
+                              TrainingMetrics, Trajectory)
 
 # =============================================================================
 # MAPPO Network Architecture
@@ -142,7 +137,7 @@ class MAPPOPolicy:
 
     def __init__(
         self,
-        config: Optional[PolicyConfig] = None,
+        config: PolicyConfig | None = None,
         device: str = "cpu",
     ):
         self.config = config or PolicyConfig()
@@ -201,7 +196,7 @@ class MAPPOPolicy:
     @torch.no_grad()
     def select_actions(
         self,
-        observations: List[np.ndarray],
+        observations: list[np.ndarray],
         deterministic: bool = False,
         **kwargs,
     ) -> ActionResult:
@@ -234,10 +229,7 @@ class MAPPOPolicy:
             dist = self.actors[agent_id].get_action_distribution(obs_tensor)
 
             # Sample or take mode
-            if deterministic:
-                action = dist.probs.argmax()
-            else:
-                action = dist.sample()
+            action = dist.probs.argmax() if deterministic else dist.sample()
 
             log_prob = dist.log_prob(action)
 
@@ -264,7 +256,7 @@ class MAPPOPolicy:
 
     def update(
         self,
-        trajectories: List[Trajectory],
+        trajectories: list[Trajectory],
     ) -> TrainingMetrics:
         """
         Update MAPPO policy from collected trajectories.
@@ -326,7 +318,7 @@ class MAPPOPolicy:
 
         return metrics
 
-    def _prepare_batch(self, trajectories: List[Trajectory]) -> Dict[str, torch.Tensor]:
+    def _prepare_batch(self, trajectories: list[Trajectory]) -> dict[str, torch.Tensor]:
         """Prepare batch data from trajectories."""
         # Stack all trajectories
         observations = []
@@ -385,10 +377,7 @@ class MAPPOPolicy:
 
         # Backward pass to compute advantages
         for t in reversed(range(len(rewards))):
-            if t == len(rewards) - 1:
-                next_value = 0.0
-            else:
-                next_value = values[t + 1]
+            next_value = 0.0 if t == len(rewards) - 1 else values[t + 1]
 
             delta = rewards[t] + gamma * next_value * (1 - dones[t]) - values[t]
             gae = delta + gamma * gae_lambda * (1 - dones[t]) * gae
@@ -401,7 +390,7 @@ class MAPPOPolicy:
 
         return advantages, returns
 
-    def _update_actors(self, batch: Dict[str, torch.Tensor]) -> tuple[float, float]:
+    def _update_actors(self, batch: dict[str, torch.Tensor]) -> tuple[float, float]:
         """Update actor networks using PPO loss."""
         observations = batch["observations"]
         actions = batch["actions"]
@@ -435,7 +424,7 @@ class MAPPOPolicy:
 
         return policy_loss.item(), entropy.item()
 
-    def _update_critic(self, batch: Dict[str, torch.Tensor]) -> float:
+    def _update_critic(self, batch: dict[str, torch.Tensor]) -> float:
         """Update critic network."""
         # For centralized critic, concatenate all observations
         # For simplicity, use single agent observations here
@@ -483,7 +472,7 @@ class MAPPOPolicy:
         self.num_updates = checkpoint.get("num_updates", 0)
         logging.info(f"[MAPPOPolicy] Loaded model from {path}")
 
-    def get_config(self) -> Dict[str, Any]:
+    def get_config(self) -> dict[str, Any]:
         """Get policy configuration."""
         return {
             "name": self.name,
@@ -503,7 +492,7 @@ class MAPPOPolicy:
 
 
 def create_mappo_policy(
-    config: Optional[PolicyConfig] = None,
+    config: PolicyConfig | None = None,
     device: str = "cpu",
 ) -> MAPPOPolicy:
     """
