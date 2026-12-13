@@ -23,14 +23,8 @@ from typing import Dict, Optional
 
 import numpy as np
 
-from ..framework.base import (
-    BaseFusionStrategy,
-    FusedEmbedding,
-    FusionConfig,
-    FusionType,
-    ModalityEmbedding,
-    ModalityType,
-)
+from ..framework.base import (BaseFusionStrategy, FusedEmbedding, FusionConfig,
+                              FusionType, ModalityEmbedding, ModalityType)
 
 logger = logging.getLogger(__name__)
 
@@ -46,7 +40,7 @@ class ConcatFusion(BaseFusionStrategy):
     def __init__(
         self,
         output_dim: int = 512,
-        config: Optional[FusionConfig] = None,
+        config: FusionConfig | None = None,
         use_projection: bool = True,
     ):
         """
@@ -68,8 +62,8 @@ class ConcatFusion(BaseFusionStrategy):
 
     def fuse(
         self,
-        embeddings: Dict[ModalityType, ModalityEmbedding],
-        weights: Optional[Dict[ModalityType, float]] = None,
+        embeddings: dict[ModalityType, ModalityEmbedding],
+        weights: dict[ModalityType, float] | None = None,
     ) -> FusedEmbedding:
         """
         Concatenate modality embeddings.
@@ -147,15 +141,14 @@ class ConcatFusion(BaseFusionStrategy):
         if len(concatenated.shape) == 2:
             # Batched
             return concatenated @ proj_matrix
-        else:
-            # Unbatched
-            return concatenated @ proj_matrix
+        # Unbatched
+        return concatenated @ proj_matrix
 
 
 def create_concat_fusion(
     output_dim: int = 512,
     use_projection: bool = True,
-    config: Optional[FusionConfig] = None,
+    config: FusionConfig | None = None,
 ) -> ConcatFusion:
     """
     Factory function for concatenation fusion.

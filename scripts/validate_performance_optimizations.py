@@ -13,12 +13,13 @@ This script validates all performance optimizations including:
 Usage:
     python scripts/validate_performance_optimizations.py <db_url> [--redis-url <url>]
 """
+
 import argparse
 import logging
 import sys
 import time
-from typing import Dict
 from datetime import datetime
+from typing import Dict
 
 from sqlalchemy import create_engine, text
 from sqlalchemy.orm import Session
@@ -45,7 +46,7 @@ class PerformanceValidator:
         )
         self.results = {}
 
-    def test_index_performance(self) -> Dict:
+    def test_index_performance(self) -> dict:
         """
         Task 2.8.2.5: Test index performance improvement.
 
@@ -172,7 +173,7 @@ class PerformanceValidator:
             "task_status": "✅ COMPLETE" if passed_tests == total_tests else "❌ NEEDS ATTENTION",
         }
 
-    def monitor_index_usage(self) -> Dict:
+    def monitor_index_usage(self) -> dict:
         """
         Task 2.8.2.6: Monitor index usage statistics.
 
@@ -186,8 +187,7 @@ class PerformanceValidator:
 
         try:
             # Query index usage statistics
-            query = text(
-                """
+            query = text("""
                 SELECT
                     schemaname,
                     tablename,
@@ -200,8 +200,7 @@ class PerformanceValidator:
                 WHERE schemaname = 'public'
                     AND indexname LIKE 'idx_%'
                 ORDER BY tablename, indexname;
-            """
-            )
+            """)
 
             result = session.execute(query)
             indexes = []
@@ -265,7 +264,7 @@ class PerformanceValidator:
         finally:
             session.close()
 
-    def verify_connection_pool(self) -> Dict:
+    def verify_connection_pool(self) -> dict:
         """
         Task 2.8.3.4: Verify connection pool configuration correctness.
 
@@ -311,7 +310,7 @@ class PerformanceValidator:
             "task_status": "✅ COMPLETE" if all_passed else "❌ NEEDS ATTENTION",
         }
 
-    def monitor_connection_pool_usage(self) -> Dict:
+    def monitor_connection_pool_usage(self) -> dict:
         """
         Task 2.8.3.5: Monitor connection pool usage rate.
 
@@ -325,8 +324,7 @@ class PerformanceValidator:
 
         try:
             # Query database connections
-            query = text(
-                """
+            query = text("""
                 SELECT
                     datname as database,
                     count(*) as connections,
@@ -337,8 +335,7 @@ class PerformanceValidator:
                 WHERE datname IS NOT NULL
                 GROUP BY datname
                 ORDER BY connections DESC;
-            """
-            )
+            """)
 
             result = session.execute(query)
 
@@ -388,7 +385,7 @@ class PerformanceValidator:
         finally:
             session.close()
 
-    def monitor_cache_hit_rate(self) -> Dict:
+    def monitor_cache_hit_rate(self) -> dict:
         """
         Task 2.8.4.5: Monitor cache hit rate.
 
@@ -446,7 +443,7 @@ class PerformanceValidator:
             logger.error(f"❌ Failed to connect to Redis: {e}")
             return {"task_status": f"❌ FAILED ({str(e)})"}
 
-    def verify_performance_metrics(self) -> Dict:
+    def verify_performance_metrics(self) -> dict:
         """
         Task 2.8.7.6: Verify metrics meet targets.
 
@@ -466,17 +463,13 @@ class PerformanceValidator:
             # Test 1: User list query (simulating user management page load)
             logger.info("\n[Test 1] User List Query Performance")
             start = time.time()
-            session.execute(
-                text(
-                    """
+            session.execute(text("""
                 SELECT u.id, u.username, u.email, u.full_name, u.is_active, u.created_at
                 FROM users u
                 WHERE u.organization_id = 1 AND u.is_active = true
                 ORDER BY u.created_at DESC
                 LIMIT 50
-            """
-                )
-            )
+            """))
             user_list_time = (time.time() - start) * 1000
             user_list_ok = user_list_time < 200
 
@@ -493,17 +486,13 @@ class PerformanceValidator:
             # Test 2: Role permissions query
             logger.info("\n[Test 2] Role Permissions Query Performance")
             start = time.time()
-            session.execute(
-                text(
-                    """
+            session.execute(text("""
                 SELECT r.id, r.name, p.name as permission
                 FROM roles r
                 JOIN role_permissions rp ON r.id = rp.role_id
                 JOIN permissions p ON rp.permission_id = p.id
                 WHERE r.organization_id = 1
-            """
-                )
-            )
+            """))
             role_perm_time = (time.time() - start) * 1000
             role_perm_ok = role_perm_time < 100
 
@@ -520,18 +509,14 @@ class PerformanceValidator:
             # Test 3: User authentication query (simulating login)
             logger.info("\n[Test 3] User Authentication Query Performance")
             start = time.time()
-            session.execute(
-                text(
-                    """
+            session.execute(text("""
                 SELECT u.*, array_agg(r.name) as roles
                 FROM users u
                 LEFT JOIN user_roles ur ON u.id = ur.user_id
                 LEFT JOIN roles r ON ur.role_id = r.id
                 WHERE u.organization_id = 1 AND u.username = 'admin'
                 GROUP BY u.id
-            """
-                )
-            )
+            """))
             auth_time = (time.time() - start) * 1000
             auth_ok = auth_time < 50  # Should be very fast
 

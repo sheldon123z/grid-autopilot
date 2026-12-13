@@ -11,13 +11,8 @@ import time
 from datetime import datetime
 from typing import Any
 
-from ...base import (
-    AdapterStatus,
-    CIMExchangeAdapter,
-    DataBatch,
-    DataQuery,
-    HealthStatus,
-)
+from ...base import (AdapterStatus, CIMExchangeAdapter, DataBatch, DataQuery,
+                     HealthStatus)
 from ...exchange.cim import CIMDocument
 from .converters import cim_xml_to_document, document_to_cim_xml
 
@@ -46,7 +41,8 @@ class D5000CIMAdapter(CIMExchangeAdapter):
         self._status = AdapterStatus.CONNECTING
         logger.info(
             "[%s] Connecting to D5000 CIM service at %s",
-            self.name, self._endpoint or "(mock)",
+            self.name,
+            self._endpoint or "(mock)",
         )
         # 模拟连接建立
         self._status = AdapterStatus.CONNECTED
@@ -80,7 +76,8 @@ class D5000CIMAdapter(CIMExchangeAdapter):
 
         logger.info(
             "[%s] Writing %d records to D5000 CIM",
-            self.name, data.count,
+            self.name,
+            data.count,
         )
         return {"written": data.count, "status": "ok"}
 
@@ -97,8 +94,7 @@ class D5000CIMAdapter(CIMExchangeAdapter):
             details={
                 "endpoint": self._endpoint or "(mock)",
                 "connected_since": (
-                    self._connected_since.isoformat()
-                    if self._connected_since else None
+                    self._connected_since.isoformat() if self._connected_since else None
                 ),
             },
         )

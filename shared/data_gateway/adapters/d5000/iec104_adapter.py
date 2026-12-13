@@ -17,19 +17,10 @@ import time
 from datetime import datetime
 from typing import Any
 
-from ...base import (
-    AdapterStatus,
-    DataBatch,
-    DataQuery,
-    HealthStatus,
-    ScadaProtocolAdapter,
-)
-from ...exchange.measurement import (
-    MeasurementBatch,
-    MeasurementPoint,
-    MeasurementType,
-    QualityFlag,
-)
+from ...base import (AdapterStatus, DataBatch, DataQuery, HealthStatus,
+                     ScadaProtocolAdapter)
+from ...exchange.measurement import (MeasurementBatch, MeasurementPoint,
+                                     MeasurementType, QualityFlag)
 from .models import ASDUTypeId, CauseOfTransmission, D5000StationConfig
 
 logger = logging.getLogger(__name__)
@@ -38,6 +29,7 @@ logger = logging.getLogger(__name__)
 # ---------------------------------------------------------------------------
 # Mock Data Generator
 # ---------------------------------------------------------------------------
+
 
 class _MockDataGenerator:
     """D5000 SCADA 模拟数据生成器
@@ -141,6 +133,7 @@ class _MockDataGenerator:
 # IEC 104 Adapter
 # ---------------------------------------------------------------------------
 
+
 class IEC104Adapter(ScadaProtocolAdapter):
     """D5000 IEC 60870-5-104 SCADA 适配器
 
@@ -175,7 +168,8 @@ class IEC104Adapter(ScadaProtocolAdapter):
         self._status = AdapterStatus.CONNECTING
         logger.info(
             "[%s] Connecting IEC 104 to %d stations",
-            self.name, len(self._stations),
+            self.name,
+            len(self._stations),
         )
         self._status = AdapterStatus.CONNECTED
         self._connected_since = datetime.utcnow()
@@ -221,7 +215,8 @@ class IEC104Adapter(ScadaProtocolAdapter):
 
         logger.info(
             "[%s] IEC 104 write: %d records",
-            self.name, data.count,
+            self.name,
+            data.count,
         )
         return {"written": data.count, "protocol": "IEC104"}
 
@@ -240,8 +235,7 @@ class IEC104Adapter(ScadaProtocolAdapter):
                 "protocol": "IEC 60870-5-104",
                 "gi_interval": self._gi_interval,
                 "connected_since": (
-                    self._connected_since.isoformat()
-                    if self._connected_since else None
+                    self._connected_since.isoformat() if self._connected_since else None
                 ),
             },
         )
@@ -279,7 +273,12 @@ class IEC104Adapter(ScadaProtocolAdapter):
 
         logger.info(
             "[%s] IEC 104 command: type=%s IOA=%d value=%s ASDU=%d SBO=%s",
-            self.name, cmd_type, ioa, value, asdu_type.value, sbo,
+            self.name,
+            cmd_type,
+            ioa,
+            value,
+            asdu_type.value,
+            sbo,
         )
 
         # 模拟命令执行
@@ -304,10 +303,7 @@ class IEC104Adapter(ScadaProtocolAdapter):
         if self._status != AdapterStatus.CONNECTED:
             raise ConnectionError(f"[{self.name}] Not connected")
 
-        points = [
-            self._mock_gen.generate_measurement(point_id=pid)
-            for pid in point_ids
-        ]
+        points = [self._mock_gen.generate_measurement(point_id=pid) for pid in point_ids]
 
         return DataBatch(
             source=f"d5000_iec104:{self.name}",
@@ -333,7 +329,8 @@ class IEC104Adapter(ScadaProtocolAdapter):
 
         logger.info(
             "[%s] General interrogation: station_id=%d",
-            self.name, station_id,
+            self.name,
+            station_id,
         )
 
         # 模拟总召唤返回 100 个量测点

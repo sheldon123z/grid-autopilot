@@ -14,7 +14,7 @@ Design Philosophy:
 
 from abc import abstractmethod
 from dataclasses import dataclass, field
-from enum import Enum
+from enum import Enum, StrEnum
 from typing import Any, Dict, List, Optional, Protocol, runtime_checkable
 
 import numpy as np
@@ -24,7 +24,7 @@ import numpy as np
 # =============================================================================
 
 
-class ModalityType(str, Enum):
+class ModalityType(StrEnum):
     """Supported modality types."""
 
     VISION = "vision"
@@ -34,7 +34,7 @@ class ModalityType(str, Enum):
     CUSTOM = "custom"
 
 
-class FusionType(str, Enum):
+class FusionType(StrEnum):
     """Available fusion strategies."""
 
     CONCAT = "concat"
@@ -66,7 +66,7 @@ class FusionConfig:
     output_dim: int = 512
 
     # Extra parameters
-    extra: Dict[str, Any] = field(default_factory=dict)
+    extra: dict[str, Any] = field(default_factory=dict)
 
 
 # =============================================================================
@@ -85,7 +85,7 @@ class ModalityEmbedding:
     embedding: np.ndarray  # Shape: (batch, embedding_dim) or (embedding_dim,)
     modality: ModalityType
     confidence: float = 1.0  # Quality/confidence score [0, 1]
-    metadata: Dict[str, Any] = field(default_factory=dict)
+    metadata: dict[str, Any] = field(default_factory=dict)
 
     @property
     def dim(self) -> int:
@@ -118,10 +118,10 @@ class FusedEmbedding:
     """
 
     embedding: np.ndarray  # Shape: (batch, output_dim) or (output_dim,)
-    source_modalities: List[ModalityType]
-    modality_weights: Dict[ModalityType, float]  # Contribution of each modality
+    source_modalities: list[ModalityType]
+    modality_weights: dict[ModalityType, float]  # Contribution of each modality
     overall_confidence: float  # Combined confidence score
-    metadata: Dict[str, Any] = field(default_factory=dict)
+    metadata: dict[str, Any] = field(default_factory=dict)
 
     @property
     def dim(self) -> int:
@@ -264,8 +264,8 @@ class FusionStrategy(Protocol):
     @abstractmethod
     def fuse(
         self,
-        embeddings: Dict[ModalityType, ModalityEmbedding],
-        weights: Optional[Dict[ModalityType, float]] = None,
+        embeddings: dict[ModalityType, ModalityEmbedding],
+        weights: dict[ModalityType, float] | None = None,
     ) -> FusedEmbedding:
         """
         Combine multiple modality embeddings.
@@ -281,8 +281,8 @@ class FusionStrategy(Protocol):
 
     def compute_weights(
         self,
-        embeddings: Dict[ModalityType, ModalityEmbedding],
-    ) -> Dict[ModalityType, float]:
+        embeddings: dict[ModalityType, ModalityEmbedding],
+    ) -> dict[ModalityType, float]:
         """
         Compute modality weights (for interpretability).
 
@@ -292,7 +292,7 @@ class FusionStrategy(Protocol):
         if total_confidence == 0:
             # Equal weights
             n = len(embeddings)
-            return {m: 1.0 / n for m in embeddings}
+            return dict.fromkeys(embeddings, 1.0 / n)
         return {m: e.confidence / total_confidence for m, e in embeddings.items()}
 
 
@@ -359,7 +359,7 @@ class BaseFusionStrategy:
         fusion_type: FusionType,
         output_dim: int,
         requires_training: bool = False,
-        config: Optional[FusionConfig] = None,
+        config: FusionConfig | None = None,
     ):
         self._name = name
         self._fusion_type = fusion_type
@@ -385,24 +385,24 @@ class BaseFusionStrategy:
 
     def compute_weights(
         self,
-        embeddings: Dict[ModalityType, ModalityEmbedding],
-    ) -> Dict[ModalityType, float]:
+        embeddings: dict[ModalityType, ModalityEmbedding],
+    ) -> dict[ModalityType, float]:
         """Compute modality weights based on confidence."""
         if not self._config.confidence_weighted:
             n = len(embeddings)
-            return {m: 1.0 / n for m in embeddings}
+            return dict.fromkeys(embeddings, 1.0 / n)
 
         total_confidence = sum(e.confidence for e in embeddings.values())
         if total_confidence == 0:
             n = len(embeddings)
-            return {m: 1.0 / n for m in embeddings}
+            return dict.fromkeys(embeddings, 1.0 / n)
 
         return {m: e.confidence / total_confidence for m, e in embeddings.items()}
 
     def _aggregate_confidence(
         self,
-        embeddings: Dict[ModalityType, ModalityEmbedding],
-        weights: Dict[ModalityType, float],
+        embeddings: dict[ModalityType, ModalityEmbedding],
+        weights: dict[ModalityType, float],
     ) -> float:
         """Compute overall confidence from weighted modality confidences."""
         return sum(embeddings[m].confidence * w for m, w in weights.items() if m in embeddings)

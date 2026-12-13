@@ -225,7 +225,7 @@ class LinkPredictor(nn.Module):
         self,
         edge_index: torch.Tensor,
         num_nodes: int,
-        num_neg_samples: Optional[int] = None,
+        num_neg_samples: int | None = None,
     ) -> torch.Tensor:
         """
         Generate negative samples for training.

@@ -6,13 +6,13 @@ simulating OR-Tools behavior with a mock implementation.
 
 import random
 from datetime import datetime, timedelta
-from enum import Enum
+from enum import Enum, StrEnum
 from typing import Any, Optional
 
 from pydantic import BaseModel, Field
 
 
-class OptimizationObjective(str, Enum):
+class OptimizationObjective(StrEnum):
     """Optimization objectives."""
 
     MINIMIZE_TIME = "minimize_time"
@@ -22,7 +22,7 @@ class OptimizationObjective(str, Enum):
     BALANCED = "balanced"
 
 
-class OptimizationStatus(str, Enum):
+class OptimizationStatus(StrEnum):
     """Status of optimization run."""
 
     OPTIMAL = "optimal"
@@ -100,8 +100,8 @@ class TaskInput(BaseModel):
     id: str = Field(description="Task ID")
     name: str = Field(default="", description="Task name")
     duration_minutes: int = Field(default=60, ge=15, le=720, description="Duration in minutes")
-    earliest_start: Optional[datetime] = Field(default=None, description="Earliest start")
-    latest_end: Optional[datetime] = Field(default=None, description="Latest end")
+    earliest_start: datetime | None = Field(default=None, description="Earliest start")
+    latest_end: datetime | None = Field(default=None, description="Latest end")
     required_resources: list[str] = Field(default_factory=list, description="Required resources")
     predecessors: list[str] = Field(default_factory=list, description="Predecessor IDs")
     priority: int = Field(default=5, ge=1, le=10, description="Priority")
@@ -142,7 +142,7 @@ class MockOptimizer:
     would be replaced with actual OR-Tools integration.
     """
 
-    def __init__(self, config: Optional[OptimizationConfig] = None):
+    def __init__(self, config: OptimizationConfig | None = None):
         """Initialize the optimizer.
 
         Args:
@@ -162,7 +162,7 @@ class MockOptimizer:
         }
 
     def optimize(
-        self, tasks: list[TaskInput], base_time: Optional[datetime] = None
+        self, tasks: list[TaskInput], base_time: datetime | None = None
     ) -> OptimizationResult:
         """Optimize the given tasks.
 
@@ -380,10 +380,10 @@ class MockOptimizer:
             # Lower duration = better
             return max(0, 1 - (duration / 24))  # Normalize to 24h
 
-        elif self.config.objective == OptimizationObjective.MAXIMIZE_EFFICIENCY:
+        if self.config.objective == OptimizationObjective.MAXIMIZE_EFFICIENCY:
             return utilization / 100
 
-        elif self.config.objective == OptimizationObjective.BALANCED:
+        if self.config.objective == OptimizationObjective.BALANCED:
             time_score = max(0, 1 - (duration / 24))
             util_score = utilization / 100
             slack_score = (
@@ -396,8 +396,7 @@ class MockOptimizer:
                 + (1 - self.config.time_weight - self.config.cost_weight) * slack_score
             )
 
-        else:
-            return 0.8 + random.uniform(0, 0.2)  # Mock
+        return 0.8 + random.uniform(0, 0.2)  # Mock
 
     def _identify_improvements(
         self, original_tasks: list[TaskInput], schedules: list[TaskSchedule]

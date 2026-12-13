@@ -3,13 +3,13 @@ Asset domain models for 3D model management.
 """
 
 from datetime import datetime
-from enum import Enum
+from enum import Enum, StrEnum
 from typing import Any
 
 from pydantic import BaseModel, Field
 
 
-class AssetType(str, Enum):
+class AssetType(StrEnum):
     """Types of 3D assets for grid equipment."""
 
     TRANSFORMER = "transformer"
@@ -24,7 +24,7 @@ class AssetType(str, Enum):
     OTHER = "other"
 
 
-class AssetFormat(str, Enum):
+class AssetFormat(StrEnum):
     """Supported 3D model formats."""
 
     GLTF = "gltf"

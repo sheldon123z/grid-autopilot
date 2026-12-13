@@ -7,6 +7,7 @@ Security Notes:
 - JWT secret validation occurs at startup
 - See OWASP A05:2021 for security misconfiguration guidance
 """
+
 import logging
 import sys
 from contextlib import asynccontextmanager
@@ -20,29 +21,21 @@ from fastapi.middleware.cors import CORSMiddleware
 # Add shared module to path for auth imports
 sys.path.insert(0, str(Path(__file__).parent.parent.parent.parent))
 
-from shared.auth import get_current_user, require_permissions, TokenData
-from shared.auth.integration_template import setup_service_auth
-from config import settings, check_security_config
-from models import (
-    ApprovalRequest,
-    ApprovalResponse,
-    ApprovalStatus,
-    CollaborationStats,
-    EscalationRequest,
-    EscalationResult,
-    FeedbackRecord,
-    FeedbackResult,
-    FeedbackStats,
-    FeedbackSubmission,
-    HealthResponse,
-)
-from feedback_collector import FeedbackCollector
 from collaboration_manager import CollaborationManager
+from config import check_security_config, settings
+from feedback_collector import FeedbackCollector
+from models import (ApprovalRequest, ApprovalResponse, ApprovalStatus,
+                    CollaborationStats, EscalationRequest, EscalationResult,
+                    FeedbackRecord, FeedbackResult, FeedbackStats,
+                    FeedbackSubmission, HealthResponse)
+
+from shared.auth import TokenData, get_current_user, require_permissions
+from shared.auth.integration_template import setup_service_auth
 
 # 配置日志
 logging.basicConfig(
     level=logging.DEBUG if settings.debug else logging.INFO,
-    format="%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+    format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
 )
 logger = logging.getLogger(__name__)
 
@@ -109,6 +102,7 @@ app.add_middleware(
 
 # === 健康检查 ===
 
+
 @app.get("/health", response_model=HealthResponse)
 async def health_check():
     """健康检查"""
@@ -130,13 +124,13 @@ async def readiness():
     """就绪探针"""
     if feedback_collector is None or collaboration_manager is None:
         raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="Service not ready"
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="Service not ready"
         )
     return {"status": "ready"}
 
 
 # === 反馈 API ===
+
 
 @app.post("/v1/feedback", response_model=FeedbackResult)
 async def submit_feedback(
@@ -151,7 +145,7 @@ async def submit_feedback(
     if feedback_collector is None:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="Feedback collector not initialized"
+            detail="Feedback collector not initialized",
         )
 
     # Use authenticated user_id instead of client-supplied value
@@ -177,7 +171,7 @@ async def get_feedback_stats(
     if feedback_collector is None:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="Feedback collector not initialized"
+            detail="Feedback collector not initialized",
         )
 
     return feedback_collector.get_stats(period_days)
@@ -195,7 +189,7 @@ async def get_decision_feedback(
     if feedback_collector is None:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="Feedback collector not initialized"
+            detail="Feedback collector not initialized",
         )
 
     return feedback_collector.get_decision_feedback(decision_id)
@@ -213,19 +207,19 @@ async def get_feedback(
     if feedback_collector is None:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="Feedback collector not initialized"
+            detail="Feedback collector not initialized",
         )
 
     record = feedback_collector.get_feedback(feedback_id)
     if not record:
         raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Feedback {feedback_id} not found"
+            status_code=status.HTTP_404_NOT_FOUND, detail=f"Feedback {feedback_id} not found"
         )
     return record
 
 
 # === 协同 API ===
+
 
 @app.post("/v1/approval/request", response_model=ApprovalResponse)
 async def request_approval(
@@ -240,7 +234,7 @@ async def request_approval(
     if collaboration_manager is None:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="Collaboration manager not initialized"
+            detail="Collaboration manager not initialized",
         )
 
     # Use authenticated user as requester
@@ -267,15 +261,14 @@ async def approve_task(
     if collaboration_manager is None:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="Collaboration manager not initialized"
+            detail="Collaboration manager not initialized",
         )
 
     # SECURITY: Use authenticated user_id, not client-supplied approver_id
     success = collaboration_manager.approve(approval_id, current_user.user_id, comments)
     if not success:
         raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Approval {approval_id} not found"
+            status_code=status.HTTP_404_NOT_FOUND, detail=f"Approval {approval_id} not found"
         )
     return {"status": "approved", "approval_id": str(approval_id), "approver": current_user.user_id}
 
@@ -294,15 +287,14 @@ async def reject_task(
     if collaboration_manager is None:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="Collaboration manager not initialized"
+            detail="Collaboration manager not initialized",
         )
 
     # SECURITY: Use authenticated user_id, not client-supplied rejector_id
     success = collaboration_manager.reject(approval_id, current_user.user_id, reason)
     if not success:
         raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Approval {approval_id} not found"
+            status_code=status.HTTP_404_NOT_FOUND, detail=f"Approval {approval_id} not found"
         )
     return {"status": "rejected", "approval_id": str(approval_id), "rejector": current_user.user_id}
 
@@ -319,14 +311,13 @@ async def get_task_approval_status(
     if collaboration_manager is None:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="Collaboration manager not initialized"
+            detail="Collaboration manager not initialized",
         )
 
     status_value = collaboration_manager.get_approval_status(task_id)
     if status_value is None:
         raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"No approval found for task {task_id}"
+            status_code=status.HTTP_404_NOT_FOUND, detail=f"No approval found for task {task_id}"
         )
     return {"task_id": task_id, "status": status_value}
 
@@ -344,7 +335,7 @@ async def escalate_to_human(
     if collaboration_manager is None:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="Collaboration manager not initialized"
+            detail="Collaboration manager not initialized",
         )
 
     return collaboration_manager.escalate(
@@ -366,7 +357,7 @@ async def get_collaboration_stats(
     if collaboration_manager is None:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="Collaboration manager not initialized"
+            detail="Collaboration manager not initialized",
         )
 
     return collaboration_manager.get_stats()

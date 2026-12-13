@@ -21,7 +21,7 @@ class PlanStep(BaseModel):
     step_id: str
     description: str
     required_capability: str  # query, diagnose, execute, report
-    tool: Optional[str] = None
+    tool: str | None = None
     dependencies: list[str] = Field(default_factory=list)
     estimated_cost: str = "low"  # low, medium, high
 
@@ -93,9 +93,9 @@ class PlannerRole(BaseRole):
 
     def __init__(
         self,
-        config: Optional[PlannerConfig] = None,
-        llm_client: Optional[Any] = None,
-        available_tools: Optional[list[str]] = None,
+        config: PlannerConfig | None = None,
+        llm_client: Any | None = None,
+        available_tools: list[str] | None = None,
     ):
         """Initialize planner role.
 

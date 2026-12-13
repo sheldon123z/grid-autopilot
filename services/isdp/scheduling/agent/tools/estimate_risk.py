@@ -5,15 +5,14 @@ considering equipment, weather, load, and safety factors.
 """
 
 from datetime import datetime
-from enum import Enum
+from enum import Enum, StrEnum
 from typing import Any, Optional
 
+from agent.tools.base import BaseTool, ToolInput, ToolResult, ToolStatus
 from pydantic import BaseModel, Field
 
-from agent.tools.base import BaseTool, ToolInput, ToolResult, ToolStatus
 
-
-class RiskCategory(str, Enum):
+class RiskCategory(StrEnum):
     """Categories of operational risks."""
 
     EQUIPMENT_FAILURE = "equipment_failure"
@@ -25,7 +24,7 @@ class RiskCategory(str, Enum):
     SCHEDULE_DELAY = "schedule_delay"
 
 
-class RiskLevel(str, Enum):
+class RiskLevel(StrEnum):
     """Risk level classification."""
 
     CRITICAL = "critical"
@@ -52,21 +51,20 @@ class RiskFactor(BaseModel):
     impact: float = Field(ge=1.0, le=10.0, description="Impact (1-10)")
     score: float = Field(description="Risk score")
     description: str = Field(description="Risk description")
-    mitigation: Optional[str] = Field(default=None, description="Mitigation measures")
+    mitigation: str | None = Field(default=None, description="Mitigation measures")
 
     @property
     def level(self) -> RiskLevel:
         """Determine risk level from score."""
         if self.score >= 8:
             return RiskLevel.CRITICAL
-        elif self.score >= 6:
+        if self.score >= 6:
             return RiskLevel.HIGH
-        elif self.score >= 4:
+        if self.score >= 4:
             return RiskLevel.MEDIUM
-        elif self.score >= 2:
+        if self.score >= 2:
             return RiskLevel.LOW
-        else:
-            return RiskLevel.NEGLIGIBLE
+        return RiskLevel.NEGLIGIBLE
 
 
 class RiskEstimateInput(ToolInput):
@@ -86,9 +84,9 @@ class RiskEstimateInput(ToolInput):
     task_ids: list[str] = Field(default_factory=list, description="Task IDs to assess")
     equipment_ids: list[str] = Field(default_factory=list, description="Equipment IDs involved")
     operation_type: str = Field(default="maintenance", description="Type of operation")
-    scheduled_time: Optional[datetime] = Field(default=None, description="Scheduled time")
+    scheduled_time: datetime | None = Field(default=None, description="Scheduled time")
     duration_hours: float = Field(default=2.0, ge=0.25, le=24.0, description="Expected duration")
-    weather_conditions: Optional[str] = Field(default=None, description="Weather conditions")
+    weather_conditions: str | None = Field(default=None, description="Weather conditions")
     load_percentage: float = Field(
         default=50.0, ge=0.0, le=100.0, description="System load percentage"
     )
@@ -416,23 +414,22 @@ class EstimateRiskTool(BaseTool[RiskEstimateResult]):
                 "CRITICAL RISK: Do not proceed. Reschedule or implement "
                 "significant risk mitigation measures before proceeding."
             )
-        elif level == RiskLevel.HIGH:
+        if level == RiskLevel.HIGH:
             return (
                 "HIGH RISK: Proceed with caution. Requires management approval "
                 "and enhanced safety measures. Consider rescheduling."
             )
-        elif level == RiskLevel.MEDIUM:
+        if level == RiskLevel.MEDIUM:
             return (
                 "MODERATE RISK: Acceptable to proceed with standard safety "
                 "protocols. Monitor conditions and be prepared for contingencies."
             )
-        elif level == RiskLevel.LOW:
+        if level == RiskLevel.LOW:
             return (
                 "LOW RISK: Proceed with standard safety measures. "
                 "No special precautions required."
             )
-        else:
-            return "NEGLIGIBLE RISK: Routine operation. Follow standard procedures."
+        return "NEGLIGIBLE RISK: Routine operation. Follow standard procedures."
 
     def _suggest_alternatives(
         self, input_data: RiskEstimateInput, factors: list[RiskFactor]

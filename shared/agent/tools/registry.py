@@ -5,7 +5,8 @@ available to agents.
 """
 
 import logging
-from typing import Any, Iterator, Optional
+from collections.abc import Iterator
+from typing import Any, Optional
 
 from shared.agent.tools.base import Tool, ToolInput, ToolResult
 
@@ -39,7 +40,7 @@ class ToolRegistry:
         self._namespace = namespace
         self._aliases: dict[str, str] = {}
 
-    def _make_key(self, name: str, namespace: Optional[str] = None) -> str:
+    def _make_key(self, name: str, namespace: str | None = None) -> str:
         """Create a registry key for a tool.
 
         Args:
@@ -55,7 +56,7 @@ class ToolRegistry:
         return name
 
     def register(
-        self, tool: Tool, namespace: Optional[str] = None, aliases: Optional[list[str]] = None
+        self, tool: Tool, namespace: str | None = None, aliases: list[str] | None = None
     ) -> None:
         """Register a tool.
 
@@ -82,7 +83,7 @@ class ToolRegistry:
                 self._aliases[alias_key] = key
                 logger.debug(f"Registered alias: {alias_key} -> {key}")
 
-    def unregister(self, name: str, namespace: Optional[str] = None) -> bool:
+    def unregister(self, name: str, namespace: str | None = None) -> bool:
         """Unregister a tool.
 
         Args:
@@ -105,7 +106,7 @@ class ToolRegistry:
             return True
         return False
 
-    def get(self, name: str, namespace: Optional[str] = None) -> Optional[Tool]:
+    def get(self, name: str, namespace: str | None = None) -> Tool | None:
         """Get a tool by name.
 
         Args:
@@ -131,7 +132,7 @@ class ToolRegistry:
 
         return None
 
-    def has(self, name: str, namespace: Optional[str] = None) -> bool:
+    def has(self, name: str, namespace: str | None = None) -> bool:
         """Check if a tool is registered.
 
         Args:
@@ -146,8 +147,8 @@ class ToolRegistry:
     async def execute(
         self,
         name: str,
-        input_data: Optional[ToolInput] = None,
-        namespace: Optional[str] = None,
+        input_data: ToolInput | None = None,
+        namespace: str | None = None,
         **kwargs: Any,
     ) -> ToolResult:
         """Execute a tool by name.
@@ -171,7 +172,7 @@ class ToolRegistry:
 
         return await tool(input_data, **kwargs)
 
-    def list_tools(self, namespace: Optional[str] = None) -> list[str]:
+    def list_tools(self, namespace: str | None = None) -> list[str]:
         """List all registered tool names.
 
         Args:
@@ -182,7 +183,7 @@ class ToolRegistry:
         """
         if namespace:
             prefix = f"{namespace}."
-            return [name for name in self._tools.keys() if name.startswith(prefix)]
+            return [name for name in self._tools if name.startswith(prefix)]
         return list(self._tools.keys())
 
     def get_all(self) -> list[Tool]:
@@ -201,7 +202,7 @@ class ToolRegistry:
         """
         return [tool.get_schema() for tool in self._tools.values()]
 
-    def get_schema(self, name: str, namespace: Optional[str] = None) -> Optional[dict[str, Any]]:
+    def get_schema(self, name: str, namespace: str | None = None) -> dict[str, Any] | None:
         """Get schema for a specific tool.
 
         Args:
@@ -216,7 +217,7 @@ class ToolRegistry:
             return tool.get_schema()
         return None
 
-    def merge(self, other: "ToolRegistry", namespace: Optional[str] = None) -> None:
+    def merge(self, other: "ToolRegistry", namespace: str | None = None) -> None:
         """Merge another registry into this one.
 
         Args:
@@ -253,7 +254,7 @@ class ToolRegistry:
 
 
 # Global default registry
-_default_registry: Optional[ToolRegistry] = None
+_default_registry: ToolRegistry | None = None
 
 
 def get_default_registry() -> ToolRegistry:

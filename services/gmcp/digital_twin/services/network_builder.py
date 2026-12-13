@@ -8,7 +8,7 @@ for power flow calculation and simulation.
 import logging
 from dataclasses import dataclass, field
 from datetime import datetime
-from enum import Enum
+from enum import Enum, StrEnum
 from typing import Any
 
 logger = logging.getLogger(__name__)
@@ -25,7 +25,7 @@ except ImportError:
     pd = None
 
 
-class BusType(str, Enum):
+class BusType(StrEnum):
     """Bus type for power flow."""
 
     PQ = "pq"
@@ -33,7 +33,7 @@ class BusType(str, Enum):
     SLACK = "slack"
 
 
-class EquipmentType(str, Enum):
+class EquipmentType(StrEnum):
     """Equipment types in the grid."""
 
     BUS = "bus"
@@ -472,6 +472,7 @@ class NetworkBuilder:
             self._apply_transformer_tap(network, target, params)
         else:
             logger.warning(f"Unknown event type: {event_type}")
+        return None
 
     def _apply_line_trip(self, network: Any, line_id: str, params: dict[str, Any]) -> None:
         """Take a line out of service."""
@@ -528,10 +529,9 @@ class NetworkBuilder:
         """Change transformer tap position."""
         try:
             idx = int(trafo_id.replace("trafo_", ""))
-            if idx in network.trafo.index:
-                if "tap_pos" in params:
-                    network.trafo.at[idx, "tap_pos"] = params["tap_pos"]
-                    logger.info(f"Transformer {trafo_id} tap changed to {params['tap_pos']}")
+            if idx in network.trafo.index and "tap_pos" in params:
+                network.trafo.at[idx, "tap_pos"] = params["tap_pos"]
+                logger.info(f"Transformer {trafo_id} tap changed to {params['tap_pos']}")
         except (ValueError, KeyError) as e:
             logger.error(f"Failed to change transformer tap {trafo_id}: {e}")
 

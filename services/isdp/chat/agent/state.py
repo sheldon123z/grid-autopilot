@@ -5,7 +5,7 @@ LangGraph-compatible state types for the chat-driven agent system.
 """
 
 from datetime import datetime
-from enum import Enum
+from enum import Enum, StrEnum
 from typing import Annotated, Any, Literal, Optional
 from uuid import uuid4
 
@@ -14,7 +14,7 @@ from pydantic import BaseModel, Field
 from typing_extensions import TypedDict
 
 
-class ModuleType(str, Enum):
+class ModuleType(StrEnum):
     """Target module for routing"""
 
     GMCP = "gmcp"
@@ -22,7 +22,7 @@ class ModuleType(str, Enum):
     FCDS = "fcds"
 
 
-class TaskType(str, Enum):
+class TaskType(StrEnum):
     """Task classification"""
 
     QUERY = "query"
@@ -32,7 +32,7 @@ class TaskType(str, Enum):
     TICKET = "ticket"
 
 
-class RiskLevel(str, Enum):
+class RiskLevel(StrEnum):
     """Risk level classification"""
 
     LOW = "low"
@@ -41,7 +41,7 @@ class RiskLevel(str, Enum):
     CRITICAL = "critical"
 
 
-class ExecutionStatus(str, Enum):
+class ExecutionStatus(StrEnum):
     """Execution status"""
 
     IDLE = "idle"
@@ -100,9 +100,9 @@ class ToolResult(BaseModel):
     tool_call_id: str
     tool: str
     success: bool
-    data: Optional[Any] = None
-    error: Optional[str] = None
-    duration_ms: Optional[int] = None
+    data: Any | None = None
+    error: str | None = None
+    duration_ms: int | None = None
     timestamp: str = Field(default_factory=lambda: datetime.now().isoformat())
 
 
@@ -116,7 +116,7 @@ class PlanStep(BaseModel):
     tools: list[ToolCall] = Field(default_factory=list)
     status: Literal["pending", "in_progress", "completed", "failed", "skipped"] = "pending"
     requires_confirmation: bool = False
-    estimated_duration_seconds: Optional[int] = None
+    estimated_duration_seconds: int | None = None
 
 
 class ExecutionPlan(BaseModel):
@@ -124,7 +124,7 @@ class ExecutionPlan(BaseModel):
 
     plan_id: str = Field(default_factory=lambda: str(uuid4()))
     steps: list[PlanStep] = Field(default_factory=list)
-    total_estimated_duration_seconds: Optional[int] = None
+    total_estimated_duration_seconds: int | None = None
     created_at: str = Field(default_factory=lambda: datetime.now().isoformat())
 
     @classmethod
@@ -227,10 +227,10 @@ class ChatAgentState(TypedDict, total=False):
     messages: Annotated[list[AnyMessage], add_messages]
 
     # Task definition (from routing)
-    task: Optional[TaskDefinition]
+    task: TaskDefinition | None
 
     # Execution plan
-    plan: Optional[ExecutionPlan]
+    plan: ExecutionPlan | None
     current_step_index: int
 
     # Tool execution
@@ -247,7 +247,7 @@ class ChatAgentState(TypedDict, total=False):
 
     # Output
     cards: Annotated[list[CardData], add_cards]
-    final_response: Optional[str]
+    final_response: str | None
 
     # Error handling
     errors: Annotated[list[str], add_errors]

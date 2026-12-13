@@ -142,147 +142,70 @@ _LEGACY_DEPRECATION_MAP = {
 }
 
 # Import legacy APIs directly (they're still functional)
-from shared.agent.base import (
-    Agent,
-    AgentState,
-    StepResult,
-)
-from shared.agent.base import (
-    AgentStatus as LegacyAgentStatus,  # noqa: F401 - re-exported for backwards compatibility
-)
-
+from shared.agent.base import Agent, AgentState
+from shared.agent.base import \
+    AgentStatus as \
+    LegacyAgentStatus  # noqa: F401 - re-exported for backwards compatibility
+from shared.agent.base import StepResult
 # =============================================================================
 # Compatibility Layer Imports
 # =============================================================================
-from shared.agent.compat import (
-    AgentStateConverter,
-    ExecutorAdapter,
-    # LangGraph adapter
-    LangGraphAgentAdapter,
-    LegacyAgentState,
-    # Legacy adapters
-    LegacyToolAdapter,
-    # State converters
-    PydanticStateConverter,
-    create_adapter_from_graph_builder,
-    create_migration_graph,
-    # Deprecation decorators
-    deprecated_agent,
-    deprecated_method,
-    # Migration utilities
-    migrate_agent_state,
-    migrate_agent_to_langgraph,
-    # Legacy wrapper
-    wrap_legacy_agent,
-)
-
+from shared.agent.compat import (  # LangGraph adapter; Legacy adapters; State converters; Deprecation decorators; Migration utilities; Legacy wrapper
+    AgentStateConverter, ExecutorAdapter, LangGraphAgentAdapter,
+    LegacyAgentState, LegacyToolAdapter, PydanticStateConverter,
+    create_adapter_from_graph_builder, create_migration_graph,
+    deprecated_agent, deprecated_method, migrate_agent_state,
+    migrate_agent_to_langgraph, wrap_legacy_agent)
 # =============================================================================
 # LangGraph Core Imports (New API)
 # =============================================================================
-from shared.agent.core import (
-    # State
-    AgentStatus,
-    # Nodes
-    BaseNode,
-    BaseState,
-    LLMNode,
-    ToolNode,
-    # Reducers
-    add_errors,
-    add_to_list,
-    create_state_class,
-    replace_value,
-)
-from shared.agent.core.nodes import (
-    PhaseNode,
-    create_async_node,
-    create_simple_node,
-)
-from shared.agent.core.reducers import (
-    create_list_reducer,
-    deep_merge_dict,
-    increment_counter,
-    keep_latest,
-    merge_dict,
-)
-
+from shared.agent.core import (AgentStatus, BaseNode,  # State; Nodes; Reducers
+                               BaseState, LLMNode, ToolNode, add_errors,
+                               add_to_list, create_state_class, replace_value)
+from shared.agent.core.nodes import (PhaseNode, create_async_node,
+                                     create_simple_node)
+from shared.agent.core.reducers import (create_list_reducer, deep_merge_dict,
+                                        increment_counter, keep_latest,
+                                        merge_dict)
 # Additional exports from core modules
-from shared.agent.core.state import (
-    StateUpdate,
-    create_initial_state,
-    is_terminal,
-    should_continue,
-)
-from shared.agent.executor import (
-    ExecutionResult,
-    ExecutorConfig,
-    ReActExecutor,
-)
-
+from shared.agent.core.state import (StateUpdate, create_initial_state,
+                                     is_terminal, should_continue)
+from shared.agent.executor import (ExecutionResult, ExecutorConfig,
+                                   ReActExecutor)
 # =============================================================================
 # Graph Builders Imports
 # =============================================================================
-from shared.agent.graphs import (
-    LoopConfig,
-    PhaseConfig,
-    PhaseMachineBuilder,
-    build_linear_graph,
-    create_approval_condition,
-    create_error_condition,
-    create_phase_condition,
-    create_retry_condition,
-    create_validation_condition,
-)
-
+from shared.agent.graphs import (LoopConfig, PhaseConfig, PhaseMachineBuilder,
+                                 build_linear_graph, create_approval_condition,
+                                 create_error_condition,
+                                 create_phase_condition,
+                                 create_retry_condition,
+                                 create_validation_condition)
 # =============================================================================
 # Memory System Imports
 # =============================================================================
 from shared.agent.memory.base import Memory
-
 # Checkpointer imports
 from shared.agent.memory.checkpointers import (
-    CheckpointerConfig,
-    GridAsyncPostgresCheckpointer,
-    GridPostgresCheckpointer,
-    async_checkpointer_context,
-    checkpointer_context,
-    close_default_async_checkpointer,
-    close_default_checkpointer,
-    create_checkpointer,
-    get_default_async_checkpointer,
-    get_default_checkpointer,
-)
-from shared.agent.memory.conversation import (
-    ConversationMemory,
-    Message,
-    MessageRole,
-)
-from shared.agent.memory.working import (
-    WorkingMemory,
-    WorkingMemoryItem,
-)
-
+    CheckpointerConfig, GridAsyncPostgresCheckpointer,
+    GridPostgresCheckpointer, async_checkpointer_context, checkpointer_context,
+    close_default_async_checkpointer, close_default_checkpointer,
+    create_checkpointer, get_default_async_checkpointer,
+    get_default_checkpointer)
+from shared.agent.memory.conversation import (ConversationMemory, Message,
+                                              MessageRole)
+from shared.agent.memory.working import WorkingMemory, WorkingMemoryItem
 # =============================================================================
 # Tool System Imports (Shared between legacy and LangGraph)
 # =============================================================================
-from shared.agent.tools.base import (
-    FunctionTool,
-    Tool,
-    ToolInput,
-    ToolResult,
-    ToolStatus,
-)
-
+from shared.agent.tools.base import (FunctionTool, Tool, ToolInput, ToolResult,
+                                     ToolStatus)
 # LangChain tool converters
-from shared.agent.tools.converters import (
-    LANGCHAIN_AVAILABLE,
-    DualTool,
-    convert_legacy_tool,
-    convert_legacy_tools,
-    create_langchain_tool_from_schema,
-    dual_tool,
-    langchain_tool,
-)
+from shared.agent.tools.converters import (LANGCHAIN_AVAILABLE, DualTool,
+                                           convert_legacy_tool,
+                                           convert_legacy_tools,
+                                           create_langchain_tool_from_schema,
+                                           dual_tool, langchain_tool)
 from shared.agent.tools.decorators import tool
 from shared.agent.tools.registry import ToolRegistry
 

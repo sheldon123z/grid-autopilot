@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """
 Unit tests for AgentExecutor and CircuitBreaker.
 
@@ -10,22 +9,18 @@ Tests cover:
 """
 
 import asyncio
-import pytest
 import sys
 from pathlib import Path
+
+import pytest
 
 # Add shared module path
 sys.path.insert(0, str((Path(__file__).parents[6] / "shared").resolve()))
 
-from agent.loop_closure.executor import (
-    AgentExecutor,
-    CircuitBreaker,
-    CircuitBreakerConfig,
-    CircuitState,
-    ExecutionResult,
-    RetryConfig,
-    TimeoutConfig,
-)
+from agent.loop_closure.executor import (AgentExecutor, CircuitBreaker,
+                                         CircuitBreakerConfig, CircuitState,
+                                         ExecutionResult, RetryConfig,
+                                         TimeoutConfig)
 
 
 class TestCircuitBreaker:
@@ -227,6 +222,7 @@ class TestAgentExecutor:
         breaker.force_open()
         # Set timeout far in the future
         from datetime import datetime
+
         breaker._last_failure_time = datetime.utcnow()
         breaker.config.timeout_seconds = 3600  # 1 hour
 

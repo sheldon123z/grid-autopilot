@@ -4,6 +4,7 @@ Configuration for user-management service.
 
 import os
 from typing import Optional
+
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -53,7 +54,9 @@ class Settings(BaseSettings):
 
     # Database
     # SECURITY: Must be set via environment variable - no production default
-    DATABASE_URL: str = "postgresql+asyncpg://grid_user:DEV_ONLY_PASSWORD@localhost:5432/grid_autopilot"
+    DATABASE_URL: str = (
+        "postgresql+asyncpg://grid_user:DEV_ONLY_PASSWORD@localhost:5432/grid_autopilot"
+    )
     DB_POOL_SIZE: int = 20
     DB_MAX_OVERFLOW: int = 10
     DB_POOL_RECYCLE: int = 3600
@@ -61,7 +64,7 @@ class Settings(BaseSettings):
 
     # Read-Write Split Configuration (Phase 2.8.5)
     # If not configured, all operations use primary database
-    READ_REPLICA_URLS: Optional[list[str]] = None
+    READ_REPLICA_URLS: list[str] | None = None
     RW_LOAD_BALANCE_STRATEGY: str = "random"  # "random" or "round_robin"
     RW_ENABLE: bool = False  # Enable read-write split
 

@@ -7,16 +7,17 @@ confirmation workflows and sensitive information handling.
 
 import logging
 import re
+from collections.abc import Callable
 from datetime import datetime
-from enum import Enum
-from typing import Any, Callable, Dict, List, Optional, Set
+from enum import Enum, StrEnum
+from typing import Any, Dict, List, Optional, Set
 
 from pydantic import BaseModel, Field
 
 logger = logging.getLogger(__name__)
 
 
-class RiskLevel(str, Enum):
+class RiskLevel(StrEnum):
     """Risk levels for operations."""
 
     LOW = "low"
@@ -25,7 +26,7 @@ class RiskLevel(str, Enum):
     CRITICAL = "critical"
 
 
-class RiskCategory(str, Enum):
+class RiskCategory(StrEnum):
     """Categories of risk."""
 
     DATA_MODIFICATION = "data_modification"
@@ -46,9 +47,9 @@ class RiskOperation(BaseModel):
     risk_level: RiskLevel
     requires_confirmation: bool = True
     requires_approval: bool = False
-    approver_roles: List[str] = Field(default_factory=list)
-    warning_message: Optional[str] = None
-    impact_description: Optional[str] = None
+    approver_roles: list[str] = Field(default_factory=list)
+    warning_message: str | None = None
+    impact_description: str | None = None
 
 
 class RiskAssessment(BaseModel):
@@ -56,14 +57,14 @@ class RiskAssessment(BaseModel):
 
     operation: str
     risk_level: RiskLevel
-    category: Optional[RiskCategory] = None
+    category: RiskCategory | None = None
     requires_confirmation: bool = False
     requires_approval: bool = False
-    warnings: List[str] = Field(default_factory=list)
-    recommendations: List[str] = Field(default_factory=list)
-    impact_scope: Optional[str] = None
+    warnings: list[str] = Field(default_factory=list)
+    recommendations: list[str] = Field(default_factory=list)
+    impact_scope: str | None = None
     sensitive_data_detected: bool = False
-    masked_content: Optional[str] = None
+    masked_content: str | None = None
 
 
 class ConfirmationRequest(BaseModel):
@@ -73,13 +74,13 @@ class ConfirmationRequest(BaseModel):
     operation: str
     risk_level: RiskLevel
     message: str
-    details: Dict[str, Any] = Field(default_factory=dict)
-    warnings: List[str] = Field(default_factory=list)
+    details: dict[str, Any] = Field(default_factory=dict)
+    warnings: list[str] = Field(default_factory=list)
     created_at: datetime = Field(default_factory=datetime.utcnow)
-    expires_at: Optional[datetime] = None
-    confirmed: Optional[bool] = None
-    confirmed_by: Optional[str] = None
-    confirmed_at: Optional[datetime] = None
+    expires_at: datetime | None = None
+    confirmed: bool | None = None
+    confirmed_by: str | None = None
+    confirmed_at: datetime | None = None
 
 
 # Sensitive information patterns
@@ -119,13 +120,13 @@ class RiskController:
     def __init__(self):
         """Initialize RiskController."""
         # Registered risk operations
-        self._risk_operations: Dict[str, RiskOperation] = {}
+        self._risk_operations: dict[str, RiskOperation] = {}
 
         # Pending confirmations
-        self._pending_confirmations: Dict[str, ConfirmationRequest] = {}
+        self._pending_confirmations: dict[str, ConfirmationRequest] = {}
 
         # Approval callbacks
-        self._approval_callbacks: List[Callable[[ConfirmationRequest], None]] = []
+        self._approval_callbacks: list[Callable[[ConfirmationRequest], None]] = []
 
         # Initialize default risk operations
         self._register_default_operations()
@@ -211,7 +212,7 @@ class RiskController:
     def assess_operation(
         self,
         operation_id: str,
-        context: Optional[Dict[str, Any]] = None,
+        context: dict[str, Any] | None = None,
     ) -> RiskAssessment:
         """
         Assess the risk of an operation.
@@ -285,7 +286,7 @@ class RiskController:
         )
 
         masked_content = content
-        detected_types: Set[str] = set()
+        detected_types: set[str] = set()
 
         # Check for sensitive patterns
         for pattern, replacement, description in SENSITIVE_PATTERNS:
@@ -313,7 +314,7 @@ class RiskController:
 
         return assessment
 
-    def mask_sensitive_data(self, content: str) -> tuple[str, List[str]]:
+    def mask_sensitive_data(self, content: str) -> tuple[str, list[str]]:
         """
         Mask sensitive data in content.
 
@@ -337,7 +338,7 @@ class RiskController:
         self,
         operation_id: str,
         user_id: str,
-        details: Optional[Dict[str, Any]] = None,
+        details: dict[str, Any] | None = None,
     ) -> ConfirmationRequest:
         """
         Create a confirmation request for a risky operation.
@@ -380,7 +381,7 @@ class RiskController:
         request_id: str,
         user_id: str,
         confirmed: bool,
-    ) -> Optional[ConfirmationRequest]:
+    ) -> ConfirmationRequest | None:
         """
         Confirm or reject a pending operation.
 
@@ -409,18 +410,16 @@ class RiskController:
 
     def get_pending_confirmations(
         self,
-        user_id: Optional[str] = None,
-    ) -> List[ConfirmationRequest]:
+        user_id: str | None = None,
+    ) -> list[ConfirmationRequest]:
         """Get all pending confirmation requests."""
         pending = [r for r in self._pending_confirmations.values() if r.confirmed is None]
 
         # Filter expired
         now = datetime.utcnow()
-        pending = [r for r in pending if r.expires_at is None or r.expires_at > now]
+        return [r for r in pending if r.expires_at is None or r.expires_at > now]
 
-        return pending
-
-    def is_confirmed(self, request_id: str) -> Optional[bool]:
+    def is_confirmed(self, request_id: str) -> bool | None:
         """Check if a request has been confirmed."""
         request = self._pending_confirmations.get(request_id)
         return request.confirmed if request else None

@@ -6,17 +6,19 @@ compatible with the alarm-fusion processing pipeline.
 """
 
 import logging
-from datetime import datetime, timezone
+import os
+import sys
+from datetime import UTC, datetime, timezone
 from typing import Optional
 
-import sys
-import os
-
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(__file__)), "..", "..", "..", "shared"))
+sys.path.insert(
+    0, os.path.join(os.path.dirname(os.path.dirname(__file__)), "..", "..", "..", "shared")
+)
+
+from alarm_processor import AlarmEvent
 
 from shared.models import AlarmSeverity, AlarmType
-from alarm_processor import AlarmEvent
 
 logger = logging.getLogger(__name__)
 
@@ -50,7 +52,7 @@ _SEVERITY_MAP = {
 class D5000AlarmConverter:
     """Converts raw d5000-gateway alarm dicts into AlarmEvent objects."""
 
-    def convert(self, raw: dict) -> Optional[AlarmEvent]:
+    def convert(self, raw: dict) -> AlarmEvent | None:
         """Convert a raw alarm dict to an AlarmEvent.
 
         Returns None only if the raw dict is missing required fields (device_id).
@@ -72,7 +74,7 @@ class D5000AlarmConverter:
             if ts_str:
                 timestamp = datetime.fromisoformat(ts_str.replace("Z", "+00:00"))
             else:
-                timestamp = datetime.now(timezone.utc)
+                timestamp = datetime.now(UTC)
 
             return AlarmEvent(
                 device_id=device_id,

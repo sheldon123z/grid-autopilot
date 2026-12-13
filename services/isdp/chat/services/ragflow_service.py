@@ -21,6 +21,7 @@ logger = logging.getLogger(__name__)
 
 class CircuitState(Enum):
     """Circuit breaker states."""
+
     CLOSED = "closed"  # Normal operation
     OPEN = "open"  # Failing, reject requests
     HALF_OPEN = "half_open"  # Testing if service recovered
@@ -81,15 +82,13 @@ class CircuitBreaker:
             if self.state != CircuitState.OPEN:
                 return False
             # Check if we should transition to half-open
-            if time.time() - self.last_failure_time >= self.timeout:
-                return False
-            return True
+            return not time.time() - self.last_failure_time >= self.timeout
 
 
 class RAGFlowError(Exception):
     """Base exception for RAGFlow errors."""
 
-    def __init__(self, message: str, code: int = 0, details: Optional[dict] = None):
+    def __init__(self, message: str, code: int = 0, details: dict | None = None):
         super().__init__(message)
         self.code = code
         self.details = details or {}
@@ -97,11 +96,13 @@ class RAGFlowError(Exception):
 
 class RAGFlowServiceUnavailable(RAGFlowError):
     """Raised when RAGFlow service is unavailable (circuit open)."""
+
     pass
 
 
 class RAGFlowAuthError(RAGFlowError):
     """Raised when authentication fails."""
+
     pass
 
 
@@ -112,7 +113,7 @@ class RAGFlowResponse:
     success: bool
     code: int
     data: Any = None
-    message: Optional[str] = None
+    message: str | None = None
 
     @classmethod
     def from_dict(cls, d: dict) -> "RAGFlowResponse":
@@ -137,9 +138,9 @@ class RAGFlowService:
     - Chat assistant integration
     """
 
-    def __init__(self, config: Optional[RAGFlowConfig] = None):
+    def __init__(self, config: RAGFlowConfig | None = None):
         self.config = config or get_settings().ragflow
-        self._client: Optional[httpx.AsyncClient] = None
+        self._client: httpx.AsyncClient | None = None
         self._circuit_breaker = CircuitBreaker(
             threshold=self.config.circuit_breaker_threshold,
             timeout=self.config.circuit_breaker_timeout,
@@ -239,7 +240,7 @@ class RAGFlowService:
                 if e.response.status_code >= 500:
                     await self._circuit_breaker.record_failure()
                     if attempt < self.config.max_retries:
-                        await asyncio.sleep(2 ** attempt)  # Exponential backoff
+                        await asyncio.sleep(2**attempt)  # Exponential backoff
                         continue
                 raise RAGFlowError(
                     f"HTTP error: {e.response.status_code}",
@@ -250,17 +251,19 @@ class RAGFlowService:
                 last_error = httpx.TimeoutException("Request timeout")
                 await self._circuit_breaker.record_failure()
                 if attempt < self.config.max_retries:
-                    await asyncio.sleep(2 ** attempt)
+                    await asyncio.sleep(2**attempt)
                     continue
 
             except httpx.RequestError as e:
                 last_error = e
                 await self._circuit_breaker.record_failure()
                 if attempt < self.config.max_retries:
-                    await asyncio.sleep(2 ** attempt)
+                    await asyncio.sleep(2**attempt)
                     continue
 
-        raise RAGFlowError(f"Request failed after {self.config.max_retries + 1} attempts: {last_error}")
+        raise RAGFlowError(
+            f"Request failed after {self.config.max_retries + 1} attempts: {last_error}"
+        )
 
     # ==================== Health Check ====================
 
@@ -303,10 +306,10 @@ class RAGFlowService:
     async def create_dataset(
         self,
         name: str,
-        description: Optional[str] = None,
-        embedding_model: Optional[str] = None,
+        description: str | None = None,
+        embedding_model: str | None = None,
         chunk_method: str = "naive",
-        parser_config: Optional[dict] = None,
+        parser_config: dict | None = None,
         permission: str = "me",
     ) -> RAGFlowResponse:
         """
@@ -341,7 +344,7 @@ class RAGFlowService:
         self,
         page: int = 1,
         page_size: int = 20,
-        name: Optional[str] = None,
+        name: str | None = None,
     ) -> RAGFlowResponse:
         """
         List datasets with pagination.
@@ -371,9 +374,9 @@ class RAGFlowService:
     async def update_dataset(
         self,
         dataset_id: str,
-        name: Optional[str] = None,
-        description: Optional[str] = None,
-        parser_config: Optional[dict] = None,
+        name: str | None = None,
+        description: str | None = None,
+        parser_config: dict | None = None,
     ) -> RAGFlowResponse:
         """Update dataset configuration."""
         payload = {}
@@ -431,7 +434,7 @@ class RAGFlowService:
         dataset_id: str,
         page: int = 1,
         page_size: int = 30,
-        keywords: Optional[str] = None,
+        keywords: str | None = None,
     ) -> RAGFlowResponse:
         """List documents in a dataset."""
         params = {"page": page, "page_size": page_size}
@@ -449,7 +452,9 @@ class RAGFlowService:
 
     # ==================== Chunk APIs ====================
 
-    async def parse_documents(self, dataset_id: str, document_ids: Optional[list[str]] = None) -> RAGFlowResponse:
+    async def parse_documents(
+        self, dataset_id: str, document_ids: list[str] | None = None
+    ) -> RAGFlowResponse:
         """
         Trigger document parsing (chunking).
 
@@ -472,7 +477,7 @@ class RAGFlowService:
         document_id: str,
         page: int = 1,
         page_size: int = 30,
-        keywords: Optional[str] = None,
+        keywords: str | None = None,
     ) -> RAGFlowResponse:
         """List chunks of a document."""
         params = {"page": page, "page_size": page_size}
@@ -489,8 +494,8 @@ class RAGFlowService:
         dataset_id: str,
         document_id: str,
         chunk_id: str,
-        content: Optional[str] = None,
-        available: Optional[bool] = None,
+        content: str | None = None,
+        available: bool | None = None,
     ) -> RAGFlowResponse:
         """Update chunk content or availability."""
         payload = {}
@@ -509,17 +514,17 @@ class RAGFlowService:
     async def retrieve(
         self,
         question: str,
-        dataset_ids: Optional[list[str]] = None,
-        document_ids: Optional[list[str]] = None,
+        dataset_ids: list[str] | None = None,
+        document_ids: list[str] | None = None,
         page: int = 1,
         page_size: int = 30,
-        similarity_threshold: Optional[float] = None,
-        vector_similarity_weight: Optional[float] = None,
-        top_k: Optional[int] = None,
+        similarity_threshold: float | None = None,
+        vector_similarity_weight: float | None = None,
+        top_k: int | None = None,
         keyword: bool = False,
         highlight: bool = False,
-        rerank_id: Optional[str] = None,
-        metadata_condition: Optional[dict] = None,
+        rerank_id: str | None = None,
+        metadata_condition: dict | None = None,
     ) -> RAGFlowResponse:
         """
         Retrieve relevant chunks from datasets.
@@ -588,8 +593,8 @@ class RAGFlowService:
         self,
         name: str,
         dataset_ids: list[str],
-        llm_model: Optional[str] = None,
-        prompt: Optional[str] = None,
+        llm_model: str | None = None,
+        prompt: str | None = None,
     ) -> RAGFlowResponse:
         """Create a chat assistant linked to datasets."""
         payload = {
@@ -610,14 +615,16 @@ class RAGFlowService:
         """Delete a chat assistant."""
         return await self._request("DELETE", "/chats", params={"ids": chat_id})
 
-    async def create_session(self, chat_id: str, name: Optional[str] = None) -> RAGFlowResponse:
+    async def create_session(self, chat_id: str, name: str | None = None) -> RAGFlowResponse:
         """Create a chat session."""
         payload = {}
         if name:
             payload["name"] = name
         return await self._request("POST", f"/chats/{chat_id}/sessions", json=payload)
 
-    async def list_sessions(self, chat_id: str, page: int = 1, page_size: int = 20) -> RAGFlowResponse:
+    async def list_sessions(
+        self, chat_id: str, page: int = 1, page_size: int = 20
+    ) -> RAGFlowResponse:
         """List sessions for a chat assistant."""
         return await self._request(
             "GET",
@@ -627,7 +634,7 @@ class RAGFlowService:
 
 
 # Singleton instance
-_ragflow_service: Optional[RAGFlowService] = None
+_ragflow_service: RAGFlowService | None = None
 
 
 def get_ragflow_service() -> RAGFlowService:

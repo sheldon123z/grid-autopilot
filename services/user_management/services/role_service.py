@@ -3,13 +3,13 @@ Role and permission management service.
 """
 
 from typing import Optional
-
-from fastapi import HTTPException, status
-from sqlalchemy.ext.asyncio import AsyncSession
 from uuid import UUID
 
-from models.schemas import RoleCreate, RoleUpdate, RoleResponse
+from fastapi import HTTPException, status
+from models.schemas import RoleCreate, RoleResponse, RoleUpdate
 from repositories.role_repository import RoleRepository
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from .audit_service import AuditService
 
 
@@ -25,8 +25,8 @@ class RoleService:
         self,
         role_create: RoleCreate,
         current_user_id: UUID,
-        ip_address: Optional[str] = None,
-        user_agent: Optional[str] = None,
+        ip_address: str | None = None,
+        user_agent: str | None = None,
     ) -> RoleResponse:
         """Create a new role."""
         # Check if role slug already exists in organization
@@ -80,7 +80,7 @@ class RoleService:
         self,
         page: int = 1,
         size: int = 20,
-        organization_id: Optional[int] = None,
+        organization_id: int | None = None,
     ):
         """Get paginated list of roles."""
         # Get all roles for the organization
@@ -102,7 +102,7 @@ class RoleService:
             "pages": (len(roles) + size - 1) // size,
         }
 
-    async def get_role_by_id(self, role_id: int) -> Optional[RoleResponse]:
+    async def get_role_by_id(self, role_id: int) -> RoleResponse | None:
         """Get role by ID."""
         role = await self.role_repo.get_by_id(role_id)
         if not role:
@@ -130,8 +130,8 @@ class RoleService:
         role_id: int,
         role_update: RoleUpdate,
         current_user_id: UUID,
-        ip_address: Optional[str] = None,
-        user_agent: Optional[str] = None,
+        ip_address: str | None = None,
+        user_agent: str | None = None,
     ) -> RoleResponse:
         """Update role."""
         role = await self.role_repo.get_by_id(role_id)
@@ -189,8 +189,8 @@ class RoleService:
         role_id: int,
         current_user_id: UUID,
         organization_id: int,
-        ip_address: Optional[str] = None,
-        user_agent: Optional[str] = None,
+        ip_address: str | None = None,
+        user_agent: str | None = None,
     ):
         """Delete role."""
         role = await self.role_repo.get_by_id(role_id)
@@ -232,8 +232,8 @@ class RoleService:
         role_id: int,
         permission_ids: list[int],
         current_user_id: UUID,
-        ip_address: Optional[str] = None,
-        user_agent: Optional[str] = None,
+        ip_address: str | None = None,
+        user_agent: str | None = None,
     ):
         """Assign permissions to role."""
         role = await self.role_repo.get_by_id(role_id)

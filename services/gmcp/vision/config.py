@@ -33,8 +33,8 @@ class OCRConfig(BaseSettings):
 
     engine: str = Field(default="paddleocr", description="OCR engine (paddleocr, tesseract)")
     language: str = Field(default="ch", description="OCR language")
-    det_model_dir: Optional[str] = Field(default=None, description="Detection model directory")
-    rec_model_dir: Optional[str] = Field(default=None, description="Recognition model directory")
+    det_model_dir: str | None = Field(default=None, description="Detection model directory")
+    rec_model_dir: str | None = Field(default=None, description="Recognition model directory")
     use_angle_cls: bool = Field(default=True, description="Use angle classification")
     use_gpu: bool = Field(default=True, description="Use GPU for inference")
 
@@ -101,7 +101,7 @@ class ServiceConfig(BaseSettings):
         env_prefix = "VISION_"
 
 
-@lru_cache()
+@lru_cache
 def get_config() -> ServiceConfig:
     """Get cached service configuration."""
     return ServiceConfig()

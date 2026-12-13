@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """
 Chat Service Integration Tests
 
@@ -13,34 +12,26 @@ Tests cover:
 """
 
 import asyncio
+import contextlib
 from datetime import datetime
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
-
-from chat.agent.orchestrator import ChatAgentOrchestrator, ExecutionEntry, ExecutionEvent
+from chat.agent.orchestrator import (ChatAgentOrchestrator, ExecutionEntry,
+                                     ExecutionEvent)
 from chat.agent.router import RouterAgent
-from chat.agent.state import (
-    ChatAgentState,
-    ExecutionPlan,
-    ExecutionStatus,
-    ModuleType,
-    PlanStep,
-    RiskLevel,
-    TaskDefinition,
-    TaskType,
-    ToolCall,
-    ToolResult,
-    create_initial_chat_state,
-)
+from chat.agent.state import (ChatAgentState, ExecutionPlan, ExecutionStatus,
+                              ModuleType, PlanStep, RiskLevel, TaskDefinition,
+                              TaskType, ToolCall, ToolResult,
+                              create_initial_chat_state)
 from chat.executions.config import ExecutionConfig
 from chat.executions.models import ExecutionSource, ExecutionSummary
 from chat.executions.store import ExecutionLimitError, InMemoryExecutionStore
 
-
 # ===========================================================================
 # Helpers
 # ===========================================================================
+
 
 def _make_state(content: str, session_id: str = "test-session") -> ChatAgentState:
     """Create a ChatAgentState with a human message."""
@@ -322,12 +313,8 @@ class TestExecutionStoreIntegration:
     def test_store_user_limit_across_sessions(self, store):
         """User concurrent limit is enforced across all sessions."""
         # Create 2 running executions (user limit = 2)
-        s1 = _make_execution_summary(
-            execution_id="exec-1", session_id="sess-1", status="running"
-        )
-        s2 = _make_execution_summary(
-            execution_id="exec-2", session_id="sess-2", status="running"
-        )
+        s1 = _make_execution_summary(execution_id="exec-1", session_id="sess-1", status="running")
+        s2 = _make_execution_summary(execution_id="exec-2", session_id="sess-2", status="running")
         store.create(s1)
         store.create(s2)
 
@@ -337,9 +324,7 @@ class TestExecutionStoreIntegration:
 
     def test_store_different_users_independent(self, store):
         """Different users have independent limits."""
-        s1 = _make_execution_summary(
-            execution_id="exec-1", user_id="user-1", status="running"
-        )
+        s1 = _make_execution_summary(execution_id="exec-1", user_id="user-1", status="running")
         store.create(s1)
 
         # Different user should not be blocked
@@ -348,19 +333,25 @@ class TestExecutionStoreIntegration:
     def test_store_list_with_status_filter(self, store):
         """Test listing executions with status filter."""
         # Use different sessions and users to avoid concurrency limits
-        store.create(_make_execution_summary(
-            execution_id="e1", session_id="s1", user_id="u1", status="running"
-        ))
+        store.create(
+            _make_execution_summary(
+                execution_id="e1", session_id="s1", user_id="u1", status="running"
+            )
+        )
         # Mark e1 as completed first so we can create e2 with same user
         store.update("e1", status="completed", updated_at=datetime.now().isoformat())
-        store.create(_make_execution_summary(
-            execution_id="e2", session_id="s2", user_id="u1", status="running"
-        ))
+        store.create(
+            _make_execution_summary(
+                execution_id="e2", session_id="s2", user_id="u1", status="running"
+            )
+        )
         # Mark e2 as completed, then create e3
         store.update("e2", status="completed", updated_at=datetime.now().isoformat())
-        store.create(_make_execution_summary(
-            execution_id="e3", session_id="s3", user_id="u1", status="running"
-        ))
+        store.create(
+            _make_execution_summary(
+                execution_id="e3", session_id="s3", user_id="u1", status="running"
+            )
+        )
 
         running = store.list(status="running")
         assert len(running) == 1
@@ -374,9 +365,9 @@ class TestExecutionStoreIntegration:
         store = InMemoryExecutionStore(config)
 
         for i in range(5):
-            store.create(_make_execution_summary(
-                execution_id=f"e{i}", session_id=f"s{i}", status="running"
-            ))
+            store.create(
+                _make_execution_summary(execution_id=f"e{i}", session_id=f"s{i}", status="running")
+            )
 
         results = store.list(limit=3)
         assert len(results) == 3
@@ -454,9 +445,7 @@ class TestLLMFailover:
     @pytest.mark.asyncio
     async def test_max_retries_respected(self):
         """Execution should stop after max_retries is exceeded."""
-        state = create_initial_chat_state(
-            session_id="test-retry", max_retries=2
-        )
+        state = create_initial_chat_state(session_id="test-retry", max_retries=2)
 
         assert state["max_retries"] == 2
         assert state["retry_count"] == 0
@@ -497,14 +486,13 @@ class TestBackgroundExecution:
         assert not orchestrator._background_tasks[exec_id].done()
 
         task.cancel()
-        try:
+        with contextlib.suppress(asyncio.CancelledError):
             await task
-        except asyncio.CancelledError:
-            pass
 
     @pytest.mark.asyncio
     async def test_stop_cancels_background_tasks(self, orchestrator):
         """Stopping orchestrator should cancel all background tasks."""
+
         # Create some fake background tasks
         async def dummy():
             await asyncio.sleep(100)
@@ -713,30 +701,30 @@ class TestConcurrentExecution:
 
     def test_single_concurrent_per_session(self, store):
         """Only one execution per session at a time."""
-        store.create(_make_execution_summary(
-            execution_id="exec-1", session_id="sess-1", status="running"
-        ))
+        store.create(
+            _make_execution_summary(execution_id="exec-1", session_id="sess-1", status="running")
+        )
 
         with pytest.raises(ExecutionLimitError):
             store.ensure_can_start("user-1", "sess-1")
 
     def test_single_concurrent_per_user(self, store):
         """Only one execution per user at a time (when limit=1)."""
-        store.create(_make_execution_summary(
-            execution_id="exec-1",
-            session_id="sess-1",
-            user_id="user-1",
-            status="running",
-        ))
+        store.create(
+            _make_execution_summary(
+                execution_id="exec-1",
+                session_id="sess-1",
+                user_id="user-1",
+                status="running",
+            )
+        )
 
         with pytest.raises(ExecutionLimitError):
             store.ensure_can_start("user-1", "sess-2")
 
     def test_failed_execution_unblocks_slot(self, store):
         """Failed executions should not block new ones."""
-        store.create(_make_execution_summary(
-            execution_id="exec-1", status="running"
-        ))
+        store.create(_make_execution_summary(execution_id="exec-1", status="running"))
 
         # Mark as failed via update()
         now = datetime.now().isoformat()
@@ -747,9 +735,7 @@ class TestConcurrentExecution:
 
     def test_cancelled_execution_unblocks_slot(self, store):
         """Cancelled executions should not block new ones."""
-        store.create(_make_execution_summary(
-            execution_id="exec-1", status="running"
-        ))
+        store.create(_make_execution_summary(execution_id="exec-1", status="running"))
 
         now = datetime.now().isoformat()
         store.update("exec-1", status="cancelled", updated_at=now)
@@ -780,8 +766,10 @@ class TestRiskAssessmentIntegration:
         for msg in messages:
             state = _make_state(msg)
             result = await router.route(state)
-            assert result.risk_level in (RiskLevel.HIGH, RiskLevel.CRITICAL), \
-                f"Expected HIGH/CRITICAL risk for: {msg}, got {result.risk_level}"
+            assert result.risk_level in (
+                RiskLevel.HIGH,
+                RiskLevel.CRITICAL,
+            ), f"Expected HIGH/CRITICAL risk for: {msg}, got {result.risk_level}"
 
     @pytest.mark.asyncio
     async def test_low_risk_operations(self, router):
@@ -795,8 +783,10 @@ class TestRiskAssessmentIntegration:
         for msg in messages:
             state = _make_state(msg)
             result = await router.route(state)
-            assert result.risk_level in (RiskLevel.LOW, RiskLevel.MEDIUM), \
-                f"Expected LOW/MEDIUM risk for: {msg}, got {result.risk_level}"
+            assert result.risk_level in (
+                RiskLevel.LOW,
+                RiskLevel.MEDIUM,
+            ), f"Expected LOW/MEDIUM risk for: {msg}, got {result.risk_level}"
 
     @pytest.mark.asyncio
     async def test_high_risk_requires_planning(self, router):

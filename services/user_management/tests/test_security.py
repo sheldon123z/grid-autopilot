@@ -4,21 +4,16 @@ Security tests for user management system.
 Tests cover OWASP Top 10 vulnerabilities and security best practices.
 """
 
-import pytest
 from datetime import datetime, timedelta
 from unittest.mock import patch
 from uuid import uuid4
 
-from jose import jwt
-
+import pytest
 # Import modules to test
 from config import settings
-from utils.jwt import (
-    create_access_token,
-    create_refresh_token,
-    decode_token,
-    verify_token_type,
-)
+from jose import jwt
+from utils.jwt import (create_access_token, create_refresh_token, decode_token,
+                       verify_token_type)
 from utils.rate_limit import InMemoryRateLimiter
 from utils.token_blacklist import InMemoryTokenBlacklist
 

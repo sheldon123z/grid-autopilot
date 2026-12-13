@@ -78,7 +78,7 @@ class BaseScorer(ABC):
         self,
         scenario: Scenario,
         agent_output: dict[str, Any],
-        reference_output: Optional[dict[str, Any]] = None,
+        reference_output: dict[str, Any] | None = None,
     ) -> ScoringResult:
         """Score agent output against scenario expectations.
 

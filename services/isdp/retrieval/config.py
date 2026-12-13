@@ -5,14 +5,14 @@ Provides Pydantic-based configuration models for Milvus vector database,
 embedding generation, and service settings with environment variable support.
 """
 
-from enum import Enum
+from enum import Enum, StrEnum
 from typing import Optional
 
 from pydantic import BaseModel, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
-class SearchMetric(str, Enum):
+class SearchMetric(StrEnum):
     """Vector similarity metric enumeration."""
 
     COSINE = "COSINE"
@@ -20,7 +20,7 @@ class SearchMetric(str, Enum):
     IP = "IP"  # Inner Product
 
 
-class IndexType(str, Enum):
+class IndexType(StrEnum):
     """Milvus index type enumeration."""
 
     HNSW = "HNSW"
@@ -352,7 +352,7 @@ class ServiceSettings(BaseSettings):
 
 
 # Global settings instance
-_settings: Optional[ServiceSettings] = None
+_settings: ServiceSettings | None = None
 
 
 def get_settings() -> ServiceSettings:

@@ -27,6 +27,7 @@ Usage with FastAPI:
 """
 
 import asyncio
+import contextlib
 import logging
 import time
 from collections import defaultdict
@@ -35,7 +36,8 @@ from typing import Optional
 
 from fastapi import HTTPException, Request, status
 from fastapi.responses import JSONResponse
-from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoint
+from starlette.middleware.base import (BaseHTTPMiddleware,
+                                       RequestResponseEndpoint)
 from starlette.responses import Response
 
 logger = logging.getLogger(__name__)
@@ -84,7 +86,7 @@ class RateLimiter:
 
     def __init__(
         self,
-        limits: Optional[dict[str, RateLimitConfig]] = None,
+        limits: dict[str, RateLimitConfig] | None = None,
         cleanup_interval_seconds: int = 300,
     ) -> None:
         """Initialize the rate limiter.
@@ -102,7 +104,7 @@ class RateLimiter:
             lambda: defaultdict(_SlidingWindowEntry)
         )
         self._lock = asyncio.Lock()
-        self._cleanup_task: Optional[asyncio.Task] = None
+        self._cleanup_task: asyncio.Task | None = None
 
     def add_limit(self, config: RateLimitConfig) -> None:
         """Add or update a rate limit configuration.
@@ -139,9 +141,7 @@ class RateLimiter:
             entry = self._windows[category][user_id]
 
             # Remove expired timestamps
-            entry.timestamps = [
-                ts for ts in entry.timestamps if ts > window_start
-            ]
+            entry.timestamps = [ts for ts in entry.timestamps if ts > window_start]
 
             current_count = len(entry.timestamps)
             remaining = max(0, config.max_requests - current_count)
@@ -156,9 +156,7 @@ class RateLimiter:
             if current_count >= config.max_requests:
                 # Calculate retry-after based on oldest timestamp in window
                 if entry.timestamps:
-                    retry_after = int(
-                        entry.timestamps[0] + config.window_seconds - now
-                    ) + 1
+                    retry_after = int(entry.timestamps[0] + config.window_seconds - now) + 1
                     headers["Retry-After"] = max(1, retry_after)
                 else:
                     headers["Retry-After"] = config.window_seconds
@@ -188,10 +186,8 @@ class RateLimiter:
         """Stop the periodic cleanup task."""
         if self._cleanup_task:
             self._cleanup_task.cancel()
-            try:
+            with contextlib.suppress(asyncio.CancelledError):
                 await self._cleanup_task
-            except asyncio.CancelledError:
-                pass
             self._cleanup_task = None
 
     async def _cleanup_loop(self) -> None:
@@ -219,9 +215,7 @@ class RateLimiter:
                 expired_users = []
 
                 for user_id, entry in users.items():
-                    entry.timestamps = [
-                        ts for ts in entry.timestamps if ts > window_start
-                    ]
+                    entry.timestamps = [ts for ts in entry.timestamps if ts > window_start]
                     if not entry.timestamps:
                         expired_users.append(user_id)
 
@@ -234,10 +228,7 @@ class RateLimiter:
         Returns:
             Dict with tracked user counts per category
         """
-        return {
-            category: len(users)
-            for category, users in self._windows.items()
-        }
+        return {category: len(users) for category, users in self._windows.items()}
 
 
 # =========================================================================
@@ -269,6 +260,7 @@ def rate_limit(category: str, max_requests: int = 0, window_seconds: int = 0):
             ...
         ```
     """
+
     async def _check_rate_limit(request: Request) -> None:
         limiter = get_rate_limiter()
 
@@ -294,7 +286,7 @@ def rate_limit(category: str, max_requests: int = 0, window_seconds: int = 0):
             raise HTTPException(
                 status_code=status.HTTP_429_TOO_MANY_REQUESTS,
                 detail=f"Rate limit exceeded for {category}. "
-                       f"Try again in {headers.get('Retry-After', 60)} seconds.",
+                f"Try again in {headers.get('Retry-After', 60)} seconds.",
                 headers={k: str(v) for k, v in headers.items()},
             )
 
@@ -312,9 +304,7 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         super().__init__(app)
         self._limiter = limiter or get_rate_limiter()
 
-    async def dispatch(
-        self, request: Request, call_next: RequestResponseEndpoint
-    ) -> Response:
+    async def dispatch(self, request: Request, call_next: RequestResponseEndpoint) -> Response:
         # Skip rate limiting for health checks and static files
         if request.url.path in ("/health", "/metrics", "/docs", "/openapi.json"):
             return await call_next(request)
@@ -349,7 +339,7 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
 # Global Instance
 # =========================================================================
 
-_rate_limiter: Optional[RateLimiter] = None
+_rate_limiter: RateLimiter | None = None
 
 
 def get_rate_limiter() -> RateLimiter:
@@ -365,7 +355,7 @@ def get_rate_limiter() -> RateLimiter:
 
 
 def init_rate_limiter(
-    limits: Optional[dict[str, RateLimitConfig]] = None,
+    limits: dict[str, RateLimitConfig] | None = None,
 ) -> RateLimiter:
     """Initialize the global rate limiter with custom configuration.
 

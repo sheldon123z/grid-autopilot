@@ -16,8 +16,8 @@ import logging
 from typing import Any
 
 import numpy as np
-
-from forecasting.base import ForecastOutput, ForecastRequest, ModelCategory, ModelInfo
+from forecasting.base import (ForecastOutput, ForecastRequest, ModelCategory,
+                              ModelInfo)
 from forecasting.deep.base_deep_forecaster import BaseDeepForecaster
 
 logger = logging.getLogger(__name__)
@@ -70,8 +70,8 @@ class TimesNetForecaster(BaseDeepForecaster):
         """构建 TimesNet 模型"""
         try:
             import torch
-            import torch.nn as nn
             import torch.fft
+            import torch.nn as nn
 
             class Inception_Block_V1(nn.Module):
                 """2D Inception Block for multi-scale feature extraction"""
@@ -79,14 +79,18 @@ class TimesNetForecaster(BaseDeepForecaster):
                 def __init__(self, d_model, d_ff, num_kernels=6):
                     super().__init__()
                     self.num_kernels = num_kernels
-                    self.convs = nn.ModuleList([
-                        nn.Sequential(
-                            nn.Conv2d(d_model, d_ff, kernel_size=(1, 2 * i + 1), padding=(0, i)),
-                            nn.BatchNorm2d(d_ff),
-                            nn.GELU(),
-                        )
-                        for i in range(num_kernels)
-                    ])
+                    self.convs = nn.ModuleList(
+                        [
+                            nn.Sequential(
+                                nn.Conv2d(
+                                    d_model, d_ff, kernel_size=(1, 2 * i + 1), padding=(0, i)
+                                ),
+                                nn.BatchNorm2d(d_ff),
+                                nn.GELU(),
+                            )
+                            for i in range(num_kernels)
+                        ]
+                    )
 
                 def forward(self, x):
                     # x: [B, D, P, F] - batch, d_model, period, freq
@@ -178,10 +182,9 @@ class TimesNetForecaster(BaseDeepForecaster):
                     self.embedding = nn.Linear(n_features, d_model)
 
                     # TimesNet layers
-                    self.layers = nn.ModuleList([
-                        TimesBlock(input_len, d_model, d_ff, top_k)
-                        for _ in range(n_layers)
-                    ])
+                    self.layers = nn.ModuleList(
+                        [TimesBlock(input_len, d_model, d_ff, top_k) for _ in range(n_layers)]
+                    )
 
                     self.norm = nn.LayerNorm(d_model)
                     self.dropout_layer = nn.Dropout(dropout)
@@ -206,9 +209,7 @@ class TimesNetForecaster(BaseDeepForecaster):
                     # Flatten and project
                     x = x.reshape(B, -1)
                     output = self.projection(x)
-                    output = output.reshape(B, self.pred_len, self.n_features)
-
-                    return output
+                    return output.reshape(B, self.pred_len, self.n_features)
 
             return TimesNetModel(
                 input_len=input_len,
@@ -320,7 +321,7 @@ class TimesNetForecaster(BaseDeepForecaster):
             pad = np.full((self._input_len - len(data), self._n_features), data.mean())
             data = np.vstack([pad, data])
 
-        input_data = data[-self._input_len:]
+        input_data = data[-self._input_len :]
         input_data = (input_data - self._mean.squeeze()) / self._std.squeeze()
         input_tensor = torch.from_numpy(input_data.astype(np.float32)).unsqueeze(0).to(device)
 
@@ -333,10 +334,12 @@ class TimesNetForecaster(BaseDeepForecaster):
                 predictions.extend(pred.tolist())
 
                 if len(predictions) < horizon:
-                    new_input = np.vstack([input_data[pred.shape[0]:], pred])
-                    input_data = new_input[-self._input_len:]
+                    new_input = np.vstack([input_data[pred.shape[0] :], pred])
+                    input_data = new_input[-self._input_len :]
                     input_data = (input_data - self._mean.squeeze()) / self._std.squeeze()
-                    input_tensor = torch.from_numpy(input_data.astype(np.float32)).unsqueeze(0).to(device)
+                    input_tensor = (
+                        torch.from_numpy(input_data.astype(np.float32)).unsqueeze(0).to(device)
+                    )
 
         predictions = np.array(predictions[:horizon])
         predictions = predictions * self._std.squeeze() + self._mean.squeeze()
@@ -373,8 +376,10 @@ class TimesNetForecaster(BaseDeepForecaster):
         # Seasonal (repeat dominant pattern)
         if len(data) >= periods.max():
             dominant_period = int(periods.max())
-            seasonal = np.tile(data[-dominant_period:] - np.mean(data[-dominant_period:]),
-                             horizon // dominant_period + 1)[:horizon]
+            seasonal = np.tile(
+                data[-dominant_period:] - np.mean(data[-dominant_period:]),
+                horizon // dominant_period + 1,
+            )[:horizon]
         else:
             seasonal = np.zeros(horizon)
 

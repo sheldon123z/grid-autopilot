@@ -12,7 +12,6 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from models_store.loader import TSLibModelLoader
 
-
 # ============================================================================
 # build_namespace
 # ============================================================================
@@ -51,12 +50,33 @@ class TestBuildNamespace:
         loader = TSLibModelLoader(tslib_path="/tmp/fake-tslib")
         ns = loader.build_namespace({})
         expected_keys = [
-            "task_name", "seq_len", "label_len", "pred_len", "enc_in", "dec_in",
-            "c_out", "d_model", "n_heads", "e_layers", "d_layers", "d_ff",
-            "dropout", "embed", "freq", "activation", "top_k", "num_kernels",
-            "moving_avg", "factor", "output_attention", "channel_independence",
-            "decomp_method", "use_norm", "down_sampling_layers",
-            "down_sampling_method", "down_sampling_window",
+            "task_name",
+            "seq_len",
+            "label_len",
+            "pred_len",
+            "enc_in",
+            "dec_in",
+            "c_out",
+            "d_model",
+            "n_heads",
+            "e_layers",
+            "d_layers",
+            "d_ff",
+            "dropout",
+            "embed",
+            "freq",
+            "activation",
+            "top_k",
+            "num_kernels",
+            "moving_avg",
+            "factor",
+            "output_attention",
+            "channel_independence",
+            "decomp_method",
+            "use_norm",
+            "down_sampling_layers",
+            "down_sampling_method",
+            "down_sampling_window",
         ]
         for key in expected_keys:
             assert hasattr(ns, key), f"Missing default key: {key}"
@@ -182,9 +202,7 @@ class TestRestoreScaler:
         assert scaler is not None
         np.testing.assert_array_equal(scaler.mean_, np.array([1.0, 2.0]))
         np.testing.assert_array_equal(scaler.scale_, np.array([0.5, 1.5]))
-        np.testing.assert_array_almost_equal(
-            scaler.var_, np.array([0.25, 2.25])
-        )
+        np.testing.assert_array_almost_equal(scaler.var_, np.array([0.25, 2.25]))
         assert scaler.n_features_in_ == 2
 
     def test_minmax_scaler(self):
@@ -203,9 +221,7 @@ class TestRestoreScaler:
         np.testing.assert_array_equal(scaler.scale_, np.array([1.0, 0.5]))
         np.testing.assert_array_equal(scaler.data_min_, np.array([0.0, -1.0]))
         np.testing.assert_array_equal(scaler.data_max_, np.array([10.0, 5.0]))
-        np.testing.assert_array_equal(
-            scaler.data_range_, np.array([10.0, 6.0])
-        )
+        np.testing.assert_array_equal(scaler.data_range_, np.array([10.0, 6.0]))
         assert scaler.n_features_in_ == 2
 
     def test_none_type(self):

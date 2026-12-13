@@ -7,9 +7,10 @@ Prevents cascade failures by failing fast when a service is unavailable.
 import asyncio
 import logging
 import time
+from collections.abc import Callable
 from dataclasses import dataclass
 from enum import Enum
-from typing import Any, Callable, TypeVar
+from typing import Any, TypeVar
 
 logger = logging.getLogger(__name__)
 
@@ -163,17 +164,16 @@ class CircuitBreaker:
 
     def _check_state_transition(self) -> None:
         """Check if state should transition based on timeout."""
-        if self._state == CircuitState.OPEN:
-            if self._stats.last_failure_time:
-                elapsed = time.time() - self._stats.last_failure_time
-                if elapsed >= self.config.timeout_seconds:
-                    logger.info(
-                        f"Circuit '{self.name}' transitioning OPEN -> HALF_OPEN "
-                        f"after {elapsed:.1f}s timeout"
-                    )
-                    self._state = CircuitState.HALF_OPEN
-                    self._half_open_calls = 0
-                    self._stats.state_changes += 1
+        if self._state == CircuitState.OPEN and self._stats.last_failure_time:
+            elapsed = time.time() - self._stats.last_failure_time
+            if elapsed >= self.config.timeout_seconds:
+                logger.info(
+                    f"Circuit '{self.name}' transitioning OPEN -> HALF_OPEN "
+                    f"after {elapsed:.1f}s timeout"
+                )
+                self._state = CircuitState.HALF_OPEN
+                self._half_open_calls = 0
+                self._stats.state_changes += 1
 
     async def _on_success(self) -> None:
         """Handle successful call."""

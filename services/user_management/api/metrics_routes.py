@@ -7,6 +7,7 @@ aggregation, database metrics, and cache metrics. Intended for admin dashboards.
 Permission requirement: admin:metrics (not enforced yet)
 """
 
+import contextlib
 import logging
 import time
 from typing import Optional
@@ -23,6 +24,7 @@ router = APIRouter(prefix="/api/v1/admin/metrics", tags=["System Metrics"])
 # Response models
 # ---------------------------------------------------------------------------
 
+
 class SystemOverview(BaseModel):
     cpu_percent: float
     cpu_count: int
@@ -32,10 +34,10 @@ class SystemOverview(BaseModel):
     disk_total_gb: float
     disk_used_gb: float
     disk_percent: float
-    load_avg_1m: Optional[float] = None
-    load_avg_5m: Optional[float] = None
-    load_avg_15m: Optional[float] = None
-    uptime_seconds: Optional[float] = None
+    load_avg_1m: float | None = None
+    load_avg_5m: float | None = None
+    load_avg_15m: float | None = None
+    uptime_seconds: float | None = None
 
 
 class ServiceStatus(BaseModel):
@@ -43,9 +45,9 @@ class ServiceStatus(BaseModel):
     port: int
     platform: str
     status: str = Field(description="healthy | unreachable | degraded")
-    latency_ms: Optional[float] = None
-    version: Optional[str] = None
-    error: Optional[str] = None
+    latency_ms: float | None = None
+    version: str | None = None
+    error: str | None = None
 
 
 class ServicesStatusResponse(BaseModel):
@@ -60,25 +62,25 @@ class DatabaseMetrics(BaseModel):
     active_connections: int = 0
     idle_connections: int = 0
     max_connections: int = 0
-    database_size_mb: Optional[float] = None
-    transactions_committed: Optional[int] = None
-    transactions_rolled_back: Optional[int] = None
-    cache_hit_ratio: Optional[float] = None
-    deadlocks: Optional[int] = None
-    temp_files: Optional[int] = None
+    database_size_mb: float | None = None
+    transactions_committed: int | None = None
+    transactions_rolled_back: int | None = None
+    cache_hit_ratio: float | None = None
+    deadlocks: int | None = None
+    temp_files: int | None = None
 
 
 class CacheMetrics(BaseModel):
     status: str = Field(description="healthy | unreachable")
-    used_memory_mb: Optional[float] = None
-    max_memory_mb: Optional[float] = None
-    memory_percent: Optional[float] = None
-    connected_clients: Optional[int] = None
-    hit_rate: Optional[float] = None
-    total_keys: Optional[int] = None
-    evicted_keys: Optional[int] = None
-    ops_per_sec: Optional[int] = None
-    error: Optional[str] = None
+    used_memory_mb: float | None = None
+    max_memory_mb: float | None = None
+    memory_percent: float | None = None
+    connected_clients: int | None = None
+    hit_rate: float | None = None
+    total_keys: int | None = None
+    evicted_keys: int | None = None
+    ops_per_sec: int | None = None
+    error: str | None = None
 
 
 # ---------------------------------------------------------------------------
@@ -121,6 +123,7 @@ SERVICE_REGISTRY = [
 # Endpoints
 # ---------------------------------------------------------------------------
 
+
 @router.get("/overview", response_model=SystemOverview)
 async def get_system_overview():
     """
@@ -137,25 +140,21 @@ async def get_system_overview():
         disk = psutil.disk_usage("/")
 
         load_avg = None
-        try:
+        with contextlib.suppress(AttributeError, OSError):
             load_avg = psutil.getloadavg()
-        except (AttributeError, OSError):
-            pass
 
         boot_time = None
-        try:
+        with contextlib.suppress(AttributeError, OSError):
             boot_time = time.time() - psutil.boot_time()
-        except (AttributeError, OSError):
-            pass
 
         return SystemOverview(
             cpu_percent=cpu_percent,
             cpu_count=cpu_count,
-            memory_total_gb=round(mem.total / (1024 ** 3), 2),
-            memory_used_gb=round(mem.used / (1024 ** 3), 2),
+            memory_total_gb=round(mem.total / (1024**3), 2),
+            memory_used_gb=round(mem.used / (1024**3), 2),
             memory_percent=mem.percent,
-            disk_total_gb=round(disk.total / (1024 ** 3), 2),
-            disk_used_gb=round(disk.used / (1024 ** 3), 2),
+            disk_total_gb=round(disk.total / (1024**3), 2),
+            disk_used_gb=round(disk.used / (1024**3), 2),
             disk_percent=disk.percent,
             load_avg_1m=round(load_avg[0], 2) if load_avg else None,
             load_avg_5m=round(load_avg[1], 2) if load_avg else None,
@@ -214,9 +213,7 @@ async def get_services_status():
                 error=str(exc)[:200],
             )
 
-    results = await asyncio.gather(
-        *[_check_service(svc) for svc in SERVICE_REGISTRY]
-    )
+    results = await asyncio.gather(*[_check_service(svc) for svc in SERVICE_REGISTRY])
 
     healthy = sum(1 for r in results if r.status == "healthy")
     unreachable = sum(1 for r in results if r.status == "unreachable")

@@ -13,12 +13,8 @@ from uuid import uuid4
 from pydantic import BaseModel, Field
 
 from ..models.alarm import AggregatedAlarm, RawAlarm
-from ..models.evidence import (
-    EvidenceChain,
-    EvidenceItem,
-    EvidenceStrength,
-    EvidenceType,
-)
+from ..models.evidence import (EvidenceChain, EvidenceItem, EvidenceStrength,
+                               EvidenceType)
 
 logger = logging.getLogger(__name__)
 
@@ -37,10 +33,10 @@ class EvidenceChainBuilder:
 
     def __init__(
         self,
-        config: Optional[EvidenceBuilderConfig] = None,
-        case_database: Optional[Any] = None,
-        measurement_service: Optional[Any] = None,
-        topology_service: Optional[Any] = None,
+        config: EvidenceBuilderConfig | None = None,
+        case_database: Any | None = None,
+        measurement_service: Any | None = None,
+        topology_service: Any | None = None,
     ):
         """Initialize evidence chain builder.
 
@@ -58,8 +54,8 @@ class EvidenceChainBuilder:
     async def build(
         self,
         aggregated_alarm: AggregatedAlarm,
-        hypothesis: Optional[str] = None,
-        context: Optional[dict[str, Any]] = None,
+        hypothesis: str | None = None,
+        context: dict[str, Any] | None = None,
     ) -> EvidenceChain:
         """Build an evidence chain for a fault hypothesis.
 
@@ -103,7 +99,7 @@ class EvidenceChainBuilder:
 
         return chain
 
-    def _identify_root_device(self, alarms: list[RawAlarm]) -> Optional[str]:
+    def _identify_root_device(self, alarms: list[RawAlarm]) -> str | None:
         """Identify the root cause device from alarms."""
         if not alarms:
             return None

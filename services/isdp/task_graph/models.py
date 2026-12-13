@@ -6,11 +6,11 @@ Task, dependency, and resource models for the task graph.
 import uuid
 from dataclasses import dataclass, field
 from datetime import datetime
-from enum import Enum
+from enum import Enum, StrEnum
 from typing import Any, Optional
 
 
-class TaskStatus(str, Enum):
+class TaskStatus(StrEnum):
     """Task execution status."""
 
     PENDING = "pending"
@@ -32,7 +32,7 @@ class TaskPriority(int, Enum):
     BACKGROUND = 5
 
 
-class DependencyType(str, Enum):
+class DependencyType(StrEnum):
     """Task dependency types."""
 
     FINISH_TO_START = "finish_to_start"  # B starts after A finishes
@@ -41,7 +41,7 @@ class DependencyType(str, Enum):
     START_TO_FINISH = "start_to_finish"  # B finishes when A starts
 
 
-class ResourceType(str, Enum):
+class ResourceType(StrEnum):
     """Resource types."""
 
     EQUIPMENT = "equipment"
@@ -110,7 +110,7 @@ class Dependency:
     to_task_id: str
     dependency_type: DependencyType = DependencyType.FINISH_TO_START
     lag_seconds: int = 0
-    condition: Optional[str] = None
+    condition: str | None = None
 
 
 @dataclass
@@ -151,20 +151,20 @@ class TaskNode:
     task_type: str = "generic"
     status: TaskStatus = TaskStatus.PENDING
     priority: TaskPriority = TaskPriority.MEDIUM
-    parent_id: Optional[str] = None
+    parent_id: str | None = None
     equipment_ids: list[str] = field(default_factory=list)
     resources: list[str] = field(default_factory=list)
     predecessors: list[str] = field(default_factory=list)
     successors: list[str] = field(default_factory=list)
     estimated_duration_seconds: int = 0
-    actual_duration_seconds: Optional[int] = None
-    scheduled_start: Optional[datetime] = None
-    scheduled_end: Optional[datetime] = None
-    actual_start: Optional[datetime] = None
-    actual_end: Optional[datetime] = None
+    actual_duration_seconds: int | None = None
+    scheduled_start: datetime | None = None
+    scheduled_end: datetime | None = None
+    actual_start: datetime | None = None
+    actual_end: datetime | None = None
     progress: int = 0
-    output: Optional[dict[str, Any]] = None
-    error: Optional[str] = None
+    output: dict[str, Any] | None = None
+    error: str | None = None
     retry_count: int = 0
     max_retries: int = 3
     metadata: dict[str, Any] = field(default_factory=dict)
@@ -192,7 +192,7 @@ class TaskNode:
         self.actual_start = datetime.now()
         self.updated_at = datetime.now()
 
-    def complete(self, output: Optional[dict[str, Any]] = None) -> None:
+    def complete(self, output: dict[str, Any] | None = None) -> None:
         """Mark task as completed.
 
         Args:
@@ -369,7 +369,7 @@ class TaskGraph:
         self.updated_at = datetime.now()
         return True
 
-    def get_task(self, task_id: str) -> Optional[TaskNode]:
+    def get_task(self, task_id: str) -> TaskNode | None:
         """Get a task by ID.
 
         Args:

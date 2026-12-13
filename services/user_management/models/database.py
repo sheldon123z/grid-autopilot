@@ -3,22 +3,13 @@ Database ORM models for user management.
 """
 
 from uuid import uuid4
-from sqlalchemy import (
-    Boolean,
-    Column,
-    DateTime,
-    ForeignKey,
-    Index,
-    Integer,
-    String,
-    Text,
-    UniqueConstraint,
-)
-from sqlalchemy.orm import relationship
-from sqlalchemy.sql import func
 
 from database import Base
-from database.types import JSONB_OR_JSON, INET_OR_STRING, UUID_OR_STRING
+from database.types import INET_OR_STRING, JSONB_OR_JSON, UUID_OR_STRING
+from sqlalchemy import (Boolean, Column, DateTime, ForeignKey, Index, Integer,
+                        String, Text, UniqueConstraint)
+from sqlalchemy.orm import relationship
+from sqlalchemy.sql import func
 
 
 class Organization(Base):

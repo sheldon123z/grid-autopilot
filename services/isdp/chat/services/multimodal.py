@@ -7,7 +7,7 @@ Supports OpenAI-style vision messages and base64 image encoding.
 
 import base64
 import logging
-from enum import Enum
+from enum import Enum, StrEnum
 from typing import Any, Optional, Union
 
 from pydantic import BaseModel, Field
@@ -17,7 +17,7 @@ from .file_storage import file_storage
 logger = logging.getLogger(__name__)
 
 
-class ImageSource(str, Enum):
+class ImageSource(StrEnum):
     """Image source type."""
 
     URL = "url"
@@ -25,7 +25,7 @@ class ImageSource(str, Enum):
     FILE_ID = "file_id"
 
 
-class ImageDetail(str, Enum):
+class ImageDetail(StrEnum):
     """Image detail level for vision models."""
 
     AUTO = "auto"
@@ -87,7 +87,7 @@ async def get_image_url(
     source: str,
     source_type: ImageSource = ImageSource.FILE_ID,
     detail: ImageDetail = ImageDetail.AUTO,
-) -> Optional[dict]:
+) -> dict | None:
     """
     Get image URL object for multimodal message.
 
@@ -103,11 +103,11 @@ async def get_image_url(
         if source_type == ImageSource.URL:
             return {"url": source, "detail": detail.value}
 
-        elif source_type == ImageSource.BASE64:
+        if source_type == ImageSource.BASE64:
             # Already a data URL
             return {"url": source, "detail": detail.value}
 
-        elif source_type == ImageSource.FILE_ID:
+        if source_type == ImageSource.FILE_ID:
             # Load file from storage
             from .file_storage import _get_metadata
 
@@ -134,7 +134,7 @@ async def get_image_url(
 
 def convert_to_multimodal_message(
     message: dict[str, Any],
-    file_ids: Optional[list[str]] = None,
+    file_ids: list[str] | None = None,
 ) -> dict[str, Any]:
     """
     Convert a regular message to multimodal format if needed.

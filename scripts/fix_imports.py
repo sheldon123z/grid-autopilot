@@ -41,6 +41,7 @@ SERVICES_TO_FIX = [
     "services/fcds/execution",
 ]
 
+
 def fix_main_py(service_path: Path) -> bool:
     """修复服务的 main.py 文件"""
     main_py = service_path / "main.py"
@@ -63,10 +64,10 @@ def fix_main_py(service_path: Path) -> bool:
         return False
 
     # 构建新的导入代码
-    new_import_code = '''# Fix: Add local path before shared to ensure local config.py is found first
+    new_import_code = """# Fix: Add local path before shared to ensure local config.py is found first
 sys.path.insert(0, str(Path(__file__).parent.resolve()))
 # Add shared module paths
-sys.path.insert(0, str((Path(__file__).parents[3] / "shared").resolve()))'''
+sys.path.insert(0, str((Path(__file__).parents[3] / "shared").resolve()))"""
 
     # 替换
     new_content = re.sub(pattern, new_import_code, content)
@@ -74,8 +75,8 @@ sys.path.insert(0, str((Path(__file__).parents[3] / "shared").resolve()))'''
     # 修复相对导入问题：将 from .xxx import 改为 from xxx import
     # 但保留真正需要相对导入的情况
     relative_imports = [
-        (r'from \.config import', 'from config import'),
-        (r'from \.(\w+) import', r'from \1 import'),
+        (r"from \.config import", "from config import"),
+        (r"from \.(\w+) import", r"from \1 import"),
     ]
 
     for old_pattern, replacement in relative_imports:
@@ -84,6 +85,7 @@ sys.path.insert(0, str((Path(__file__).parents[3] / "shared").resolve()))'''
     main_py.write_text(new_content)
     print(f"  ✓ {service_path.name}: 已修复")
     return True
+
 
 def main():
     print("=" * 60)
@@ -107,6 +109,7 @@ def main():
 
     print()
     print(f"完成: {fixed} 个服务已修复, {failed} 个服务需要手动处理")
+
 
 if __name__ == "__main__":
     main()

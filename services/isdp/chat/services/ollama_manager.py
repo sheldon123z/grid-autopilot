@@ -15,7 +15,7 @@ import platform
 import shutil
 import subprocess
 from dataclasses import dataclass
-from enum import Enum
+from enum import Enum, StrEnum
 from typing import Optional
 
 import httpx
@@ -23,8 +23,9 @@ import httpx
 logger = logging.getLogger(__name__)
 
 
-class OllamaStatus(str, Enum):
+class OllamaStatus(StrEnum):
     """Ollama service status."""
+
     RUNNING = "running"
     STARTING = "starting"
     STOPPED = "stopped"
@@ -32,8 +33,9 @@ class OllamaStatus(str, Enum):
     NOT_INSTALLED = "not_installed"
 
 
-class ModelStatus(str, Enum):
+class ModelStatus(StrEnum):
     """Model availability status."""
+
     READY = "ready"
     PULLING = "pulling"
     NOT_FOUND = "not_found"
@@ -43,13 +45,14 @@ class ModelStatus(str, Enum):
 @dataclass
 class OllamaState:
     """Current state of Ollama service."""
+
     service_status: OllamaStatus
     model_status: ModelStatus
-    current_model: Optional[str] = None
+    current_model: str | None = None
     installed_models: list[str] = None
     running_models: list[str] = None
-    message: Optional[str] = None
-    progress: Optional[float] = None  # For model pulling progress
+    message: str | None = None
+    progress: float | None = None  # For model pulling progress
 
     def __post_init__(self):
         if self.installed_models is None:
@@ -91,7 +94,7 @@ class OllamaManager:
         self.default_model = default_model
         self.startup_timeout = startup_timeout
         self.pull_timeout = pull_timeout
-        self._ollama_process: Optional[subprocess.Popen] = None
+        self._ollama_process: subprocess.Popen | None = None
         self._is_starting = False
         self._pull_progress: dict[str, float] = {}
 
@@ -140,7 +143,7 @@ class OllamaManager:
             progress=self._pull_progress.get(self.default_model),
         )
 
-    async def ensure_ready(self, model: Optional[str] = None) -> OllamaState:
+    async def ensure_ready(self, model: str | None = None) -> OllamaState:
         """
         Ensure Ollama is running and model is available.
 
@@ -183,8 +186,7 @@ class OllamaManager:
         # Normalize model name for comparison (handle :latest suffix)
         target_normalized = self._normalize_model_name(target_model)
         model_available = any(
-            self._normalize_model_name(m) == target_normalized
-            for m in installed_models
+            self._normalize_model_name(m) == target_normalized for m in installed_models
         )
 
         if not model_available:
@@ -238,11 +240,7 @@ class OllamaManager:
                 os.path.expandvars(r"%PROGRAMFILES%\Ollama\ollama.exe"),
             ]
 
-        for path in common_paths:
-            if os.path.isfile(path):
-                return True
-
-        return False
+        return any(os.path.isfile(path) for path in common_paths)
 
     async def _is_service_running(self) -> bool:
         """Check if Ollama service is responding."""
@@ -270,10 +268,7 @@ class OllamaManager:
                 try:
                     ps_response = await client.get(f"{self.base_url}/api/ps")
                     if ps_response.status_code == 200:
-                        running = [
-                            m.get("name", "")
-                            for m in ps_response.json().get("models", [])
-                        ]
+                        running = [m.get("name", "") for m in ps_response.json().get("models", [])]
                 except Exception:
                     pass
         except Exception as e:
@@ -353,6 +348,7 @@ class OllamaManager:
                             continue
                         try:
                             import json
+
                             data = json.loads(line)
 
                             # Update progress
@@ -381,8 +377,7 @@ class OllamaManager:
             installed, _ = await self._get_models_info()
             target_normalized = self._normalize_model_name(model)
             model_available = any(
-                self._normalize_model_name(m) == target_normalized
-                for m in installed
+                self._normalize_model_name(m) == target_normalized for m in installed
             )
             self._pull_progress.pop(model, None)
             return model_available
@@ -398,13 +393,13 @@ class OllamaManager:
             return name[:-7]
         return name.split(":")[0] if ":" in name else name
 
-    def get_pull_progress(self, model: str) -> Optional[float]:
+    def get_pull_progress(self, model: str) -> float | None:
         """Get current pull progress for a model (0.0 to 1.0)."""
         return self._pull_progress.get(model)
 
 
 # Global manager instance
-_ollama_manager: Optional[OllamaManager] = None
+_ollama_manager: OllamaManager | None = None
 
 
 def get_ollama_manager(

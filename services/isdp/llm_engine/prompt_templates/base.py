@@ -7,11 +7,11 @@ and template rendering with validation support.
 
 import re
 from dataclasses import dataclass, field
-from enum import Enum
+from enum import Enum, StrEnum
 from typing import Any, Optional
 
 
-class PromptCategory(str, Enum):
+class PromptCategory(StrEnum):
     """Prompt category enumeration."""
 
     SCHEDULING = "scheduling"
@@ -22,7 +22,7 @@ class PromptCategory(str, Enum):
     RISK_ASSESSMENT = "risk_assessment"
 
 
-class VariableType(str, Enum):
+class VariableType(StrEnum):
     """Variable type enumeration for validation."""
 
     STRING = "string"
@@ -58,7 +58,7 @@ class PromptVariable:
     validators: list = field(default_factory=list)
     examples: list[str] = field(default_factory=list)
 
-    def validate(self, value: Any) -> tuple[bool, Optional[str]]:
+    def validate(self, value: Any) -> tuple[bool, str | None]:
         """
         Validate a value against this variable's constraints.
 
@@ -123,9 +123,9 @@ class PromptTemplate:
     category: PromptCategory
     description: str
     template: str
-    system_prompt: Optional[str] = None
+    system_prompt: str | None = None
     variables: list[PromptVariable] = field(default_factory=list)
-    output_format: Optional[str] = None
+    output_format: str | None = None
     examples: list[dict[str, Any]] = field(default_factory=list)
     version: str = "1.0.0"
     tags: list[str] = field(default_factory=list)
@@ -221,7 +221,7 @@ class PromptTemplate:
         except KeyError as e:
             raise ValueError(f"Missing variable in template: {e}")
 
-    def render_with_system(self, **variables) -> tuple[str, Optional[str]]:
+    def render_with_system(self, **variables) -> tuple[str, str | None]:
         """
         Render template with system prompt.
 

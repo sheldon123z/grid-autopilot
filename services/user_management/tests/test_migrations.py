@@ -3,10 +3,9 @@ Tests for database migrations.
 """
 
 import pytest
+from models import Organization, Permission, Role, User
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
-
-from models import Organization, User, Role, Permission
 
 
 @pytest.mark.asyncio
@@ -24,16 +23,12 @@ class TestDatabaseMigrations:
         assert result.scalar() is True
 
         # Check columns
-        result = await db_session.execute(
-            text(
-                """
+        result = await db_session.execute(text("""
                 SELECT column_name, data_type, is_nullable
                 FROM information_schema.columns
                 WHERE table_name = 'organizations'
                 ORDER BY ordinal_position
-            """
-            )
-        )
+            """))
         columns = {row[0]: {"type": row[1], "nullable": row[2]} for row in result}
 
         expected_columns = {
@@ -60,27 +55,19 @@ class TestDatabaseMigrations:
         assert result.scalar() is True
 
         # Check UUID column type
-        result = await db_session.execute(
-            text(
-                """
+        result = await db_session.execute(text("""
                 SELECT data_type
                 FROM information_schema.columns
                 WHERE table_name = 'users' AND column_name = 'id'
-            """
-            )
-        )
+            """))
         assert result.scalar() == "uuid"
 
         # Check foreign key constraint
-        result = await db_session.execute(
-            text(
-                """
+        result = await db_session.execute(text("""
                 SELECT constraint_name
                 FROM information_schema.table_constraints
                 WHERE table_name = 'users' AND constraint_type = 'FOREIGN KEY'
-            """
-            )
-        )
+            """))
         assert result.first() is not None
 
     async def test_roles_table_exists(self, db_session: AsyncSession):
@@ -91,15 +78,11 @@ class TestDatabaseMigrations:
         assert result.scalar() is True
 
         # Check unique constraint
-        result = await db_session.execute(
-            text(
-                """
+        result = await db_session.execute(text("""
                 SELECT constraint_name
                 FROM information_schema.table_constraints
                 WHERE table_name = 'roles' AND constraint_name = 'roles_slug_org_unique'
-            """
-            )
-        )
+            """))
         assert result.first() is not None
 
     async def test_permissions_table_exists(self, db_session: AsyncSession):
@@ -139,15 +122,11 @@ class TestDatabaseMigrations:
         assert result.scalar() is True
 
         # Check INET column type for ip_address
-        result = await db_session.execute(
-            text(
-                """
+        result = await db_session.execute(text("""
                 SELECT data_type
                 FROM information_schema.columns
                 WHERE table_name = 'audit_logs' AND column_name = 'ip_address'
-            """
-            )
-        )
+            """))
         assert result.scalar() == "inet"
 
     async def test_password_reset_tokens_table_exists(self, db_session: AsyncSession):
@@ -162,32 +141,24 @@ class TestDatabaseMigrations:
     async def test_indexes_created(self, db_session: AsyncSession):
         """Test all required indexes are created."""
         # Check users indexes
-        result = await db_session.execute(
-            text(
-                """
+        result = await db_session.execute(text("""
                 SELECT indexname
                 FROM pg_indexes
                 WHERE tablename = 'users'
                 ORDER BY indexname
-            """
-            )
-        )
+            """))
         indexes = [row[0] for row in result]
         assert "idx_users_username" in indexes
         assert "idx_users_email" in indexes
         assert "idx_users_organization" in indexes
 
         # Check audit_logs indexes
-        result = await db_session.execute(
-            text(
-                """
+        result = await db_session.execute(text("""
                 SELECT indexname
                 FROM pg_indexes
                 WHERE tablename = 'audit_logs'
                 ORDER BY indexname
-            """
-            )
-        )
+            """))
         indexes = [row[0] for row in result]
         assert "idx_audit_logs_user" in indexes
         assert "idx_audit_logs_org" in indexes

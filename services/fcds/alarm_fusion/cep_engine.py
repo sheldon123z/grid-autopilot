@@ -12,13 +12,16 @@ import asyncio
 import re
 import sys
 from collections import defaultdict
+from collections.abc import Callable
 from datetime import datetime, timedelta
-from enum import Enum
+from enum import Enum, StrEnum
 from pathlib import Path
-from typing import Any, Callable, Optional
+from typing import Any, Optional
 
 # Fix: Ensure local config.py is found before shared/config package
 sys.path.insert(0, str(Path(__file__).parent.resolve()))
+
+import contextlib
 
 from alarm_processor import AlarmEvent
 from config import PatternCondition, PatternOperator, PatternRule
@@ -27,7 +30,7 @@ from pydantic import BaseModel, Field
 from shared.models import generate_uuid
 
 
-class PatternMatchStatus(str, Enum):
+class PatternMatchStatus(StrEnum):
     """Status of pattern matching."""
 
     PENDING = "pending"
@@ -48,7 +51,7 @@ class PatternMatch(BaseModel):
     started_at: datetime = Field(
         default_factory=datetime.now, description="When pattern matching started"
     )
-    completed_at: Optional[datetime] = Field(default=None, description="When pattern fully matched")
+    completed_at: datetime | None = Field(default=None, description="When pattern fully matched")
 
     # Matched events
     event_ids: list[str] = Field(default_factory=list, description="IDs of events in the match")
@@ -156,7 +159,7 @@ class MockCEPEngine:
         self._lock = asyncio.Lock()
 
         # Background task for window sliding
-        self._sliding_task: Optional[asyncio.Task] = None
+        self._sliding_task: asyncio.Task | None = None
 
     def _create_window(self) -> EventWindow:
         """Create a new event window."""
@@ -190,10 +193,8 @@ class MockCEPEngine:
         """Stop the CEP engine."""
         if self._sliding_task:
             self._sliding_task.cancel()
-            try:
+            with contextlib.suppress(asyncio.CancelledError):
                 await self._sliding_task
-            except asyncio.CancelledError:
-                pass
 
     async def process_event(self, event: AlarmEvent) -> list[CEPOutput]:
         """
@@ -235,10 +236,8 @@ class MockCEPEngine:
         # Notify handlers
         for output in outputs:
             for handler in self._match_handlers:
-                try:
+                with contextlib.suppress(Exception):
                     handler(output)
-                except Exception:
-                    pass
 
         return outputs
 
@@ -260,11 +259,7 @@ class MockCEPEngine:
 
         # Check conditions
         event_dict = event.to_dict()
-        for condition in rule.conditions:
-            if not self._check_condition(event_dict, condition):
-                return False
-
-        return True
+        return all(self._check_condition(event_dict, condition) for condition in rule.conditions)
 
     def _check_condition(self, event: dict[str, Any], condition: PatternCondition) -> bool:
         """Check if an event matches a condition."""
@@ -277,28 +272,25 @@ class MockCEPEngine:
 
         if op == "equals" or op == "eq":
             return str(value) == str(target)
-        elif op == "not_equals" or op == "ne":
+        if op == "not_equals" or op == "ne":
             return str(value) != str(target)
-        elif op == "contains":
+        if op == "contains":
             return str(target) in str(value)
-        elif op == "regex":
+        if op == "regex":
             return bool(re.match(str(target), str(value)))
-        elif op == "gt":
+        if op == "gt":
             return float(value) > float(target)
-        elif op == "gte":
+        if op == "gte":
             return float(value) >= float(target)
-        elif op == "lt":
+        if op == "lt":
             return float(value) < float(target)
-        elif op == "lte":
+        if op == "lte":
             return float(value) <= float(target)
-        elif op == "in":
+        if op == "in":
             return value in target if isinstance(target, list) else False
-        else:
-            return str(value) == str(target)
+        return str(value) == str(target)
 
-    async def _try_complete_match(
-        self, event: AlarmEvent, rule: PatternRule
-    ) -> Optional[CEPOutput]:
+    async def _try_complete_match(self, event: AlarmEvent, rule: PatternRule) -> CEPOutput | None:
         """
         Try to complete a pattern match with the new event.
 
@@ -394,11 +386,7 @@ class MockCEPEngine:
                 return False
 
         # Check conditions
-        for condition in rule.conditions:
-            if not self._check_condition(event, condition):
-                return False
-
-        return True
+        return all(self._check_condition(event, condition) for condition in rule.conditions)
 
     async def _clean_partial_matches(self, rule_id: str) -> None:
         """Remove expired partial matches."""

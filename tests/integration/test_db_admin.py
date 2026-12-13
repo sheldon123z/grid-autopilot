@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """
 Integration tests for database administration API endpoints.
 
@@ -37,6 +36,7 @@ for p in [str(_project_root), str(_um_path)]:
 # Pydantic model smoke tests (no I/O needed)
 # ---------------------------------------------------------------------------
 
+
 class TestDatabaseRouteModels:
     """Validate response model instantiation from database_routes."""
 
@@ -64,7 +64,8 @@ class TestDatabaseRouteModels:
         assert obj.error == "Connection refused"
 
     def test_database_status_response(self):
-        from api.database_routes import DatabaseStatusResponse, DatabaseConnectionStatus
+        from api.database_routes import (DatabaseConnectionStatus,
+                                         DatabaseStatusResponse)
 
         conns = [
             DatabaseConnectionStatus(name="pg", status="healthy"),
@@ -143,10 +144,16 @@ class TestMetricsRouteModels:
 
         svcs = [
             ServiceStatus(name="svc1", port=8001, platform="gmcp", status="healthy"),
-            ServiceStatus(name="svc2", port=8002, platform="gmcp", status="unreachable", error="timeout"),
+            ServiceStatus(
+                name="svc2", port=8002, platform="gmcp", status="unreachable", error="timeout"
+            ),
         ]
         resp = ServicesStatusResponse(
-            total=2, healthy=1, unreachable=1, degraded=0, services=svcs,
+            total=2,
+            healthy=1,
+            unreachable=1,
+            degraded=0,
+            services=svcs,
         )
         assert resp.total == 2
         assert resp.healthy == 1
@@ -192,7 +199,7 @@ class TestDataCatalogModels:
         assert obj.table_name == "users"
 
     def test_tables_response(self):
-        from api.data_catalog_routes import TablesResponse, TableInfo
+        from api.data_catalog_routes import TableInfo, TablesResponse
 
         resp = TablesResponse(
             schema_name="public",
@@ -242,7 +249,10 @@ class TestDataQualityModels:
         from api.data_quality_routes import ColumnNullRate
 
         obj = ColumnNullRate(
-            column_name="email", total_rows=1000, null_count=50, null_rate=5.0,
+            column_name="email",
+            total_rows=1000,
+            null_count=50,
+            null_rate=5.0,
         )
         assert obj.null_rate == 5.0
 
@@ -315,11 +325,8 @@ class TestDataFlowModels:
         assert obj.length == 500
 
     def test_data_flow_overview(self):
-        from api.dataflow_routes import (
-            DataFlowOverview,
-            KafkaTopicsResponse,
-            RedisStreamsResponse,
-        )
+        from api.dataflow_routes import (DataFlowOverview, KafkaTopicsResponse,
+                                         RedisStreamsResponse)
 
         overview = DataFlowOverview(
             kafka=KafkaTopicsResponse(status="healthy", broker_count=1),
@@ -369,6 +376,7 @@ class TestBackupModels:
 # Service registry validation
 # ---------------------------------------------------------------------------
 
+
 class TestServiceRegistry:
     """Validate the SERVICE_REGISTRY in metrics_routes."""
 
@@ -407,6 +415,7 @@ class TestServiceRegistry:
 # ---------------------------------------------------------------------------
 # Database health check logic tests (with mocked connections)
 # ---------------------------------------------------------------------------
+
 
 class TestDatabaseHealthChecks:
     """Test the internal health-check helpers in database_routes."""
@@ -456,7 +465,10 @@ class TestDatabaseHealthChecks:
 
         async def _mock_check():
             return DatabaseConnectionStatus(
-                name="redis", status="healthy", latency_ms=0.5, version="7.0.0",
+                name="redis",
+                status="healthy",
+                latency_ms=0.5,
+                version="7.0.0",
             )
 
         db_mod._check_redis = _mock_check
@@ -478,7 +490,9 @@ class TestDatabaseHealthChecks:
 
         async def _mock_check():
             return DatabaseConnectionStatus(
-                name="neo4j", status="unreachable", error="Connection refused",
+                name="neo4j",
+                status="unreachable",
+                error="Connection refused",
             )
 
         db_mod._check_neo4j = _mock_check
@@ -545,6 +559,7 @@ class TestDatabaseHealthChecks:
 # Slow query detection logic tests
 # ---------------------------------------------------------------------------
 
+
 class TestSlowQueryLogic:
     """Test slow query endpoint logic."""
 
@@ -555,12 +570,17 @@ class TestSlowQueryLogic:
 
         items = [
             SlowQueryItem(
-                pid=100, duration_ms=1500.0, state="active",
+                pid=100,
+                duration_ms=1500.0,
+                state="active",
                 query="SELECT * FROM large_table",
-                username="grid_user", database="grid_autopilot",
+                username="grid_user",
+                database="grid_autopilot",
             ),
             SlowQueryItem(
-                pid=101, duration_ms=750.0, state="active",
+                pid=101,
+                duration_ms=750.0,
+                state="active",
                 query="UPDATE stats SET ...",
             ),
         ]
@@ -572,6 +592,7 @@ class TestSlowQueryLogic:
         """Verify default threshold is 500ms."""
         # Just verify the Query default in the route signature
         import inspect
+
         from api.database_routes import get_slow_queries
 
         sig = inspect.signature(get_slow_queries)
@@ -580,6 +601,7 @@ class TestSlowQueryLogic:
     def test_slow_query_limit_range(self):
         """Verify limit parameter has ge=1 and le=100 constraints."""
         import inspect
+
         from api.database_routes import get_slow_queries
 
         sig = inspect.signature(get_slow_queries)
@@ -589,13 +611,15 @@ class TestSlowQueryLogic:
         # Query(..., ge=1, le=100) stores these as attrs on the FieldInfo
         assert q.default == 20  # default value
         # Constraint validation: construct and verify via JSON schema
-        assert hasattr(q, "ge") or hasattr(q, "metadata"), \
-            "limit parameter should have ge/le constraints"
+        assert hasattr(q, "ge") or hasattr(
+            q, "metadata"
+        ), "limit parameter should have ge/le constraints"
 
 
 # ---------------------------------------------------------------------------
 # Backup URL parsing
 # ---------------------------------------------------------------------------
+
 
 class TestBackupHelpers:
     """Test backup_routes helper functions."""
@@ -635,6 +659,7 @@ class TestBackupHelpers:
 # Data catalog catalog.py function tests (mocked DB)
 # ---------------------------------------------------------------------------
 
+
 class TestDataCatalogFunctions:
     """Test shared/db/admin/catalog.py functions with mocked connections."""
 
@@ -647,10 +672,12 @@ class TestDataCatalogFunctions:
             pytest.skip("shared.db.admin.catalog not importable")
 
         mock_conn = AsyncMock()
-        mock_conn.fetch = AsyncMock(return_value=[
-            {"table_name": "users", "table_type": "BASE TABLE", "estimated_row_count": 50},
-            {"table_name": "roles", "table_type": "BASE TABLE", "estimated_row_count": 5},
-        ])
+        mock_conn.fetch = AsyncMock(
+            return_value=[
+                {"table_name": "users", "table_type": "BASE TABLE", "estimated_row_count": 50},
+                {"table_name": "roles", "table_type": "BASE TABLE", "estimated_row_count": 5},
+            ]
+        )
 
         result = await list_tables(mock_conn, schema="public")
         assert isinstance(result, list)
@@ -665,16 +692,18 @@ class TestDataCatalogFunctions:
             pytest.skip("shared.db.admin.catalog not importable")
 
         mock_conn = AsyncMock()
-        mock_conn.fetch = AsyncMock(return_value=[
-            {
-                "column_name": "id",
-                "data_type": "uuid",
-                "is_nullable": "NO",
-                "column_default": "gen_random_uuid()",
-                "character_maximum_length": None,
-                "ordinal_position": 1,
-            },
-        ])
+        mock_conn.fetch = AsyncMock(
+            return_value=[
+                {
+                    "column_name": "id",
+                    "data_type": "uuid",
+                    "is_nullable": "NO",
+                    "column_default": "gen_random_uuid()",
+                    "character_maximum_length": None,
+                    "ordinal_position": 1,
+                },
+            ]
+        )
 
         result = await get_table_columns(mock_conn, "users", schema="public")
         assert isinstance(result, list)
@@ -684,6 +713,7 @@ class TestDataCatalogFunctions:
 # ---------------------------------------------------------------------------
 # System overview (psutil mock)
 # ---------------------------------------------------------------------------
+
 
 class TestSystemOverviewEndpoint:
     """Test the /metrics/overview endpoint logic."""
@@ -722,6 +752,7 @@ class TestSystemOverviewEndpoint:
 # Cache metrics logic
 # ---------------------------------------------------------------------------
 
+
 class TestCacheMetricsLogic:
     """Test cache hit rate calculation logic."""
 
@@ -729,10 +760,7 @@ class TestCacheMetricsLogic:
         """Verify cache hit rate formula."""
         hits = 9500
         misses = 500
-        if (hits + misses) > 0:
-            hit_rate = round(hits / (hits + misses) * 100, 2)
-        else:
-            hit_rate = None
+        hit_rate = round(hits / (hits + misses) * 100, 2) if hits + misses > 0 else None
 
         assert hit_rate == 95.0
 

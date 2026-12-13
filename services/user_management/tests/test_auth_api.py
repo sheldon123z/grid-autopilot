@@ -9,18 +9,17 @@ Tests for authentication endpoints including:
 - Account locking
 """
 
-import pytest
 from datetime import datetime, timedelta
-from fastapi.testclient import TestClient
-from sqlalchemy import create_engine
-from sqlalchemy.orm import sessionmaker
 from unittest.mock import patch
 
-from main import app
-from models.database import User, Organization
+import pytest
 from database import Base
+from fastapi.testclient import TestClient
+from main import app
+from models.database import Organization, User
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker
 from utils.jwt import create_access_token, create_refresh_token
-
 
 # Test database setup
 TEST_DATABASE_URL = "sqlite:///./test_auth.db"

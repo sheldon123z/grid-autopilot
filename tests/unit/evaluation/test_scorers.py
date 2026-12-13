@@ -2,19 +2,17 @@
 
 import pytest
 
-from services.isdp.evaluation.models.scenario import (
-    Scenario,
-    ScenarioCategory,
-    DifficultyLevel,
-    ScenarioInput,
-    ExpectedOutput,
-    ScoringRubric,
-    ScoringDimension,
-)
-from services.isdp.evaluation.scorer.base import ScoringResult, DimensionScore
+from services.isdp.evaluation.models.scenario import (DifficultyLevel,
+                                                      ExpectedOutput, Scenario,
+                                                      ScenarioCategory,
+                                                      ScenarioInput,
+                                                      ScoringDimension,
+                                                      ScoringRubric)
+from services.isdp.evaluation.scorer.base import DimensionScore, ScoringResult
+from services.isdp.evaluation.scorer.composite import (CompositeScorer,
+                                                       CompositeScorerConfig)
 from services.isdp.evaluation.scorer.llm_judge import LLMJudgeScorer
 from services.isdp.evaluation.scorer.rule_scorer import RuleBasedScorer
-from services.isdp.evaluation.scorer.composite import CompositeScorer, CompositeScorerConfig
 
 
 @pytest.fixture

@@ -4,14 +4,15 @@ This module defines the state machine and transitions for the
 LangGraph-style scheduling agent.
 """
 
+from collections.abc import Awaitable, Callable
 from datetime import datetime
-from enum import Enum
-from typing import Any, Awaitable, Callable, Optional
+from enum import Enum, StrEnum
+from typing import Any, Optional
 
 from pydantic import BaseModel, Field
 
 
-class ActionType(str, Enum):
+class ActionType(StrEnum):
     """Types of actions the agent can take."""
 
     # Information gathering actions
@@ -44,7 +45,7 @@ class ActionType(str, Enum):
     ESCALATE = "escalate"
 
 
-class PlanningPhase(str, Enum):
+class PlanningPhase(StrEnum):
     """Phases of the planning process."""
 
     INITIALIZATION = "initialization"
@@ -76,8 +77,8 @@ class TaskInfo(BaseModel):
     id: str = Field(description="Task ID")
     name: str = Field(description="Task name")
     equipment_ids: list[str] = Field(default_factory=list, description="Equipment IDs")
-    start_time: Optional[datetime] = Field(default=None, description="Scheduled start")
-    end_time: Optional[datetime] = Field(default=None, description="Scheduled end")
+    start_time: datetime | None = Field(default=None, description="Scheduled start")
+    end_time: datetime | None = Field(default=None, description="Scheduled end")
     resources: list[str] = Field(default_factory=list, description="Required resources")
     predecessors: list[str] = Field(default_factory=list, description="Predecessor tasks")
     status: str = Field(default="pending", description="Task status")
@@ -119,15 +120,15 @@ class PlanState(BaseModel):
     request_data: dict[str, Any] = Field(default_factory=dict, description="Original request")
 
     # Gathered information
-    topology_data: Optional[dict[str, Any]] = Field(default=None, description="Topology data")
-    constraint_results: Optional[dict[str, Any]] = Field(
+    topology_data: dict[str, Any] | None = Field(default=None, description="Topology data")
+    constraint_results: dict[str, Any] | None = Field(
         default=None, description="Constraint check results"
     )
-    risk_assessment: Optional[dict[str, Any]] = Field(default=None, description="Risk assessment")
+    risk_assessment: dict[str, Any] | None = Field(default=None, description="Risk assessment")
 
     # Generated plan
     tasks: list[TaskInfo] = Field(default_factory=list, description="Generated tasks")
-    optimization_result: Optional[dict[str, Any]] = Field(
+    optimization_result: dict[str, Any] | None = Field(
         default=None, description="Optimization result"
     )
 
@@ -160,9 +161,7 @@ class PlanState(BaseModel):
         self.phase = phase
         self.updated_at = datetime.now()
 
-    def add_message(
-        self, role: str, content: str, metadata: Optional[dict[str, Any]] = None
-    ) -> None:
+    def add_message(self, role: str, content: str, metadata: dict[str, Any] | None = None) -> None:
         """Add a message to the conversation history.
 
         Args:
@@ -240,7 +239,7 @@ class StateTransition(BaseModel):
     from_phase: PlanningPhase = Field(description="Source phase")
     to_phase: PlanningPhase = Field(description="Target phase")
     action: ActionType = Field(description="Triggering action")
-    condition: Optional[str] = Field(default=None, description="Transition condition")
+    condition: str | None = Field(default=None, description="Transition condition")
     description: str = Field(default="", description="Description")
 
 
@@ -336,7 +335,7 @@ class StateGraph:
     scheduling agent's planning process.
     """
 
-    def __init__(self, transitions: Optional[list[StateTransition]] = None):
+    def __init__(self, transitions: list[StateTransition] | None = None):
         """Initialize the state graph.
 
         Args:
@@ -373,7 +372,7 @@ class StateGraph:
         return [t.action for t in transitions]
 
     def get_valid_actions_with_condition(
-        self, state: PlanState, condition: Optional[str] = None
+        self, state: PlanState, condition: str | None = None
     ) -> list[ActionType]:
         """Get valid actions for the current state considering conditions.
 
@@ -392,17 +391,14 @@ class StateGraph:
 
         for transition in transitions:
             # Include actions with no condition requirement
-            if transition.condition is None:
-                valid_actions.append(transition.action)
-            # Include actions whose condition matches
-            elif transition.condition == condition:
+            if transition.condition is None or transition.condition == condition:
                 valid_actions.append(transition.action)
 
         return valid_actions
 
     def get_next_phase(
-        self, state: PlanState, action: ActionType, condition: Optional[str] = None
-    ) -> Optional[PlanningPhase]:
+        self, state: PlanState, action: ActionType, condition: str | None = None
+    ) -> PlanningPhase | None:
         """Get the next phase after an action.
 
         Args:

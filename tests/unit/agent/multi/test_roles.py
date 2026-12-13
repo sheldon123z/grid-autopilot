@@ -1,12 +1,13 @@
 """Unit tests for multi-agent roles."""
 
-import pytest
 from unittest.mock import AsyncMock
 
+import pytest
+
 from shared.agent.multi.roles.base import RoleContext, RoleOutput, RoleType
-from shared.agent.multi.roles.planner import PlannerRole
-from shared.agent.multi.roles.executor import ExecutorRole
 from shared.agent.multi.roles.critic import CriticRole
+from shared.agent.multi.roles.executor import ExecutorRole
+from shared.agent.multi.roles.planner import PlannerRole
 from shared.agent.multi.roles.reviewer import ReviewerRole
 
 

@@ -126,12 +126,11 @@ class LinearInterpolationImputer(BaseImputer):
 
         if X.ndim == 1:
             return self._interpolate_1d(X)
-        else:
-            # Handle multi-dimensional arrays column by column
-            result = np.empty_like(X)
-            for i in range(X.shape[1]):
-                result[:, i] = self._interpolate_1d(X[:, i])
-            return result
+        # Handle multi-dimensional arrays column by column
+        result = np.empty_like(X)
+        for i in range(X.shape[1]):
+            result[:, i] = self._interpolate_1d(X[:, i])
+        return result
 
     def _interpolate_1d(self, x: NDArray[np.float64]) -> NDArray[np.float64]:
         """Interpolate a 1D array."""
@@ -216,11 +215,10 @@ class SplineImputer(BaseImputer):
 
         if X.ndim == 1:
             return self._interpolate_1d(X, interpolate)
-        else:
-            result = np.empty_like(X)
-            for i in range(X.shape[1]):
-                result[:, i] = self._interpolate_1d(X[:, i], interpolate)
-            return result
+        result = np.empty_like(X)
+        for i in range(X.shape[1]):
+            result[:, i] = self._interpolate_1d(X[:, i], interpolate)
+        return result
 
     def _interpolate_1d(self, x: NDArray[np.float64], interpolate) -> NDArray[np.float64]:
         """Interpolate a 1D array using cubic spline."""
@@ -280,7 +278,7 @@ class KNNImputer(BaseImputer):
         super().__init__(max_gap_size)
         self.n_neighbors = n_neighbors
         self.weights = weights
-        self._reference_data: Optional[NDArray[np.float64]] = None
+        self._reference_data: NDArray[np.float64] | None = None
 
     def fit(self, X: NDArray[np.float64]) -> "KNNImputer":
         """
@@ -322,8 +320,7 @@ class KNNImputer(BaseImputer):
 
         if X.ndim == 1:
             return self._impute_1d(X)
-        else:
-            return self._impute_2d(X)
+        return self._impute_2d(X)
 
     def _impute_1d(self, x: NDArray[np.float64]) -> NDArray[np.float64]:
         """Impute 1D array using surrounding context."""
@@ -403,8 +400,8 @@ class SeasonalImputer(BaseImputer):
         super().__init__(max_gap_size)
         self.period = period
         self.model = model
-        self._seasonal_pattern: Optional[NDArray[np.float64]] = None
-        self._trend: Optional[NDArray[np.float64]] = None
+        self._seasonal_pattern: NDArray[np.float64] | None = None
+        self._trend: NDArray[np.float64] | None = None
 
     def fit(self, X: NDArray[np.float64]) -> "SeasonalImputer":
         """
@@ -462,11 +459,10 @@ class SeasonalImputer(BaseImputer):
 
         if X.ndim == 1:
             return self._impute_1d(X)
-        else:
-            result = np.empty_like(X)
-            for i in range(X.shape[1]):
-                result[:, i] = self._impute_1d(X[:, i])
-            return result
+        result = np.empty_like(X)
+        for i in range(X.shape[1]):
+            result[:, i] = self._impute_1d(X[:, i])
+        return result
 
     def _impute_1d(self, x: NDArray[np.float64]) -> NDArray[np.float64]:
         """Impute 1D array using seasonal pattern."""

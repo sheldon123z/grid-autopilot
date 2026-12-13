@@ -8,7 +8,7 @@ decisions, and system operations.
 import logging
 import uuid
 from datetime import datetime
-from enum import Enum
+from enum import Enum, StrEnum
 from typing import Any, Dict, List, Optional
 
 from pydantic import BaseModel, Field
@@ -16,7 +16,7 @@ from pydantic import BaseModel, Field
 logger = logging.getLogger(__name__)
 
 
-class AuditAction(str, Enum):
+class AuditAction(StrEnum):
     """Types of auditable actions."""
 
     # Tool invocations
@@ -58,32 +58,32 @@ class AuditLog(BaseModel):
     timestamp: datetime = Field(default_factory=datetime.utcnow)
     action: AuditAction
     user_id: str
-    session_id: Optional[str] = None
-    resource_type: Optional[str] = None
-    resource_id: Optional[str] = None
-    details: Dict[str, Any] = Field(default_factory=dict)
-    rationale: Optional[str] = None
-    result: Optional[str] = None
+    session_id: str | None = None
+    resource_type: str | None = None
+    resource_id: str | None = None
+    details: dict[str, Any] = Field(default_factory=dict)
+    rationale: str | None = None
+    result: str | None = None
     success: bool = True
-    duration_ms: Optional[int] = None
-    ip_address: Optional[str] = None
-    user_agent: Optional[str] = None
-    parent_audit_id: Optional[str] = None
-    metadata: Dict[str, Any] = Field(default_factory=dict)
+    duration_ms: int | None = None
+    ip_address: str | None = None
+    user_agent: str | None = None
+    parent_audit_id: str | None = None
+    metadata: dict[str, Any] = Field(default_factory=dict)
 
 
 class AuditQueryParams(BaseModel):
     """Parameters for querying audit logs."""
 
-    user_id: Optional[str] = None
-    session_id: Optional[str] = None
-    action: Optional[AuditAction] = None
-    actions: Optional[List[AuditAction]] = None
-    resource_type: Optional[str] = None
-    resource_id: Optional[str] = None
-    start_time: Optional[datetime] = None
-    end_time: Optional[datetime] = None
-    success: Optional[bool] = None
+    user_id: str | None = None
+    session_id: str | None = None
+    action: AuditAction | None = None
+    actions: list[AuditAction] | None = None
+    resource_type: str | None = None
+    resource_id: str | None = None
+    start_time: datetime | None = None
+    end_time: datetime | None = None
+    success: bool | None = None
     limit: int = 100
     offset: int = 0
 
@@ -112,22 +112,22 @@ class AuditLogger:
         self.enable_console_log = enable_console_log
 
         # In-memory storage for development/testing
-        self._logs: List[AuditLog] = []
+        self._logs: list[AuditLog] = []
 
     async def log(
         self,
         action: AuditAction,
         user_id: str,
-        session_id: Optional[str] = None,
-        resource_type: Optional[str] = None,
-        resource_id: Optional[str] = None,
-        details: Optional[Dict[str, Any]] = None,
-        rationale: Optional[str] = None,
-        result: Optional[str] = None,
+        session_id: str | None = None,
+        resource_type: str | None = None,
+        resource_id: str | None = None,
+        details: dict[str, Any] | None = None,
+        rationale: str | None = None,
+        result: str | None = None,
         success: bool = True,
-        duration_ms: Optional[int] = None,
-        parent_audit_id: Optional[str] = None,
-        metadata: Optional[Dict[str, Any]] = None,
+        duration_ms: int | None = None,
+        parent_audit_id: str | None = None,
+        metadata: dict[str, Any] | None = None,
     ) -> AuditLog:
         """
         Create an audit log entry.
@@ -187,11 +187,11 @@ class AuditLogger:
         tool_name: str,
         user_id: str,
         session_id: str,
-        input_params: Dict[str, Any],
-        output: Optional[Any] = None,
-        error: Optional[str] = None,
-        duration_ms: Optional[int] = None,
-        parent_audit_id: Optional[str] = None,
+        input_params: dict[str, Any],
+        output: Any | None = None,
+        error: str | None = None,
+        duration_ms: int | None = None,
+        parent_audit_id: str | None = None,
     ) -> AuditLog:
         """
         Log a tool invocation.
@@ -233,9 +233,9 @@ class AuditLogger:
         session_id: str,
         decision: str,
         rationale: str,
-        alternatives: Optional[List[str]] = None,
-        confidence: Optional[float] = None,
-        parent_audit_id: Optional[str] = None,
+        alternatives: list[str] | None = None,
+        confidence: float | None = None,
+        parent_audit_id: str | None = None,
     ) -> AuditLog:
         """
         Log a decision made by the system or user.
@@ -273,10 +273,10 @@ class AuditLogger:
         user_id: str,
         session_id: str,
         ticket_id: str,
-        details: Dict[str, Any],
+        details: dict[str, Any],
         rationale: str,
         success: bool = True,
-        parent_audit_id: Optional[str] = None,
+        parent_audit_id: str | None = None,
     ) -> AuditLog:
         """
         Log a disposal action.
@@ -311,7 +311,7 @@ class AuditLogger:
             parent_audit_id=parent_audit_id,
         )
 
-    async def query(self, params: AuditQueryParams) -> List[AuditLog]:
+    async def query(self, params: AuditQueryParams) -> list[AuditLog]:
         """
         Query audit logs.
 
@@ -354,7 +354,7 @@ class AuditLogger:
         resource_type: str,
         resource_id: str,
         limit: int = 50,
-    ) -> List[AuditLog]:
+    ) -> list[AuditLog]:
         """
         Get complete audit trail for a resource.
 
@@ -374,7 +374,7 @@ class AuditLogger:
             )
         )
 
-    async def get_decision_chain(self, audit_id: str) -> List[AuditLog]:
+    async def get_decision_chain(self, audit_id: str) -> list[AuditLog]:
         """
         Get the chain of decisions leading to a specific audit entry.
 
@@ -397,7 +397,7 @@ class AuditLogger:
 
         return list(reversed(chain))
 
-    def _sanitize_params(self, params: Dict[str, Any]) -> Dict[str, Any]:
+    def _sanitize_params(self, params: dict[str, Any]) -> dict[str, Any]:
         """Sanitize parameters to remove sensitive information."""
         sensitive_keys = {"password", "token", "secret", "api_key", "credential"}
         sanitized = {}
