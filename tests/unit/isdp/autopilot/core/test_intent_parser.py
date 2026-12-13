@@ -2,22 +2,22 @@
 Tests for intent parser module.
 """
 
-import pytest
-from unittest.mock import AsyncMock, MagicMock
 import json
-
 import sys
+from unittest.mock import AsyncMock, MagicMock
+
+import pytest
 
 sys.path.insert(0, "/Users/zhengxiaodong/exps/grid-autopilot/services/isdp/autopilot")
 
 from core.intent_parser import IntentParser, TaskExtractor
 from core.models import (
-    TaskType,
+    ExpectedOutput,
+    FocusArea,
+    RiskLevel,
     TaskDefinition,
     TaskPriority,
-    RiskLevel,
-    FocusArea,
-    ExpectedOutput,
+    TaskType,
 )
 
 

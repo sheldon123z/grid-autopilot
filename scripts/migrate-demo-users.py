@@ -30,19 +30,25 @@
 import asyncio
 import sys
 from pathlib import Path
-from typing import Dict, List
 
 # 添加项目路径
 sys.path.insert(0, str(Path(__file__).parent.parent))
 sys.path.insert(0, str(Path(__file__).parent.parent / "services" / "user-management"))
 
-from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
-from sqlalchemy.orm import sessionmaker
-from passlib.context import CryptContext
+from config import settings
 
 # 导入用户管理系统的模型
-from models.database import User, Role, Permission, Organization, UserRole, RolePermission
-from config import settings
+from models.database import (
+    Organization,
+    Permission,
+    Role,
+    RolePermission,
+    User,
+    UserRole,
+)
+from passlib.context import CryptContext
+from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
+from sqlalchemy.orm import sessionmaker
 
 # 密码加密
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
@@ -72,7 +78,7 @@ class DemoUserMigrator:
         if self.engine:
             await self.engine.dispose()
 
-    async def export_demo_users(self) -> List[Dict]:
+    async def export_demo_users(self) -> list[dict]:
         """
         导出现有demo users
 
@@ -114,7 +120,7 @@ class DemoUserMigrator:
         print(f"✅ 导出了 {len(demo_users)} 个demo用户")
         return demo_users
 
-    async def transform_data(self, demo_users: List[Dict]) -> Dict:
+    async def transform_data(self, demo_users: list[dict]) -> dict:
         """
         转换数据为新schema格式
 
@@ -201,7 +207,7 @@ class DemoUserMigrator:
             "users": transformed_users,
         }
 
-    async def import_to_database(self, transformed_data: Dict):
+    async def import_to_database(self, transformed_data: dict):
         """
         导入到生产数据库
 
@@ -326,7 +332,7 @@ class DemoUserMigrator:
         async with self.SessionLocal() as session:
             try:
                 # 验证组织数量
-                from sqlalchemy import select, func
+                from sqlalchemy import func, select
 
                 org_count = await session.scalar(select(func.count(Organization.id)))
                 print(f"✓ 组织数量: {org_count}")

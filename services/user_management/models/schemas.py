@@ -3,11 +3,10 @@ Pydantic schemas for request/response validation.
 """
 
 from datetime import datetime
-from typing import Any, Generic, List, Optional, TypeVar
+from typing import Any, Generic, TypeVar
 from uuid import UUID
 
 from pydantic import BaseModel, EmailStr, Field, field_validator
-
 
 # Generic type for paginated responses
 T = TypeVar("T")
@@ -31,7 +30,7 @@ class ErrorResponse(BaseModel):
 class PaginatedResponse(BaseModel, Generic[T]):
     """Generic paginated response."""
 
-    items: List[T]
+    items: list[T]
     total: int
     page: int
     size: int
@@ -48,7 +47,7 @@ class LoginRequest(BaseModel):
 
     username: str = Field(..., min_length=3, max_length=100)
     password: str = Field(..., min_length=8)
-    organization_slug: Optional[str] = Field(None, max_length=100)
+    organization_slug: str | None = Field(None, max_length=100)
 
 
 class TokenResponse(BaseModel):
@@ -93,8 +92,8 @@ class RegisterRequest(BaseModel):
     username: str = Field(..., min_length=3, max_length=100)
     email: EmailStr
     password: str = Field(..., min_length=8)
-    full_name: Optional[str] = Field(None, max_length=255)
-    organization_slug: Optional[str] = Field(
+    full_name: str | None = Field(None, max_length=255)
+    organization_slug: str | None = Field(
         None,
         max_length=100,
         description="Organization slug to join. If not provided, user will be added to default organization.",
@@ -135,8 +134,8 @@ class OrganizationBase(BaseModel):
 
     name: str = Field(..., min_length=1, max_length=255)
     slug: str = Field(..., min_length=1, max_length=100)
-    description: Optional[str] = None
-    logo_url: Optional[str] = None
+    description: str | None = None
+    logo_url: str | None = None
     settings: dict[str, Any] = Field(default_factory=dict)
 
 
@@ -149,11 +148,11 @@ class OrganizationCreate(OrganizationBase):
 class OrganizationUpdate(BaseModel):
     """Organization update schema."""
 
-    name: Optional[str] = Field(None, min_length=1, max_length=255)
-    description: Optional[str] = None
-    logo_url: Optional[str] = None
-    settings: Optional[dict[str, Any]] = None
-    is_active: Optional[bool] = None
+    name: str | None = Field(None, min_length=1, max_length=255)
+    description: str | None = None
+    logo_url: str | None = None
+    settings: dict[str, Any] | None = None
+    is_active: bool | None = None
 
 
 class OrganizationResponse(OrganizationBase):
@@ -163,7 +162,7 @@ class OrganizationResponse(OrganizationBase):
     is_active: bool
     created_at: datetime
     updated_at: datetime
-    user_count: Optional[int] = None
+    user_count: int | None = None
 
     model_config = {"from_attributes": True}
 
@@ -184,7 +183,7 @@ class RoleBase(BaseModel):
 
     name: str = Field(..., min_length=1, max_length=100)
     slug: str = Field(..., min_length=1, max_length=100)
-    description: Optional[str] = None
+    description: str | None = None
     permissions: dict[str, Any] = Field(default_factory=dict)
 
 
@@ -197,9 +196,9 @@ class RoleCreate(RoleBase):
 class RoleUpdate(BaseModel):
     """Role update schema."""
 
-    name: Optional[str] = Field(None, min_length=1, max_length=100)
-    description: Optional[str] = None
-    permissions: Optional[dict[str, Any]] = None
+    name: str | None = Field(None, min_length=1, max_length=100)
+    description: str | None = None
+    permissions: dict[str, Any] | None = None
 
 
 class RoleResponse(RoleBase):
@@ -211,7 +210,7 @@ class RoleResponse(RoleBase):
     is_default: bool
     created_at: datetime
     updated_at: datetime
-    user_count: Optional[int] = None
+    user_count: int | None = None
 
     model_config = {"from_attributes": True}
 
@@ -232,7 +231,7 @@ class PermissionBase(BaseModel):
 
     resource: str = Field(..., min_length=1, max_length=100)
     action: str = Field(..., min_length=1, max_length=100)
-    description: Optional[str] = None
+    description: str | None = None
 
 
 class PermissionCreate(PermissionBase):
@@ -253,7 +252,7 @@ class PermissionResponse(PermissionBase):
 class PermissionListResponse(BaseModel):
     """Permission list response."""
 
-    items: List[PermissionResponse]
+    items: list[PermissionResponse]
 
 
 # ==========================================
@@ -266,9 +265,9 @@ class UserBase(BaseModel):
 
     username: str = Field(..., min_length=3, max_length=100)
     email: EmailStr
-    full_name: Optional[str] = Field(None, max_length=255)
-    phone: Optional[str] = Field(None, max_length=50)
-    avatar_url: Optional[str] = None
+    full_name: str | None = Field(None, max_length=255)
+    phone: str | None = Field(None, max_length=50)
+    avatar_url: str | None = None
     settings: dict[str, Any] = Field(default_factory=dict)
 
 
@@ -277,7 +276,7 @@ class UserCreate(UserBase):
 
     password: str = Field(..., min_length=8)
     organization_id: int
-    role_ids: List[int] = Field(default_factory=list)
+    role_ids: list[int] = Field(default_factory=list)
 
     @field_validator("password")
     @classmethod
@@ -297,12 +296,12 @@ class UserCreate(UserBase):
 class UserUpdate(BaseModel):
     """User update schema."""
 
-    email: Optional[EmailStr] = None
-    full_name: Optional[str] = Field(None, max_length=255)
-    phone: Optional[str] = Field(None, max_length=50)
-    avatar_url: Optional[str] = None
-    settings: Optional[dict[str, Any]] = None
-    role_ids: Optional[List[int]] = None
+    email: EmailStr | None = None
+    full_name: str | None = Field(None, max_length=255)
+    phone: str | None = Field(None, max_length=50)
+    avatar_url: str | None = None
+    settings: dict[str, Any] | None = None
+    role_ids: list[int] | None = None
 
 
 class UserResponse(UserBase):
@@ -312,13 +311,13 @@ class UserResponse(UserBase):
     organization_id: int
     is_active: bool
     is_locked: bool
-    last_login_at: Optional[datetime] = None
+    last_login_at: datetime | None = None
     created_at: datetime
     updated_at: datetime
-    roles: List[str] = Field(default_factory=list)
-    permissions: List[str] = Field(default_factory=list)
-    current_organization: Optional[OrganizationResponse] = None
-    organizations: List[OrganizationResponse] = Field(default_factory=list)
+    roles: list[str] = Field(default_factory=list)
+    permissions: list[str] = Field(default_factory=list)
+    current_organization: OrganizationResponse | None = None
+    organizations: list[OrganizationResponse] = Field(default_factory=list)
 
     model_config = {"from_attributes": True}
 
@@ -348,19 +347,19 @@ class AuditLogResponse(BaseModel):
     """Audit log response schema."""
 
     id: int
-    user_id: Optional[UUID] = None
-    user_name: Optional[str] = None
-    organization_id: Optional[int] = None
-    organization_name: Optional[str] = None
+    user_id: UUID | None = None
+    user_name: str | None = None
+    organization_id: int | None = None
+    organization_name: str | None = None
     action: str
-    resource_type: Optional[str] = None
-    resource_id: Optional[str] = None
-    old_values: Optional[dict[str, Any]] = None
-    new_values: Optional[dict[str, Any]] = None
-    ip_address: Optional[str] = None
-    user_agent: Optional[str] = None
-    status: Optional[str] = None
-    error_message: Optional[str] = None
+    resource_type: str | None = None
+    resource_id: str | None = None
+    old_values: dict[str, Any] | None = None
+    new_values: dict[str, Any] | None = None
+    ip_address: str | None = None
+    user_agent: str | None = None
+    status: str | None = None
+    error_message: str | None = None
     created_at: datetime
 
     model_config = {"from_attributes": True}
@@ -383,19 +382,19 @@ class UserProfileResponse(BaseModel):
     id: UUID
     username: str
     email: EmailStr
-    full_name: Optional[str] = None
-    phone: Optional[str] = None
-    avatar_url: Optional[str] = None
+    full_name: str | None = None
+    phone: str | None = None
+    avatar_url: str | None = None
     settings: dict[str, Any] = Field(default_factory=dict)
     organization_id: int
-    organization_name: Optional[str] = None
+    organization_name: str | None = None
     is_active: bool
     is_locked: bool
-    last_login_at: Optional[datetime] = None
+    last_login_at: datetime | None = None
     created_at: datetime
     updated_at: datetime
-    roles: List[RoleResponse] = Field(default_factory=list)
-    permissions: List[str] = Field(default_factory=list)
+    roles: list[RoleResponse] = Field(default_factory=list)
+    permissions: list[str] = Field(default_factory=list)
 
     model_config = {"from_attributes": True}
 
@@ -403,14 +402,14 @@ class UserProfileResponse(BaseModel):
 class UserProfileUpdate(BaseModel):
     """User profile update schema for /users/me/profile endpoint."""
 
-    full_name: Optional[str] = Field(None, max_length=100, description="显示名称不能超过 100 字符")
-    phone: Optional[str] = Field(None, max_length=50)
-    email: Optional[EmailStr] = None
-    settings: Optional[dict[str, Any]] = None
+    full_name: str | None = Field(None, max_length=100, description="显示名称不能超过 100 字符")
+    phone: str | None = Field(None, max_length=50)
+    email: EmailStr | None = None
+    settings: dict[str, Any] | None = None
 
     @field_validator("full_name")
     @classmethod
-    def validate_full_name_length(cls, v: Optional[str]) -> Optional[str]:
+    def validate_full_name_length(cls, v: str | None) -> str | None:
         """Validate full_name length."""
         if v is not None and len(v) > 100:
             raise ValueError("显示名称不能超过 100 字符")

@@ -10,10 +10,11 @@ import asyncio
 import functools
 import os
 import time
+from collections.abc import Callable
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from enum import Enum
-from typing import Any, Callable, Dict, List, Optional, TypeVar
+from typing import Any, TypeVar
 
 T = TypeVar("T")
 
@@ -34,9 +35,9 @@ class MetricConfig:
     name: str
     description: str
     metric_type: MetricType
-    labels: List[str] = field(default_factory=list)
-    buckets: Optional[List[float]] = None  # For histograms
-    quantiles: Optional[List[float]] = None  # For summaries
+    labels: list[str] = field(default_factory=list)
+    buckets: list[float] | None = None  # For histograms
+    quantiles: list[float] | None = None  # For summaries
     namespace: str = "gmcp"
     subsystem: str = ""
 
@@ -92,7 +93,7 @@ class MetricsRegistry:
         self.namespace = namespace
         self.subsystem = service_name.replace("-", "_")
         self.multiprocess_mode = multiprocess_mode
-        self._metrics: Dict[str, Any] = {}
+        self._metrics: dict[str, Any] = {}
         self._prometheus_available = False
 
         self._setup_prometheus()
@@ -123,7 +124,7 @@ class MetricsRegistry:
         self,
         name: str,
         description: str,
-        labels: Optional[List[str]] = None,
+        labels: list[str] | None = None,
     ) -> Any:
         """
         Create or get a Counter metric.
@@ -159,7 +160,7 @@ class MetricsRegistry:
         self,
         name: str,
         description: str,
-        labels: Optional[List[str]] = None,
+        labels: list[str] | None = None,
     ) -> Any:
         """
         Create or get a Gauge metric.
@@ -195,8 +196,8 @@ class MetricsRegistry:
         self,
         name: str,
         description: str,
-        labels: Optional[List[str]] = None,
-        buckets: Optional[List[float]] = None,
+        labels: list[str] | None = None,
+        buckets: list[float] | None = None,
     ) -> Any:
         """
         Create or get a Histogram metric.
@@ -234,7 +235,7 @@ class MetricsRegistry:
         self,
         name: str,
         description: str,
-        labels: Optional[List[str]] = None,
+        labels: list[str] | None = None,
     ) -> Any:
         """
         Create or get a Summary metric.
@@ -292,7 +293,7 @@ class MetricsRegistry:
 class StubMetric:
     """Stub metric for when prometheus_client is not available."""
 
-    def __init__(self, name: str, labels: List[str]):
+    def __init__(self, name: str, labels: list[str]):
         self.name = name
         self._labels = labels
 
@@ -327,7 +328,7 @@ class StubHistogram(StubMetric):
 
 
 # Global registry instance (can be initialized per service)
-_default_registry: Optional[MetricsRegistry] = None
+_default_registry: MetricsRegistry | None = None
 
 
 def init_metrics(
@@ -365,9 +366,9 @@ def get_registry() -> MetricsRegistry:
 
 def timed(
     histogram: Any = None,
-    metric_name: Optional[str] = None,
-    labels: Optional[Dict[str, str]] = None,
-    buckets: Optional[List[float]] = None,
+    metric_name: str | None = None,
+    labels: dict[str, str] | None = None,
+    buckets: list[float] | None = None,
 ):
     """
     Decorator to time function execution and record to histogram.
@@ -443,8 +444,8 @@ def timed(
 
 def counted(
     counter: Any = None,
-    metric_name: Optional[str] = None,
-    labels: Optional[Dict[str, str]] = None,
+    metric_name: str | None = None,
+    labels: dict[str, str] | None = None,
     count_exceptions: bool = True,
 ):
     """
@@ -514,7 +515,7 @@ def counted(
 
 
 @contextmanager
-def measure_time(histogram: Any, labels: Optional[Dict[str, str]] = None):
+def measure_time(histogram: Any, labels: dict[str, str] | None = None):
     """
     Context manager to measure and record execution time.
 

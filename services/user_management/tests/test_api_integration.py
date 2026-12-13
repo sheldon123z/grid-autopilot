@@ -7,7 +7,6 @@ and CRUD operations across all services.
 
 import pytest
 from httpx import AsyncClient
-
 from main import app
 from utils.jwt import create_access_token
 

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """
 Result Validation for Agent Outputs.
 
@@ -8,13 +7,14 @@ consistency, confidence thresholds, and schema compliance.
 
 from __future__ import annotations
 
-import json
-import re
-from dataclasses import dataclass, field as dataclass_field
-from typing import Any, Callable, Optional
+from collections.abc import Callable
+from dataclasses import dataclass
+from dataclasses import field as dataclass_field
+from typing import Any
 
 try:
     import jsonschema
+
     HAS_JSONSCHEMA = True
 except ImportError:
     HAS_JSONSCHEMA = False
@@ -35,15 +35,15 @@ class ValidationError(Exception):
     """
 
     message: str
-    field_name: Optional[str] = None
+    field_name: str | None = None
     check_type: str = "unknown"
-    expected: Optional[Any] = None
-    actual: Optional[Any] = None
+    expected: Any | None = None
+    actual: Any | None = None
     details: dict[str, Any] = dataclass_field(default_factory=dict)
 
     # Alias for backwards compatibility
     @property
-    def field(self) -> Optional[str]:
+    def field(self) -> str | None:
         return self.field_name
 
     def __str__(self) -> str:
@@ -109,7 +109,7 @@ class ResultValidator:
     def __init__(
         self,
         default_confidence_threshold: float = 0.7,
-        custom_validators: Optional[dict[str, Callable[[Any], bool]]] = None,
+        custom_validators: dict[str, Callable[[Any], bool]] | None = None,
     ):
         """
         Initialize the validator.
@@ -176,7 +176,7 @@ class ResultValidator:
     def check_consistency(
         self,
         data: dict[str, Any],
-        rules: Optional[dict[str, dict[str, Any]]] = None,
+        rules: dict[str, dict[str, Any]] | None = None,
     ) -> ValidationResult:
         """
         Check numerical data consistency.
@@ -275,7 +275,7 @@ class ResultValidator:
     def check_confidence(
         self,
         data: dict[str, Any],
-        threshold: Optional[float] = None,
+        threshold: float | None = None,
         confidence_field: str = "confidence",
     ) -> ValidationResult:
         """
@@ -296,9 +296,7 @@ class ResultValidator:
         confidence = self._get_nested_value(data, confidence_field)
 
         if confidence is None:
-            warnings.append(
-                f"Confidence field '{confidence_field}' not found, cannot validate"
-            )
+            warnings.append(f"Confidence field '{confidence_field}' not found, cannot validate")
             return ValidationResult(
                 is_valid=True,  # Not a failure if field is missing
                 errors=errors,
@@ -402,12 +400,12 @@ class ResultValidator:
     def validate(
         self,
         data: dict[str, Any],
-        required_fields: Optional[list[str]] = None,
-        result_type: Optional[str] = None,
-        confidence_threshold: Optional[float] = None,
-        consistency_rules: Optional[dict[str, dict[str, Any]]] = None,
-        schema: Optional[dict[str, Any]] = None,
-        custom_checks: Optional[list[Callable[[dict], ValidationResult]]] = None,
+        required_fields: list[str] | None = None,
+        result_type: str | None = None,
+        confidence_threshold: float | None = None,
+        consistency_rules: dict[str, dict[str, Any]] | None = None,
+        schema: dict[str, Any] | None = None,
+        custom_checks: list[Callable[[dict], ValidationResult]] | None = None,
     ) -> ValidationResult:
         """
         Run all applicable validations on the data.
@@ -502,7 +500,7 @@ class ResultValidator:
         self,
         data: dict[str, Any],
         path: str,
-    ) -> Optional[Any]:
+    ) -> Any | None:
         """Get a nested value using dot notation path."""
         keys = path.split(".")
         current = data

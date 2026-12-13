@@ -9,7 +9,7 @@ import logging
 import re
 import uuid
 from datetime import datetime, timedelta
-from typing import Any, Dict, List, Optional
+from typing import Any
 
 from ..models.memory import (
     MemoryCategory,
@@ -68,10 +68,10 @@ class MemoryManager:
         self.enable_audit = enable_audit
 
         # In-memory cache for development/testing
-        self._session_cache: Dict[str, SessionMemory] = {}
-        self._project_cache: Dict[str, ProjectMemory] = {}
-        self._memory_entries: Dict[str, MemoryEntry] = {}
-        self._operation_logs: List[MemoryOperationLog] = []
+        self._session_cache: dict[str, SessionMemory] = {}
+        self._project_cache: dict[str, ProjectMemory] = {}
+        self._memory_entries: dict[str, MemoryEntry] = {}
+        self._operation_logs: list[MemoryOperationLog] = []
 
     def _generate_id(self) -> str:
         """Generate a unique ID."""
@@ -100,9 +100,9 @@ class MemoryManager:
         memory_type: MemoryType,
         memory_id: str,
         user_id: str,
-        session_id: Optional[str] = None,
-        project_id: Optional[str] = None,
-        details: Optional[Dict[str, Any]] = None,
+        session_id: str | None = None,
+        project_id: str | None = None,
+        details: dict[str, Any] | None = None,
         sensitive_masked: bool = False,
     ) -> None:
         """Log a memory operation for audit trail."""
@@ -134,7 +134,7 @@ class MemoryManager:
         value: Any,
         user_id: str,
         category: MemoryCategory = MemoryCategory.CONTEXT,
-        expires_in_hours: Optional[int] = 24,
+        expires_in_hours: int | None = 24,
     ) -> MemoryEntry:
         """
         Save a memory entry at session level.
@@ -199,7 +199,7 @@ class MemoryManager:
         session_id: str,
         key: str,
         user_id: str,
-    ) -> Optional[MemoryEntry]:
+    ) -> MemoryEntry | None:
         """
         Retrieve a session memory entry by key.
 
@@ -244,7 +244,7 @@ class MemoryManager:
         self,
         session_id: str,
         user_id: str,
-    ) -> List[MemoryEntry]:
+    ) -> list[MemoryEntry]:
         """Get all non-expired memories for a session."""
         if session_id not in self._session_cache:
             return []
@@ -334,7 +334,7 @@ class MemoryManager:
         self,
         project_id: str,
         key: str,
-    ) -> Optional[Any]:
+    ) -> Any | None:
         """
         Retrieve a project memory value by key.
 
@@ -358,17 +358,17 @@ class MemoryManager:
 
         return None
 
-    async def get_project(self, project_id: str) -> Optional[ProjectMemory]:
+    async def get_project(self, project_id: str) -> ProjectMemory | None:
         """Get the full project memory container."""
         return self._project_cache.get(project_id)
 
     async def search_related_memory(
         self,
         query: str,
-        session_id: Optional[str] = None,
-        project_id: Optional[str] = None,
+        session_id: str | None = None,
+        project_id: str | None = None,
         limit: int = 10,
-    ) -> List[MemorySearchResult]:
+    ) -> list[MemorySearchResult]:
         """
         Search for memories semantically related to the query.
 
@@ -384,7 +384,7 @@ class MemoryManager:
         Returns:
             List of search results with relevance scores
         """
-        results: List[MemorySearchResult] = []
+        results: list[MemorySearchResult] = []
         query_lower = query.lower()
         query_words = set(query_lower.split())
 
@@ -521,7 +521,7 @@ class MemoryManager:
         memory_id: str,
         value: Any,
         user_id: str,
-    ) -> Optional[MemoryEntry]:
+    ) -> MemoryEntry | None:
         """
         Update a memory entry's value.
 
@@ -562,11 +562,11 @@ class MemoryManager:
 
     async def get_operation_logs(
         self,
-        user_id: Optional[str] = None,
-        session_id: Optional[str] = None,
-        project_id: Optional[str] = None,
+        user_id: str | None = None,
+        session_id: str | None = None,
+        project_id: str | None = None,
         limit: int = 100,
-    ) -> List[MemoryOperationLog]:
+    ) -> list[MemoryOperationLog]:
         """Get memory operation logs for audit purposes."""
         logs = self._operation_logs
 

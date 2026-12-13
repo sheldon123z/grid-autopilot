@@ -1,8 +1,8 @@
 """Tests for FCDS diagnosis fault_locator.py."""
 
-import pytest
 from datetime import datetime
 
+import pytest
 from fault_locator import (
     FaultLocation,
     FaultLocator,

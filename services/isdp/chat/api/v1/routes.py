@@ -3,7 +3,7 @@
 import json
 import sys
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any
 
 # Add shared module paths
 sys.path.insert(0, str((Path(__file__).parents[5] / "shared").resolve()))
@@ -13,7 +13,11 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sse_starlette.sse import EventSourceResponse
 from telemetry import add_span_attribute
 
-from ...models.requests import CreateSessionRequest, SendMessageRequest, UpdateSessionRequest
+from ...models.requests import (
+    CreateSessionRequest,
+    SendMessageRequest,
+    UpdateSessionRequest,
+)
 from ...models.responses import (
     MessageListResponse,
     MessageResponse,
@@ -143,7 +147,7 @@ async def get_messages(
     service: ChatService = Depends(get_chat_service),
     limit: int = Query(50, ge=1, le=200),
     offset: int = Query(0, ge=0),
-    before: Optional[str] = Query(None, description="Cursor: return messages older than this ID"),
+    before: str | None = Query(None, description="Cursor: return messages older than this ID"),
 ) -> MessageListResponse:
     """Get messages for a session with pagination.
 
@@ -154,9 +158,7 @@ async def get_messages(
     add_span_attribute("user_id", current_user.user_id)
     add_span_attribute("organization_id", str(current_user.organization_id))
 
-    messages, total = await service.get_messages(
-        session_id, limit, offset, before_id=before
-    )
+    messages, total = await service.get_messages(session_id, limit, offset, before_id=before)
     # For cursor-based pagination, check if there are more messages before the oldest returned
     if before:
         has_more = len(messages) == limit  # If we got full limit, likely more exist

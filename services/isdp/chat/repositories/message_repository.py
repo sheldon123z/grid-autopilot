@@ -1,6 +1,6 @@
 """Message repository for chat service."""
 
-from typing import Any, Optional
+from typing import Any
 
 import asyncpg
 
@@ -16,9 +16,9 @@ class MessageRepository:
         session_id: str,
         role: str,
         content: str,
-        tokens_used: Optional[int] = None,
-        latency_ms: Optional[float] = None,
-        metadata: Optional[dict[str, Any]] = None,
+        tokens_used: int | None = None,
+        latency_ms: float | None = None,
+        metadata: dict[str, Any] | None = None,
     ) -> dict:
         query = """
             INSERT INTO chat_messages (session_id, role, content, tokens_used, latency_ms, metadata)
@@ -42,7 +42,7 @@ class MessageRepository:
         session_id: str,
         limit: int,
         offset: int = 0,
-        before_id: Optional[str] = None,
+        before_id: str | None = None,
     ) -> tuple[list[dict], int]:
         """Get messages with optional cursor-based pagination.
 

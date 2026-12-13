@@ -7,7 +7,6 @@ Verifies that all services have authentication properly integrated.
 
 import re
 from pathlib import Path
-from typing import Dict, Tuple
 
 # All services that should have auth
 ALL_SERVICES = [
@@ -36,7 +35,7 @@ ALL_SERVICES = [
 ]
 
 
-def check_jwt_in_config(config_path: Path) -> Tuple[bool, str]:
+def check_jwt_in_config(config_path: Path) -> tuple[bool, str]:
     """Check if config has JWT secret key."""
     if not config_path.exists():
         return False, "Config file not found"
@@ -49,7 +48,7 @@ def check_jwt_in_config(config_path: Path) -> Tuple[bool, str]:
     return False, "JWT secret key MISSING"
 
 
-def check_auth_imports(main_path: Path) -> Tuple[bool, str]:
+def check_auth_imports(main_path: Path) -> tuple[bool, str]:
     """Check if main.py has auth imports."""
     if not main_path.exists():
         return False, "Main file not found"
@@ -67,7 +66,7 @@ def check_auth_imports(main_path: Path) -> Tuple[bool, str]:
         return False, "Auth imports MISSING"
 
 
-def check_auth_setup_in_lifespan(main_path: Path) -> Tuple[bool, str]:
+def check_auth_setup_in_lifespan(main_path: Path) -> tuple[bool, str]:
     """Check if lifespan has auth setup."""
     if not main_path.exists():
         return False, "Main file not found"
@@ -88,7 +87,7 @@ def check_auth_setup_in_lifespan(main_path: Path) -> Tuple[bool, str]:
     return False, "Auth setup MISSING"
 
 
-def check_protected_routes(main_path: Path) -> Tuple[bool, str, int, int]:
+def check_protected_routes(main_path: Path) -> tuple[bool, str, int, int]:
     """Check if API routes have authentication."""
     if not main_path.exists():
         return False, "Main file not found", 0, 0
@@ -129,7 +128,7 @@ def check_protected_routes(main_path: Path) -> Tuple[bool, str, int, int]:
         )
 
 
-def verify_service(service_path: str, repo_root: Path) -> Dict[str, any]:
+def verify_service(service_path: str, repo_root: Path) -> dict[str, any]:
     """Verify authentication integration for a single service."""
     service_dir = repo_root / service_path
     service_name = service_path.replace("services/", "")
@@ -173,7 +172,7 @@ def verify_service(service_path: str, repo_root: Path) -> Dict[str, any]:
     return result
 
 
-def print_service_result(result: Dict[str, any]):
+def print_service_result(result: dict[str, any]):
     """Print verification result for a service."""
     status = "✅" if result["overall"] else "⚠️ "
     print(f"\n{status} {result['service']}")

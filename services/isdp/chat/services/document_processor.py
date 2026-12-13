@@ -9,7 +9,6 @@ import logging
 import re
 from io import BytesIO
 from pathlib import Path
-from typing import Optional
 
 from ..models.project import (
     ContentStrategy,
@@ -85,9 +84,9 @@ class DocumentProcessor:
 
     def __init__(
         self,
-        config: Optional[DocumentProcessorConfig] = None,
-        embedding_client: Optional[object] = None,
-        llm_client: Optional[object] = None,
+        config: DocumentProcessorConfig | None = None,
+        embedding_client: object | None = None,
+        llm_client: object | None = None,
     ):
         self.config = config or DocumentProcessorConfig()
         self._embedding_client = embedding_client
@@ -167,7 +166,7 @@ class DocumentProcessor:
 
     async def _extract_text(
         self, content: bytes, file_type: str
-    ) -> tuple[str, Optional[DocumentMetadata]]:
+    ) -> tuple[str, DocumentMetadata | None]:
         """Extract text from document content."""
         extractors = {
             "pdf": self._extract_pdf,
@@ -197,7 +196,7 @@ class DocumentProcessor:
             logger.error(f"Extraction failed for {file_type}: {e}")
             return "", None
 
-    async def _extract_pdf(self, content: bytes) -> tuple[str, Optional[DocumentMetadata]]:
+    async def _extract_pdf(self, content: bytes) -> tuple[str, DocumentMetadata | None]:
         """Extract text from PDF."""
         if not HAS_PYPDF2:
             logger.error("PyPDF2 not installed")
@@ -222,7 +221,7 @@ class DocumentProcessor:
             logger.error(f"PDF extraction failed: {e}")
             return "", None
 
-    async def _extract_docx(self, content: bytes) -> tuple[str, Optional[DocumentMetadata]]:
+    async def _extract_docx(self, content: bytes) -> tuple[str, DocumentMetadata | None]:
         """Extract text from DOCX."""
         if not HAS_DOCX:
             logger.error("python-docx not installed")
@@ -242,7 +241,7 @@ class DocumentProcessor:
             logger.error(f"DOCX extraction failed: {e}")
             return "", None
 
-    async def _extract_xlsx(self, content: bytes) -> tuple[str, Optional[DocumentMetadata]]:
+    async def _extract_xlsx(self, content: bytes) -> tuple[str, DocumentMetadata | None]:
         """Extract text from XLSX."""
         if not HAS_OPENPYXL:
             logger.error("openpyxl not installed")
@@ -275,7 +274,7 @@ class DocumentProcessor:
             logger.error(f"XLSX extraction failed: {e}")
             return "", None
 
-    async def _extract_csv(self, content: bytes) -> tuple[str, Optional[DocumentMetadata]]:
+    async def _extract_csv(self, content: bytes) -> tuple[str, DocumentMetadata | None]:
         """Extract text from CSV."""
         try:
             import csv
@@ -305,7 +304,7 @@ class DocumentProcessor:
             logger.error(f"CSV extraction failed: {e}")
             return "", None
 
-    async def _extract_json(self, content: bytes) -> tuple[str, Optional[DocumentMetadata]]:
+    async def _extract_json(self, content: bytes) -> tuple[str, DocumentMetadata | None]:
         """Extract text from JSON."""
         try:
             import json
@@ -322,7 +321,7 @@ class DocumentProcessor:
             logger.error(f"JSON extraction failed: {e}")
             return "", None
 
-    async def _extract_txt(self, content: bytes) -> tuple[str, Optional[DocumentMetadata]]:
+    async def _extract_txt(self, content: bytes) -> tuple[str, DocumentMetadata | None]:
         """Extract text from plain text files."""
         try:
             # Try different encodings
@@ -344,7 +343,7 @@ class DocumentProcessor:
             logger.error(f"TXT extraction failed: {e}")
             return "", None
 
-    async def _extract_cad(self, content: bytes) -> tuple[str, Optional[DocumentMetadata]]:
+    async def _extract_cad(self, content: bytes) -> tuple[str, DocumentMetadata | None]:
         """Extract metadata and text from CAD files (DXF)."""
         if not HAS_EZDXF:
             logger.error("ezdxf not installed")
@@ -381,7 +380,7 @@ class DocumentProcessor:
             logger.error(f"CAD extraction failed: {e}")
             return "", None
 
-    async def _extract_svg(self, content: bytes) -> tuple[str, Optional[DocumentMetadata]]:
+    async def _extract_svg(self, content: bytes) -> tuple[str, DocumentMetadata | None]:
         """Extract text from SVG."""
         try:
             import xml.etree.ElementTree as ET
@@ -526,7 +525,7 @@ class DocumentProcessor:
         except Exception as e:
             logger.error(f"Embedding generation failed: {e}")
 
-    async def _generate_summary(self, text: str) -> Optional[str]:
+    async def _generate_summary(self, text: str) -> str | None:
         """Generate a summary of the document."""
         if not self._llm_client:
             # Simple extractive summary

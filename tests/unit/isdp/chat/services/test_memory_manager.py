@@ -5,12 +5,13 @@ Note: These tests use a simplified mock implementation to avoid
 relative import issues with the actual module.
 """
 
-import pytest
-from datetime import datetime
-from typing import Any, Dict, List, Optional
-from enum import Enum
 import re
 import uuid
+from datetime import datetime
+from enum import Enum
+from typing import Any
+
+import pytest
 
 
 # Mock implementations for testing
@@ -39,7 +40,7 @@ class MemoryEntry:
         entry_id: str = None,
         content: str = "",
         category: MemoryCategory = MemoryCategory.CONVERSATION,
-        metadata: Dict[str, Any] = None,
+        metadata: dict[str, Any] = None,
         created_at: datetime = None,
         expires_at: datetime = None,
     ):
@@ -57,7 +58,7 @@ class SessionMemory:
     def __init__(
         self,
         session_id: str,
-        entries: List[MemoryEntry] = None,
+        entries: list[MemoryEntry] = None,
         created_at: datetime = None,
     ):
         self.session_id = session_id
@@ -71,7 +72,7 @@ class ProjectMemory:
     def __init__(
         self,
         project_id: str,
-        entries: List[MemoryEntry] = None,
+        entries: list[MemoryEntry] = None,
         created_at: datetime = None,
     ):
         self.project_id = project_id
@@ -94,9 +95,9 @@ class MemoryManager:
 
     def __init__(self, enable_audit: bool = True):
         self.enable_audit = enable_audit
-        self._session_cache: Dict[str, SessionMemory] = {}
-        self._project_cache: Dict[str, ProjectMemory] = {}
-        self._audit_log: List[Dict] = []
+        self._session_cache: dict[str, SessionMemory] = {}
+        self._project_cache: dict[str, ProjectMemory] = {}
+        self._audit_log: list[dict] = []
 
     def create_session(self, session_id: str) -> SessionMemory:
         """Create a new session memory."""
@@ -106,7 +107,7 @@ class MemoryManager:
         self._session_cache[session_id] = session
         return session
 
-    def get_session(self, session_id: str) -> Optional[SessionMemory]:
+    def get_session(self, session_id: str) -> SessionMemory | None:
         """Get session memory by ID."""
         return self._session_cache.get(session_id)
 
@@ -115,7 +116,7 @@ class MemoryManager:
         session_id: str,
         content: str,
         category: MemoryCategory = MemoryCategory.CONVERSATION,
-        metadata: Dict[str, Any] = None,
+        metadata: dict[str, Any] = None,
     ) -> MemoryEntry:
         """Add entry to session memory."""
         session = self._session_cache.get(session_id)
@@ -133,9 +134,9 @@ class MemoryManager:
     def get_session_entries(
         self,
         session_id: str,
-        category: Optional[MemoryCategory] = None,
+        category: MemoryCategory | None = None,
         limit: int = 100,
-    ) -> List[MemoryEntry]:
+    ) -> list[MemoryEntry]:
         """Get session entries."""
         session = self._session_cache.get(session_id)
         if not session:
@@ -161,7 +162,7 @@ class MemoryManager:
         self._project_cache[project_id] = project
         return project
 
-    def get_project(self, project_id: str) -> Optional[ProjectMemory]:
+    def get_project(self, project_id: str) -> ProjectMemory | None:
         """Get project memory by ID."""
         return self._project_cache.get(project_id)
 
@@ -170,7 +171,7 @@ class MemoryManager:
         project_id: str,
         content: str,
         category: MemoryCategory = MemoryCategory.ANALYSIS,
-        metadata: Dict[str, Any] = None,
+        metadata: dict[str, Any] = None,
     ) -> MemoryEntry:
         """Add entry to project memory."""
         project = self._project_cache.get(project_id)
@@ -195,10 +196,10 @@ class MemoryManager:
     def search_entries(
         self,
         query: str,
-        session_id: Optional[str] = None,
-        project_id: Optional[str] = None,
+        session_id: str | None = None,
+        project_id: str | None = None,
         limit: int = 10,
-    ) -> List[MemoryEntry]:
+    ) -> list[MemoryEntry]:
         """Search entries by keyword."""
         results = []
         query_lower = query.lower()

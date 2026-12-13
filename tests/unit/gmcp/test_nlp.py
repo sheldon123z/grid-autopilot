@@ -1,7 +1,8 @@
 """Tests for GMCP NLP Service - Standalone Tests."""
 
 import re
-from typing import List, Dict, Any, Optional
+from typing import Any
+
 from pydantic import BaseModel
 
 
@@ -30,19 +31,19 @@ class IntentResult(BaseModel):
 
     intent: str
     confidence: float
-    slots: Dict[str, Any] = {}
+    slots: dict[str, Any] = {}
 
 
 class NLPResponse(BaseModel):
     """NLP analysis response."""
 
-    entities: Optional[List[Entity]] = None
-    relations: Optional[List[Relation]] = None
-    intent: Optional[IntentResult] = None
+    entities: list[Entity] | None = None
+    relations: list[Relation] | None = None
+    intent: IntentResult | None = None
     processing_time_ms: float
 
 
-def extract_mock_entities(text: str) -> List[Entity]:
+def extract_mock_entities(text: str) -> list[Entity]:
     """Extract entities from text using pattern matching."""
     entities = []
 

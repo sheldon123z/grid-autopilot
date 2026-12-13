@@ -8,7 +8,7 @@ that can be assigned to appropriate agent roles.
 import json
 import logging
 from enum import Enum
-from typing import Any, Optional
+from typing import Any
 
 from pydantic import BaseModel, Field
 
@@ -132,9 +132,9 @@ class TaskDecomposer:
 
     def __init__(
         self,
-        config: Optional[DecompositionConfig] = None,
-        llm_client: Optional[Any] = None,
-        available_tools: Optional[list[str]] = None,
+        config: DecompositionConfig | None = None,
+        llm_client: Any | None = None,
+        available_tools: list[str] | None = None,
     ):
         """Initialize task decomposer.
 
@@ -158,8 +158,8 @@ class TaskDecomposer:
     async def decompose(
         self,
         task: str,
-        context: Optional[dict[str, Any]] = None,
-        strategy: Optional[DecompositionStrategy] = None,
+        context: dict[str, Any] | None = None,
+        strategy: DecompositionStrategy | None = None,
     ) -> DecompositionResult:
         """Decompose a task into subtasks.
 

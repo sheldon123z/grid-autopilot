@@ -6,7 +6,7 @@ recent messages, session memories, and project preferences.
 """
 
 import logging
-from typing import Any, Dict, List, Optional
+from typing import Any
 
 from ..models.memory import (
     ContextWindow,
@@ -67,7 +67,7 @@ class ContextBuilder:
             tokens += self._estimate_tokens(str(entry.value))
         return tokens
 
-    def _estimate_message_tokens(self, message: Dict[str, Any]) -> int:
+    def _estimate_message_tokens(self, message: dict[str, Any]) -> int:
         """Estimate tokens for a chat message."""
         tokens = 4  # Message overhead
         if "content" in message:
@@ -81,8 +81,8 @@ class ContextBuilder:
         session_id: str,
         user_id: str,
         query: str,
-        messages: Optional[List[Dict[str, Any]]] = None,
-        project_id: Optional[str] = None,
+        messages: list[dict[str, Any]] | None = None,
+        project_id: str | None = None,
         include_memories: bool = True,
         memory_limit: int = 10,
     ) -> ContextWindow:
@@ -253,8 +253,8 @@ class ContextBuilder:
         session_id: str,
         user_id: str,
         query: str,
-        messages: Optional[List[Dict[str, Any]]] = None,
-        project_id: Optional[str] = None,
+        messages: list[dict[str, Any]] | None = None,
+        project_id: str | None = None,
     ) -> tuple[ContextWindow, str]:
         """
         Build context and format it in one call.

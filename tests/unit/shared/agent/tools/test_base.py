@@ -10,14 +10,13 @@ Tests include:
 """
 
 import pytest
-from unittest.mock import MagicMock, AsyncMock, patch
 
 from shared.agent.tools.base import (
-    ToolStatus,
-    ToolResult,
-    ToolInput,
-    Tool,
     FunctionTool,
+    Tool,
+    ToolInput,
+    ToolResult,
+    ToolStatus,
 )
 
 
@@ -140,6 +139,7 @@ class TestTool:
     @pytest.fixture
     def sample_tool(self):
         """Create a concrete implementation for testing"""
+
         class SampleTool(Tool[str]):
             async def execute(self, input_data: ToolInput) -> ToolResult[str]:
                 query = input_data.context.get("query", "")
@@ -157,6 +157,7 @@ class TestTool:
 
     def test_custom_initialization(self):
         """Test tool with custom parameters"""
+
         class CustomTool(Tool[str]):
             async def execute(self, input_data: ToolInput) -> ToolResult[str]:
                 return ToolResult.success("test")
@@ -203,6 +204,7 @@ class TestTool:
     @pytest.mark.asyncio
     async def test_tool_call_handles_exception(self):
         """Test tool call handles exceptions gracefully"""
+
         class FailingTool(Tool[str]):
             async def execute(self, input_data: ToolInput) -> ToolResult[str]:
                 raise ValueError("Intentional error")
@@ -244,6 +246,7 @@ class TestFunctionTool:
 
     def test_wrap_sync_function(self):
         """Test wrapping a synchronous function"""
+
         def my_func(name: str) -> str:
             return f"Hello, {name}"
 
@@ -258,6 +261,7 @@ class TestFunctionTool:
 
     def test_wrap_async_function(self):
         """Test wrapping an async function"""
+
         async def my_async_func(query: str) -> str:
             return f"Searching: {query}"
 
@@ -272,6 +276,7 @@ class TestFunctionTool:
     @pytest.mark.asyncio
     async def test_execute_sync_function(self):
         """Test executing wrapped sync function"""
+
         def add(a: int, b: int) -> int:
             return a + b
 
@@ -289,6 +294,7 @@ class TestFunctionTool:
     @pytest.mark.asyncio
     async def test_execute_async_function(self):
         """Test executing wrapped async function"""
+
         async def fetch(url: str) -> str:
             return f"Fetched: {url}"
 
@@ -306,6 +312,7 @@ class TestFunctionTool:
     @pytest.mark.asyncio
     async def test_execute_handles_exception(self):
         """Test exception handling in wrapped function"""
+
         def failing_func():
             raise RuntimeError("Function failed")
 
@@ -322,6 +329,7 @@ class TestFunctionTool:
 
     def test_get_input_schema_from_signature(self):
         """Test input schema is derived from function signature"""
+
         def process(text: str, count: int, flag: bool = True) -> str:
             return text
 
@@ -342,6 +350,7 @@ class TestFunctionTool:
 
     def test_python_type_to_json(self):
         """Test type conversion"""
+
         def func(s: str, i: int, f: float, b: bool, l: list, d: dict):
             pass
 
@@ -357,6 +366,7 @@ class TestFunctionTool:
     @pytest.mark.asyncio
     async def test_execute_with_tool_input(self):
         """Test execution using ToolInput object"""
+
         def greet(name: str) -> str:
             return f"Hello, {name}!"
 

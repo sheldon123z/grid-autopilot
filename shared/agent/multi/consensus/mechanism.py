@@ -7,7 +7,6 @@ resolving conflicts between agent opinions.
 
 import logging
 from enum import Enum
-from typing import Optional
 
 from pydantic import BaseModel, Field
 
@@ -39,7 +38,7 @@ class Vote(BaseModel):
     role: RoleType
     vote_type: VoteType
     confidence: float = Field(0.8, ge=0.0, le=1.0)
-    reasoning: Optional[str] = None
+    reasoning: str | None = None
     weight: float = Field(1.0, ge=0.0)
 
 
@@ -51,7 +50,7 @@ class ConsensusResult(BaseModel):
     votes: list[Vote] = Field(default_factory=list)
     confidence: float = 0.8
     tie_broken: bool = False
-    tie_break_method: Optional[str] = None
+    tie_break_method: str | None = None
     dissenting_views: list[str] = Field(default_factory=list)
 
 
@@ -70,7 +69,7 @@ class ConsensusConfig(BaseModel):
 class ConsensusMechanism:
     """Mechanism for resolving conflicts between agents."""
 
-    def __init__(self, config: Optional[ConsensusConfig] = None):
+    def __init__(self, config: ConsensusConfig | None = None):
         """Initialize consensus mechanism.
 
         Args:
@@ -88,7 +87,7 @@ class ConsensusMechanism:
         self,
         outputs: list[RoleOutput],
         conflict_type: ConflictType,
-        options: Optional[list[str]] = None,
+        options: list[str] | None = None,
     ) -> ConsensusResult:
         """Resolve conflicts using consensus mechanism.
 

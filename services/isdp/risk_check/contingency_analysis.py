@@ -10,7 +10,6 @@ import copy
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 from enum import Enum
-from typing import List, Optional
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -118,7 +117,7 @@ class ContingencyCase(BaseModel):
         ...,
         description="Type of contingency",
     )
-    outaged_elements: List[str] = Field(
+    outaged_elements: list[str] = Field(
         default_factory=list,
         description="List of element IDs that are outaged",
     )
@@ -154,7 +153,7 @@ class ContingencyResult(BaseModel):
         ...,
         description="Type of contingency",
     )
-    outaged_elements: List[str] = Field(
+    outaged_elements: list[str] = Field(
         default_factory=list,
         description="List of outaged element IDs",
     )
@@ -166,7 +165,7 @@ class ContingencyResult(BaseModel):
         default=ContingencySeverity.NORMAL,
         description="Severity classification of the contingency outcome",
     )
-    violations: List[SecurityViolation] = Field(
+    violations: list[SecurityViolation] = Field(
         default_factory=list,
         description="List of security violations",
     )
@@ -181,15 +180,15 @@ class ContingencyResult(BaseModel):
     )
 
     # Post-contingency power flow summary
-    min_voltage_pu: Optional[float] = Field(
+    min_voltage_pu: float | None = Field(
         default=None,
         description="Minimum voltage after contingency",
     )
-    max_voltage_pu: Optional[float] = Field(
+    max_voltage_pu: float | None = Field(
         default=None,
         description="Maximum voltage after contingency",
     )
-    max_loading_pct: Optional[float] = Field(
+    max_loading_pct: float | None = Field(
         default=None,
         description="Maximum line loading after contingency",
     )
@@ -204,7 +203,7 @@ class ContingencyResult(BaseModel):
         ge=0.0,
         description="Time to analyze this contingency in milliseconds",
     )
-    error_message: Optional[str] = Field(
+    error_message: str | None = Field(
         default=None,
         description="Error message if analysis failed",
     )
@@ -252,21 +251,21 @@ class ContingencyAnalysisResult(BaseModel):
         description="Number of cases classified as severe",
     )
 
-    results: List[ContingencyResult] = Field(
+    results: list[ContingencyResult] = Field(
         default_factory=list,
         description="Results for each contingency case",
     )
 
     # Sorted summary lists
-    worst_voltage_cases: List[str] = Field(
+    worst_voltage_cases: list[str] = Field(
         default_factory=list,
         description="Case IDs sorted by worst voltage violation",
     )
-    worst_loading_cases: List[str] = Field(
+    worst_loading_cases: list[str] = Field(
         default_factory=list,
         description="Case IDs sorted by worst loading violation",
     )
-    non_convergent_cases: List[str] = Field(
+    non_convergent_cases: list[str] = Field(
         default_factory=list,
         description="Case IDs that did not converge",
     )
@@ -281,14 +280,14 @@ class ContingencyAnalysisResult(BaseModel):
         description="Whether system is N-1 secure (no critical/severe cases)",
     )
 
-    def get_result_by_case_id(self, case_id: str) -> Optional[ContingencyResult]:
+    def get_result_by_case_id(self, case_id: str) -> ContingencyResult | None:
         """Find a contingency result by case ID."""
         for result in self.results:
             if result.case_id == case_id:
                 return result
         return None
 
-    def get_results_by_severity(self, severity: ContingencySeverity) -> List[ContingencyResult]:
+    def get_results_by_severity(self, severity: ContingencySeverity) -> list[ContingencyResult]:
         """Get all results with a specific severity."""
         return [r for r in self.results if r.severity == severity]
 
@@ -303,8 +302,8 @@ class ContingencyAnalyzer:
 
     def __init__(
         self,
-        config: Optional[ContingencyConfig] = None,
-        power_flow_config: Optional[PowerFlowConfig] = None,
+        config: ContingencyConfig | None = None,
+        power_flow_config: PowerFlowConfig | None = None,
     ):
         """
         Initialize the contingency analyzer.
@@ -325,7 +324,7 @@ class ContingencyAnalyzer:
         self.max_loading_pct = 100.0  # Normal rating
         self.emergency_loading_pct = 120.0  # Short-term emergency rating
 
-    def generate_n1_cases(self, base_case: PowerFlowInput) -> List[ContingencyCase]:
+    def generate_n1_cases(self, base_case: PowerFlowInput) -> list[ContingencyCase]:
         """
         Generate N-1 contingency cases from base case.
 
@@ -398,7 +397,7 @@ class ContingencyAnalyzer:
     def analyze_n1(
         self,
         base_case: PowerFlowInput,
-        base_result: Optional[PowerFlowResult] = None,
+        base_result: PowerFlowResult | None = None,
     ) -> ContingencyAnalysisResult:
         """
         Perform N-1 contingency analysis.
@@ -479,7 +478,7 @@ class ContingencyAnalyzer:
     async def analyze_n1_async(
         self,
         base_case: PowerFlowInput,
-        base_result: Optional[PowerFlowResult] = None,
+        base_result: PowerFlowResult | None = None,
     ) -> ContingencyAnalysisResult:
         """
         Perform N-1 contingency analysis asynchronously.
@@ -617,7 +616,7 @@ class ContingencyAnalyzer:
         self,
         pf_result: PowerFlowResult,
         base_result: PowerFlowResult,
-    ) -> List[SecurityViolation]:
+    ) -> list[SecurityViolation]:
         """
         Detect security violations in post-contingency state.
 
@@ -701,7 +700,7 @@ class ContingencyAnalyzer:
     def _classify_severity(
         self,
         pf_result: PowerFlowResult,
-        violations: List[SecurityViolation],
+        violations: list[SecurityViolation],
     ) -> ContingencySeverity:
         """
         Classify the severity of a contingency outcome.

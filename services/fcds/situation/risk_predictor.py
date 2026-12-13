@@ -8,7 +8,6 @@ import sys
 from datetime import datetime, timedelta
 from enum import Enum
 from pathlib import Path
-from typing import Dict, List, Optional
 
 import numpy as np
 from pydantic import BaseModel, Field
@@ -71,17 +70,17 @@ class RiskPrediction(BaseModel):
     uncertainty: float = Field(..., ge=0.0, description="Prediction uncertainty (std dev)")
 
     # Node-level predictions
-    node_predictions: List[NodeRiskPrediction] = Field(
+    node_predictions: list[NodeRiskPrediction] = Field(
         default_factory=list, description="Risk predictions for individual nodes"
     )
 
     # Contributing factors
-    risk_factors: Dict[str, float] = Field(
+    risk_factors: dict[str, float] = Field(
         default_factory=dict, description="Contributing risk factors"
     )
 
     # Warnings
-    warnings: List[str] = Field(default_factory=list, description="Prediction warnings and caveats")
+    warnings: list[str] = Field(default_factory=list, description="Prediction warnings and caveats")
 
 
 class RiskPredictor:
@@ -106,7 +105,7 @@ class RiskPredictor:
         situation: GridSituation,
         graph_data: GraphData,
         time_horizon: TimeHorizon = TimeHorizon.SHORT_TERM,
-        current_risk: Optional[float] = None,
+        current_risk: float | None = None,
     ) -> RiskPrediction:
         """
         Predict future grid risk
@@ -186,8 +185,8 @@ class RiskPredictor:
         )
 
     def predict_multiple_horizons(
-        self, situation: GridSituation, graph_data: GraphData, current_risk: Optional[float] = None
-    ) -> Dict[TimeHorizon, RiskPrediction]:
+        self, situation: GridSituation, graph_data: GraphData, current_risk: float | None = None
+    ) -> dict[TimeHorizon, RiskPrediction]:
         """
         Predict risk for multiple time horizons
 
@@ -206,7 +205,7 @@ class RiskPredictor:
 
         return predictions
 
-    def _extract_nodes(self, situation: GridSituation) -> List[str]:
+    def _extract_nodes(self, situation: GridSituation) -> list[str]:
         """Extract node list from situation"""
         nodes = set()
         nodes.update(situation.topology_state.node_states.keys())
@@ -305,11 +304,11 @@ class RiskPredictor:
 
     def _generate_node_predictions(
         self,
-        nodes: List[str],
+        nodes: list[str],
         current_risks: np.ndarray,
         predicted_risks: np.ndarray,
         overall_confidence: float,
-    ) -> List[NodeRiskPrediction]:
+    ) -> list[NodeRiskPrediction]:
         """Generate node-level risk predictions"""
         node_predictions = []
 
@@ -338,7 +337,7 @@ class RiskPredictor:
 
     def _identify_risk_factors(
         self, situation: GridSituation, current_risks: np.ndarray, predicted_risks: np.ndarray
-    ) -> Dict[str, float]:
+    ) -> dict[str, float]:
         """Identify and quantify contributing risk factors"""
         risk_factors = {}
 
@@ -381,7 +380,7 @@ class RiskPredictor:
         risk_trend: RiskTrend,
         confidence: float,
         time_horizon: TimeHorizon,
-    ) -> List[str]:
+    ) -> list[str]:
         """Generate prediction warnings and caveats"""
         warnings = []
 

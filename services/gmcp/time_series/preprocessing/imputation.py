@@ -7,7 +7,6 @@ KNN-based imputation, and seasonal decomposition-based imputation.
 """
 
 from abc import ABC, abstractmethod
-from typing import Optional
 
 import numpy as np
 from numpy.typing import NDArray
@@ -280,7 +279,7 @@ class KNNImputer(BaseImputer):
         super().__init__(max_gap_size)
         self.n_neighbors = n_neighbors
         self.weights = weights
-        self._reference_data: Optional[NDArray[np.float64]] = None
+        self._reference_data: NDArray[np.float64] | None = None
 
     def fit(self, X: NDArray[np.float64]) -> "KNNImputer":
         """
@@ -403,8 +402,8 @@ class SeasonalImputer(BaseImputer):
         super().__init__(max_gap_size)
         self.period = period
         self.model = model
-        self._seasonal_pattern: Optional[NDArray[np.float64]] = None
-        self._trend: Optional[NDArray[np.float64]] = None
+        self._seasonal_pattern: NDArray[np.float64] | None = None
+        self._trend: NDArray[np.float64] | None = None
 
     def fit(self, X: NDArray[np.float64]) -> "SeasonalImputer":
         """

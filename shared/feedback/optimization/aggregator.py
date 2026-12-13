@@ -7,7 +7,7 @@ Groups and computes metrics for feedback analysis.
 import logging
 from collections import defaultdict
 from datetime import datetime, timedelta
-from typing import Any, Optional
+from typing import Any
 
 from pydantic import BaseModel, Field
 
@@ -67,7 +67,7 @@ class FeedbackAggregator:
     computes aggregate metrics, and identifies issues.
     """
 
-    def __init__(self, config: Optional[AggregationConfig] = None):
+    def __init__(self, config: AggregationConfig | None = None):
         """Initialize feedback aggregator.
 
         Args:
@@ -78,7 +78,7 @@ class FeedbackAggregator:
     def aggregate(
         self,
         feedback_items: list[Feedback],
-        time_window: Optional[timedelta] = None,
+        time_window: timedelta | None = None,
     ) -> AggregationResult:
         """Aggregate feedback items.
 

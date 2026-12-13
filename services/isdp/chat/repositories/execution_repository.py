@@ -4,9 +4,9 @@ This repository handles CRUD operations for execution records and events,
 supporting the async task execution system with WebSocket notifications.
 """
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
-from typing import Any, Optional
+from typing import Any
 from uuid import UUID
 
 import asyncpg
@@ -43,11 +43,11 @@ class ExecutionRepository:
         self,
         session_id: UUID,
         user_id: UUID,
-        title: Optional[str] = None,
+        title: str | None = None,
         source: str = "chat-agent",
-        source_ref: Optional[str] = None,
-        organization_id: Optional[UUID] = None,
-        estimated_duration_seconds: Optional[int] = None,
+        source_ref: str | None = None,
+        organization_id: UUID | None = None,
+        estimated_duration_seconds: int | None = None,
     ) -> dict[str, Any]:
         """Create a new execution record.
 
@@ -75,7 +75,7 @@ class ExecutionRepository:
             )
 
         # Calculate expiration date
-        expires_at = datetime.now(timezone.utc) + timedelta(days=self._retention_days)
+        expires_at = datetime.now(UTC) + timedelta(days=self._retention_days)
 
         query = """
             INSERT INTO executions (
@@ -99,7 +99,7 @@ class ExecutionRepository:
             )
         return self._row_to_dict(row)
 
-    async def get_execution(self, execution_id: UUID) -> Optional[dict[str, Any]]:
+    async def get_execution(self, execution_id: UUID) -> dict[str, Any] | None:
         """Get an execution by ID.
 
         Args:
@@ -113,9 +113,7 @@ class ExecutionRepository:
             row = await conn.fetchrow(query, execution_id)
         return self._row_to_dict(row) if row else None
 
-    async def get_execution_by_session(
-        self, session_id: UUID
-    ) -> Optional[dict[str, Any]]:
+    async def get_execution_by_session(self, session_id: UUID) -> dict[str, Any] | None:
         """Get the most recent execution for a session.
 
         Args:
@@ -137,16 +135,16 @@ class ExecutionRepository:
     async def update_execution(
         self,
         execution_id: UUID,
-        status: Optional[str] = None,
-        progress_percentage: Optional[Decimal] = None,
-        current_step: Optional[int] = None,
-        total_steps: Optional[int] = None,
-        step_title: Optional[str] = None,
-        final_response: Optional[str] = None,
-        result_cards: Optional[list[dict]] = None,
-        errors: Optional[list[dict]] = None,
-        estimated_duration_seconds: Optional[int] = None,
-    ) -> Optional[dict[str, Any]]:
+        status: str | None = None,
+        progress_percentage: Decimal | None = None,
+        current_step: int | None = None,
+        total_steps: int | None = None,
+        step_title: str | None = None,
+        final_response: str | None = None,
+        result_cards: list[dict] | None = None,
+        errors: list[dict] | None = None,
+        estimated_duration_seconds: int | None = None,
+    ) -> dict[str, Any] | None:
         """Update an execution record.
 
         Args:
@@ -202,10 +200,10 @@ class ExecutionRepository:
         self,
         execution_id: UUID,
         status: str,
-        final_response: Optional[str] = None,
-        result_cards: Optional[list[dict]] = None,
-        errors: Optional[list[dict]] = None,
-    ) -> Optional[dict[str, Any]]:
+        final_response: str | None = None,
+        result_cards: list[dict] | None = None,
+        errors: list[dict] | None = None,
+    ) -> dict[str, Any] | None:
         """Mark an execution as completed and calculate actual duration.
 
         Args:
@@ -277,10 +275,10 @@ class ExecutionRepository:
         user_id: UUID,
         page: int = 1,
         page_size: int = 20,
-        status: Optional[str] = None,
-        statuses: Optional[list[str]] = None,
-        start_time: Optional[datetime] = None,
-        end_time: Optional[datetime] = None,
+        status: str | None = None,
+        statuses: list[str] | None = None,
+        start_time: datetime | None = None,
+        end_time: datetime | None = None,
         include_expired: bool = False,
     ) -> tuple[list[dict[str, Any]], int]:
         """List executions for a user with pagination and filters.
@@ -342,9 +340,7 @@ class ExecutionRepository:
 
         return [self._row_to_dict(r) for r in rows], int(total or 0)
 
-    async def get_active_executions(
-        self, user_id: UUID
-    ) -> list[dict[str, Any]]:
+    async def get_active_executions(self, user_id: UUID) -> list[dict[str, Any]]:
         """Get all active (running/pending) executions for a user.
 
         Args:
@@ -415,7 +411,7 @@ class ExecutionRepository:
     async def get_events(
         self,
         execution_id: UUID,
-        after_cursor: Optional[int] = None,
+        after_cursor: int | None = None,
         limit: int = 100,
     ) -> list[dict[str, Any]]:
         """Get events for an execution with cursor-based pagination.
@@ -449,7 +445,7 @@ class ExecutionRepository:
             rows = await conn.fetch(query, *params)
         return [self._row_to_dict(r) for r in rows]
 
-    async def get_latest_event_cursor(self, execution_id: UUID) -> Optional[int]:
+    async def get_latest_event_cursor(self, execution_id: UUID) -> int | None:
         """Get the latest event cursor (id) for an execution.
 
         Args:
@@ -484,9 +480,7 @@ class ExecutionRepository:
             result = await conn.fetch(query)
         return len(result)
 
-    async def mark_stale_as_failed(
-        self, stale_threshold_minutes: int = 10
-    ) -> int:
+    async def mark_stale_as_failed(self, stale_threshold_minutes: int = 10) -> int:
         """Mark stale running executions as failed (for service recovery).
 
         Args:
@@ -525,7 +519,7 @@ class ExecutionRepository:
         return int(result or 0)
 
     @staticmethod
-    def _row_to_dict(row: Optional[asyncpg.Record]) -> dict[str, Any]:
+    def _row_to_dict(row: asyncpg.Record | None) -> dict[str, Any]:
         """Convert asyncpg Record to dict with proper type handling."""
         if row is None:
             return {}

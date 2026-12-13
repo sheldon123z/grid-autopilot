@@ -7,7 +7,7 @@ and precision/recall metrics.
 
 import logging
 import re
-from typing import Any, Optional
+from typing import Any
 
 from pydantic import BaseModel, Field
 
@@ -29,7 +29,7 @@ class RuleScorerConfig(BaseModel):
 class RuleBasedScorer(BaseScorer):
     """Scorer that uses deterministic rules to evaluate outputs."""
 
-    def __init__(self, config: Optional[RuleScorerConfig] = None):
+    def __init__(self, config: RuleScorerConfig | None = None):
         """Initialize rule-based scorer.
 
         Args:
@@ -166,7 +166,7 @@ class RuleBasedScorer(BaseScorer):
         self,
         scenario: Scenario,
         agent_output: dict[str, Any],
-        reference_output: Optional[dict[str, Any]] = None,
+        reference_output: dict[str, Any] | None = None,
     ) -> ScoringResult:
         """Score agent output using deterministic rules."""
         dimension_scores = []

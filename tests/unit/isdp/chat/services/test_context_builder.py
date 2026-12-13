@@ -5,10 +5,10 @@ Note: These tests use a simplified mock implementation to avoid
 relative import issues with the actual module.
 """
 
-import pytest
-from typing import Any, Dict, List
 from enum import Enum
+from typing import Any
 
+import pytest
 
 # Constants
 CHARS_PER_TOKEN = 4
@@ -33,7 +33,7 @@ class ContextEntry:
         content: str,
         content_type: ContentType = ContentType.TEXT,
         role: str = "user",
-        metadata: Dict[str, Any] = None,
+        metadata: dict[str, Any] = None,
         token_count: int = 0,
     ):
         self.content = content
@@ -49,7 +49,7 @@ class ContextWindow:
     def __init__(
         self,
         max_tokens: int = 4096,
-        entries: List[ContextEntry] = None,
+        entries: list[ContextEntry] = None,
     ):
         self.max_tokens = max_tokens
         self.entries = entries or []
@@ -71,7 +71,7 @@ class ContextBuilder:
     ):
         self.max_tokens = max_tokens
         self.reserved_tokens = reserved_tokens
-        self._entries: List[ContextEntry] = []
+        self._entries: list[ContextEntry] = []
 
     def estimate_tokens(self, text: str) -> int:
         """Estimate token count for text (simple approximation)."""
@@ -149,7 +149,7 @@ class ContextBuilder:
         window.total_tokens = self.get_total_tokens()
         return window
 
-    def build_messages(self) -> List[Dict[str, str]]:
+    def build_messages(self) -> list[dict[str, str]]:
         """Build messages for LLM API."""
         messages = []
         for entry in self._entries:

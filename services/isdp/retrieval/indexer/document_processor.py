@@ -7,11 +7,12 @@ for PDF, TXT, and Markdown files.
 
 import hashlib
 import re
+from collections.abc import Generator
 from dataclasses import dataclass, field
 from datetime import datetime
 from enum import Enum
 from pathlib import Path
-from typing import Any, Generator, Optional
+from typing import Any
 
 from pydantic import BaseModel, Field
 
@@ -67,11 +68,11 @@ class DocumentMetadata(BaseModel):
         default=DocumentType.UNKNOWN,
         description="Document type",
     )
-    title: Optional[str] = Field(
+    title: str | None = Field(
         default=None,
         description="Document title",
     )
-    author: Optional[str] = Field(
+    author: str | None = Field(
         default=None,
         description="Document author",
     )
@@ -79,7 +80,7 @@ class DocumentMetadata(BaseModel):
         default_factory=datetime.now,
         description="Document creation timestamp",
     )
-    page_number: Optional[int] = Field(
+    page_number: int | None = Field(
         default=None,
         description="Page number for multi-page documents",
     )
@@ -109,7 +110,7 @@ class DocumentChunk(BaseModel):
         ge=0,
         description="Index of chunk within document",
     )
-    total_chunks: Optional[int] = Field(
+    total_chunks: int | None = Field(
         default=None,
         description="Total number of chunks in document",
     )
@@ -143,7 +144,7 @@ class DocumentProcessor:
     Supports PDF, TXT, and Markdown file formats.
     """
 
-    def __init__(self, config: Optional[ChunkConfig] = None):
+    def __init__(self, config: ChunkConfig | None = None):
         """
         Initialize the document processor.
 
@@ -185,7 +186,7 @@ class DocumentProcessor:
         self,
         text: str,
         source: str = "text_input",
-        title: Optional[str] = None,
+        title: str | None = None,
     ) -> Document:
         """
         Create a document from raw text.

@@ -16,6 +16,7 @@ Loader:
 Index:
     ModelIndex
 """
+
 from __future__ import annotations
 
 from .index import ModelIndex

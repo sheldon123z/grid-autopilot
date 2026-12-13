@@ -1,6 +1,5 @@
 """Tests for models_store/storage.py — ModelStorage file-system manager."""
 
-import json
 import sys
 from pathlib import Path
 
@@ -15,10 +14,10 @@ from models_store.storage import (
     ModelStorage,
 )
 
-
 # ============================================================================
 # Helpers
 # ============================================================================
+
 
 def _make_config_dict() -> dict:
     """Minimal valid ModelConfigSchema as a dict."""

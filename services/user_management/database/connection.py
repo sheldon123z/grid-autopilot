@@ -5,15 +5,16 @@ Implements Phase 2.8.5 read-write splitting for horizontal scaling.
 """
 
 import logging
-from typing import AsyncGenerator, Optional, List
+import random
+from collections.abc import AsyncGenerator
+
 from sqlalchemy.ext.asyncio import (
-    AsyncSession,
-    create_async_engine,
-    async_sessionmaker,
     AsyncEngine,
+    AsyncSession,
+    async_sessionmaker,
+    create_async_engine,
 )
 from sqlalchemy.orm import declarative_base
-import random
 
 try:
     from config import settings
@@ -40,7 +41,7 @@ class AsyncReadWriteSplit:
     def __init__(
         self,
         primary_url: str,
-        replica_urls: Optional[List[str]] = None,
+        replica_urls: list[str] | None = None,
         load_balance_strategy: str = "random",
         pool_size: int = 20,
         max_overflow: int = 10,
@@ -84,8 +85,8 @@ class AsyncReadWriteSplit:
         )
 
         # Create replica engines
-        self.replica_engines: List[AsyncEngine] = []
-        self.replica_session_makers: List[async_sessionmaker] = []
+        self.replica_engines: list[AsyncEngine] = []
+        self.replica_session_makers: list[async_sessionmaker] = []
 
         for replica_url in self.replica_urls:
             engine = create_async_engine(

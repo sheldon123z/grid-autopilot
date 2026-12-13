@@ -5,10 +5,10 @@ Extracts all API endpoints from backend services
 """
 
 import ast
-import re
 import json
+import re
 from pathlib import Path
-from typing import Dict, List, Any
+from typing import Any
 
 
 class APIDetector(ast.NodeVisitor):
@@ -86,7 +86,7 @@ class APIDetector(ast.NodeVisitor):
             )
         return ""
 
-    def _extract_params(self, node) -> List[str]:
+    def _extract_params(self, node) -> list[str]:
         """Extract function parameters"""
         params = []
         for arg in node.args.args:
@@ -109,7 +109,7 @@ class APIDetector(ast.NodeVisitor):
 
 def extract_router_prefix(file_path: str) -> str:
     """Extract router prefix from file"""
-    with open(file_path, "r", encoding="utf-8") as f:
+    with open(file_path, encoding="utf-8") as f:
         content = f.read()
         # Match router = APIRouter(prefix="/...")
         match = re.search(r'APIRouter\([^)]*prefix=["\']([^"\']+)["\']', content)
@@ -118,7 +118,7 @@ def extract_router_prefix(file_path: str) -> str:
     return ""
 
 
-def analyze_backend_api(root_dir: str) -> Dict[str, Any]:
+def analyze_backend_api(root_dir: str) -> dict[str, Any]:
     """Analyze all backend API endpoints"""
     services_dir = Path(root_dir) / "services"
     results = {"services": {}, "total_endpoints": 0}
@@ -144,7 +144,7 @@ def analyze_backend_api(root_dir: str) -> Dict[str, Any]:
                     continue
 
                 try:
-                    with open(py_file, "r", encoding="utf-8") as f:
+                    with open(py_file, encoding="utf-8") as f:
                         content = f.read()
                         # Skip files without router decorators
                         if "@router" not in content and "@app" not in content:

@@ -2,11 +2,12 @@
 Tests for organization service.
 """
 
-import pytest
 from uuid import uuid4
 
-from services.org_service import OrgService
+import pytest
 from models.schemas import OrganizationCreate, OrganizationUpdate
+
+from services.org_service import OrgService
 
 
 @pytest.mark.asyncio

@@ -6,14 +6,15 @@
 支持批量异步处理
 """
 
+import base64
+import json
 import os
 import sys
-import json
 import time
-import base64
-import requests
-from pathlib import Path
 from datetime import datetime
+from pathlib import Path
+
+import requests
 from dotenv import load_dotenv
 
 # 加载环境变量
@@ -121,8 +122,8 @@ def get_task_status(task_id: str) -> dict:
 
 def download_model(url: str, output_path: Path) -> bool:
     """下载3D模型文件（支持zip格式自动解压）"""
-    import zipfile
     import tempfile
+    import zipfile
 
     try:
         response = requests.get(url, stream=True, timeout=120)
@@ -254,7 +255,7 @@ def check_and_download():
         print("❌ 未找到待处理任务文件，请先运行 submit 命令")
         return
 
-    with open(TASKS_FILE, "r", encoding="utf-8") as f:
+    with open(TASKS_FILE, encoding="utf-8") as f:
         data = json.load(f)
 
     tasks = data.get("tasks", [])

@@ -5,14 +5,13 @@ Exports debt statistics to Prometheus for monitoring and alerting.
 """
 
 try:
-    from prometheus_client import Counter, Gauge, Histogram, REGISTRY
+    from prometheus_client import REGISTRY, Counter, Gauge, Histogram
 
     PROMETHEUS_AVAILABLE = True
 except ImportError:
     PROMETHEUS_AVAILABLE = False
 
-from shared.debt.models import DebtSnapshot, DebtSeverity, DebtCategory
-
+from shared.debt.models import DebtCategory, DebtSeverity, DebtSnapshot
 
 # Define metrics only if prometheus_client is available
 if PROMETHEUS_AVAILABLE:

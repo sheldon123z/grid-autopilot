@@ -5,12 +5,12 @@ Tests for permissions module.
 import pytest
 
 from shared.security.permissions import (
-    Permission,
-    Role,
     ROLE_PERMISSIONS,
-    UserContext,
+    Permission,
     PermissionChecker,
     PermissionDeniedError,
+    Role,
+    UserContext,
     require_permission,
 )
 

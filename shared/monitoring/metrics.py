@@ -9,21 +9,20 @@ Provides instrumentation for:
 - Multi-tenant query performance
 """
 
-from functools import wraps
 import time
-from typing import Callable, Optional
+from collections.abc import Callable
+from functools import wraps
 
+from fastapi import Request
 from prometheus_client import (
+    REGISTRY,
     Counter,
-    Histogram,
     Gauge,
+    Histogram,
     Info,
     generate_latest,
-    REGISTRY,
 )
-from fastapi import Request
 from starlette.middleware.base import BaseHTTPMiddleware
-
 
 # API Metrics
 http_requests_total = Counter(
@@ -139,7 +138,7 @@ class MetricsMiddleware(BaseHTTPMiddleware):
         return response
 
 
-def track_db_query(query_type: str, organization_id: Optional[int] = None):
+def track_db_query(query_type: str, organization_id: int | None = None):
     """
     Decorator to track database query performance.
 

@@ -6,7 +6,6 @@ Detects code quality issues beyond basic linting.
 
 import json
 import subprocess
-from typing import Optional
 
 from shared.debt.models import (
     DebtCategory,
@@ -14,7 +13,6 @@ from shared.debt.models import (
     DebtSeverity,
     EffortEstimate,
 )
-
 
 # Ruff rule categories and their mappings to debt severity
 RUFF_SEVERITY_MAP = {
@@ -104,9 +102,9 @@ class SmellScanner:
 
     def __init__(
         self,
-        select_rules: Optional[list[str]] = None,
-        ignore_rules: Optional[list[str]] = None,
-        per_file_ignores: Optional[dict[str, list[str]]] = None,
+        select_rules: list[str] | None = None,
+        ignore_rules: list[str] | None = None,
+        per_file_ignores: dict[str, list[str]] | None = None,
     ):
         """
         Initialize code smell scanner.
@@ -265,7 +263,7 @@ class DeadCodeScanner:
 
         return items
 
-    def _parse_vulture_line(self, line: str) -> Optional[DebtItem]:
+    def _parse_vulture_line(self, line: str) -> DebtItem | None:
         """Parse a single vulture output line."""
         # Format: filename:line: unused function 'name' (confidence%)
         import re
