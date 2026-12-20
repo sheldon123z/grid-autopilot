@@ -7,10 +7,8 @@ from uuid import UUID
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from jose import JWTError
-
-from utils.jwt import decode_token, verify_token_type, get_token_jti
+from utils.jwt import decode_token, get_token_jti, verify_token_type
 from utils.token_blacklist import token_blacklist
-
 
 security = HTTPBearer()
 

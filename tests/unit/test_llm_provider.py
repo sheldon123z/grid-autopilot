@@ -9,32 +9,18 @@ Tests cover:
 """
 
 import os
+
 import pytest
 
-from shared.llm.provider import (
-    GenerationConfig,
-    LLMProvider,
-    LLMProviderError,
-    LLMResponse,
-    Message,
-    MessageRole,
-    ProviderCapabilities,
-    RateLimitError,
-    StreamChunk,
-    UsageStats,
-    InvalidRequestError,
-)
-from shared.llm.config import (
-    AnthropicConfig,
-    LLMConfig,
-    OpenAICompatibleConfig,
-    OpenAIConfig,
-    ProviderType,
-    VLLMConfig,
-    get_llm_config_from_env,
-    clear_config_cache,
-)
-from shared.llm.factory import create_provider, ProviderManager
+from shared.llm.config import (AnthropicConfig, LLMConfig,
+                               OpenAICompatibleConfig, OpenAIConfig,
+                               ProviderType, VLLMConfig, clear_config_cache,
+                               get_llm_config_from_env)
+from shared.llm.factory import ProviderManager, create_provider
+from shared.llm.provider import (GenerationConfig, InvalidRequestError,
+                                 LLMProvider, LLMProviderError, LLMResponse,
+                                 Message, MessageRole, ProviderCapabilities,
+                                 RateLimitError, StreamChunk, UsageStats)
 
 
 class TestMessage:

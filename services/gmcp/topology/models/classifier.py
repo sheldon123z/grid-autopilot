@@ -88,8 +88,7 @@ class TopologyClassifier(nn.Module):
             data.node_types,
         )["node_embeddings"]
 
-        logits = self.classifier(embeddings)
-        return logits
+        return self.classifier(embeddings)
 
     def predict(self, data: Data) -> torch.Tensor:
         """
@@ -154,7 +153,7 @@ class TopologyClassifier(nn.Module):
         self,
         data: Data,
         labels: torch.Tensor,
-        class_weights: Optional[torch.Tensor] = None,
+        class_weights: torch.Tensor | None = None,
     ) -> torch.Tensor:
         """
         Compute cross-entropy loss.

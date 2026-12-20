@@ -5,10 +5,10 @@
 补充关键电力设备和辅助设施的3D模型
 """
 
-import sys
 import os
-from pathlib import Path
+import sys
 from dataclasses import dataclass
+from pathlib import Path
 from typing import List
 
 # 添加 model-forge 到路径（独立仓库）
@@ -16,9 +16,9 @@ project_root = Path(__file__).parent.parent
 model_forge_path = Path.home() / "exps" / "model-forge"
 sys.path.insert(0, str(model_forge_path))
 
+from dotenv import load_dotenv
 from model_forge import ModelForgePipeline, PipelineConfig
 from model_forge.core.prompt_generator import IndustryDomain, RenderStyle
-from dotenv import load_dotenv
 
 # 加载环境变量
 load_dotenv(project_root / ".env")
@@ -44,7 +44,7 @@ class ModelSpec:
 
 
 # 新增电力设备3D模型列表
-NEW_MODELS: List[ModelSpec] = [
+NEW_MODELS: list[ModelSpec] = [
     # 一次设备
     ModelSpec(
         folder_name="lightning_rod_35kv",

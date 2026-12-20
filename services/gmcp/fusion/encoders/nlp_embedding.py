@@ -36,11 +36,8 @@ from typing import Any, List
 
 import numpy as np
 
-from ..framework.base import (
-    BaseModalityEncoder,
-    ModalityEmbedding,
-    ModalityType,
-)
+from ..framework.base import (BaseModalityEncoder, ModalityEmbedding,
+                              ModalityType)
 
 logger = logging.getLogger(__name__)
 
@@ -182,10 +179,7 @@ class NLPEmbeddingEncoder(BaseModalityEncoder):
         confidence = self.get_confidence(input_data)
 
         # Return single or batched
-        if single_input:
-            embedding = embeddings[0]
-        else:
-            embedding = embeddings
+        embedding = embeddings[0] if single_input else embeddings
 
         return ModalityEmbedding(
             embedding=embedding,
@@ -201,7 +195,7 @@ class NLPEmbeddingEncoder(BaseModalityEncoder):
 
     def _bert_encode(
         self,
-        texts: List[str],
+        texts: list[str],
         max_length: int = 512,
         truncation: bool = True,
     ) -> np.ndarray:
@@ -256,7 +250,7 @@ class NLPEmbeddingEncoder(BaseModalityEncoder):
 
         return embeddings
 
-    def _mock_encode(self, texts: List[str]) -> np.ndarray:
+    def _mock_encode(self, texts: list[str]) -> np.ndarray:
         """Mock encoding (random embeddings)."""
         rng = np.random.RandomState(seed=hash(" ".join(texts)) % (2**32))
         return rng.randn(len(texts), self._output_dim)
@@ -284,8 +278,7 @@ class NLPEmbeddingEncoder(BaseModalityEncoder):
             # Average confidence over texts
             confidences = [self._text_confidence(text) for text in input_data]
             return float(np.mean(confidences))
-        else:
-            return self._text_confidence(input_data)
+        return self._text_confidence(input_data)
 
     def _text_confidence(self, text: str) -> float:
         """Compute confidence for single text."""

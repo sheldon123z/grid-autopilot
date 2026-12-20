@@ -8,15 +8,15 @@ from datetime import datetime, timedelta
 
 import pytest
 
-from ..agent.state_graph import ActionType, PlanningPhase, PlanState, StateGraph
+from ..agent.state_graph import (ActionType, PlanningPhase, PlanState,
+                                 StateGraph)
 from ..agent.tools.base import ToolRegistry, ToolStatus
-from ..agent.tools.check_constraints import CheckConstraintsTool, ConstraintCheckInput
+from ..agent.tools.check_constraints import (CheckConstraintsTool,
+                                             ConstraintCheckInput)
 from ..agent.tools.estimate_risk import EstimateRiskTool, RiskEstimateInput
 from ..agent.tools.query_topology import QueryTopologyTool, TopologyQueryInput
 from ..config import AgentConfig, SchedulerConfig, get_config, reset_config
-from ..constraint_checker import (
-    ConstraintChecker,
-)
+from ..constraint_checker import ConstraintChecker
 from ..optimizer import MockOptimizer, OptimizationStatus, TaskInput
 from ..plan_generator import PlanGenerationRequest, PlanGenerator
 

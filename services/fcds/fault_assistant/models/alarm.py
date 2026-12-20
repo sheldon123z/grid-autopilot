@@ -5,13 +5,13 @@ Defines raw alarms, aggregated alarms, and correlation structures.
 """
 
 from datetime import datetime
-from enum import Enum
+from enum import Enum, StrEnum
 from typing import Any, Optional
 
 from pydantic import BaseModel, Field
 
 
-class AlarmSeverity(str, Enum):
+class AlarmSeverity(StrEnum):
     """Alarm severity levels."""
 
     CRITICAL = "critical"
@@ -21,7 +21,7 @@ class AlarmSeverity(str, Enum):
     INFO = "info"
 
 
-class AlarmType(str, Enum):
+class AlarmType(StrEnum):
     """Types of alarms."""
 
     PROTECTION_ACTION = "protection_action"
@@ -63,7 +63,7 @@ class AlarmCorrelation(BaseModel):
         ..., description="Type of correlation (temporal, spatial, causal)"
     )
     confidence: float = Field(..., ge=0.0, le=1.0, description="Correlation confidence")
-    time_delta_ms: Optional[float] = Field(None, description="Time difference in milliseconds")
+    time_delta_ms: float | None = Field(None, description="Time difference in milliseconds")
     explanation: str = Field("", description="Explanation of correlation")
 
 

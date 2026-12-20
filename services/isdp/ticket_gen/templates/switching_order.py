@@ -12,14 +12,8 @@ References:
 
 from typing import Any
 
-from .base import (
-    BaseTemplate,
-    FieldConstraint,
-    FieldType,
-    TemplateField,
-    TemplateMetadata,
-    TemplateSection,
-)
+from .base import (BaseTemplate, FieldConstraint, FieldType, TemplateField,
+                   TemplateMetadata, TemplateSection)
 
 
 class SwitchingOrderTemplate(BaseTemplate):

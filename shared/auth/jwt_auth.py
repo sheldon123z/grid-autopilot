@@ -29,10 +29,10 @@ class TokenData(BaseModel):
 
     user_id: str
     username: str
-    organization_id: Optional[int] = None
-    roles: List[str] = []
-    permissions: List[str] = []
-    exp: Optional[datetime] = None
+    organization_id: int | None = None
+    roles: list[str] = []
+    permissions: list[str] = []
+    exp: datetime | None = None
 
 
 class User(BaseModel):
@@ -41,11 +41,11 @@ class User(BaseModel):
     user_id: str
     username: str
     email: str
-    full_name: Optional[str] = None
-    roles: List[str] = []
-    permissions: List[str] = []
+    full_name: str | None = None
+    roles: list[str] = []
+    permissions: list[str] = []
     disabled: bool = False
-    hashed_password: Optional[str] = None
+    hashed_password: str | None = None
 
 
 class TokenPair(BaseModel):
@@ -116,10 +116,10 @@ class JWTAuth:
         self,
         user_id: str,
         username: str,
-        roles: List[str] = None,
-        permissions: List[str] = None,
-        organization_id: Optional[int] = None,
-        extra_claims: Dict[str, Any] = None,
+        roles: list[str] = None,
+        permissions: list[str] = None,
+        organization_id: int | None = None,
+        extra_claims: dict[str, Any] = None,
     ) -> str:
         """
         Create JWT access token.
@@ -195,9 +195,9 @@ class JWTAuth:
         self,
         user_id: str,
         username: str,
-        roles: List[str] = None,
-        permissions: List[str] = None,
-        organization_id: Optional[int] = None,
+        roles: list[str] = None,
+        permissions: list[str] = None,
+        organization_id: int | None = None,
     ) -> TokenPair:
         """
         Create access and refresh token pair.
@@ -321,10 +321,10 @@ class JWTAuth:
 
 
 # Global JWT auth instance
-_jwt_auth_instance: Optional[JWTAuth] = None
+_jwt_auth_instance: JWTAuth | None = None
 
 
-def get_jwt_auth(config: Optional[JWTConfig] = None) -> JWTAuth:
+def get_jwt_auth(config: JWTConfig | None = None) -> JWTAuth:
     """
     Get global JWT auth instance.
 

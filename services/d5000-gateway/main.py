@@ -1,26 +1,25 @@
 import asyncio
 import logging
+import os
+import sys
 from contextlib import asynccontextmanager
 from datetime import datetime
-import sys
-import os
 
 sys.path.insert(0, os.path.dirname(__file__))
 
-from fastapi import FastAPI
-from fastapi.middleware.cors import CORSMiddleware
-
-from config import get_settings, D5000Mode
+from api.v1 import alarms as alarms_router
+from api.v1 import measurements as measurements_router
+from api.v1 import scenarios as scenarios_router
+from api.v1 import topology as topology_router
+from config import D5000Mode, get_settings
+from domain.alarm_service import AlarmService
 from domain.measurement_service import MeasurementService
 from domain.topology_service import TopologyService
-from domain.alarm_service import AlarmService
-from mock.power_flow_engine import PowerFlowEngine
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 from mock.network_builder import extract_topology_snapshot
+from mock.power_flow_engine import PowerFlowEngine
 from mock.scenario_injector import ScenarioInjector
-from api.v1 import measurements as measurements_router
-from api.v1 import topology as topology_router
-from api.v1 import scenarios as scenarios_router
-from api.v1 import alarms as alarms_router
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -72,9 +71,7 @@ async def lifespan(app: FastAPI):
         _calc_task = asyncio.create_task(
             _engine.run_continuous(interval_s=settings.CALC_INTERVAL_SECONDS)
         )
-        logger.info(
-            f"Continuous calculation started, interval={settings.CALC_INTERVAL_SECONDS}s"
-        )
+        logger.info(f"Continuous calculation started, interval={settings.CALC_INTERVAL_SECONDS}s")
     else:
         logger.warning("REAL mode: IEC 104 / CIM adapter not yet implemented")
 
@@ -108,9 +105,7 @@ def create_app() -> FastAPI:
             "version": settings.VERSION,
             "d5000_mode": settings.D5000_MODE.value,
             "timestamp": datetime.utcnow().isoformat(),
-            "measurements_count": (
-                len(measurement_service._cache) if measurement_service else 0
-            ),
+            "measurements_count": (len(measurement_service._cache) if measurement_service else 0),
         }
 
     app.include_router(measurements_router.router, prefix="/api/v1")

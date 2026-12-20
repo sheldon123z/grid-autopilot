@@ -16,26 +16,29 @@ Provides REST and WebSocket endpoints for:
 import logging
 import sys
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime, timezone
 from pathlib import Path
 from typing import Any, Optional
 from uuid import uuid4
 
-from fastapi import APIRouter, Depends, HTTPException, Query, WebSocket, WebSocketDisconnect
+from fastapi import (APIRouter, Depends, HTTPException, Query, WebSocket,
+                     WebSocketDisconnect)
 from pydantic import BaseModel, Field
 
 # Add shared module paths
 sys.path.insert(0, str((Path(__file__).parents[5] / "shared").resolve()))
 
-from auth import TokenData, get_current_user_with_org, decode_access_token
+import contextlib
+
+from auth import TokenData, decode_access_token, get_current_user_with_org
 
 logger = logging.getLogger(__name__)
 
 
 async def get_websocket_user(
     websocket: WebSocket,
-    token: Optional[str] = Query(None),
-) -> Optional[TokenData]:
+    token: str | None = Query(None),
+) -> TokenData | None:
     """
     Authenticate WebSocket connection via JWT token in query param.
 
@@ -60,6 +63,7 @@ async def get_websocket_user(
         logger.error(f"WebSocket auth error: {e}")
         await websocket.close(code=4001, reason="Authentication failed")
         raise WebSocketDisconnect(code=4001)
+
 
 router = APIRouter(prefix="/agent", tags=["Multi-Agent System"])
 
@@ -87,15 +91,15 @@ class AgentRunRequest(BaseModel):
     """Request to run agent (non-streaming)"""
 
     message: str = Field(..., max_length=10000, description="User message")
-    session_id: Optional[str] = Field(None, description="Session ID (auto-generated if not provided)")
-    context: Optional[dict[str, Any]] = Field(None, description="Additional context")
+    session_id: str | None = Field(None, description="Session ID (auto-generated if not provided)")
+    context: dict[str, Any] | None = Field(None, description="Additional context")
 
 
 class AgentRunResponse(BaseModel):
     """Agent run response"""
 
     session_id: str
-    result: Optional[str] = None
+    result: str | None = None
     messages: list[dict[str, Any]] = Field(default_factory=list)
     tool_calls: list[dict[str, Any]] = Field(default_factory=list)
     duration_ms: int = 0
@@ -108,10 +112,10 @@ class AgentStateResponse(BaseModel):
     session_id: str
     phase: str
     iteration: int
-    current_agent: Optional[str] = None
+    current_agent: str | None = None
     agent_executions: list[dict[str, Any]] = Field(default_factory=list)
     todo_items: list[dict[str, Any]] = Field(default_factory=list)
-    pending_intervention: Optional[dict[str, Any]] = None
+    pending_intervention: dict[str, Any] | None = None
     total_tokens: dict[str, int] = Field(default_factory=dict)
 
 
@@ -120,7 +124,7 @@ class InterventionResolveRequest(BaseModel):
 
     intervention_id: str = Field(..., description="Intervention ID")
     selected_option: str = Field(..., description="Selected option")
-    comment: Optional[str] = Field(None, description="Optional comment")
+    comment: str | None = Field(None, description="Optional comment")
 
 
 class InterventionResolveResponse(BaseModel):
@@ -136,7 +140,7 @@ class CancelResponse(BaseModel):
 
     success: bool
     session_id: str
-    partial_results: Optional[str] = None
+    partial_results: str | None = None
 
 
 class AgentHistoryResponse(BaseModel):
@@ -169,7 +173,7 @@ class ErrorResponse(BaseModel):
 
     error_code: str
     error_message: str
-    partial_results: Optional[str] = None
+    partial_results: str | None = None
     retry_suggested: bool = False
 
 
@@ -273,7 +277,7 @@ async def run_agent(
 @router.websocket("/stream")
 async def agent_stream(
     websocket: WebSocket,
-    token: Optional[str] = Query(None),
+    token: str | None = Query(None),
 ) -> None:
     """
     WebSocket endpoint for streaming agent execution.
@@ -300,12 +304,14 @@ async def agent_stream(
     async def send_event(event_type: str, payload: dict[str, Any]) -> None:
         nonlocal sequence
         sequence += 1
-        await websocket.send_json({
-            "type": event_type,
-            "payload": payload,
-            "sequence": sequence,
-            "timestamp": datetime.now(timezone.utc).isoformat(),
-        })
+        await websocket.send_json(
+            {
+                "type": event_type,
+                "payload": payload,
+                "sequence": sequence,
+                "timestamp": datetime.now(UTC).isoformat(),
+            }
+        )
 
     try:
         # Send initial connection event
@@ -323,31 +329,43 @@ async def agent_stream(
                     continue
 
                 # Acknowledge message
-                await send_event("progress", {
-                    "phase": "analyzing",
-                    "message": "正在分析您的请求...",
-                })
+                await send_event(
+                    "progress",
+                    {
+                        "phase": "analyzing",
+                        "message": "正在分析您的请求...",
+                    },
+                )
 
                 # TODO: Invoke supervisor and stream events
                 # Placeholder response
-                await send_event("text", {
-                    "content": f"收到消息: {message}. Agent 系统已就绪。",
-                    "agent": "supervisor",
-                })
+                await send_event(
+                    "text",
+                    {
+                        "content": f"收到消息: {message}. Agent 系统已就绪。",
+                        "agent": "supervisor",
+                    },
+                )
                 await send_event("done", {"session_id": session_id})
 
             elif msg_type == "intervention_response":
-                await send_event("progress", {
-                    "phase": "resuming",
-                    "message": "正在处理您的响应...",
-                })
+                await send_event(
+                    "progress",
+                    {
+                        "phase": "resuming",
+                        "message": "正在处理您的响应...",
+                    },
+                )
                 # TODO: Resume agent with intervention response
 
             elif msg_type == "cancel_request":
-                await send_event("done", {
-                    "session_id": session_id,
-                    "cancelled": True,
-                })
+                await send_event(
+                    "done",
+                    {
+                        "session_id": session_id,
+                        "cancelled": True,
+                    },
+                )
                 break
 
             elif msg_type == "ping":
@@ -357,10 +375,8 @@ async def agent_stream(
         logger.info(f"WebSocket disconnected: session={session_id}")
     except Exception as e:
         logger.error(f"WebSocket error: {e}", exc_info=True)
-        try:
+        with contextlib.suppress(Exception):
             await send_event("error", {"message": str(e)})
-        except Exception:
-            pass
 
 
 @router.get("/state/{session_id}", response_model=AgentStateResponse)
@@ -469,7 +485,7 @@ async def get_agent_history(
     session_id: str,
     page: int = 1,
     page_size: int = 50,
-    trace_id: Optional[str] = None,
+    trace_id: str | None = None,
     current_user: TokenData = Depends(get_current_user_with_org),
     repo=Depends(get_agent_repo),
 ) -> AgentHistoryResponse:

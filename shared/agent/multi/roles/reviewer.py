@@ -91,8 +91,8 @@ class ReviewerRole(BaseRole):
 
     def __init__(
         self,
-        config: Optional[ReviewerConfig] = None,
-        llm_client: Optional[Any] = None,
+        config: ReviewerConfig | None = None,
+        llm_client: Any | None = None,
     ):
         """Initialize reviewer role.
 

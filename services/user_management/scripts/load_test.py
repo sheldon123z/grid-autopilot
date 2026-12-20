@@ -32,9 +32,10 @@ import random
 import statistics
 import sys
 import time
+from collections.abc import Callable
 from dataclasses import asdict, dataclass, field
 from datetime import datetime
-from typing import Any, Callable, Optional
+from typing import Any, Optional
 from uuid import uuid4
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s")
@@ -118,7 +119,9 @@ class LoadTestMetrics:
 
     @property
     def throughput_successful_rps(self) -> float:
-        return self.successful_requests / self.duration_seconds if self.duration_seconds > 0 else 0.0
+        return (
+            self.successful_requests / self.duration_seconds if self.duration_seconds > 0 else 0.0
+        )
 
     @property
     def error_rate_percent(self) -> float:
@@ -179,7 +182,7 @@ class LoadTestMetrics:
         duration: float,
         status_code: int = 200,
         error: bool = False,
-        error_msg: Optional[str] = None,
+        error_msg: str | None = None,
     ) -> None:
         """Add a sample measurement."""
         self.total_requests += 1
@@ -279,7 +282,7 @@ class HTTPRequestMixin:
     base_url: str
     timeout: float
     demo_mode: bool
-    auth_token: Optional[str]
+    auth_token: str | None
 
     def _get_headers(self) -> dict[str, str]:
         """Get request headers."""
@@ -288,7 +291,7 @@ class HTTPRequestMixin:
             headers["Authorization"] = f"Bearer {self.auth_token}"
         return headers
 
-    async def _demo_request(self, delay_base: float = 0.05) -> tuple[float, int, bool, Optional[str]]:
+    async def _demo_request(self, delay_base: float = 0.05) -> tuple[float, int, bool, str | None]:
         """Simulate a request in demo mode."""
         delay = max(0.01, delay_base + random.gauss(0, delay_base * 0.3))
 
@@ -306,10 +309,10 @@ class HTTPRequestMixin:
         self,
         method: str,
         path: str,
-        params: Optional[dict] = None,
-        json_data: Optional[dict] = None,
+        params: dict | None = None,
+        json_data: dict | None = None,
         valid_statuses: tuple[int, ...] = (200,),
-    ) -> tuple[float, int, bool, Optional[str]]:
+    ) -> tuple[float, int, bool, str | None]:
         """Execute an HTTP request and return timing/status info."""
         import httpx
 
@@ -336,8 +339,8 @@ class HTTPRequestMixin:
         demo_delay: float,
         method: str = "GET",
         path: str = "",
-        params: Optional[dict] = None,
-        json_data: Optional[dict] = None,
+        params: dict | None = None,
+        json_data: dict | None = None,
         valid_statuses: tuple[int, ...] = (200, 401, 403),
     ) -> None:
         """Execute a request (demo or real) and record metrics."""
@@ -367,10 +370,10 @@ class LoadTestRunner(HTTPRequestMixin):
         self.base_url = base_url
         self.timeout = timeout
         self.demo_mode = demo_mode
-        self.auth_token: Optional[str] = None
+        self.auth_token: str | None = None
         self.results: dict[str, LoadTestMetrics] = {}
 
-    async def _get_auth_token(self) -> Optional[str]:
+    async def _get_auth_token(self) -> str | None:
         """Get authentication token for API calls."""
         if self.demo_mode:
             return "mock_token_for_demo"
@@ -501,6 +504,7 @@ class LoadTestRunner(HTTPRequestMixin):
 
         # Paginated queries (3 rounds)
         for round_num in range(3):
+
             async def page_query(page: int):
                 async with semaphore:
                     await self._execute_request(
@@ -516,13 +520,19 @@ class LoadTestRunner(HTTPRequestMixin):
         # Search filter queries
         for term in ["admin", "user", "test", "manager", "operator"]:
             await self._execute_request(
-                metrics, demo_delay=0.06, path="/api/v1/users", params={"page": 1, "size": page_size, "search": term}
+                metrics,
+                demo_delay=0.06,
+                path="/api/v1/users",
+                params={"page": 1, "size": page_size, "search": term},
             )
 
         # Active filter queries
         for is_active in [True, False]:
             await self._execute_request(
-                metrics, demo_delay=0.05, path="/api/v1/users", params={"page": 1, "size": page_size, "is_active": is_active}
+                metrics,
+                demo_delay=0.05,
+                path="/api/v1/users",
+                params={"page": 1, "size": page_size, "is_active": is_active},
             )
 
         metrics.end_time = time.time()
@@ -556,7 +566,9 @@ class LoadTestRunner(HTTPRequestMixin):
         async def query_endpoint(is_role: bool):
             async with semaphore:
                 path = "/api/v1/roles" if is_role else "/api/v1/permissions"
-                await self._execute_request(metrics, demo_delay=0.02 if is_role else 0.015, path=path)
+                await self._execute_request(
+                    metrics, demo_delay=0.02 if is_role else 0.015, path=path
+                )
 
         await asyncio.gather(*[query_endpoint(i % 2 == 0) for i in range(iterations)])
 
@@ -608,7 +620,10 @@ class LoadTestRunner(HTTPRequestMixin):
         async def baseline_query():
             async with semaphore:
                 await self._execute_request(
-                    baseline_metrics, demo_delay=0.04, path="/api/v1/users", params={"page": 1, "size": 20}
+                    baseline_metrics,
+                    demo_delay=0.04,
+                    path="/api/v1/users",
+                    params={"page": 1, "size": 20},
                 )
 
         await asyncio.gather(*[baseline_query() for _ in range(total_queries)])
@@ -627,7 +642,11 @@ class LoadTestRunner(HTTPRequestMixin):
                     params={"page": 1, "size": 20, "organization_id": org_id},
                 )
 
-        tasks = [filtered_query(org_id) for org_id in range(1, num_organizations + 1) for _ in range(queries_per_org)]
+        tasks = [
+            filtered_query(org_id)
+            for org_id in range(1, num_organizations + 1)
+            for _ in range(queries_per_org)
+        ]
         await asyncio.gather(*tasks)
         filtered_metrics.end_time = time.time()
 
@@ -663,13 +682,21 @@ class LoadTestRunner(HTTPRequestMixin):
             "sla_requirements": PERFORMANCE_SLA,
             "results": {},
             "sla_checks": {},
-            "summary": {"total_tests": len(self.results), "passed": 0, "failed": 0, "checks_passed": 0, "checks_failed": 0},
+            "summary": {
+                "total_tests": len(self.results),
+                "passed": 0,
+                "failed": 0,
+                "checks_passed": 0,
+                "checks_failed": 0,
+            },
             "recommendations": [],
         }
 
         for name, metrics in self.results.items():
             report["results"][name] = metrics.to_dict()
-            sla_key = name.replace("_performance", "").replace("_baseline", "").replace("_filtered", "")
+            sla_key = (
+                name.replace("_performance", "").replace("_baseline", "").replace("_filtered", "")
+            )
 
             if sla_key in PERFORMANCE_SLA:
                 checks = check_sla(metrics, sla_key)
@@ -740,7 +767,9 @@ class LoadTestRunner(HTTPRequestMixin):
                 print(f"  Error rate: {result['error_rate_percent']:.2f}%")
                 print(f"  Throughput: {result['requests_per_second']:.2f} RPS")
                 rt = result["response_times_ms"]
-                print(f"  Response times: Avg={rt['avg']:.2f}ms, P50={rt['p50']:.2f}ms, P95={rt['p95']:.2f}ms, P99={rt['p99']:.2f}ms")
+                print(
+                    f"  Response times: Avg={rt['avg']:.2f}ms, P50={rt['p50']:.2f}ms, P95={rt['p95']:.2f}ms, P99={rt['p99']:.2f}ms"
+                )
             elif name == "multi_tenant_overhead_percent":
                 print(f"\nMulti-tenant overhead: {result:.2f}%")
 
@@ -777,9 +806,16 @@ async def main():
 
     parser.add_argument("--host", type=str, default="http://localhost:8001", help="Target host URL")
     parser.add_argument("--all", action="store_true", help="Run all load tests")
-    parser.add_argument("--test", type=str, choices=["login", "user_list", "role_permission", "multi_tenant"], help="Run specific test")
+    parser.add_argument(
+        "--test",
+        type=str,
+        choices=["login", "user_list", "role_permission", "multi_tenant"],
+        help="Run specific test",
+    )
     parser.add_argument("--users", type=int, default=100, help="Concurrent users for login test")
-    parser.add_argument("--duration", type=int, default=60, help="Duration of login test in seconds")
+    parser.add_argument(
+        "--duration", type=int, default=60, help="Duration of login test in seconds"
+    )
     parser.add_argument("--demo", action="store_true", help="Run in demo mode (no server required)")
     parser.add_argument("--report", type=str, help="Output file for JSON report")
     parser.add_argument("--timeout", type=float, default=30.0, help="Request timeout in seconds")
@@ -796,7 +832,9 @@ async def main():
     try:
         if args.all or args.test == "login":
             logger.info("\n[1/4] Login Performance Test")
-            await runner.test_login_performance(concurrent_users=args.users, duration_seconds=args.duration)
+            await runner.test_login_performance(
+                concurrent_users=args.users, duration_seconds=args.duration
+            )
 
         if args.all or args.test == "user_list":
             logger.info("\n[2/4] User List Performance Test")

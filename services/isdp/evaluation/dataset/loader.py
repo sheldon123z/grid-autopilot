@@ -30,7 +30,7 @@ class DatasetVersion(BaseModel):
 class DatasetLoader:
     """Loads and manages evaluation datasets with versioning."""
 
-    def __init__(self, base_path: Optional[Path] = None):
+    def __init__(self, base_path: Path | None = None):
         """Initialize dataset loader.
 
         Args:
@@ -42,10 +42,10 @@ class DatasetLoader:
             )
         self.base_path = Path(base_path)
         self._scenarios: dict[str, Scenario] = {}
-        self._version: Optional[DatasetVersion] = None
+        self._version: DatasetVersion | None = None
 
     @property
-    def version(self) -> Optional[DatasetVersion]:
+    def version(self) -> DatasetVersion | None:
         """Get current dataset version."""
         return self._version
 
@@ -54,7 +54,7 @@ class DatasetLoader:
         """Get all loaded scenarios."""
         return list(self._scenarios.values())
 
-    def load(self, version: Optional[str] = None) -> list[Scenario]:
+    def load(self, version: str | None = None) -> list[Scenario]:
         """Load scenarios from dataset files.
 
         Args:
@@ -91,7 +91,7 @@ class DatasetLoader:
         logger.info(f"Loaded {len(self._scenarios)} scenarios from version {self._version.version}")
         return self.scenarios
 
-    def _get_version_dir(self, version: Optional[str]) -> Path:
+    def _get_version_dir(self, version: str | None) -> Path:
         """Get directory for a specific version."""
         if version:
             return self.base_path / f"v{version}"
@@ -137,7 +137,7 @@ class DatasetLoader:
         except Exception as e:
             logger.error(f"Failed to load scenarios from {filepath}: {e}")
 
-    def get_by_id(self, scenario_id: str) -> Optional[Scenario]:
+    def get_by_id(self, scenario_id: str) -> Scenario | None:
         """Get scenario by ID."""
         return self._scenarios.get(scenario_id)
 
@@ -184,7 +184,7 @@ class DatasetLoader:
         return len(errors) == 0, errors
 
     def save_version(
-        self, version: str, description: str = "", changes: Optional[list[str]] = None
+        self, version: str, description: str = "", changes: list[str] | None = None
     ) -> None:
         """Save current scenarios as a new version.
 

@@ -3,9 +3,9 @@ Tests for authentication service.
 """
 
 import pytest
+from models.schemas import LoginRequest
 
 from services.auth_service import AuthService
-from models.schemas import LoginRequest
 
 
 @pytest.mark.asyncio

@@ -35,19 +35,13 @@ Usage:
 """
 
 import logging
-from enum import Enum
+from enum import Enum, StrEnum
 from typing import Any, Dict, List, Optional
 
 import numpy as np
 
-from ..framework.base import (
-    ActionResult,
-    DecisionPolicy,
-    PolicyConfig,
-    PolicyType,
-    TrainingMetrics,
-    Trajectory,
-)
+from ..framework.base import (ActionResult, DecisionPolicy, PolicyConfig,
+                              PolicyType, TrainingMetrics, Trajectory)
 
 logger = logging.getLogger(__name__)
 
@@ -57,7 +51,7 @@ logger = logging.getLogger(__name__)
 # =============================================================================
 
 
-class HybridMode(str, Enum):
+class HybridMode(StrEnum):
     """Operating modes for hybrid policy."""
 
     PURE_RL = "pure_rl"  # Only use RL policy
@@ -84,9 +78,9 @@ class SafetyValidator:
 
     def is_safe(
         self,
-        action: Dict[str, Any],
-        state_dict: Dict[str, Any],
-    ) -> tuple[bool, Optional[str]]:
+        action: dict[str, Any],
+        state_dict: dict[str, Any],
+    ) -> tuple[bool, str | None]:
         """
         Check if action is safe to execute.
 
@@ -163,7 +157,7 @@ class SafetyValidator:
         except (ValueError, IndexError):
             return -1
 
-    def get_stats(self) -> Dict[str, float]:
+    def get_stats(self) -> dict[str, float]:
         """Get safety validation statistics."""
         return {
             "total_checks": self.total_checks,
@@ -198,7 +192,7 @@ class HybridPolicy:
         self,
         rl_policy: DecisionPolicy,
         rule_policy: DecisionPolicy,
-        config: Optional[PolicyConfig] = None,
+        config: PolicyConfig | None = None,
         mode: HybridMode = HybridMode.HYBRID,
         rl_weight: float = 0.7,
         safety_override: bool = True,
@@ -253,7 +247,7 @@ class HybridPolicy:
 
     def select_actions(
         self,
-        observations: List[np.ndarray],
+        observations: list[np.ndarray],
         deterministic: bool = False,
         **kwargs,
     ) -> ActionResult:
@@ -279,19 +273,18 @@ class HybridPolicy:
         # Mode-based dispatch
         if self.mode == HybridMode.PURE_RL:
             return self._pure_rl_mode(observations, deterministic, **kwargs)
-        elif self.mode == HybridMode.PURE_RULES:
+        if self.mode == HybridMode.PURE_RULES:
             return self._pure_rules_mode(observations, deterministic, **kwargs)
-        elif self.mode == HybridMode.HYBRID:
+        if self.mode == HybridMode.HYBRID:
             return self._hybrid_mode(observations, deterministic, **kwargs)
-        elif self.mode == HybridMode.ADAPTIVE:
+        if self.mode == HybridMode.ADAPTIVE:
             return self._adaptive_mode(observations, deterministic, **kwargs)
-        else:
-            logger.warning(f"Unknown mode {self.mode}, falling back to hybrid")
-            return self._hybrid_mode(observations, deterministic, **kwargs)
+        logger.warning(f"Unknown mode {self.mode}, falling back to hybrid")
+        return self._hybrid_mode(observations, deterministic, **kwargs)
 
     def _pure_rl_mode(
         self,
-        observations: List[np.ndarray],
+        observations: list[np.ndarray],
         deterministic: bool,
         **kwargs,
     ) -> ActionResult:
@@ -314,7 +307,7 @@ class HybridPolicy:
 
     def _pure_rules_mode(
         self,
-        observations: List[np.ndarray],
+        observations: list[np.ndarray],
         deterministic: bool,
         **kwargs,
     ) -> ActionResult:
@@ -332,7 +325,7 @@ class HybridPolicy:
 
     def _hybrid_mode(
         self,
-        observations: List[np.ndarray],
+        observations: list[np.ndarray],
         deterministic: bool,
         **kwargs,
     ) -> ActionResult:
@@ -383,7 +376,7 @@ class HybridPolicy:
 
     def _adaptive_mode(
         self,
-        observations: List[np.ndarray],
+        observations: list[np.ndarray],
         deterministic: bool,
         **kwargs,
     ) -> ActionResult:
@@ -407,17 +400,16 @@ class HybridPolicy:
             # Use rules in critical situations
             logger.debug("Critical state detected, using rule-based policy")
             return self._pure_rules_mode(observations, deterministic, **kwargs)
-        else:
-            # Use RL for optimization in normal situations
-            logger.debug("Normal state, using RL policy")
-            result = self._pure_rl_mode(observations, deterministic, **kwargs)
-            result.metadata["adaptive_choice"] = "rl"
-            return result
+        # Use RL for optimization in normal situations
+        logger.debug("Normal state, using RL policy")
+        result = self._pure_rl_mode(observations, deterministic, **kwargs)
+        result.metadata["adaptive_choice"] = "rl"
+        return result
 
     def _apply_safety_filter(
         self,
         result: ActionResult,
-        context: Dict[str, Any],
+        context: dict[str, Any],
     ) -> ActionResult:
         """
         Filter RL actions through safety validator.
@@ -461,10 +453,10 @@ class HybridPolicy:
 
     def _blend_actions(
         self,
-        rl_actions: List[Dict],
-        rule_actions: List[Dict],
+        rl_actions: list[dict],
+        rule_actions: list[dict],
         rl_weight: float,
-    ) -> List[Dict]:
+    ) -> list[dict]:
         """
         Blend actions from RL and rules based on weight.
 
@@ -477,7 +469,7 @@ class HybridPolicy:
         """
         if rl_weight >= 1.0:
             return rl_actions
-        elif rl_weight <= 0.0:
+        if rl_weight <= 0.0:
             return rule_actions
 
         # Probabilistic blending
@@ -501,7 +493,7 @@ class HybridPolicy:
 
         return blended
 
-    def _is_critical_state(self, state_dict: Dict[str, Any]) -> bool:
+    def _is_critical_state(self, state_dict: dict[str, Any]) -> bool:
         """Check if state is critical (requires rule-based safety)."""
         # Critical if fault detected
         if state_dict.get("fault_location") is not None:
@@ -514,23 +506,19 @@ class HybridPolicy:
 
         # Critical if overload
         line_flows = state_dict.get("line_power_flow", [])
-        if any(p > 120.0 for p in line_flows):
-            return True
+        return bool(any(p > 120.0 for p in line_flows))
 
-        return False
-
-    def _extract_state_dict(self, grid_state: Any) -> Dict[str, Any]:
+    def _extract_state_dict(self, grid_state: Any) -> dict[str, Any]:
         """Extract state dictionary from various formats."""
         if grid_state is None:
             return {}
-        elif hasattr(grid_state, "model_dump"):
+        if hasattr(grid_state, "model_dump"):
             return grid_state.model_dump()
-        elif isinstance(grid_state, dict):
+        if isinstance(grid_state, dict):
             return grid_state
-        else:
-            return {}
+        return {}
 
-    def update(self, trajectories: List[Trajectory]) -> TrainingMetrics:
+    def update(self, trajectories: list[Trajectory]) -> TrainingMetrics:
         """
         Update hybrid policy from experience.
 
@@ -599,7 +587,7 @@ class HybridPolicy:
         # Load hybrid config
         import json
 
-        with open(f"{path}.hybrid.json", "r") as f:
+        with open(f"{path}.hybrid.json") as f:
             config = json.load(f)
 
         self.mode = HybridMode(config.get("mode", "hybrid"))
@@ -608,7 +596,7 @@ class HybridPolicy:
 
         logger.info(f"[HybridPolicy] Loaded from {path}")
 
-    def get_config(self) -> Dict[str, Any]:
+    def get_config(self) -> dict[str, Any]:
         """Get hybrid policy configuration."""
         return {
             "name": self.name,
@@ -623,7 +611,7 @@ class HybridPolicy:
             "statistics": self.get_stats(),
         }
 
-    def get_stats(self) -> Dict[str, Any]:
+    def get_stats(self) -> dict[str, Any]:
         """Get decision statistics."""
         return {
             "total_decisions": self.total_decisions,
@@ -659,7 +647,7 @@ class HybridPolicy:
 def create_hybrid_policy(
     rl_policy: DecisionPolicy,
     rule_policy: DecisionPolicy,
-    config: Optional[PolicyConfig] = None,
+    config: PolicyConfig | None = None,
     mode: str = "hybrid",
     rl_weight: float = 0.7,
     safety_override: bool = True,

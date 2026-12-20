@@ -4,7 +4,7 @@ Configuration for ISDP Ticket Generation Service.
 Provides Pydantic-based configuration models with environment variable support.
 """
 
-from enum import Enum
+from enum import Enum, StrEnum
 from pathlib import Path
 from typing import Optional
 
@@ -12,7 +12,7 @@ from pydantic import BaseModel, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
-class Language(str, Enum):
+class Language(StrEnum):
     """Supported languages for ticket generation."""
 
     ZH_CN = "zh-CN"
@@ -197,7 +197,7 @@ class ServiceSettings(BaseSettings):
 
 
 # Global settings instance
-_settings: Optional[ServiceSettings] = None
+_settings: ServiceSettings | None = None
 
 
 def get_settings() -> ServiceSettings:

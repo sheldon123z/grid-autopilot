@@ -6,18 +6,10 @@ from typing import Optional
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
 from pydantic import BaseModel
 
-from ...models.project import (
-    ContentStrategy,
-    MemoryCreate,
-    MemoryType,
-    ProcessingStatus,
-    Project,
-    ProjectCreate,
-    ProjectDocument,
-    ProjectMemory,
-    ProjectSummary,
-    ProjectUpdate,
-)
+from ...models.project import (ContentStrategy, MemoryCreate, MemoryType,
+                               ProcessingStatus, Project, ProjectCreate,
+                               ProjectDocument, ProjectMemory, ProjectSummary,
+                               ProjectUpdate)
 from ...services.project_service import project_service
 
 logger = logging.getLogger(__name__)
@@ -206,7 +198,7 @@ async def upload_document(
 @router.get("/{project_id}/documents", response_model=DocumentListResponse)
 async def list_documents(
     project_id: str,
-    status: Optional[ProcessingStatus] = Query(None),
+    status: ProcessingStatus | None = Query(None),
     user_id: str = Depends(get_current_user_id),
 ):
     """List documents for a project."""
@@ -259,7 +251,7 @@ async def add_memory(
 @router.get("/{project_id}/memories", response_model=MemoryListResponse)
 async def list_memories(
     project_id: str,
-    memory_type: Optional[MemoryType] = Query(None),
+    memory_type: MemoryType | None = Query(None),
     user_id: str = Depends(get_current_user_id),
 ):
     """List memories for a project."""

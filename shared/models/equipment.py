@@ -13,13 +13,8 @@ from typing import Optional
 
 from pydantic import Field, field_validator
 
-from .base import (
-    Coordinates,
-    DeviceStatus,
-    NamedEntity,
-    SwitchPosition,
-    VoltageLevel,
-)
+from .base import (Coordinates, DeviceStatus, NamedEntity, SwitchPosition,
+                   VoltageLevel)
 
 
 class Substation(NamedEntity):
@@ -38,7 +33,7 @@ class Substation(NamedEntity):
         max_length=100,
         description="Geographic region or administrative area",
     )
-    coordinates: Optional[Coordinates] = Field(
+    coordinates: Coordinates | None = Field(
         default=None,
         description="Geographic coordinates of the substation",
     )

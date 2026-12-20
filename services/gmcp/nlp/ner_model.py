@@ -20,11 +20,8 @@ logger = logging.getLogger(__name__)
 # Try to import transformers
 _TRANSFORMERS_AVAILABLE = False
 try:
-    from transformers import (
-        AutoModelForTokenClassification,
-        AutoTokenizer,
-        pipeline,
-    )
+    from transformers import (AutoModelForTokenClassification, AutoTokenizer,
+                              pipeline)
 
     _TRANSFORMERS_AVAILABLE = True
     logger.info("transformers loaded successfully")

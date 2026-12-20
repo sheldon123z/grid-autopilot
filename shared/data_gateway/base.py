@@ -10,12 +10,13 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
-from enum import Enum
+from enum import Enum, StrEnum
 from typing import Any, Optional
 
 
-class AdapterStatus(str, Enum):
+class AdapterStatus(StrEnum):
     """适配器连接状态"""
+
     DISCONNECTED = "disconnected"
     CONNECTING = "connecting"
     CONNECTED = "connected"
@@ -26,16 +27,18 @@ class AdapterStatus(str, Enum):
 @dataclass
 class DataQuery:
     """数据查询请求"""
+
     source: str
     query_type: str
     parameters: dict[str, Any] = field(default_factory=dict)
-    time_range: Optional[tuple[str, str]] = None
+    time_range: tuple[str, str] | None = None
     max_records: int = 1000
 
 
 @dataclass
 class DataBatch:
     """批量数据结果"""
+
     source: str
     records: list[dict[str, Any]]
     timestamp: str
@@ -53,6 +56,7 @@ class DataBatch:
 @dataclass
 class HealthStatus:
     """适配器健康状态"""
+
     healthy: bool
     latency_ms: float
     details: dict[str, Any] = field(default_factory=dict)

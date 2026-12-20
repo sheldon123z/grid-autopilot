@@ -79,7 +79,7 @@ def get_service_path(category: str, service: str) -> Path:
     return base_path / "services" / category / service / "main.py"
 
 
-def check_auth_integration(service_path: Path) -> Tuple[bool, List[str]]:
+def check_auth_integration(service_path: Path) -> tuple[bool, list[str]]:
     """
     Check if authentication is already integrated in a service.
 
@@ -111,7 +111,7 @@ def generate_integration_guide(category: str, service: str) -> str:
     """Generate integration guide for a specific service."""
     permissions = SERVICE_PERMISSIONS.get(category, {}).get(service, ["admin"])
 
-    guide = f"""
+    return f"""
 # Authentication Integration Guide for {category}/{service}
 
 ## 1. Add JWT configuration to config.py
@@ -246,7 +246,6 @@ data = await repository.get_all(organization_id=current_user.organization_id)
 data = await repository.get_all()
 ```
 """
-    return guide
 
 
 def main():

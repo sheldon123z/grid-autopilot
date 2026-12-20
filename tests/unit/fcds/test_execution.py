@@ -19,16 +19,11 @@ sys.path.insert(0, str(service_root))
 
 from fcds.execution.config import ServiceConfig
 from fcds.execution.executor import ExecutionEngine
-from fcds.execution.models import (
-    ExecutionRecord,
-    ExecutionStatus,
-    ExecutionStep,
-    StartExecutionRequest,
-    StepStatus,
-)
+from fcds.execution.models import (ExecutionRecord, ExecutionStatus,
+                                   ExecutionStep, StartExecutionRequest,
+                                   StepStatus)
 from fcds.execution.monitor import ExecutionMonitor
 from fcds.execution.rollback import RollbackManager
-
 
 # ============================================================================
 # Fixtures
@@ -106,7 +101,8 @@ def client_with_mock_auth():
     # Mock the authentication dependency
     async def mock_get_current_user():
         from collections import namedtuple
-        TokenData = namedtuple('TokenData', ['user_id', 'organization_id'])
+
+        TokenData = namedtuple("TokenData", ["user_id", "organization_id"])
         return TokenData(user_id="test_user", organization_id=1)
 
     # Override dependency - need to import from shared module
@@ -218,11 +214,7 @@ class TestExecutionEngine:
         step.mark_started()
 
         result = {"success": True, "output": "Step completed"}
-        confirmed_step = executor.confirm_step(
-            sample_execution.execution_id,
-            step.step_id,
-            result
-        )
+        confirmed_step = executor.confirm_step(sample_execution.execution_id, step.step_id, result)
 
         assert confirmed_step.status == StepStatus.COMPLETED
         assert confirmed_step.result == result
@@ -273,7 +265,7 @@ class TestExecutionMonitor:
         status_response = monitor.get_execution_status(sample_execution)
 
         assert status_response.completed_steps == 1
-        assert status_response.progress == pytest.approx(1/3)
+        assert status_response.progress == pytest.approx(1 / 3)
 
     def test_get_execution_status_with_failures(self, monitor, sample_execution):
         """Test status with failed steps."""
@@ -422,10 +414,7 @@ class TestRollbackManager:
             step.mark_completed()
 
         # Rollback to step 1 (should rollback steps 2 and 3)
-        result = await rollback_manager.execute_rollback(
-            sample_execution,
-            rollback_to_step=1
-        )
+        result = await rollback_manager.execute_rollback(sample_execution, rollback_to_step=1)
 
         assert result["status"] == "success"
         assert result["steps_rolled_back"] == 2
@@ -438,17 +427,12 @@ class TestRollbackManager:
             await rollback_manager.execute_rollback(sample_execution)
 
     @pytest.mark.asyncio
-    async def test_execute_rollback_no_steps_to_rollback(
-        self, rollback_manager, sample_execution
-    ):
+    async def test_execute_rollback_no_steps_to_rollback(self, rollback_manager, sample_execution):
         """Test rollback when no steps need rollback."""
         sample_execution.steps[0].mark_completed()
 
         # Rollback to step beyond completed steps
-        result = await rollback_manager.execute_rollback(
-            sample_execution,
-            rollback_to_step=2
-        )
+        result = await rollback_manager.execute_rollback(sample_execution, rollback_to_step=2)
 
         assert result["steps_rolled_back"] == 0
 
@@ -492,14 +476,15 @@ class TestAPIEndpoints:
         ]
 
         response = client_with_mock_auth.post(
-            "/v1/execution/start",
-            json=payload,
-            params={"steps": steps}
+            "/v1/execution/start", json=payload, params={"steps": steps}
         )
 
         # Note: This may fail due to request body validation
         # The actual endpoint expects steps as part of the body, not query params
-        assert response.status_code in [status.HTTP_201_CREATED, status.HTTP_422_UNPROCESSABLE_ENTITY]
+        assert response.status_code in [
+            status.HTTP_201_CREATED,
+            status.HTTP_422_UNPROCESSABLE_ENTITY,
+        ]
 
     def test_pause_execution_api(self, client_with_mock_auth):
         """Test pausing execution via API."""
@@ -510,7 +495,7 @@ class TestAPIEndpoints:
         assert response.status_code in [
             status.HTTP_400_BAD_REQUEST,
             status.HTTP_404_NOT_FOUND,
-            status.HTTP_500_INTERNAL_SERVER_ERROR
+            status.HTTP_500_INTERNAL_SERVER_ERROR,
         ]
 
     def test_resume_execution_api(self, client_with_mock_auth):
@@ -521,7 +506,7 @@ class TestAPIEndpoints:
         assert response.status_code in [
             status.HTTP_400_BAD_REQUEST,
             status.HTTP_404_NOT_FOUND,
-            status.HTTP_500_INTERNAL_SERVER_ERROR
+            status.HTTP_500_INTERNAL_SERVER_ERROR,
         ]
 
     def test_cancel_execution_api(self, client_with_mock_auth):
@@ -532,7 +517,7 @@ class TestAPIEndpoints:
         assert response.status_code in [
             status.HTTP_400_BAD_REQUEST,
             status.HTTP_404_NOT_FOUND,
-            status.HTTP_500_INTERNAL_SERVER_ERROR
+            status.HTTP_500_INTERNAL_SERVER_ERROR,
         ]
 
     def test_get_execution_status_api(self, client_with_mock_auth):
@@ -542,7 +527,7 @@ class TestAPIEndpoints:
         # Should fail with 404 since execution doesn't exist
         assert response.status_code in [
             status.HTTP_404_NOT_FOUND,
-            status.HTTP_500_INTERNAL_SERVER_ERROR
+            status.HTTP_500_INTERNAL_SERVER_ERROR,
         ]
 
     def test_get_execution_logs_api(self, client_with_mock_auth):
@@ -553,20 +538,19 @@ class TestAPIEndpoints:
         assert response.status_code in [
             status.HTTP_200_OK,
             status.HTTP_404_NOT_FOUND,
-            status.HTTP_500_INTERNAL_SERVER_ERROR
+            status.HTTP_500_INTERNAL_SERVER_ERROR,
         ]
 
     def test_get_execution_logs_with_filters(self, client_with_mock_auth):
         """Test getting logs with filters."""
         response = client_with_mock_auth.get(
-            "/v1/execution/EXEC_TEST_001/logs",
-            params={"level": "ERROR", "limit": 100}
+            "/v1/execution/EXEC_TEST_001/logs", params={"level": "ERROR", "limit": 100}
         )
 
         assert response.status_code in [
             status.HTTP_200_OK,
             status.HTTP_404_NOT_FOUND,
-            status.HTTP_500_INTERNAL_SERVER_ERROR
+            status.HTTP_500_INTERNAL_SERVER_ERROR,
         ]
 
     def test_rollback_execution_api(self, client_with_mock_auth):
@@ -576,16 +560,13 @@ class TestAPIEndpoints:
             "reason": "Testing rollback",
         }
 
-        response = client_with_mock_auth.post(
-            "/v1/execution/EXEC_TEST_001/rollback",
-            json=payload
-        )
+        response = client_with_mock_auth.post("/v1/execution/EXEC_TEST_001/rollback", json=payload)
 
         # Should fail since execution doesn't exist
         assert response.status_code in [
             status.HTTP_400_BAD_REQUEST,
             status.HTTP_404_NOT_FOUND,
-            status.HTTP_500_INTERNAL_SERVER_ERROR
+            status.HTTP_500_INTERNAL_SERVER_ERROR,
         ]
 
     def test_get_anomalies_api(self, client_with_mock_auth):
@@ -595,7 +576,7 @@ class TestAPIEndpoints:
         # Should fail with 404 since execution doesn't exist
         assert response.status_code in [
             status.HTTP_404_NOT_FOUND,
-            status.HTTP_500_INTERNAL_SERVER_ERROR
+            status.HTTP_500_INTERNAL_SERVER_ERROR,
         ]
 
 

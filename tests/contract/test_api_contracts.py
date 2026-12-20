@@ -7,42 +7,19 @@ by asserting that JSON Schema fields, types, and enum values stay aligned.
 
 import pytest
 
-from shared.models.base import (
-    AlarmSeverity,
-    Coordinates,
-    DeviceStatus,
-    EventType,
-    GridBaseModel,
-    MeasurementType,
-    QualityCode,
-    SwitchPosition,
-    VoltageLevel,
-)
-from shared.models.equipment import Busbar, Line, Substation, Switch, Transformer
-from shared.models.event import (
-    AlarmEvent,
-    AlarmType,
-    ChangeEvent,
-    ChangeType,
-    EventBatch,
-    OperationEvent,
-    OperationType,
-)
-from shared.models.measurement import (
-    Measurement,
-    MeasurementSeries,
-    MeasurementValue,
-    SwitchStatus,
-)
-from shared.models.topology import (
-    EdgeType,
-    NodeType,
-    TopologyEdge,
-    TopologyGraph,
-    TopologyIsland,
-    TopologyNode,
-)
-
+from shared.models.base import (AlarmSeverity, Coordinates, DeviceStatus,
+                                EventType, GridBaseModel, MeasurementType,
+                                QualityCode, SwitchPosition, VoltageLevel)
+from shared.models.equipment import (Busbar, Line, Substation, Switch,
+                                     Transformer)
+from shared.models.event import (AlarmEvent, AlarmType, ChangeEvent,
+                                 ChangeType, EventBatch, OperationEvent,
+                                 OperationType)
+from shared.models.measurement import (Measurement, MeasurementSeries,
+                                       MeasurementValue, SwitchStatus)
+from shared.models.topology import (EdgeType, NodeType, TopologyEdge,
+                                    TopologyGraph, TopologyIsland,
+                                    TopologyNode)
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -126,8 +103,13 @@ class TestEnumContracts:
     def test_measurement_type_values(self):
         """Frontend TimeSeriesData.measurementType should be a known string."""
         expected = {
-            "voltage", "current", "active_power", "reactive_power",
-            "frequency", "power_factor", "temperature",
+            "voltage",
+            "current",
+            "active_power",
+            "reactive_power",
+            "frequency",
+            "power_factor",
+            "temperature",
         }
         _assert_enum_values_match(MeasurementType, expected)
 
@@ -142,14 +124,28 @@ class TestEnumContracts:
     def test_alarm_type_matches_frontend(self):
         """Frontend fault.ts AlarmType union."""
         frontend_types = {
-            "protection_trip", "overcurrent", "overvoltage", "undervoltage",
-            "overload", "ground_fault", "communication", "equipment",
-            "environmental", "other",
+            "protection_trip",
+            "overcurrent",
+            "overvoltage",
+            "undervoltage",
+            "overload",
+            "ground_fault",
+            "communication",
+            "equipment",
+            "environmental",
+            "other",
         }
         backend_values = _enum_values(AlarmType)
         # Frontend has shorthand names; verify the shared ones exist
-        shared = {"protection_trip", "overcurrent", "overvoltage", "undervoltage",
-                  "overload", "ground_fault", "other"}
+        shared = {
+            "protection_trip",
+            "overcurrent",
+            "overvoltage",
+            "undervoltage",
+            "overload",
+            "ground_fault",
+            "other",
+        }
         missing = shared - backend_values
         assert not missing, f"AlarmType missing shared values: {missing}"
 
@@ -163,7 +159,11 @@ class TestEnumContracts:
     def test_node_type_matches_frontend(self):
         """Frontend TopologyNode.type union."""
         frontend_types = {
-            "substation", "busbar", "transformer", "load", "generator",
+            "substation",
+            "busbar",
+            "transformer",
+            "load",
+            "generator",
         }
         backend_values = _enum_values(NodeType)
         missing = frontend_types - backend_values
@@ -177,17 +177,28 @@ class TestEnumContracts:
     def test_operation_type_values(self):
         """OperationType should contain all expected operation categories."""
         expected = {
-            "switch_open", "switch_close", "tap_change", "setpoint_change",
-            "mode_change", "maintenance_start", "maintenance_end",
-            "manual_override", "auto_control", "emergency_action",
+            "switch_open",
+            "switch_close",
+            "tap_change",
+            "setpoint_change",
+            "mode_change",
+            "maintenance_start",
+            "maintenance_end",
+            "manual_override",
+            "auto_control",
+            "emergency_action",
         }
         _assert_enum_values_match(OperationType, expected)
 
     def test_change_type_values(self):
         """ChangeType enum values."""
         expected = {
-            "configuration", "topology", "parameter",
-            "status", "model", "permission",
+            "configuration",
+            "topology",
+            "parameter",
+            "status",
+            "model",
+            "permission",
         }
         _assert_enum_values_match(ChangeType, expected)
 
@@ -213,9 +224,9 @@ class TestGridBaseModelContract:
     def test_timestamps_are_datetime_format(self):
         schema = _schema(GridBaseModel)
         for field in ("created_at", "updated_at"):
-            assert schema["properties"][field]["format"] == "date-time", (
-                f"{field} should be datetime format"
-            )
+            assert (
+                schema["properties"][field]["format"] == "date-time"
+            ), f"{field} should be datetime format"
 
 
 class TestCoordinatesContract:
@@ -248,8 +259,7 @@ class TestEquipmentContracts:
     def test_transformer_fields(self):
         _assert_fields_present(
             Transformer,
-            {"id", "name", "substation_id", "rated_capacity_mva",
-             "voltage_ratio", "status"},
+            {"id", "name", "substation_id", "rated_capacity_mva", "voltage_ratio", "status"},
         )
 
     def test_busbar_fields(self):
@@ -261,16 +271,33 @@ class TestEquipmentContracts:
     def test_switch_fields(self):
         _assert_fields_present(
             Switch,
-            {"id", "name", "substation_id", "switch_type", "position",
-             "controllable", "rated_current_a", "rated_voltage_kv"},
+            {
+                "id",
+                "name",
+                "substation_id",
+                "switch_type",
+                "position",
+                "controllable",
+                "rated_current_a",
+                "rated_voltage_kv",
+            },
         )
 
     def test_line_fields(self):
         _assert_fields_present(
             Line,
-            {"id", "name", "from_substation_id", "to_substation_id",
-             "voltage_level", "length_km", "status",
-             "impedance_r", "impedance_x", "impedance_b"},
+            {
+                "id",
+                "name",
+                "from_substation_id",
+                "to_substation_id",
+                "voltage_level",
+                "length_km",
+                "status",
+                "impedance_r",
+                "impedance_x",
+                "impedance_b",
+            },
         )
 
 
@@ -290,8 +317,7 @@ class TestTopologyContracts:
     def test_topology_node_has_required_fields(self):
         _assert_fields_present(
             TopologyNode,
-            {"node_id", "name", "node_type", "voltage_level",
-             "is_energized", "properties"},
+            {"node_id", "name", "node_type", "voltage_level", "is_energized", "properties"},
         )
 
     def test_topology_node_has_position_fields(self):
@@ -305,8 +331,7 @@ class TestTopologyContracts:
         """Frontend: id, source, target, type, status, properties."""
         _assert_fields_present(
             TopologyEdge,
-            {"edge_id", "source_id", "target_id", "edge_type",
-             "is_closed", "properties"},
+            {"edge_id", "source_id", "target_id", "edge_type", "is_closed", "properties"},
         )
 
     def test_topology_edge_has_impedance_fields(self):
@@ -345,17 +370,33 @@ class TestAlarmEventContract:
     def test_alarm_event_fields(self):
         _assert_fields_present(
             AlarmEvent,
-            {"alarm_id", "device_id", "alarm_type", "severity",
-             "description", "timestamp", "source", "acknowledged",
-             "measured_value", "threshold_value", "properties"},
+            {
+                "alarm_id",
+                "device_id",
+                "alarm_type",
+                "severity",
+                "description",
+                "timestamp",
+                "source",
+                "acknowledged",
+                "measured_value",
+                "threshold_value",
+                "properties",
+            },
         )
 
     def test_alarm_event_has_acknowledgement_fields(self):
         """Frontend Alarm type has acknowledged, acknowledgedBy, acknowledgedAt."""
         _assert_fields_present(
             AlarmEvent,
-            {"acknowledged", "acknowledged_by", "acknowledged_at",
-             "cleared", "cleared_at", "cleared_by"},
+            {
+                "acknowledged",
+                "acknowledged_by",
+                "acknowledged_at",
+                "cleared",
+                "cleared_at",
+                "cleared_by",
+            },
         )
 
     def test_alarm_event_has_related_alarms(self):
@@ -368,9 +409,18 @@ class TestOperationEventContract:
     def test_operation_event_fields(self):
         _assert_fields_present(
             OperationEvent,
-            {"operation_id", "device_id", "operation_type", "description",
-             "timestamp", "initiated_by", "is_manual", "success",
-             "completed_at", "error_message"},
+            {
+                "operation_id",
+                "device_id",
+                "operation_type",
+                "description",
+                "timestamp",
+                "initiated_by",
+                "is_manual",
+                "success",
+                "completed_at",
+                "error_message",
+            },
         )
 
 
@@ -380,9 +430,19 @@ class TestChangeEventContract:
     def test_change_event_fields(self):
         _assert_fields_present(
             ChangeEvent,
-            {"change_id", "entity_type", "entity_id", "change_type",
-             "field_name", "old_value", "new_value", "timestamp",
-             "changed_by", "reason", "is_rollbackable"},
+            {
+                "change_id",
+                "entity_type",
+                "entity_id",
+                "change_type",
+                "field_name",
+                "old_value",
+                "new_value",
+                "timestamp",
+                "changed_by",
+                "reason",
+                "is_rollbackable",
+            },
         )
 
 
@@ -416,8 +476,16 @@ class TestMeasurementContracts:
     def test_measurement_fields(self):
         _assert_fields_present(
             Measurement,
-            {"measurement_id", "device_id", "measurement_type",
-             "value", "timestamp", "quality", "unit", "source"},
+            {
+                "measurement_id",
+                "device_id",
+                "measurement_type",
+                "value",
+                "timestamp",
+                "quality",
+                "unit",
+                "source",
+            },
         )
 
     def test_measurement_value_fields(self):
@@ -429,15 +497,31 @@ class TestMeasurementContracts:
     def test_measurement_series_fields(self):
         _assert_fields_present(
             MeasurementSeries,
-            {"measurement_id", "device_id", "measurement_type",
-             "values", "start_time", "end_time", "interval_seconds", "unit"},
+            {
+                "measurement_id",
+                "device_id",
+                "measurement_type",
+                "values",
+                "start_time",
+                "end_time",
+                "interval_seconds",
+                "unit",
+            },
         )
 
     def test_switch_status_fields(self):
         _assert_fields_present(
             SwitchStatus,
-            {"switch_id", "position", "timestamp", "source",
-             "quality", "reason", "changed_by", "previous_position"},
+            {
+                "switch_id",
+                "position",
+                "timestamp",
+                "source",
+                "quality",
+                "reason",
+                "changed_by",
+                "previous_position",
+            },
         )
 
 
@@ -484,10 +568,24 @@ class TestAuthSchemaContracts:
         """Frontend UserResponse has comprehensive user data."""
         _assert_fields_present(
             user_schemas.UserResponse,
-            {"id", "username", "email", "full_name", "phone", "avatar_url",
-             "organization_id", "is_active", "is_locked",
-             "last_login_at", "created_at", "updated_at",
-             "roles", "permissions", "current_organization", "organizations"},
+            {
+                "id",
+                "username",
+                "email",
+                "full_name",
+                "phone",
+                "avatar_url",
+                "organization_id",
+                "is_active",
+                "is_locked",
+                "last_login_at",
+                "created_at",
+                "updated_at",
+                "roles",
+                "permissions",
+                "current_organization",
+                "organizations",
+            },
         )
 
     def test_user_create_fields(self, user_schemas):
@@ -508,17 +606,36 @@ class TestAuthSchemaContracts:
         """Frontend Organization: id, name, slug, description, is_active, etc."""
         _assert_fields_present(
             user_schemas.OrganizationResponse,
-            {"id", "name", "slug", "description", "logo_url",
-             "is_active", "created_at", "updated_at", "user_count"},
+            {
+                "id",
+                "name",
+                "slug",
+                "description",
+                "logo_url",
+                "is_active",
+                "created_at",
+                "updated_at",
+                "user_count",
+            },
         )
 
     def test_role_response_fields(self, user_schemas):
         """Frontend Role: id, name, slug, description, permissions, is_system, is_default."""
         _assert_fields_present(
             user_schemas.RoleResponse,
-            {"id", "name", "slug", "description", "organization_id",
-             "is_system", "is_default", "created_at", "updated_at",
-             "user_count", "permissions"},
+            {
+                "id",
+                "name",
+                "slug",
+                "description",
+                "organization_id",
+                "is_system",
+                "is_default",
+                "created_at",
+                "updated_at",
+                "user_count",
+                "permissions",
+            },
         )
 
     def test_permission_response_fields(self, user_schemas):
@@ -532,9 +649,22 @@ class TestAuthSchemaContracts:
         """Frontend AuditLog: id, user_id, action, resource_type, status, etc."""
         _assert_fields_present(
             user_schemas.AuditLogResponse,
-            {"id", "user_id", "user_name", "organization_id", "action",
-             "resource_type", "resource_id", "old_values", "new_values",
-             "ip_address", "user_agent", "status", "error_message", "created_at"},
+            {
+                "id",
+                "user_id",
+                "user_name",
+                "organization_id",
+                "action",
+                "resource_type",
+                "resource_id",
+                "old_values",
+                "new_values",
+                "ip_address",
+                "user_agent",
+                "status",
+                "error_message",
+                "created_at",
+            },
         )
 
     def test_paginated_response_fields(self, user_schemas):
@@ -559,10 +689,24 @@ class TestAuthSchemaContracts:
         """Frontend UserProfile type."""
         _assert_fields_present(
             user_schemas.UserProfileResponse,
-            {"id", "username", "email", "full_name", "phone", "avatar_url",
-             "settings", "organization_id", "organization_name",
-             "is_active", "is_locked", "last_login_at",
-             "created_at", "updated_at", "roles", "permissions"},
+            {
+                "id",
+                "username",
+                "email",
+                "full_name",
+                "phone",
+                "avatar_url",
+                "settings",
+                "organization_id",
+                "organization_name",
+                "is_active",
+                "is_locked",
+                "last_login_at",
+                "created_at",
+                "updated_at",
+                "roles",
+                "permissions",
+            },
         )
 
     def test_user_profile_update_fields(self, user_schemas):
@@ -591,9 +735,9 @@ class TestJsonSchemaStructure:
     def test_grid_base_model_serializes_datetime_as_iso(self):
         """Verify datetime fields use ISO 8601 format strings."""
         schema = _schema(GridBaseModel)
-        assert "date-time" in str(schema), (
-            "GridBaseModel should use date-time format for timestamps"
-        )
+        assert "date-time" in str(
+            schema
+        ), "GridBaseModel should use date-time format for timestamps"
 
     def test_topology_graph_nested_structure(self):
         """TopologyGraph should have nodes and edges as arrays."""
@@ -606,14 +750,17 @@ class TestJsonSchemaStructure:
         """Nullable fields in AlarmEvent should not be required."""
         required = set(_schema(AlarmEvent).get("required", []))
         nullable_frontend_fields = {
-            "acknowledged_by", "acknowledged_at",
-            "cleared_at", "cleared_by",
-            "measured_value", "threshold_value",
+            "acknowledged_by",
+            "acknowledged_at",
+            "cleared_at",
+            "cleared_by",
+            "measured_value",
+            "threshold_value",
         }
         wrongly_required = nullable_frontend_fields & required
-        assert not wrongly_required, (
-            f"AlarmEvent fields {wrongly_required} should be optional, not required"
-        )
+        assert (
+            not wrongly_required
+        ), f"AlarmEvent fields {wrongly_required} should be optional, not required"
 
     def test_measurement_series_time_fields(self):
         """MeasurementSeries requires start_time and end_time."""
@@ -644,9 +791,7 @@ class TestCrossModelConsistency:
         """All models using substation_id should use string type."""
         for model in (Transformer, Busbar, Switch):
             field = model.model_fields["substation_id"]
-            assert field.annotation is str, (
-                f"{model.__name__}.substation_id should be str"
-            )
+            assert field.annotation is str, f"{model.__name__}.substation_id should be str"
 
     def test_device_id_type_consistent(self):
         """device_id across models should all be string."""
@@ -661,44 +806,55 @@ class TestCrossModelConsistency:
     def test_properties_field_is_dict(self):
         """All models with a properties field should use dict[str, Any]."""
         models_with_props = [
-            Substation, AlarmEvent, OperationEvent, ChangeEvent,
-            TopologyNode, TopologyEdge, TopologyGraph,
+            Substation,
+            AlarmEvent,
+            OperationEvent,
+            ChangeEvent,
+            TopologyNode,
+            TopologyEdge,
+            TopologyGraph,
         ]
         for model in models_with_props:
             if "properties" in model.model_fields:
                 schema = _schema(model)
                 prop = schema["properties"]["properties"]
-                assert prop["type"] == "object", (
-                    f"{model.__name__}.properties should be object type"
-                )
+                assert (
+                    prop["type"] == "object"
+                ), f"{model.__name__}.properties should be object type"
 
     def test_all_named_entities_have_name_field(self):
         """NamedEntity subclasses must have a 'name' field."""
         from shared.models.base import NamedEntity
+
         for model in (Substation, Transformer, Busbar, Switch, Line):
-            assert issubclass(model, NamedEntity), (
-                f"{model.__name__} should be a NamedEntity subclass"
-            )
-            assert "name" in model.model_fields, (
-                f"{model.__name__} missing 'name' field"
-            )
+            assert issubclass(
+                model, NamedEntity
+            ), f"{model.__name__} should be a NamedEntity subclass"
+            assert "name" in model.model_fields, f"{model.__name__} missing 'name' field"
 
     def test_all_grid_models_have_base_fields(self):
         """All GridBaseModel subclasses must have id, created_at, updated_at."""
         models = [
-            Substation, Transformer, Busbar, Switch, Line,
-            AlarmEvent, OperationEvent, ChangeEvent, EventBatch,
-            Measurement, MeasurementSeries, SwitchStatus,
-            TopologyNode, TopologyEdge, TopologyGraph,
+            Substation,
+            Transformer,
+            Busbar,
+            Switch,
+            Line,
+            AlarmEvent,
+            OperationEvent,
+            ChangeEvent,
+            EventBatch,
+            Measurement,
+            MeasurementSeries,
+            SwitchStatus,
+            TopologyNode,
+            TopologyEdge,
+            TopologyGraph,
         ]
         for model in models:
-            assert issubclass(model, GridBaseModel), (
-                f"{model.__name__} should extend GridBaseModel"
-            )
+            assert issubclass(model, GridBaseModel), f"{model.__name__} should extend GridBaseModel"
             for field in ("id", "created_at", "updated_at"):
-                assert field in model.model_fields, (
-                    f"{model.__name__} missing base field '{field}'"
-                )
+                assert field in model.model_fields, f"{model.__name__} missing base field '{field}'"
 
 
 if __name__ == "__main__":

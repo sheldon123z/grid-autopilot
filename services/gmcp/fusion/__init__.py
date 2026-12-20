@@ -27,28 +27,14 @@ Usage:
 """
 
 # Import encoders to trigger registration
-from .encoders.vision_embedding import (
-    SymbolFeatures,
-    VisionEmbeddingEncoder,
-    VisionInput,
-)
-from .framework.base import (
-    BaseFusionStrategy,
-    BaseModalityEncoder,
-    FusedEmbedding,
-    FusionConfig,
-    FusionStrategy,
-    FusionType,
-    ModalityEmbedding,
-    ModalityEncoder,
-    ModalityType,
-)
-from .framework.registry import (
-    EncoderRegistry,
-    FusionRegistry,
-    get_encoder,
-    get_fusion_strategy,
-)
+from .encoders.vision_embedding import (SymbolFeatures, VisionEmbeddingEncoder,
+                                        VisionInput)
+from .framework.base import (BaseFusionStrategy, BaseModalityEncoder,
+                             FusedEmbedding, FusionConfig, FusionStrategy,
+                             FusionType, ModalityEmbedding, ModalityEncoder,
+                             ModalityType)
+from .framework.registry import (EncoderRegistry, FusionRegistry, get_encoder,
+                                 get_fusion_strategy)
 
 # Register vision embedding encoder
 EncoderRegistry.register(

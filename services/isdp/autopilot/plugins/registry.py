@@ -55,7 +55,7 @@ class SkillPluginRegistry:
             return True
         return False
 
-    def get(self, name: str) -> Optional[SkillPlugin]:
+    def get(self, name: str) -> SkillPlugin | None:
         """Get a plugin by name.
 
         Args:
@@ -215,7 +215,7 @@ class SkillPluginRegistry:
 
 
 # Global registry instance
-_default_registry: Optional[SkillPluginRegistry] = None
+_default_registry: SkillPluginRegistry | None = None
 
 
 def get_default_registry() -> SkillPluginRegistry:
@@ -232,7 +232,7 @@ def get_default_registry() -> SkillPluginRegistry:
     return _default_registry
 
 
-def register_default_plugins(registry: Optional[SkillPluginRegistry] = None) -> None:
+def register_default_plugins(registry: SkillPluginRegistry | None = None) -> None:
     """Register the default set of plugins.
 
     Args:

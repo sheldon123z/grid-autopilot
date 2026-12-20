@@ -24,10 +24,7 @@ from pathlib import Path
 from typing import Dict, List, Optional
 
 # 配置日志
-logging.basicConfig(
-    level=logging.INFO,
-    format="%(asctime)s - %(levelname)s - %(message)s"
-)
+logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s")
 logger = logging.getLogger(__name__)
 
 # ============================================
@@ -37,7 +34,7 @@ logger = logging.getLogger(__name__)
 MODEL_DIR = Path(os.getenv("GMCP_TS_MODEL_PATH", "data/models"))
 
 # HuggingFace 基础模型
-HF_MODELS: Dict[str, dict] = {
+HF_MODELS: dict[str, dict] = {
     "timesfm": {
         "model_id": "google/timesfm-1.0-200m",
         "description": "Google 时序基础模型",
@@ -63,7 +60,7 @@ HF_MODELS: Dict[str, dict] = {
 # 深度学习预训练权重
 # 注意：这些 URL 是示例，需要替换为实际的权重文件地址
 # 可以从 Time-Series-Library 官方仓库获取或自行训练
-PRETRAINED_WEIGHTS: Dict[str, dict] = {
+PRETRAINED_WEIGHTS: dict[str, dict] = {
     "patchtst_electricity_96_96": {
         "url": None,  # 需要配置实际 URL
         "model": "patchtst",
@@ -134,7 +131,8 @@ PRETRAINED_WEIGHTS: Dict[str, dict] = {
 # 工具函数
 # ============================================
 
-def check_md5(file_path: Path, expected_md5: Optional[str]) -> bool:
+
+def check_md5(file_path: Path, expected_md5: str | None) -> bool:
     """验证文件 MD5"""
     if expected_md5 is None:
         return True
@@ -151,7 +149,7 @@ def check_md5(file_path: Path, expected_md5: Optional[str]) -> bool:
     return True
 
 
-def download_file(url: str, target_path: Path, expected_md5: Optional[str] = None) -> bool:
+def download_file(url: str, target_path: Path, expected_md5: str | None = None) -> bool:
     """下载文件"""
     try:
         import requests
@@ -195,7 +193,8 @@ def download_file(url: str, target_path: Path, expected_md5: Optional[str] = Non
 # 下载函数
 # ============================================
 
-def download_hf_models(models: Optional[List[str]] = None):
+
+def download_hf_models(models: list[str] | None = None):
     """下载 HuggingFace 模型"""
     try:
         from huggingface_hub import snapshot_download
@@ -230,7 +229,7 @@ def download_hf_models(models: Optional[List[str]] = None):
             logger.error(f"  Failed to download: {e}")
 
 
-def download_pretrained_weights(models: Optional[List[str]] = None):
+def download_pretrained_weights(models: list[str] | None = None):
     """下载预训练权重"""
     models_to_download = models or list(PRETRAINED_WEIGHTS.keys())
 
@@ -356,6 +355,7 @@ def verify_installation():
 # 主函数
 # ============================================
 
+
 def main():
     parser = argparse.ArgumentParser(
         description="Download time series forecasting models",
@@ -376,7 +376,7 @@ Examples:
 
   # Verify installation
   python scripts/download_forecast_models.py --verify
-        """
+        """,
     )
 
     parser.add_argument("--all", action="store_true", help="Download all models")

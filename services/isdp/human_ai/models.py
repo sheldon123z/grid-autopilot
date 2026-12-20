@@ -1,32 +1,36 @@
 """Human-AI 数据模型"""
+
 from datetime import datetime
-from enum import Enum
+from enum import Enum, StrEnum
 from typing import Any
 from uuid import UUID, uuid4
 
 from pydantic import BaseModel, Field
 
 
-class FeedbackType(str, Enum):
+class FeedbackType(StrEnum):
     """反馈类型"""
-    APPROVAL = "approval"           # 批准
-    REJECTION = "rejection"         # 拒绝
-    CORRECTION = "correction"       # 修正
-    SUGGESTION = "suggestion"       # 建议
-    RATING = "rating"               # 评分
+
+    APPROVAL = "approval"  # 批准
+    REJECTION = "rejection"  # 拒绝
+    CORRECTION = "correction"  # 修正
+    SUGGESTION = "suggestion"  # 建议
+    RATING = "rating"  # 评分
 
 
-class ApprovalStatus(str, Enum):
+class ApprovalStatus(StrEnum):
     """审批状态"""
-    PENDING = "pending"             # 待审批
-    APPROVED = "approved"           # 已批准
-    REJECTED = "rejected"           # 已拒绝
-    TIMEOUT = "timeout"             # 超时
-    ESCALATED = "escalated"         # 已升级
+
+    PENDING = "pending"  # 待审批
+    APPROVED = "approved"  # 已批准
+    REJECTED = "rejected"  # 已拒绝
+    TIMEOUT = "timeout"  # 超时
+    ESCALATED = "escalated"  # 已升级
 
 
-class EscalationReason(str, Enum):
+class EscalationReason(StrEnum):
     """升级原因"""
+
     LOW_CONFIDENCE = "low_confidence"
     HIGH_RISK = "high_risk"
     POLICY_REQUIRED = "policy_required"
@@ -36,8 +40,10 @@ class EscalationReason(str, Enum):
 
 # === 反馈相关模型 ===
 
+
 class FeedbackSubmission(BaseModel):
     """反馈提交请求"""
+
     decision_id: str = Field(..., description="决策ID")
     feedback_type: FeedbackType = Field(..., description="反馈类型")
     score: int = Field(ge=1, le=5, description="评分(1-5)")
@@ -48,6 +54,7 @@ class FeedbackSubmission(BaseModel):
 
 class FeedbackResult(BaseModel):
     """反馈结果"""
+
     success: bool
     feedback_id: UUID = Field(default_factory=uuid4)
     correction_applied: bool = False
@@ -57,6 +64,7 @@ class FeedbackResult(BaseModel):
 
 class FeedbackRecord(BaseModel):
     """反馈记录"""
+
     id: UUID = Field(default_factory=uuid4)
     decision_id: str
     feedback_type: FeedbackType
@@ -71,8 +79,10 @@ class FeedbackRecord(BaseModel):
 
 # === 协同相关模型 ===
 
+
 class ApprovalRequest(BaseModel):
     """审批请求"""
+
     task_id: str = Field(..., description="任务ID")
     task_type: str = Field(..., description="任务类型")
     details: dict[str, Any] = Field(default_factory=dict, description="任务详情")
@@ -82,6 +92,7 @@ class ApprovalRequest(BaseModel):
 
 class ApprovalResponse(BaseModel):
     """审批响应"""
+
     approval_id: UUID = Field(default_factory=uuid4)
     task_id: str
     status: ApprovalStatus = ApprovalStatus.PENDING
@@ -92,6 +103,7 @@ class ApprovalResponse(BaseModel):
 
 class EscalationRequest(BaseModel):
     """升级请求"""
+
     agent_id: str = Field(..., description="智能体ID")
     reason: EscalationReason = Field(..., description="升级原因")
     context: dict[str, Any] = Field(default_factory=dict, description="上下文")
@@ -100,6 +112,7 @@ class EscalationRequest(BaseModel):
 
 class EscalationResult(BaseModel):
     """升级结果"""
+
     escalated: bool
     escalation_id: UUID = Field(default_factory=uuid4)
     assigned_to: str | None = None
@@ -109,8 +122,10 @@ class EscalationResult(BaseModel):
 
 # === API 模型 ===
 
+
 class HealthResponse(BaseModel):
     """健康检查响应"""
+
     status: str
     service: str
     version: str
@@ -119,6 +134,7 @@ class HealthResponse(BaseModel):
 
 class FeedbackStats(BaseModel):
     """反馈统计"""
+
     total_count: int = 0
     approval_rate: float = 0.0
     average_score: float = 0.0
@@ -129,6 +145,7 @@ class FeedbackStats(BaseModel):
 
 class CollaborationStats(BaseModel):
     """协同统计"""
+
     pending_approvals: int = 0
     approved_today: int = 0
     rejected_today: int = 0

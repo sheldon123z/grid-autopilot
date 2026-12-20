@@ -30,7 +30,12 @@ class TestNLPAnalysis:
     @pytest.mark.skip(reason="Authentication needs to be mocked")
     def test_analyze_text(self, client, sample_text):
         """Test full NLP analysis."""
-        payload = {"text": sample_text, "extract_entities": True, "extract_relations": True, "classify_intent": True}
+        payload = {
+            "text": sample_text,
+            "extract_entities": True,
+            "extract_relations": True,
+            "classify_intent": True,
+        }
 
         response = client.post("/api/v1/analyze", json=payload)
 

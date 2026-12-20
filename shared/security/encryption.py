@@ -79,7 +79,7 @@ class EncryptionConfig:
 
     # Encryption context (additional authenticated data)
     # Not directly supported by Fernet, but can be used for key derivation
-    context: Optional[Dict[str, str]] = None
+    context: dict[str, str] | None = None
 
     def __post_init__(self):
         if self.previous_keys is None:
@@ -170,7 +170,7 @@ class EncryptionManager:
 
     @classmethod
     def from_password(
-        cls, password: str, salt: Optional[bytes] = None, iterations: int = 480000
+        cls, password: str, salt: bytes | None = None, iterations: int = 480000
     ) -> "EncryptionManager":
         """
         Create encryption manager from password using PBKDF2 key derivation.
@@ -283,7 +283,7 @@ class EncryptionManager:
         logger.error("Decryption failed with all keys")
         raise DecryptionError("Failed to decrypt data: invalid token or corrupted data")
 
-    def encrypt_dict(self, data: Dict[str, Any], fields: list[str]) -> Dict[str, Any]:
+    def encrypt_dict(self, data: dict[str, Any], fields: list[str]) -> dict[str, Any]:
         """
         Encrypt specific fields in a dictionary.
 
@@ -307,7 +307,7 @@ class EncryptionManager:
                 result[field] = self.encrypt(str(result[field]))
         return result
 
-    def decrypt_dict(self, data: Dict[str, Any], fields: list[str]) -> Dict[str, Any]:
+    def decrypt_dict(self, data: dict[str, Any], fields: list[str]) -> dict[str, Any]:
         """
         Decrypt specific fields in a dictionary.
 
@@ -359,7 +359,7 @@ class EncryptionManager:
 
 
 # Global encryption instance
-_encryption_manager: Optional[EncryptionManager] = None
+_encryption_manager: EncryptionManager | None = None
 
 
 def get_encryption_manager() -> EncryptionManager:

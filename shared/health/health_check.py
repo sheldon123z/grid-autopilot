@@ -34,10 +34,11 @@ Usage:
 
 import logging
 import time
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import datetime
-from enum import Enum
-from typing import Any, Callable, Dict, List, Optional
+from enum import Enum, StrEnum
+from typing import Any, Dict, List, Optional
 
 logger = logging.getLogger(__name__)
 
@@ -47,7 +48,7 @@ logger = logging.getLogger(__name__)
 # =============================================================================
 
 
-class HealthStatus(str, Enum):
+class HealthStatus(StrEnum):
     """Health status levels."""
 
     HEALTHY = "healthy"
@@ -56,7 +57,7 @@ class HealthStatus(str, Enum):
     UNKNOWN = "unknown"
 
 
-class CheckStatus(str, Enum):
+class CheckStatus(StrEnum):
     """Individual check status."""
 
     PASS = "pass"
@@ -78,7 +79,7 @@ class CheckResult:
     message: str = ""
     duration_ms: float = 0.0
     timestamp: str = field(default_factory=lambda: datetime.utcnow().isoformat())
-    metadata: Dict[str, Any] = field(default_factory=dict)
+    metadata: dict[str, Any] = field(default_factory=dict)
 
 
 @dataclass
@@ -89,11 +90,11 @@ class HealthReport:
     status: HealthStatus
     version: str = "unknown"
     uptime_seconds: float = 0.0
-    checks: List[CheckResult] = field(default_factory=list)
+    checks: list[CheckResult] = field(default_factory=list)
     timestamp: str = field(default_factory=lambda: datetime.utcnow().isoformat())
-    metadata: Dict[str, Any] = field(default_factory=dict)
+    metadata: dict[str, Any] = field(default_factory=dict)
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         """Convert to dictionary for JSON response."""
         return {
             "service": self.service_name,
@@ -149,12 +150,12 @@ class HealthChecker:
         self.start_time = time.time()
 
         # Health checks registry
-        self._checks: Dict[str, Callable] = {}
-        self._check_configs: Dict[str, Dict[str, Any]] = {}
+        self._checks: dict[str, Callable] = {}
+        self._check_configs: dict[str, dict[str, Any]] = {}
 
         # Last health check results cache
-        self._last_results: Dict[str, CheckResult] = {}
-        self._last_health_report: Optional[HealthReport] = None
+        self._last_results: dict[str, CheckResult] = {}
+        self._last_health_report: HealthReport | None = None
         self._last_check_time = 0.0
 
         logger.info(f"[HealthChecker] Initialized for {service_name}")
@@ -192,7 +193,7 @@ class HealthChecker:
             del self._check_configs[name]
             logger.debug(f"[HealthChecker] Removed check: {name}")
 
-    def liveness(self) -> Dict[str, Any]:
+    def liveness(self) -> dict[str, Any]:
         """
         Liveness probe.
 
@@ -208,7 +209,7 @@ class HealthChecker:
             "timestamp": datetime.utcnow().isoformat(),
         }
 
-    def readiness(self) -> Dict[str, Any]:
+    def readiness(self) -> dict[str, Any]:
         """
         Readiness probe.
 
@@ -249,7 +250,7 @@ class HealthChecker:
             "timestamp": datetime.utcnow().isoformat(),
         }
 
-    def health(self, force_refresh: bool = False, cache_ttl: float = 10.0) -> Dict[str, Any]:
+    def health(self, force_refresh: bool = False, cache_ttl: float = 10.0) -> dict[str, Any]:
         """
         Detailed health report.
 
@@ -348,10 +349,7 @@ class HealthChecker:
                 status = CheckStatus.PASS
             else:
                 # Check if it's a warning or failure
-                if "warn" in message.lower():
-                    status = CheckStatus.WARN
-                else:
-                    status = CheckStatus.FAIL
+                status = CheckStatus.WARN if "warn" in message.lower() else CheckStatus.FAIL
 
             return CheckResult(
                 name=name,
@@ -465,9 +463,7 @@ def check_postgres(dsn: str, timeout: float = 3.0) -> Callable:
             cur.execute("SELECT version()")
             version = cur.fetchone()[0].split(",")[0] if cur.fetchone else "unknown"
 
-            cur.execute(
-                "SELECT count(*) FROM pg_stat_activity WHERE state = 'active'"
-            )
+            cur.execute("SELECT count(*) FROM pg_stat_activity WHERE state = 'active'")
             active = cur.fetchone()[0]
 
             cur.close()
@@ -494,8 +490,13 @@ def check_postgres(dsn: str, timeout: float = 3.0) -> Callable:
     return check
 
 
-def check_redis(host: str = "localhost", port: int = 6379, db: int = 0,
-                password: Optional[str] = None, timeout: float = 3.0) -> Callable:
+def check_redis(
+    host: str = "localhost",
+    port: int = 6379,
+    db: int = 0,
+    password: str | None = None,
+    timeout: float = 3.0,
+) -> Callable:
     """Create a deep Redis health check.
 
     Verifies connection, runs PING, and reports memory usage.
@@ -513,8 +514,12 @@ def check_redis(host: str = "localhost", port: int = 6379, db: int = 0,
             import redis as redis_lib
 
             r = redis_lib.Redis(
-                host=host, port=port, db=db, password=password,
-                socket_timeout=timeout, socket_connect_timeout=timeout,
+                host=host,
+                port=port,
+                db=db,
+                password=password,
+                socket_timeout=timeout,
+                socket_connect_timeout=timeout,
             )
             pong = r.ping()
             if not pong:
@@ -545,8 +550,7 @@ def check_redis(host: str = "localhost", port: int = 6379, db: int = 0,
     return check
 
 
-def check_kafka(bootstrap_servers: str = "localhost:9092",
-                timeout: float = 5.0) -> Callable:
+def check_kafka(bootstrap_servers: str = "localhost:9092", timeout: float = 5.0) -> Callable:
     """Create a Kafka health check.
 
     Verifies broker connectivity and topic listing.
@@ -646,8 +650,7 @@ def check_llm_endpoint(url: str, timeout: float = 5.0) -> Callable:
     return check
 
 
-def check_milvus(host: str = "localhost", port: int = 19530,
-                 timeout: float = 5.0) -> Callable:
+def check_milvus(host: str = "localhost", port: int = 19530, timeout: float = 5.0) -> Callable:
     """Create a Milvus vector database health check.
 
     Args:
@@ -685,8 +688,7 @@ def check_milvus(host: str = "localhost", port: int = 19530,
     return check
 
 
-def check_neo4j(uri: str = "bolt://localhost:7687",
-                timeout: float = 5.0) -> Callable:
+def check_neo4j(uri: str = "bolt://localhost:7687", timeout: float = 5.0) -> Callable:
     """Create a Neo4j graph database health check.
 
     Args:
@@ -742,6 +744,7 @@ class DependencySpec:
         timeout: Maximum total time to wait for this dependency (seconds)
         interval: Time between retry attempts (seconds)
     """
+
     name: str
     check_fn: Callable
     required: bool = True
@@ -774,7 +777,7 @@ class DependencyGate:
 
     def __init__(self, service_name: str):
         self.service_name = service_name
-        self._deps: List[DependencySpec] = []
+        self._deps: list[DependencySpec] = []
 
     def add(
         self,
@@ -796,13 +799,15 @@ class DependencyGate:
         Returns:
             self (for chaining)
         """
-        self._deps.append(DependencySpec(
-            name=name,
-            check_fn=check_fn,
-            required=required,
-            timeout=timeout,
-            interval=interval,
-        ))
+        self._deps.append(
+            DependencySpec(
+                name=name,
+                check_fn=check_fn,
+                required=required,
+                timeout=timeout,
+                interval=interval,
+            )
+        )
         return self
 
     def wait_until_ready(self) -> "GateResult":
@@ -811,26 +816,17 @@ class DependencyGate:
         Returns:
             GateResult with overall status and per-dependency results.
         """
-        results: Dict[str, _DepCheckResult] = {}
+        results: dict[str, _DepCheckResult] = {}
 
         for dep in self._deps:
             dep_result = self._wait_for_dep(dep)
             results[dep.name] = dep_result
 
         # Determine overall readiness
-        ready = all(
-            r.healthy or not r.required
-            for r in results.values()
-        )
+        ready = all(r.healthy or not r.required for r in results.values())
 
-        degraded_deps = [
-            name for name, r in results.items()
-            if not r.healthy and not r.required
-        ]
-        failed_deps = [
-            name for name, r in results.items()
-            if not r.healthy and r.required
-        ]
+        degraded_deps = [name for name, r in results.items() if not r.healthy and not r.required]
+        failed_deps = [name for name, r in results.items() if not r.healthy and r.required]
 
         if failed_deps:
             logger.error(
@@ -843,9 +839,7 @@ class DependencyGate:
                 f"(degraded mode): {', '.join(degraded_deps)}"
             )
         if ready:
-            healthy_deps = [
-                name for name, r in results.items() if r.healthy
-            ]
+            healthy_deps = [name for name, r in results.items() if r.healthy]
             logger.info(
                 f"[{self.service_name}] All required dependencies ready. "
                 f"Healthy: {', '.join(healthy_deps) or 'none'}"
@@ -915,6 +909,7 @@ class DependencyGate:
 @dataclass
 class _DepCheckResult:
     """Result of waiting for a single dependency."""
+
     name: str
     healthy: bool
     required: bool
@@ -933,10 +928,11 @@ class GateResult:
         degraded: Names of optional deps that are unavailable
         failed: Names of required deps that are unavailable
     """
+
     ready: bool
-    results: Dict[str, _DepCheckResult]
-    degraded: List[str] = field(default_factory=list)
-    failed: List[str] = field(default_factory=list)
+    results: dict[str, _DepCheckResult]
+    degraded: list[str] = field(default_factory=list)
+    failed: list[str] = field(default_factory=list)
 
     @property
     def summary(self) -> str:

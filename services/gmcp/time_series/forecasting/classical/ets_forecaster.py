@@ -14,14 +14,8 @@ import logging
 from datetime import datetime
 
 import numpy as np
-
-from forecasting.base import (
-    BaseForecaster,
-    ForecastOutput,
-    ForecastRequest,
-    ModelCategory,
-    ModelInfo,
-)
+from forecasting.base import (BaseForecaster, ForecastOutput, ForecastRequest,
+                              ModelCategory, ModelInfo)
 
 logger = logging.getLogger(__name__)
 
@@ -115,9 +109,7 @@ class ETSForecaster(BaseForecaster):
 
         # 生成时间戳
         last_timestamp = (
-            request.timestamps[-1]
-            if request.timestamps
-            else datetime.now().isoformat()
+            request.timestamps[-1] if request.timestamps else datetime.now().isoformat()
         )
         timestamps = self.generate_timestamps(last_timestamp, request.horizon, request.freq)
 
@@ -153,10 +145,10 @@ class ETSForecaster(BaseForecaster):
 
             # 简单的 ACF 峰值检测
             data_centered = data - np.mean(data)
-            acf = np.correlate(data_centered, data_centered, mode='full')
-            acf = acf[n-1:] / acf[n-1]
+            acf = np.correlate(data_centered, data_centered, mode="full")
+            acf = acf[n - 1 :] / acf[n - 1]
 
-            peaks, _ = find_peaks(acf[1:min(n//2, 100)], height=0.3, distance=3)
+            peaks, _ = find_peaks(acf[1 : min(n // 2, 100)], height=0.3, distance=3)
 
             if len(peaks) > 0:
                 period = peaks[0] + 1

@@ -2,17 +2,11 @@
 
 import pytest
 
-from shared.feedback.governance.approval import (
-    ApprovalWorkflow,
-    ApprovalConfig,
-    ApprovalStatus,
-    UpdateType,
-    RequiredReviewer,
-)
-from shared.feedback.governance.audit import (
-    LearningAudit,
-    AuditAction,
-)
+from shared.feedback.governance.approval import (ApprovalConfig,
+                                                 ApprovalStatus,
+                                                 ApprovalWorkflow,
+                                                 RequiredReviewer, UpdateType)
+from shared.feedback.governance.audit import AuditAction, LearningAudit
 
 
 class TestApprovalWorkflow:

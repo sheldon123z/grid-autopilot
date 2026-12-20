@@ -8,11 +8,7 @@ from __future__ import annotations
 import logging
 from typing import Any, Optional, Type
 
-from .base import (
-    AdapterStatus,
-    ExternalSystemAdapter,
-    HealthStatus,
-)
+from .base import AdapterStatus, ExternalSystemAdapter, HealthStatus
 
 logger = logging.getLogger(__name__)
 
@@ -39,13 +35,13 @@ class AdapterRegistry:
     """
 
     def __init__(self) -> None:
-        self._types: dict[str, Type[ExternalSystemAdapter]] = {}
+        self._types: dict[str, type[ExternalSystemAdapter]] = {}
         self._instances: dict[str, ExternalSystemAdapter] = {}
 
     def register_type(
         self,
         type_name: str,
-        adapter_class: Type[ExternalSystemAdapter],
+        adapter_class: type[ExternalSystemAdapter],
     ) -> None:
         """注册适配器类型"""
         if type_name in self._types:
@@ -62,23 +58,18 @@ class AdapterRegistry:
         """根据注册的类型创建适配器实例"""
         if type_name not in self._types:
             raise AdapterRegistryError(
-                f"Unknown adapter type: {type_name}. "
-                f"Available: {list(self._types.keys())}"
+                f"Unknown adapter type: {type_name}. " f"Available: {list(self._types.keys())}"
             )
         if instance_name in self._instances:
-            raise AdapterRegistryError(
-                f"Adapter instance already exists: {instance_name}"
-            )
+            raise AdapterRegistryError(f"Adapter instance already exists: {instance_name}")
 
         adapter_class = self._types[type_name]
         adapter = adapter_class(name=instance_name, config=config)
         self._instances[instance_name] = adapter
-        logger.info(
-            "Created adapter instance: %s (type=%s)", instance_name, type_name
-        )
+        logger.info("Created adapter instance: %s (type=%s)", instance_name, type_name)
         return adapter
 
-    def get(self, instance_name: str) -> Optional[ExternalSystemAdapter]:
+    def get(self, instance_name: str) -> ExternalSystemAdapter | None:
         """按名称获取适配器实例"""
         return self._instances.get(instance_name)
 
@@ -92,7 +83,7 @@ class AdapterRegistry:
             )
         return adapter
 
-    def remove(self, instance_name: str) -> Optional[ExternalSystemAdapter]:
+    def remove(self, instance_name: str) -> ExternalSystemAdapter | None:
         """移除适配器实例（不会自动断开连接）"""
         return self._instances.pop(instance_name, None)
 

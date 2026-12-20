@@ -1,19 +1,15 @@
 """Unit tests for RAGFlow service."""
 
-import pytest
+import contextlib
 from unittest.mock import AsyncMock, MagicMock, patch
-import httpx
 
-from services.isdp.chat.services.ragflow_service import (
-    RAGFlowService,
-    RAGFlowResponse,
-    RAGFlowError,
-    RAGFlowAuthError,
-    RAGFlowServiceUnavailable,
-    CircuitBreaker,
-    CircuitState,
-)
+import httpx
+import pytest
+
 from services.isdp.chat.config import RAGFlowConfig
+from services.isdp.chat.services.ragflow_service import (
+    CircuitBreaker, CircuitState, RAGFlowAuthError, RAGFlowError,
+    RAGFlowResponse, RAGFlowService, RAGFlowServiceUnavailable)
 
 
 @pytest.fixture
@@ -212,10 +208,8 @@ class TestRAGFlowService:
 
             # First 3 failures should open the circuit
             for _ in range(3):
-                try:
+                with contextlib.suppress(RAGFlowError):
                     await ragflow_service.list_datasets()
-                except RAGFlowError:
-                    pass
 
             # Circuit should now be open
             assert ragflow_service._circuit_breaker.state == CircuitState.OPEN

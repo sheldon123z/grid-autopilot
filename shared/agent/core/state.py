@@ -5,7 +5,7 @@ LangGraph 兼容的状态定义
 """
 
 from datetime import datetime
-from enum import Enum
+from enum import Enum, StrEnum
 from typing import Annotated, Any, Optional, Type, TypeVar
 from uuid import uuid4
 
@@ -16,7 +16,7 @@ from typing_extensions import TypedDict
 from shared.agent.core.reducers import add_errors
 
 
-class AgentStatus(str, Enum):
+class AgentStatus(StrEnum):
     """Agent 执行状态枚举"""
 
     IDLE = "idle"
@@ -58,7 +58,7 @@ class BaseState(TypedDict, total=False):
 
 def create_initial_state(
     max_iterations: int = 10,
-    context: Optional[dict[str, Any]] = None,
+    context: dict[str, Any] | None = None,
     **kwargs: Any,
 ) -> dict[str, Any]:
     """
@@ -93,8 +93,8 @@ StateT = TypeVar("StateT", bound=TypedDict)
 def create_state_class(
     name: str,
     fields: dict[str, tuple[type, Any]],
-    base: Type[TypedDict] = BaseState,
-) -> Type[TypedDict]:
+    base: type[TypedDict] = BaseState,
+) -> type[TypedDict]:
     """
     动态创建状态类
 
@@ -125,8 +125,7 @@ def create_state_class(
         annotations[field_name] = field_type
 
     # 创建新类
-    new_class = TypedDict(name, annotations, total=False)  # type: ignore
-    return new_class
+    return TypedDict(name, annotations, total=False)  # type: ignore
 
 
 class StateUpdate(BaseModel):
@@ -183,10 +182,7 @@ def should_continue(state: dict[str, Any]) -> bool:
 
     iteration = state.get("iteration", 0)
     max_iterations = state.get("max_iterations", 10)
-    if iteration >= max_iterations:
-        return False
-
-    return True
+    return not iteration >= max_iterations
 
 
 def is_terminal(state: dict[str, Any]) -> bool:

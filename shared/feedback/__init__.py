@@ -9,20 +9,15 @@ Provides:
 """
 
 from .collection.collector import FeedbackCollector, FeedbackConfig
-from .collection.models import (
-    Feedback,
-    FeedbackType,
-    Rating,
-    Correction,
-    Rejection,
-    ImplicitSignal,
-)
-from .optimization.aggregator import FeedbackAggregator, AggregationResult
-from .optimization.prompt_optimizer import PromptOptimizer, PromptVersion
-from .knowledge.sync import KnowledgeSync, SyncConfig
+from .collection.models import (Correction, Feedback, FeedbackType,
+                                ImplicitSignal, Rating, Rejection)
+from .governance.approval import (ApprovalRequest, ApprovalStatus,
+                                  ApprovalWorkflow)
+from .governance.audit import AuditAction, AuditEntry, LearningAudit
 from .knowledge.case_store import CaseStore, ExperienceCase
-from .governance.approval import ApprovalWorkflow, ApprovalRequest, ApprovalStatus
-from .governance.audit import LearningAudit, AuditEntry, AuditAction
+from .knowledge.sync import KnowledgeSync, SyncConfig
+from .optimization.aggregator import AggregationResult, FeedbackAggregator
+from .optimization.prompt_optimizer import PromptOptimizer, PromptVersion
 
 __all__ = [
     # Collection

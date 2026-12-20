@@ -6,19 +6,11 @@ from unittest.mock import patch
 import pytest
 from pydantic import SecretStr, ValidationError
 
-from shared.llm.config import (
-    AnthropicConfig,
-    AzureOpenAIConfig,
-    LLMConfig,
-    OpenAICompatibleConfig,
-    OpenAIConfig,
-    ProviderType,
-    RetryConfig,
-    VLLMConfig,
-    clear_config_cache,
-    get_llm_config,
-    get_llm_config_from_env,
-)
+from shared.llm.config import (AnthropicConfig, AzureOpenAIConfig, LLMConfig,
+                               OpenAICompatibleConfig, OpenAIConfig,
+                               ProviderType, RetryConfig, VLLMConfig,
+                               clear_config_cache, get_llm_config,
+                               get_llm_config_from_env)
 
 
 class TestProviderType:

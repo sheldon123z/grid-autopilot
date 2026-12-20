@@ -4,7 +4,7 @@ FCDS Decision Service Configuration
 Configures MAPPO agents, environment simulation, and service settings.
 """
 
-from enum import Enum
+from enum import Enum, StrEnum
 from typing import Optional
 
 from pydantic import BaseModel, Field
@@ -46,7 +46,7 @@ class EnvironmentConfig(BaseModel):
         frozen = True
 
 
-class DecisionMode(str, Enum):
+class DecisionMode(StrEnum):
     """Decision generation mode."""
 
     FAST = "fast"  # Quick decisions for simple faults
@@ -82,7 +82,7 @@ class ServiceConfig(BaseModel):
     safety_threshold: float = Field(default=0.95, description="Minimum safety score for decisions")
 
     # Model paths (mock for now)
-    model_path: Optional[str] = Field(default=None, description="Path to pre-trained MAPPO model")
+    model_path: str | None = Field(default=None, description="Path to pre-trained MAPPO model")
 
     # Validation settings
     enable_validation: bool = Field(default=True, description="Enable action validation")

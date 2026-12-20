@@ -38,7 +38,7 @@ def register_schema(name: str, schema: dict) -> None:
     logger.debug("Registered JSONB schema: %s", name)
 
 
-def get_schema(name: str) -> Optional[dict]:
+def get_schema(name: str) -> dict | None:
     """Return the registered schema or ``None``."""
     return _registry.get(name)
 
@@ -95,10 +95,7 @@ def _validate_jsonschema(data: Any, schema: dict) -> list[str]:
     validator_cls = _jsonschema.Draft7Validator
     validator = validator_cls(schema)
     errors = sorted(validator.iter_errors(data), key=lambda e: list(e.absolute_path))
-    return [
-        f"{'.'.join(str(p) for p in e.absolute_path) or '(root)'}: {e.message}"
-        for e in errors
-    ]
+    return [f"{'.'.join(str(p) for p in e.absolute_path) or '(root)'}: {e.message}" for e in errors]
 
 
 # ---------------------------------------------------------------------------
@@ -150,6 +147,5 @@ def _check_node(data: Any, schema: dict, path: str, errors: list[str]) -> None:
         if not isinstance(data, int):
             errors.append(f"{path or '(root)'}: expected integer, got {type(data).__name__}")
 
-    elif expected_type == "boolean":
-        if not isinstance(data, bool):
-            errors.append(f"{path or '(root)'}: expected boolean, got {type(data).__name__}")
+    elif expected_type == "boolean" and not isinstance(data, bool):
+        errors.append(f"{path or '(root)'}: expected boolean, got {type(data).__name__}")

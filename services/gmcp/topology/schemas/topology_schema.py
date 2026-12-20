@@ -52,14 +52,14 @@ class TopologyNodeResponse(BaseModel):
     name: str = Field(default="", description="Node display name")
     node_type: NodeTypeEnum = Field(..., description="Type of the node")
     properties: dict[str, Any] = Field(default_factory=dict, description="Node properties")
-    embedding: Optional[list[float]] = Field(
+    embedding: list[float] | None = Field(
         default=None,
         description="Node embedding vector",
     )
 
     @field_validator("embedding", mode="before")
     @classmethod
-    def convert_ndarray_to_list(cls, v: Any) -> Optional[list[float]]:
+    def convert_ndarray_to_list(cls, v: Any) -> list[float] | None:
         """Convert numpy array to list if needed."""
         if v is None:
             return None
@@ -73,23 +73,23 @@ class TopologyGraphRequest(BaseModel):
 
     model_config = ConfigDict(populate_by_name=True)
 
-    region: Optional[str] = Field(default=None, description="Filter by region")
-    voltage_level: Optional[str] = Field(default=None, description="Filter by voltage level")
+    region: str | None = Field(default=None, description="Filter by region")
+    voltage_level: str | None = Field(default=None, description="Filter by voltage level")
     include_embeddings: bool = Field(
         default=True,
         description="Whether to include node embeddings",
     )
-    max_nodes: Optional[int] = Field(
+    max_nodes: int | None = Field(
         default=None,
         ge=1,
         le=100000,
         description="Maximum number of nodes to return",
     )
-    node_types: Optional[list[NodeTypeEnum]] = Field(
+    node_types: list[NodeTypeEnum] | None = Field(
         default=None,
         description="Filter by node types",
     )
-    substation_ids: Optional[list[str]] = Field(
+    substation_ids: list[str] | None = Field(
         default=None,
         description="Filter by substation IDs",
     )
@@ -159,7 +159,7 @@ class LinkPredictionResponse(BaseModel):
         le=1.0,
         description="Confidence level of the prediction",
     )
-    explanation: Optional[str] = Field(
+    explanation: str | None = Field(
         default=None,
         description="Human-readable explanation of the prediction",
     )
@@ -179,8 +179,8 @@ class AnomalyResponse(BaseModel):
     model_config = ConfigDict(populate_by_name=True)
 
     anomaly_type: str = Field(..., description="Type of anomaly detected")
-    node_id: Optional[str] = Field(default=None, description="Affected node ID")
-    edge_id: Optional[str] = Field(default=None, description="Affected edge ID")
+    node_id: str | None = Field(default=None, description="Affected node ID")
+    edge_id: str | None = Field(default=None, description="Affected edge ID")
     severity: str = Field(default="warning", description="Anomaly severity level")
     description: str = Field(..., description="Human-readable description")
     confidence: float = Field(
@@ -189,7 +189,7 @@ class AnomalyResponse(BaseModel):
         le=1.0,
         description="Confidence level of the detection",
     )
-    recommended_action: Optional[str] = Field(
+    recommended_action: str | None = Field(
         default=None,
         description="Recommended corrective action",
     )
@@ -206,7 +206,7 @@ class ChangeDetectionRequest(BaseModel):
 
     start_time: datetime = Field(..., description="Start of time window")
     end_time: datetime = Field(..., description="End of time window")
-    region: Optional[str] = Field(default=None, description="Filter by region")
+    region: str | None = Field(default=None, description="Filter by region")
     include_minor_changes: bool = Field(
         default=False,
         description="Whether to include minor changes",

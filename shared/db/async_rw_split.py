@@ -27,7 +27,7 @@ class AsyncRWSplitConfig:
     primary_host: str = "localhost"
     primary_port: int = 5432
     user: str = "grid_user"
-    password: Optional[str] = None
+    password: str | None = None
     database: str = "grid_autopilot"
 
     # Replica (read) endpoints – list of ``"host:port"`` strings.
@@ -58,9 +58,9 @@ class AsyncReadWriteSplitPool:
     """
 
     def __init__(self) -> None:
-        self._primary_pool: Optional[asyncpg.Pool] = None
+        self._primary_pool: asyncpg.Pool | None = None
         self._replica_pools: list[asyncpg.Pool] = []
-        self._config: Optional[AsyncRWSplitConfig] = None
+        self._config: AsyncRWSplitConfig | None = None
         self._rr_index = 0
         self._rr_lock = asyncio.Lock()
 
@@ -163,6 +163,7 @@ class AsyncReadWriteSplitPool:
 
     def get_pool_stats(self) -> dict:
         """Return combined pool statistics."""
+
         def _pool_info(pool: asyncpg.Pool) -> dict:
             return {
                 "size": pool.get_size(),
@@ -196,9 +197,7 @@ class AsyncReadWriteSplitPool:
                     await conn.fetchval("SELECT 1")
                 results["replicas"].append({"index": i, "healthy": True})
             except Exception as exc:
-                results["replicas"].append(
-                    {"index": i, "healthy": False, "error": str(exc)}
-                )
+                results["replicas"].append({"index": i, "healthy": False, "error": str(exc)})
 
         results["overall"] = results["primary"]
         return results
@@ -221,7 +220,7 @@ class AsyncReadWriteSplitPool:
 # Module-level singleton helpers (mirror sync API in read_write_split.py)
 # ---------------------------------------------------------------------------
 
-_global_async_rw_pool: Optional[AsyncReadWriteSplitPool] = None
+_global_async_rw_pool: AsyncReadWriteSplitPool | None = None
 
 
 async def init_async_rw_pool(config: AsyncRWSplitConfig) -> AsyncReadWriteSplitPool:
@@ -237,9 +236,7 @@ async def init_async_rw_pool(config: AsyncRWSplitConfig) -> AsyncReadWriteSplitP
 def get_async_rw_pool() -> AsyncReadWriteSplitPool:
     """Return the global async RW pool or raise ``RuntimeError``."""
     if _global_async_rw_pool is None:
-        raise RuntimeError(
-            "Async RW pool not initialised. Call init_async_rw_pool() first."
-        )
+        raise RuntimeError("Async RW pool not initialised. Call init_async_rw_pool() first.")
     return _global_async_rw_pool
 
 

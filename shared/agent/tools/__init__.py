@@ -28,23 +28,14 @@ LangChain Integration Example:
         return ["result"]
 """
 
-from shared.agent.tools.base import (
-    FunctionTool,
-    Tool,
-    ToolInput,
-    ToolResult,
-    ToolStatus,
-)
-from shared.agent.tools.converters import (
-    LANGCHAIN_AVAILABLE,
-    DualTool,
-    LegacyToolWrapper,
-    convert_legacy_tool,
-    convert_legacy_tools,
-    create_langchain_tool_from_schema,
-    dual_tool,
-    langchain_tool,
-)
+from shared.agent.tools.base import (FunctionTool, Tool, ToolInput, ToolResult,
+                                     ToolStatus)
+from shared.agent.tools.converters import (LANGCHAIN_AVAILABLE, DualTool,
+                                           LegacyToolWrapper,
+                                           convert_legacy_tool,
+                                           convert_legacy_tools,
+                                           create_langchain_tool_from_schema,
+                                           dual_tool, langchain_tool)
 from shared.agent.tools.decorators import tool
 from shared.agent.tools.registry import ToolRegistry
 

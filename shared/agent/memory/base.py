@@ -56,7 +56,7 @@ class Memory(ABC, Generic[T]):
     def __init__(
         self,
         name: str = "memory",
-        max_items: Optional[int] = None,
+        max_items: int | None = None,
     ):
         """Initialize the memory.
 
@@ -69,7 +69,7 @@ class Memory(ABC, Generic[T]):
         self._created_at = datetime.now()
 
     @abstractmethod
-    def store(self, key: str, value: T, metadata: Optional[dict[str, Any]] = None) -> None:
+    def store(self, key: str, value: T, metadata: dict[str, Any] | None = None) -> None:
         """Store a value in memory.
 
         Args:
@@ -80,7 +80,7 @@ class Memory(ABC, Generic[T]):
         pass
 
     @abstractmethod
-    def retrieve(self, key: str) -> Optional[T]:
+    def retrieve(self, key: str) -> T | None:
         """Retrieve a value from memory.
 
         Args:
@@ -133,7 +133,7 @@ class Memory(ABC, Generic[T]):
         """
         return []
 
-    def prune(self, keep_count: Optional[int] = None) -> int:
+    def prune(self, keep_count: int | None = None) -> int:
         """Remove old or unused items.
 
         Default implementation does nothing.

@@ -34,14 +34,8 @@ from typing import Dict, Optional
 
 import numpy as np
 
-from ..framework.base import (
-    BaseFusionStrategy,
-    FusedEmbedding,
-    FusionConfig,
-    FusionType,
-    ModalityEmbedding,
-    ModalityType,
-)
+from ..framework.base import (BaseFusionStrategy, FusedEmbedding, FusionConfig,
+                              FusionType, ModalityEmbedding, ModalityType)
 
 logger = logging.getLogger(__name__)
 
@@ -58,7 +52,7 @@ class GatedFusion(BaseFusionStrategy):
         self,
         output_dim: int = 512,
         gate_threshold: float = 0.3,
-        config: Optional[FusionConfig] = None,
+        config: FusionConfig | None = None,
         use_confidence_gates: bool = True,
     ):
         """
@@ -88,8 +82,8 @@ class GatedFusion(BaseFusionStrategy):
 
     def fuse(
         self,
-        embeddings: Dict[ModalityType, ModalityEmbedding],
-        weights: Optional[Dict[ModalityType, float]] = None,
+        embeddings: dict[ModalityType, ModalityEmbedding],
+        weights: dict[ModalityType, float] | None = None,
     ) -> FusedEmbedding:
         """
         Fuse modality embeddings using gating mechanism.
@@ -235,8 +229,7 @@ class GatedFusion(BaseFusionStrategy):
 
         if len(embedding.shape) == 2:
             return embedding @ proj_matrix
-        else:
-            return embedding @ proj_matrix
+        return embedding @ proj_matrix
 
     def _project_to_output(self, fused: np.ndarray) -> np.ndarray:
         """Final projection to output dimension (identity if already correct)."""
@@ -250,8 +243,7 @@ class GatedFusion(BaseFusionStrategy):
 
         if len(fused.shape) == 2:
             return fused @ self._output_projection
-        else:
-            return fused @ self._output_projection
+        return fused @ self._output_projection
 
     def _sigmoid(self, x: float) -> float:
         """Sigmoid activation."""
@@ -262,7 +254,7 @@ def create_gated_fusion(
     output_dim: int = 512,
     gate_threshold: float = 0.3,
     use_confidence_gates: bool = True,
-    config: Optional[FusionConfig] = None,
+    config: FusionConfig | None = None,
 ) -> GatedFusion:
     """
     Factory function for gated fusion.

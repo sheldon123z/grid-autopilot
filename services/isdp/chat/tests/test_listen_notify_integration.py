@@ -11,18 +11,19 @@ a dedicated test database.
 """
 
 import asyncio
+import contextlib
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime, timezone
 from typing import Any, Optional
 from unittest.mock import AsyncMock, MagicMock, patch
 from uuid import UUID, uuid4
 
 import pytest
 
-
 # ============================================================================
 # Mock Classes for Testing Without Real Database
 # ============================================================================
+
 
 class MockAsyncpgConnection:
     """Mock asyncpg connection for testing LISTEN/NOTIFY."""
@@ -40,10 +41,8 @@ class MockAsyncpgConnection:
     async def remove_listener(self, channel: str, callback):
         """Remove a listener from the given channel."""
         if channel in self._listeners:
-            try:
+            with contextlib.suppress(ValueError):
                 self._listeners[channel].remove(callback)
-            except ValueError:
-                pass
 
     async def close(self):
         """Close the connection."""
@@ -78,8 +77,8 @@ class MockWebSocket:
     def __init__(self):
         self.messages: list[dict] = []
         self.closed = False
-        self.close_code: Optional[int] = None
-        self.close_reason: Optional[str] = None
+        self.close_code: int | None = None
+        self.close_reason: str | None = None
 
     async def send_json(self, data: dict):
         """Record sent messages."""
@@ -93,7 +92,7 @@ class MockWebSocket:
         self.close_code = code
         self.close_reason = reason
 
-    def get_last_message(self) -> Optional[dict]:
+    def get_last_message(self) -> dict | None:
         """Get the last sent message."""
         return self.messages[-1] if self.messages else None
 
@@ -101,6 +100,7 @@ class MockWebSocket:
 # ============================================================================
 # Test Fixtures
 # ============================================================================
+
 
 @pytest.fixture
 def mock_pool():
@@ -133,6 +133,7 @@ def notification_payload():
 # Test Classes
 # ============================================================================
 
+
 class TestNotificationFlow:
     """Test the complete notification flow from database to WebSocket."""
 
@@ -155,13 +156,10 @@ class TestNotificationFlow:
             assert field in notification_payload
 
     @pytest.mark.asyncio
-    async def test_notification_manager_receives_notify(
-        self, mock_pool, notification_payload
-    ):
+    async def test_notification_manager_receives_notify(self, mock_pool, notification_payload):
         """Test that NotificationManager correctly receives NOTIFY events."""
-        from services.isdp.chat.services.notification_manager import (
-            NotificationManager,
-        )
+        from services.isdp.chat.services.notification_manager import \
+            NotificationManager
 
         manager = NotificationManager(mock_pool)
 
@@ -198,9 +196,8 @@ class TestNotificationFlow:
         self, mock_pool, mock_websocket, notification_payload
     ):
         """Test that WebSocket clients receive broadcasted notifications."""
-        from services.isdp.chat.services.notification_manager import (
-            NotificationManager,
-        )
+        from services.isdp.chat.services.notification_manager import \
+            NotificationManager
 
         manager = NotificationManager(mock_pool)
         user_id = notification_payload["user_id"]
@@ -230,13 +227,10 @@ class TestNotificationFlow:
         assert last_msg["payload"]["execution_id"] == notification_payload["execution_id"]
 
     @pytest.mark.asyncio
-    async def test_notification_only_sent_to_correct_user(
-        self, mock_pool, notification_payload
-    ):
+    async def test_notification_only_sent_to_correct_user(self, mock_pool, notification_payload):
         """Test that notifications are only sent to the correct user."""
-        from services.isdp.chat.services.notification_manager import (
-            NotificationManager,
-        )
+        from services.isdp.chat.services.notification_manager import \
+            NotificationManager
 
         manager = NotificationManager(mock_pool)
 
@@ -277,9 +271,8 @@ class TestNotificationPayloadProcessing:
     @pytest.mark.asyncio
     async def test_invalid_json_payload_handled(self, mock_pool):
         """Test that invalid JSON payloads are handled gracefully."""
-        from services.isdp.chat.services.notification_manager import (
-            NotificationManager,
-        )
+        from services.isdp.chat.services.notification_manager import \
+            NotificationManager
 
         manager = NotificationManager(mock_pool)
 
@@ -299,9 +292,8 @@ class TestNotificationPayloadProcessing:
     @pytest.mark.asyncio
     async def test_missing_user_id_handled(self, mock_pool):
         """Test that notifications without user_id are handled gracefully."""
-        from services.isdp.chat.services.notification_manager import (
-            NotificationManager,
-        )
+        from services.isdp.chat.services.notification_manager import \
+            NotificationManager
 
         manager = NotificationManager(mock_pool)
 
@@ -324,15 +316,14 @@ class TestNotificationPayloadProcessing:
         self, mock_pool, mock_websocket, notification_payload
     ):
         """Test that completed executions have correct message type."""
-        from services.isdp.chat.services.notification_manager import (
-            NotificationManager,
-        )
+        from services.isdp.chat.services.notification_manager import \
+            NotificationManager
 
         manager = NotificationManager(mock_pool)
         user_id = notification_payload["user_id"]
 
         # Set completed_at to indicate completion
-        notification_payload["completed_at"] = datetime.now(timezone.utc).isoformat()
+        notification_payload["completed_at"] = datetime.now(UTC).isoformat()
         notification_payload["status"] = "completed"
 
         # Add WebSocket connection
@@ -363,13 +354,10 @@ class TestMultipleConnections:
     """Test broadcasting to multiple connections for the same user."""
 
     @pytest.mark.asyncio
-    async def test_broadcast_to_multiple_connections(
-        self, mock_pool, notification_payload
-    ):
+    async def test_broadcast_to_multiple_connections(self, mock_pool, notification_payload):
         """Test that all user connections receive the notification."""
-        from services.isdp.chat.services.notification_manager import (
-            NotificationManager,
-        )
+        from services.isdp.chat.services.notification_manager import \
+            NotificationManager
 
         manager = NotificationManager(mock_pool, max_connections_per_user=5)
         user_id = notification_payload["user_id"]
@@ -398,13 +386,10 @@ class TestMultipleConnections:
             assert len(ws.messages) >= 1
 
     @pytest.mark.asyncio
-    async def test_subscription_filter_respected(
-        self, mock_pool, notification_payload
-    ):
+    async def test_subscription_filter_respected(self, mock_pool, notification_payload):
         """Test that subscription filters are respected."""
-        from services.isdp.chat.services.notification_manager import (
-            NotificationManager,
-        )
+        from services.isdp.chat.services.notification_manager import \
+            NotificationManager
 
         manager = NotificationManager(mock_pool)
         user_id = notification_payload["user_id"]
@@ -448,9 +433,8 @@ class TestReconnectionScenarios:
     @pytest.mark.asyncio
     async def test_listen_reconnection_on_error(self, mock_pool):
         """Test that LISTEN reconnects after connection errors."""
-        from services.isdp.chat.services.notification_manager import (
-            NotificationManager,
-        )
+        from services.isdp.chat.services.notification_manager import \
+            NotificationManager
 
         manager = NotificationManager(mock_pool)
 
@@ -472,9 +456,8 @@ class TestReconnectionScenarios:
         self, mock_pool, mock_websocket, notification_payload
     ):
         """Test that callback errors don't stop notification processing."""
-        from services.isdp.chat.services.notification_manager import (
-            NotificationManager,
-        )
+        from services.isdp.chat.services.notification_manager import \
+            NotificationManager
 
         manager = NotificationManager(mock_pool)
         user_id = notification_payload["user_id"]
@@ -531,7 +514,12 @@ class TestTriggerBehavior:
         notification_payload["operation"] = "UPDATE"
         notification_payload["status"] = "completed"
         assert notification_payload["status"] in [
-            "pending", "running", "paused", "completed", "failed", "cancelled"
+            "pending",
+            "running",
+            "paused",
+            "completed",
+            "failed",
+            "cancelled",
         ]
 
     def test_trigger_fires_on_progress_update(self, notification_payload):
@@ -562,9 +550,8 @@ class TestEndToEndScenario:
     @pytest.mark.asyncio
     async def test_execution_lifecycle_notifications(self, mock_pool):
         """Test notifications through a complete execution lifecycle."""
-        from services.isdp.chat.services.notification_manager import (
-            NotificationManager,
-        )
+        from services.isdp.chat.services.notification_manager import \
+            NotificationManager
 
         manager = NotificationManager(mock_pool)
         user_id = str(uuid4())
@@ -621,7 +608,7 @@ class TestEndToEndScenario:
                 "progress": 100.0,
                 "title": "Test Task",
                 "step_title": "Done",
-                "completed_at": datetime.now(timezone.utc).isoformat(),
+                "completed_at": datetime.now(UTC).isoformat(),
                 "operation": "UPDATE",
             },
         ]
@@ -649,9 +636,8 @@ class TestEndToEndScenario:
     @pytest.mark.asyncio
     async def test_failed_execution_notification(self, mock_pool):
         """Test notification for failed execution."""
-        from services.isdp.chat.services.notification_manager import (
-            NotificationManager,
-        )
+        from services.isdp.chat.services.notification_manager import \
+            NotificationManager
 
         manager = NotificationManager(mock_pool)
         user_id = str(uuid4())
@@ -673,7 +659,7 @@ class TestEndToEndScenario:
             "progress": 30.0,
             "title": "Test Task",
             "step_title": "Error occurred",
-            "completed_at": datetime.now(timezone.utc).isoformat(),
+            "completed_at": datetime.now(UTC).isoformat(),
             "operation": "UPDATE",
         }
         mock_pool._connection.simulate_notify("execution_updates", json.dumps(payload))

@@ -4,25 +4,20 @@ Integration tests for distributed tracing infrastructure.
 Tests OpenTelemetry tracing across Grid AutoPilot services.
 """
 
-import pytest
 import asyncio
 import sys
 from pathlib import Path
 from unittest.mock import patch
 
+import pytest
+
 # Add shared modules to path
 sys.path.insert(0, str(Path(__file__).parent.parent.parent.parent / "shared"))
 
-from telemetry.tracing import (
-    setup_tracing,
-    setup_fastapi_tracing,
-    trace_function,
-    trace_async_function,
-    create_span,
-    add_span_attribute,
-    add_span_event,
-    get_trace_id,
-)
+from telemetry.tracing import (add_span_attribute, add_span_event, create_span,
+                               get_trace_id, setup_fastapi_tracing,
+                               setup_tracing, trace_async_function,
+                               trace_function)
 
 
 class TestTracingSetup:

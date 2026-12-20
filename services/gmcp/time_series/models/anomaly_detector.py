@@ -8,7 +8,7 @@ Implements multiple anomaly detection strategies:
 """
 
 from dataclasses import dataclass
-from enum import Enum
+from enum import Enum, StrEnum
 from typing import Any
 
 import torch
@@ -16,7 +16,7 @@ import torch.nn as nn
 import torch.nn.functional as F
 
 
-class AnomalyType(str, Enum):
+class AnomalyType(StrEnum):
     """Types of anomalies detected."""
 
     POINT = "point"  # Single point anomaly
@@ -309,9 +309,7 @@ class AnomalyDetector:
             self._update_statistics(value.item())
 
         # Apply minimum duration filter for collective anomalies
-        results = self._apply_duration_filter(results)
-
-        return results
+        return self._apply_duration_filter(results)
 
     def _update_statistics(self, value: float) -> None:
         """Update running statistics using Welford's algorithm."""
