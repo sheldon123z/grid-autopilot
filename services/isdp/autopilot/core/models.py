@@ -11,7 +11,7 @@ This module defines all data models used by the autopilot service including:
 
 from datetime import datetime
 from enum import Enum
-from typing import Any, Optional
+from typing import Any
 
 from pydantic import BaseModel, Field
 
@@ -82,9 +82,7 @@ class TaskScope(BaseModel):
 
     regions: list[str] = Field(default_factory=list, description="Target regions")
     device_types: list[str] = Field(default_factory=list, description="Target device types")
-    time_range: Optional[dict[str, str]] = Field(
-        default=None, description="Time range with start/end"
-    )
+    time_range: dict[str, str] | None = Field(default=None, description="Time range with start/end")
     equipment_ids: list[str] = Field(default_factory=list, description="Specific equipment IDs")
 
 
@@ -178,9 +176,9 @@ class PlanStep(BaseModel):
     can_skip: bool = Field(default=False, description="Can be skipped")
     requires_confirmation: bool = Field(default=False, description="Needs confirmation")
     status: PlanStepStatus = Field(default=PlanStepStatus.PENDING, description="Current status")
-    result: Optional[dict[str, Any]] = Field(default=None, description="Step result")
-    started_at: Optional[datetime] = Field(default=None)
-    completed_at: Optional[datetime] = Field(default=None)
+    result: dict[str, Any] | None = Field(default=None, description="Step result")
+    started_at: datetime | None = Field(default=None)
+    completed_at: datetime | None = Field(default=None)
 
 
 class ExecutionPlan(BaseModel):
@@ -245,12 +243,12 @@ class ExecutionTrace(BaseModel):
     step_id: int = Field(description="Associated plan step ID")
     tool_name: str = Field(description="Tool name")
     input_data: dict[str, Any] = Field(default_factory=dict, description="Input data")
-    output_data: Optional[dict[str, Any]] = Field(default=None, description="Output data")
+    output_data: dict[str, Any] | None = Field(default=None, description="Output data")
     status: ExecutionStatus = Field(default=ExecutionStatus.PENDING, description="Execution status")
     duration_ms: float = Field(default=0.0, description="Duration in milliseconds")
-    error_message: Optional[str] = Field(default=None, description="Error message")
-    started_at: Optional[datetime] = Field(default=None)
-    completed_at: Optional[datetime] = Field(default=None)
+    error_message: str | None = Field(default=None, description="Error message")
+    started_at: datetime | None = Field(default=None)
+    completed_at: datetime | None = Field(default=None)
     retry_count: int = Field(default=0, description="Retry count")
     metadata: dict[str, Any] = Field(default_factory=dict)
 

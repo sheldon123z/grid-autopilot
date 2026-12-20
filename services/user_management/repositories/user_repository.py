@@ -7,13 +7,12 @@ from datetime import datetime
 from uuid import UUID
 
 import bcrypt
+from models.database import Permission, Role, RolePermission, User, UserRole
 from sqlalchemy import and_, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload
 
 from .base import BaseRepository
-
-from models.database import User, UserRole, Role, RolePermission, Permission
 
 logger = logging.getLogger(__name__)
 

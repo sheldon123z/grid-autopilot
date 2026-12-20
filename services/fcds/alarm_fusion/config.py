@@ -7,7 +7,7 @@ for alarm processing, correlation, and CEP settings.
 
 import logging
 from enum import Enum
-from typing import Any, List, Optional, Union
+from typing import Any
 
 from pydantic import BaseModel, Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -246,7 +246,7 @@ class RedisConfig(BaseModel):
     host: str = Field(default="localhost", description="Redis host")
     port: int = Field(default=6379, description="Redis port")
     db: int = Field(default=1, description="Redis database number")
-    password: Optional[str] = Field(default=None, description="Redis password")
+    password: str | None = Field(default=None, description="Redis password")
     key_prefix: str = Field(default="fcds:alarm:", description="Key prefix for alarm data")
 
 
@@ -293,13 +293,11 @@ class ServiceSettings(BaseSettings):
 
     # CORS配置 - 安全性修复
     enable_cors: bool = Field(default=True, description="Enable CORS")
-    cors_allowed_origins: List[str] = Field(
+    cors_allowed_origins: list[str] = Field(
         default=["http://localhost:3000", "http://localhost:5173"],
         description="CORS allowed origins - must be explicit in production",
     )
-    cors_allow_credentials: bool = Field(
-        default=True, description="Allow credentials in CORS"
-    )
+    cors_allow_credentials: bool = Field(default=True, description="Allow credentials in CORS")
 
     log_level: str = Field(default="INFO", description="Log level")
     log_format: str = Field(default="json", description="Log format (json or console)")
@@ -326,7 +324,7 @@ class ServiceSettings(BaseSettings):
 
     @field_validator("cors_allowed_origins", mode="before")
     @classmethod
-    def parse_cors_origins(cls, v: Union[str, List[str]]) -> List[str]:
+    def parse_cors_origins(cls, v: str | list[str]) -> list[str]:
         """Parse CORS origins, supports comma-separated string."""
         if isinstance(v, str):
             return [origin.strip() for origin in v.split(",") if origin.strip()]
@@ -351,7 +349,7 @@ class ServiceSettings(BaseSettings):
 
 
 # Global settings instance
-_settings: Optional[ServiceSettings] = None
+_settings: ServiceSettings | None = None
 
 
 def get_settings() -> ServiceSettings:

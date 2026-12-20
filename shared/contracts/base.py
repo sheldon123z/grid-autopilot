@@ -25,7 +25,7 @@ Usage::
 from __future__ import annotations
 
 import logging
-from typing import Any, Optional
+from typing import Any
 
 from pydantic import BaseModel, Field
 
@@ -50,19 +50,21 @@ class ContractViolationError(Exception):
 
 class EndpointContract(BaseModel):
     """单个端点契约定义"""
+
     path: str
     method: str = "GET"
     description: str = ""
-    request_schema: Optional[dict[str, Any]] = None
-    response_schema: Optional[dict[str, Any]] = None
+    request_schema: dict[str, Any] | None = None
+    response_schema: dict[str, Any] | None = None
     required_headers: list[str] = Field(default_factory=list)
     auth_required: bool = True
-    rate_limit: Optional[str] = None
+    rate_limit: str | None = None
     deprecated: bool = False
 
 
 class ServiceContract(BaseModel):
     """服务契约定义"""
+
     service_name: str
     version: str = "1.0.0"
     description: str = ""
@@ -70,7 +72,7 @@ class ServiceContract(BaseModel):
     endpoints: list[EndpointContract] = Field(default_factory=list)
     dependencies: list[str] = Field(default_factory=list)
 
-    def get_endpoint(self, path: str, method: str = "GET") -> Optional[EndpointContract]:
+    def get_endpoint(self, path: str, method: str = "GET") -> EndpointContract | None:
         """按路径和方法查找端点契约"""
         for ep in self.endpoints:
             if ep.path == path and ep.method.upper() == method.upper():
@@ -100,7 +102,7 @@ class ContractRegistry:
             len(contract.endpoints),
         )
 
-    def get(self, service_name: str) -> Optional[ServiceContract]:
+    def get(self, service_name: str) -> ServiceContract | None:
         """获取服务契约"""
         return self._contracts.get(service_name)
 
@@ -118,10 +120,7 @@ class ContractRegistry:
         if contract is None:
             return {}
 
-        return {
-            dep: dep in self._contracts
-            for dep in contract.dependencies
-        }
+        return {dep: dep in self._contracts for dep in contract.dependencies}
 
     def validate_endpoint(
         self,
@@ -145,8 +144,7 @@ class ContractRegistry:
         endpoint = contract.get_endpoint(path, method)
         if endpoint is None:
             raise ContractViolationError(
-                f"Endpoint '{method} {path}' not found in "
-                f"'{service_name}' contract",
+                f"Endpoint '{method} {path}' not found in " f"'{service_name}' contract",
                 service=service_name,
                 endpoint=f"{method} {path}",
             )
@@ -154,7 +152,9 @@ class ContractRegistry:
         if endpoint.deprecated:
             logger.warning(
                 "Using deprecated endpoint: %s %s in %s",
-                method, path, service_name,
+                method,
+                path,
+                service_name,
             )
 
         return endpoint

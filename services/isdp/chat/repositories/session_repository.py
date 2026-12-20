@@ -1,6 +1,6 @@
 """Session repository for chat service."""
 
-from typing import Any, Optional
+from typing import Any
 
 import asyncpg
 
@@ -26,7 +26,7 @@ class SessionRepository:
             row = await conn.fetchrow(query, user_id, title, context_data)
         return dict(row)
 
-    async def get_session(self, session_id: str) -> Optional[dict]:
+    async def get_session(self, session_id: str) -> dict | None:
         query = "SELECT * FROM chat_sessions WHERE id = $1"
         async with self._pool.acquire() as conn:
             row = await conn.fetchrow(query, session_id)
@@ -60,9 +60,9 @@ class SessionRepository:
     async def update_session(
         self,
         session_id: str,
-        title: Optional[str] = None,
-        context_data: Optional[dict[str, Any]] = None,
-    ) -> Optional[dict]:
+        title: str | None = None,
+        context_data: dict[str, Any] | None = None,
+    ) -> dict | None:
         updates = []
         params = []
 

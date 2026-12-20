@@ -2,12 +2,13 @@
 Pytest configuration and fixtures.
 """
 
-import sys
 import os
+import sys
+from collections.abc import AsyncGenerator
 from pathlib import Path
+
 import pytest
-from typing import AsyncGenerator
-from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine, async_sessionmaker
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 # Add parent directory to path
 sys.path.insert(0, str(Path(__file__).parent.parent))
@@ -16,8 +17,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 os.environ["DATABASE_URL"] = "sqlite+aiosqlite:///./test.db"
 
 from database import Base, get_db
-from models.database import Organization, User, Role, Permission
-
+from models.database import Organization, Permission, Role, User
 
 # Test database URL (use SQLite for testing)
 TEST_DATABASE_URL = "sqlite+aiosqlite:///./test.db"

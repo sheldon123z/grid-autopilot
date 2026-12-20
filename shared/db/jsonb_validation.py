@@ -7,7 +7,7 @@ a built-in structural validator as fallback.
 """
 
 import logging
-from typing import Any, Optional
+from typing import Any
 
 logger = logging.getLogger(__name__)
 
@@ -38,7 +38,7 @@ def register_schema(name: str, schema: dict) -> None:
     logger.debug("Registered JSONB schema: %s", name)
 
 
-def get_schema(name: str) -> Optional[dict]:
+def get_schema(name: str) -> dict | None:
     """Return the registered schema or ``None``."""
     return _registry.get(name)
 
@@ -95,10 +95,7 @@ def _validate_jsonschema(data: Any, schema: dict) -> list[str]:
     validator_cls = _jsonschema.Draft7Validator
     validator = validator_cls(schema)
     errors = sorted(validator.iter_errors(data), key=lambda e: list(e.absolute_path))
-    return [
-        f"{'.'.join(str(p) for p in e.absolute_path) or '(root)'}: {e.message}"
-        for e in errors
-    ]
+    return [f"{'.'.join(str(p) for p in e.absolute_path) or '(root)'}: {e.message}" for e in errors]
 
 
 # ---------------------------------------------------------------------------

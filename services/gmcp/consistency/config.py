@@ -70,7 +70,7 @@ class ServiceConfig(BaseSettings):
         env_prefix = "CONSISTENCY_"
 
 
-@lru_cache()
+@lru_cache
 def get_config() -> ServiceConfig:
     """Get cached service configuration."""
     return ServiceConfig()

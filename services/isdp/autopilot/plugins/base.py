@@ -7,7 +7,7 @@ and the context/result structures for skill execution.
 from abc import ABC, abstractmethod
 from datetime import datetime
 from enum import Enum
-from typing import Any, Optional
+from typing import Any
 
 from pydantic import BaseModel, Field
 
@@ -38,8 +38,8 @@ class SkillContext(BaseModel):
     """
 
     session_id: str = Field(description="Session ID")
-    task_id: Optional[str] = Field(default=None, description="Task ID")
-    user_id: Optional[str] = Field(default=None, description="User ID")
+    task_id: str | None = Field(default=None, description="Task ID")
+    user_id: str | None = Field(default=None, description="User ID")
     input_data: dict[str, Any] = Field(default_factory=dict, description="Input data")
     config: dict[str, Any] = Field(default_factory=dict, description="Skill configuration")
     memory: dict[str, Any] = Field(default_factory=dict, description="Session memory")
@@ -65,7 +65,7 @@ class SkillResult(BaseModel):
     status: SkillStatus = Field(description="Execution status")
     data: dict[str, Any] = Field(default_factory=dict, description="Result data")
     message: str = Field(default="", description="Result message")
-    error: Optional[str] = Field(default=None, description="Error message")
+    error: str | None = Field(default=None, description="Error message")
     duration_ms: float = Field(default=0.0, description="Duration in milliseconds")
     artifacts: list[dict[str, Any]] = Field(default_factory=list, description="Generated artifacts")
     metadata: dict[str, Any] = Field(default_factory=dict, description="Metadata")
@@ -129,7 +129,7 @@ class SkillPlugin(ABC):
         self.name = name
         self.description = description
         self.version = version
-        self._config: Optional[SkillConfigSchema] = None
+        self._config: SkillConfigSchema | None = None
 
     def configure(self, config: dict[str, Any]) -> None:
         """Configure the skill.
@@ -210,7 +210,7 @@ class SkillPlugin(ABC):
             "enabled": self.get_config().enabled,
         }
 
-    def validate_input(self, context: SkillContext) -> Optional[str]:
+    def validate_input(self, context: SkillContext) -> str | None:
         """Validate input data before execution.
 
         Override this method to add custom validation.

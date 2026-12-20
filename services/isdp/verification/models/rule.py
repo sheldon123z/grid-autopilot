@@ -7,7 +7,7 @@ applicability, and actions.
 
 from datetime import datetime
 from enum import Enum
-from typing import Any, Optional
+from typing import Any
 
 from pydantic import BaseModel, Field
 
@@ -64,8 +64,8 @@ class RuleAction(BaseModel):
 
     type: str = Field(..., description="Action type (block, warn, suggest, escalate)")
     message: str = Field(..., description="Message to display")
-    suggestion: Optional[str] = Field(None, description="Suggested corrective action")
-    reference: Optional[str] = Field(None, description="Reference to regulation/standard")
+    suggestion: str | None = Field(None, description="Suggested corrective action")
+    reference: str | None = Field(None, description="Reference to regulation/standard")
 
 
 class Rule(BaseModel):
@@ -81,7 +81,7 @@ class Rule(BaseModel):
         default_factory=RuleApplicability, description="When the rule applies"
     )
     action: RuleAction = Field(..., description="Action on violation")
-    regulation_ref: Optional[str] = Field(None, description="Reference to source regulation")
+    regulation_ref: str | None = Field(None, description="Reference to source regulation")
     version: str = Field("1.0", description="Rule version")
     enabled: bool = Field(True, description="Whether rule is active")
     created_at: datetime = Field(default_factory=datetime.utcnow)

@@ -13,14 +13,14 @@ Task Covered:
 """
 
 import time
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import datetime
 from functools import wraps
 from threading import Lock
-from typing import Any, Callable, Dict, List, Optional
+from typing import Any
 
 from prometheus_client import Counter, Gauge, Histogram
-
 
 # Cache operation counters by cache type
 cache_hits_total = Counter(
@@ -142,10 +142,10 @@ class CacheMetricsCollector:
     """
 
     def __init__(self):
-        self._stats: Dict[str, CacheStats] = {}
+        self._stats: dict[str, CacheStats] = {}
         self._lock = Lock()
         self._window_size = 1000  # Rolling window size for hit rate calculation
-        self._recent_results: Dict[str, List[bool]] = {}  # True = hit, False = miss
+        self._recent_results: dict[str, list[bool]] = {}  # True = hit, False = miss
 
     def _get_stats(self, cache_type: str) -> CacheStats:
         """Get or create stats for a cache type."""
@@ -272,12 +272,12 @@ class CacheMetricsCollector:
                 return 0.0
             return (sum(results) / len(results)) * 100
 
-    def get_stats(self, cache_type: str) -> Optional[CacheStats]:
+    def get_stats(self, cache_type: str) -> CacheStats | None:
         """Get statistics for a cache type."""
         with self._lock:
             return self._stats.get(cache_type)
 
-    def get_all_stats(self) -> Dict[str, CacheStats]:
+    def get_all_stats(self) -> dict[str, CacheStats]:
         """Get statistics for all cache types."""
         with self._lock:
             return dict(self._stats)
@@ -383,7 +383,7 @@ class CacheMetricsCollector:
 
         return decorator
 
-    def generate_report(self) -> Dict[str, Any]:
+    def generate_report(self) -> dict[str, Any]:
         """Generate a comprehensive cache metrics report."""
         report = {
             "timestamp": datetime.now().isoformat(),
@@ -460,7 +460,7 @@ def get_cache_hit_rate(cache_type: str = "redis") -> float:
     return cache_metrics.get_hit_rate(cache_type)
 
 
-def get_cache_report() -> Dict[str, Any]:
+def get_cache_report() -> dict[str, Any]:
     """Get comprehensive cache metrics report."""
     return cache_metrics.generate_report()
 

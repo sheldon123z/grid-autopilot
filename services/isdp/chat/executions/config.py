@@ -1,7 +1,5 @@
 """Execution configuration loader."""
 
-from typing import Optional
-
 from pydantic import BaseModel, Field
 
 from shared.utils.config import ConfigError, ConfigManager
@@ -20,7 +18,7 @@ class ExecutionConfig(BaseModel):
 _manager = ConfigManager(base_path="configs")
 _manager.register("execution", ExecutionConfig)
 
-_execution_config: Optional[ExecutionConfig] = None
+_execution_config: ExecutionConfig | None = None
 
 
 def get_execution_config() -> ExecutionConfig:

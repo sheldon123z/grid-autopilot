@@ -7,7 +7,7 @@ and scoring rubrics.
 
 from datetime import datetime
 from enum import Enum
-from typing import Any, Optional
+from typing import Any
 
 from pydantic import BaseModel, Field
 
@@ -44,7 +44,7 @@ class ScenarioInput(BaseModel):
 class ExpectedOutput(BaseModel):
     """Expected output for a scenario."""
 
-    diagnosis: Optional[str] = Field(None, description="Expected fault diagnosis")
+    diagnosis: str | None = Field(None, description="Expected fault diagnosis")
     recommendations: list[str] = Field(default_factory=list, description="Expected recommendations")
     actions: list[dict[str, Any]] = Field(default_factory=list, description="Expected actions")
     required_fields: list[str] = Field(

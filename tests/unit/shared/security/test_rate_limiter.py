@@ -6,8 +6,6 @@ cleanup of expired entries, statistics, and configuration.
 """
 
 import asyncio
-import time
-from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
@@ -15,11 +13,9 @@ from shared.security.rate_limiter import (
     DEFAULT_LIMITS,
     RateLimitConfig,
     RateLimiter,
-    _SlidingWindowEntry,
     get_rate_limiter,
     init_rate_limiter,
 )
-
 
 # ===========================================================================
 # RateLimitConfig
@@ -41,15 +37,11 @@ class TestRateLimitConfig:
         assert cfg.burst_limit == 15  # 10 * 1.5
 
     def test_custom_burst_multiplier(self):
-        cfg = RateLimitConfig(
-            name="test", max_requests=10, window_seconds=60, burst_multiplier=2.0
-        )
+        cfg = RateLimitConfig(name="test", max_requests=10, window_seconds=60, burst_multiplier=2.0)
         assert cfg.burst_limit == 20
 
     def test_burst_limit_truncates(self):
-        cfg = RateLimitConfig(
-            name="test", max_requests=7, window_seconds=60, burst_multiplier=1.5
-        )
+        cfg = RateLimitConfig(name="test", max_requests=7, window_seconds=60, burst_multiplier=1.5)
         assert cfg.burst_limit == 10  # int(7 * 1.5) = 10
 
 
@@ -302,6 +294,7 @@ class TestGlobalInstance:
     def test_get_rate_limiter_creates_default(self):
         # Reset global
         import shared.security.rate_limiter as module
+
         module._rate_limiter = None
 
         limiter = get_rate_limiter()

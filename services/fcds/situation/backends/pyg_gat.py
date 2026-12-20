@@ -4,7 +4,7 @@ PyTorch Geometric GAT Backend for Situation Awareness.
 Implements SituationAwarenessModel using PyTorch Geometric's GATConv layers.
 """
 
-from typing import Any, Dict, List, Optional
+from typing import Any
 
 import numpy as np
 import torch
@@ -252,7 +252,7 @@ class PyGGATModel(BaseSituationAwarenessModel):
         num_layers: int = 3,
         num_heads: int = 4,
         dropout: float = 0.1,
-        forecast_horizons: Optional[List[int]] = None,
+        forecast_horizons: list[int] | None = None,
         device: str = "cpu",
     ):
         if not TORCH_GEOMETRIC_AVAILABLE:
@@ -302,10 +302,10 @@ class PyGGATModel(BaseSituationAwarenessModel):
         self,
         node_features: np.ndarray,
         edge_index: np.ndarray,
-        temporal_features: Optional[np.ndarray] = None,
-        edge_features: Optional[np.ndarray] = None,
+        temporal_features: np.ndarray | None = None,
+        edge_features: np.ndarray | None = None,
         return_attention: bool = False,
-    ) -> tuple[NodeEmbeddings, Optional[AttentionWeights]]:
+    ) -> tuple[NodeEmbeddings, AttentionWeights | None]:
         """Encode graph to node embeddings using GAT."""
         self.encoder.eval()
 
@@ -365,8 +365,8 @@ class PyGGATModel(BaseSituationAwarenessModel):
         self,
         node_features: np.ndarray,
         edge_index: np.ndarray,
-        horizons: List[int],
-        temporal_features: Optional[np.ndarray] = None,
+        horizons: list[int],
+        temporal_features: np.ndarray | None = None,
     ) -> Trajectories:
         """Forecast risk scores at multiple horizons."""
         self.encoder.eval()
@@ -392,7 +392,7 @@ class PyGGATModel(BaseSituationAwarenessModel):
             },
         )
 
-    def get_config(self) -> Dict[str, Any]:
+    def get_config(self) -> dict[str, Any]:
         """Get model configuration."""
         config = super().get_config()
         config.update(

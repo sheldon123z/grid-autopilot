@@ -4,7 +4,7 @@ Client for procedure verification service.
 Provides optional integration with ISDP verification APIs.
 """
 
-from typing import Any, Optional
+from typing import Any
 
 import httpx
 
@@ -19,7 +19,7 @@ class VerificationClient:
         self,
         ticket: dict[str, Any],
         ticket_type: str,
-        context: Optional[dict[str, Any]] = None,
+        context: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
         payload = {
             "ticket": ticket,
@@ -34,7 +34,7 @@ class VerificationClient:
         self,
         ticket: dict[str, Any],
         ticket_type: str,
-        context: Optional[dict[str, Any]] = None,
+        context: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
         payload = {
             "ticket": ticket,

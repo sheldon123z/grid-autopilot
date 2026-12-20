@@ -11,9 +11,11 @@ Usage:
 Example:
     python scripts/create_default_organization.py postgresql://user:pass@localhost/grid_autopilot
 """
+
 import logging
 import sys
 from datetime import datetime
+
 from sqlalchemy import create_engine, text
 from sqlalchemy.orm import Session
 
@@ -44,13 +46,9 @@ def create_default_organization(db_url: str) -> int:
         with session.begin():
             # Check if default org already exists
             logger.info("Checking if default organization exists...")
-            result = session.execute(
-                text(
-                    """
+            result = session.execute(text("""
                 SELECT id FROM organizations WHERE slug = 'default';
-            """
-                )
-            )
+            """))
             existing = result.scalar()
 
             if existing:
@@ -60,9 +58,7 @@ def create_default_organization(db_url: str) -> int:
             # Create default organization
             logger.info("Creating default organization...")
             migration_date = datetime.now().strftime("%Y-%m-%d")
-            result = session.execute(
-                text(
-                    f"""
+            result = session.execute(text(f"""
                 INSERT INTO organizations (
                     name,
                     slug,
@@ -82,9 +78,7 @@ def create_default_organization(db_url: str) -> int:
                     NOW()
                 )
                 RETURNING id;
-            """
-                )
-            )
+            """))
             org_id = result.scalar()
 
             logger.info(f"✅ Default organization created (id={org_id})")
@@ -118,13 +112,9 @@ def assign_users_to_default_org(db_url: str, org_id: int) -> dict:
         with session.begin():
             # Count users before assignment
             logger.info("Counting users without organization...")
-            result = session.execute(
-                text(
-                    """
+            result = session.execute(text("""
                 SELECT COUNT(*) FROM users WHERE organization_id IS NULL;
-            """
-                )
-            )
+            """))
             unassigned_count = result.scalar()
 
             logger.info(f"Found {unassigned_count} users without organization")
@@ -135,39 +125,27 @@ def assign_users_to_default_org(db_url: str, org_id: int) -> dict:
 
             # Assign users
             logger.info(f"Assigning users to default organization (id={org_id})...")
-            result = session.execute(
-                text(
-                    f"""
+            result = session.execute(text(f"""
                 UPDATE users
                 SET organization_id = {org_id}, updated_at = NOW()
                 WHERE organization_id IS NULL;
-            """
-                )
-            )
+            """))
             users_assigned = result.rowcount
 
             # Assign roles
             logger.info(f"Assigning roles to default organization (id={org_id})...")
-            result = session.execute(
-                text(
-                    f"""
+            result = session.execute(text(f"""
                 UPDATE roles
                 SET organization_id = {org_id}, updated_at = NOW()
                 WHERE organization_id IS NULL;
-            """
-                )
-            )
+            """))
             roles_assigned = result.rowcount
 
             # Verify no orphans
             logger.info("Verifying no orphaned users remain...")
-            result = session.execute(
-                text(
-                    """
+            result = session.execute(text("""
                 SELECT COUNT(*) FROM users WHERE organization_id IS NULL;
-            """
-                )
-            )
+            """))
             remaining = result.scalar()
 
             if remaining > 0:
@@ -209,13 +187,9 @@ def validate_default_org_assignment(db_url: str) -> bool:
             logger.info("Running validation checks...")
 
             # Check 1: Orphaned users
-            result = session.execute(
-                text(
-                    """
+            result = session.execute(text("""
                 SELECT COUNT(*) FROM users WHERE organization_id IS NULL;
-            """
-                )
-            )
+            """))
             orphaned_users = result.scalar()
 
             if orphaned_users > 0:
@@ -223,15 +197,11 @@ def validate_default_org_assignment(db_url: str) -> bool:
             logger.info("✓ Check 1: No orphaned users")
 
             # Check 2: Invalid org references
-            result = session.execute(
-                text(
-                    """
+            result = session.execute(text("""
                 SELECT COUNT(*)
                 FROM users u
                 WHERE u.organization_id NOT IN (SELECT id FROM organizations);
-            """
-                )
-            )
+            """))
             invalid_refs = result.scalar()
 
             if invalid_refs > 0:
@@ -239,13 +209,9 @@ def validate_default_org_assignment(db_url: str) -> bool:
             logger.info("✓ Check 2: All organization references valid")
 
             # Check 3: Default org exists
-            result = session.execute(
-                text(
-                    """
+            result = session.execute(text("""
                 SELECT id, name FROM organizations WHERE slug = 'default';
-            """
-                )
-            )
+            """))
             default_org = result.fetchone()
 
             if not default_org:
@@ -256,17 +222,13 @@ def validate_default_org_assignment(db_url: str) -> bool:
 
             # Get assignment summary
             logger.info("\nOrganization assignment summary:")
-            result = session.execute(
-                text(
-                    """
+            result = session.execute(text("""
                 SELECT o.name, COUNT(u.id) as user_count
                 FROM organizations o
                 LEFT JOIN users u ON u.organization_id = o.id
                 GROUP BY o.id, o.name
                 ORDER BY user_count DESC;
-            """
-                )
-            )
+            """))
             summary = result.fetchall()
 
             for org_name, user_count in summary:

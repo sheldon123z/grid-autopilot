@@ -30,7 +30,6 @@ Usage:
 """
 
 import logging
-from typing import Dict, Optional
 
 import numpy as np
 
@@ -58,7 +57,7 @@ class GatedFusion(BaseFusionStrategy):
         self,
         output_dim: int = 512,
         gate_threshold: float = 0.3,
-        config: Optional[FusionConfig] = None,
+        config: FusionConfig | None = None,
         use_confidence_gates: bool = True,
     ):
         """
@@ -88,8 +87,8 @@ class GatedFusion(BaseFusionStrategy):
 
     def fuse(
         self,
-        embeddings: Dict[ModalityType, ModalityEmbedding],
-        weights: Optional[Dict[ModalityType, float]] = None,
+        embeddings: dict[ModalityType, ModalityEmbedding],
+        weights: dict[ModalityType, float] | None = None,
     ) -> FusedEmbedding:
         """
         Fuse modality embeddings using gating mechanism.
@@ -262,7 +261,7 @@ def create_gated_fusion(
     output_dim: int = 512,
     gate_threshold: float = 0.3,
     use_confidence_gates: bool = True,
-    config: Optional[FusionConfig] = None,
+    config: FusionConfig | None = None,
 ) -> GatedFusion:
     """
     Factory function for gated fusion.

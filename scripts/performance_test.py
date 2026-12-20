@@ -9,6 +9,7 @@ Usage:
     python scripts/performance_test.py <db_url> --test login
     python scripts/performance_test.py <db_url> --test queries
 """
+
 import argparse
 import asyncio
 import logging
@@ -16,7 +17,6 @@ import statistics
 import sys
 import time
 from datetime import datetime
-from typing import Dict
 
 import httpx
 from sqlalchemy import create_engine, text
@@ -42,7 +42,7 @@ class PerformanceTest:
         self.engine = create_engine(db_url)
         self.results = {}
 
-    def run_query_test(self, query: str, iterations: int = 100, description: str = "Query") -> Dict:
+    def run_query_test(self, query: str, iterations: int = 100, description: str = "Query") -> dict:
         """
         Run a database query multiple times and measure performance.
 
@@ -103,11 +103,11 @@ class PerformanceTest:
         self,
         endpoint: str,
         method: str = "GET",
-        json_data: Dict = None,
+        json_data: dict = None,
         concurrent_users: int = 100,
         requests_per_user: int = 10,
         description: str = "API Load Test",
-    ) -> Dict:
+    ) -> dict:
         """
         Run concurrent API requests to test load handling.
 
@@ -192,7 +192,7 @@ class PerformanceTest:
 
         return result
 
-    def test_organization_queries(self) -> Dict:
+    def test_organization_queries(self) -> dict:
         """Test organization-filtered queries."""
         logger.info("\n" + "=" * 60)
         logger.info("ORGANIZATION QUERY PERFORMANCE")
@@ -242,7 +242,7 @@ class PerformanceTest:
 
         return results
 
-    def test_audit_log_queries(self) -> Dict:
+    def test_audit_log_queries(self) -> dict:
         """Test audit log queries."""
         logger.info("\n" + "=" * 60)
         logger.info("AUDIT LOG QUERY PERFORMANCE")
@@ -281,7 +281,7 @@ class PerformanceTest:
 
         return results
 
-    def test_index_effectiveness(self) -> Dict:
+    def test_index_effectiveness(self) -> dict:
         """Test index effectiveness using EXPLAIN ANALYZE."""
         logger.info("\n" + "=" * 60)
         logger.info("INDEX EFFECTIVENESS ANALYSIS")
@@ -334,7 +334,7 @@ class PerformanceTest:
 
         return results
 
-    async def test_login_load(self) -> Dict:
+    async def test_login_load(self) -> dict:
         """Test login API under load."""
         logger.info("\n" + "=" * 60)
         logger.info("LOGIN API LOAD TEST")

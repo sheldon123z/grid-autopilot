@@ -2,26 +2,26 @@
 Test unified exception handling.
 """
 
-import pytest
 from datetime import datetime
-from fastapi.testclient import TestClient
 
-from main import app
+import pytest
 from exceptions import (
-    UserNotFoundException,
-    OrganizationNotFoundException,
-    RoleNotFoundException,
-    PermissionDeniedException,
-    ValidationException,
+    AccountInactiveException,
+    AccountLockedException,
     AuthenticationException,
     DuplicateResourceException,
-    RateLimitExceededException,
-    AccountLockedException,
-    AccountInactiveException,
     InvalidCredentialsException,
     InvalidTokenException,
+    OrganizationNotFoundException,
     PasswordValidationException,
+    PermissionDeniedException,
+    RateLimitExceededException,
+    RoleNotFoundException,
+    UserNotFoundException,
+    ValidationException,
 )
+from fastapi.testclient import TestClient
+from main import app
 
 
 @pytest.fixture

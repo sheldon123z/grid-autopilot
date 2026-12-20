@@ -562,8 +562,9 @@ class TestMemoryBenchmarks:
 
     def test_user_response_memory(self, benchmark):
         """Benchmark memory usage of UserResponse objects."""
-        from models.schemas import UserResponse
         import sys
+
+        from models.schemas import UserResponse
 
         data = {
             "id": uuid4(),

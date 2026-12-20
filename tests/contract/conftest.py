@@ -9,11 +9,7 @@ import pytest
 # user-management directory uses a hyphen, so it can't be imported as a
 # normal Python package.  We load schemas.py directly via importlib.
 _SCHEMAS_PATH = (
-    Path(__file__).resolve().parents[2]
-    / "services"
-    / "user-management"
-    / "models"
-    / "schemas.py"
+    Path(__file__).resolve().parents[2] / "services" / "user-management" / "models" / "schemas.py"
 )
 
 

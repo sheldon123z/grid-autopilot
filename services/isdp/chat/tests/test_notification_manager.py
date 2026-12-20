@@ -10,14 +10,11 @@ Tests cover:
 
 import asyncio
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from unittest.mock import AsyncMock, MagicMock, patch
-from typing import Any
 
 import pytest
-
-from chat.services.notification_manager import ConnectionInfo, NotificationManager
-
+from chat.services.notification_manager import NotificationManager
 
 # ============================================================================
 # Fixtures
@@ -177,9 +174,7 @@ class TestConnectionLimits:
         await manager.add_connection(user_id, ws1)
         await manager.add_connection(user_id, ws2)
 
-        ws1.close.assert_called_once_with(
-            code=4002, reason="Connection limit reached"
-        )
+        ws1.close.assert_called_once_with(code=4002, reason="Connection limit reached")
 
 
 # ============================================================================
@@ -276,7 +271,7 @@ class TestBroadcasting:
         ws = create_mock_websocket()
         await manager.add_connection(user_id, ws)
 
-        completed_at = datetime.now(timezone.utc).isoformat()
+        completed_at = datetime.now(UTC).isoformat()
         sent_count = await manager.broadcast_execution_update(
             user_id=user_id,
             execution_id="exec-123",
@@ -319,9 +314,7 @@ class TestSubscriptionFiltering:
         ws = create_mock_websocket()
         await manager.add_connection(user_id, ws)
 
-        await manager.update_subscription(
-            user_id, ws, execution_ids=["exec-1", "exec-2"]
-        )
+        await manager.update_subscription(user_id, ws, execution_ids=["exec-1", "exec-2"])
 
         # Check the connection info was updated
         user_conns = manager._connections.get(user_id, set())
@@ -339,9 +332,7 @@ class TestSubscriptionFiltering:
         await manager.add_connection(user_id, ws)
 
         # First set specific subscriptions
-        await manager.update_subscription(
-            user_id, ws, execution_ids=["exec-1"]
-        )
+        await manager.update_subscription(user_id, ws, execution_ids=["exec-1"])
 
         # Then update to all (None)
         await manager.update_subscription(user_id, ws, execution_ids=None)
@@ -364,15 +355,11 @@ class TestSubscriptionFiltering:
         await manager.add_connection(user_id, ws_specific)
 
         # Set ws_specific to only receive exec-2
-        await manager.update_subscription(
-            user_id, ws_specific, execution_ids=["exec-2"]
-        )
+        await manager.update_subscription(user_id, ws_specific, execution_ids=["exec-2"])
 
         # Broadcast for exec-1
         message = {"type": "test"}
-        sent_count = await manager.broadcast_to_user(
-            user_id, message, execution_id="exec-1"
-        )
+        sent_count = await manager.broadcast_to_user(user_id, message, execution_id="exec-1")
 
         # Only ws_all should receive it
         assert sent_count == 1
@@ -390,9 +377,7 @@ class TestSubscriptionFiltering:
         await manager.update_subscription(user_id, ws, execution_ids=["exec-1"])
 
         message = {"type": "test"}
-        sent_count = await manager.broadcast_to_user(
-            user_id, message, execution_id="exec-1"
-        )
+        sent_count = await manager.broadcast_to_user(user_id, message, execution_id="exec-1")
 
         assert sent_count == 1
         ws.send_json.assert_called_once()
@@ -475,11 +460,13 @@ class TestPostgresListenNotify:
 
         # Mock connection and task creation
         with patch("asyncio.create_task") as mock_create_task:
-            payload = json.dumps({
-                "user_id": "user-1",
-                "execution_id": "exec-1",
-                "status": "running",
-            })
+            payload = json.dumps(
+                {
+                    "user_id": "user-1",
+                    "execution_id": "exec-1",
+                    "status": "running",
+                }
+            )
 
             manager._handle_notification(
                 connection=MagicMock(),

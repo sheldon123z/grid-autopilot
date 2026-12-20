@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """
 Pytest configuration for Grid AutoPilot tests.
 
@@ -8,7 +7,6 @@ across unit, integration, and performance tests.
 
 import sys
 from pathlib import Path
-from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
@@ -42,6 +40,7 @@ def mock_asyncpg_pool():
     default connection with add_listener, execute, fetch, fetchrow.
     """
     from tests.factories import MockAsyncpgPoolFactory
+
     return MockAsyncpgPoolFactory.create()
 
 
@@ -49,6 +48,7 @@ def mock_asyncpg_pool():
 def mock_websocket():
     """Single mock WebSocket instance with send_json, close, accept."""
     from tests.factories import MockWebSocketFactory
+
     return MockWebSocketFactory.create()
 
 
@@ -63,6 +63,7 @@ def mock_websocket_factory():
             ws2 = mock_websocket_factory()
     """
     from tests.factories import MockWebSocketFactory
+
     return MockWebSocketFactory.create
 
 
@@ -70,6 +71,7 @@ def mock_websocket_factory():
 def mock_llm_client():
     """Mock LLM client with default successful response."""
     from tests.factories import MockLLMClientFactory
+
     return MockLLMClientFactory.create()
 
 
@@ -77,6 +79,7 @@ def mock_llm_client():
 def mock_llm_client_failing():
     """Mock LLM client that raises on API calls."""
     from tests.factories import MockLLMClientFactory
+
     return MockLLMClientFactory.create_failing()
 
 
@@ -84,6 +87,7 @@ def mock_llm_client_failing():
 def mock_kafka_producer():
     """Mock Kafka producer with send/flush/start/stop."""
     from tests.factories import MockKafkaProducerFactory
+
     return MockKafkaProducerFactory.create()
 
 
@@ -91,6 +95,7 @@ def mock_kafka_producer():
 def mock_redis():
     """Mock Redis client with get/set/delete/publish."""
     from tests.factories import MockRedisFactory
+
     return MockRedisFactory.create()
 
 
@@ -103,6 +108,7 @@ def mock_redis():
 def sample_substation():
     """A default Substation model instance."""
     from tests.factories import SubstationFactory
+
     return SubstationFactory.create()
 
 
@@ -110,6 +116,7 @@ def sample_substation():
 def sample_transformer():
     """A default Transformer model instance."""
     from tests.factories import TransformerFactory
+
     return TransformerFactory.create()
 
 
@@ -117,6 +124,7 @@ def sample_transformer():
 def sample_alarm():
     """A default AlarmEvent model instance."""
     from tests.factories import AlarmEventFactory
+
     return AlarmEventFactory.create()
 
 
@@ -124,6 +132,7 @@ def sample_alarm():
 def sample_critical_alarm():
     """A critical-severity AlarmEvent."""
     from tests.factories import AlarmEventFactory
+
     return AlarmEventFactory.create_critical()
 
 
@@ -131,6 +140,7 @@ def sample_critical_alarm():
 def sample_measurement():
     """A default Measurement model instance."""
     from tests.factories import MeasurementFactory
+
     return MeasurementFactory.create()
 
 
@@ -143,6 +153,7 @@ def sample_measurement():
 def chat_state():
     """A fresh ChatAgentState dict with defaults."""
     from tests.factories import ChatStateFactory
+
     return ChatStateFactory.create()
 
 
@@ -167,6 +178,7 @@ def chat_state_with_message():
 def chat_state_executing():
     """ChatAgentState in EXECUTING status with task and plan."""
     from tests.factories import ChatStateFactory
+
     return ChatStateFactory.create_executing()
 
 
@@ -174,6 +186,7 @@ def chat_state_executing():
 def sample_task_definition():
     """A default TaskDefinition (GMCP query)."""
     from tests.factories import TaskDefinitionFactory
+
     return TaskDefinitionFactory.create()
 
 
@@ -181,6 +194,7 @@ def sample_task_definition():
 def sample_high_risk_task():
     """A high-risk FCDS TaskDefinition."""
     from tests.factories import TaskDefinitionFactory
+
     return TaskDefinitionFactory.create_high_risk()
 
 
@@ -188,6 +202,7 @@ def sample_high_risk_task():
 def sample_execution_plan():
     """An ExecutionPlan with 3 steps."""
     from tests.factories import ExecutionPlanFactory
+
     return ExecutionPlanFactory.create_with_steps(3)
 
 
@@ -195,6 +210,7 @@ def sample_execution_plan():
 def sample_tool_result():
     """A successful ToolResult."""
     from tests.factories import ToolResultFactory
+
     return ToolResultFactory.create()
 
 
@@ -202,6 +218,7 @@ def sample_tool_result():
 def sample_tool_result_failure():
     """A failed ToolResult."""
     from tests.factories import ToolResultFactory
+
     return ToolResultFactory.create_failure()
 
 
@@ -214,6 +231,7 @@ def sample_tool_result_failure():
 def sample_execution_summary():
     """A running ExecutionSummary."""
     from tests.factories import ExecutionSummaryFactory
+
     return ExecutionSummaryFactory.create()
 
 
@@ -221,6 +239,7 @@ def sample_execution_summary():
 def sample_execution_completed():
     """A completed ExecutionSummary."""
     from tests.factories import ExecutionSummaryFactory
+
     return ExecutionSummaryFactory.create_completed()
 
 
@@ -228,6 +247,7 @@ def sample_execution_completed():
 def execution_config_strict():
     """ExecutionConfig with strict limits (1 per user, 1 per session)."""
     from tests.factories import ExecutionConfigFactory
+
     return ExecutionConfigFactory.create_strict()
 
 
@@ -240,6 +260,7 @@ def execution_config_strict():
 def notification_manager(mock_asyncpg_pool):
     """NotificationManager with a mocked pool, ready to use."""
     from chat.services.notification_manager import NotificationManager
+
     return NotificationManager(mock_asyncpg_pool, max_connections_per_user=5)
 
 

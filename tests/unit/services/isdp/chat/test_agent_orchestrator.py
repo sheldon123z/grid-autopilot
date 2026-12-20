@@ -9,22 +9,20 @@ Tests include:
 - Message serialization
 """
 
-import pytest
-from datetime import datetime
-from unittest.mock import MagicMock, AsyncMock, patch
 import asyncio
 
 # Mock the imports before importing the module
 import sys
+from datetime import datetime
 from unittest.mock import MagicMock
 
 # Create mock modules
 mock_modules = {
-    'agent': MagicMock(),
-    'agent.supervisor': MagicMock(),
-    'agent.supervisor.factory': MagicMock(),
-    'agent.supervisor.state': MagicMock(),
-    'agent.loop_closure': MagicMock(),
+    "agent": MagicMock(),
+    "agent.supervisor": MagicMock(),
+    "agent.supervisor.factory": MagicMock(),
+    "agent.supervisor.state": MagicMock(),
+    "agent.loop_closure": MagicMock(),
 }
 
 for mod_name, mock_mod in mock_modules.items():
@@ -33,34 +31,35 @@ for mod_name, mock_mod in mock_modules.items():
 # Now we can import after mocking
 # Note: We'll test the dataclasses and helper methods
 from dataclasses import dataclass, field
-from typing import Any, Optional
-
 
 # ========== Recreate dataclasses for testing ==========
+
 
 @dataclass
 class ExecutionContext:
     """Context for an agent execution."""
+
     session_id: str
     trace_id: str
     user_id: str
     started_at: datetime = field(default_factory=datetime.utcnow)
     cancelled: bool = False
-    task: Optional[asyncio.Task] = None
+    task: asyncio.Task | None = None
     partial_results: list = field(default_factory=list)
 
 
 @dataclass
 class AgentResult:
     """Result from an agent execution."""
+
     success: bool
     session_id: str
-    result: Optional[str] = None
+    result: str | None = None
     messages: list = field(default_factory=list)
     tool_calls: list = field(default_factory=list)
     duration_ms: int = 0
     token_usage: dict = field(default_factory=dict)
-    error: Optional[str] = None
+    error: str | None = None
     was_cancelled: bool = False
     interventions_triggered: int = 0
 
@@ -435,10 +434,12 @@ class TestMessageSerialization:
     def test_serialize_pydantic_v2_message(self):
         """Test serializing Pydantic v2 model message"""
         msg = MagicMock()
-        msg.model_dump = MagicMock(return_value={
-            "role": "assistant",
-            "content": "Response",
-        })
+        msg.model_dump = MagicMock(
+            return_value={
+                "role": "assistant",
+                "content": "Response",
+            }
+        )
 
         result = self._serialize_message(msg)
 
@@ -449,10 +450,12 @@ class TestMessageSerialization:
     def test_serialize_pydantic_v1_message(self):
         """Test serializing Pydantic v1 model message"""
         msg = MagicMock(spec=[])  # No model_dump
-        msg.dict = MagicMock(return_value={
-            "role": "user",
-            "content": "Question",
-        })
+        msg.dict = MagicMock(
+            return_value={
+                "role": "user",
+                "content": "Question",
+            }
+        )
 
         result = self._serialize_message(msg)
 
@@ -489,16 +492,16 @@ class TestOrchestratorInitialization:
         """Test orchestrator has expected attributes after init"""
         # This tests the expected interface without full initialization
         expected_attrs = [
-            'repository',
-            'llm_client',
-            'db_pool',
-            'timeout_seconds',
-            '_active_executions',
-            '_executor',
-            '_cycle_detector',
-            '_audit_logger',
-            '_checkpointer',
-            '_graph_cache',
+            "repository",
+            "llm_client",
+            "db_pool",
+            "timeout_seconds",
+            "_active_executions",
+            "_executor",
+            "_cycle_detector",
+            "_audit_logger",
+            "_checkpointer",
+            "_graph_cache",
         ]
 
         # Just verify the structure expectations
@@ -512,14 +515,14 @@ class TestOrchestratorInitialization:
     def test_orchestrator_methods_exist(self):
         """Test orchestrator has expected public methods"""
         expected_methods = [
-            'run_agent',
-            'stream_agent',
-            'cancel_agent',
-            'get_session_state',
-            'resolve_intervention',
+            "run_agent",
+            "stream_agent",
+            "cancel_agent",
+            "get_session_state",
+            "resolve_intervention",
         ]
 
         # Verify expected method names
         assert len(expected_methods) == 5
-        assert 'run_agent' in expected_methods
-        assert 'stream_agent' in expected_methods
+        assert "run_agent" in expected_methods
+        assert "stream_agent" in expected_methods

@@ -5,11 +5,11 @@ Tests the complete chat-driven agent flow:
 Intent Parsing → Plan Generation → Tool Execution → Memory/Feedback
 """
 
-import pytest
 import asyncio
-from typing import List
-import httpx
 import json
+
+import httpx
+import pytest
 
 
 class TestAutopilotAgentWorkflow:
@@ -18,7 +18,7 @@ class TestAutopilotAgentWorkflow:
     BASE_URL = "http://localhost:8006"  # Autopilot service port
 
     @pytest.fixture
-    def sample_user_queries(self) -> List[str]:
+    def sample_user_queries(self) -> list[str]:
         """Sample user queries for testing intent parsing."""
         return [
             "查询某变电站的实时负荷情况",
@@ -52,8 +52,8 @@ class TestAutopilotAgentWorkflow:
                 json={
                     "session_id": "test-session-001",
                     "message": user_query,
-                    "user_id": "test-user"
-                }
+                    "user_id": "test-user",
+                },
             )
             assert chat_response.status_code == 200
             chat_result = chat_response.json()
@@ -70,9 +70,7 @@ class TestAutopilotAgentWorkflow:
             assert "intent_type" in intent
             assert "entities" in intent
             print(f"  ✓ Intent: {intent['intent_type']}")
-            entities_str = ", ".join(
-                f"{e['type']}={e['value']}" for e in intent["entities"]
-            )
+            entities_str = ", ".join(f"{e['type']}={e['value']}" for e in intent["entities"])
             print(f"    Entities: {entities_str}")
 
             # Step 3: Check generated plan
@@ -150,10 +148,7 @@ class TestAutopilotAgentWorkflow:
             print("\n[Turn 1] Initial query")
             response1 = await client.post(
                 f"{self.BASE_URL}/api/v1/chat/messages",
-                json={
-                    "session_id": session_id,
-                    "message": "查询某变电站的负荷情况"
-                }
+                json={"session_id": session_id, "message": "查询某变电站的负荷情况"},
             )
             assert response1.status_code == 200
             msg1_id = response1.json()["message_id"]
@@ -168,8 +163,8 @@ class TestAutopilotAgentWorkflow:
                 f"{self.BASE_URL}/api/v1/chat/messages",
                 json={
                     "session_id": session_id,
-                    "message": "它的历史最大负荷是多少？"  # "它" refers to station from Turn 1
-                }
+                    "message": "它的历史最大负荷是多少？",  # "它" refers to station from Turn 1
+                },
             )
             assert response2.status_code == 200
             msg2_id = response2.json()["message_id"]
@@ -189,10 +184,7 @@ class TestAutopilotAgentWorkflow:
             print("\n[Turn 3] Another follow-up")
             response3 = await client.post(
                 f"{self.BASE_URL}/api/v1/chat/messages",
-                json={
-                    "session_id": session_id,
-                    "message": "生成它的检修计划"
-                }
+                json={"session_id": session_id, "message": "生成它的检修计划"},
             )
             assert response3.status_code == 200
             print("  ✓ Message 3 sent")
@@ -207,9 +199,7 @@ class TestAutopilotAgentWorkflow:
         """
         async with httpx.AsyncClient(timeout=30.0) as client:
             # List available skills
-            skills_response = await client.get(
-                f"{self.BASE_URL}/api/v1/skills"
-            )
+            skills_response = await client.get(f"{self.BASE_URL}/api/v1/skills")
             assert skills_response.status_code == 200
             skills = skills_response.json()["skills"]
             print(f"✓ Available skills: {len(skills)}")
@@ -220,7 +210,7 @@ class TestAutopilotAgentWorkflow:
             skill_name = skills[0]["name"]
             execution_response = await client.post(
                 f"{self.BASE_URL}/api/v1/skills/{skill_name}/execute",
-                json={"params": {"device_id": "TEST-001"}}
+                json={"params": {"device_id": "TEST-001"}},
             )
             assert execution_response.status_code == 200
             result = execution_response.json()
@@ -238,8 +228,8 @@ class TestAutopilotAgentWorkflow:
                 f"{self.BASE_URL}/api/v1/chat/messages",
                 json={
                     "session_id": "test-pause-resume",
-                    "message": "生成未来一周的全网检修计划"  # Long-running task
-                }
+                    "message": "生成未来一周的全网检修计划",  # Long-running task
+                },
             )
             message_id = chat_response.json()["message_id"]
             print(f"✓ Started execution: {message_id}")
@@ -285,10 +275,7 @@ class TestAutopilotAgentWorkflow:
             # Generate response
             chat_response = await client.post(
                 f"{self.BASE_URL}/api/v1/chat/messages",
-                json={
-                    "session_id": "test-feedback",
-                    "message": "查询某设备状态"
-                }
+                json={"session_id": "test-feedback", "message": "查询某设备状态"},
             )
             message_id = chat_response.json()["message_id"]
 
@@ -298,11 +285,7 @@ class TestAutopilotAgentWorkflow:
             # Submit positive feedback
             feedback_response = await client.post(
                 f"{self.BASE_URL}/api/v1/chat/messages/{message_id}/feedback",
-                json={
-                    "rating": 5,
-                    "feedback_type": "thumbs_up",
-                    "comment": "回答准确，格式清晰"
-                }
+                json={"rating": 5, "feedback_type": "thumbs_up", "comment": "回答准确，格式清晰"},
             )
             assert feedback_response.status_code == 200
             print("✓ Positive feedback submitted")
@@ -312,8 +295,8 @@ class TestAutopilotAgentWorkflow:
                 f"{self.BASE_URL}/api/v1/chat/messages/{message_id}/feedback",
                 json={
                     "feedback_type": "correction",
-                    "corrected_response": "应该包含更多历史数据对比"
-                }
+                    "corrected_response": "应该包含更多历史数据对比",
+                },
             )
             assert correction_response.status_code == 200
             print("✓ Correction feedback submitted")
@@ -344,10 +327,7 @@ class TestAutopilotAgentWorkflow:
             for query, expected_card_type in test_queries:
                 response = await client.post(
                     f"{self.BASE_URL}/api/v1/chat/messages",
-                    json={
-                        "session_id": "test-cards",
-                        "message": query
-                    }
+                    json={"session_id": "test-cards", "message": query},
                 )
                 assert response.status_code == 200
                 message_id = response.json()["message_id"]
@@ -377,10 +357,7 @@ class TestAutopilotAgentWorkflow:
             for i in range(20):
                 await client.post(
                     f"{self.BASE_URL}/api/v1/chat/messages",
-                    json={
-                        "session_id": session_id,
-                        "message": f"测试消息 #{i+1}"
-                    }
+                    json={"session_id": session_id, "message": f"测试消息 #{i+1}"},
                 )
                 await asyncio.sleep(0.2)
 
@@ -393,7 +370,9 @@ class TestAutopilotAgentWorkflow:
             # Should have limited context window (e.g., last 10 turns = 20 messages)
             max_context_messages = 20  # 10 turns * 2 messages/turn
             assert len(memory["messages"]) <= max_context_messages
-            print(f"✓ Memory window managed: {len(memory['messages'])}/{max_context_messages} messages")
+            print(
+                f"✓ Memory window managed: {len(memory['messages'])}/{max_context_messages} messages"
+            )
 
             # Older messages should be summarized or archived
             if "archived_summary" in memory:
@@ -407,14 +386,13 @@ class TestAutopilotAgentWorkflow:
         """
         async with httpx.AsyncClient(timeout=60.0) as client:
             # Query that requires tools from multiple platforms
-            cross_platform_query = "查询某设备的告警历史（GMCP），评估风险（ISDP），给出处置建议（FCDS）"
+            cross_platform_query = (
+                "查询某设备的告警历史（GMCP），评估风险（ISDP），给出处置建议（FCDS）"
+            )
 
             response = await client.post(
                 f"{self.BASE_URL}/api/v1/chat/messages",
-                json={
-                    "session_id": "test-cross-platform",
-                    "message": cross_platform_query
-                }
+                json={"session_id": "test-cross-platform", "message": cross_platform_query},
             )
             message_id = response.json()["message_id"]
             print(f"✓ Cross-platform query sent: {message_id}")
@@ -466,10 +444,7 @@ class TestAutopilotAgentWorkflow:
             async with client.stream(
                 "POST",
                 f"{self.BASE_URL}/api/v1/chat/messages/stream",
-                json={
-                    "session_id": "test-streaming",
-                    "message": "生成某线路的检修计划"
-                }
+                json={"session_id": "test-streaming", "message": "生成某线路的检修计划"},
             ) as response:
                 assert response.status_code == 200
                 assert response.headers["content-type"] == "text/event-stream"

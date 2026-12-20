@@ -22,45 +22,52 @@ if not os.environ.get("PYTHONPATH"):
         sys.path.insert(0, str(_shared_dir))
 # ==============================================================================
 
+from collections.abc import AsyncGenerator
 from datetime import datetime
-from typing import AsyncGenerator, Optional, Union
 
 import uvicorn
 from auth.integration_template import setup_service_auth
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
-from .api.v1.agent_routes import router as agent_router, set_execution_store, set_orchestrator, stop_orchestrator
-from .agent import create_chat_agent_graph, ChatAgentOrchestrator
-from .api.v1.multi_agent_routes import router as multi_agent_router, set_agent_repo
+from .agent import ChatAgentOrchestrator, create_chat_agent_graph
+from .api.v1.agent_routes import router as agent_router
+from .api.v1.agent_routes import set_execution_store, set_orchestrator
 from .api.v1.feedback_routes import router as feedback_router
 from .api.v1.file_routes import file_router
 from .api.v1.llm_routes import router as llm_router
-from .api.v1.project_routes import router as project_router
 from .api.v1.metrics_routes import router as metrics_router
+from .api.v1.multi_agent_routes import router as multi_agent_router
+from .api.v1.multi_agent_routes import set_agent_repo
+from .api.v1.project_routes import router as project_router
 from .api.v1.ragflow_routes import router as ragflow_router
 from .api.v1.routes import router as chat_router
-from .api.v1.websocket_routes import router as websocket_router, set_notification_manager
-from .services.ragflow_service import close_ragflow_service
+from .api.v1.websocket_routes import router as websocket_router
+from .api.v1.websocket_routes import set_notification_manager
 from .config import get_settings
-from .database.connection import apply_schema, close_pool, get_pool, init_pool, pool_stats
+from .database.connection import apply_schema, close_pool, init_pool, pool_stats
 from .executions import PostgresExecutionStore, get_execution_config
 from .repositories.agent_repository import AgentRepository
 from .repositories.message_repository import MessageRepository
 from .repositories.session_repository import SessionRepository
 from .services.chat_service import ChatService
-from .services.dependencies import set_chat_service, set_feedback_service, set_llm_client
+from .services.cleanup_scheduler import CleanupScheduler
+from .services.dependencies import (
+    set_chat_service,
+    set_feedback_service,
+    set_llm_client,
+)
 from .services.feedback_service import FeedbackService, FeedbackServiceConfig
 from .services.llm_client import LLMEngineClient, UnifiedLLMClient, create_llm_client
-from .services.cleanup_scheduler import CleanupScheduler
 from .services.notification_manager import NotificationManager
+from .services.ragflow_service import close_ragflow_service
 
-_start_time: Optional[datetime] = None
-_llm_client: Optional[Union[LLMEngineClient, UnifiedLLMClient]] = None
-_notification_manager: Optional[NotificationManager] = None
-_postgres_execution_store: Optional[PostgresExecutionStore] = None
-_cleanup_scheduler: Optional[CleanupScheduler] = None
-_orchestrator: Optional[ChatAgentOrchestrator] = None
+_start_time: datetime | None = None
+_llm_client: LLMEngineClient | UnifiedLLMClient | None = None
+_notification_manager: NotificationManager | None = None
+_postgres_execution_store: PostgresExecutionStore | None = None
+_cleanup_scheduler: CleanupScheduler | None = None
+_orchestrator: ChatAgentOrchestrator | None = None
 
 
 @asynccontextmanager
@@ -89,7 +96,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
             print(
                 "SECURITY WARNING: JWT_SECRET_KEY is using an insecure default! "
                 "This is OK for development but MUST be changed for production.",
-                file=sys.stderr
+                file=sys.stderr,
             )
 
     # Initialize authentication
@@ -216,7 +223,7 @@ app = FastAPI(
 # Wildcard (*) with credentials=True is a security vulnerability
 _cors_origins = os.environ.get(
     "CORS_ALLOWED_ORIGINS",
-    "http://localhost:3000,http://localhost:5173,http://127.0.0.1:3000,http://127.0.0.1:5173"
+    "http://localhost:3000,http://localhost:5173,http://127.0.0.1:3000,http://127.0.0.1:5173",
 ).split(",")
 
 app.add_middleware(

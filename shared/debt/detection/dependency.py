@@ -6,7 +6,6 @@ Detects vulnerable and outdated package dependencies.
 
 import json
 import subprocess
-from typing import Optional
 
 from shared.debt.models import (
     DebtCategory,
@@ -16,7 +15,7 @@ from shared.debt.models import (
 )
 
 
-def get_severity_from_cvss(score: Optional[float]) -> DebtSeverity:
+def get_severity_from_cvss(score: float | None) -> DebtSeverity:
     """Map CVSS score to debt severity."""
     if score is None:
         return DebtSeverity.MEDIUM
@@ -189,7 +188,7 @@ class DependencyScanner:
             auto_fixable=True,
         )
 
-    def scan(self, paths: Optional[list[str]] = None) -> list[DebtItem]:
+    def scan(self, paths: list[str] | None = None) -> list[DebtItem]:
         """
         Run all dependency scans.
 

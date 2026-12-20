@@ -2,15 +2,15 @@
 Unit tests for cursor-based pagination utilities.
 """
 
-import pytest
 from datetime import datetime
 from uuid import UUID, uuid4
 
+import pytest
 from utils.cursor import (
-    encode_cursor,
     decode_cursor,
-    encode_cursor_generic,
     decode_cursor_generic,
+    encode_cursor,
+    encode_cursor_generic,
 )
 
 
@@ -49,7 +49,7 @@ class TestCursorEncoding:
         """Test that invalid JSON raises ValueError."""
         import base64
 
-        invalid_json = "not json".encode("utf-8")
+        invalid_json = b"not json"
         cursor = base64.urlsafe_b64encode(invalid_json).decode("utf-8")
 
         with pytest.raises(ValueError, match="Invalid cursor format"):

@@ -1,6 +1,7 @@
-from enum import Enum
-from typing import Optional, List, Dict, Any
 from datetime import datetime
+from enum import Enum
+from typing import Any
+
 from pydantic import BaseModel, Field
 
 
@@ -29,7 +30,7 @@ class Measurement(BaseModel):
     unit: str = ""
     quality: QualityCode = QualityCode.GOOD
     timestamp: datetime = Field(default_factory=datetime.utcnow)
-    ioa: Optional[int] = None            # 原始 IOA 地址（仅供参考）
+    ioa: int | None = None  # 原始 IOA 地址（仅供参考）
     source: str = "d5000_gateway"
 
 
@@ -46,7 +47,7 @@ class Switch(BaseModel):
     position: SwitchPosition = SwitchPosition.UNDEFINED
     switch_type: str = "circuit_breaker"
     controllable: bool = True
-    rated_current_a: Optional[float] = None
+    rated_current_a: float | None = None
 
 
 class BusbarStatus(str, Enum):
@@ -65,9 +66,9 @@ class Busbar(BaseModel):
 class Substation(BaseModel):
     id: str
     name: str
-    voltage_levels: List[str] = Field(default_factory=list)
-    switches: List[Switch] = Field(default_factory=list)
-    busbars: List[Busbar] = Field(default_factory=list)
+    voltage_levels: list[str] = Field(default_factory=list)
+    switches: list[Switch] = Field(default_factory=list)
+    busbars: list[Busbar] = Field(default_factory=list)
     region: str = ""
     status: str = "normal"
 
@@ -80,16 +81,18 @@ class Line(BaseModel):
     voltage_level: str = ""
     length_km: float = 0.0
     status: str = "energized"
-    measurements: Dict[str, float] = Field(default_factory=dict)
+    measurements: dict[str, float] = Field(default_factory=dict)
 
 
 class TopologySnapshot(BaseModel):
-    snapshot_id: str = Field(default_factory=lambda: f"snap_{datetime.utcnow().strftime('%Y%m%d_%H%M%S')}")
+    snapshot_id: str = Field(
+        default_factory=lambda: f"snap_{datetime.utcnow().strftime('%Y%m%d_%H%M%S')}"
+    )
     generated_at: datetime = Field(default_factory=datetime.utcnow)
-    substations: List[Substation]
-    lines: List[Line]
+    substations: list[Substation]
+    lines: list[Line]
     topology_version: str = "v001"
-    source_mode: str = "mock"      # "mock" | "real"
+    source_mode: str = "mock"  # "mock" | "real"
     cim_source: str = ""
 
 
@@ -118,8 +121,8 @@ class Alarm(BaseModel):
     device_id: str
     device_name: str = ""
     message: str = ""
-    value: Optional[float] = None
-    threshold: Optional[float] = None
+    value: float | None = None
+    threshold: float | None = None
     timestamp: datetime = Field(default_factory=datetime.utcnow)
     source: str = "d5000_gateway"
-    properties: Dict[str, Any] = Field(default_factory=dict)
+    properties: dict[str, Any] = Field(default_factory=dict)

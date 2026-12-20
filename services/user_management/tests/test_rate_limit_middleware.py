@@ -2,11 +2,11 @@
 Tests for rate limiting middleware.
 """
 
-import pytest
 from unittest.mock import Mock, patch
-from fastapi import HTTPException, Request
 
-from middleware.rate_limit import rate_limit_login, rate_limit_api
+import pytest
+from fastapi import HTTPException, Request
+from middleware.rate_limit import rate_limit_api, rate_limit_login
 from utils.rate_limit import InMemoryRateLimiter
 
 

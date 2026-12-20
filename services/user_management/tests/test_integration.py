@@ -10,9 +10,7 @@ Tests complete API workflows including:
 """
 
 import pytest
-from httpx import AsyncClient, ASGITransport
-from typing import Dict
-
+from httpx import ASGITransport, AsyncClient
 from main import app
 
 
@@ -122,7 +120,7 @@ class TestAuthenticationFlow:
 class TestUserCRUD:
     """Test user CRUD operations."""
 
-    async def get_auth_headers(self, client: AsyncClient) -> Dict[str, str]:
+    async def get_auth_headers(self, client: AsyncClient) -> dict[str, str]:
         """Helper to get authentication headers."""
         response = await client.post(
             "/api/v1/auth/login",
@@ -244,7 +242,7 @@ class TestUserCRUD:
 class TestRoleManagement:
     """Test role and permission management."""
 
-    async def get_auth_headers(self, client: AsyncClient) -> Dict[str, str]:
+    async def get_auth_headers(self, client: AsyncClient) -> dict[str, str]:
         """Helper to get authentication headers."""
         response = await client.post(
             "/api/v1/auth/login",
@@ -320,7 +318,7 @@ class TestRoleManagement:
 class TestOrganizationManagement:
     """Test organization management."""
 
-    async def get_auth_headers(self, client: AsyncClient) -> Dict[str, str]:
+    async def get_auth_headers(self, client: AsyncClient) -> dict[str, str]:
         """Helper to get authentication headers."""
         response = await client.post(
             "/api/v1/auth/login",
@@ -389,7 +387,7 @@ class TestOrganizationManagement:
 class TestAuditLogging:
     """Test audit logging functionality."""
 
-    async def get_auth_headers(self, client: AsyncClient) -> Dict[str, str]:
+    async def get_auth_headers(self, client: AsyncClient) -> dict[str, str]:
         """Helper to get authentication headers."""
         response = await client.post(
             "/api/v1/auth/login",

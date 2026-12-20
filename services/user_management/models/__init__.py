@@ -1,50 +1,43 @@
 """Models package."""
 
 from .database import (
-    Organization,
-    User,
-    Role,
-    Permission,
-    RolePermission,
-    UserRole,
     AuditLog,
+    Organization,
     PasswordResetToken,
+    Permission,
+    Role,
+    RolePermission,
+    User,
+    UserRole,
 )
-from .schemas import (
-    # Auth schemas
+from .schemas import (  # Audit log schemas; Auth schemas; Organization schemas; Common schemas; Permission schemas; Role schemas; User schemas
+    AuditLogListResponse,
+    AuditLogResponse,
+    ChangePasswordRequest,
     LoginRequest,
     LoginResponse,
-    TokenResponse,
-    RefreshTokenRequest,
-    ChangePasswordRequest,
-    # User schemas
-    UserBase,
-    UserCreate,
-    UserUpdate,
-    UserResponse,
-    UserListResponse,
-    # Role schemas
-    RoleBase,
-    RoleCreate,
-    RoleUpdate,
-    RoleResponse,
-    RoleListResponse,
-    # Permission schemas
-    PermissionBase,
-    PermissionCreate,
-    PermissionResponse,
-    PermissionListResponse,
-    # Organization schemas
     OrganizationBase,
     OrganizationCreate,
-    OrganizationUpdate,
-    OrganizationResponse,
     OrganizationListResponse,
-    # Audit log schemas
-    AuditLogResponse,
-    AuditLogListResponse,
-    # Common schemas
+    OrganizationResponse,
+    OrganizationUpdate,
     PaginatedResponse,
+    PermissionBase,
+    PermissionCreate,
+    PermissionListResponse,
+    PermissionResponse,
+    RefreshTokenRequest,
+    RoleBase,
+    RoleCreate,
+    RoleListResponse,
+    RoleResponse,
+    RoleUpdate,
+    TokenResponse,
+    UserBase,
+    UserCreate,
+    UserListResponse,
+    UserResponse,
+    UserUpdate,
 )
 
 __all__ = [

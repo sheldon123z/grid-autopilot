@@ -17,7 +17,6 @@ import math
 from typing import Any
 
 import numpy as np
-
 from forecasting.base import ForecastOutput, ForecastRequest, ModelCategory, ModelInfo
 from forecasting.deep.base_deep_forecaster import BaseDeepForecaster
 
@@ -126,7 +125,9 @@ class InformerForecaster(BaseDeepForecaster):
 
                 def __init__(self, c_in):
                     super().__init__()
-                    self.conv = nn.Conv1d(c_in, c_in, kernel_size=3, padding=1, padding_mode="circular")
+                    self.conv = nn.Conv1d(
+                        c_in, c_in, kernel_size=3, padding=1, padding_mode="circular"
+                    )
                     self.norm = nn.BatchNorm1d(c_in)
                     self.activation = nn.ELU()
                     self.pool = nn.MaxPool1d(kernel_size=3, stride=2, padding=1)
@@ -188,13 +189,15 @@ class InformerForecaster(BaseDeepForecaster):
                     self.pos_encoding = nn.Parameter(torch.randn(1, input_len, d_model) * 0.02)
 
                     # Encoder with distilling
-                    self.encoder_layers = nn.ModuleList([
-                        EncoderLayer(d_model, n_heads, d_ff, factor, dropout)
-                        for _ in range(e_layers)
-                    ])
-                    self.conv_layers = nn.ModuleList([
-                        ConvLayer(d_model) for _ in range(e_layers - 1)
-                    ])
+                    self.encoder_layers = nn.ModuleList(
+                        [
+                            EncoderLayer(d_model, n_heads, d_ff, factor, dropout)
+                            for _ in range(e_layers)
+                        ]
+                    )
+                    self.conv_layers = nn.ModuleList(
+                        [ConvLayer(d_model) for _ in range(e_layers - 1)]
+                    )
 
                     # Calculate final encoder output length after distilling
                     enc_len = input_len
@@ -210,7 +213,7 @@ class InformerForecaster(BaseDeepForecaster):
 
                     # Embedding
                     x = self.embedding(x)  # [B, L, D]
-                    x = x + self.pos_encoding[:, :x.shape[1], :]
+                    x = x + self.pos_encoding[:, : x.shape[1], :]
 
                     # Encoder with distilling
                     for i, layer in enumerate(self.encoder_layers):
@@ -337,7 +340,7 @@ class InformerForecaster(BaseDeepForecaster):
             pad = np.full((self._input_len - len(data), self._n_features), data.mean())
             data = np.vstack([pad, data])
 
-        input_data = data[-self._input_len:]
+        input_data = data[-self._input_len :]
         input_data = (input_data - self._mean.squeeze()) / self._std.squeeze()
         input_tensor = torch.from_numpy(input_data.astype(np.float32)).unsqueeze(0).to(device)
 
@@ -350,10 +353,12 @@ class InformerForecaster(BaseDeepForecaster):
                 predictions.extend(pred.tolist())
 
                 if len(predictions) < horizon:
-                    new_input = np.vstack([input_data[pred.shape[0]:], pred])
-                    input_data = new_input[-self._input_len:]
+                    new_input = np.vstack([input_data[pred.shape[0] :], pred])
+                    input_data = new_input[-self._input_len :]
                     input_data = (input_data - self._mean.squeeze()) / self._std.squeeze()
-                    input_tensor = torch.from_numpy(input_data.astype(np.float32)).unsqueeze(0).to(device)
+                    input_tensor = (
+                        torch.from_numpy(input_data.astype(np.float32)).unsqueeze(0).to(device)
+                    )
 
         predictions = np.array(predictions[:horizon])
         predictions = predictions * self._std.squeeze() + self._mean.squeeze()

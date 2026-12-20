@@ -5,7 +5,7 @@ Provides ready-to-use authentication endpoints and middleware for FastAPI applic
 """
 
 import logging
-from typing import Callable, Dict, List, Optional
+from collections.abc import Callable
 
 from fastapi import APIRouter, Depends, FastAPI, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
@@ -33,7 +33,7 @@ class RegisterRequest(BaseModel):
     username: str
     email: EmailStr
     password: str
-    full_name: Optional[str] = None
+    full_name: str | None = None
 
 
 class RefreshTokenRequest(BaseModel):
@@ -55,14 +55,14 @@ class UserResponse(BaseModel):
     user_id: str
     username: str
     email: str
-    full_name: Optional[str] = None
-    roles: List[str] = []
-    permissions: List[str] = []
+    full_name: str | None = None
+    roles: list[str] = []
+    permissions: list[str] = []
     disabled: bool = False
 
 
 # Type alias for user storage/database functions
-UserStore = Dict[str, User]  # username -> User mapping
+UserStore = dict[str, User]  # username -> User mapping
 
 
 class FastAPIAuthIntegration:
@@ -101,9 +101,9 @@ class FastAPIAuthIntegration:
         self,
         app: FastAPI,
         config: JWTConfig,
-        user_store: Optional[UserStore] = None,
+        user_store: UserStore | None = None,
         enable_registration: bool = True,
-        custom_user_validator: Optional[Callable[[str, str], Optional[User]]] = None,
+        custom_user_validator: Callable[[str, str], User | None] | None = None,
     ):
         """
         Initialize FastAPI authentication integration.
@@ -407,7 +407,7 @@ class FastAPIAuthIntegration:
             logger.info(f"User logged out: {current_user.username}")
             return {"message": "Logged out successfully"}
 
-    def _validate_user(self, username: str, password: str) -> Optional[User]:
+    def _validate_user(self, username: str, password: str) -> User | None:
         """
         Validate user credentials.
 

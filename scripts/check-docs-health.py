@@ -4,20 +4,20 @@
 用于检测文档过时、缺失元数据、命名不规范等问题
 """
 
-import os
 import re
-import yaml
-from pathlib import Path
-from datetime import datetime, timedelta
-from typing import Dict, List, Tuple
 import subprocess
+from datetime import datetime, timedelta
+from pathlib import Path
+
+import yaml
+
 
 class DocHealthChecker:
     def __init__(self, docs_root: str = "docs"):
         self.docs_root = Path(docs_root)
-        self.issues: List[Dict] = []
-        self.warnings: List[Dict] = []
-        self.suggestions: List[Dict] = []
+        self.issues: list[dict] = []
+        self.warnings: list[dict] = []
+        self.suggestions: list[dict] = []
 
     def check_all(self):
         """运行所有检查"""
@@ -44,21 +44,25 @@ class DocHealthChecker:
 
             # 检查是否符合 kebab-case
             if not self._is_kebab_case(filename) and filename != "README.md":
-                self.issues.append({
-                    "type": "naming",
-                    "severity": "error",
-                    "file": str(md_file.relative_to(self.docs_root)),
-                    "message": f"文件名不符合 kebab-case 规范: {filename}"
-                })
+                self.issues.append(
+                    {
+                        "type": "naming",
+                        "severity": "error",
+                        "file": str(md_file.relative_to(self.docs_root)),
+                        "message": f"文件名不符合 kebab-case 规范: {filename}",
+                    }
+                )
 
             # 检查是否使用了日期前缀（非归档文件）
-            if re.match(r'\d{4}-\d{2}-\d{2}', filename):
-                self.warnings.append({
-                    "type": "naming",
-                    "severity": "warning",
-                    "file": str(md_file.relative_to(self.docs_root)),
-                    "message": f"常规文档不应使用日期前缀，考虑归档: {filename}"
-                })
+            if re.match(r"\d{4}-\d{2}-\d{2}", filename):
+                self.warnings.append(
+                    {
+                        "type": "naming",
+                        "severity": "warning",
+                        "file": str(md_file.relative_to(self.docs_root)),
+                        "message": f"常规文档不应使用日期前缀，考虑归档: {filename}",
+                    }
+                )
 
     def check_metadata(self):
         """检查文档元数据"""
@@ -70,41 +74,47 @@ class DocHealthChecker:
             if md_file.parent.name == "archive":
                 continue
 
-            content = md_file.read_text(encoding='utf-8')
+            content = md_file.read_text(encoding="utf-8")
 
             # 提取 Front Matter
             front_matter = self._extract_front_matter(content)
 
             if not front_matter:
-                self.issues.append({
-                    "type": "metadata",
-                    "severity": "error",
-                    "file": str(md_file.relative_to(self.docs_root)),
-                    "message": "缺少 YAML Front Matter"
-                })
+                self.issues.append(
+                    {
+                        "type": "metadata",
+                        "severity": "error",
+                        "file": str(md_file.relative_to(self.docs_root)),
+                        "message": "缺少 YAML Front Matter",
+                    }
+                )
                 continue
 
             # 检查必填字段
             for field in required_fields:
                 if field not in front_matter:
-                    self.issues.append({
-                        "type": "metadata",
-                        "severity": "error",
-                        "file": str(md_file.relative_to(self.docs_root)),
-                        "message": f"缺少必填字段: {field}"
-                    })
+                    self.issues.append(
+                        {
+                            "type": "metadata",
+                            "severity": "error",
+                            "file": str(md_file.relative_to(self.docs_root)),
+                            "message": f"缺少必填字段: {field}",
+                        }
+                    )
 
             # 检查日期格式
             if "last_updated" in front_matter:
                 try:
                     datetime.strptime(str(front_matter["last_updated"]), "%Y-%m-%d")
                 except ValueError:
-                    self.issues.append({
-                        "type": "metadata",
-                        "severity": "error",
-                        "file": str(md_file.relative_to(self.docs_root)),
-                        "message": f"日期格式错误: {front_matter['last_updated']} (应为 YYYY-MM-DD)"
-                    })
+                    self.issues.append(
+                        {
+                            "type": "metadata",
+                            "severity": "error",
+                            "file": str(md_file.relative_to(self.docs_root)),
+                            "message": f"日期格式错误: {front_matter['last_updated']} (应为 YYYY-MM-DD)",
+                        }
+                    )
 
     def check_outdated_docs(self):
         """检查过时文档"""
@@ -114,7 +124,7 @@ class DocHealthChecker:
             if md_file.parent.name == "archive":
                 continue
 
-            content = md_file.read_text(encoding='utf-8')
+            content = md_file.read_text(encoding="utf-8")
             front_matter = self._extract_front_matter(content)
 
             if not front_matter or "last_updated" not in front_matter:
@@ -134,12 +144,14 @@ class DocHealthChecker:
                 deadline = timedelta(days=90)  # 默认季度
 
             if datetime.now() - last_updated > deadline:
-                self.warnings.append({
-                    "type": "outdated",
-                    "severity": "warning",
-                    "file": str(md_file.relative_to(self.docs_root)),
-                    "message": f"文档可能过时 (上次更新: {front_matter['last_updated']}, 复审周期: {review_cycle})"
-                })
+                self.warnings.append(
+                    {
+                        "type": "outdated",
+                        "severity": "warning",
+                        "file": str(md_file.relative_to(self.docs_root)),
+                        "message": f"文档可能过时 (上次更新: {front_matter['last_updated']}, 复审周期: {review_cycle})",
+                    }
+                )
 
     def check_related_code_changes(self):
         """检查关联代码是否有变更"""
@@ -149,7 +161,7 @@ class DocHealthChecker:
             if md_file.parent.name == "archive":
                 continue
 
-            content = md_file.read_text(encoding='utf-8')
+            content = md_file.read_text(encoding="utf-8")
             front_matter = self._extract_front_matter(content)
 
             if not front_matter or "related_code" not in front_matter:
@@ -167,12 +179,14 @@ class DocHealthChecker:
             for code_path in related_code:
                 code_changes = self._get_git_changes_since(code_path, last_updated)
                 if code_changes:
-                    self.warnings.append({
-                        "type": "code_change",
-                        "severity": "warning",
-                        "file": str(md_file.relative_to(self.docs_root)),
-                        "message": f"关联代码 '{code_path}' 在 {last_updated} 后有 {code_changes} 次变更，文档可能需要更新"
-                    })
+                    self.warnings.append(
+                        {
+                            "type": "code_change",
+                            "severity": "warning",
+                            "file": str(md_file.relative_to(self.docs_root)),
+                            "message": f"关联代码 '{code_path}' 在 {last_updated} 后有 {code_changes} 次变更，文档可能需要更新",
+                        }
+                    )
 
     def check_duplicates(self):
         """检查重复文档"""
@@ -187,7 +201,7 @@ class DocHealthChecker:
 
             name1 = file1.stem.lower()
 
-            for file2 in all_files[i+1:]:
+            for file2 in all_files[i + 1 :]:
                 if file2.parent.name == "archive":
                     continue
 
@@ -196,12 +210,14 @@ class DocHealthChecker:
                 # 检查名称相似度
                 similarity = self._calculate_similarity(name1, name2)
                 if similarity > 0.8:  # 80% 相似度
-                    self.warnings.append({
-                        "type": "duplicate",
-                        "severity": "warning",
-                        "file": f"{file1.relative_to(self.docs_root)} <-> {file2.relative_to(self.docs_root)}",
-                        "message": f"文件名高度相似 (相似度: {similarity:.0%})，可能是重复文档"
-                    })
+                    self.warnings.append(
+                        {
+                            "type": "duplicate",
+                            "severity": "warning",
+                            "file": f"{file1.relative_to(self.docs_root)} <-> {file2.relative_to(self.docs_root)}",
+                            "message": f"文件名高度相似 (相似度: {similarity:.0%})，可能是重复文档",
+                        }
+                    )
 
     def check_root_directory_clutter(self):
         """检查根目录文档堆积"""
@@ -210,28 +226,28 @@ class DocHealthChecker:
         root_files = [f for f in self.docs_root.glob("*.md")]
 
         if len(root_files) > 10:
-            self.warnings.append({
-                "type": "clutter",
-                "severity": "warning",
-                "file": "docs/",
-                "message": f"根目录有 {len(root_files)} 个文档，建议整理到子目录（推荐 < 10 个）"
-            })
+            self.warnings.append(
+                {
+                    "type": "clutter",
+                    "severity": "warning",
+                    "file": "docs/",
+                    "message": f"根目录有 {len(root_files)} 个文档，建议整理到子目录（推荐 < 10 个）",
+                }
+            )
 
         # 列出根目录文档
         for md_file in root_files:
             if md_file.name == "README.md":
                 continue
-            self.suggestions.append({
-                "type": "organization",
-                "file": md_file.name,
-                "message": "考虑移动到合适的子目录"
-            })
+            self.suggestions.append(
+                {"type": "organization", "file": md_file.name, "message": "考虑移动到合适的子目录"}
+            )
 
     def print_report(self):
         """打印检查报告"""
-        print("\n" + "="*60)
+        print("\n" + "=" * 60)
         print("📊 文档健康检查报告")
-        print("="*60 + "\n")
+        print("=" * 60 + "\n")
 
         # 统计
         print(f"🔴 错误: {len(self.issues)}")
@@ -268,25 +284,25 @@ class DocHealthChecker:
             print()
 
         # 总结
-        print("="*60)
+        print("=" * 60)
         if not self.issues and not self.warnings:
             print("✅ 文档健康状况良好！")
         elif not self.issues:
             print("⚠️  有一些警告需要关注，但没有严重错误")
         else:
             print("❌ 发现严重错误，建议立即修复")
-        print("="*60)
+        print("=" * 60)
 
     # ============= 辅助方法 =============
 
     def _is_kebab_case(self, filename: str) -> bool:
         """检查是否符合 kebab-case"""
         name = Path(filename).stem
-        return bool(re.match(r'^[a-z0-9]+(-[a-z0-9]+)*$', name))
+        return bool(re.match(r"^[a-z0-9]+(-[a-z0-9]+)*$", name))
 
     def _extract_front_matter(self, content: str) -> dict:
         """提取 YAML Front Matter"""
-        match = re.match(r'^---\s*\n(.*?)\n---\s*\n', content, re.DOTALL)
+        match = re.match(r"^---\s*\n(.*?)\n---\s*\n", content, re.DOTALL)
         if match:
             try:
                 return yaml.safe_load(match.group(1))
@@ -307,11 +323,11 @@ class DocHealthChecker:
                 ["git", "log", "--since", since_date, "--oneline", "--", path],
                 capture_output=True,
                 text=True,
-                cwd=self.docs_root.parent
+                cwd=self.docs_root.parent,
             )
 
             if result.returncode == 0:
-                return len(result.stdout.strip().split('\n')) if result.stdout.strip() else 0
+                return len(result.stdout.strip().split("\n")) if result.stdout.strip() else 0
             return 0
         except Exception:
             return 0
@@ -335,11 +351,11 @@ class DocHealthChecker:
 
         for i in range(1, len1 + 1):
             for j in range(1, len2 + 1):
-                cost = 0 if str1[i-1] == str2[j-1] else 1
+                cost = 0 if str1[i - 1] == str2[j - 1] else 1
                 dp[i][j] = min(
-                    dp[i-1][j] + 1,      # 删除
-                    dp[i][j-1] + 1,      # 插入
-                    dp[i-1][j-1] + cost  # 替换
+                    dp[i - 1][j] + 1,  # 删除
+                    dp[i][j - 1] + 1,  # 插入
+                    dp[i - 1][j - 1] + cost,  # 替换
                 )
 
         max_len = max(len1, len2)

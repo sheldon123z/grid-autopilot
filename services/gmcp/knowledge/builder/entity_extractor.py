@@ -9,7 +9,7 @@ import logging
 import re
 from dataclasses import dataclass, field
 from datetime import datetime
-from typing import Any, Dict, List, Optional
+from typing import Any
 from uuid import uuid4
 
 from ..ontology import NodeLabel
@@ -23,10 +23,10 @@ class ExtractedEntity:
 
     id: str
     label: str
-    properties: Dict[str, Any] = field(default_factory=dict)
+    properties: dict[str, Any] = field(default_factory=dict)
     source: str = ""  # Source of extraction (e.g., "scada", "cim", "manual")
     confidence: float = 1.0  # Extraction confidence (0-1)
-    additional_labels: List[str] = field(default_factory=list)
+    additional_labels: list[str] = field(default_factory=list)
 
     def to_cypher_properties(self) -> str:
         """Convert properties to Cypher property string."""
@@ -72,7 +72,7 @@ class EntityExtractor:
         self._label_patterns = self._build_label_patterns()
         self._voltage_patterns = self._build_voltage_patterns()
 
-    def _build_label_patterns(self) -> Dict[str, re.Pattern]:
+    def _build_label_patterns(self) -> dict[str, re.Pattern]:
         """Build regex patterns for equipment type detection."""
         return {
             NodeLabel.SUBSTATION.value: re.compile(
@@ -92,7 +92,7 @@ class EntityExtractor:
             ),
         }
 
-    def _build_voltage_patterns(self) -> List[re.Pattern]:
+    def _build_voltage_patterns(self) -> list[re.Pattern]:
         """Build regex patterns for voltage level extraction."""
         return [
             re.compile(r"(\d+(?:\.\d+)?)\s*[kK][vV]"),
@@ -101,9 +101,9 @@ class EntityExtractor:
 
     def extract_from_dict(
         self,
-        data: Dict[str, Any],
+        data: dict[str, Any],
         source: str = "json",
-    ) -> Optional[ExtractedEntity]:
+    ) -> ExtractedEntity | None:
         """
         Extract entity from dictionary data.
 
@@ -136,8 +136,8 @@ class EntityExtractor:
 
     def extract_from_cim(
         self,
-        cim_element: Dict[str, Any],
-    ) -> Optional[ExtractedEntity]:
+        cim_element: dict[str, Any],
+    ) -> ExtractedEntity | None:
         """
         Extract entity from CIM XML element data.
 
@@ -171,9 +171,9 @@ class EntityExtractor:
 
     def extract_batch(
         self,
-        data_list: List[Dict[str, Any]],
+        data_list: list[dict[str, Any]],
         source: str = "batch",
-    ) -> List[ExtractedEntity]:
+    ) -> list[ExtractedEntity]:
         """
         Extract entities from a batch of data.
 
@@ -191,7 +191,7 @@ class EntityExtractor:
                 entities.append(entity)
         return entities
 
-    def _determine_label(self, data: Dict[str, Any]) -> Optional[str]:
+    def _determine_label(self, data: dict[str, Any]) -> str | None:
         """Determine entity label from data."""
         # Check explicit type field
         explicit_type = (
@@ -218,7 +218,7 @@ class EntityExtractor:
 
         return None
 
-    def _map_cim_type(self, cim_type: str) -> Optional[str]:
+    def _map_cim_type(self, cim_type: str) -> str | None:
         """Map CIM type to knowledge graph label."""
         cim_mappings = {
             "Substation": NodeLabel.SUBSTATION.value,
@@ -237,9 +237,9 @@ class EntityExtractor:
 
     def _extract_properties(
         self,
-        data: Dict[str, Any],
+        data: dict[str, Any],
         label: str,
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         """Extract relevant properties based on label."""
         properties = {}
 
@@ -274,7 +274,7 @@ class EntityExtractor:
 
         return properties
 
-    def _extract_substation_props(self, data: Dict[str, Any], props: Dict[str, Any]) -> None:
+    def _extract_substation_props(self, data: dict[str, Any], props: dict[str, Any]) -> None:
         """Extract substation-specific properties."""
         keys = [
             "voltage_levels",
@@ -287,7 +287,7 @@ class EntityExtractor:
             if key in data and data[key] is not None:
                 props[key] = data[key]
 
-    def _extract_transformer_props(self, data: Dict[str, Any], props: Dict[str, Any]) -> None:
+    def _extract_transformer_props(self, data: dict[str, Any], props: dict[str, Any]) -> None:
         """Extract transformer-specific properties."""
         keys = [
             "rated_capacity_mva",
@@ -301,7 +301,7 @@ class EntityExtractor:
             if key in data and data[key] is not None:
                 props[key] = data[key]
 
-    def _extract_line_props(self, data: Dict[str, Any], props: Dict[str, Any]) -> None:
+    def _extract_line_props(self, data: dict[str, Any], props: dict[str, Any]) -> None:
         """Extract line-specific properties."""
         keys = [
             "voltage_level",
@@ -316,14 +316,14 @@ class EntityExtractor:
             if key in data and data[key] is not None:
                 props[key] = data[key]
 
-    def _extract_busbar_props(self, data: Dict[str, Any], props: Dict[str, Any]) -> None:
+    def _extract_busbar_props(self, data: dict[str, Any], props: dict[str, Any]) -> None:
         """Extract busbar-specific properties."""
         keys = ["voltage_level", "busbar_type"]
         for key in keys:
             if key in data and data[key] is not None:
                 props[key] = data[key]
 
-    def _extract_switch_props(self, data: Dict[str, Any], props: Dict[str, Any]) -> None:
+    def _extract_switch_props(self, data: dict[str, Any], props: dict[str, Any]) -> None:
         """Extract switch-specific properties."""
         keys = [
             "switch_type",
@@ -336,14 +336,14 @@ class EntityExtractor:
             if key in data and data[key] is not None:
                 props[key] = data[key]
 
-    def _extract_load_props(self, data: Dict[str, Any], props: Dict[str, Any]) -> None:
+    def _extract_load_props(self, data: dict[str, Any], props: dict[str, Any]) -> None:
         """Extract load-specific properties."""
         keys = ["load_type", "rated_power_kw", "priority", "area"]
         for key in keys:
             if key in data and data[key] is not None:
                 props[key] = data[key]
 
-    def _extract_protection_props(self, data: Dict[str, Any], props: Dict[str, Any]) -> None:
+    def _extract_protection_props(self, data: dict[str, Any], props: dict[str, Any]) -> None:
         """Extract protection-specific properties."""
         keys = ["protection_type", "zone", "setting_value", "time_delay_ms"]
         for key in keys:
@@ -352,9 +352,9 @@ class EntityExtractor:
 
     def _extract_cim_properties(
         self,
-        element: Dict[str, Any],
+        element: dict[str, Any],
         label: str,
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         """Extract properties from CIM element."""
         properties = {}
 
@@ -388,7 +388,7 @@ class EntityExtractor:
 
         return properties
 
-    def extract_voltage_level(self, text: str) -> Optional[str]:
+    def extract_voltage_level(self, text: str) -> str | None:
         """
         Extract voltage level from text.
 
