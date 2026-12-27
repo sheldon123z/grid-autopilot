@@ -19,13 +19,8 @@ except ImportError:
     SB3_AVAILABLE = False
     logging.warning("Stable-Baselines3 not installed, PPO policy unavailable")
 
-from ..framework.base import (
-    ActionResult,
-    PolicyConfig,
-    PolicyType,
-    TrainingMetrics,
-    Trajectory,
-)
+from ..framework.base import (ActionResult, PolicyConfig, PolicyType,
+                              TrainingMetrics, Trajectory)
 
 # =============================================================================
 # PPO Policy Implementation
@@ -46,10 +41,10 @@ class PPOPolicy:
 
     def __init__(
         self,
-        config: Optional[PolicyConfig] = None,
+        config: PolicyConfig | None = None,
         env=None,
-        model_path: Optional[str] = None,
-        tensorboard_log: Optional[str] = None,
+        model_path: str | None = None,
+        tensorboard_log: str | None = None,
     ):
         if not SB3_AVAILABLE:
             raise ImportError(
@@ -120,7 +115,7 @@ class PPOPolicy:
 
     def select_actions(
         self,
-        observations: List[np.ndarray],
+        observations: list[np.ndarray],
         deterministic: bool = False,
         **kwargs,
     ) -> ActionResult:
@@ -163,7 +158,7 @@ class PPOPolicy:
 
     def update(
         self,
-        trajectories: List[Trajectory],
+        trajectories: list[Trajectory],
     ) -> TrainingMetrics:
         """
         Update PPO policy from trajectories.
@@ -193,15 +188,13 @@ class PPOPolicy:
         self.num_updates += 1
 
         # Extract metrics from logger (if available)
-        metrics = TrainingMetrics(
+        return TrainingMetrics(
             total_loss=0.0,  # SB3 doesn't expose these directly
             extra={
                 "total_timesteps": self.total_timesteps,
                 "num_updates": self.num_updates,
             },
         )
-
-        return metrics
 
     def save(self, path: str):
         """Save model to disk."""
@@ -213,7 +206,7 @@ class PPOPolicy:
         self.model = PPO.load(path, env=self.env)
         logging.info(f"[PPOPolicy] Loaded model from {path}")
 
-    def get_config(self) -> Dict[str, Any]:
+    def get_config(self) -> dict[str, Any]:
         """Get policy configuration."""
         return {
             "name": self.name,
@@ -268,10 +261,10 @@ class MetricsCallback(BaseCallback):
 
 
 def create_ppo_policy(
-    config: Optional[PolicyConfig] = None,
+    config: PolicyConfig | None = None,
     env=None,
-    model_path: Optional[str] = None,
-    tensorboard_log: Optional[str] = None,
+    model_path: str | None = None,
+    tensorboard_log: str | None = None,
 ) -> PPOPolicy:
     """
     Create a PPO policy instance.

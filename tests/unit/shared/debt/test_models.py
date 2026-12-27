@@ -1,13 +1,7 @@
 """Tests for debt models."""
 
-from shared.debt.models import (
-    DebtCategory,
-    DebtItem,
-    DebtSeverity,
-    DebtSnapshot,
-    DebtStatus,
-    EffortEstimate,
-)
+from shared.debt.models import (DebtCategory, DebtItem, DebtSeverity,
+                                DebtSnapshot, DebtStatus, EffortEstimate)
 
 
 class TestDebtItem:

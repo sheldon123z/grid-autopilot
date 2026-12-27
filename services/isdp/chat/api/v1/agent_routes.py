@@ -12,7 +12,7 @@ Provides REST API endpoints for agent execution control:
 
 import json
 import sys
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Optional, Union
 from uuid import uuid4
@@ -27,16 +27,9 @@ sys.path.insert(0, str((Path(__file__).parents[5] / "shared").resolve()))
 from auth import TokenData, get_current_user_with_org
 from telemetry import add_span_attribute
 
-from ...agent import (
-    ChatAgentOrchestrator,
-    create_chat_agent_graph,
-)
-from ...executions import (
-    ExecutionLimitError,
-    InMemoryExecutionStore,
-    PostgresExecutionStore,
-    get_execution_config,
-)
+from ...agent import ChatAgentOrchestrator, create_chat_agent_graph
+from ...executions import (ExecutionLimitError, InMemoryExecutionStore,
+                           PostgresExecutionStore, get_execution_config)
 from ...services.duration_estimator import get_duration_estimator
 
 router = APIRouter(prefix="/executions", tags=["Agent Executions"])
@@ -49,15 +42,11 @@ class ExecuteRequest(BaseModel):
     """Request to execute agent"""
 
     message: str = Field(..., description="User message to process")
-    session_id: Optional[str] = Field(
-        None, description="Session ID (auto-generated if not provided)"
-    )
+    session_id: str | None = Field(None, description="Session ID (auto-generated if not provided)")
     user_id: str = Field(default="anonymous", description="User ID")
-    quick_action_id: Optional[str] = Field(
-        None, description="Quick action ID if triggered by button"
-    )
+    quick_action_id: str | None = Field(None, description="Quick action ID if triggered by button")
     params: dict[str, Any] = Field(default_factory=dict, description="Additional parameters")
-    file_ids: Optional[list[str]] = Field(
+    file_ids: list[str] | None = Field(
         None, description="List of uploaded file IDs for multimodal messages"
     )
 
@@ -68,15 +57,15 @@ class ExecutionStatusResponse(BaseModel):
     execution_id: str
     session_id: str
     status: str
-    current_step: Optional[int] = None
-    total_steps: Optional[int] = None
+    current_step: int | None = None
+    total_steps: int | None = None
     created_at: str
     updated_at: str
-    final_response: Optional[str] = None
+    final_response: str | None = None
     cards: list[dict] = Field(default_factory=list)
     errors: list[str] = Field(default_factory=list)
-    source: Optional[str] = None
-    progress: Optional[dict] = None
+    source: str | None = None
+    progress: dict | None = None
 
 
 class ExecutionSummaryResponse(BaseModel):
@@ -86,16 +75,16 @@ class ExecutionSummaryResponse(BaseModel):
     session_id: str
     user_id: str
     source: str
-    source_ref: Optional[str] = None
-    title: Optional[str] = None
+    source_ref: str | None = None
+    title: str | None = None
     status: str
     created_at: str
     updated_at: str
-    completed_at: Optional[str] = None
-    progress: Optional[dict] = None
-    estimated_duration_seconds: Optional[int] = None
-    actual_duration_seconds: Optional[int] = None
-    estimated_remaining_seconds: Optional[int] = None
+    completed_at: str | None = None
+    progress: dict | None = None
+    estimated_duration_seconds: int | None = None
+    actual_duration_seconds: int | None = None
+    estimated_remaining_seconds: int | None = None
 
 
 class PaginatedExecutionListResponse(BaseModel):
@@ -114,7 +103,7 @@ class ExecutionDetailResponse(BaseModel):
     summary: ExecutionSummaryResponse
     cards: list[dict] = Field(default_factory=list)
     errors: list[str] = Field(default_factory=list)
-    final_response: Optional[str] = None
+    final_response: str | None = None
 
 
 class ExecutionEventBatchResponse(BaseModel):
@@ -128,7 +117,7 @@ class ConfirmRequest(BaseModel):
     """Request to confirm pending operation"""
 
     confirmed: bool = Field(default=True, description="Whether to confirm the operation")
-    note: Optional[str] = Field(None, description="Optional note from user")
+    note: str | None = Field(None, description="Optional note from user")
 
 
 class ActionResponse(BaseModel):
@@ -141,8 +130,8 @@ class ActionResponse(BaseModel):
 
 # ========== Dependency ==========
 
-_orchestrator: Optional[ChatAgentOrchestrator] = None
-_execution_store: Optional[Union[InMemoryExecutionStore, PostgresExecutionStore]] = None
+_orchestrator: ChatAgentOrchestrator | None = None
+_execution_store: InMemoryExecutionStore | PostgresExecutionStore | None = None
 
 
 def get_orchestrator() -> ChatAgentOrchestrator:
@@ -174,7 +163,7 @@ async def stop_orchestrator() -> None:
         await _orchestrator.stop()
 
 
-def get_execution_store() -> Union[InMemoryExecutionStore, PostgresExecutionStore]:
+def get_execution_store() -> InMemoryExecutionStore | PostgresExecutionStore:
     """Get or create execution store instance."""
     global _execution_store
     if _execution_store is None:
@@ -183,7 +172,7 @@ def get_execution_store() -> Union[InMemoryExecutionStore, PostgresExecutionStor
     return _execution_store
 
 
-def set_execution_store(store: Union[InMemoryExecutionStore, PostgresExecutionStore]) -> None:
+def set_execution_store(store: InMemoryExecutionStore | PostgresExecutionStore) -> None:
     """Set the execution store instance (called from main.py during startup)."""
     global _execution_store
     _execution_store = store
@@ -195,7 +184,7 @@ def set_execution_store(store: Union[InMemoryExecutionStore, PostgresExecutionSt
 async def verify_execution_ownership(
     execution_id: str,
     current_user: TokenData,
-    execution_store: Union[InMemoryExecutionStore, PostgresExecutionStore],
+    execution_store: InMemoryExecutionStore | PostgresExecutionStore,
 ) -> Any:
     """
     Verify that the current user owns the execution.
@@ -224,10 +213,7 @@ async def verify_execution_ownership(
         raise HTTPException(status_code=404, detail="Execution not found")
 
     if summary.user_id != current_user.user_id:
-        raise HTTPException(
-            status_code=403,
-            detail="Not authorized to access this execution"
-        )
+        raise HTTPException(status_code=403, detail="Not authorized to access this execution")
 
     return summary
 
@@ -522,8 +508,8 @@ async def confirm_execution(
 @router.get("/", response_model=list[ExecutionStatusResponse])
 async def list_executions(
     current_user: TokenData = Depends(get_current_user_with_org),
-    session_id: Optional[str] = Query(None, description="Filter by session ID"),
-    status: Optional[str] = Query(None, description="Filter by status"),
+    session_id: str | None = Query(None, description="Filter by session ID"),
+    status: str | None = Query(None, description="Filter by status"),
     limit: int = Query(20, ge=1, le=100, description="Maximum number of results"),
 ):
     """
@@ -666,19 +652,11 @@ async def list_user_executions_paginated(
     current_user: TokenData = Depends(get_current_user_with_org),
     page: int = Query(1, ge=1, description="Page number (1-indexed)"),
     page_size: int = Query(20, ge=1, le=100, description="Items per page"),
-    status: Optional[str] = Query(None, description="Filter by single status"),
-    statuses: Optional[str] = Query(
-        None, description="Filter by multiple statuses (comma-separated)"
-    ),
-    start_time: Optional[datetime] = Query(
-        None, description="Filter by created_at >= start_time"
-    ),
-    end_time: Optional[datetime] = Query(
-        None, description="Filter by created_at <= end_time"
-    ),
-    days: Optional[int] = Query(
-        None, ge=1, le=365, description="Shortcut: last N days"
-    ),
+    status: str | None = Query(None, description="Filter by single status"),
+    statuses: str | None = Query(None, description="Filter by multiple statuses (comma-separated)"),
+    start_time: datetime | None = Query(None, description="Filter by created_at >= start_time"),
+    end_time: datetime | None = Query(None, description="Filter by created_at <= end_time"),
+    days: int | None = Query(None, ge=1, le=365, description="Shortcut: last N days"),
 ):
     """
     List executions for the current user with pagination and filters.
@@ -696,7 +674,7 @@ async def list_user_executions_paginated(
 
     # Handle days shortcut
     if days is not None and start_time is None:
-        start_time = datetime.now(timezone.utc) - timedelta(days=days)
+        start_time = datetime.now(UTC) - timedelta(days=days)
 
     # Parse comma-separated statuses
     status_list = None
@@ -733,12 +711,10 @@ async def list_user_executions_paginated(
         if hasattr(summary, "estimated_duration_seconds") and summary.estimated_duration_seconds:
             if summary.progress and summary.progress.percentage < 100:
                 elapsed = (
-                    datetime.now(timezone.utc)
+                    datetime.now(UTC)
                     - datetime.fromisoformat(summary.created_at.replace("Z", "+00:00"))
                 ).total_seconds()
-                estimated_remaining = max(
-                    0, int(summary.estimated_duration_seconds - elapsed)
-                )
+                estimated_remaining = max(0, int(summary.estimated_duration_seconds - elapsed))
 
         progress = summary.progress.model_dump() if summary.progress else None
 
@@ -799,17 +775,12 @@ async def delete_execution(
             raise HTTPException(status_code=403, detail="Not authorized to delete this execution")
 
         # Soft delete
-        deleted = await execution_store._repo.delete_execution(
-            execution_id=execution_id
-        )
+        deleted = await execution_store._repo.delete_execution(execution_id=execution_id)
         if not deleted:
             raise HTTPException(status_code=404, detail="Execution not found")
     else:
         # InMemoryExecutionStore doesn't have delete, return error
-        raise HTTPException(
-            status_code=501,
-            detail="Delete not supported with in-memory store"
-        )
+        raise HTTPException(status_code=501, detail="Delete not supported with in-memory store")
 
     return ActionResponse(
         success=True,

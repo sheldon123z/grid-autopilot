@@ -7,9 +7,10 @@ Supports parallel scenario execution, regression comparison, and report generati
 import asyncio
 import json
 import logging
+from collections.abc import Callable
 from datetime import datetime
 from pathlib import Path
-from typing import Any, Callable, Optional
+from typing import Any, Optional
 
 from pydantic import BaseModel, Field
 
@@ -29,8 +30,8 @@ class BenchmarkConfig(BaseModel):
     save_results: bool = Field(True, description="Save results to disk")
     results_dir: str = Field("data/evaluation/results", description="Directory for results")
     compare_baseline: bool = Field(False, description="Compare against baseline")
-    baseline_version: Optional[str] = Field(None, description="Baseline version to compare")
-    categories: Optional[list[str]] = Field(None, description="Categories to run (None = all)")
+    baseline_version: str | None = Field(None, description="Baseline version to compare")
+    categories: list[str] | None = Field(None, description="Categories to run (None = all)")
     regression_threshold: float = Field(0.05, description="Threshold for regression alert")
 
 
@@ -44,7 +45,7 @@ class ScenarioResult(BaseModel):
     score: ScoringResult
     execution_time_ms: float
     agent_output: dict[str, Any]
-    error: Optional[str] = None
+    error: str | None = None
 
 
 class BenchmarkResult(BaseModel):
@@ -53,7 +54,7 @@ class BenchmarkResult(BaseModel):
     run_id: str = Field(..., description="Unique run identifier")
     dataset_version: str = Field(..., description="Dataset version used")
     started_at: datetime = Field(default_factory=datetime.utcnow)
-    completed_at: Optional[datetime] = None
+    completed_at: datetime | None = None
     total_scenarios: int = 0
     passed_scenarios: int = 0
     failed_scenarios: int = 0
@@ -138,9 +139,9 @@ class BenchmarkRunner:
 
     def __init__(
         self,
-        config: Optional[BenchmarkConfig] = None,
-        scorer: Optional[CompositeScorer] = None,
-        agent_executor: Optional[Callable[[Scenario], Any]] = None,
+        config: BenchmarkConfig | None = None,
+        scorer: CompositeScorer | None = None,
+        agent_executor: Callable[[Scenario], Any] | None = None,
     ):
         """Initialize benchmark runner.
 
@@ -161,7 +162,7 @@ class BenchmarkRunner:
         """Execute and score a single scenario."""
         async with semaphore:
             start_time = datetime.utcnow()
-            error: Optional[str] = None
+            error: str | None = None
             agent_output: dict[str, Any] = {}
 
             try:
@@ -178,7 +179,7 @@ class BenchmarkRunner:
                 # Score output
                 score = await self.scorer.score(scenario, agent_output)
 
-            except asyncio.TimeoutError:
+            except TimeoutError:
                 error = f"Timeout after {self.config.timeout_seconds}s"
                 score = ScoringResult(
                     scenario_id=scenario.id,
@@ -256,8 +257,8 @@ class BenchmarkRunner:
 
     async def run(
         self,
-        dataset_version: Optional[str] = None,
-        scenarios: Optional[list[Scenario]] = None,
+        dataset_version: str | None = None,
+        scenarios: list[Scenario] | None = None,
     ) -> BenchmarkResult:
         """Run benchmark on all scenarios.
 
@@ -340,7 +341,7 @@ class BenchmarkRunner:
 
         return result
 
-    def _load_baseline(self, version: str) -> Optional[BenchmarkResult]:
+    def _load_baseline(self, version: str) -> BenchmarkResult | None:
         """Load baseline results from disk."""
         results_path = Path(self.config.results_dir) / f"baseline_{version}.json"
         if not results_path.exists():

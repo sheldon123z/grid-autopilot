@@ -24,9 +24,10 @@ import os
 import sys
 import time
 import warnings
+from collections.abc import AsyncGenerator
 from dataclasses import dataclass, field
 from enum import Enum
-from typing import Any, AsyncGenerator, Optional, Union
+from typing import Any, Optional, Union
 
 import httpx
 
@@ -35,23 +36,11 @@ logger = logging.getLogger(__name__)
 # Add shared module to path
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "../../../../"))
 
-from shared.llm import (
-    GenerationConfig,
-    LLMConfig,
-    Message,
-    MessageRole,
-    ProviderType,
-    create_provider,
-    get_llm_config,
-)
-from shared.llm.config import (
-    AnthropicConfig,
-    AzureOpenAIConfig,
-    OllamaConfig,
-    OpenAICompatibleConfig,
-    OpenAIConfig,
-    OpenRouterConfig,
-)
+from shared.llm import (GenerationConfig, LLMConfig, Message, MessageRole,
+                        ProviderType, create_provider, get_llm_config)
+from shared.llm.config import (AnthropicConfig, AzureOpenAIConfig,
+                               OllamaConfig, OpenAICompatibleConfig,
+                               OpenAIConfig, OpenRouterConfig)
 from shared.llm.factory import ProviderManager
 from shared.llm.provider import LLMProvider
 
@@ -198,8 +187,8 @@ class UnifiedLLMClient:
 
     def __init__(
         self,
-        llm_config: Optional[LLMConfig] = None,
-        provider_type: Optional[ProviderType] = None,
+        llm_config: LLMConfig | None = None,
+        provider_type: ProviderType | None = None,
     ) -> None:
         """
         Initialize the unified LLM client.
@@ -211,8 +200,8 @@ class UnifiedLLMClient:
         """
         self._config = llm_config or get_llm_config()
         self._provider_type = provider_type
-        self._provider: Optional[LLMProvider] = None
-        self._manager: Optional[ProviderManager] = None
+        self._provider: LLMProvider | None = None
+        self._manager: ProviderManager | None = None
 
         # If fallback providers are configured, use ProviderManager
         if self._config.fallback_providers:
@@ -241,8 +230,8 @@ class UnifiedLLMClient:
     async def chat_completion(
         self,
         messages: list[dict[str, str]],
-        temperature: Optional[float] = None,
-        max_tokens: Optional[int] = None,
+        temperature: float | None = None,
+        max_tokens: int | None = None,
         **kwargs: Any,
     ) -> dict[str, Any]:
         """
@@ -294,8 +283,8 @@ class UnifiedLLMClient:
     async def chat_completion_stream(
         self,
         messages: list[dict[str, str]],
-        temperature: Optional[float] = None,
-        max_tokens: Optional[int] = None,
+        temperature: float | None = None,
+        max_tokens: int | None = None,
         **kwargs: Any,
     ) -> AsyncGenerator[dict[str, Any], None]:
         """
@@ -352,7 +341,7 @@ class UnifiedLLMClient:
                 yield {"done": True}
                 break
 
-    def extract_content(self, chunk: dict[str, Any]) -> Optional[str]:
+    def extract_content(self, chunk: dict[str, Any]) -> str | None:
         """Extract content from a streaming chunk."""
         choices = chunk.get("choices") or []
         if not choices:
@@ -386,6 +375,7 @@ class UnifiedLLMClient:
 
 class LLMCircuitState(Enum):
     """Circuit breaker states for LLM client."""
+
     CLOSED = "closed"  # Normal operation
     OPEN = "open"  # Failing, reject requests
     HALF_OPEN = "half_open"  # Testing if service recovered
@@ -451,11 +441,13 @@ class LLMClientError(Exception):
 
 class LLMServiceUnavailable(LLMClientError):
     """Raised when LLM service is unavailable (circuit open)."""
+
     pass
 
 
 class LLMRateLimitError(LLMClientError):
     """Raised on HTTP 429 rate limit."""
+
     pass
 
 
@@ -565,7 +557,7 @@ class LLMEngineClient:
             await self._circuit_breaker.record_failure()
 
             if attempt < max_retries - 1 and last_exception and last_exception.retryable:
-                delay = min(initial_delay * (2 ** attempt), max_delay)
+                delay = min(initial_delay * (2**attempt), max_delay)
                 logger.warning(
                     f"LLM {operation} retry {attempt + 1}/{max_retries} after {delay:.1f}s: {last_exception}"
                 )
@@ -667,7 +659,7 @@ class LLMEngineClient:
                 retryable=False,
             )
 
-    def extract_content(self, chunk: dict[str, Any]) -> Optional[str]:
+    def extract_content(self, chunk: dict[str, Any]) -> str | None:
         choices = chunk.get("choices") or []
         if not choices:
             return None
@@ -681,11 +673,11 @@ class LLMEngineClient:
 
 def create_llm_client(
     use_unified: bool = True,
-    legacy_config: Optional[LLMEngineConfig] = None,
-    llm_config: Optional[LLMConfig] = None,
-    unified_config: Optional[UnifiedLLMConfig] = None,
-    provider_type: Optional[ProviderType] = None,
-) -> Union[UnifiedLLMClient, LLMEngineClient]:
+    legacy_config: LLMEngineConfig | None = None,
+    llm_config: LLMConfig | None = None,
+    unified_config: UnifiedLLMConfig | None = None,
+    provider_type: ProviderType | None = None,
+) -> UnifiedLLMClient | LLMEngineClient:
     """
     Factory function to create an LLM client.
 
@@ -715,11 +707,10 @@ def create_llm_client(
         if unified_config is not None:
             llm_config = build_llm_config_from_unified(unified_config)
         return UnifiedLLMClient(llm_config, provider_type)
-    else:
-        if legacy_config is None:
-            raise ValueError("legacy_config is required when use_unified=False")
-        logger.warning(
-            "Using deprecated LLMEngineClient. Set use_unified_llm=True "
-            "in service configuration to migrate to UnifiedLLMClient."
-        )
-        return LLMEngineClient(legacy_config)
+    if legacy_config is None:
+        raise ValueError("legacy_config is required when use_unified=False")
+    logger.warning(
+        "Using deprecated LLMEngineClient. Set use_unified_llm=True "
+        "in service configuration to migrate to UnifiedLLMClient."
+    )
+    return LLMEngineClient(legacy_config)

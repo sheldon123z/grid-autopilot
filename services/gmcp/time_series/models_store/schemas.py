@@ -1,4 +1,5 @@
 """Pydantic schemas for custom model management."""
+
 from __future__ import annotations
 
 from datetime import datetime

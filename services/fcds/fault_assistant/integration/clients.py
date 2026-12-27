@@ -7,8 +7,9 @@ Connects to alarm fusion, diagnosis, decision, and chat services.
 from __future__ import annotations
 
 import json
+from collections.abc import AsyncGenerator
 from datetime import datetime
-from typing import Any, AsyncGenerator, Optional
+from typing import Any, Optional
 
 import httpx
 
@@ -73,9 +74,7 @@ class AlarmStreamClient:
     def __init__(self, ws_url: str = "ws://localhost:8030/ws/alarms"):
         self.ws_url = ws_url
 
-    async def stream(
-        self, topics: Optional[list[str]] = None
-    ) -> AsyncGenerator[dict[str, Any], None]:
+    async def stream(self, topics: list[str] | None = None) -> AsyncGenerator[dict[str, Any], None]:
         if websockets is None:
             raise RuntimeError("websockets package is required for alarm streaming")
 
@@ -99,10 +98,10 @@ class DiagnosisClient:
         self,
         event_id: str,
         alarms: list[dict[str, Any]],
-        electrical_features: Optional[dict[str, Any]] = None,
-        measurements: Optional[list[dict[str, Any]]] = None,
-        topology: Optional[dict[str, Any]] = None,
-        historical_context: Optional[dict[str, Any]] = None,
+        electrical_features: dict[str, Any] | None = None,
+        measurements: list[dict[str, Any]] | None = None,
+        topology: dict[str, Any] | None = None,
+        historical_context: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
         payload = {
             "event_id": event_id,
@@ -130,7 +129,7 @@ class DecisionClient:
         self,
         fault_id: str,
         fault_scenario: dict[str, Any],
-        constraints: Optional[dict[str, Any]] = None,
+        constraints: dict[str, Any] | None = None,
         max_steps: int = 10,
     ) -> dict[str, Any]:
         payload = {
@@ -157,7 +156,7 @@ class ChatServiceClient:
         self,
         session_id: str,
         content: str,
-        context: Optional[dict[str, Any]] = None,
+        context: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
         payload = {
             "content": content,

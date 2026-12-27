@@ -44,11 +44,8 @@ from typing import Any, Dict
 
 import numpy as np
 
-from ..framework.base import (
-    BaseModalityEncoder,
-    ModalityEmbedding,
-    ModalityType,
-)
+from ..framework.base import (BaseModalityEncoder, ModalityEmbedding,
+                              ModalityType)
 
 logger = logging.getLogger(__name__)
 
@@ -140,7 +137,7 @@ class TopologyEmbeddingEncoder(BaseModalityEncoder):
             },
         )
 
-    def _parse_input(self, input_data: Any) -> Dict:
+    def _parse_input(self, input_data: Any) -> dict:
         """
         Parse input to standard graph format.
 
@@ -194,7 +191,7 @@ class TopologyEmbeddingEncoder(BaseModalityEncoder):
             "num_edges": num_edges,
         }
 
-    def _structural_encode(self, graph_data: Dict) -> np.ndarray:
+    def _structural_encode(self, graph_data: dict) -> np.ndarray:
         """
         Encode using structural features.
 
@@ -318,7 +315,7 @@ class TopologyEmbeddingEncoder(BaseModalityEncoder):
             ]
         )
 
-    def _spectral_encode(self, graph_data: Dict) -> np.ndarray:
+    def _spectral_encode(self, graph_data: dict) -> np.ndarray:
         """
         Encode using spectral features (Laplacian eigenvectors).
 
@@ -351,7 +348,7 @@ class TopologyEmbeddingEncoder(BaseModalityEncoder):
 
         return spectral_features.reshape(1, -1)  # (1, output_dim)
 
-    def _mock_encode(self, graph_data: Dict) -> np.ndarray:
+    def _mock_encode(self, graph_data: dict) -> np.ndarray:
         """Mock encoding (random embeddings)."""
         num_nodes = graph_data["num_nodes"]
         rng = np.random.RandomState(seed=hash(num_nodes) % (2**32))

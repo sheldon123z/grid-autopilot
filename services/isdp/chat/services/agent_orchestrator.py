@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """
 Agent Orchestrator Service.
 
@@ -19,10 +18,11 @@ import json
 import logging
 import sys
 import time
+from collections.abc import AsyncIterator
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
-from typing import Any, AsyncIterator, Optional
+from typing import Any, Optional
 from uuid import uuid4
 
 # Ensure shared/ is on sys.path (normally set by main.py at startup).
@@ -30,14 +30,12 @@ _shared_dir = str((Path(__file__).parents[4] / "shared").resolve())
 if _shared_dir not in sys.path:
     sys.path.insert(0, _shared_dir)
 
+import contextlib
+
+from agent.loop_closure import (AgentExecutor, AuditLogger, CycleDetector,
+                                StateCheckpointer)
 from agent.supervisor.factory import create_grid_supervisor
 from agent.supervisor.state import SupervisorPhase
-from agent.loop_closure import (
-    AgentExecutor,
-    AuditLogger,
-    CycleDetector,
-    StateCheckpointer,
-)
 
 logger = logging.getLogger(__name__)
 
@@ -45,6 +43,7 @@ logger = logging.getLogger(__name__)
 # ---------------------------------------------------------------------------
 # Lightweight cancellation token  (replaces heavy ExecutionContext dict)
 # ---------------------------------------------------------------------------
+
 
 class _CancellationToken:
     """Lightweight per-session cancellation signal."""
@@ -66,7 +65,7 @@ class _CancellationToken:
         try:
             await asyncio.wait_for(self._event.wait(), timeout=timeout)
             return True
-        except asyncio.TimeoutError:
+        except TimeoutError:
             return False
 
 
@@ -76,12 +75,12 @@ class AgentResult:
 
     success: bool
     session_id: str
-    result: Optional[str] = None
+    result: str | None = None
     messages: list[dict[str, Any]] = field(default_factory=list)
     tool_calls: list[dict[str, Any]] = field(default_factory=list)
     duration_ms: int = 0
     token_usage: dict[str, int] = field(default_factory=dict)
-    error: Optional[str] = None
+    error: str | None = None
     was_cancelled: bool = False
     interventions_triggered: int = 0
 
@@ -122,8 +121,8 @@ class AgentOrchestrator:
     def __init__(
         self,
         repository: Any,
-        llm_client: Optional[Any] = None,
-        db_pool: Optional[Any] = None,
+        llm_client: Any | None = None,
+        db_pool: Any | None = None,
         timeout_seconds: float = 120.0,
     ):
         """
@@ -149,16 +148,14 @@ class AgentOrchestrator:
         self._intervention_results: dict[str, dict[str, Any]] = {}
 
         # LISTEN task for intervention notifications
-        self._listen_task: Optional[asyncio.Task] = None
+        self._listen_task: asyncio.Task | None = None
         self._listen_conn = None
 
         # Loop closure components
         self._executor = AgentExecutor()
         self._cycle_detector = CycleDetector(max_depth=15, max_repeated_calls=5)
         self._audit_logger = AuditLogger(repository=repository, mask_pii=True)
-        self._checkpointer = StateCheckpointer(
-            repository=repository, db_pool=db_pool
-        )
+        self._checkpointer = StateCheckpointer(repository=repository, db_pool=db_pool)
 
         # Graph cache (reuse compiled graphs for efficiency)
         self._graph_cache: dict[str, Any] = {}
@@ -179,16 +176,12 @@ class AgentOrchestrator:
         """Stop the LISTEN loop."""
         if self._listen_task is not None:
             self._listen_task.cancel()
-            try:
+            with contextlib.suppress(asyncio.CancelledError):
                 await self._listen_task
-            except asyncio.CancelledError:
-                pass
             self._listen_task = None
         if self._listen_conn is not None:
-            try:
+            with contextlib.suppress(Exception):
                 await self.db_pool.release(self._listen_conn)
-            except Exception:
-                pass
             self._listen_conn = None
         logger.info("Intervention listener stopped")
 
@@ -201,8 +194,8 @@ class AgentOrchestrator:
         message: str,
         session_id: str,
         user_id: str,
-        context: Optional[dict[str, Any]] = None,
-        timeout: Optional[float] = None,
+        context: dict[str, Any] | None = None,
+        timeout: float | None = None,
     ) -> AgentResult:
         """
         Run agent (non-streaming).
@@ -307,20 +300,19 @@ class AgentOrchestrator:
                     duration_ms=duration_ms,
                     token_usage={"input": 0, "output": 0},
                 )
-            else:
-                # Execution failed
-                await self._audit_logger.complete_call(
-                    entry_id=audit_entry.id,
-                    error=result.error,
-                )
+            # Execution failed
+            await self._audit_logger.complete_call(
+                entry_id=audit_entry.id,
+                error=result.error,
+            )
 
-                return AgentResult(
-                    success=False,
-                    session_id=session_id,
-                    error=str(result.error),
-                    duration_ms=duration_ms,
-                    was_cancelled=result.was_cancelled,
-                )
+            return AgentResult(
+                success=False,
+                session_id=session_id,
+                error=str(result.error),
+                duration_ms=duration_ms,
+                was_cancelled=result.was_cancelled,
+            )
 
         except Exception as e:
             logger.exception(f"Agent execution failed: {e}")
@@ -339,7 +331,7 @@ class AgentOrchestrator:
         message: str,
         session_id: str,
         user_id: str,
-        context: Optional[dict[str, Any]] = None,
+        context: dict[str, Any] | None = None,
     ) -> AsyncIterator[dict[str, Any]]:
         """
         Stream agent execution events.
@@ -471,7 +463,7 @@ class AgentOrchestrator:
     async def get_session_state(
         self,
         session_id: str,
-    ) -> Optional[dict[str, Any]]:
+    ) -> dict[str, Any] | None:
         """
         Get current state for a session.
 
@@ -486,9 +478,7 @@ class AgentOrchestrator:
             return None
 
         # Get additional state components
-        pending_interventions = await self.repository.get_pending_interventions(
-            session_id
-        )
+        pending_interventions = await self.repository.get_pending_interventions(session_id)
         todo_lists = await self.repository.get_session_todo_lists(session_id)
 
         return {
@@ -506,8 +496,8 @@ class AgentOrchestrator:
         session_id: str,
         intervention_id: str,
         selected_option: str,
-        comment: Optional[str] = None,
-        user_id: Optional[str] = None,
+        comment: str | None = None,
+        user_id: str | None = None,
     ) -> bool:
         """
         Resolve a human intervention and resume execution.
@@ -531,11 +521,14 @@ class AgentOrchestrator:
 
         if result:
             # Wake up any coroutine waiting on this intervention
-            self._deliver_intervention_result(intervention_id, {
-                "intervention_id": intervention_id,
-                "selected_option": selected_option,
-                "comment": comment,
-            })
+            self._deliver_intervention_result(
+                intervention_id,
+                {
+                    "intervention_id": intervention_id,
+                    "selected_option": selected_option,
+                    "comment": comment,
+                },
+            )
 
         return result is not None
 
@@ -563,19 +556,16 @@ class AgentOrchestrator:
 
     async def _get_or_create_graph(self, session_id: str) -> Any:
         """Get cached graph or create new one."""
-        graph = create_grid_supervisor(
+        return create_grid_supervisor(
             llm=self.llm_client,
-            checkpointer=await self._checkpointer.get_saver()
-            if self.db_pool
-            else None,
+            checkpointer=await self._checkpointer.get_saver() if self.db_pool else None,
         )
-        return graph
 
     def _transform_stream_event(
         self,
         event: dict[str, Any],
         session_id: str,
-    ) -> Optional[dict[str, Any]]:
+    ) -> dict[str, Any] | None:
         """Transform LangGraph event to our streaming format."""
         event_type = event.get("event", "")
         data = event.get("data", {})
@@ -617,12 +607,12 @@ class AgentOrchestrator:
                     "type": "intervention",
                     "payload": data,
                 }
-            elif custom_name == "ui_component":
+            if custom_name == "ui_component":
                 return {
                     "type": "ui",
                     "payload": data,
                 }
-            elif custom_name == "progress":
+            if custom_name == "progress":
                 return {
                     "type": "progress",
                     "payload": data,
@@ -634,9 +624,7 @@ class AgentOrchestrator:
     # Intervention LISTEN/NOTIFY
     # ------------------------------------------------------------------
 
-    def _deliver_intervention_result(
-        self, intervention_id: str, result: dict[str, Any]
-    ) -> None:
+    def _deliver_intervention_result(self, intervention_id: str, result: dict[str, Any]) -> None:
         """Set the result and wake up the waiting coroutine."""
         self._intervention_results[intervention_id] = result
         evt = self._intervention_events.get(intervention_id)
@@ -693,7 +681,7 @@ class AgentOrchestrator:
         intervention_id: str,
         cancel_token: _CancellationToken,
         timeout: float = 300.0,
-    ) -> Optional[dict[str, Any]]:
+    ) -> dict[str, Any] | None:
         """
         Wait for intervention resolution via LISTEN/NOTIFY with DB fallback.
         """
@@ -751,12 +739,11 @@ class AgentOrchestrator:
         """Serialize a message object to dict."""
         if isinstance(msg, dict):
             return msg
-        elif hasattr(msg, "model_dump"):
+        if hasattr(msg, "model_dump"):
             return msg.model_dump()
-        elif hasattr(msg, "dict"):
+        if hasattr(msg, "dict"):
             return msg.dict()
-        else:
-            return {
-                "role": getattr(msg, "role", "unknown"),
-                "content": getattr(msg, "content", str(msg)),
-            }
+        return {
+            "role": getattr(msg, "role", "unknown"),
+            "content": getattr(msg, "content", str(msg)),
+        }

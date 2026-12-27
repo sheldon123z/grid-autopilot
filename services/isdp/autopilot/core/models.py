@@ -10,13 +10,13 @@ This module defines all data models used by the autopilot service including:
 """
 
 from datetime import datetime
-from enum import Enum
+from enum import Enum, StrEnum
 from typing import Any, Optional
 
 from pydantic import BaseModel, Field
 
 
-class TaskType(str, Enum):
+class TaskType(StrEnum):
     """Types of autonomous cruise tasks."""
 
     FULL_CRUISE = "full_cruise"
@@ -29,7 +29,7 @@ class TaskType(str, Enum):
     EQUIPMENT_INSPECTION = "equipment_inspection"
 
 
-class TaskPriority(str, Enum):
+class TaskPriority(StrEnum):
     """Task priority levels."""
 
     HIGH = "high"
@@ -37,7 +37,7 @@ class TaskPriority(str, Enum):
     LOW = "low"
 
 
-class RiskLevel(str, Enum):
+class RiskLevel(StrEnum):
     """Risk level classifications."""
 
     CRITICAL = "critical"
@@ -47,7 +47,7 @@ class RiskLevel(str, Enum):
     UNKNOWN = "unknown"
 
 
-class FocusArea(str, Enum):
+class FocusArea(StrEnum):
     """Areas of focus for cruise tasks."""
 
     ALARMS = "alarms"
@@ -59,7 +59,7 @@ class FocusArea(str, Enum):
     LOGS = "logs"
 
 
-class ExpectedOutput(str, Enum):
+class ExpectedOutput(StrEnum):
     """Expected output types from cruise tasks."""
 
     REPORT = "report"
@@ -82,9 +82,7 @@ class TaskScope(BaseModel):
 
     regions: list[str] = Field(default_factory=list, description="Target regions")
     device_types: list[str] = Field(default_factory=list, description="Target device types")
-    time_range: Optional[dict[str, str]] = Field(
-        default=None, description="Time range with start/end"
-    )
+    time_range: dict[str, str] | None = Field(default=None, description="Time range with start/end")
     equipment_ids: list[str] = Field(default_factory=list, description="Specific equipment IDs")
 
 
@@ -125,7 +123,7 @@ class TaskDefinition(BaseModel):
     created_at: datetime = Field(default_factory=datetime.utcnow)
 
 
-class PlanStepPhase(str, Enum):
+class PlanStepPhase(StrEnum):
     """Phases in the cruise execution pipeline."""
 
     DATA_FETCH = "data_fetch"
@@ -136,7 +134,7 @@ class PlanStepPhase(str, Enum):
     REVIEW = "review"
 
 
-class PlanStepStatus(str, Enum):
+class PlanStepStatus(StrEnum):
     """Status of a plan step."""
 
     PENDING = "pending"
@@ -178,9 +176,9 @@ class PlanStep(BaseModel):
     can_skip: bool = Field(default=False, description="Can be skipped")
     requires_confirmation: bool = Field(default=False, description="Needs confirmation")
     status: PlanStepStatus = Field(default=PlanStepStatus.PENDING, description="Current status")
-    result: Optional[dict[str, Any]] = Field(default=None, description="Step result")
-    started_at: Optional[datetime] = Field(default=None)
-    completed_at: Optional[datetime] = Field(default=None)
+    result: dict[str, Any] | None = Field(default=None, description="Step result")
+    started_at: datetime | None = Field(default=None)
+    completed_at: datetime | None = Field(default=None)
 
 
 class ExecutionPlan(BaseModel):
@@ -209,7 +207,7 @@ class ExecutionPlan(BaseModel):
     metadata: dict[str, Any] = Field(default_factory=dict)
 
 
-class ExecutionStatus(str, Enum):
+class ExecutionStatus(StrEnum):
     """Status of a tool execution."""
 
     PENDING = "pending"
@@ -245,17 +243,17 @@ class ExecutionTrace(BaseModel):
     step_id: int = Field(description="Associated plan step ID")
     tool_name: str = Field(description="Tool name")
     input_data: dict[str, Any] = Field(default_factory=dict, description="Input data")
-    output_data: Optional[dict[str, Any]] = Field(default=None, description="Output data")
+    output_data: dict[str, Any] | None = Field(default=None, description="Output data")
     status: ExecutionStatus = Field(default=ExecutionStatus.PENDING, description="Execution status")
     duration_ms: float = Field(default=0.0, description="Duration in milliseconds")
-    error_message: Optional[str] = Field(default=None, description="Error message")
-    started_at: Optional[datetime] = Field(default=None)
-    completed_at: Optional[datetime] = Field(default=None)
+    error_message: str | None = Field(default=None, description="Error message")
+    started_at: datetime | None = Field(default=None)
+    completed_at: datetime | None = Field(default=None)
     retry_count: int = Field(default=0, description="Retry count")
     metadata: dict[str, Any] = Field(default_factory=dict)
 
 
-class CardType(str, Enum):
+class CardType(StrEnum):
     """Types of UI cards for chat rendering."""
 
     TASK = "task"

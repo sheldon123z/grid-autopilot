@@ -10,7 +10,7 @@ from pathlib import Path
 def load_comparison_report():
     """Load the API comparison report"""
     report_file = Path(__file__).parent / "api_comparison_report.json"
-    with open(report_file, "r") as f:
+    with open(report_file) as f:
         return json.load(f)
 
 

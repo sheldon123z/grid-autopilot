@@ -2,11 +2,14 @@ import time
 
 import pytest
 
-from shared.agent.multi.orchestrator.graph import MultiAgentOrchestrator, OrchestrationConfig
-from shared.agent.multi.roles.executor import ExecutorRole
-from shared.agent.multi.roles.planner import PlannerRole, MockLLMClient as PlannerMock
+from shared.agent.multi.orchestrator.graph import (MultiAgentOrchestrator,
+                                                   OrchestrationConfig)
 from shared.agent.multi.roles.critic import CriticRole, MockCriticLLMClient
-from shared.agent.multi.roles.reviewer import ReviewerRole, MockReviewerLLMClient
+from shared.agent.multi.roles.executor import ExecutorRole
+from shared.agent.multi.roles.planner import MockLLMClient as PlannerMock
+from shared.agent.multi.roles.planner import PlannerRole
+from shared.agent.multi.roles.reviewer import (MockReviewerLLMClient,
+                                               ReviewerRole)
 
 
 @pytest.mark.asyncio

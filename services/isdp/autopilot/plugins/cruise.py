@@ -10,13 +10,8 @@ from uuid import uuid4
 
 from pydantic import Field
 
-from .base import (
-    SkillConfigSchema,
-    SkillContext,
-    SkillPlugin,
-    SkillResult,
-    SkillStatus,
-)
+from .base import (SkillConfigSchema, SkillContext, SkillPlugin, SkillResult,
+                   SkillStatus)
 
 logger = logging.getLogger(__name__)
 
@@ -142,25 +137,24 @@ class CruiseOrchestrationSkill(SkillPlugin):
         try:
             if operation == "list_templates":
                 return await self._list_templates(context)
-            elif operation == "get_template":
+            if operation == "get_template":
                 return await self._get_template(context)
-            elif operation == "create_template":
+            if operation == "create_template":
                 return await self._create_template(context)
-            elif operation == "update_template":
+            if operation == "update_template":
                 return await self._update_template(context)
-            elif operation == "delete_template":
+            if operation == "delete_template":
                 return await self._delete_template(context)
-            elif operation == "execute_template":
+            if operation == "execute_template":
                 return await self._execute_template(context)
-            elif operation == "get_policy":
+            if operation == "get_policy":
                 return await self._get_policy(context)
-            elif operation == "update_policy":
+            if operation == "update_policy":
                 return await self._update_policy(context)
-            else:
-                return SkillResult(
-                    status=SkillStatus.FAILURE,
-                    error=f"Unknown operation: {operation}",
-                )
+            return SkillResult(
+                status=SkillStatus.FAILURE,
+                error=f"Unknown operation: {operation}",
+            )
         except Exception as e:
             logger.error(f"Cruise orchestration error: {e}")
             return SkillResult(

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """
 LLM Factory Unit Tests
 
@@ -13,19 +12,10 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from shared.llm.config import (
-    LLMConfig,
-    OllamaConfig,
-    ProviderType,
-    VLLMConfig,
-)
-from shared.llm.factory import (
-    ProviderManager,
-    clear_default_provider,
-    create_provider,
-)
+from shared.llm.config import LLMConfig, OllamaConfig, ProviderType, VLLMConfig
+from shared.llm.factory import (ProviderManager, clear_default_provider,
+                                create_provider)
 from shared.llm.provider import LLMProvider, LLMProviderError
-
 
 # ============================================================================
 # Helpers
@@ -314,8 +304,17 @@ class TestProviderTypeCompleteness:
 
     def test_known_providers(self):
         """Known provider types exist."""
-        expected = {"vllm", "openai", "anthropic", "azure_openai",
-                    "openai_compatible", "openrouter", "ollama",
-                    "deepseek", "kimi", "minimax"}
+        expected = {
+            "vllm",
+            "openai",
+            "anthropic",
+            "azure_openai",
+            "openai_compatible",
+            "openrouter",
+            "ollama",
+            "deepseek",
+            "kimi",
+            "minimax",
+        }
         actual = {pt.value for pt in ProviderType}
         assert expected == actual

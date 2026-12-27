@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """
 Unit tests for CycleDetector.
 
@@ -10,17 +9,15 @@ Tests cover:
 - Session isolation
 """
 
-import pytest
 import sys
 from pathlib import Path
+
+import pytest
 
 # Add shared module path
 sys.path.insert(0, str((Path(__file__).parents[6] / "shared").resolve()))
 
-from agent.loop_closure.cycle_detector import (
-    CycleDetector,
-    CycleDetectedError,
-)
+from agent.loop_closure.cycle_detector import CycleDetectedError, CycleDetector
 
 
 class TestCycleDetectedError:

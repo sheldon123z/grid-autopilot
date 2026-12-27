@@ -8,6 +8,7 @@ for documentation and API client generation purposes.
 Usage:
     python scripts/generate_openapi_schema.py
 """
+
 import json
 import sys
 from pathlib import Path
@@ -44,7 +45,7 @@ def generate_openapi_schema():
     print("\n📋 Endpoint Summary:")
     paths = openapi_schema.get("paths", {})
     for path, methods in sorted(paths.items()):
-        for method in methods.keys():
+        for method in methods:
             if method.upper() in ["GET", "POST", "PUT", "PATCH", "DELETE"]:
                 print(f"  {method.upper():6s} {path}")
 

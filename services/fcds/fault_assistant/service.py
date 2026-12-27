@@ -14,13 +14,9 @@ from pydantic import BaseModel, Field
 
 from .aggregation.semantic import SemanticAggregator
 from .evidence.builder import EvidenceChainBuilder
-from .integration.clients import (
-    AlarmStreamClient,
-    ChatServiceClient,
-    DecisionClient,
-    DiagnosisClient,
-    alarm_event_to_raw,
-)
+from .integration.clients import (AlarmStreamClient, ChatServiceClient,
+                                  DecisionClient, DiagnosisClient,
+                                  alarm_event_to_raw)
 from .models.alarm import AggregatedAlarm, RawAlarm
 from .models.evidence import EvidenceChain
 from .models.recommendation import DisposalRecommendation
@@ -42,10 +38,10 @@ class FaultAssistantResult(BaseModel):
     """Combined fault assistant output."""
 
     aggregated_alarm: AggregatedAlarm
-    evidence: Optional[EvidenceChain] = None
-    diagnosis: Optional[dict[str, Any]] = None
-    decision: Optional[dict[str, Any]] = None
-    recommendation: Optional[DisposalRecommendation] = None
+    evidence: EvidenceChain | None = None
+    diagnosis: dict[str, Any] | None = None
+    decision: dict[str, Any] | None = None
+    recommendation: DisposalRecommendation | None = None
     generated_at: str = Field(default_factory=lambda: datetime.utcnow().isoformat())
 
 
@@ -54,13 +50,13 @@ class FaultAssistantService:
 
     def __init__(
         self,
-        config: Optional[FaultAssistantConfig] = None,
-        aggregator: Optional[SemanticAggregator] = None,
-        evidence_builder: Optional[EvidenceChainBuilder] = None,
-        recommendation_engine: Optional[RecommendationEngine] = None,
-        diagnosis_client: Optional[DiagnosisClient] = None,
-        decision_client: Optional[DecisionClient] = None,
-        chat_client: Optional[ChatServiceClient] = None,
+        config: FaultAssistantConfig | None = None,
+        aggregator: SemanticAggregator | None = None,
+        evidence_builder: EvidenceChainBuilder | None = None,
+        recommendation_engine: RecommendationEngine | None = None,
+        diagnosis_client: DiagnosisClient | None = None,
+        decision_client: DecisionClient | None = None,
+        chat_client: ChatServiceClient | None = None,
     ):
         self.config = config or FaultAssistantConfig()
         self.aggregator = aggregator or SemanticAggregator()
@@ -73,7 +69,7 @@ class FaultAssistantService:
     async def process_alarm_batch(
         self,
         alarms: list[RawAlarm],
-        context: Optional[dict[str, Any]] = None,
+        context: dict[str, Any] | None = None,
     ) -> list[FaultAssistantResult]:
         """Process a batch of alarms into recommendations."""
         if os.getenv("FEATURE_FAULT_ASSISTANT", "true").lower() not in {"1", "true", "yes"}:
@@ -112,7 +108,7 @@ class FaultAssistantService:
     async def process_alarm_stream(
         self,
         stream_client: AlarmStreamClient,
-        context: Optional[dict[str, Any]] = None,
+        context: dict[str, Any] | None = None,
     ) -> list[FaultAssistantResult]:
         """Connect to alarm stream and process batched alarms."""
         context = context or {}
@@ -138,7 +134,7 @@ class FaultAssistantService:
         self,
         aggregated: AggregatedAlarm,
         context: dict[str, Any],
-    ) -> Optional[dict[str, Any]]:
+    ) -> dict[str, Any] | None:
         if not self.diagnosis_client or not self.config.enable_diagnosis:
             return None
 
@@ -167,8 +163,8 @@ class FaultAssistantService:
     async def _run_decision(
         self,
         aggregated: AggregatedAlarm,
-        diagnosis: Optional[dict[str, Any]] = None,
-    ) -> Optional[dict[str, Any]]:
+        diagnosis: dict[str, Any] | None = None,
+    ) -> dict[str, Any] | None:
         if not self.decision_client or not self.config.enable_decision:
             return None
 

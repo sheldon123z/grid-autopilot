@@ -17,13 +17,8 @@ except ImportError:
     ONNX_RUNTIME_AVAILABLE = False
     print("[ONNXInferenceModel] Warning: onnxruntime not installed, using fallback")
 
-from ..framework.base import (
-    AttentionWeights,
-    BaseSituationAwarenessModel,
-    NodeEmbeddings,
-    RiskScores,
-    Trajectories,
-)
+from ..framework.base import (AttentionWeights, BaseSituationAwarenessModel,
+                              NodeEmbeddings, RiskScores, Trajectories)
 
 # =============================================================================
 # ONNX Inference Model
@@ -57,7 +52,7 @@ class ONNXInferenceModel(BaseSituationAwarenessModel):
         self,
         model_path: str,
         hidden_dim: int = 64,
-        forecast_horizons: Optional[List[int]] = None,
+        forecast_horizons: list[int] | None = None,
         execution_provider: str = "CPUExecutionProvider",
         enable_profiling: bool = False,
     ):
@@ -138,10 +133,10 @@ class ONNXInferenceModel(BaseSituationAwarenessModel):
         self,
         node_features: np.ndarray,
         edge_index: np.ndarray,
-        temporal_features: Optional[np.ndarray] = None,
-        edge_features: Optional[np.ndarray] = None,
+        temporal_features: np.ndarray | None = None,
+        edge_features: np.ndarray | None = None,
         return_attention: bool = False,
-    ) -> tuple[NodeEmbeddings, Optional[AttentionWeights]]:
+    ) -> tuple[NodeEmbeddings, AttentionWeights | None]:
         """Encode graph using ONNX model."""
         # Prepare inputs
         inputs = {
@@ -203,8 +198,8 @@ class ONNXInferenceModel(BaseSituationAwarenessModel):
         self,
         node_features: np.ndarray,
         edge_index: np.ndarray,
-        horizons: List[int],
-        temporal_features: Optional[np.ndarray] = None,
+        horizons: list[int],
+        temporal_features: np.ndarray | None = None,
     ) -> Trajectories:
         """Forecast risk scores at multiple horizons."""
         if not self._has_forecast:
@@ -241,7 +236,7 @@ class ONNXInferenceModel(BaseSituationAwarenessModel):
             metadata={"model": self.name},
         )
 
-    def get_config(self) -> Dict[str, Any]:
+    def get_config(self) -> dict[str, Any]:
         """Get model configuration."""
         config = super().get_config()
         config.update(

@@ -2,11 +2,12 @@
 Tests for user management service.
 """
 
-import pytest
 from uuid import uuid4
 
-from services.user_service import UserService
+import pytest
 from models.schemas import UserCreate, UserUpdate
+
+from services.user_service import UserService
 
 
 @pytest.mark.asyncio

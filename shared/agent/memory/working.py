@@ -4,8 +4,9 @@ This module provides short-term working memory for agents
 to store task-specific data during execution.
 """
 
+from collections.abc import Iterator
 from datetime import datetime, timedelta
-from typing import Any, Iterator, Optional
+from typing import Any, Optional
 
 from pydantic import Field
 
@@ -23,7 +24,7 @@ class WorkingMemoryItem(MemoryItem):
         tags: Tags for categorization.
     """
 
-    ttl_seconds: Optional[int] = Field(default=None, description="Time-to-live in seconds")
+    ttl_seconds: int | None = Field(default=None, description="Time-to-live in seconds")
     priority: int = Field(default=0, description="Priority level")
     tags: list[str] = Field(default_factory=list, description="Tags for categorization")
 
@@ -66,8 +67,8 @@ class WorkingMemory(Memory[Any]):
 
     def __init__(
         self,
-        max_items: Optional[int] = 100,
-        default_ttl_seconds: Optional[int] = None,
+        max_items: int | None = 100,
+        default_ttl_seconds: int | None = None,
     ):
         """Initialize working memory.
 
@@ -83,10 +84,10 @@ class WorkingMemory(Memory[Any]):
         self,
         key: str,
         value: Any,
-        metadata: Optional[dict[str, Any]] = None,
-        ttl_seconds: Optional[int] = None,
+        metadata: dict[str, Any] | None = None,
+        ttl_seconds: int | None = None,
         priority: int = 0,
-        tags: Optional[list[str]] = None,
+        tags: list[str] | None = None,
     ) -> None:
         """Store a value in working memory.
 
@@ -115,7 +116,7 @@ class WorkingMemory(Memory[Any]):
         )
         self._items[key] = item
 
-    def retrieve(self, key: str) -> Optional[Any]:
+    def retrieve(self, key: str) -> Any | None:
         """Retrieve a value from working memory.
 
         Args:
@@ -135,7 +136,7 @@ class WorkingMemory(Memory[Any]):
         item.touch()
         return item.value
 
-    def retrieve_item(self, key: str) -> Optional[WorkingMemoryItem]:
+    def retrieve_item(self, key: str) -> WorkingMemoryItem | None:
         """Retrieve the full item from working memory.
 
         Args:
@@ -190,7 +191,7 @@ class WorkingMemory(Memory[Any]):
         self.cleanup_expired()
         return [item.value for item in self._items.values() if tag in item.tags]
 
-    def get_by_priority(self, min_priority: int = 0, limit: Optional[int] = None) -> list[Any]:
+    def get_by_priority(self, min_priority: int = 0, limit: int | None = None) -> list[Any]:
         """Get values with priority >= min_priority.
 
         Args:
@@ -253,10 +254,9 @@ class WorkingMemory(Memory[Any]):
             True if removed, False if not found.
         """
         item = self._items.get(key)
-        if item and not item.is_expired:
-            if tag in item.tags:
-                item.tags.remove(tag)
-                return True
+        if item and not item.is_expired and tag in item.tags:
+            item.tags.remove(tag)
+            return True
         return False
 
     def extend_ttl(self, key: str, additional_seconds: int) -> bool:
@@ -298,7 +298,7 @@ class WorkingMemory(Memory[Any]):
         )
         del self._items[min_item.key]
 
-    def prune(self, keep_count: Optional[int] = None) -> int:
+    def prune(self, keep_count: int | None = None) -> int:
         """Remove low-priority items.
 
         Args:

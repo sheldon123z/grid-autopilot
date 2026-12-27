@@ -20,7 +20,7 @@ class ExecutionConfig(BaseModel):
 _manager = ConfigManager(base_path="configs")
 _manager.register("execution", ExecutionConfig)
 
-_execution_config: Optional[ExecutionConfig] = None
+_execution_config: ExecutionConfig | None = None
 
 
 def get_execution_config() -> ExecutionConfig:

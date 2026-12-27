@@ -18,11 +18,14 @@ Key capabilities:
 
 __version__ = "1.0.0"
 
+
 # Lazy imports to avoid import errors when PYTHONPATH is not set
 def get_settings():
     """Get service settings (lazy import)."""
     from config import get_settings as _get_settings
+
     return _get_settings()
+
 
 __all__ = [
     "get_settings",

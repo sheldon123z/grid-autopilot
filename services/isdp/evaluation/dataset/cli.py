@@ -34,12 +34,11 @@ def validate_command(args: argparse.Namespace) -> int:
     if is_valid:
         print("Validation: PASSED")
         return 0
-    else:
-        print("Validation: FAILED")
-        print("\nErrors:")
-        for error in errors:
-            print(f"  - {error}")
-        return 1
+    print("Validation: FAILED")
+    print("\nErrors:")
+    for error in errors:
+        print(f"  - {error}")
+    return 1
 
 
 def stats_command(args: argparse.Namespace) -> int:

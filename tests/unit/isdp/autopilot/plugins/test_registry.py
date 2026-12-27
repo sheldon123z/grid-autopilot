@@ -2,23 +2,15 @@
 Tests for plugin registry module.
 """
 
-import pytest
-
 import sys
+
+import pytest
 
 sys.path.insert(0, "/Users/zhengxiaodong/exps/grid-autopilot/services/isdp/autopilot")
 
-from plugins.base import (
-    SkillPlugin,
-    SkillContext,
-    SkillResult,
-    SkillStatus,
-)
-from plugins.registry import (
-    SkillPluginRegistry,
-    get_default_registry,
-    register_default_plugins,
-)
+from plugins.base import SkillContext, SkillPlugin, SkillResult, SkillStatus
+from plugins.registry import (SkillPluginRegistry, get_default_registry,
+                              register_default_plugins)
 
 
 class MockSkill(SkillPlugin):

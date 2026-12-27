@@ -1,5 +1,7 @@
-import pytest
 import asyncio
+import contextlib
+
+import pytest
 from mock.power_flow_engine import PowerFlowEngine, PowerFlowResult
 
 
@@ -46,9 +48,7 @@ async def test_continuous_run_produces_results():
     task = asyncio.create_task(engine.run_continuous(interval_s=0.1))
     await asyncio.sleep(0.35)
     task.cancel()
-    try:
+    with contextlib.suppress(asyncio.CancelledError):
         await task
-    except asyncio.CancelledError:
-        pass
 
     assert len(results) >= 2

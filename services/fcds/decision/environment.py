@@ -4,17 +4,16 @@ Grid Simulation Environment for MAPPO Training
 Simulates the power grid for fault decision making.
 """
 
-from enum import Enum
+from enum import Enum, StrEnum
 from typing import Any
 
 import numpy as np
-from pydantic import BaseModel, Field
-
 from config import EnvironmentConfig
+from pydantic import BaseModel, Field
 from reward import GridMetrics, RewardCalculator
 
 
-class OperationType(str, Enum):
+class OperationType(StrEnum):
     """Types of grid operations."""
 
     OPEN_BREAKER = "open_breaker"  # Open circuit breaker

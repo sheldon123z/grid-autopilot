@@ -7,7 +7,8 @@ from typing import Any, Optional
 
 from pydantic import BaseModel, Field
 
-from shared.feedback.collection.collector import FeedbackCollector, FeedbackConfig
+from shared.feedback.collection.collector import (FeedbackCollector,
+                                                  FeedbackConfig)
 from shared.feedback.collection.models import Feedback, FeedbackType
 
 
@@ -56,8 +57,8 @@ class FeedbackService:
 
     def __init__(
         self,
-        config: Optional[FeedbackServiceConfig] = None,
-        collector: Optional[FeedbackCollector] = None,
+        config: FeedbackServiceConfig | None = None,
+        collector: FeedbackCollector | None = None,
     ):
         self.config = config or FeedbackServiceConfig()
         self.collector = collector or FeedbackCollector(config=FeedbackConfig())
@@ -70,11 +71,11 @@ class FeedbackService:
         task_id: str,
         agent_id: str,
         stars: int,
-        tags: Optional[list[str]] = None,
-        comment: Optional[str] = None,
-        prompt_template_id: Optional[str] = None,
-        user_id: Optional[str] = None,
-        context: Optional[dict[str, Any]] = None,
+        tags: list[str] | None = None,
+        comment: str | None = None,
+        prompt_template_id: str | None = None,
+        user_id: str | None = None,
+        context: dict[str, Any] | None = None,
     ) -> Feedback:
         feedback = self.collector.collect_rating(
             session_id=session_id,
@@ -98,10 +99,10 @@ class FeedbackService:
         agent_id: str,
         original_suggestion: str,
         user_correction: str,
-        field_path: Optional[str] = None,
-        prompt_template_id: Optional[str] = None,
-        user_id: Optional[str] = None,
-        context: Optional[dict[str, Any]] = None,
+        field_path: str | None = None,
+        prompt_template_id: str | None = None,
+        user_id: str | None = None,
+        context: dict[str, Any] | None = None,
     ) -> Feedback:
         feedback = self.collector.collect_correction(
             session_id=session_id,
@@ -122,11 +123,11 @@ class FeedbackService:
         session_id: str,
         task_id: str,
         agent_id: str,
-        reason: Optional[str] = None,
-        alternative_action: Optional[str] = None,
-        prompt_template_id: Optional[str] = None,
-        user_id: Optional[str] = None,
-        context: Optional[dict[str, Any]] = None,
+        reason: str | None = None,
+        alternative_action: str | None = None,
+        prompt_template_id: str | None = None,
+        user_id: str | None = None,
+        context: dict[str, Any] | None = None,
     ) -> Feedback:
         feedback = self.collector.collect_rejection(
             session_id=session_id,

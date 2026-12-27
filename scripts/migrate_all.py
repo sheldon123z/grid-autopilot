@@ -38,7 +38,7 @@ class MigrationSource:
     service_name: str
     kind: str  # "alembic" or "sql"
     path: Path
-    alembic_ini: Optional[Path] = None
+    alembic_ini: Path | None = None
     sql_files: list[Path] = field(default_factory=list)
 
 
@@ -153,8 +153,7 @@ async def sql_migrate(source: MigrationSource, dsn: str) -> bool:
         """)
 
         applied = {
-            row["filename"]
-            for row in await conn.fetch("SELECT filename FROM _migrations_applied")
+            row["filename"] for row in await conn.fetch("SELECT filename FROM _migrations_applied")
         }
 
         pending = [f for f in source.sql_files if f.name not in applied]
@@ -228,9 +227,7 @@ def cmd_run(args, sources: list[MigrationSource]):
     logger.info("All migrations completed successfully")
 
 
-def _filter_sources(
-    sources: list[MigrationSource], service: Optional[str]
-) -> list[MigrationSource]:
+def _filter_sources(sources: list[MigrationSource], service: str | None) -> list[MigrationSource]:
     if service is None:
         return sources
     return [s for s in sources if service in s.service_name]

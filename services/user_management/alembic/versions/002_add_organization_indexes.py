@@ -10,7 +10,6 @@ Implements Phase 2.8.2 performance optimization.
 
 from alembic import op
 
-
 # revision identifiers, used by Alembic.
 revision = "002_add_organization_indexes"
 down_revision = "001"
@@ -35,13 +34,11 @@ def upgrade():
 
     # Index 4: Users table - covering index for list queries
     # Includes commonly selected columns to avoid table lookups
-    op.execute(
-        """
+    op.execute("""
         CREATE INDEX idx_users_org_list
         ON users (organization_id, is_active, created_at)
         INCLUDE (username, email, full_name);
-    """
-    )
+    """)
 
     # Index 5: Roles table - organization_id
     op.create_index("idx_roles_organization_id", "roles", ["organization_id"], unique=False)

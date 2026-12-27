@@ -5,14 +5,14 @@ Provides Pydantic-based configuration models for power flow calculation,
 risk assessment, and service settings with environment variable support.
 """
 
-from enum import Enum
+from enum import Enum, StrEnum
 from typing import List, Optional
 
 from pydantic import BaseModel, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
-class SolverType(str, Enum):
+class SolverType(StrEnum):
     """Power flow solver type enumeration."""
 
     NEWTON_RAPHSON = "newton_raphson"
@@ -232,7 +232,7 @@ class ContingencyConfig(BaseModel):
         le=300.0,
         description="Timeout for each contingency calculation in seconds",
     )
-    exclude_elements: List[str] = Field(
+    exclude_elements: list[str] = Field(
         default_factory=list,
         description="List of element IDs to exclude from contingency analysis",
     )
@@ -299,7 +299,7 @@ class ServiceSettings(BaseSettings):
 
 
 # Global settings instance
-_settings: Optional[ServiceSettings] = None
+_settings: ServiceSettings | None = None
 
 
 def get_settings() -> ServiceSettings:

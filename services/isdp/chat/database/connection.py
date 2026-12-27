@@ -9,18 +9,15 @@ continue to work without changes.
 from pathlib import Path
 
 import asyncpg
+# shared/db is on sys.path as "db"
+from db.async_pool import AsyncPoolConfig
+from db.async_pool import apply_sql_schema as _apply_schema
+from db.async_pool import close_async_pool as _close
+from db.async_pool import get_async_pool as _get
+from db.async_pool import get_pool_stats as _stats
+from db.async_pool import init_async_pool as _init
 
 from ..config import ServiceSettings
-
-# shared/db is on sys.path as "db"
-from db.async_pool import (
-    AsyncPoolConfig,
-    close_async_pool as _close,
-    get_async_pool as _get,
-    get_pool_stats as _stats,
-    init_async_pool as _init,
-    apply_sql_schema as _apply_schema,
-)
 
 
 def get_pool() -> asyncpg.Pool:

@@ -5,13 +5,13 @@ Provides standardized error codes, exceptions, and response models.
 """
 
 from datetime import datetime
-from enum import Enum
+from enum import Enum, StrEnum
 
 from fastapi import status
 from pydantic import BaseModel, Field
 
 
-class ErrorCode(str, Enum):
+class ErrorCode(StrEnum):
     """Application error codes."""
 
     # Asset errors (1xxx)

@@ -9,12 +9,7 @@ from datetime import datetime
 from typing import Any
 from uuid import uuid4
 
-from .base import (
-    SkillContext,
-    SkillPlugin,
-    SkillResult,
-    SkillStatus,
-)
+from .base import SkillContext, SkillPlugin, SkillResult, SkillStatus
 
 logger = logging.getLogger(__name__)
 
@@ -56,19 +51,18 @@ class ReviewSkill(SkillPlugin):
         try:
             if operation == "generate_report":
                 return await self._generate_report(context)
-            elif operation == "create_timeline":
+            if operation == "create_timeline":
                 return await self._create_timeline(context)
-            elif operation == "document_experience":
+            if operation == "document_experience":
                 return await self._document_experience(context)
-            elif operation == "generate_summary":
+            if operation == "generate_summary":
                 return await self._generate_summary(context)
-            elif operation == "export_report":
+            if operation == "export_report":
                 return await self._export_report(context)
-            else:
-                return SkillResult(
-                    status=SkillStatus.FAILURE,
-                    error=f"Unknown operation: {operation}",
-                )
+            return SkillResult(
+                status=SkillStatus.FAILURE,
+                error=f"Unknown operation: {operation}",
+            )
         except Exception as e:
             logger.error(f"Review error: {e}")
             return SkillResult(

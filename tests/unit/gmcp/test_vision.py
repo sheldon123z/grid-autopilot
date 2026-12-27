@@ -1,6 +1,7 @@
 """Tests for GMCP Vision Service - Standalone Tests."""
 
-from typing import List, Dict, Any, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple
+
 from pydantic import BaseModel
 
 
@@ -20,7 +21,7 @@ class Detection(BaseModel):
     class_name: str
     confidence: float
     bbox: BoundingBox
-    attributes: Dict[str, Any] = {}
+    attributes: dict[str, Any] = {}
 
 
 class TextBlock(BaseModel):
@@ -37,11 +38,11 @@ class DiagramSymbol(BaseModel):
 
     symbol_id: str
     symbol_type: str
-    label: Optional[str] = None
-    position: Tuple[int, int]
+    label: str | None = None
+    position: tuple[int, int]
     bbox: BoundingBox
     confidence: float
-    properties: Dict[str, Any] = {}
+    properties: dict[str, Any] = {}
 
 
 class Connection(BaseModel):
@@ -50,15 +51,15 @@ class Connection(BaseModel):
     source_id: str
     target_id: str
     connection_type: str = "wire"
-    endpoints: List[Tuple[int, int]] = []
+    endpoints: list[tuple[int, int]] = []
 
 
 class DiagramParseResponse(BaseModel):
     """Diagram parse response."""
 
-    symbols: List[DiagramSymbol]
-    connections: List[Connection]
-    metadata: Dict[str, Any] = {}
+    symbols: list[DiagramSymbol]
+    connections: list[Connection]
+    metadata: dict[str, Any] = {}
     processing_time_ms: float
 
 

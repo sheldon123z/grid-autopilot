@@ -7,13 +7,13 @@ Defines the different types of edges that connect nodes in the power grid topolo
 - Controls: Control relationship (switch controls connectivity)
 """
 
-from enum import Enum
+from enum import Enum, StrEnum
 from typing import Any, Optional
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
-class EdgeTypeEnum(str, Enum):
+class EdgeTypeEnum(StrEnum):
     """Enumeration of topology edge types."""
 
     ELECTRICAL_CONNECTION = "electrical_connection"
@@ -23,7 +23,7 @@ class EdgeTypeEnum(str, Enum):
     VIRTUAL = "virtual"
 
 
-class ConnectionType(str, Enum):
+class ConnectionType(StrEnum):
     """Type of electrical connection."""
 
     DIRECT = "direct"
@@ -31,7 +31,7 @@ class ConnectionType(str, Enum):
     THROUGH_TRANSFORMER = "through_transformer"
 
 
-class ContainmentRelation(str, Enum):
+class ContainmentRelation(StrEnum):
     """Type of containment relationship."""
 
     SUBSTATION_EQUIPMENT = "substation_equipment"
@@ -97,16 +97,16 @@ class ElectricalConnectionEdge(EdgeBase):
         default=True,
         description="Whether the connection is electrically closed",
     )
-    through_switch_id: Optional[str] = Field(
+    through_switch_id: str | None = Field(
         default=None,
         description="ID of the switch this connection passes through",
     )
-    rating_mva: Optional[float] = Field(
+    rating_mva: float | None = Field(
         default=None,
         ge=0.0,
         description="Power rating in MVA",
     )
-    voltage_level: Optional[str] = Field(
+    voltage_level: str | None = Field(
         default=None,
         description="Voltage level of the connection",
     )

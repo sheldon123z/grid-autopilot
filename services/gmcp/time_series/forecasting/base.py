@@ -7,22 +7,24 @@ Base classes for time-series forecasting models.
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 from datetime import datetime
-from enum import Enum
+from enum import Enum, StrEnum
 from typing import Any, Literal
 
 import numpy as np
 
 
-class ModelCategory(str, Enum):
+class ModelCategory(StrEnum):
     """模型类别"""
-    CLASSICAL = "classical"      # 经典统计模型
-    DEEP = "deep"                # 深度学习模型
-    FOUNDATION = "foundation"    # 基础大模型
+
+    CLASSICAL = "classical"  # 经典统计模型
+    DEEP = "deep"  # 深度学习模型
+    FOUNDATION = "foundation"  # 基础大模型
 
 
 @dataclass
 class ModelInfo:
     """模型元信息"""
+
     id: str
     name: str
     category: ModelCategory
@@ -41,11 +43,12 @@ class ModelInfo:
 @dataclass
 class ForecastOutput:
     """预测输出"""
-    predictions: np.ndarray                    # 点预测值 [horizon]
-    timestamps: list[str]                      # 预测时间戳
-    lower_bound: np.ndarray | None = None      # 置信下界 [horizon]
-    upper_bound: np.ndarray | None = None      # 置信上界 [horizon]
-    samples: np.ndarray | None = None          # 概率样本 [num_samples, horizon]
+
+    predictions: np.ndarray  # 点预测值 [horizon]
+    timestamps: list[str]  # 预测时间戳
+    lower_bound: np.ndarray | None = None  # 置信下界 [horizon]
+    upper_bound: np.ndarray | None = None  # 置信上界 [horizon]
+    samples: np.ndarray | None = None  # 概率样本 [num_samples, horizon]
     components: dict[str, np.ndarray] | None = None  # 分解组件 (trend, seasonal, etc.)
     model_id: str = ""
     processing_time_ms: float = 0.0
@@ -55,15 +58,16 @@ class ForecastOutput:
 @dataclass
 class ForecastRequest:
     """预测请求"""
-    data: np.ndarray                           # 历史数据 [seq_len] or [seq_len, num_vars]
-    timestamps: list[str] | None = None        # 时间戳
-    horizon: int = 96                          # 预测步长
-    freq: str = "15min"                        # 数据频率
-    confidence_level: float = 0.95             # 置信水平
-    return_components: bool = False            # 是否返回分解组件
-    return_samples: bool = False               # 是否返回概率样本
-    num_samples: int = 100                     # 概率样本数量
-    exog_features: np.ndarray | None = None    # 外生特征 (温度等)
+
+    data: np.ndarray  # 历史数据 [seq_len] or [seq_len, num_vars]
+    timestamps: list[str] | None = None  # 时间戳
+    horizon: int = 96  # 预测步长
+    freq: str = "15min"  # 数据频率
+    confidence_level: float = 0.95  # 置信水平
+    return_components: bool = False  # 是否返回分解组件
+    return_samples: bool = False  # 是否返回概率样本
+    num_samples: int = 100  # 概率样本数量
+    exog_features: np.ndarray | None = None  # 外生特征 (温度等)
 
 
 class BaseForecaster(ABC):
@@ -114,14 +118,12 @@ class BaseForecaster(ABC):
 
         if len(request.data) < info.min_data_points:
             raise ValueError(
-                f"数据点不足: 需要至少 {info.min_data_points} 个点，"
-                f"实际 {len(request.data)} 个"
+                f"数据点不足: 需要至少 {info.min_data_points} 个点，" f"实际 {len(request.data)} 个"
             )
 
         if request.horizon > info.max_horizon:
             raise ValueError(
-                f"预测步长超出范围: 最大 {info.max_horizon}，"
-                f"请求 {request.horizon}"
+                f"预测步长超出范围: 最大 {info.max_horizon}，" f"请求 {request.horizon}"
             )
 
         if not info.supports_multivariate and request.data.ndim > 1:
@@ -141,7 +143,9 @@ class BaseForecaster(ABC):
             start=last_dt,
             periods=horizon + 1,
             freq=freq,
-        )[1:]  # 排除起始点
+        )[
+            1:
+        ]  # 排除起始点
 
         return [dt.isoformat() for dt in future_dates]
 
@@ -225,9 +229,7 @@ class EnsembleForecaster(BaseForecaster):
 
         # 计算集成的不确定性
         std = np.std(all_predictions, axis=0)
-        lower, upper = self.compute_confidence_bounds(
-            ensemble_pred, std, request.confidence_level
-        )
+        lower, upper = self.compute_confidence_bounds(ensemble_pred, std, request.confidence_level)
 
         processing_time = (datetime.now() - start_time).total_seconds() * 1000
 

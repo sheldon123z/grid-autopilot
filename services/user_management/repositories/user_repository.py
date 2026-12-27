@@ -7,13 +7,12 @@ from datetime import datetime
 from uuid import UUID
 
 import bcrypt
+from models.database import Permission, Role, RolePermission, User, UserRole
 from sqlalchemy import and_, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload
 
 from .base import BaseRepository
-
-from models.database import User, UserRole, Role, RolePermission, Permission
 
 logger = logging.getLogger(__name__)
 
@@ -690,8 +689,7 @@ class UserRepository(BaseRepository[User]):
             if soft_delete:
                 user = await self.deactivate_user(user_id, organization_id)
                 return user is not None
-            else:
-                return await self.delete(user_id, organization_id, soft_delete=False)
+            return await self.delete(user_id, organization_id, soft_delete=False)
         except Exception as e:
             logger.error(f"Error deleting user {user_id}: {e}")
             raise

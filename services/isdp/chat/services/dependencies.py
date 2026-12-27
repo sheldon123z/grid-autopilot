@@ -8,9 +8,9 @@ from .chat_service import ChatService
 from .feedback_service import FeedbackService
 from .llm_client import LLMEngineClient, UnifiedLLMClient
 
-_chat_service: Optional[ChatService] = None
-_llm_client: Optional[Union[LLMEngineClient, UnifiedLLMClient]] = None
-_feedback_service: Optional[FeedbackService] = None
+_chat_service: ChatService | None = None
+_llm_client: LLMEngineClient | UnifiedLLMClient | None = None
+_feedback_service: FeedbackService | None = None
 
 
 def set_chat_service(service: ChatService) -> None:
@@ -24,12 +24,12 @@ def get_chat_service() -> ChatService:
     return _chat_service
 
 
-def set_llm_client(client: Union[LLMEngineClient, UnifiedLLMClient]) -> None:
+def set_llm_client(client: LLMEngineClient | UnifiedLLMClient) -> None:
     global _llm_client
     _llm_client = client
 
 
-def get_llm_client() -> Optional[Union[LLMEngineClient, UnifiedLLMClient]]:
+def get_llm_client() -> LLMEngineClient | UnifiedLLMClient | None:
     return _llm_client
 
 
@@ -46,8 +46,8 @@ def get_feedback_service() -> FeedbackService:
 
 async def get_current_user_id(
     request: Request,
-    x_user_id: Optional[str] = Header(None, alias="X-User-ID"),
-) -> Optional[str]:
+    x_user_id: str | None = Header(None, alias="X-User-ID"),
+) -> str | None:
     """
     Get current user ID from request context.
 

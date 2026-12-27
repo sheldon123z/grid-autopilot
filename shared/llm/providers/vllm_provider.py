@@ -6,24 +6,17 @@ which exposes an OpenAI-compatible API for serving models like Qwen2.5.
 """
 
 import time
+from collections.abc import AsyncIterator, Iterator
 from datetime import datetime
-from typing import Any, AsyncIterator, Dict, Iterator, List, Optional
+from typing import Any, Dict, List, Optional
 
 import httpx
 
 from shared.llm.config import VLLMConfig
-from shared.llm.provider import (
-    GenerationConfig,
-    LLMProvider,
-    LLMProviderError,
-    LLMResponse,
-    Message,
-    MessageRole,
-    ProviderCapabilities,
-    RateLimitError,
-    StreamChunk,
-    UsageStats,
-)
+from shared.llm.provider import (GenerationConfig, LLMProvider,
+                                 LLMProviderError, LLMResponse, Message,
+                                 MessageRole, ProviderCapabilities,
+                                 RateLimitError, StreamChunk, UsageStats)
 
 
 class VLLMProvider(LLMProvider):
@@ -65,8 +58,8 @@ class VLLMProvider(LLMProvider):
         )
 
         # HTTP clients
-        self._sync_client: Optional[httpx.Client] = None
-        self._async_client: Optional[httpx.AsyncClient] = None
+        self._sync_client: httpx.Client | None = None
+        self._async_client: httpx.AsyncClient | None = None
 
     @property
     def provider_name(self) -> str:
@@ -114,12 +107,12 @@ class VLLMProvider(LLMProvider):
 
     def _build_request_body(
         self,
-        messages: List[Message],
+        messages: list[Message],
         config: GenerationConfig,
         stream: bool = False,
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         """Build request body for API call."""
-        body: Dict[str, Any] = {
+        body: dict[str, Any] = {
             "model": self._model,
             "messages": [msg.to_dict() for msg in messages],
             "stream": stream,
@@ -153,7 +146,7 @@ class VLLMProvider(LLMProvider):
 
     def _parse_response(
         self,
-        response_data: Dict[str, Any],
+        response_data: dict[str, Any],
         latency_ms: float,
     ) -> LLMResponse:
         """Parse API response into LLMResponse."""
@@ -189,7 +182,7 @@ class VLLMProvider(LLMProvider):
                 status_code=429,
                 response_body=response.text,
             )
-        elif response.status_code >= 400:
+        if response.status_code >= 400:
             raise LLMProviderError(
                 f"vLLM API error: {response.status_code}",
                 provider=self.provider_name,
@@ -197,7 +190,7 @@ class VLLMProvider(LLMProvider):
                 response_body=response.text,
             )
 
-    def _messages_from_prompt(self, prompt: str) -> List[Message]:
+    def _messages_from_prompt(self, prompt: str) -> list[Message]:
         """Convert a single prompt to messages list."""
         return [Message(role=MessageRole.USER, content=prompt)]
 
@@ -206,7 +199,7 @@ class VLLMProvider(LLMProvider):
     def generate(
         self,
         prompt: str,
-        config: Optional[GenerationConfig] = None,
+        config: GenerationConfig | None = None,
         **kwargs: Any,
     ) -> LLMResponse:
         """Generate text from a single prompt."""
@@ -215,8 +208,8 @@ class VLLMProvider(LLMProvider):
 
     def chat(
         self,
-        messages: List[Message],
-        config: Optional[GenerationConfig] = None,
+        messages: list[Message],
+        config: GenerationConfig | None = None,
         **kwargs: Any,
     ) -> LLMResponse:
         """Generate response from a conversation."""
@@ -238,7 +231,7 @@ class VLLMProvider(LLMProvider):
     def stream(
         self,
         prompt: str,
-        config: Optional[GenerationConfig] = None,
+        config: GenerationConfig | None = None,
         **kwargs: Any,
     ) -> Iterator[StreamChunk]:
         """Stream generated text from a single prompt."""
@@ -247,8 +240,8 @@ class VLLMProvider(LLMProvider):
 
     def stream_chat(
         self,
-        messages: List[Message],
-        config: Optional[GenerationConfig] = None,
+        messages: list[Message],
+        config: GenerationConfig | None = None,
         **kwargs: Any,
     ) -> Iterator[StreamChunk]:
         """Stream response from a conversation."""
@@ -295,7 +288,7 @@ class VLLMProvider(LLMProvider):
     async def agenerate(
         self,
         prompt: str,
-        config: Optional[GenerationConfig] = None,
+        config: GenerationConfig | None = None,
         **kwargs: Any,
     ) -> LLMResponse:
         """Async generate text from a single prompt."""
@@ -304,8 +297,8 @@ class VLLMProvider(LLMProvider):
 
     async def achat(
         self,
-        messages: List[Message],
-        config: Optional[GenerationConfig] = None,
+        messages: list[Message],
+        config: GenerationConfig | None = None,
         **kwargs: Any,
     ) -> LLMResponse:
         """Async generate response from a conversation."""
@@ -327,7 +320,7 @@ class VLLMProvider(LLMProvider):
     async def astream(
         self,
         prompt: str,
-        config: Optional[GenerationConfig] = None,
+        config: GenerationConfig | None = None,
         **kwargs: Any,
     ) -> AsyncIterator[StreamChunk]:
         """Async stream generated text from a single prompt."""
@@ -337,8 +330,8 @@ class VLLMProvider(LLMProvider):
 
     async def astream_chat(
         self,
-        messages: List[Message],
-        config: Optional[GenerationConfig] = None,
+        messages: list[Message],
+        config: GenerationConfig | None = None,
         **kwargs: Any,
     ) -> AsyncIterator[StreamChunk]:
         """Async stream response from a conversation."""

@@ -1,7 +1,8 @@
 """Feedback collection components."""
 
-from .models import Feedback, FeedbackType, Rating, Correction, Rejection, ImplicitSignal
 from .collector import FeedbackCollector, FeedbackConfig
+from .models import (Correction, Feedback, FeedbackType, ImplicitSignal,
+                     Rating, Rejection)
 
 __all__ = [
     "Feedback",

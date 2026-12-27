@@ -7,7 +7,7 @@ Manages the approval process for automated updates.
 import logging
 import uuid
 from datetime import datetime
-from enum import Enum
+from enum import Enum, StrEnum
 from typing import Any, Optional
 
 from pydantic import BaseModel, Field
@@ -15,7 +15,7 @@ from pydantic import BaseModel, Field
 logger = logging.getLogger(__name__)
 
 
-class ApprovalStatus(str, Enum):
+class ApprovalStatus(StrEnum):
     """Status of an approval request."""
 
     PENDING = "pending"
@@ -25,7 +25,7 @@ class ApprovalStatus(str, Enum):
     EXPIRED = "expired"
 
 
-class UpdateType(str, Enum):
+class UpdateType(StrEnum):
     """Types of updates requiring approval."""
 
     PROMPT_CHANGE = "prompt_change"
@@ -35,7 +35,7 @@ class UpdateType(str, Enum):
     MODEL_UPDATE = "model_update"
 
 
-class RequiredReviewer(str, Enum):
+class RequiredReviewer(StrEnum):
     """Types of reviewers required for approval."""
 
     AI_ENGINEER = "ai_engineer"
@@ -56,9 +56,9 @@ class ApprovalRequest(BaseModel):
     required_reviewer: RequiredReviewer
     requested_by: str
     requested_at: datetime = Field(default_factory=datetime.utcnow)
-    reviewed_by: Optional[str] = None
-    reviewed_at: Optional[datetime] = None
-    review_comment: Optional[str] = None
+    reviewed_by: str | None = None
+    reviewed_at: datetime | None = None
+    review_comment: str | None = None
     auto_approve_eligible: bool = False
     expiration_hours: int = 168  # 1 week default
     metadata: dict[str, Any] = Field(default_factory=dict)
@@ -95,7 +95,7 @@ class ApprovalWorkflow:
     - Minor case additions -> Auto-approve
     """
 
-    def __init__(self, config: Optional[ApprovalConfig] = None):
+    def __init__(self, config: ApprovalConfig | None = None):
         """Initialize approval workflow.
 
         Args:
@@ -110,9 +110,9 @@ class ApprovalWorkflow:
         update_type: UpdateType,
         description: str,
         change_content: dict[str, Any],
-        source_data: Optional[dict[str, Any]] = None,
+        source_data: dict[str, Any] | None = None,
         requested_by: str = "system",
-        metadata: Optional[dict[str, Any]] = None,
+        metadata: dict[str, Any] | None = None,
     ) -> ApprovalRequest:
         """Create an approval request.
 
@@ -163,7 +163,7 @@ class ApprovalWorkflow:
         self,
         request_id: str,
         reviewer: str,
-        comment: Optional[str] = None,
+        comment: str | None = None,
     ) -> bool:
         """Approve a request.
 
@@ -239,8 +239,8 @@ class ApprovalWorkflow:
 
     def get_pending_requests(
         self,
-        update_type: Optional[UpdateType] = None,
-        reviewer_type: Optional[RequiredReviewer] = None,
+        update_type: UpdateType | None = None,
+        reviewer_type: RequiredReviewer | None = None,
     ) -> list[ApprovalRequest]:
         """Get pending approval requests.
 
@@ -268,7 +268,7 @@ class ApprovalWorkflow:
 
         return pending
 
-    def get_request(self, request_id: str) -> Optional[ApprovalRequest]:
+    def get_request(self, request_id: str) -> ApprovalRequest | None:
         """Get a request by ID.
 
         Args:
@@ -282,7 +282,7 @@ class ApprovalWorkflow:
     def get_request_history(
         self,
         limit: int = 100,
-        status: Optional[ApprovalStatus] = None,
+        status: ApprovalStatus | None = None,
     ) -> list[ApprovalRequest]:
         """Get request history.
 

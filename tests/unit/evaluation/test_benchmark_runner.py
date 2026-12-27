@@ -1,21 +1,17 @@
 """Unit tests for benchmark runner."""
 
-import pytest
 from datetime import datetime
 
-from services.isdp.evaluation.models.scenario import (
-    Scenario,
-    ScenarioCategory,
-    DifficultyLevel,
-    ScenarioInput,
-    ExpectedOutput,
-)
-from services.isdp.evaluation.runner.benchmark import (
-    BenchmarkRunner,
-    BenchmarkResult,
-    BenchmarkConfig,
-    ScenarioResult,
-)
+import pytest
+
+from services.isdp.evaluation.models.scenario import (DifficultyLevel,
+                                                      ExpectedOutput, Scenario,
+                                                      ScenarioCategory,
+                                                      ScenarioInput)
+from services.isdp.evaluation.runner.benchmark import (BenchmarkConfig,
+                                                       BenchmarkResult,
+                                                       BenchmarkRunner,
+                                                       ScenarioResult)
 from services.isdp.evaluation.scorer.base import ScoringResult
 
 

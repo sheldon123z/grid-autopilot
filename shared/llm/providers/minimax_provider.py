@@ -11,25 +11,17 @@ Documentation: https://platform.minimaxi.com/document
 
 import json
 import time
+from collections.abc import AsyncIterator, Iterator
 from datetime import datetime
-from typing import Any, AsyncIterator, Dict, Iterator, List, Optional
+from typing import Any, Dict, List, Optional
 
 import httpx
 
 from shared.llm.config import MiniMaxConfig
-from shared.llm.provider import (
-    AuthenticationError,
-    GenerationConfig,
-    LLMProvider,
-    LLMProviderError,
-    LLMResponse,
-    Message,
-    MessageRole,
-    ProviderCapabilities,
-    RateLimitError,
-    StreamChunk,
-    UsageStats,
-)
+from shared.llm.provider import (AuthenticationError, GenerationConfig,
+                                 LLMProvider, LLMProviderError, LLMResponse,
+                                 Message, MessageRole, ProviderCapabilities,
+                                 RateLimitError, StreamChunk, UsageStats)
 
 
 class MiniMaxProvider(LLMProvider):
@@ -79,8 +71,8 @@ class MiniMaxProvider(LLMProvider):
             max_tokens=config.default_max_tokens,
         )
 
-        self._sync_client: Optional[httpx.Client] = None
-        self._async_client: Optional[httpx.AsyncClient] = None
+        self._sync_client: httpx.Client | None = None
+        self._async_client: httpx.AsyncClient | None = None
 
     @property
     def provider_name(self) -> str:
@@ -99,7 +91,7 @@ class MiniMaxProvider(LLMProvider):
             max_context_length=model_info.get("context", 8192),
         )
 
-    def _get_headers(self) -> Dict[str, str]:
+    def _get_headers(self) -> dict[str, str]:
         """Get request headers."""
         return {
             "Content-Type": "application/json",
@@ -124,7 +116,7 @@ class MiniMaxProvider(LLMProvider):
             )
         return self._async_client
 
-    def _convert_messages(self, messages: List[Message]) -> List[Dict[str, Any]]:
+    def _convert_messages(self, messages: list[Message]) -> list[dict[str, Any]]:
         """Convert messages to MiniMax format."""
         result = []
         for msg in messages:
@@ -148,10 +140,10 @@ class MiniMaxProvider(LLMProvider):
 
     def _build_request_body(
         self,
-        messages: List[Message],
+        messages: list[Message],
         config: GenerationConfig,
         stream: bool = False,
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         """Build request body for MiniMax API."""
         # Extract system prompt if present
         system_prompt = ""
@@ -162,7 +154,7 @@ class MiniMaxProvider(LLMProvider):
             else:
                 chat_messages.append(msg)
 
-        body: Dict[str, Any] = {
+        body: dict[str, Any] = {
             "model": self._model,
             "messages": self._convert_messages(chat_messages),
             "stream": stream,
@@ -196,13 +188,13 @@ class MiniMaxProvider(LLMProvider):
                 provider=self.provider_name,
                 status_code=401,
             )
-        elif response.status_code == 429:
+        if response.status_code == 429:
             raise RateLimitError(
                 "Rate limit exceeded",
                 provider=self.provider_name,
                 status_code=429,
             )
-        elif response.status_code >= 400:
+        if response.status_code >= 400:
             error_msg = "MiniMax API error"
             try:
                 error_data = response.json()
@@ -217,7 +209,7 @@ class MiniMaxProvider(LLMProvider):
                 response_body=response.text,
             )
 
-    def _check_api_error(self, response_data: Dict[str, Any]) -> None:
+    def _check_api_error(self, response_data: dict[str, Any]) -> None:
         """Check for API-level errors in MiniMax response."""
         base_resp = response_data.get("base_resp", {})
         status_code = base_resp.get("status_code", 0)
@@ -228,7 +220,7 @@ class MiniMaxProvider(LLMProvider):
                 status_code=status_code,
             )
 
-    def _parse_response(self, response_data: Dict[str, Any], latency_ms: float) -> LLMResponse:
+    def _parse_response(self, response_data: dict[str, Any], latency_ms: float) -> LLMResponse:
         """Parse MiniMax API response."""
         self._check_api_error(response_data)
 
@@ -259,14 +251,14 @@ class MiniMaxProvider(LLMProvider):
             latency_ms=latency_ms,
         )
 
-    def _messages_from_prompt(self, prompt: str) -> List[Message]:
+    def _messages_from_prompt(self, prompt: str) -> list[Message]:
         return [Message(role=MessageRole.USER, content=prompt)]
 
     # Synchronous methods
     def generate(
         self,
         prompt: str,
-        config: Optional[GenerationConfig] = None,
+        config: GenerationConfig | None = None,
         **kwargs: Any,
     ) -> LLMResponse:
         messages = self._messages_from_prompt(prompt)
@@ -274,8 +266,8 @@ class MiniMaxProvider(LLMProvider):
 
     def chat(
         self,
-        messages: List[Message],
-        config: Optional[GenerationConfig] = None,
+        messages: list[Message],
+        config: GenerationConfig | None = None,
         **kwargs: Any,
     ) -> LLMResponse:
         self.validate_messages(messages)
@@ -296,7 +288,7 @@ class MiniMaxProvider(LLMProvider):
     def stream(
         self,
         prompt: str,
-        config: Optional[GenerationConfig] = None,
+        config: GenerationConfig | None = None,
         **kwargs: Any,
     ) -> Iterator[StreamChunk]:
         messages = self._messages_from_prompt(prompt)
@@ -304,8 +296,8 @@ class MiniMaxProvider(LLMProvider):
 
     def stream_chat(
         self,
-        messages: List[Message],
-        config: Optional[GenerationConfig] = None,
+        messages: list[Message],
+        config: GenerationConfig | None = None,
         **kwargs: Any,
     ) -> Iterator[StreamChunk]:
         self.validate_messages(messages)
@@ -366,7 +358,7 @@ class MiniMaxProvider(LLMProvider):
     async def agenerate(
         self,
         prompt: str,
-        config: Optional[GenerationConfig] = None,
+        config: GenerationConfig | None = None,
         **kwargs: Any,
     ) -> LLMResponse:
         messages = self._messages_from_prompt(prompt)
@@ -374,8 +366,8 @@ class MiniMaxProvider(LLMProvider):
 
     async def achat(
         self,
-        messages: List[Message],
-        config: Optional[GenerationConfig] = None,
+        messages: list[Message],
+        config: GenerationConfig | None = None,
         **kwargs: Any,
     ) -> LLMResponse:
         self.validate_messages(messages)
@@ -396,7 +388,7 @@ class MiniMaxProvider(LLMProvider):
     async def astream(
         self,
         prompt: str,
-        config: Optional[GenerationConfig] = None,
+        config: GenerationConfig | None = None,
         **kwargs: Any,
     ) -> AsyncIterator[StreamChunk]:
         messages = self._messages_from_prompt(prompt)
@@ -405,8 +397,8 @@ class MiniMaxProvider(LLMProvider):
 
     async def astream_chat(
         self,
-        messages: List[Message],
-        config: Optional[GenerationConfig] = None,
+        messages: list[Message],
+        config: GenerationConfig | None = None,
         **kwargs: Any,
     ) -> AsyncIterator[StreamChunk]:
         self.validate_messages(messages)

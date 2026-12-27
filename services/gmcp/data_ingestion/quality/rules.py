@@ -3,13 +3,14 @@
 Defines and executes quality rules for ingested data.
 """
 
-from enum import Enum
-from typing import Any, Callable
+from collections.abc import Callable
+from enum import Enum, StrEnum
+from typing import Any
 
 from pydantic import BaseModel, Field
 
 
-class QualityLevel(str, Enum):
+class QualityLevel(StrEnum):
     """Quality level classification."""
 
     GOOD = "good"
@@ -112,12 +113,11 @@ class QualityRuleEngine:
         # Determine quality level
         if not violations:
             return QualityLevel.GOOD, []
-        elif len(violations) == 1:
+        if len(violations) == 1:
             return QualityLevel.ACCEPTABLE, violations
-        elif len(violations) <= 3:
+        if len(violations) <= 3:
             return QualityLevel.POOR, violations
-        else:
-            return QualityLevel.INVALID, violations
+        return QualityLevel.INVALID, violations
 
     def _check_value_range(self, data: dict[str, Any], rule: QualityRule) -> bool:
         """Check if value is within range."""

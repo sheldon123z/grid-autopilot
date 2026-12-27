@@ -1,8 +1,8 @@
 """Pytest configuration for FCDS service tests."""
 
+import importlib.util
 import sys
 from pathlib import Path
-import importlib.util
 
 # Add FCDS services to path for imports
 FCDS_ROOT = Path(__file__).parent.parent.parent.parent / "services" / "fcds"

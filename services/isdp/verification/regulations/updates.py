@@ -15,10 +15,10 @@ class RegulationUpdate(BaseModel):
 
     update_id: str
     regulation_id: str
-    previous_version: Optional[str] = None
+    previous_version: str | None = None
     new_version: str
-    effective_date: Optional[str] = None
-    notes: Optional[str] = None
+    effective_date: str | None = None
+    notes: str | None = None
     affected_rules: list[str] = Field(default_factory=list)
     created_at: str = Field(default_factory=lambda: datetime.utcnow().isoformat())
     acknowledged: bool = False
@@ -35,9 +35,9 @@ class RegulationUpdateNotifier:
         self,
         regulation_id: str,
         new_version: str,
-        effective_date: Optional[str] = None,
-        notes: Optional[str] = None,
-        affected_rules: Optional[list[str]] = None,
+        effective_date: str | None = None,
+        notes: str | None = None,
+        affected_rules: list[str] | None = None,
     ) -> RegulationUpdate:
         """Record a regulation update and return the notification."""
         prev_version = self._versions.get(regulation_id)
@@ -61,7 +61,7 @@ class RegulationUpdateNotifier:
             return list(self._updates)
         return [u for u in self._updates if not u.acknowledged]
 
-    def acknowledge(self, update_id: str) -> Optional[RegulationUpdate]:
+    def acknowledge(self, update_id: str) -> RegulationUpdate | None:
         """Mark an update as acknowledged."""
         for update in self._updates:
             if update.update_id == update_id:

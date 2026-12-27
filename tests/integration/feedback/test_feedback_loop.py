@@ -1,5 +1,7 @@
-from shared.feedback.optimization.aggregator import FeedbackAggregator, AggregationConfig
-from services.isdp.chat.services.feedback_service import FeedbackService, FeedbackServiceConfig
+from services.isdp.chat.services.feedback_service import (
+    FeedbackService, FeedbackServiceConfig)
+from shared.feedback.optimization.aggregator import (AggregationConfig,
+                                                     FeedbackAggregator)
 
 
 def test_full_feedback_loop(tmp_path):

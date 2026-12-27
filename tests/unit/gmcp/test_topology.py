@@ -1,7 +1,8 @@
 """Tests for GMCP Topology Service - Standalone Tests."""
 
 from enum import Enum
-from typing import List, Dict, Any, Optional
+from typing import Any, Dict, List, Optional
+
 from pydantic import BaseModel
 
 
@@ -32,8 +33,8 @@ class TopologyNode(BaseModel):
 
     id: str
     node_type: str
-    name: Optional[str] = None
-    properties: Dict[str, Any] = {}
+    name: str | None = None
+    properties: dict[str, Any] = {}
 
 
 class TopologyEdge(BaseModel):
@@ -42,15 +43,15 @@ class TopologyEdge(BaseModel):
     source: str
     target: str
     edge_type: str = "connected"
-    properties: Dict[str, Any] = {}
+    properties: dict[str, Any] = {}
 
 
 class TopologyGraph(BaseModel):
     """Complete topology graph."""
 
-    nodes: List[TopologyNode]
-    edges: List[TopologyEdge]
-    metadata: Dict[str, Any] = {}
+    nodes: list[TopologyNode]
+    edges: list[TopologyEdge]
+    metadata: dict[str, Any] = {}
 
 
 class MockGNNConfig(BaseModel):
@@ -67,7 +68,7 @@ class MockGNNConfig(BaseModel):
 class MockGNNModel:
     """Mock GNN model for topology."""
 
-    def __init__(self, config: Dict[str, Any]):
+    def __init__(self, config: dict[str, Any]):
         self.hidden_channels = config.get("hidden_dim", 256)
         self.out_channels = config.get("embedding_dim", 128)
         self.num_layers = config.get("num_layers", 6)
@@ -76,11 +77,11 @@ class MockGNNModel:
 
     def forward(
         self,
-        x: List[List[float]],
-        edge_index: List[List[int]],
-        node_types: List[int],
-        batch: Optional[List[int]] = None,
-    ) -> Dict[str, Any]:
+        x: list[list[float]],
+        edge_index: list[list[int]],
+        node_types: list[int],
+        batch: list[int] | None = None,
+    ) -> dict[str, Any]:
         """Mock forward pass."""
         num_nodes = len(x)
         batch_size = max(batch) + 1 if batch else 1
@@ -91,7 +92,7 @@ class MockGNNModel:
             "graph_embedding": [[0.0] * self.out_channels for _ in range(batch_size)],
         }
 
-    def get_node_embeddings(self, data: Dict[str, Any]) -> List[List[float]]:
+    def get_node_embeddings(self, data: dict[str, Any]) -> list[list[float]]:
         """Get node embeddings from data object."""
         num_nodes = len(data.get("x", []))
         return [[0.0] * self.out_channels for _ in range(num_nodes)]
@@ -111,16 +112,16 @@ class MockLinkPredictor:
     def __init__(self, embedding_dim: int = 128):
         self.embedding_dim = embedding_dim
 
-    def predict(self, emb1: List[float], emb2: List[float]) -> float:
+    def predict(self, emb1: list[float], emb2: list[float]) -> float:
         """Predict link probability."""
         # Simple similarity-based prediction
         return 0.75
 
     def predict_batch(
         self,
-        embeddings1: List[List[float]],
-        embeddings2: List[List[float]],
-    ) -> List[float]:
+        embeddings1: list[list[float]],
+        embeddings2: list[list[float]],
+    ) -> list[float]:
         """Predict links for batch."""
         return [0.75] * len(embeddings1)
 
@@ -138,9 +139,9 @@ class MockChangeDetector:
 
     def detect(
         self,
-        current_emb: List[float],
-        prev_emb: List[float],
-    ) -> List[float]:
+        current_emb: list[float],
+        prev_emb: list[float],
+    ) -> list[float]:
         """Detect topology changes."""
         # Return probabilities for each change type
         return [0.1] * self.num_change_types
@@ -157,7 +158,7 @@ class MockNodeClassifier:
         self.embedding_dim = embedding_dim
         self.num_classes = num_classes
 
-    def classify(self, embeddings: List[List[float]]) -> List[List[float]]:
+    def classify(self, embeddings: list[list[float]]) -> list[list[float]]:
         """Classify nodes."""
         # Return logits for each class
         return [[0.0] * self.num_classes for _ in embeddings]

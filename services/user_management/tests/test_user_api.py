@@ -12,14 +12,12 @@ Tests for user management endpoints including:
 """
 
 import pytest
+from database import Base
 from fastapi.testclient import TestClient
+from main import app
+from models.database import Organization, Role, User
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
-
-from main import app
-from models.database import User, Organization, Role
-from database import Base
-
 
 # Test database setup
 TEST_DATABASE_URL = "sqlite:///./test_user_api.db"
@@ -125,7 +123,8 @@ class TestListUsersEndpoint:
     ):
         """Test successful user listing."""
         # Create additional test users
-        from services.user_management.services.user_service import hash_password
+        from services.user_management.services.user_service import \
+            hash_password
 
         for i in range(5):
             user = User(
@@ -155,7 +154,8 @@ class TestListUsersEndpoint:
     ):
         """Test user listing with pagination."""
         # Create 15 test users
-        from services.user_management.services.user_service import hash_password
+        from services.user_management.services.user_service import \
+            hash_password
 
         for i in range(15):
             user = User(
@@ -193,7 +193,8 @@ class TestListUsersEndpoint:
         self, client, admin_token, admin_user, db_session, test_organization
     ):
         """Test user listing with username search."""
-        from services.user_management.services.user_service import hash_password
+        from services.user_management.services.user_service import \
+            hash_password
 
         # Create users with specific usernames
         user1 = User(
@@ -229,7 +230,8 @@ class TestListUsersEndpoint:
         self, client, admin_token, admin_user, db_session, test_organization
     ):
         """Test user listing filtered by active status."""
-        from services.user_management.services.user_service import hash_password
+        from services.user_management.services.user_service import \
+            hash_password
 
         # Create active and inactive users
         active_user = User(
@@ -274,7 +276,8 @@ class TestListUsersEndpoint:
         db_session.commit()
 
         # Create user in other organization
-        from services.user_management.services.user_service import hash_password
+        from services.user_management.services.user_service import \
+            hash_password
 
         other_user = User(
             username="other_user",
@@ -456,7 +459,8 @@ class TestUpdateUserEndpoint:
     ):
         """Test update user with duplicate email."""
         # Create another user
-        from services.user_management.services.user_service import hash_password
+        from services.user_management.services.user_service import \
+            hash_password
 
         other_user = User(
             username="otheruser",
@@ -485,7 +489,8 @@ class TestDeleteUserEndpoint:
     def test_delete_user_success(self, client, admin_token, db_session, test_organization):
         """Test successful user soft delete."""
         # Create user to delete
-        from services.user_management.services.user_service import hash_password
+        from services.user_management.services.user_service import \
+            hash_password
 
         user = User(
             username="todelete",
@@ -526,7 +531,8 @@ class TestActivateDeactivateUser:
     def test_deactivate_user_success(self, client, admin_token, db_session, test_organization):
         """Test successful user deactivation."""
         # Create active user
-        from services.user_management.services.user_service import hash_password
+        from services.user_management.services.user_service import \
+            hash_password
 
         user = User(
             username="activeuser",
@@ -553,7 +559,8 @@ class TestActivateDeactivateUser:
     def test_activate_user_success(self, client, admin_token, db_session, test_organization):
         """Test successful user activation."""
         # Create inactive user
-        from services.user_management.services.user_service import hash_password
+        from services.user_management.services.user_service import \
+            hash_password
 
         user = User(
             username="inactiveuser",

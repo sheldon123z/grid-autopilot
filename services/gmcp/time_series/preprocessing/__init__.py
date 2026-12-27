@@ -1,23 +1,10 @@
 """Preprocessing module for time-series data."""
 
-from .alignment import (
-    ResamplingStrategy,
-    TimeSeriesAligner,
-)
-from .imputation import (
-    BaseImputer,
-    KNNImputer,
-    LinearInterpolationImputer,
-    SeasonalImputer,
-    SplineImputer,
-)
-from .outlier import (
-    BaseOutlierDetector,
-    IQRDetector,
-    IsolationForestDetector,
-    MADDetector,
-    ZScoreDetector,
-)
+from .alignment import ResamplingStrategy, TimeSeriesAligner
+from .imputation import (BaseImputer, KNNImputer, LinearInterpolationImputer,
+                         SeasonalImputer, SplineImputer)
+from .outlier import (BaseOutlierDetector, IQRDetector,
+                      IsolationForestDetector, MADDetector, ZScoreDetector)
 
 __all__ = [
     "BaseImputer",

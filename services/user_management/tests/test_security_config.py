@@ -13,8 +13,9 @@ OWASP References:
 """
 
 import os
+from unittest.mock import MagicMock, patch
+
 import pytest
-from unittest.mock import patch, MagicMock
 from fastapi import HTTPException
 from fastapi.testclient import TestClient
 
@@ -148,8 +149,9 @@ class TestOrderByWhitelist:
 
     def test_user_sort_field_enum_is_str_enum(self):
         """Test that UserSortField is a string enum for FastAPI compatibility."""
-        from api.user_routes import UserSortField
         from enum import Enum
+
+        from api.user_routes import UserSortField
 
         assert issubclass(UserSortField, str)
         assert issubclass(UserSortField, Enum)
@@ -252,8 +254,8 @@ class TestRateLimitConfiguration:
     @pytest.mark.asyncio
     async def test_rate_limit_middleware_uses_config(self):
         """Test that rate limit middleware reads from configuration."""
-        from middleware.rate_limit import rate_limit_login
         from config import settings
+        from middleware.rate_limit import rate_limit_login
 
         # Create mock request
         mock_request = MagicMock()
@@ -301,8 +303,9 @@ class TestRateLimitConfiguration:
     @pytest.mark.asyncio
     async def test_rate_limit_exceeded_returns_429(self):
         """Test that exceeding rate limit returns 429 status."""
-        from middleware.rate_limit import rate_limit_login
         from unittest.mock import MagicMock
+
+        from middleware.rate_limit import rate_limit_login
 
         mock_request = MagicMock()
         mock_request.client.host = "192.168.1.100"

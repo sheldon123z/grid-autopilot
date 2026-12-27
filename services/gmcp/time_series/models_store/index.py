@@ -1,4 +1,5 @@
 """In-memory metadata index with lazy model loading and prediction."""
+
 from __future__ import annotations
 
 import logging
@@ -10,11 +11,7 @@ import numpy as np
 from pandas import date_range
 
 from .loader import TSLibModelLoader
-from .schemas import (
-    ModelConfigSchema,
-    ModelMetadata,
-    PredictResponse,
-)
+from .schemas import ModelConfigSchema, ModelMetadata, PredictResponse
 from .storage import ModelStorage
 
 logger = logging.getLogger(__name__)
@@ -166,10 +163,7 @@ class ModelIndex:
         )
 
         # Flatten to 1-D (take first feature column if multi-variate)
-        if raw_preds.ndim == 2:
-            preds_1d = raw_preds[:, 0].tolist()
-        else:
-            preds_1d = raw_preds.tolist()
+        preds_1d = raw_preds[:, 0].tolist() if raw_preds.ndim == 2 else raw_preds.tolist()
 
         # Generate timestamps
         timestamps = self._generate_timestamps(horizon, freq)
@@ -185,9 +179,7 @@ class ModelIndex:
     # Helpers
     # ------------------------------------------------------------------
 
-    def _config_to_metadata(
-        self, model_id: str, config: ModelConfigSchema
-    ) -> ModelMetadata:
+    def _config_to_metadata(self, model_id: str, config: ModelConfigSchema) -> ModelMetadata:
         return ModelMetadata(
             model_id=model_id,
             name=config.model.name,

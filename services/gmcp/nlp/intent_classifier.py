@@ -20,11 +20,8 @@ logger = logging.getLogger(__name__)
 # Try to import transformers
 _TRANSFORMERS_AVAILABLE = False
 try:
-    from transformers import (
-        AutoModelForSequenceClassification,
-        AutoTokenizer,
-        pipeline,
-    )
+    from transformers import (AutoModelForSequenceClassification,
+                              AutoTokenizer, pipeline)
 
     _TRANSFORMERS_AVAILABLE = True
     logger.info("transformers loaded successfully for intent classification")
@@ -158,23 +155,22 @@ class RealIntentClassifier:
                     slots=self._extract_slots(text, top_intent[0]),
                     all_intents=all_intents,
                 )
-            else:
-                # Standard classification
-                results = self.classifier_pipeline(text)
+            # Standard classification
+            results = self.classifier_pipeline(text)
 
-                if isinstance(results, list) and len(results) > 0:
-                    if isinstance(results[0], list):
-                        results = results[0]
+            if isinstance(results, list) and len(results) > 0:
+                if isinstance(results[0], list):
+                    results = results[0]
 
-                all_intents = [(r["label"], r["score"]) for r in results]
-                top_intent = all_intents[0]
+            all_intents = [(r["label"], r["score"]) for r in results]
+            top_intent = all_intents[0]
 
-                return IntentResult(
-                    intent=top_intent[0],
-                    confidence=float(top_intent[1]),
-                    slots=self._extract_slots(text, top_intent[0]),
-                    all_intents=all_intents,
-                )
+            return IntentResult(
+                intent=top_intent[0],
+                confidence=float(top_intent[1]),
+                slots=self._extract_slots(text, top_intent[0]),
+                all_intents=all_intents,
+            )
 
         except Exception as e:
             logger.error(f"Intent classification failed: {e}")

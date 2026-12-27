@@ -2,7 +2,8 @@
 
 from .alarm import AggregatedAlarm, AlarmCorrelation, AlarmGroup, RawAlarm
 from .evidence import EvidenceChain, EvidenceItem, EvidenceType
-from .recommendation import DisposalRecommendation, RecommendationStep, SafetyPrecaution
+from .recommendation import (DisposalRecommendation, RecommendationStep,
+                             SafetyPrecaution)
 
 __all__ = [
     "RawAlarm",

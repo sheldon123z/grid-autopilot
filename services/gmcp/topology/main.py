@@ -15,10 +15,11 @@ Performance targets:
 
 import os
 import sys
+from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from datetime import datetime
 from pathlib import Path
-from typing import Any, AsyncGenerator
+from typing import Any
 
 import uvicorn
 from fastapi import Depends, FastAPI
@@ -39,22 +40,12 @@ if not os.environ.get("PYTHONPATH"):
         sys.path.insert(0, str(_service_dir))
 # ==============================================================================
 
-from auth import (
-    TokenData,
-    get_current_user_with_org,
-)
+from auth import TokenData, get_current_user_with_org
 from auth.integration_template import setup_service_auth
 from config import ServiceConfig, get_config
-from errors import (
-    ServiceUnavailableError,
-    setup_fastapi_error_handlers,
-)
+from errors import ServiceUnavailableError, setup_fastapi_error_handlers
 from health import HealthChecker
-from telemetry import (
-    add_span_attribute,
-    setup_fastapi_tracing,
-    setup_tracing,
-)
+from telemetry import add_span_attribute, setup_fastapi_tracing, setup_tracing
 
 # Global state
 _start_time: datetime | None = None

@@ -9,6 +9,7 @@ Permission requirement: admin:database (not enforced yet)
 
 import logging
 import time
+from datetime import UTC
 from typing import Optional
 
 from fastapi import APIRouter, HTTPException, Query
@@ -23,12 +24,13 @@ router = APIRouter(prefix="/api/v1/admin/database", tags=["Database Admin"])
 # Response models
 # ---------------------------------------------------------------------------
 
+
 class DatabaseConnectionStatus(BaseModel):
     name: str
     status: str = Field(description="healthy | degraded | unreachable")
-    latency_ms: Optional[float] = None
-    version: Optional[str] = None
-    error: Optional[str] = None
+    latency_ms: float | None = None
+    version: str | None = None
+    error: str | None = None
 
 
 class DatabaseStatusResponse(BaseModel):
@@ -49,13 +51,13 @@ class PoolStatsResponse(BaseModel):
 class SlowQueryItem(BaseModel):
     pid: int
     duration_ms: float
-    state: Optional[str] = None
-    query: Optional[str] = None
-    username: Optional[str] = None
-    database: Optional[str] = None
-    client_addr: Optional[str] = None
-    wait_event_type: Optional[str] = None
-    wait_event: Optional[str] = None
+    state: str | None = None
+    query: str | None = None
+    username: str | None = None
+    database: str | None = None
+    client_addr: str | None = None
+    wait_event_type: str | None = None
+    wait_event: str | None = None
 
 
 class SlowQueriesResponse(BaseModel):
@@ -66,8 +68,8 @@ class SlowQueriesResponse(BaseModel):
 
 class MigrationInfo(BaseModel):
     service: str
-    version_num: Optional[str] = None
-    error: Optional[str] = None
+    version_num: str | None = None
+    error: str | None = None
 
 
 class MigrationStatusResponse(BaseModel):
@@ -78,16 +80,18 @@ class MigrationStatusResponse(BaseModel):
 # Helper: get a raw asyncpg or SQLAlchemy connection
 # ---------------------------------------------------------------------------
 
+
 async def _get_raw_connection():
     """Get a raw asyncpg connection from the SQLAlchemy engine."""
     from database.connection import engine
-    conn = await engine.raw_connection()
-    return conn
+
+    return await engine.raw_connection()
 
 
 # ---------------------------------------------------------------------------
 # Endpoints
 # ---------------------------------------------------------------------------
+
 
 @router.get("/status", response_model=DatabaseStatusResponse)
 async def get_database_status():
@@ -129,7 +133,7 @@ async def get_database_status():
     return DatabaseStatusResponse(
         overall=overall,
         connections=connections,
-        timestamp=datetime.now(timezone.utc).isoformat(),
+        timestamp=datetime.now(UTC).isoformat(),
     )
 
 
@@ -145,7 +149,9 @@ async def get_pool_stats():
 
     # Try shared async pool first
     try:
-        from shared.db.async_pool import get_pool_stats as get_shared_pool_stats
+        from shared.db.async_pool import \
+            get_pool_stats as get_shared_pool_stats
+
         stats = get_shared_pool_stats()
         if stats:
             return PoolStatsResponse(**stats, rw_split=get_connection_stats())
@@ -154,6 +160,7 @@ async def get_pool_stats():
 
     # Fall back to SQLAlchemy pool stats
     from database.connection import engine
+
     pool = engine.pool
     pool_status = pool.status()
 
@@ -253,9 +260,7 @@ async def get_migration_status():
                 MigrationInfo(service="user_management", version_num=row["version_num"])
             )
     except Exception as exc:
-        migrations.append(
-            MigrationInfo(service="user_management", error=str(exc))
-        )
+        migrations.append(MigrationInfo(service="user_management", error=str(exc)))
 
     return MigrationStatusResponse(migrations=migrations)
 
@@ -263,6 +268,7 @@ async def get_migration_status():
 # ---------------------------------------------------------------------------
 # Database-specific health checks
 # ---------------------------------------------------------------------------
+
 
 async def _check_postgres() -> DatabaseConnectionStatus:
     """Ping PostgreSQL and measure latency."""
@@ -324,7 +330,11 @@ async def _check_neo4j() -> DatabaseConnectionStatus:
             resp = await client.get("http://localhost:7474")
             latency = (time.monotonic() - start) * 1000
             if resp.status_code == 200:
-                data = resp.json() if resp.headers.get("content-type", "").startswith("application/json") else {}
+                data = (
+                    resp.json()
+                    if resp.headers.get("content-type", "").startswith("application/json")
+                    else {}
+                )
                 return DatabaseConnectionStatus(
                     name="neo4j",
                     status="healthy",

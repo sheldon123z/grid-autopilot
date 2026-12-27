@@ -1,10 +1,11 @@
 import asyncio
 import logging
-import sys
 import os
+import sys
+from collections.abc import Callable
 from dataclasses import dataclass
-from enum import Enum
-from typing import Callable, List, Optional
+from enum import Enum, StrEnum
+from typing import List, Optional
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 from domain.models import Alarm, AlarmSeverity, AlarmType
@@ -12,13 +13,13 @@ from domain.models import Alarm, AlarmSeverity, AlarmType
 logger = logging.getLogger(__name__)
 
 
-class FaultType(str, Enum):
-    LINE_TRIP             = "line_trip"
-    TRANSFORMER_FAULT     = "transformer_fault"
-    BUS_VOLTAGE_LOSS      = "bus_voltage_loss"
-    LOAD_SURGE            = "load_surge"
+class FaultType(StrEnum):
+    LINE_TRIP = "line_trip"
+    TRANSFORMER_FAULT = "transformer_fault"
+    BUS_VOLTAGE_LOSS = "bus_voltage_loss"
+    LOAD_SURGE = "load_surge"
     RENEWABLE_FLUCTUATION = "renewable_fluctuation"
-    RESTORE_NORMAL        = "restore_normal"
+    RESTORE_NORMAL = "restore_normal"
 
 
 @dataclass
@@ -26,19 +27,19 @@ class ScenarioConfig:
     fault_type: FaultType
     target_element: str = "line:0"
     magnitude: float = 1.0
-    duration_s: Optional[int] = None
+    duration_s: int | None = None
 
 
 PRESET_SCENARIOS = {
-    "n1_line_trip":      ScenarioConfig(FaultType.LINE_TRIP, "line:5"),
+    "n1_line_trip": ScenarioConfig(FaultType.LINE_TRIP, "line:5"),
     "transformer_fault": ScenarioConfig(FaultType.TRANSFORMER_FAULT, "trafo:0"),
-    "load_surge":        ScenarioConfig(FaultType.LOAD_SURGE, "bus:all", magnitude=1.3),
-    "renewable_cliff":   ScenarioConfig(FaultType.RENEWABLE_FLUCTUATION, "sgen:all", magnitude=0.7),
+    "load_surge": ScenarioConfig(FaultType.LOAD_SURGE, "bus:all", magnitude=1.3),
+    "renewable_cliff": ScenarioConfig(FaultType.RENEWABLE_FLUCTUATION, "sgen:all", magnitude=0.7),
 }
 
 
 class ScenarioInjector:
-    def __init__(self, net, alarm_callback: Optional[Callable] = None):
+    def __init__(self, net, alarm_callback: Callable | None = None):
         self.net = net
         self._alarm_callback = alarm_callback
         self._net_backups = {}
@@ -52,45 +53,57 @@ class ScenarioInjector:
                 self._backup_line(idx)
                 self.net.line.at[idx, "in_service"] = False
                 affected.append(f"line:{idx}")
-                await self._emit_alarm(Alarm(
-                    alarm_type=AlarmType.LINE_TRIP, severity=AlarmSeverity.CRITICAL,
-                    device_id=f"LINE_{idx:03d}",
-                    device_name=str(self.net.line.at[idx, "name"] or f"Line_{idx}"),
-                    message=f"线路{idx}跳闸，保护动作",
-                ))
+                await self._emit_alarm(
+                    Alarm(
+                        alarm_type=AlarmType.LINE_TRIP,
+                        severity=AlarmSeverity.CRITICAL,
+                        device_id=f"LINE_{idx:03d}",
+                        device_name=str(self.net.line.at[idx, "name"] or f"Line_{idx}"),
+                        message=f"线路{idx}跳闸，保护动作",
+                    )
+                )
 
         elif config.fault_type == FaultType.TRANSFORMER_FAULT:
             idx = self._parse_idx(config.target_element, "trafo")
             if idx is not None and idx in self.net.trafo.index:
                 self.net.trafo.at[idx, "in_service"] = False
                 affected.append(f"trafo:{idx}")
-                await self._emit_alarm(Alarm(
-                    alarm_type=AlarmType.TRANSFORMER_TRIP, severity=AlarmSeverity.CRITICAL,
-                    device_id=f"TRAFO_{idx:03d}",
-                    device_name=str(self.net.trafo.at[idx, "name"] or f"Trafo_{idx}"),
-                    message=f"变压器{idx}差动保护动作，跳闸",
-                ))
+                await self._emit_alarm(
+                    Alarm(
+                        alarm_type=AlarmType.TRANSFORMER_TRIP,
+                        severity=AlarmSeverity.CRITICAL,
+                        device_id=f"TRAFO_{idx:03d}",
+                        device_name=str(self.net.trafo.at[idx, "name"] or f"Trafo_{idx}"),
+                        message=f"变压器{idx}差动保护动作，跳闸",
+                    )
+                )
 
         elif config.fault_type == FaultType.LOAD_SURGE:
             factor = config.magnitude
             if len(self.net.load) > 0:
                 base_col = self.net.load.get("p_mw_base", self.net.load["p_mw"])
                 self.net.load["p_mw"] = base_col * factor
-                await self._emit_alarm(Alarm(
-                    alarm_type=AlarmType.OVERLOAD, severity=AlarmSeverity.WARNING,
-                    device_id="SYSTEM_LOAD",
-                    message=f"系统负荷骤增至额定的{factor*100:.0f}%",
-                ))
+                await self._emit_alarm(
+                    Alarm(
+                        alarm_type=AlarmType.OVERLOAD,
+                        severity=AlarmSeverity.WARNING,
+                        device_id="SYSTEM_LOAD",
+                        message=f"系统负荷骤增至额定的{factor*100:.0f}%",
+                    )
+                )
 
         elif config.fault_type == FaultType.RENEWABLE_FLUCTUATION:
             if len(self.net.sgen) > 0:
                 drop_factor = 1.0 - config.magnitude
                 self.net.sgen["p_mw"] = self.net.sgen["p_mw"] * drop_factor
-                await self._emit_alarm(Alarm(
-                    alarm_type=AlarmType.RENEWABLE_OUTPUT_DROP, severity=AlarmSeverity.WARNING,
-                    device_id="SGEN_ALL",
-                    message=f"新能源出力骤降{config.magnitude*100:.0f}%",
-                ))
+                await self._emit_alarm(
+                    Alarm(
+                        alarm_type=AlarmType.RENEWABLE_OUTPUT_DROP,
+                        severity=AlarmSeverity.WARNING,
+                        device_id="SGEN_ALL",
+                        message=f"新能源出力骤降{config.magnitude*100:.0f}%",
+                    )
+                )
 
         elif config.fault_type == FaultType.RESTORE_NORMAL:
             await self.restore_normal()
@@ -115,7 +128,7 @@ class ScenarioInjector:
             if asyncio.iscoroutine(result):
                 await result
 
-    def _parse_idx(self, target: str, element_type: str) -> Optional[int]:
+    def _parse_idx(self, target: str, element_type: str) -> int | None:
         try:
             parts = target.split(":")
             if len(parts) == 2 and parts[0] == element_type:

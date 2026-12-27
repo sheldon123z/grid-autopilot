@@ -6,17 +6,18 @@ Create Date: 2026-01-17 12:00:00.000000
 
 """
 
-from typing import Sequence, Union
+from collections.abc import Sequence
+from typing import Union
 
-from alembic import op
 import sqlalchemy as sa
+from alembic import op
 from sqlalchemy.dialects import postgresql
 
 # revision identifiers, used by Alembic.
 revision: str = "001"
-down_revision: Union[str, None] = None
-branch_labels: Union[str, Sequence[str], None] = None
-depends_on: Union[str, Sequence[str], None] = None
+down_revision: str | None = None
+branch_labels: str | Sequence[str] | None = None
+depends_on: str | Sequence[str] | None = None
 
 
 def upgrade() -> None:
@@ -256,12 +257,10 @@ def upgrade() -> None:
     # ==========================================
 
     # Create default organization
-    op.execute(
-        """
+    op.execute("""
         INSERT INTO organizations (name, slug, description, is_active)
         VALUES ('Default Organization', 'default', 'Default organization for existing data', True)
-    """
-    )
+    """)
 
     # Create system permissions
     permissions_data = [
@@ -291,16 +290,13 @@ def upgrade() -> None:
     ]
 
     for resource, action, description, is_system in permissions_data:
-        op.execute(
-            f"""
+        op.execute(f"""
             INSERT INTO permissions (resource, action, description, is_system)
             VALUES ('{resource}', '{action}', '{description}', {is_system})
-        """
-        )
+        """)
 
     # Create system roles for default organization
-    op.execute(
-        """
+    op.execute("""
         INSERT INTO roles (name, slug, description, organization_id, is_system, is_default, permissions)
         VALUES
             ('Administrator', 'admin', 'Full system access',
@@ -312,23 +308,19 @@ def upgrade() -> None:
             ('Viewer', 'viewer', 'Read-only access to data and reports',
              (SELECT id FROM organizations WHERE slug = 'default'), True, True,
              '["data:read", "reports:read"]'::jsonb)
-    """
-    )
+    """)
 
     # Assign all permissions to admin role
-    op.execute(
-        """
+    op.execute("""
         INSERT INTO role_permissions (role_id, permission_id)
         SELECT r.id, p.id
         FROM roles r
         CROSS JOIN permissions p
         WHERE r.slug = 'admin' AND r.organization_id = (SELECT id FROM organizations WHERE slug = 'default')
-    """
-    )
+    """)
 
     # Assign specific permissions to operator role
-    op.execute(
-        """
+    op.execute("""
         INSERT INTO role_permissions (role_id, permission_id)
         SELECT r.id, p.id
         FROM roles r
@@ -339,12 +331,10 @@ def upgrade() -> None:
               (p.resource = 'data' AND p.action IN ('read', 'write', 'export'))
               OR (p.resource = 'reports' AND p.action IN ('read', 'write', 'export'))
           )
-    """
-    )
+    """)
 
     # Assign read permissions to viewer role
-    op.execute(
-        """
+    op.execute("""
         INSERT INTO role_permissions (role_id, permission_id)
         SELECT r.id, p.id
         FROM roles r
@@ -353,8 +343,7 @@ def upgrade() -> None:
           AND r.organization_id = (SELECT id FROM organizations WHERE slug = 'default')
           AND p.action = 'read'
           AND p.resource IN ('data', 'reports')
-    """
-    )
+    """)
 
 
 def downgrade() -> None:

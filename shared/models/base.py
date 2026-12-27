@@ -5,14 +5,14 @@ This module provides the foundation for all domain models using Pydantic v2.
 """
 
 from datetime import datetime
-from enum import Enum
+from enum import Enum, StrEnum
 from typing import Any
 from uuid import uuid4
 
 from pydantic import BaseModel, ConfigDict, Field
 
 
-class VoltageLevel(str, Enum):
+class VoltageLevel(StrEnum):
     """Voltage level enumeration."""
 
     V500KV = "500kV"
@@ -23,7 +23,7 @@ class VoltageLevel(str, Enum):
     V380V = "380V"
 
 
-class DeviceStatus(str, Enum):
+class DeviceStatus(StrEnum):
     """Device status enumeration."""
 
     NORMAL = "normal"
@@ -32,7 +32,7 @@ class DeviceStatus(str, Enum):
     RETIRED = "retired"
 
 
-class SwitchPosition(str, Enum):
+class SwitchPosition(StrEnum):
     """Switch position enumeration."""
 
     OPEN = "open"
@@ -51,7 +51,7 @@ class QualityCode(int, Enum):
     SUBSTITUTED = 5
 
 
-class MeasurementType(str, Enum):
+class MeasurementType(StrEnum):
     """Measurement type enumeration."""
 
     VOLTAGE = "voltage"
@@ -63,7 +63,7 @@ class MeasurementType(str, Enum):
     TEMPERATURE = "temperature"
 
 
-class AlarmSeverity(str, Enum):
+class AlarmSeverity(StrEnum):
     """Alarm severity level enumeration."""
 
     CRITICAL = "critical"
@@ -73,7 +73,7 @@ class AlarmSeverity(str, Enum):
     INFO = "info"
 
 
-class EventType(str, Enum):
+class EventType(StrEnum):
     """Event type enumeration."""
 
     ALARM = "alarm"

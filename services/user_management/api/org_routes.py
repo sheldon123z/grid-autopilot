@@ -4,19 +4,14 @@ Organization management API routes.
 
 from typing import Optional
 
+from database import get_db
 from fastapi import APIRouter, Depends, Query, Request
+from middleware.auth import CurrentUser, require_permission
+from models.schemas import (OrganizationCreate, OrganizationListResponse,
+                            OrganizationResponse, OrganizationUpdate)
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from database import get_db
-from middleware.auth import require_permission, CurrentUser
-from models.schemas import (
-    OrganizationCreate,
-    OrganizationUpdate,
-    OrganizationResponse,
-    OrganizationListResponse,
-)
 from services.org_service import OrgService
-
 
 router = APIRouter(prefix="/api/v1/organizations", tags=["Organizations"])
 
@@ -25,7 +20,7 @@ router = APIRouter(prefix="/api/v1/organizations", tags=["Organizations"])
 async def get_organizations(
     page: int = Query(1, ge=1),
     size: int = Query(20, ge=1, le=100),
-    is_active: Optional[bool] = None,
+    is_active: bool | None = None,
     current_user: CurrentUser = Depends(require_permission("organizations:read")),
     db: AsyncSession = Depends(get_db),
 ):

@@ -2,14 +2,15 @@
 Unit tests for configuration hot reload system.
 """
 
-import pytest
+import json
 import tempfile
 import time
 from pathlib import Path
-import yaml
-import json
 
-from shared.config.hot_reload import ConfigManager, ConfigChangeEvent
+import pytest
+import yaml
+
+from shared.config.hot_reload import ConfigChangeEvent, ConfigManager
 
 
 class TestConfigManager:

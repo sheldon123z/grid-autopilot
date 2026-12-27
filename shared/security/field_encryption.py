@@ -35,7 +35,8 @@ import logging
 from functools import wraps
 from typing import Any, Optional, get_origin
 
-from .encryption import DecryptionError, EncryptionError, get_encryption_manager
+from .encryption import (DecryptionError, EncryptionError,
+                         get_encryption_manager)
 
 logger = logging.getLogger(__name__)
 
@@ -285,7 +286,7 @@ class SecureLogger:
     def __init__(
         self,
         logger_name: str,
-        sensitive_fields: Optional[list[str]] = None,
+        sensitive_fields: list[str] | None = None,
         mask_char: str = "*",
         visible_chars: int = 4,
     ):
@@ -318,36 +319,35 @@ class SecureLogger:
             return mask_sensitive_data(
                 data, self.sensitive_fields, self.mask_char, self.visible_chars
             )
-        elif isinstance(data, list):
+        if isinstance(data, list):
             return [self._mask_data(item) for item in data]
-        else:
-            return data
+        return data
 
-    def debug(self, msg: str, *args, extra: Optional[dict] = None, **kwargs):
+    def debug(self, msg: str, *args, extra: dict | None = None, **kwargs):
         """Log debug message with masked sensitive data."""
         if extra:
             extra = self._mask_data(extra)
         self.logger.debug(msg, *args, extra=extra, **kwargs)
 
-    def info(self, msg: str, *args, extra: Optional[dict] = None, **kwargs):
+    def info(self, msg: str, *args, extra: dict | None = None, **kwargs):
         """Log info message with masked sensitive data."""
         if extra:
             extra = self._mask_data(extra)
         self.logger.info(msg, *args, extra=extra, **kwargs)
 
-    def warning(self, msg: str, *args, extra: Optional[dict] = None, **kwargs):
+    def warning(self, msg: str, *args, extra: dict | None = None, **kwargs):
         """Log warning message with masked sensitive data."""
         if extra:
             extra = self._mask_data(extra)
         self.logger.warning(msg, *args, extra=extra, **kwargs)
 
-    def error(self, msg: str, *args, extra: Optional[dict] = None, **kwargs):
+    def error(self, msg: str, *args, extra: dict | None = None, **kwargs):
         """Log error message with masked sensitive data."""
         if extra:
             extra = self._mask_data(extra)
         self.logger.error(msg, *args, extra=extra, **kwargs)
 
-    def critical(self, msg: str, *args, extra: Optional[dict] = None, **kwargs):
+    def critical(self, msg: str, *args, extra: dict | None = None, **kwargs):
         """Log critical message with masked sensitive data."""
         if extra:
             extra = self._mask_data(extra)

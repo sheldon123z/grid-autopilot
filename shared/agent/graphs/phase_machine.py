@@ -55,19 +55,10 @@ Example:
 from __future__ import annotations
 
 import logging
+from collections.abc import Awaitable, Callable
 from datetime import datetime
 from enum import Enum
-from typing import (
-    Any,
-    Awaitable,
-    Callable,
-    Generic,
-    Optional,
-    Type,
-    TypeVar,
-    Union,
-    cast,
-)
+from typing import Any, Generic, Optional, Type, TypeVar, Union, cast
 
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import interrupt
@@ -80,7 +71,7 @@ StateT = TypeVar("StateT", bound=TypedDict)
 PhaseT = TypeVar("PhaseT", bound=Enum)
 
 # Handler type aliases
-PhaseHandler = Callable[[StateT], Union[dict[str, Any], Awaitable[dict[str, Any]]]]
+PhaseHandler = Callable[[StateT], dict[str, Any] | Awaitable[dict[str, Any]]]
 ConditionFunc = Callable[[StateT], str]
 LoopCondition = Callable[[StateT], bool]
 
@@ -101,8 +92,8 @@ class PhaseConfig(Generic[PhaseT]):
         self,
         phase: PhaseT,
         handler: PhaseHandler,
-        next_phase: Optional[PhaseT] = None,
-        conditional: Optional[ConditionFunc] = None,
+        next_phase: PhaseT | None = None,
+        conditional: ConditionFunc | None = None,
         is_terminal: bool = False,
         is_interrupt: bool = False,
     ):
@@ -129,7 +120,7 @@ class LoopConfig(Generic[PhaseT]):
         from_phase: PhaseT,
         to_phase: PhaseT,
         condition: LoopCondition,
-        max_iterations: Optional[int] = None,
+        max_iterations: int | None = None,
     ):
         self.from_phase = from_phase
         self.to_phase = to_phase
@@ -171,8 +162,8 @@ class PhaseMachineBuilder(Generic[StateT, PhaseT]):
 
     def __init__(
         self,
-        state_class: Type[StateT],
-        phase_enum: Type[PhaseT],
+        state_class: type[StateT],
+        phase_enum: type[PhaseT],
         phase_field: str = "phase",
     ):
         """Initialize the phase machine builder.
@@ -189,11 +180,11 @@ class PhaseMachineBuilder(Generic[StateT, PhaseT]):
         self._phases: dict[PhaseT, PhaseConfig[PhaseT]] = {}
         self._loops: list[LoopConfig[PhaseT]] = []
         self._interrupts: set[PhaseT] = set()
-        self._entry_phase: Optional[PhaseT] = None
-        self._error_handler: Optional[PhaseHandler] = None
-        self._error_phase: Optional[PhaseT] = None
+        self._entry_phase: PhaseT | None = None
+        self._error_handler: PhaseHandler | None = None
+        self._error_phase: PhaseT | None = None
 
-    def set_entry_phase(self, phase: PhaseT) -> "PhaseMachineBuilder[StateT, PhaseT]":
+    def set_entry_phase(self, phase: PhaseT) -> PhaseMachineBuilder[StateT, PhaseT]:
         """Set the entry phase of the state machine.
 
         This is the phase that will be transitioned to from START.
@@ -211,9 +202,9 @@ class PhaseMachineBuilder(Generic[StateT, PhaseT]):
         self,
         phase: PhaseT,
         handler: PhaseHandler,
-        next_phase: Optional[PhaseT] = None,
-        conditional: Optional[ConditionFunc] = None,
-    ) -> "PhaseMachineBuilder[StateT, PhaseT]":
+        next_phase: PhaseT | None = None,
+        conditional: ConditionFunc | None = None,
+    ) -> PhaseMachineBuilder[StateT, PhaseT]:
         """Add a phase to the state machine.
 
         Args:
@@ -246,7 +237,7 @@ class PhaseMachineBuilder(Generic[StateT, PhaseT]):
         self,
         phase: PhaseT,
         handler: PhaseHandler,
-    ) -> "PhaseMachineBuilder[StateT, PhaseT]":
+    ) -> PhaseMachineBuilder[StateT, PhaseT]:
         """Add a terminal phase to the state machine.
 
         Terminal phases transition to END and complete the graph execution.
@@ -273,8 +264,8 @@ class PhaseMachineBuilder(Generic[StateT, PhaseT]):
         from_phase: PhaseT,
         to_phase: PhaseT,
         condition: LoopCondition,
-        max_iterations: Optional[int] = None,
-    ) -> "PhaseMachineBuilder[StateT, PhaseT]":
+        max_iterations: int | None = None,
+    ) -> PhaseMachineBuilder[StateT, PhaseT]:
         """Add a loop transition between phases.
 
         Creates a conditional edge that loops back when the condition is True.
@@ -301,7 +292,7 @@ class PhaseMachineBuilder(Generic[StateT, PhaseT]):
     def add_interrupt(
         self,
         phase: PhaseT,
-    ) -> "PhaseMachineBuilder[StateT, PhaseT]":
+    ) -> PhaseMachineBuilder[StateT, PhaseT]:
         """Mark a phase as an interrupt point for human-in-the-loop.
 
         When execution reaches this phase, it will pause and wait for
@@ -320,8 +311,8 @@ class PhaseMachineBuilder(Generic[StateT, PhaseT]):
     def set_error_handler(
         self,
         handler: PhaseHandler,
-        error_phase: Optional[PhaseT] = None,
-    ) -> "PhaseMachineBuilder[StateT, PhaseT]":
+        error_phase: PhaseT | None = None,
+    ) -> PhaseMachineBuilder[StateT, PhaseT]:
         """Set a global error handler for the state machine.
 
         Args:
@@ -476,9 +467,9 @@ class PhaseMachineBuilder(Generic[StateT, PhaseT]):
 
     def build(
         self,
-        checkpointer: Optional[Any] = None,
-        interrupt_before: Optional[list[str]] = None,
-        interrupt_after: Optional[list[str]] = None,
+        checkpointer: Any | None = None,
+        interrupt_before: list[str] | None = None,
+        interrupt_after: list[str] | None = None,
     ) -> Any:
         """Build and compile the LangGraph state machine.
 
@@ -597,7 +588,7 @@ class PhaseMachineBuilder(Generic[StateT, PhaseT]):
 def create_phase_condition(
     field: str,
     mapping: dict[Any, PhaseT],
-    default: Optional[PhaseT] = None,
+    default: PhaseT | None = None,
 ) -> ConditionFunc:
     """Create a condition function based on a state field value.
 
@@ -729,7 +720,7 @@ def create_validation_condition(
 def create_approval_condition(
     approved_phase: PhaseT,
     rejected_phase: PhaseT,
-    pending_phase: Optional[PhaseT] = None,
+    pending_phase: PhaseT | None = None,
     approval_field: str = "approval_status",
 ) -> ConditionFunc:
     """Create a condition function for approval workflows.
@@ -748,9 +739,9 @@ def create_approval_condition(
         status = state.get(approval_field, "pending")
         if status == "approved":
             return approved_phase
-        elif status == "rejected":
+        if status == "rejected":
             return rejected_phase
-        elif pending_phase and status == "pending":
+        if pending_phase and status == "pending":
             return pending_phase
         return rejected_phase
 
@@ -758,15 +749,15 @@ def create_approval_condition(
 
 
 # Type alias for commonly used configurations
-PhaseMapping = dict[PhaseT, tuple[PhaseHandler, Optional[PhaseT]]]
+PhaseMapping = dict[PhaseT, tuple[PhaseHandler, PhaseT | None]]
 
 
 def build_linear_graph(
-    state_class: Type[StateT],
-    phase_enum: Type[PhaseT],
+    state_class: type[StateT],
+    phase_enum: type[PhaseT],
     phases: list[tuple[PhaseT, PhaseHandler]],
-    terminal_phases: Optional[list[tuple[PhaseT, PhaseHandler]]] = None,
-    checkpointer: Optional[Any] = None,
+    terminal_phases: list[tuple[PhaseT, PhaseHandler]] | None = None,
+    checkpointer: Any | None = None,
 ) -> Any:
     """Build a simple linear phase graph.
 

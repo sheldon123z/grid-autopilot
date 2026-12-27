@@ -16,10 +16,11 @@ import os
 import signal
 import sys
 import time
+from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from datetime import datetime
 from pathlib import Path
-from typing import Any, AsyncGenerator, Optional
+from typing import Any, Optional
 
 import uvicorn
 from fastapi import Depends, FastAPI, HTTPException, Query
@@ -40,37 +41,18 @@ if not os.environ.get("PYTHONPATH"):
         sys.path.insert(0, str(_service_dir))
 # ==============================================================================
 
-from errors import (
-    GridAutopilotError,
-    ServiceUnavailableError,
-    ValidationError,
-    setup_fastapi_error_handlers,
-)
-from health import (
-    HealthChecker,
-)
-from telemetry import (
-    setup_tracing,
-    setup_fastapi_tracing,
-    trace_async_function,
-    add_span_attribute,
-    add_span_event,
-)
-from auth import (
-    get_current_user_with_org,
-    TokenData,
-)
+from auth import TokenData, get_current_user_with_org
 from auth.integration_template import setup_service_auth
-
 from config import ServiceSettings, get_settings
-from ticket_generator import (
-    Ticket,
-    TicketGenerator,
-    TicketType,
-)
+from errors import (GridAutopilotError, ServiceUnavailableError,
+                    ValidationError, setup_fastapi_error_handlers)
+from health import HealthChecker
+from telemetry import (add_span_attribute, add_span_event,
+                       setup_fastapi_tracing, setup_tracing,
+                       trace_async_function)
+from ticket_generator import Ticket, TicketGenerator, TicketType
 from validator import TicketValidator, ValidationResult
 from verification_client import VerificationClient
-
 
 # =============================================================================
 # Request/Response Models
@@ -91,7 +73,7 @@ class TemplateInfo(BaseModel):
 
     ticket_type: str = Field(..., description="Ticket type")
     template_name: str = Field(..., description="Template name")
-    template_name_en: Optional[str] = Field(default=None, description="English name")
+    template_name_en: str | None = Field(default=None, description="English name")
     version: str = Field(..., description="Template version")
     category: str = Field(..., description="Template category")
     description: str = Field(default="", description="Template description")
@@ -110,11 +92,11 @@ class TemplateFieldInfo(BaseModel):
 
     name: str = Field(..., description="Field name")
     label: str = Field(..., description="Field label")
-    label_en: Optional[str] = Field(default=None, description="English label")
+    label_en: str | None = Field(default=None, description="English label")
     field_type: str = Field(..., description="Field type")
     required: bool = Field(default=False, description="Is required")
-    default_value: Optional[Any] = Field(default=None, description="Default value")
-    help_text: Optional[str] = Field(default=None, description="Help text")
+    default_value: Any | None = Field(default=None, description="Default value")
+    help_text: str | None = Field(default=None, description="Help text")
 
 
 class TemplateSectionInfo(BaseModel):
@@ -122,7 +104,7 @@ class TemplateSectionInfo(BaseModel):
 
     name: str = Field(..., description="Section name")
     title: str = Field(..., description="Section title")
-    title_en: Optional[str] = Field(default=None, description="English title")
+    title_en: str | None = Field(default=None, description="English title")
     fields: list[TemplateFieldInfo] = Field(..., description="Section fields")
 
 
@@ -138,7 +120,7 @@ class StepInput(BaseModel):
     """Input for operation step."""
 
     content: str = Field(..., min_length=1, description="Step content")
-    expected_result: Optional[str] = Field(default=None, description="Expected result")
+    expected_result: str | None = Field(default=None, description="Expected result")
     is_key_step: bool = Field(default=False, description="Is key step")
     requires_verification: bool = Field(default=False, description="Requires verification")
 
@@ -148,8 +130,8 @@ class SafetyMeasureInput(BaseModel):
 
     measure_type: str = Field(..., description="Measure type")
     description: str = Field(..., description="Measure description")
-    equipment_id: Optional[str] = Field(default=None, description="Related equipment")
-    location: Optional[str] = Field(default=None, description="Location")
+    equipment_id: str | None = Field(default=None, description="Related equipment")
+    location: str | None = Field(default=None, description="Location")
 
 
 class GenerateTicketRequest(BaseModel):
@@ -159,33 +141,33 @@ class GenerateTicketRequest(BaseModel):
     title: str = Field(..., min_length=5, max_length=200, description="Ticket title")
 
     # Time information
-    effective_time: Optional[datetime] = Field(default=None, description="Effective time")
-    expiry_time: Optional[datetime] = Field(default=None, description="Expiry time")
-    scheduled_start: Optional[datetime] = Field(default=None, description="Scheduled start")
-    scheduled_end: Optional[datetime] = Field(default=None, description="Scheduled end")
+    effective_time: datetime | None = Field(default=None, description="Effective time")
+    expiry_time: datetime | None = Field(default=None, description="Expiry time")
+    scheduled_start: datetime | None = Field(default=None, description="Scheduled start")
+    scheduled_end: datetime | None = Field(default=None, description="Scheduled end")
 
     # Personnel
     operator_name: str = Field(..., description="Operator name")
-    operator_id: Optional[str] = Field(default=None, description="Operator ID")
+    operator_id: str | None = Field(default=None, description="Operator ID")
     supervisor_name: str = Field(..., description="Supervisor name")
-    supervisor_id: Optional[str] = Field(default=None, description="Supervisor ID")
-    dispatcher_name: Optional[str] = Field(default=None, description="Dispatcher name")
-    work_leader_name: Optional[str] = Field(default=None, description="Work leader name")
-    team_members: Optional[list[str]] = Field(default=None, description="Team members")
+    supervisor_id: str | None = Field(default=None, description="Supervisor ID")
+    dispatcher_name: str | None = Field(default=None, description="Dispatcher name")
+    work_leader_name: str | None = Field(default=None, description="Work leader name")
+    team_members: list[str] | None = Field(default=None, description="Team members")
 
     # Equipment
     equipment_name: str = Field(..., description="Equipment name")
-    equipment_id: Optional[str] = Field(default=None, description="Equipment ID")
-    voltage_level: Optional[str] = Field(default=None, description="Voltage level")
-    substation: Optional[str] = Field(default=None, description="Substation")
-    bay: Optional[str] = Field(default=None, description="Bay")
+    equipment_id: str | None = Field(default=None, description="Equipment ID")
+    voltage_level: str | None = Field(default=None, description="Voltage level")
+    substation: str | None = Field(default=None, description="Substation")
+    bay: str | None = Field(default=None, description="Bay")
 
     # Operation details
-    operation_type: Optional[str] = Field(default=None, description="Operation type")
-    operation_purpose: Optional[str] = Field(default=None, description="Operation purpose")
-    work_content: Optional[str] = Field(default=None, description="Work content")
-    risk_level: Optional[str] = Field(default=None, description="Risk level")
-    dispatch_order_number: Optional[str] = Field(default=None, description="Dispatch order number")
+    operation_type: str | None = Field(default=None, description="Operation type")
+    operation_purpose: str | None = Field(default=None, description="Operation purpose")
+    work_content: str | None = Field(default=None, description="Work content")
+    risk_level: str | None = Field(default=None, description="Risk level")
+    dispatch_order_number: str | None = Field(default=None, description="Dispatch order number")
 
     # Steps and measures
     steps: list[StepInput] = Field(default_factory=list, description="Operation steps")
@@ -202,10 +184,10 @@ class GenerateTicketResponse(BaseModel):
     """Response for ticket generation."""
 
     success: bool = Field(..., description="Whether generation succeeded")
-    ticket: Optional[Ticket] = Field(default=None, description="Generated ticket")
-    rendered: Optional[str] = Field(default=None, description="Rendered ticket text")
-    validation: Optional[ValidationResult] = Field(default=None, description="Validation result")
-    external_verification: Optional[dict[str, Any]] = Field(
+    ticket: Ticket | None = Field(default=None, description="Generated ticket")
+    rendered: str | None = Field(default=None, description="Rendered ticket text")
+    validation: ValidationResult | None = Field(default=None, description="Validation result")
+    external_verification: dict[str, Any] | None = Field(
         default=None,
         description="Optional verification service result",
     )
@@ -216,7 +198,7 @@ class ValidateTicketRequest(BaseModel):
     """Request to validate a ticket."""
 
     ticket: Ticket = Field(..., description="Ticket to validate")
-    rules: Optional[list[str]] = Field(default=None, description="Specific rules to run")
+    rules: list[str] | None = Field(default=None, description="Specific rules to run")
 
 
 class ValidateDataRequest(BaseModel):
@@ -232,7 +214,7 @@ class ValidationResponse(BaseModel):
     is_valid: bool = Field(..., description="Whether validation passed")
     result: ValidationResult = Field(..., description="Validation result")
     summary: dict[str, Any] = Field(..., description="Validation summary")
-    external_verification: Optional[dict[str, Any]] = Field(
+    external_verification: dict[str, Any] | None = Field(
         default=None,
         description="Optional verification service result",
     )
@@ -266,8 +248,8 @@ def _map_ticket_type_for_verification(ticket_type: TicketType) -> str:
 
 async def _run_external_verification(
     ticket: Ticket,
-    context: Optional[dict[str, Any]] = None,
-) -> Optional[dict[str, Any]]:
+    context: dict[str, Any] | None = None,
+) -> dict[str, Any] | None:
     """Run external verification if enabled."""
     if _verification_client is None or _settings is None:
         return None
@@ -298,12 +280,12 @@ async def _run_external_verification(
 
 
 # Global service state
-_start_time: Optional[datetime] = None
-_settings: Optional[ServiceSettings] = None
-_generator: Optional[TicketGenerator] = None
-_validator: Optional[TicketValidator] = None
-_verification_client: Optional[VerificationClient] = None
-_health_checker: Optional[HealthChecker] = None
+_start_time: datetime | None = None
+_settings: ServiceSettings | None = None
+_generator: TicketGenerator | None = None
+_validator: TicketValidator | None = None
+_verification_client: VerificationClient | None = None
+_health_checker: HealthChecker | None = None
 _shutdown_requested: bool = False
 
 

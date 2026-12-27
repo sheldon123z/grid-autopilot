@@ -6,8 +6,9 @@ import asyncio
 import hashlib
 import json
 import logging
+from collections.abc import Callable
 from functools import wraps
-from typing import Any, Callable, Generic, TypeVar
+from typing import Any, Generic, TypeVar
 
 from pydantic import BaseModel
 
@@ -139,10 +140,7 @@ class CacheService(Generic[T]):
         ttl = ttl_seconds or self.config.default_ttl_seconds
 
         try:
-            if isinstance(value, BaseModel):
-                data = value.model_dump_json()
-            else:
-                data = json.dumps(value)
+            data = value.model_dump_json() if isinstance(value, BaseModel) else json.dumps(value)
 
             await self._client.setex(full_key, ttl, data)
             return True

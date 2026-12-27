@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """
 Unit tests for ResultValidator.
 
@@ -10,18 +9,16 @@ Tests cover:
 - Combined validation
 """
 
-import pytest
 import sys
 from pathlib import Path
+
+import pytest
 
 # Add shared module path
 sys.path.insert(0, str((Path(__file__).parents[6] / "shared").resolve()))
 
-from agent.loop_closure.validator import (
-    ResultValidator,
-    ValidationError,
-    ValidationResult,
-)
+from agent.loop_closure.validator import (ResultValidator, ValidationError,
+                                          ValidationResult)
 
 
 class TestCompletenessCheck:
@@ -60,9 +57,7 @@ class TestCompletenessCheck:
     def test_empty_string_allowed(self, validator):
         """Should pass for empty strings when allow_empty=True."""
         data = {"name": "", "value": 123}
-        result = validator.check_completeness(
-            data, ["name", "value"], allow_empty=True
-        )
+        result = validator.check_completeness(data, ["name", "value"], allow_empty=True)
 
         assert result.is_valid
 
@@ -74,9 +69,7 @@ class TestCompletenessCheck:
                 "data": {"items": [1, 2, 3]},
             }
         }
-        result = validator.check_completeness(
-            data, ["result.confidence", "result.data.items"]
-        )
+        result = validator.check_completeness(data, ["result.confidence", "result.data.items"])
 
         assert result.is_valid
 
@@ -99,18 +92,14 @@ class TestConsistencyCheck:
     def test_value_in_range(self, validator):
         """Should pass when value is within range."""
         data = {"confidence": 0.85}
-        result = validator.check_consistency(
-            data, {"confidence": {"min": 0.0, "max": 1.0}}
-        )
+        result = validator.check_consistency(data, {"confidence": {"min": 0.0, "max": 1.0}})
 
         assert result.is_valid
 
     def test_value_below_minimum(self, validator):
         """Should fail when value is below minimum."""
         data = {"confidence": -0.1}
-        result = validator.check_consistency(
-            data, {"confidence": {"min": 0.0, "max": 1.0}}
-        )
+        result = validator.check_consistency(data, {"confidence": {"min": 0.0, "max": 1.0}})
 
         assert not result.is_valid
         assert result.errors[0].field == "confidence"
@@ -119,9 +108,7 @@ class TestConsistencyCheck:
     def test_value_above_maximum(self, validator):
         """Should fail when value is above maximum."""
         data = {"risk_level": 10}
-        result = validator.check_consistency(
-            data, {"risk_level": {"min": 1, "max": 5}}
-        )
+        result = validator.check_consistency(data, {"risk_level": {"min": 1, "max": 5}})
 
         assert not result.is_valid
         assert result.errors[0].field == "risk_level"
@@ -130,9 +117,7 @@ class TestConsistencyCheck:
     def test_type_check_integer(self, validator):
         """Should validate integer type."""
         data = {"count": "not a number"}
-        result = validator.check_consistency(
-            data, {"count": {"type": "int", "min": 0}}
-        )
+        result = validator.check_consistency(data, {"count": {"type": "int", "min": 0}})
 
         assert not result.is_valid
         assert "integer" in result.errors[0].message
@@ -140,9 +125,7 @@ class TestConsistencyCheck:
     def test_missing_field_skipped(self, validator):
         """Should skip validation for missing fields."""
         data = {}
-        result = validator.check_consistency(
-            data, {"confidence": {"min": 0.0, "max": 1.0}}
-        )
+        result = validator.check_consistency(data, {"confidence": {"min": 0.0, "max": 1.0}})
 
         # Missing field is not a consistency error (completeness handles that)
         assert result.is_valid
@@ -320,9 +303,7 @@ class TestCombinedValidation:
         def is_valid_equipment(value):
             return value.startswith("EQ-")
 
-        validator = ResultValidator(
-            custom_validators={"equipment_id": is_valid_equipment}
-        )
+        validator = ResultValidator(custom_validators={"equipment_id": is_valid_equipment})
 
         data = {"equipment_id": "INVALID"}
         result = validator.validate(data)

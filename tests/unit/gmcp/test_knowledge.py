@@ -1,7 +1,8 @@
 """Tests for GMCP Knowledge Graph Service - Standalone Tests."""
 
 from enum import Enum
-from typing import List, Dict, Any, Optional
+from typing import Any, Dict, List, Optional
+
 from pydantic import BaseModel
 
 
@@ -43,7 +44,7 @@ class GraphNode(BaseModel):
 
     id: str
     label: str
-    properties: Dict[str, Any] = {}
+    properties: dict[str, Any] = {}
 
 
 class GraphRelation(BaseModel):
@@ -52,15 +53,15 @@ class GraphRelation(BaseModel):
     source: str
     target: str
     type: str
-    properties: Dict[str, Any] = {}
+    properties: dict[str, Any] = {}
 
 
 class KnowledgeGraph(BaseModel):
     """Knowledge graph structure."""
 
-    nodes: List[GraphNode]
-    relations: List[GraphRelation]
-    metadata: Dict[str, Any] = {}
+    nodes: list[GraphNode]
+    relations: list[GraphRelation]
+    metadata: dict[str, Any] = {}
 
 
 class MockNeo4jClient:
@@ -71,8 +72,8 @@ class MockNeo4jClient:
         self.user = user
         self.password = password
         self._connected = False
-        self._nodes: Dict[str, Dict[str, Any]] = {}
-        self._relations: List[Dict[str, Any]] = []
+        self._nodes: dict[str, dict[str, Any]] = {}
+        self._relations: list[dict[str, Any]] = []
 
     def connect(self):
         """Connect to database."""
@@ -86,7 +87,7 @@ class MockNeo4jClient:
         """Check connection status."""
         return self._connected
 
-    def create_node(self, label: str, properties: Dict[str, Any]) -> str:
+    def create_node(self, label: str, properties: dict[str, Any]) -> str:
         """Create a node."""
         node_id = f"n_{len(self._nodes)}"
         self._nodes[node_id] = {"label": label, "properties": properties}
@@ -97,7 +98,7 @@ class MockNeo4jClient:
         source_id: str,
         target_id: str,
         relation_type: str,
-        properties: Optional[Dict[str, Any]] = None,
+        properties: dict[str, Any] | None = None,
     ):
         """Create a relation."""
         self._relations.append(
@@ -109,7 +110,7 @@ class MockNeo4jClient:
             }
         )
 
-    def query(self, cypher: str, params: Optional[Dict[str, Any]] = None) -> List[Dict[str, Any]]:
+    def query(self, cypher: str, params: dict[str, Any] | None = None) -> list[dict[str, Any]]:
         """Execute a Cypher query."""
         # Mock query response
         return []
@@ -117,11 +118,11 @@ class MockNeo4jClient:
     @staticmethod
     def build_match_query(
         node_label: str,
-        properties: Optional[Dict[str, Any]] = None,
+        properties: dict[str, Any] | None = None,
     ) -> str:
         """Build a MATCH query."""
         if properties:
-            prop_str = ", ".join(f"{k}: ${k}" for k in properties.keys())
+            prop_str = ", ".join(f"{k}: ${k}" for k in properties)
             return f"MATCH (n:{node_label} {{{prop_str}}}) RETURN n"
         return f"MATCH (n:{node_label}) RETURN n"
 
@@ -133,7 +134,7 @@ class MockEntityExtractor:
         self.equipment_keywords = ["变压器", "主变", "断路器", "母线", "开关", "线路"]
         self.voltage_pattern = r"(\d+)kV"
 
-    def extract(self, text: str) -> List[Entity]:
+    def extract(self, text: str) -> list[Entity]:
         """Extract entities from text."""
         entities = []
 
@@ -179,7 +180,7 @@ class MockRelationExtractor:
             "供电": "SUPPLIES",
         }
 
-    def extract(self, entities: List[Entity], text: str) -> List[Relation]:
+    def extract(self, entities: list[Entity], text: str) -> list[Relation]:
         """Extract relations between entities."""
         relations = []
 
@@ -201,12 +202,12 @@ class MockGraphBuilder:
     """Mock knowledge graph builder."""
 
     def __init__(self):
-        self._graph: Optional[KnowledgeGraph] = None
+        self._graph: KnowledgeGraph | None = None
 
     def build(
         self,
-        nodes: List[GraphNode],
-        relations: List[GraphRelation],
+        nodes: list[GraphNode],
+        relations: list[GraphRelation],
     ) -> KnowledgeGraph:
         """Build knowledge graph from nodes and relations."""
         self._graph = KnowledgeGraph(
@@ -246,11 +247,11 @@ class MockEquipmentOntology:
             "Line": ["length", "resistance", "reactance"],
         }
 
-    def get_parents(self, equipment_type: str) -> List[str]:
+    def get_parents(self, equipment_type: str) -> list[str]:
         """Get parent classes of equipment type."""
         return self.hierarchy.get(equipment_type, [])
 
-    def get_properties(self, equipment_type: str) -> List[str]:
+    def get_properties(self, equipment_type: str) -> list[str]:
         """Get properties of equipment type."""
         return self.properties.get(equipment_type, [])
 
@@ -263,7 +264,7 @@ class MockEquipmentOntology:
 class MockReasoningEngine:
     """Mock reasoning engine."""
 
-    def __init__(self, graph: Optional[KnowledgeGraph] = None):
+    def __init__(self, graph: KnowledgeGraph | None = None):
         self._graph = graph
 
     def find_path(
@@ -271,7 +272,7 @@ class MockReasoningEngine:
         source_id: str,
         target_id: str,
         max_depth: int = 5,
-    ) -> List[str]:
+    ) -> list[str]:
         """Find path between two nodes."""
         # Mock path finding
         return [source_id, target_id]
@@ -279,9 +280,9 @@ class MockReasoningEngine:
     def find_neighbors(
         self,
         node_id: str,
-        relation_types: Optional[List[str]] = None,
+        relation_types: list[str] | None = None,
         max_depth: int = 1,
-    ) -> List[str]:
+    ) -> list[str]:
         """Find neighbors of a node."""
         if self._graph is None:
             return []
@@ -301,7 +302,7 @@ class MockReasoningEngine:
         self,
         failed_node_id: str,
         propagation_depth: int = 3,
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         """Analyze impact of node failure."""
         affected_nodes = self.find_neighbors(failed_node_id, max_depth=propagation_depth)
         return {
@@ -312,8 +313,8 @@ class MockReasoningEngine:
 
     def cause_inference(
         self,
-        symptom_nodes: List[str],
-    ) -> List[Dict[str, Any]]:
+        symptom_nodes: list[str],
+    ) -> list[dict[str, Any]]:
         """Infer possible causes from symptoms."""
         # Mock cause inference
         return [

@@ -5,25 +5,12 @@ import logging
 
 import pytest
 
-from shared.utils.logging import (
-    JsonFormatter,
-    RequestContext,
-    log_execution,
-    get_request_id,
-)
-from shared.utils.metrics import (
-    MetricsRegistry,
-    ServiceMetrics,
-    StubMetric,
-    StubHistogram,
-    DefaultBuckets,
-    counted,
-    timed,
-)
-from shared.utils.config import (
-    ConfigLoader,
-    deep_merge,
-)
+from shared.utils.config import ConfigLoader, deep_merge
+from shared.utils.logging import (JsonFormatter, RequestContext,
+                                  get_request_id, log_execution)
+from shared.utils.metrics import (DefaultBuckets, MetricsRegistry,
+                                  ServiceMetrics, StubHistogram, StubMetric,
+                                  counted, timed)
 
 
 class TestJsonFormatter:
@@ -256,12 +243,12 @@ class TestDefaultBuckets:
         assert len(DefaultBuckets.HTTP_LATENCY) > 0
         assert DefaultBuckets.HTTP_LATENCY[0] > 0
         # Should be sorted ascending
-        assert DefaultBuckets.HTTP_LATENCY == sorted(DefaultBuckets.HTTP_LATENCY)
+        assert sorted(DefaultBuckets.HTTP_LATENCY) == DefaultBuckets.HTTP_LATENCY
 
     def test_db_latency_buckets(self):
         """Test DB latency buckets."""
         assert len(DefaultBuckets.DB_LATENCY) > 0
-        assert DefaultBuckets.DB_LATENCY == sorted(DefaultBuckets.DB_LATENCY)
+        assert sorted(DefaultBuckets.DB_LATENCY) == DefaultBuckets.DB_LATENCY
 
     def test_model_inference_buckets(self):
         """Test model inference buckets."""

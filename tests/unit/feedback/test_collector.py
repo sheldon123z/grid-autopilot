@@ -2,7 +2,8 @@
 
 import pytest
 
-from shared.feedback.collection.collector import FeedbackCollector, FeedbackConfig
+from shared.feedback.collection.collector import (FeedbackCollector,
+                                                  FeedbackConfig)
 from shared.feedback.collection.models import Feedback, FeedbackType
 
 

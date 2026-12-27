@@ -16,10 +16,11 @@ Performance targets:
 import logging
 import os
 import sys
+from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from datetime import datetime
 from pathlib import Path
-from typing import Any, AsyncGenerator
+from typing import Any
 
 import uvicorn
 from fastapi import Depends, FastAPI, HTTPException
@@ -40,24 +41,14 @@ if not os.environ.get("PYTHONPATH"):
         sys.path.insert(0, str(_service_dir))
 # ==============================================================================
 
-from auth import (
-    TokenData,
-    get_current_user_with_org,
-)
+from auth import TokenData, get_current_user_with_org
 from auth.integration_template import setup_service_auth
 from config import ServiceConfig, get_config
-from errors import (
-    ServiceUnavailableError,
-    setup_fastapi_error_handlers,
-)
+from errors import ServiceUnavailableError, setup_fastapi_error_handlers
 from health import HealthChecker
 from intent_classifier import IntentClassifier
 from ner_model import NERModel
-from telemetry import (
-    add_span_attribute,
-    setup_fastapi_tracing,
-    setup_tracing,
-)
+from telemetry import add_span_attribute, setup_fastapi_tracing, setup_tracing
 
 # Configure logging
 logging.basicConfig(level=logging.INFO)
@@ -394,7 +385,9 @@ async def extract_entities(
     except Exception as e:
         logger.error(f"Entity extraction failed: {e}", exc_info=True)
         # Return generic error message to avoid leaking internal details
-        raise HTTPException(status_code=500, detail="Entity extraction failed. Please check server logs.")
+        raise HTTPException(
+            status_code=500, detail="Entity extraction failed. Please check server logs."
+        )
 
 
 @app.post("/api/v1/intent")
@@ -419,7 +412,9 @@ async def classify_intent(
     except Exception as e:
         logger.error(f"Intent classification failed: {e}", exc_info=True)
         # Return generic error message to avoid leaking internal details
-        raise HTTPException(status_code=500, detail="Intent classification failed. Please check server logs.")
+        raise HTTPException(
+            status_code=500, detail="Intent classification failed. Please check server logs."
+        )
 
 
 @app.get("/api/v1/entity-types")

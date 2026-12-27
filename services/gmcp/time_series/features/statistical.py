@@ -17,10 +17,10 @@ class StatisticalFeatures:
     """Container for extracted statistical features."""
 
     features: NDArray[np.float64]  # Feature matrix [n_windows, n_features]
-    feature_names: List[str]  # List of feature names
-    window_timestamps: Optional[NDArray[np.datetime64]] = None  # Window start timestamps
+    feature_names: list[str]  # List of feature names
+    window_timestamps: NDArray[np.datetime64] | None = None  # Window start timestamps
 
-    def to_dict(self) -> Dict:
+    def to_dict(self) -> dict:
         """Convert to dictionary format."""
         return {name: self.features[:, i].tolist() for i, name in enumerate(self.feature_names)}
 
@@ -77,9 +77,9 @@ class StatisticalFeatureExtractor:
 
     def __init__(
         self,
-        features: Optional[List[str]] = None,
-        window_sizes: Optional[List[int]] = None,
-        step_size: Optional[int] = None,
+        features: list[str] | None = None,
+        window_sizes: list[int] | None = None,
+        step_size: int | None = None,
         normalize: bool = False,
     ):
         """
@@ -117,8 +117,8 @@ class StatisticalFeatureExtractor:
                 )
 
         # Feature normalization parameters
-        self._feature_means: Optional[NDArray[np.float64]] = None
-        self._feature_stds: Optional[NDArray[np.float64]] = None
+        self._feature_means: NDArray[np.float64] | None = None
+        self._feature_stds: NDArray[np.float64] | None = None
 
     @staticmethod
     def _skewness(x: NDArray[np.float64]) -> float:
@@ -195,7 +195,7 @@ class StatisticalFeatureExtractor:
     def extract(
         self,
         x: NDArray[np.float64],
-        timestamps: Optional[NDArray[np.datetime64]] = None,
+        timestamps: NDArray[np.datetime64] | None = None,
     ) -> StatisticalFeatures:
         """
         Extract statistical features from time-series data.
@@ -212,9 +212,8 @@ class StatisticalFeatureExtractor:
         if self.window_sizes is None:
             # Extract features from entire series
             return self._extract_global(x)
-        else:
-            # Extract features using sliding windows
-            return self._extract_windowed(x, timestamps)
+        # Extract features using sliding windows
+        return self._extract_windowed(x, timestamps)
 
     def _extract_global(self, x: NDArray[np.float64]) -> StatisticalFeatures:
         """Extract features from entire series."""
@@ -255,7 +254,7 @@ class StatisticalFeatureExtractor:
     def _extract_windowed(
         self,
         x: NDArray[np.float64],
-        timestamps: Optional[NDArray[np.datetime64]] = None,
+        timestamps: NDArray[np.datetime64] | None = None,
     ) -> StatisticalFeatures:
         """Extract features using sliding windows."""
         if x.ndim == 1:
@@ -356,7 +355,7 @@ class StatisticalFeatureExtractor:
     def fit_transform(
         self,
         x: NDArray[np.float64],
-        timestamps: Optional[NDArray[np.datetime64]] = None,
+        timestamps: NDArray[np.datetime64] | None = None,
     ) -> StatisticalFeatures:
         """
         Fit and transform in one step.
@@ -375,9 +374,9 @@ class StatisticalFeatureExtractor:
 def extract_rolling_statistics(
     x: NDArray[np.float64],
     window_size: int,
-    features: Optional[List[str]] = None,
+    features: list[str] | None = None,
     min_periods: int = 1,
-) -> Dict[str, NDArray[np.float64]]:
+) -> dict[str, NDArray[np.float64]]:
     """
     Extract rolling statistics from time-series data.
 
@@ -425,8 +424,8 @@ def extract_rolling_statistics(
 
 def compute_change_features(
     x: NDArray[np.float64],
-    periods: List[int] = [1, 5, 10],
-) -> Dict[str, NDArray[np.float64]]:
+    periods: list[int] = [1, 5, 10],
+) -> dict[str, NDArray[np.float64]]:
     """
     Compute change-based features (differences, percent changes).
 

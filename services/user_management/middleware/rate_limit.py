@@ -13,9 +13,9 @@ Configuration options in config.py:
 """
 
 import logging
-from fastapi import HTTPException, Request, status
 
 from config import settings
+from fastapi import HTTPException, Request, status
 from utils.rate_limit import rate_limiter
 
 logger = logging.getLogger(__name__)

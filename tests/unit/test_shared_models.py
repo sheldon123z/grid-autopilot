@@ -4,35 +4,15 @@ from datetime import datetime
 
 import pytest
 
-from shared.models.base import (
-    Coordinates,
-    DeviceStatus,
-    GridBaseModel,
-    MeasurementType,
-    NamedEntity,
-    QualityCode,
-    SwitchPosition,
-    TimeRange,
-    VoltageLevel,
-)
-from shared.models.equipment import (
-    Busbar,
-    Line,
-    Substation,
-    Switch,
-    Transformer,
-)
-from shared.models.measurement import (
-    Measurement,
-    SwitchStatus,
-)
-from shared.models.event import (
-    AlarmEvent,
-    AlarmType,
-    OperationEvent,
-    OperationType,
-)
-from shared.models.base import AlarmSeverity
+from shared.models.base import (AlarmSeverity, Coordinates, DeviceStatus,
+                                GridBaseModel, MeasurementType, NamedEntity,
+                                QualityCode, SwitchPosition, TimeRange,
+                                VoltageLevel)
+from shared.models.equipment import (Busbar, Line, Substation, Switch,
+                                     Transformer)
+from shared.models.event import (AlarmEvent, AlarmType, OperationEvent,
+                                 OperationType)
+from shared.models.measurement import Measurement, SwitchStatus
 
 
 class TestEnumerations:

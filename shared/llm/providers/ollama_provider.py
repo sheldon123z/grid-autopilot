@@ -9,23 +9,17 @@ API Reference: https://github.com/ollama/ollama/blob/main/docs/api.md
 """
 
 import time
+from collections.abc import AsyncIterator, Iterator
 from datetime import datetime
-from typing import Any, AsyncIterator, Dict, Iterator, List, Optional
+from typing import Any, Dict, List, Optional
 
 import httpx
 
 from shared.llm.config import OllamaConfig
-from shared.llm.provider import (
-    GenerationConfig,
-    LLMProvider,
-    LLMProviderError,
-    LLMResponse,
-    Message,
-    MessageRole,
-    ProviderCapabilities,
-    StreamChunk,
-    UsageStats,
-)
+from shared.llm.provider import (GenerationConfig, LLMProvider,
+                                 LLMProviderError, LLMResponse, Message,
+                                 MessageRole, ProviderCapabilities,
+                                 StreamChunk, UsageStats)
 
 
 class OllamaProvider(LLMProvider):
@@ -85,8 +79,8 @@ class OllamaProvider(LLMProvider):
             top_p=config.default_top_p,
         )
 
-        self._sync_client: Optional[httpx.Client] = None
-        self._async_client: Optional[httpx.AsyncClient] = None
+        self._sync_client: httpx.Client | None = None
+        self._async_client: httpx.AsyncClient | None = None
 
     @property
     def provider_name(self) -> str:
@@ -111,7 +105,7 @@ class OllamaProvider(LLMProvider):
             max_context_length=context_size,
         )
 
-    def _get_headers(self) -> Dict[str, str]:
+    def _get_headers(self) -> dict[str, str]:
         """Get request headers."""
         return {
             "Content-Type": "application/json",
@@ -137,12 +131,12 @@ class OllamaProvider(LLMProvider):
 
     def _build_request_body(
         self,
-        messages: List[Message],
+        messages: list[Message],
         config: GenerationConfig,
         stream: bool = False,
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         """Build request body for Ollama OpenAI-compatible API."""
-        body: Dict[str, Any] = {
+        body: dict[str, Any] = {
             "model": self._model,
             "messages": [msg.to_dict() for msg in messages],
             "stream": stream,
@@ -167,7 +161,7 @@ class OllamaProvider(LLMProvider):
             body["response_format"] = config.response_format
 
         # Add Ollama-specific options
-        options: Dict[str, Any] = {}
+        options: dict[str, Any] = {}
         if self._config.num_ctx is not None:
             options["num_ctx"] = self._config.num_ctx
         if self._config.num_gpu is not None:
@@ -188,7 +182,7 @@ class OllamaProvider(LLMProvider):
                 provider=self.provider_name,
                 status_code=404,
             )
-        elif response.status_code >= 400:
+        if response.status_code >= 400:
             error_msg = "Ollama API error"
             try:
                 error_data = response.json()
@@ -203,7 +197,7 @@ class OllamaProvider(LLMProvider):
                 response_body=response.text,
             )
 
-    def _parse_response(self, response_data: Dict[str, Any], latency_ms: float) -> LLMResponse:
+    def _parse_response(self, response_data: dict[str, Any], latency_ms: float) -> LLMResponse:
         """Parse Ollama API response (OpenAI-compatible format)."""
         choice = response_data.get("choices", [{}])[0]
         message = choice.get("message", {})
@@ -226,14 +220,14 @@ class OllamaProvider(LLMProvider):
             latency_ms=latency_ms,
         )
 
-    def _messages_from_prompt(self, prompt: str) -> List[Message]:
+    def _messages_from_prompt(self, prompt: str) -> list[Message]:
         return [Message(role=MessageRole.USER, content=prompt)]
 
     # Synchronous methods
     def generate(
         self,
         prompt: str,
-        config: Optional[GenerationConfig] = None,
+        config: GenerationConfig | None = None,
         **kwargs: Any,
     ) -> LLMResponse:
         messages = self._messages_from_prompt(prompt)
@@ -241,8 +235,8 @@ class OllamaProvider(LLMProvider):
 
     def chat(
         self,
-        messages: List[Message],
-        config: Optional[GenerationConfig] = None,
+        messages: list[Message],
+        config: GenerationConfig | None = None,
         **kwargs: Any,
     ) -> LLMResponse:
         self.validate_messages(messages)
@@ -263,7 +257,7 @@ class OllamaProvider(LLMProvider):
     def stream(
         self,
         prompt: str,
-        config: Optional[GenerationConfig] = None,
+        config: GenerationConfig | None = None,
         **kwargs: Any,
     ) -> Iterator[StreamChunk]:
         messages = self._messages_from_prompt(prompt)
@@ -271,8 +265,8 @@ class OllamaProvider(LLMProvider):
 
     def stream_chat(
         self,
-        messages: List[Message],
-        config: Optional[GenerationConfig] = None,
+        messages: list[Message],
+        config: GenerationConfig | None = None,
         **kwargs: Any,
     ) -> Iterator[StreamChunk]:
         self.validate_messages(messages)
@@ -326,7 +320,7 @@ class OllamaProvider(LLMProvider):
     async def agenerate(
         self,
         prompt: str,
-        config: Optional[GenerationConfig] = None,
+        config: GenerationConfig | None = None,
         **kwargs: Any,
     ) -> LLMResponse:
         messages = self._messages_from_prompt(prompt)
@@ -334,8 +328,8 @@ class OllamaProvider(LLMProvider):
 
     async def achat(
         self,
-        messages: List[Message],
-        config: Optional[GenerationConfig] = None,
+        messages: list[Message],
+        config: GenerationConfig | None = None,
         **kwargs: Any,
     ) -> LLMResponse:
         self.validate_messages(messages)
@@ -356,7 +350,7 @@ class OllamaProvider(LLMProvider):
     async def astream(
         self,
         prompt: str,
-        config: Optional[GenerationConfig] = None,
+        config: GenerationConfig | None = None,
         **kwargs: Any,
     ) -> AsyncIterator[StreamChunk]:
         messages = self._messages_from_prompt(prompt)
@@ -365,8 +359,8 @@ class OllamaProvider(LLMProvider):
 
     async def astream_chat(
         self,
-        messages: List[Message],
-        config: Optional[GenerationConfig] = None,
+        messages: list[Message],
+        config: GenerationConfig | None = None,
         **kwargs: Any,
     ) -> AsyncIterator[StreamChunk]:
         self.validate_messages(messages)
@@ -427,7 +421,7 @@ class OllamaProvider(LLMProvider):
             self._async_client = None
 
     # Ollama-specific methods
-    def list_local_models(self) -> List[Dict[str, Any]]:
+    def list_local_models(self) -> list[dict[str, Any]]:
         """
         List models available locally on Ollama.
 
@@ -439,7 +433,7 @@ class OllamaProvider(LLMProvider):
         self._handle_error(response)
         return response.json().get("models", [])
 
-    async def alist_local_models(self) -> List[Dict[str, Any]]:
+    async def alist_local_models(self) -> list[dict[str, Any]]:
         """
         Async list models available locally on Ollama.
 
@@ -451,7 +445,7 @@ class OllamaProvider(LLMProvider):
         self._handle_error(response)
         return response.json().get("models", [])
 
-    def pull_model(self, model_name: str) -> Dict[str, Any]:
+    def pull_model(self, model_name: str) -> dict[str, Any]:
         """
         Pull/download a model from Ollama registry.
 
@@ -466,7 +460,7 @@ class OllamaProvider(LLMProvider):
         self._handle_error(response)
         return response.json()
 
-    async def apull_model(self, model_name: str) -> Dict[str, Any]:
+    async def apull_model(self, model_name: str) -> dict[str, Any]:
         """
         Async pull/download a model from Ollama registry.
 
@@ -481,7 +475,7 @@ class OllamaProvider(LLMProvider):
         self._handle_error(response)
         return response.json()
 
-    def get_embeddings(self, text: str) -> List[float]:
+    def get_embeddings(self, text: str) -> list[float]:
         """
         Get embeddings for text using Ollama.
 
@@ -499,7 +493,7 @@ class OllamaProvider(LLMProvider):
         self._handle_error(response)
         return response.json().get("embedding", [])
 
-    async def aget_embeddings(self, text: str) -> List[float]:
+    async def aget_embeddings(self, text: str) -> list[float]:
         """
         Async get embeddings for text using Ollama.
 

@@ -8,13 +8,8 @@ import re
 from pathlib import Path
 from typing import Optional
 
-from shared.debt.models import (
-    DebtCategory,
-    DebtItem,
-    DebtSeverity,
-    EffortEstimate,
-)
-
+from shared.debt.models import (DebtCategory, DebtItem, DebtSeverity,
+                                EffortEstimate)
 
 # Patterns for TODO markers with optional attribution
 # Matches: TODO, FIXME, HACK, XXX, BUG, NOTE (with optional author/date)
@@ -49,7 +44,7 @@ class TodoScanner:
 
     def __init__(
         self,
-        markers: Optional[list[str]] = None,
+        markers: list[str] | None = None,
         include_notes: bool = False,
     ):
         """
@@ -105,8 +100,8 @@ class TodoScanner:
         file_path: str,
         line_num: int,
         marker_type: str,
-        attribution: Optional[str],
-        message: Optional[str],
+        attribution: str | None,
+        message: str | None,
         full_line: str,
     ) -> DebtItem:
         """Create a DebtItem from a TODO marker."""

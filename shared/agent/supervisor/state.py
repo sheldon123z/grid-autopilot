@@ -5,7 +5,7 @@ Supervisor 状态定义
 """
 
 from datetime import datetime
-from enum import Enum
+from enum import Enum, StrEnum
 from typing import Annotated, Any, Optional
 from uuid import uuid4
 
@@ -13,7 +13,7 @@ from langgraph.graph.message import AnyMessage, add_messages
 from typing_extensions import TypedDict
 
 
-class SupervisorPhase(str, Enum):
+class SupervisorPhase(StrEnum):
     """Supervisor 执行阶段"""
 
     IDLE = "idle"
@@ -27,7 +27,7 @@ class SupervisorPhase(str, Enum):
     CANCELLED = "cancelled"
 
 
-class AgentExecStatus(str, Enum):
+class AgentExecStatus(StrEnum):
     """单个 Agent 执行状态"""
 
     PENDING = "pending"
@@ -37,7 +37,7 @@ class AgentExecStatus(str, Enum):
     CANCELLED = "cancelled"
 
 
-class TodoItemStatus(str, Enum):
+class TodoItemStatus(StrEnum):
     """TodoList 任务项状态"""
 
     PENDING = "pending"
@@ -57,8 +57,8 @@ class TodoItem(TypedDict, total=False):
     blocked_by: list[str]  # 依赖的 TodoItem ID 列表
     created_at: str
     updated_at: str
-    completed_at: Optional[str]
-    result_summary: Optional[str]
+    completed_at: str | None
+    result_summary: str | None
 
 
 class AgentExecInfo(TypedDict, total=False):
@@ -66,13 +66,13 @@ class AgentExecInfo(TypedDict, total=False):
 
     agent_name: str
     status: AgentExecStatus
-    started_at: Optional[str]
-    completed_at: Optional[str]
-    duration_ms: Optional[int]
+    started_at: str | None
+    completed_at: str | None
+    duration_ms: int | None
     tokens_input: int
     tokens_output: int
-    result_summary: Optional[str]
-    error: Optional[str]
+    result_summary: str | None
+    error: str | None
     retry_count: int
 
 
@@ -80,19 +80,21 @@ class InterventionRequest(TypedDict, total=False):
     """人工干预请求"""
 
     id: str
-    trigger_reason: str  # critical_operation / low_confidence / failures / user_request / llm_suggestion
+    trigger_reason: (
+        str  # critical_operation / low_confidence / failures / user_request / llm_suggestion
+    )
     trigger_type: str  # 具体触发类型
     context_summary: str
     options: list[str]
-    recommended_option: Optional[str]
-    confidence_score: Optional[float]
+    recommended_option: str | None
+    confidence_score: float | None
     urgency: str  # high / medium / low
     created_at: str
     timeout_minutes: int
     resolved: bool
-    user_response: Optional[str]
-    user_comment: Optional[str]
-    resolved_at: Optional[str]
+    user_response: str | None
+    user_comment: str | None
+    resolved_at: str | None
 
 
 def _add_agent_execs(
@@ -100,7 +102,9 @@ def _add_agent_execs(
 ) -> list[AgentExecInfo]:
     """合并 Agent 执行信息列表（按 agent_name 更新或追加）"""
     result = list(existing) if existing else []
-    existing_names = {a.get("agent_name"): i for i, a in enumerate(result) if a.get("agent_name") is not None}
+    existing_names = {
+        a.get("agent_name"): i for i, a in enumerate(result) if a.get("agent_name") is not None
+    }
     for item in new:
         name = item.get("agent_name")
         if name is not None and name in existing_names:
@@ -112,9 +116,7 @@ def _add_agent_execs(
     return result
 
 
-def _add_todo_items(
-    existing: list[TodoItem], new: list[TodoItem]
-) -> list[TodoItem]:
+def _add_todo_items(existing: list[TodoItem], new: list[TodoItem]) -> list[TodoItem]:
     """合并 TodoItem 列表（按 id 更新或追加）"""
     result = list(existing) if existing else []
     existing_ids = {t.get("id"): i for i, t in enumerate(result) if t.get("id") is not None}
@@ -167,23 +169,23 @@ class SupervisorState(TypedDict, total=False):
 
     # === Agent 执行跟踪 ===
     agent_executions: Annotated[list[AgentExecInfo], _add_agent_execs]
-    current_agent: Optional[str]
+    current_agent: str | None
 
     # === TodoList (Deep Research) ===
     todo_items: Annotated[list[TodoItem], _add_todo_items]
 
     # === 人工干预 ===
     interventions: Annotated[list[InterventionRequest], _add_interventions]
-    pending_intervention: Optional[InterventionRequest]
+    pending_intervention: InterventionRequest | None
 
     # === 上下文 ===
-    user_intent: Optional[str]
-    task_complexity: Optional[float]  # 0.0-1.0
+    user_intent: str | None
+    task_complexity: float | None  # 0.0-1.0
     context: dict[str, Any]
 
     # === 结果 ===
-    final_result: Optional[str]
-    error: Optional[str]
+    final_result: str | None
+    error: str | None
 
     # === 时间与指标 ===
     created_at: str
@@ -193,10 +195,10 @@ class SupervisorState(TypedDict, total=False):
 
 
 def create_initial_supervisor_state(
-    session_id: Optional[str] = None,
-    thread_id: Optional[str] = None,
+    session_id: str | None = None,
+    thread_id: str | None = None,
     max_iterations: int = 20,
-    context: Optional[dict[str, Any]] = None,
+    context: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """创建 Supervisor 初始状态"""
     now = datetime.now().isoformat()

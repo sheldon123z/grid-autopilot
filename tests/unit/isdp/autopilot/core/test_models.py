@@ -2,29 +2,16 @@
 Tests for autopilot core models.
 """
 
-import pytest
-
 import sys
+
+import pytest
 
 sys.path.insert(0, "/Users/zhengxiaodong/exps/grid-autopilot/services/isdp/autopilot")
 
-from core.models import (
-    TaskType,
-    TaskScope,
-    TaskDefinition,
-    TaskPriority,
-    FocusArea,
-    PlanStepPhase,
-    PlanStepStatus,
-    PlanStep,
-    ExecutionPlan,
-    ExecutionStatus,
-    ExecutionTrace,
-    CardType,
-    CardData,
-    CruiseMetrics,
-    SessionMetrics,
-)
+from core.models import (CardData, CardType, CruiseMetrics, ExecutionPlan,
+                         ExecutionStatus, ExecutionTrace, FocusArea, PlanStep,
+                         PlanStepPhase, PlanStepStatus, SessionMetrics,
+                         TaskDefinition, TaskPriority, TaskScope, TaskType)
 
 
 class TestTaskType:

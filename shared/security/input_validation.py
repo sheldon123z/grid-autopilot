@@ -139,9 +139,7 @@ def sanitize_content_disposition_filename(filename: str) -> str:
     safe = safe.replace("\\", "\\\\").replace('"', '\\"')
 
     # Truncate for header safety
-    safe = safe[:MAX_CONTENT_DISPOSITION_FILENAME_LENGTH]
-
-    return safe
+    return safe[:MAX_CONTENT_DISPOSITION_FILENAME_LENGTH]
 
 
 def validate_string_input(
@@ -149,7 +147,7 @@ def validate_string_input(
     field_name: str,
     max_length: int = 10000,
     min_length: int = 0,
-    pattern: Optional[str] = None,
+    pattern: str | None = None,
     allow_html: bool = False,
 ) -> str:
     """Validate a string input field.
@@ -203,8 +201,7 @@ def strip_html_tags(text: str) -> str:
         Text with HTML tags removed
     """
     # Remove HTML tags
-    clean = re.sub(r"<[^>]+>", "", text)
-    return clean
+    return re.sub(r"<[^>]+>", "", text)
 
 
 def validate_uuid_format(value: str, field_name: str = "ID") -> str:

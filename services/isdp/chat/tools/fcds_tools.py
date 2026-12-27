@@ -9,17 +9,8 @@ evaluation, explanation, and execution monitoring tools.
 import os
 from typing import Optional
 
-from .base import (
-    BaseTool,
-    HttpToolAdapter,
-    RiskLevel,
-    ToolCategory,
-)
-from .registry import (
-    GridToolRegistry,
-    ToolDefinition,
-    get_tool_registry,
-)
+from .base import BaseTool, HttpToolAdapter, RiskLevel, ToolCategory
+from .registry import GridToolRegistry, ToolDefinition, get_tool_registry
 
 # Per-service endpoints (configurable via environment)
 # Each FCDS sub-service runs on a separate port per CLAUDE.md spec.
@@ -31,7 +22,7 @@ FCDS_EXPLANATION_URL = os.getenv("FCDS_EXPLANATION_URL", "http://localhost:8113"
 FCDS_EXECUTION_URL = os.getenv("FCDS_EXECUTION_URL", "http://localhost:8114")
 
 
-def create_fcds_tools(registry: Optional[GridToolRegistry] = None) -> list[BaseTool]:
+def create_fcds_tools(registry: GridToolRegistry | None = None) -> list[BaseTool]:
     """Create and register all FCDS tools"""
     if registry is None:
         registry = get_tool_registry()

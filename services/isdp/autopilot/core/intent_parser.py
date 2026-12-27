@@ -12,22 +12,10 @@ from uuid import uuid4
 
 from pydantic import ValidationError
 
-from shared.llm import (
-    GenerationConfig,
-    LLMProvider,
-    Message,
-    MessageRole,
-)
+from shared.llm import GenerationConfig, LLMProvider, Message, MessageRole
 
-from .models import (
-    ExpectedOutput,
-    FocusArea,
-    RiskLevel,
-    TaskDefinition,
-    TaskPriority,
-    TaskScope,
-    TaskType,
-)
+from .models import (ExpectedOutput, FocusArea, RiskLevel, TaskDefinition,
+                     TaskPriority, TaskScope, TaskType)
 
 logger = logging.getLogger(__name__)
 
@@ -160,7 +148,7 @@ class IntentParser:
     def __init__(
         self,
         llm_provider: LLMProvider,
-        config: Optional[GenerationConfig] = None,
+        config: GenerationConfig | None = None,
     ) -> None:
         """Initialize the IntentParser.
 
@@ -177,7 +165,7 @@ class IntentParser:
     async def parse(
         self,
         user_input: str,
-        context: Optional[dict[str, Any]] = None,
+        context: dict[str, Any] | None = None,
     ) -> TaskDefinition:
         """Parse user input into a TaskDefinition.
 
@@ -362,7 +350,7 @@ class TaskExtractor:
     context from various sources (knowledge base, history, etc.)
     """
 
-    def __init__(self, llm_provider: Optional[LLMProvider] = None) -> None:
+    def __init__(self, llm_provider: LLMProvider | None = None) -> None:
         """Initialize the TaskExtractor.
 
         Args:
@@ -373,7 +361,7 @@ class TaskExtractor:
     async def enrich(
         self,
         task: TaskDefinition,
-        context: Optional[dict[str, Any]] = None,
+        context: dict[str, Any] | None = None,
     ) -> TaskDefinition:
         """Enrich a task definition with additional context.
 

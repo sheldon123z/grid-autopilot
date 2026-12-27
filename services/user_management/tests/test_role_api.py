@@ -11,14 +11,12 @@ Tests for role and permission management endpoints including:
 """
 
 import pytest
+from database import Base
 from fastapi.testclient import TestClient
+from main import app
+from models.database import Organization, Permission, Role, User
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
-
-from main import app
-from models.database import User, Organization, Role, Permission
-from database import Base
-
 
 # Test database setup
 TEST_DATABASE_URL = "sqlite:///./test_role_api.db"

@@ -4,22 +4,22 @@ Generate comprehensive API implementation status report
 """
 
 import json
-from pathlib import Path
 from collections import defaultdict
 from datetime import datetime
+from pathlib import Path
 
 
 def load_data():
     """Load all analysis data"""
     script_dir = Path(__file__).parent
 
-    with open(script_dir / "backend_endpoints.json", "r") as f:
+    with open(script_dir / "backend_endpoints.json") as f:
         backend = json.load(f)
 
-    with open(script_dir / "frontend_api_analysis.json", "r") as f:
+    with open(script_dir / "frontend_api_analysis.json") as f:
         frontend = json.load(f)
 
-    with open(script_dir / "api_comparison_report.json", "r") as f:
+    with open(script_dir / "api_comparison_report.json") as f:
         comparison = json.load(f)
 
     return backend, frontend, comparison

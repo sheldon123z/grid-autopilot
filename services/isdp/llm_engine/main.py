@@ -19,10 +19,11 @@ import logging
 import os
 import signal
 import sys
+from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from datetime import datetime
 from pathlib import Path
-from typing import Any, AsyncGenerator, Optional
+from typing import Any, Optional
 
 import uvicorn
 from fastapi import Depends, FastAPI, HTTPException, Query
@@ -45,36 +46,19 @@ if not os.environ.get("PYTHONPATH"):
         sys.path.insert(0, str(_service_dir))
 # ==============================================================================
 
+from auth import TokenData, get_current_user_with_org
+from auth.integration_template import setup_service_auth
 from config import ServiceConfig, get_config
-from inference_service import (
-    InferenceService,
-    InferenceError,
-    ModelNotReadyError,
-)
+# Shared infrastructure modules
+from errors import (GridAutopilotError, ServiceUnavailableError,
+                    setup_fastapi_error_handlers)
+from health import HealthChecker
+from inference_service import (InferenceError, InferenceService,
+                               ModelNotReadyError)
 from prompt_manager import PromptManager, TemplateNotFoundError
 from response_parser import ResponseParser
-
-# Shared infrastructure modules
-from errors import (
-    GridAutopilotError,
-    ServiceUnavailableError,
-    setup_fastapi_error_handlers,
-)
-from health import (
-    HealthChecker,
-)
-from telemetry import (
-    setup_tracing,
-    setup_fastapi_tracing,
-    trace_async_function,
-    add_span_attribute,
-)
-from auth import (
-    get_current_user_with_org,
-    TokenData,
-)
-from auth.integration_template import setup_service_auth
-
+from telemetry import (add_span_attribute, setup_fastapi_tracing,
+                       setup_tracing, trace_async_function)
 
 logger = logging.getLogger(__name__)
 
@@ -85,14 +69,14 @@ class CompletionRequest(BaseModel):
 
     model: str = Field(default="default", description="Model to use")
     prompt: str = Field(..., min_length=1, description="Input prompt")
-    max_tokens: Optional[int] = Field(
+    max_tokens: int | None = Field(
         default=None, ge=1, le=32768, description="Maximum tokens to generate"
     )
-    temperature: Optional[float] = Field(
+    temperature: float | None = Field(
         default=None, ge=0.0, le=2.0, description="Sampling temperature"
     )
-    top_p: Optional[float] = Field(default=None, ge=0.0, le=1.0, description="Top-p sampling")
-    stop: Optional[list[str]] = Field(default=None, description="Stop sequences")
+    top_p: float | None = Field(default=None, ge=0.0, le=1.0, description="Top-p sampling")
+    stop: list[str] | None = Field(default=None, description="Stop sequences")
     stream: bool = Field(default=False, description="Stream the response")
 
 
@@ -101,7 +85,7 @@ class ChatMessage(BaseModel):
 
     role: str = Field(..., description="Message role (system, user, assistant)")
     content: str = Field(..., description="Message content")
-    name: Optional[str] = Field(default=None, description="Optional name")
+    name: str | None = Field(default=None, description="Optional name")
 
 
 class ChatCompletionRequest(BaseModel):
@@ -109,14 +93,14 @@ class ChatCompletionRequest(BaseModel):
 
     model: str = Field(default="default", description="Model to use")
     messages: list[ChatMessage] = Field(..., min_length=1, description="Chat messages")
-    max_tokens: Optional[int] = Field(
+    max_tokens: int | None = Field(
         default=None, ge=1, le=32768, description="Maximum tokens to generate"
     )
-    temperature: Optional[float] = Field(
+    temperature: float | None = Field(
         default=None, ge=0.0, le=2.0, description="Sampling temperature"
     )
-    top_p: Optional[float] = Field(default=None, ge=0.0, le=1.0, description="Top-p sampling")
-    stop: Optional[list[str]] = Field(default=None, description="Stop sequences")
+    top_p: float | None = Field(default=None, ge=0.0, le=1.0, description="Top-p sampling")
+    stop: list[str] | None = Field(default=None, description="Stop sequences")
     stream: bool = Field(default=False, description="Stream the response")
 
 
@@ -432,23 +416,22 @@ async def create_completion(request: CompletionRequest) -> dict:
                 generate_stream(),
                 media_type="text/event-stream",
             )
-        else:
-            response = await _inference_service.complete(
-                prompt=request.prompt,
-                max_tokens=request.max_tokens,
-                temperature=request.temperature,
-                top_p=request.top_p,
-                stop=request.stop,
-                stream=False,
-            )
-            _metrics["total_completions"] += 1
-            _metrics["total_latency_ms"] += response.latency_ms
+        response = await _inference_service.complete(
+            prompt=request.prompt,
+            max_tokens=request.max_tokens,
+            temperature=request.temperature,
+            top_p=request.top_p,
+            stop=request.stop,
+            stream=False,
+        )
+        _metrics["total_completions"] += 1
+        _metrics["total_latency_ms"] += response.latency_ms
 
-            # Add response metrics to trace
-            add_span_attribute("response.tokens", response.usage.get("total_tokens", 0))
-            add_span_attribute("response.latency_ms", response.latency_ms)
+        # Add response metrics to trace
+        add_span_attribute("response.tokens", response.usage.get("total_tokens", 0))
+        add_span_attribute("response.latency_ms", response.latency_ms)
 
-            return response.to_dict()
+        return response.to_dict()
 
     except ModelNotReadyError as e:
         _metrics["total_errors"] += 1
@@ -507,23 +490,22 @@ async def create_chat_completion(request: ChatCompletionRequest) -> dict:
                 generate_stream(),
                 media_type="text/event-stream",
             )
-        else:
-            response = await _inference_service.chat(
-                messages=messages,
-                max_tokens=request.max_tokens,
-                temperature=request.temperature,
-                top_p=request.top_p,
-                stop=request.stop,
-                stream=False,
-            )
-            _metrics["total_chat_completions"] += 1
-            _metrics["total_latency_ms"] += response.latency_ms
+        response = await _inference_service.chat(
+            messages=messages,
+            max_tokens=request.max_tokens,
+            temperature=request.temperature,
+            top_p=request.top_p,
+            stop=request.stop,
+            stream=False,
+        )
+        _metrics["total_chat_completions"] += 1
+        _metrics["total_latency_ms"] += response.latency_ms
 
-            # Add response metrics to trace
-            add_span_attribute("response.tokens", response.usage.get("total_tokens", 0))
-            add_span_attribute("response.latency_ms", response.latency_ms)
+        # Add response metrics to trace
+        add_span_attribute("response.tokens", response.usage.get("total_tokens", 0))
+        add_span_attribute("response.latency_ms", response.latency_ms)
 
-            return response.to_dict()
+        return response.to_dict()
 
     except ModelNotReadyError as e:
         _metrics["total_errors"] += 1
@@ -558,7 +540,7 @@ async def list_models() -> dict:
 # Template Management Endpoints
 @app.get("/api/v1/templates", response_model=TemplateListResponse)
 async def list_templates(
-    category: Optional[str] = Query(None, description="Filter by category"),
+    category: str | None = Query(None, description="Filter by category"),
 ) -> TemplateListResponse:
     """List available prompt templates."""
     if _prompt_manager is None:
@@ -599,8 +581,7 @@ async def get_template(
         raise HTTPException(status_code=503, detail="Service not initialized")
 
     try:
-        info = _prompt_manager.get_template_info(template_name)
-        return info
+        return _prompt_manager.get_template_info(template_name)
     except TemplateNotFoundError:
         raise HTTPException(status_code=404, detail=f"Template not found: {template_name}")
 
@@ -621,12 +602,11 @@ async def render_template(
                 **request.variables,
             )
             return {"format": "chat", "messages": messages}
-        else:
-            rendered = _prompt_manager.render(
-                request.template_name,
-                **request.variables,
-            )
-            return {"format": "text", "content": rendered}
+        rendered = _prompt_manager.render(
+            request.template_name,
+            **request.variables,
+        )
+        return {"format": "text", "content": rendered}
 
     except TemplateNotFoundError:
         raise HTTPException(status_code=404, detail=f"Template not found: {request.template_name}")
@@ -639,8 +619,8 @@ async def render_template(
 async def generate_from_template(
     template_name: str,
     variables: dict[str, Any],
-    max_tokens: Optional[int] = Query(None, ge=1, le=32768),
-    temperature: Optional[float] = Query(None, ge=0.0, le=2.0),
+    max_tokens: int | None = Query(None, ge=1, le=32768),
+    temperature: float | None = Query(None, ge=0.0, le=2.0),
 ) -> dict:
     """Render template and generate completion."""
     if _prompt_manager is None or _inference_service is None:

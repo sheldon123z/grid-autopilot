@@ -254,7 +254,8 @@ class TestJWTBenchmarks:
 
     def test_jwt_verify_token_type(self, benchmark):
         """Benchmark token type verification."""
-        from utils.jwt import create_access_token, decode_token, verify_token_type
+        from utils.jwt import (create_access_token, decode_token,
+                               verify_token_type)
 
         # Pre-create and decode token (create_access_token returns tuple)
         user_id = uuid4()
@@ -562,8 +563,9 @@ class TestMemoryBenchmarks:
 
     def test_user_response_memory(self, benchmark):
         """Benchmark memory usage of UserResponse objects."""
-        from models.schemas import UserResponse
         import sys
+
+        from models.schemas import UserResponse
 
         data = {
             "id": uuid4(),

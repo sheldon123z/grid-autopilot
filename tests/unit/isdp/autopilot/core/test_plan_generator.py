@@ -2,24 +2,17 @@
 Tests for plan generator module.
 """
 
-import pytest
-from unittest.mock import AsyncMock, MagicMock
 import json
-
 import sys
+from unittest.mock import AsyncMock, MagicMock
+
+import pytest
 
 sys.path.insert(0, "/Users/zhengxiaodong/exps/grid-autopilot/services/isdp/autopilot")
 
+from core.models import (ExecutionPlan, PlanStep, PlanStepPhase,
+                         PlanStepStatus, TaskDefinition, TaskScope, TaskType)
 from core.plan_generator import PlanGenerator, ReplanHandler
-from core.models import (
-    TaskType,
-    TaskDefinition,
-    TaskScope,
-    PlanStepPhase,
-    PlanStepStatus,
-    PlanStep,
-    ExecutionPlan,
-)
 
 
 class MockLLMResponse:

@@ -12,10 +12,10 @@ def load_data():
     """Load backend and frontend API data"""
     root = Path(__file__).parent
 
-    with open(root / "backend_endpoints.json", "r") as f:
+    with open(root / "backend_endpoints.json") as f:
         backend = json.load(f)
 
-    with open(root / "frontend_api_analysis.json", "r") as f:
+    with open(root / "frontend_api_analysis.json") as f:
         frontend = json.load(f)
 
     return backend, frontend
@@ -26,8 +26,7 @@ def normalize_path(path):
     # Remove trailing slash
     path = path.rstrip("/")
     # Convert path parameters to consistent format
-    path = path.replace("{id}", "{id}").replace("{user_id}", "{id}").replace("{org_id}", "{id}")
-    return path
+    return path.replace("{id}", "{id}").replace("{user_id}", "{id}").replace("{org_id}", "{id}")
 
 
 def normalize_method(method):

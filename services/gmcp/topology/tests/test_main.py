@@ -51,7 +51,11 @@ class TestTopologyAnalysis:
     @pytest.mark.skip(reason="Authentication needs to be mocked")
     def test_compute_embeddings(self, client, sample_graph):
         """Test embedding computation."""
-        payload = {"nodes": sample_graph["nodes"], "edges": sample_graph["edges"], "compute_embeddings": True}
+        payload = {
+            "nodes": sample_graph["nodes"],
+            "edges": sample_graph["edges"],
+            "compute_embeddings": True,
+        }
 
         response = client.post("/api/v1/embeddings", json=payload)
 

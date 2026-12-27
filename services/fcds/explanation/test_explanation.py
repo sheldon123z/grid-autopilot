@@ -4,21 +4,15 @@ FCDS Explanation Service Tests
 测试方案解释服务的功能。
 """
 
-import pytest
 from datetime import datetime
+
+import pytest
 
 from .config import ExplanationConfig
 from .explainer import DecisionExplainer
-from .models import (
-    ComparisonRequest,
-    ExplanationRequest,
-    ExplanationType,
-    ReasoningChainRequest,
-    RiskAnalysisRequest,
-    SeverityLevel,
-)
+from .models import (ComparisonRequest, ExplanationRequest, ExplanationType,
+                     ReasoningChainRequest, RiskAnalysisRequest, SeverityLevel)
 from .reasoning_chain import ReasoningChainBuilder
-
 
 # ============================================================================
 # Test Fixtures
@@ -98,9 +92,7 @@ def test_reasoning_chain_builder_dependencies():
     """测试推理步骤依赖关系"""
     builder = ReasoningChainBuilder()
 
-    step1_id = builder.add_step(
-        description="Step 1", reasoning="Reasoning 1", confidence=0.9
-    )
+    step1_id = builder.add_step(description="Step 1", reasoning="Reasoning 1", confidence=0.9)
 
     step2_id = builder.add_step(
         description="Step 2",
@@ -117,9 +109,7 @@ def test_reasoning_chain_builder_to_graph():
     """测试转换为图结构"""
     builder = ReasoningChainBuilder()
 
-    step1_id = builder.add_step(
-        description="Step 1", reasoning="Reasoning 1", confidence=0.9
-    )
+    step1_id = builder.add_step(description="Step 1", reasoning="Reasoning 1", confidence=0.9)
 
     step2_id = builder.add_step(
         description="Step 2",

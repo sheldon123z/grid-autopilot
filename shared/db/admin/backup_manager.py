@@ -15,7 +15,7 @@ import asyncio
 import logging
 import os
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime, timezone
 from pathlib import Path
 from typing import Optional
 
@@ -32,10 +32,10 @@ class BackupRecord:
     database: str
     filename: str
     status: str  # pending | running | completed | failed
-    started_at: Optional[str] = None
-    completed_at: Optional[str] = None
-    size_bytes: Optional[int] = None
-    error: Optional[str] = None
+    started_at: str | None = None
+    completed_at: str | None = None
+    size_bytes: int | None = None
+    error: str | None = None
     format: str = "custom"  # custom | plain | directory
 
 
@@ -59,7 +59,7 @@ def list_backups() -> list[BackupRecord]:
     )
 
 
-def get_backup(backup_id: str) -> Optional[BackupRecord]:
+def get_backup(backup_id: str) -> BackupRecord | None:
     """Return a specific backup record by ID."""
     return _backup_registry.get(backup_id)
 
@@ -69,7 +69,7 @@ async def trigger_backup(
     port: int = 5432,
     user: str = "grid_user",
     database: str = "grid_autopilot",
-    password: Optional[str] = None,
+    password: str | None = None,
     fmt: str = "custom",
 ) -> BackupRecord:
     """
@@ -89,7 +89,7 @@ async def trigger_backup(
     import uuid
 
     backup_id = str(uuid.uuid4())[:8]
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     timestamp = now.strftime("%Y%m%d_%H%M%S")
 
     ext_map = {"custom": "dump", "plain": "sql", "directory": "dir"}
@@ -120,7 +120,7 @@ async def _run_pg_dump(
     port: int,
     user: str,
     database: str,
-    password: Optional[str],
+    password: str | None,
     fmt: str,
 ) -> None:
     """Execute pg_dump as a subprocess and update the record."""
@@ -131,11 +131,15 @@ async def _run_pg_dump(
 
     cmd = [
         "pg_dump",
-        "-h", host,
-        "-p", str(port),
-        "-U", user,
+        "-h",
+        host,
+        "-p",
+        str(port),
+        "-U",
+        user,
         fmt_flag,
-        "-f", str(filepath),
+        "-f",
+        str(filepath),
         database,
     ]
 
@@ -154,22 +158,22 @@ async def _run_pg_dump(
 
         if proc.returncode == 0:
             record.status = "completed"
-            record.completed_at = datetime.now(timezone.utc).isoformat()
+            record.completed_at = datetime.now(UTC).isoformat()
             if filepath.exists():
                 record.size_bytes = filepath.stat().st_size
             logger.info("Backup completed: %s (%s bytes)", record.filename, record.size_bytes)
         else:
             record.status = "failed"
             record.error = stderr.decode()[:500]
-            record.completed_at = datetime.now(timezone.utc).isoformat()
+            record.completed_at = datetime.now(UTC).isoformat()
             logger.error("Backup failed: %s — %s", record.filename, record.error)
     except FileNotFoundError:
         record.status = "failed"
         record.error = "pg_dump not found. Ensure PostgreSQL client tools are installed."
-        record.completed_at = datetime.now(timezone.utc).isoformat()
+        record.completed_at = datetime.now(UTC).isoformat()
         logger.error("pg_dump not found")
     except Exception as exc:
         record.status = "failed"
         record.error = str(exc)[:500]
-        record.completed_at = datetime.now(timezone.utc).isoformat()
+        record.completed_at = datetime.now(UTC).isoformat()
         logger.error("Backup error: %s", exc)

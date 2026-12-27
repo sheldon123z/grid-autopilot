@@ -9,7 +9,7 @@ and recommendation formulation.
 import json
 import logging
 from datetime import datetime
-from enum import Enum
+from enum import Enum, StrEnum
 from typing import Annotated, Any, Optional
 from uuid import uuid4
 
@@ -22,14 +22,9 @@ from shared.agent.core import AgentStatus, add_errors
 from shared.agent.graphs import PhaseMachineBuilder
 from shared.llm import LLMProvider
 
-from .utils import (
-    build_completion_node,
-    build_failure_node,
-    call_llm_for_analysis,
-    create_base_state,
-    format_context_for_prompt,
-    increment_iteration,
-)
+from .utils import (build_completion_node, build_failure_node,
+                    call_llm_for_analysis, create_base_state,
+                    format_context_for_prompt, increment_iteration)
 
 logger = logging.getLogger(__name__)
 
@@ -69,7 +64,7 @@ class DecisionRecommendation(BaseModel):
     metadata: dict[str, Any] = Field(default_factory=dict)
 
 
-class DecisionPhase(str, Enum):
+class DecisionPhase(StrEnum):
     """Phases of the decision process."""
 
     INITIALIZATION = "initialization"
@@ -112,7 +107,7 @@ class DecisionState(TypedDict, total=False):
     options: list[dict[str, Any]]
     evaluation_results: dict[str, Any]
     risk_analysis: dict[str, Any]
-    recommendation: Optional[dict[str, Any]]
+    recommendation: dict[str, Any] | None
 
 
 # =============================================================================
@@ -129,7 +124,7 @@ async def gather_context(
     logger.info(f"Gathering context for {len(equipment_ids)} equipment")
     return {
         "current_status": {
-            "equipment_states": {eid: "normal" for eid in equipment_ids},
+            "equipment_states": dict.fromkeys(equipment_ids, "normal"),
             "system_load_percent": 75.5,
             "available_reserve_mw": 150.0,
         },
@@ -185,8 +180,18 @@ async def analyze_option_risk(option_id: str, actions: list[str]) -> dict[str, A
         "option_id": option_id,
         "risk_score": 0.3,
         "risk_level": "low",
-        "risk_factors": [{"factor": "switching_complexity", "severity": "low", "description": "Standard switching sequence"}],
-        "mitigations": ["Verify breaker status before switching", "Confirm load levels before transfer", "Have backup plan ready"],
+        "risk_factors": [
+            {
+                "factor": "switching_complexity",
+                "severity": "low",
+                "description": "Standard switching sequence",
+            }
+        ],
+        "mitigations": [
+            "Verify breaker status before switching",
+            "Confirm load levels before transfer",
+            "Have backup plan ready",
+        ],
         "safety_score": 0.85,
         "environmental_impact": "minimal",
         "analysis_timestamp": datetime.now().isoformat(),
@@ -201,9 +206,18 @@ async def check_policies(option_id: str, actions: list[str]) -> dict[str, Any]:
         "option_id": option_id,
         "compliant": True,
         "violations": [],
-        "warnings": [{"code": "WARN-001", "message": "Action may require coordination with adjacent area", "severity": "info"}],
+        "warnings": [
+            {
+                "code": "WARN-001",
+                "message": "Action may require coordination with adjacent area",
+                "severity": "info",
+            }
+        ],
         "approvals_required": [],
-        "relevant_procedures": ["OP-101: Standard Switching Procedures", "OP-203: Load Transfer Guidelines"],
+        "relevant_procedures": [
+            "OP-101: Standard Switching Procedures",
+            "OP-203: Load Transfer Guidelines",
+        ],
         "check_timestamp": datetime.now().isoformat(),
     }
 
@@ -234,7 +248,12 @@ def _generate_default_options(decision_id: str) -> list[DecisionOption]:
             id=f"{decision_id}-opt2",
             name="Thorough Restoration",
             description="Complete restoration with inspection",
-            actions=["Isolate faulted section", "Inspect affected equipment", "Repair if possible", "Restore through normal path"],
+            actions=[
+                "Isolate faulted section",
+                "Inspect affected equipment",
+                "Repair if possible",
+                "Restore through normal path",
+            ],
             estimated_duration_minutes=120,
             resource_requirements=["switching_operator", "line_crew", "inspector"],
             risk_level="low",
@@ -245,7 +264,11 @@ def _generate_default_options(decision_id: str) -> list[DecisionOption]:
             id=f"{decision_id}-opt3",
             name="Load Transfer",
             description="Transfer load to adjacent feeders",
-            actions=["Open affected feeder", "Close inter-tie switches", "Balance load across feeders"],
+            actions=[
+                "Open affected feeder",
+                "Close inter-tie switches",
+                "Balance load across feeders",
+            ],
             estimated_duration_minutes=45,
             resource_requirements=["switching_operator", "dispatcher"],
             risk_level="medium",
@@ -336,7 +359,9 @@ async def context_gathering_node(state: DecisionState) -> dict[str, Any]:
     logger.info(f"Gathering context for {len(equipment_ids)} equipment")
 
     try:
-        context_result = await gather_context.ainvoke({"equipment_ids": equipment_ids, "include_history": True})
+        context_result = await gather_context.ainvoke(
+            {"equipment_ids": equipment_ids, "include_history": True}
+        )
         return {
             "phase": DecisionPhase.OPTION_GENERATION,
             "decision_context": {**decision_context, **context_result},
@@ -344,10 +369,13 @@ async def context_gathering_node(state: DecisionState) -> dict[str, Any]:
         }
     except Exception as e:
         logger.error(f"Context gathering failed: {e}")
-        return {"errors": [f"Context gathering error: {str(e)}"], "phase": DecisionPhase.OPTION_GENERATION}
+        return {
+            "errors": [f"Context gathering error: {str(e)}"],
+            "phase": DecisionPhase.OPTION_GENERATION,
+        }
 
 
-def _create_option_generation_node(llm_provider: Optional[LLMProvider] = None):
+def _create_option_generation_node(llm_provider: LLMProvider | None = None):
     """Create the option generation node."""
 
     async def option_generation_node(state: DecisionState) -> dict[str, Any]:
@@ -377,7 +405,9 @@ def _create_option_generation_node(llm_provider: Optional[LLMProvider] = None):
 
 Generate feasible options."""
 
-                _, parsed = await call_llm_for_analysis(llm_provider, OPTION_GENERATION_PROMPT, user_msg, temperature=0.5)
+                _, parsed = await call_llm_for_analysis(
+                    llm_provider, OPTION_GENERATION_PROMPT, user_msg, temperature=0.5
+                )
                 if parsed:
                     for i, opt in enumerate(parsed.get("options", [])):
                         options.append(
@@ -386,7 +416,9 @@ Generate feasible options."""
                                 name=opt.get("name", f"Option {i+1}"),
                                 description=opt.get("description", ""),
                                 actions=opt.get("actions", []),
-                                estimated_duration_minutes=opt.get("estimated_duration_minutes", 30),
+                                estimated_duration_minutes=opt.get(
+                                    "estimated_duration_minutes", 30
+                                ),
                                 resource_requirements=opt.get("resource_requirements", []),
                                 risk_level=opt.get("risk_level", "medium"),
                                 benefits=opt.get("benefits", []),
@@ -421,8 +453,12 @@ async def option_evaluation_node(state: DecisionState) -> dict[str, Any]:
         actions = option_dict.get("actions", [])
 
         try:
-            sim_result = await simulate_option.ainvoke({"option_id": option_id, "actions": actions, "parameters": {}})
-            policy_result = await check_policies.ainvoke({"option_id": option_id, "actions": actions})
+            sim_result = await simulate_option.ainvoke(
+                {"option_id": option_id, "actions": actions, "parameters": {}}
+            )
+            policy_result = await check_policies.ainvoke(
+                {"option_id": option_id, "actions": actions}
+            )
 
             feasible = sim_result.get("feasible", False)
             compliant = policy_result.get("compliant", False)
@@ -438,12 +474,23 @@ async def option_evaluation_node(state: DecisionState) -> dict[str, Any]:
                 resource_score = max(0, 1 - (len(option_dict.get("resource_requirements", [])) / 5))
                 score = (duration_score + risk_score + resource_score) / 3
 
-            evaluation_results[option_id] = {"feasible": feasible, "compliant": compliant, "score": score, "simulation": sim_result, "policy": policy_result}
+            evaluation_results[option_id] = {
+                "feasible": feasible,
+                "compliant": compliant,
+                "score": score,
+                "simulation": sim_result,
+                "policy": policy_result,
+            }
             option_dict["score"] = score
 
         except Exception as e:
             logger.warning(f"Error evaluating option {option_id}: {e}")
-            evaluation_results[option_id] = {"feasible": False, "compliant": False, "score": 0.0, "error": str(e)}
+            evaluation_results[option_id] = {
+                "feasible": False,
+                "compliant": False,
+                "score": 0.0,
+                "error": str(e),
+            }
 
     return {
         "phase": DecisionPhase.RISK_ANALYSIS,
@@ -464,13 +511,19 @@ async def risk_analysis_node(state: DecisionState) -> dict[str, Any]:
     for option in sorted_options:
         option_id = option.get("id", "unknown")
         try:
-            result = await analyze_option_risk.ainvoke({"option_id": option_id, "actions": option.get("actions", [])})
+            result = await analyze_option_risk.ainvoke(
+                {"option_id": option_id, "actions": option.get("actions", [])}
+            )
             risk_analysis[option_id] = result
         except Exception as e:
             logger.warning(f"Risk analysis failed for {option_id}: {e}")
             risk_analysis[option_id] = {"risk_score": 0.5, "risk_level": "unknown", "error": str(e)}
 
-    return {"phase": DecisionPhase.RECOMMENDATION, "risk_analysis": risk_analysis, **increment_iteration(state)}
+    return {
+        "phase": DecisionPhase.RECOMMENDATION,
+        "risk_analysis": risk_analysis,
+        **increment_iteration(state),
+    }
 
 
 async def recommendation_node(state: DecisionState) -> dict[str, Any]:
@@ -480,11 +533,20 @@ async def recommendation_node(state: DecisionState) -> dict[str, Any]:
     risk_analysis = state.get("risk_analysis", {})
     evaluation_results = state.get("evaluation_results", {})
 
-    feasible_options = [o for o in options if evaluation_results.get(o.get("id", ""), {}).get("feasible", False) and o.get("score", 0) > 0]
+    feasible_options = [
+        o
+        for o in options
+        if evaluation_results.get(o.get("id", ""), {}).get("feasible", False)
+        and o.get("score", 0) > 0
+    ]
 
     if not feasible_options:
         logger.warning("No feasible options found")
-        return {"phase": DecisionPhase.FAILED, "status": AgentStatus.FAILED, "errors": ["No feasible options available"]}
+        return {
+            "phase": DecisionPhase.FAILED,
+            "status": AgentStatus.FAILED,
+            "errors": ["No feasible options available"],
+        }
 
     best_option_dict = max(feasible_options, key=lambda o: o.get("score", 0))
     best_option = DecisionOption(**best_option_dict)
@@ -499,23 +561,38 @@ async def recommendation_node(state: DecisionState) -> dict[str, Any]:
         confidence=best_option.score,
         alternatives=alternatives[:2],
         risk_mitigation=risk_info.get("mitigations", []),
-        success_criteria=["Power restored to all customers", "No equipment overloads", "Voltage within limits"],
+        success_criteria=[
+            "Power restored to all customers",
+            "No equipment overloads",
+            "Voltage within limits",
+        ],
         monitoring_points=["Feeder loading", "Voltage levels", "Customer complaints"],
-        metadata={"evaluation_results": evaluation_results.get(best_option.id, {}), "risk_analysis": risk_info},
+        metadata={
+            "evaluation_results": evaluation_results.get(best_option.id, {}),
+            "risk_analysis": risk_info,
+        },
     )
 
     logger.info(f"Recommendation prepared: {best_option.name} (score: {best_option.score:.2f})")
 
-    return {"phase": DecisionPhase.EXPLANATION, "recommendation": recommendation.model_dump(), **increment_iteration(state)}
+    return {
+        "phase": DecisionPhase.EXPLANATION,
+        "recommendation": recommendation.model_dump(),
+        **increment_iteration(state),
+    }
 
 
-def _create_explanation_node(llm_provider: Optional[LLMProvider] = None):
+def _create_explanation_node(llm_provider: LLMProvider | None = None):
     """Create the explanation generation node."""
 
     async def explanation_node(state: DecisionState) -> dict[str, Any]:
         recommendation_dict = state.get("recommendation")
         if recommendation_dict is None:
-            return {"phase": DecisionPhase.FAILED, "status": AgentStatus.FAILED, "errors": ["No recommendation to explain"]}
+            return {
+                "phase": DecisionPhase.FAILED,
+                "status": AgentStatus.FAILED,
+                "errors": ["No recommendation to explain"],
+            }
 
         problem_statement = state.get("problem_statement", "")
         constraints = state.get("constraints", [])
@@ -526,7 +603,9 @@ def _create_explanation_node(llm_provider: Optional[LLMProvider] = None):
 
         if llm_provider is not None:
             try:
-                alternatives_summary = [{"name": alt.name, "score": alt.score} for alt in recommendation.alternatives]
+                alternatives_summary = [
+                    {"name": alt.name, "score": alt.score} for alt in recommendation.alternatives
+                ]
                 user_msg = f"""Explain this decision recommendation:
 
 ## Problem
@@ -556,7 +635,9 @@ def _create_explanation_node(llm_provider: Optional[LLMProvider] = None):
 
 Explain why this option was recommended."""
 
-                _, parsed = await call_llm_for_analysis(llm_provider, EXPLANATION_PROMPT, user_msg, max_tokens=1500)
+                _, parsed = await call_llm_for_analysis(
+                    llm_provider, EXPLANATION_PROMPT, user_msg, max_tokens=1500
+                )
                 if parsed:
                     recommendation.rationale = parsed.get("rationale", "")
                     recommendation.llm_reasoning = parsed.get("reasoning_chain", "")
@@ -589,8 +670,8 @@ Explain why this option was recommended."""
 
 
 def create_decision_graph(
-    llm_provider: Optional[LLMProvider] = None,
-    checkpointer: Optional[Any] = None,
+    llm_provider: LLMProvider | None = None,
+    checkpointer: Any | None = None,
 ):
     """Create and compile the decision LangGraph."""
     builder = PhaseMachineBuilder(DecisionState, DecisionPhase)
@@ -599,18 +680,44 @@ def create_decision_graph(
     builder.add_phase(
         DecisionPhase.INITIALIZATION,
         initialization_node,
-        conditional=lambda s: DecisionPhase.FAILED if s.get("status") == AgentStatus.FAILED else DecisionPhase.CONTEXT_GATHERING,
+        conditional=lambda s: (
+            DecisionPhase.FAILED
+            if s.get("status") == AgentStatus.FAILED
+            else DecisionPhase.CONTEXT_GATHERING
+        ),
     )
-    builder.add_phase(DecisionPhase.CONTEXT_GATHERING, context_gathering_node, next_phase=DecisionPhase.OPTION_GENERATION)
-    builder.add_phase(DecisionPhase.OPTION_GENERATION, _create_option_generation_node(llm_provider), next_phase=DecisionPhase.OPTION_EVALUATION)
-    builder.add_phase(DecisionPhase.OPTION_EVALUATION, option_evaluation_node, next_phase=DecisionPhase.RISK_ANALYSIS)
-    builder.add_phase(DecisionPhase.RISK_ANALYSIS, risk_analysis_node, next_phase=DecisionPhase.RECOMMENDATION)
+    builder.add_phase(
+        DecisionPhase.CONTEXT_GATHERING,
+        context_gathering_node,
+        next_phase=DecisionPhase.OPTION_GENERATION,
+    )
+    builder.add_phase(
+        DecisionPhase.OPTION_GENERATION,
+        _create_option_generation_node(llm_provider),
+        next_phase=DecisionPhase.OPTION_EVALUATION,
+    )
+    builder.add_phase(
+        DecisionPhase.OPTION_EVALUATION,
+        option_evaluation_node,
+        next_phase=DecisionPhase.RISK_ANALYSIS,
+    )
+    builder.add_phase(
+        DecisionPhase.RISK_ANALYSIS, risk_analysis_node, next_phase=DecisionPhase.RECOMMENDATION
+    )
     builder.add_phase(
         DecisionPhase.RECOMMENDATION,
         recommendation_node,
-        conditional=lambda s: DecisionPhase.FAILED if s.get("status") == AgentStatus.FAILED else DecisionPhase.EXPLANATION,
+        conditional=lambda s: (
+            DecisionPhase.FAILED
+            if s.get("status") == AgentStatus.FAILED
+            else DecisionPhase.EXPLANATION
+        ),
     )
-    builder.add_phase(DecisionPhase.EXPLANATION, _create_explanation_node(llm_provider), next_phase=DecisionPhase.COMPLETED)
+    builder.add_phase(
+        DecisionPhase.EXPLANATION,
+        _create_explanation_node(llm_provider),
+        next_phase=DecisionPhase.COMPLETED,
+    )
 
     builder.add_terminal_phase(DecisionPhase.COMPLETED, build_completion_node())
     builder.add_terminal_phase(DecisionPhase.FAILED, build_failure_node())
@@ -622,11 +729,11 @@ def create_decision_graph(
 def create_initial_decision_state(
     decision_id: str,
     problem_statement: str,
-    constraints: Optional[list[str]] = None,
-    objectives: Optional[list[str]] = None,
-    equipment_ids: Optional[list[str]] = None,
+    constraints: list[str] | None = None,
+    objectives: list[str] | None = None,
+    equipment_ids: list[str] | None = None,
     max_iterations: int = 15,
-    context: Optional[dict[str, Any]] = None,
+    context: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Create an initial state for the decision graph."""
     decision_context = context.copy() if context else {}
@@ -651,11 +758,11 @@ def create_initial_decision_state(
 async def run_decision(
     decision_id: str,
     problem_statement: str,
-    constraints: Optional[list[str]] = None,
-    objectives: Optional[list[str]] = None,
-    equipment_ids: Optional[list[str]] = None,
-    llm_provider: Optional[LLMProvider] = None,
-    thread_id: Optional[str] = None,
+    constraints: list[str] | None = None,
+    objectives: list[str] | None = None,
+    equipment_ids: list[str] | None = None,
+    llm_provider: LLMProvider | None = None,
+    thread_id: str | None = None,
 ) -> DecisionRecommendation:
     """Run a complete decision workflow."""
     graph = create_decision_graph(llm_provider=llm_provider)
@@ -675,7 +782,11 @@ async def run_decision(
         return DecisionRecommendation(**result_dict)
     return DecisionRecommendation(
         decision_id=decision_id,
-        recommended_option=DecisionOption(id="none", name="No recommendation", description="Decision process did not complete successfully"),
+        recommended_option=DecisionOption(
+            id="none",
+            name="No recommendation",
+            description="Decision process did not complete successfully",
+        ),
         confidence=0.0,
         rationale="Decision process failed - see errors for details",
     )

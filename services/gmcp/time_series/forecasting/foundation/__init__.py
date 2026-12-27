@@ -6,7 +6,7 @@ Foundation Models for Time Series Forecasting
 - Chronos: Amazon 概率预测基础模型
 """
 
-from forecasting.foundation.timesfm_forecaster import TimesFMForecaster
 from forecasting.foundation.chronos_forecaster import ChronosForecaster
+from forecasting.foundation.timesfm_forecaster import TimesFMForecaster
 
 __all__ = ["TimesFMForecaster", "ChronosForecaster"]

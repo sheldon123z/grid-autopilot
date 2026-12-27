@@ -16,34 +16,36 @@ Note: These tests use standalone Pydantic models and FastAPI routes
 to avoid complex import dependencies from the actual service.
 """
 
-import pytest
 import sys
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime, timezone
 from pathlib import Path
 from typing import Any, Optional
 from unittest.mock import AsyncMock, MagicMock
 from uuid import uuid4
 
-from fastapi import APIRouter, Depends, FastAPI, HTTPException, WebSocket, WebSocketDisconnect
+import pytest
+from fastapi import (APIRouter, Depends, FastAPI, HTTPException, WebSocket,
+                     WebSocketDisconnect)
 from fastapi.testclient import TestClient
 from pydantic import BaseModel, Field
-
 
 # ========== Request/Response Models (Copied for isolation) ==========
 
 
 class AgentRunRequest(BaseModel):
     """Request to run agent (non-streaming)"""
+
     message: str = Field(..., max_length=10000, description="User message")
-    session_id: Optional[str] = Field(None, description="Session ID")
-    context: Optional[dict[str, Any]] = Field(None, description="Additional context")
+    session_id: str | None = Field(None, description="Session ID")
+    context: dict[str, Any] | None = Field(None, description="Additional context")
 
 
 class AgentRunResponse(BaseModel):
     """Agent run response"""
+
     session_id: str
-    result: Optional[str] = None
+    result: str | None = None
     messages: list[dict[str, Any]] = Field(default_factory=list)
     tool_calls: list[dict[str, Any]] = Field(default_factory=list)
     duration_ms: int = 0
@@ -52,25 +54,28 @@ class AgentRunResponse(BaseModel):
 
 class AgentStateResponse(BaseModel):
     """Agent state response"""
+
     session_id: str
     phase: str
     iteration: int
-    current_agent: Optional[str] = None
+    current_agent: str | None = None
     agent_executions: list[dict[str, Any]] = Field(default_factory=list)
     todo_items: list[dict[str, Any]] = Field(default_factory=list)
-    pending_intervention: Optional[dict[str, Any]] = None
+    pending_intervention: dict[str, Any] | None = None
     total_tokens: dict[str, int] = Field(default_factory=dict)
 
 
 class InterventionResolveRequest(BaseModel):
     """Request to resolve a human intervention"""
+
     intervention_id: str = Field(..., description="Intervention ID")
     selected_option: str = Field(..., description="Selected option")
-    comment: Optional[str] = Field(None, description="Optional comment")
+    comment: str | None = Field(None, description="Optional comment")
 
 
 class InterventionResolveResponse(BaseModel):
     """Intervention resolve response"""
+
     success: bool
     intervention_id: str
     message: str
@@ -78,13 +83,15 @@ class InterventionResolveResponse(BaseModel):
 
 class CancelResponse(BaseModel):
     """Cancel execution response"""
+
     success: bool
     session_id: str
-    partial_results: Optional[str] = None
+    partial_results: str | None = None
 
 
 class AgentHistoryResponse(BaseModel):
     """Agent execution history"""
+
     session_id: str
     audit_logs: list[dict[str, Any]] = Field(default_factory=list)
     interventions: list[dict[str, Any]] = Field(default_factory=list)
@@ -93,11 +100,13 @@ class AgentHistoryResponse(BaseModel):
 
 class TodoListResponse(BaseModel):
     """TodoList response"""
+
     lists: list[dict[str, Any]] = Field(default_factory=list)
 
 
 class AgentHealthResponse(BaseModel):
     """Agent system health"""
+
     status: str
     components: dict[str, str] = Field(default_factory=dict)
     active_sessions: int = 0
@@ -341,12 +350,14 @@ def create_test_router(mock_repo):
         async def send_event(event_type: str, payload: dict):
             nonlocal sequence
             sequence += 1
-            await websocket.send_json({
-                "type": event_type,
-                "payload": payload,
-                "sequence": sequence,
-                "timestamp": datetime.now(timezone.utc).isoformat(),
-            })
+            await websocket.send_json(
+                {
+                    "type": event_type,
+                    "payload": payload,
+                    "sequence": sequence,
+                    "timestamp": datetime.now(UTC).isoformat(),
+                }
+            )
 
         try:
             await send_event("connected", {"session_id": session_id})
@@ -361,21 +372,30 @@ def create_test_router(mock_repo):
                         await send_event("error", {"message": "Empty message"})
                         continue
 
-                    await send_event("progress", {
-                        "phase": "analyzing",
-                        "message": "正在分析...",
-                    })
-                    await send_event("text", {
-                        "content": f"收到: {message}",
-                        "agent": "supervisor",
-                    })
+                    await send_event(
+                        "progress",
+                        {
+                            "phase": "analyzing",
+                            "message": "正在分析...",
+                        },
+                    )
+                    await send_event(
+                        "text",
+                        {
+                            "content": f"收到: {message}",
+                            "agent": "supervisor",
+                        },
+                    )
                     await send_event("done", {"session_id": session_id})
 
                 elif msg_type == "cancel_request":
-                    await send_event("done", {
-                        "session_id": session_id,
-                        "cancelled": True,
-                    })
+                    await send_event(
+                        "done",
+                        {
+                            "session_id": session_id,
+                            "cancelled": True,
+                        },
+                    )
                     break
 
                 elif msg_type == "ping":
@@ -396,59 +416,67 @@ def mock_agent_repo():
     repo = AsyncMock()
 
     repo.create_agent_session = AsyncMock(return_value={"id": "sess-001"})
-    repo.get_agent_session = AsyncMock(return_value={
-        "id": "sess-001",
-        "user_id": "user-001",
-        "agent_mode": True,
-        "supervisor_state": {
-            "phase": "executing",
-            "iteration": 2,
-            "current_agent": "deep_research",
-            "agent_executions": [
-                {"agent_name": "deep_research", "status": "running"}
-            ],
-        },
-        "total_tokens_input": 1500,
-        "total_tokens_output": 800,
-    })
+    repo.get_agent_session = AsyncMock(
+        return_value={
+            "id": "sess-001",
+            "user_id": "user-001",
+            "agent_mode": True,
+            "supervisor_state": {
+                "phase": "executing",
+                "iteration": 2,
+                "current_agent": "deep_research",
+                "agent_executions": [{"agent_name": "deep_research", "status": "running"}],
+            },
+            "total_tokens_input": 1500,
+            "total_tokens_output": 800,
+        }
+    )
 
     repo.insert_audit_log = AsyncMock()
-    repo.get_audit_logs_by_session = AsyncMock(return_value=[
-        {
-            "trace_id": "trace-001",
-            "caller_agent": "supervisor",
-            "callee_agent": "deep_research",
-            "status": "completed",
-        }
-    ])
+    repo.get_audit_logs_by_session = AsyncMock(
+        return_value=[
+            {
+                "trace_id": "trace-001",
+                "caller_agent": "supervisor",
+                "callee_agent": "deep_research",
+                "status": "completed",
+            }
+        ]
+    )
 
-    repo.get_pending_interventions = AsyncMock(return_value=[
-        {
-            "id": "int-001",
-            "session_id": "sess-001",
-            "trigger_reason": "critical_operation",
-            "options": ["confirm", "cancel"],
-        }
-    ])
+    repo.get_pending_interventions = AsyncMock(
+        return_value=[
+            {
+                "id": "int-001",
+                "session_id": "sess-001",
+                "trigger_reason": "critical_operation",
+                "options": ["confirm", "cancel"],
+            }
+        ]
+    )
     repo.resolve_intervention = AsyncMock(return_value={"id": "int-001"})
 
-    repo.get_session_todo_lists = AsyncMock(return_value=[
-        {"id": "list-001", "name": "Research Tasks"}
-    ])
-    repo.get_todo_list_with_items = AsyncMock(return_value={
-        "id": "list-001",
-        "name": "Research Tasks",
-        "items": [
-            {"id": "item-001", "description": "Task 1", "status": "completed"},
-            {"id": "item-002", "description": "Task 2", "status": "in_progress"},
-        ],
-    })
+    repo.get_session_todo_lists = AsyncMock(
+        return_value=[{"id": "list-001", "name": "Research Tasks"}]
+    )
+    repo.get_todo_list_with_items = AsyncMock(
+        return_value={
+            "id": "list-001",
+            "name": "Research Tasks",
+            "items": [
+                {"id": "item-001", "description": "Task 1", "status": "completed"},
+                {"id": "item-002", "description": "Task 2", "status": "in_progress"},
+            ],
+        }
+    )
 
-    repo.get_active_config = AsyncMock(return_value={
-        "config_key": "supervisor",
-        "config_data": {"max_iterations": 10},
-        "version": 3,
-    })
+    repo.get_active_config = AsyncMock(
+        return_value={
+            "config_key": "supervisor",
+            "config_data": {"max_iterations": 10},
+            "version": 3,
+        }
+    )
     repo.save_config = AsyncMock(return_value={"version": 4})
 
     return repo
@@ -684,7 +712,13 @@ class TestHealthEndpoint:
         response = client.get("/api/v1/agent/health")
 
         data = response.json()
-        expected = ["supervisor", "deep_research", "knowledge_retrieval", "brainstorm", "checkpointer"]
+        expected = [
+            "supervisor",
+            "deep_research",
+            "knowledge_retrieval",
+            "brainstorm",
+            "checkpointer",
+        ]
         for comp in expected:
             assert comp in data["components"]
 

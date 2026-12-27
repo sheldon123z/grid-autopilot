@@ -8,15 +8,9 @@ import logging
 from typing import Any, Optional
 
 from ..models.rule import RuleSeverity, RuleType
-from ..models.ticket import (
-    FieldSuggestion,
-    FieldType,
-    FieldValidationResult,
-    OperationSequence,
-    OperationStep,
-    TicketField,
-    TicketValidation,
-)
+from ..models.ticket import (FieldSuggestion, FieldType, FieldValidationResult,
+                             OperationSequence, OperationStep, TicketField,
+                             TicketValidation)
 from ..models.violation import Violation, ViolationReport
 from .engine import RuleEngine
 
@@ -26,7 +20,7 @@ logger = logging.getLogger(__name__)
 class SequenceValidator:
     """Validates operation sequences against safety rules."""
 
-    def __init__(self, engine: Optional[RuleEngine] = None):
+    def __init__(self, engine: RuleEngine | None = None):
         """Initialize sequence validator.
 
         Args:
@@ -37,7 +31,7 @@ class SequenceValidator:
     def validate(
         self,
         sequence: OperationSequence,
-        context: Optional[dict[str, Any]] = None,
+        context: dict[str, Any] | None = None,
     ) -> ViolationReport:
         """Validate an operation sequence.
 
@@ -326,7 +320,7 @@ class TicketValidator:
         "sf6_pressure_mpa": (0.3, 0.8),
     }
 
-    def __init__(self, engine: Optional[RuleEngine] = None):
+    def __init__(self, engine: RuleEngine | None = None):
         """Initialize ticket validator.
 
         Args:
@@ -338,7 +332,7 @@ class TicketValidator:
         self,
         ticket: dict[str, Any],
         ticket_type: str,
-        context: Optional[dict[str, Any]] = None,
+        context: dict[str, Any] | None = None,
     ) -> TicketValidation:
         """Validate a ticket for completeness and validity.
 
@@ -530,7 +524,7 @@ class TicketValidator:
         field: TicketField,
         ticket: dict[str, Any],
         context: dict[str, Any],
-    ) -> Optional[FieldSuggestion]:
+    ) -> FieldSuggestion | None:
         """Generate a suggestion for a single field."""
         # Use default value if available
         if field.default_value is not None:
@@ -569,7 +563,7 @@ class TicketValidator:
         self,
         ticket: dict[str, Any],
         ticket_type: str,
-        context: Optional[dict[str, Any]] = None,
+        context: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
         """Auto-complete missing fields in a ticket.
 

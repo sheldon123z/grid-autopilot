@@ -9,23 +9,12 @@ import uuid
 from datetime import datetime
 from typing import Any, Optional
 
+from agent.state_graph import (ActionType, PlanningPhase, PlanState,
+                               StateGraph, TaskInfo)
+from agent.tools import (CheckConstraintsTool, ConstraintCheckInput,
+                         EstimateRiskTool, QueryTopologyTool,
+                         RiskEstimateInput, ToolRegistry, TopologyQueryInput)
 from config import AgentConfig, get_config
-from agent.state_graph import (
-    ActionType,
-    PlanningPhase,
-    PlanState,
-    StateGraph,
-    TaskInfo,
-)
-from agent.tools import (
-    CheckConstraintsTool,
-    ConstraintCheckInput,
-    EstimateRiskTool,
-    QueryTopologyTool,
-    RiskEstimateInput,
-    ToolRegistry,
-    TopologyQueryInput,
-)
 
 logger = logging.getLogger(__name__)
 
@@ -44,7 +33,7 @@ class SchedulingAgent:
     """
 
     def __init__(
-        self, config: Optional[AgentConfig] = None, tool_registry: Optional[ToolRegistry] = None
+        self, config: AgentConfig | None = None, tool_registry: ToolRegistry | None = None
     ):
         """Initialize the scheduling agent.
 
@@ -180,7 +169,7 @@ class SchedulingAgent:
 
         return state
 
-    async def _select_next_action(self, state: PlanState) -> Optional[ActionType]:
+    async def _select_next_action(self, state: PlanState) -> ActionType | None:
         """Select the next action based on current state.
 
         Args:
@@ -218,7 +207,7 @@ class SchedulingAgent:
 
         return valid_actions[0] if valid_actions else None
 
-    def _evaluate_condition(self, state: PlanState) -> Optional[str]:
+    def _evaluate_condition(self, state: PlanState) -> str | None:
         """Evaluate conditions for state transitions.
 
         Args:
@@ -255,7 +244,7 @@ class SchedulingAgent:
             approval_status = state.metadata.get("approval_status", "pending")
             if approval_status == "approved":
                 return "approved"
-            elif approval_status == "rejected":
+            if approval_status == "rejected":
                 return "rejected"
 
         return None

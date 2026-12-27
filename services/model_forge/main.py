@@ -6,17 +6,17 @@ Model Forge - 3D模型生成服务
 
 import os
 from pathlib import Path
+
 from dotenv import load_dotenv
 
 # 加载环境变量
 load_dotenv()
 
-from fastapi import FastAPI
-from fastapi.staticfiles import StaticFiles
-from fastapi.responses import HTMLResponse
-from fastapi.middleware.cors import CORSMiddleware
-
 from api.routes import router as api_router
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import HTMLResponse
+from fastapi.staticfiles import StaticFiles
 
 # 创建 FastAPI 应用
 app = FastAPI(

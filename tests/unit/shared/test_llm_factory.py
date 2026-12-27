@@ -1,25 +1,15 @@
 """Tests for shared/llm/factory.py - LLM Provider Factory."""
 
-import pytest
 from unittest.mock import Mock, patch
 
-from shared.llm.config import (
-    AnthropicConfig,
-    AzureOpenAIConfig,
-    LLMConfig,
-    OllamaConfig,
-    OpenAICompatibleConfig,
-    OpenAIConfig,
-    OpenRouterConfig,
-    ProviderType,
-    VLLMConfig,
-)
-from shared.llm.factory import (
-    ProviderManager,
-    clear_default_provider,
-    create_provider,
-    get_default_provider,
-)
+import pytest
+
+from shared.llm.config import (AnthropicConfig, AzureOpenAIConfig, LLMConfig,
+                               OllamaConfig, OpenAICompatibleConfig,
+                               OpenAIConfig, OpenRouterConfig, ProviderType,
+                               VLLMConfig)
+from shared.llm.factory import (ProviderManager, clear_default_provider,
+                                create_provider, get_default_provider)
 from shared.llm.provider import LLMProvider, LLMProviderError, LLMResponse
 
 

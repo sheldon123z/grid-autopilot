@@ -8,25 +8,21 @@ import json
 import subprocess
 from typing import Optional
 
-from shared.debt.models import (
-    DebtCategory,
-    DebtItem,
-    DebtSeverity,
-    EffortEstimate,
-)
+from shared.debt.models import (DebtCategory, DebtItem, DebtSeverity,
+                                EffortEstimate)
 
 
-def get_severity_from_cvss(score: Optional[float]) -> DebtSeverity:
+def get_severity_from_cvss(score: float | None) -> DebtSeverity:
     """Map CVSS score to debt severity."""
     if score is None:
         return DebtSeverity.MEDIUM
     if score >= 9.0:
         return DebtSeverity.CRITICAL
-    elif score >= 7.0:
+    if score >= 7.0:
         return DebtSeverity.HIGH
-    elif score >= 4.0:
+    if score >= 4.0:
         return DebtSeverity.MEDIUM
-    elif score >= 0.1:
+    if score >= 0.1:
         return DebtSeverity.LOW
     return DebtSeverity.INFO
 
@@ -189,7 +185,7 @@ class DependencyScanner:
             auto_fixable=True,
         )
 
-    def scan(self, paths: Optional[list[str]] = None) -> list[DebtItem]:
+    def scan(self, paths: list[str] | None = None) -> list[DebtItem]:
         """
         Run all dependency scans.
 

@@ -29,7 +29,7 @@ class RuleScorerConfig(BaseModel):
 class RuleBasedScorer(BaseScorer):
     """Scorer that uses deterministic rules to evaluate outputs."""
 
-    def __init__(self, config: Optional[RuleScorerConfig] = None):
+    def __init__(self, config: RuleScorerConfig | None = None):
         """Initialize rule-based scorer.
 
         Args:
@@ -155,10 +155,7 @@ class RuleBasedScorer(BaseScorer):
         else:
             precision = 0.0
 
-        if expected_elements:
-            recall = true_positives / len(expected_elements)
-        else:
-            recall = 1.0
+        recall = true_positives / len(expected_elements) if expected_elements else 1.0
 
         return precision, recall
 
@@ -166,7 +163,7 @@ class RuleBasedScorer(BaseScorer):
         self,
         scenario: Scenario,
         agent_output: dict[str, Any],
-        reference_output: Optional[dict[str, Any]] = None,
+        reference_output: dict[str, Any] | None = None,
     ) -> ScoringResult:
         """Score agent output using deterministic rules."""
         dimension_scores = []

@@ -2,7 +2,8 @@
 
 import pytest
 
-from shared.debt.models import DebtCategory, DebtItem, DebtSeverity, DebtSnapshot
+from shared.debt.models import (DebtCategory, DebtItem, DebtSeverity,
+                                DebtSnapshot)
 from shared.debt.registry import DebtRegistry
 
 

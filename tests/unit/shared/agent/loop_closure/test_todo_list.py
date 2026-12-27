@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """
 Unit tests for AgentTodoList.
 
@@ -12,18 +11,16 @@ Tests cover:
 - Serialization
 """
 
-import pytest
 import sys
 from pathlib import Path
+
+import pytest
 
 # Add shared module path
 sys.path.insert(0, str((Path(__file__).parents[6] / "shared").resolve()))
 
-from agent.loop_closure.todo_list import (
-    AgentTodoList,
-    TodoItem,
-    TodoItemStatus,
-)
+from agent.loop_closure.todo_list import (AgentTodoList, TodoItem,
+                                          TodoItemStatus)
 
 
 class TestTodoItemStatus:
@@ -106,19 +103,23 @@ class TestAgentTodoList:
     def populated_list(self):
         """Create a todo list with items."""
         todo_list = AgentTodoList(session_id="test-session", agent_id="test-agent")
-        todo_list.write_todos([
-            {"title": "Task 1", "priority": 1},
-            {"title": "Task 2", "priority": 2},
-            {"title": "Task 3", "priority": 3, "depends_on": []},
-        ])
+        todo_list.write_todos(
+            [
+                {"title": "Task 1", "priority": 1},
+                {"title": "Task 2", "priority": 2},
+                {"title": "Task 3", "priority": 3, "depends_on": []},
+            ]
+        )
         return todo_list
 
     def test_write_todos_bulk(self, empty_list):
         """write_todos should create multiple items."""
-        items = empty_list.write_todos([
-            {"title": "Task A", "description": "Do A"},
-            {"title": "Task B", "description": "Do B"},
-        ])
+        items = empty_list.write_todos(
+            [
+                {"title": "Task A", "description": "Do A"},
+                {"title": "Task B", "description": "Do B"},
+            ]
+        )
 
         assert len(items) == 2
         assert len(empty_list) == 2
@@ -189,12 +190,14 @@ class TestAgentTodoList:
 
     def test_get_progress(self, empty_list):
         """get_progress should return accurate counts."""
-        empty_list.write_todos([
-            {"title": "Task 1"},
-            {"title": "Task 2"},
-            {"title": "Task 3"},
-            {"title": "Task 4"},
-        ])
+        empty_list.write_todos(
+            [
+                {"title": "Task 1"},
+                {"title": "Task 2"},
+                {"title": "Task 3"},
+                {"title": "Task 4"},
+            ]
+        )
 
         items = list(empty_list.items.values())
 

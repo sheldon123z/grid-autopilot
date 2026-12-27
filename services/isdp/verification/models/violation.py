@@ -19,12 +19,10 @@ class Violation(BaseModel):
     rule_name: str = Field(..., description="Name of violated rule")
     severity: RuleSeverity = Field(..., description="Violation severity")
     message: str = Field(..., description="Violation message")
-    location: Optional[str] = Field(
-        None, description="Location in document/sequence (e.g., 'step 3')"
-    )
+    location: str | None = Field(None, description="Location in document/sequence (e.g., 'step 3')")
     context: dict[str, Any] = Field(default_factory=dict, description="Relevant context")
-    suggestion: Optional[str] = Field(None, description="Suggested corrective action")
-    regulation_ref: Optional[str] = Field(None, description="Reference to regulation")
+    suggestion: str | None = Field(None, description="Suggested corrective action")
+    regulation_ref: str | None = Field(None, description="Reference to regulation")
     detected_at: datetime = Field(default_factory=datetime.utcnow)
 
     def to_display(self) -> str:
@@ -52,7 +50,7 @@ class Violation(BaseModel):
 class ViolationReport(BaseModel):
     """Aggregated report of all violations from a verification check."""
 
-    ticket_id: Optional[str] = Field(None, description="ID of verified ticket/plan")
+    ticket_id: str | None = Field(None, description="ID of verified ticket/plan")
     verification_type: str = Field(..., description="Type of verification performed")
     passed: bool = Field(..., description="Whether overall verification passed")
     violations: list[Violation] = Field(default_factory=list, description="All detected violations")

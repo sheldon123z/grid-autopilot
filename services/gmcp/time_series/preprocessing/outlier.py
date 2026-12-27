@@ -143,10 +143,10 @@ class ZScoreDetector(BaseOutlierDetector):
         super().__init__(contamination)
         self.threshold = threshold
         self.use_modified = use_modified
-        self._mean: Optional[NDArray[np.float64]] = None
-        self._std: Optional[NDArray[np.float64]] = None
-        self._median: Optional[NDArray[np.float64]] = None
-        self._mad: Optional[NDArray[np.float64]] = None
+        self._mean: NDArray[np.float64] | None = None
+        self._std: NDArray[np.float64] | None = None
+        self._median: NDArray[np.float64] | None = None
+        self._mad: NDArray[np.float64] | None = None
 
     def fit(self, X: NDArray[np.float64]) -> "ZScoreDetector":
         """
@@ -222,11 +222,11 @@ class IQRDetector(BaseOutlierDetector):
         """
         super().__init__(contamination)
         self.multiplier = multiplier
-        self._q1: Optional[NDArray[np.float64]] = None
-        self._q3: Optional[NDArray[np.float64]] = None
-        self._iqr: Optional[NDArray[np.float64]] = None
-        self._lower_bound: Optional[NDArray[np.float64]] = None
-        self._upper_bound: Optional[NDArray[np.float64]] = None
+        self._q1: NDArray[np.float64] | None = None
+        self._q3: NDArray[np.float64] | None = None
+        self._iqr: NDArray[np.float64] | None = None
+        self._lower_bound: NDArray[np.float64] | None = None
+        self._upper_bound: NDArray[np.float64] | None = None
 
     def fit(self, X: NDArray[np.float64]) -> "IQRDetector":
         """
@@ -265,8 +265,8 @@ class IQRDetector(BaseOutlierDetector):
             self.fit(X)
 
         # Check if values are outside bounds
-        is_below = X < self._lower_bound
-        is_above = X > self._upper_bound
+        is_below = self._lower_bound > X
+        is_above = self._upper_bound < X
         is_outlier = is_below | is_above
 
         # Calculate scores as distance from nearest bound normalized by IQR
@@ -305,8 +305,8 @@ class MADDetector(BaseOutlierDetector):
         """
         super().__init__(contamination)
         self.threshold = threshold
-        self._median: Optional[NDArray[np.float64]] = None
-        self._mad: Optional[NDArray[np.float64]] = None
+        self._median: NDArray[np.float64] | None = None
+        self._mad: NDArray[np.float64] | None = None
 
     def fit(self, X: NDArray[np.float64]) -> "MADDetector":
         """
@@ -363,8 +363,8 @@ class IsolationForestDetector(BaseOutlierDetector):
         self,
         n_estimators: int = 100,
         contamination: float = 0.05,
-        max_samples: Union[int, str] = "auto",
-        random_state: Optional[int] = None,
+        max_samples: int | str = "auto",
+        random_state: int | None = None,
     ):
         """
         Initialize Isolation Forest detector.
@@ -380,7 +380,7 @@ class IsolationForestDetector(BaseOutlierDetector):
         self.max_samples = max_samples
         self.random_state = random_state
         self._model = None
-        self._threshold: Optional[float] = None
+        self._threshold: float | None = None
 
     def fit(self, X: NDArray[np.float64]) -> "IsolationForestDetector":
         """
@@ -498,7 +498,7 @@ class SlidingWindowOutlierDetector(BaseOutlierDetector):
         if X.ndim == 1:
             self._buffer = list(X[-self.window_size :])
         else:
-            self._buffer = [x for x in X[-self.window_size :]]
+            self._buffer = list(X[-self.window_size :])
 
         return self
 
@@ -516,22 +516,21 @@ class SlidingWindowOutlierDetector(BaseOutlierDetector):
 
         if X.ndim == 1:
             return self._predict_1d(X)
-        else:
-            # Process each column
-            results = []
-            for i in range(X.shape[1]):
-                results.append(self._predict_1d(X[:, i]))
+        # Process each column
+        results = []
+        for i in range(X.shape[1]):
+            results.append(self._predict_1d(X[:, i]))
 
-            # Combine results
-            is_outlier = np.column_stack([r.is_outlier for r in results])
-            scores = np.column_stack([r.scores for r in results])
+        # Combine results
+        is_outlier = np.column_stack([r.is_outlier for r in results])
+        scores = np.column_stack([r.scores for r in results])
 
-            return OutlierResult(
-                is_outlier=is_outlier,
-                scores=scores,
-                thresholds={"window_size": self.window_size, "threshold": self.threshold},
-                n_outliers=int(np.sum(is_outlier)),
-            )
+        return OutlierResult(
+            is_outlier=is_outlier,
+            scores=scores,
+            thresholds={"window_size": self.window_size, "threshold": self.threshold},
+            n_outliers=int(np.sum(is_outlier)),
+        )
 
     def _predict_1d(self, x: NDArray[np.float64]) -> OutlierResult:
         """Predict outliers for 1D array."""

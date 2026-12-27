@@ -9,14 +9,14 @@ This module provides the abstract base class for all agents with:
 
 from abc import ABC, abstractmethod
 from datetime import datetime
-from enum import Enum
+from enum import Enum, StrEnum
 from typing import Any, Generic, Optional, TypeVar
 from uuid import uuid4
 
 from pydantic import BaseModel, Field
 
 
-class AgentStatus(str, Enum):
+class AgentStatus(StrEnum):
     """Status of the agent execution."""
 
     IDLE = "idle"
@@ -66,9 +66,7 @@ class AgentState(BaseModel):
         self.iteration += 1
         self.updated_at = datetime.now()
 
-    def add_message(
-        self, role: str, content: str, metadata: Optional[dict[str, Any]] = None
-    ) -> None:
+    def add_message(self, role: str, content: str, metadata: dict[str, Any] | None = None) -> None:
         """Add a message to the conversation history.
 
         Args:
@@ -139,10 +137,10 @@ class StepResult(BaseModel, Generic[StateT]):
     """
 
     state: Any = Field(description="Updated state after the step")
-    action_taken: Optional[str] = Field(default=None, description="Description of action taken")
-    observation: Optional[str] = Field(default=None, description="Observation from the action")
+    action_taken: str | None = Field(default=None, description="Description of action taken")
+    observation: str | None = Field(default=None, description="Observation from the action")
     should_stop: bool = Field(default=False, description="Whether the agent should stop")
-    next_action: Optional[str] = Field(default=None, description="Optional hint for next action")
+    next_action: str | None = Field(default=None, description="Optional hint for next action")
 
 
 class Agent(ABC, Generic[StateT]):
@@ -182,8 +180,8 @@ class Agent(ABC, Generic[StateT]):
         name: str,
         description: str = "",
         max_iterations: int = 10,
-        tools: Optional[list[Any]] = None,
-        memory: Optional[Any] = None,
+        tools: list[Any] | None = None,
+        memory: Any | None = None,
     ):
         """Initialize the agent.
 
@@ -199,8 +197,8 @@ class Agent(ABC, Generic[StateT]):
         self.max_iterations = max_iterations
         self._tools = tools or []
         self._memory = memory
-        self._current_state: Optional[StateT] = None
-        self._run_id: Optional[str] = None
+        self._current_state: StateT | None = None
+        self._run_id: str | None = None
 
     @property
     def tools(self) -> list[Any]:
@@ -208,12 +206,12 @@ class Agent(ABC, Generic[StateT]):
         return self._tools
 
     @property
-    def memory(self) -> Optional[Any]:
+    def memory(self) -> Any | None:
         """Get the memory instance."""
         return self._memory
 
     @property
-    def current_state(self) -> Optional[StateT]:
+    def current_state(self) -> StateT | None:
         """Get the current state."""
         return self._current_state
 
@@ -248,7 +246,7 @@ class Agent(ABC, Generic[StateT]):
         """
         pass
 
-    async def run(self, initial_state: Optional[StateT] = None, **kwargs: Any) -> StateT:
+    async def run(self, initial_state: StateT | None = None, **kwargs: Any) -> StateT:
         """Run the agent until completion.
 
         This is the main entry point for agent execution.
@@ -266,10 +264,7 @@ class Agent(ABC, Generic[StateT]):
             Final state after execution.
         """
         # Initialize state
-        if initial_state is not None:
-            state = initial_state
-        else:
-            state = self.create_initial_state(**kwargs)
+        state = initial_state if initial_state is not None else self.create_initial_state(**kwargs)
 
         self._current_state = state
         self._run_id = str(uuid4())
@@ -378,7 +373,7 @@ class Agent(ABC, Generic[StateT]):
         self._current_state = None
         self._run_id = None
 
-    def get_tool(self, name: str) -> Optional[Any]:
+    def get_tool(self, name: str) -> Any | None:
         """Get a tool by name.
 
         Args:

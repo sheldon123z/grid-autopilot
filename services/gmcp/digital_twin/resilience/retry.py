@@ -7,8 +7,9 @@ Provides automatic retry for transient failures.
 import asyncio
 import logging
 import random
+from collections.abc import Callable
 from functools import wraps
-from typing import Callable, Type, TypeVar
+from typing import Type, TypeVar
 
 logger = logging.getLogger(__name__)
 
@@ -35,7 +36,7 @@ class RetryConfig:
         max_delay_seconds: float = 30.0,
         exponential_base: float = 2.0,
         jitter: bool = True,
-        retryable_exceptions: tuple[Type[Exception], ...] = (Exception,),
+        retryable_exceptions: tuple[type[Exception], ...] = (Exception,),
     ):
         self.max_attempts = max_attempts
         self.base_delay = base_delay_seconds

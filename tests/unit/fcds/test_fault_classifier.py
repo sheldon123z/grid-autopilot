@@ -1,17 +1,11 @@
 """Tests for FCDS diagnosis fault_classifier.py."""
 
-import pytest
 from datetime import datetime
 
-from fault_classifier import (
-    AlarmInfo,
-    ElectricalFeatures,
-    FaultClassification,
-    FaultClassifier,
-    FaultSeverity,
-    FaultType,
-    MockFaultClassifier,
-)
+import pytest
+from fault_classifier import (AlarmInfo, ElectricalFeatures,
+                              FaultClassification, FaultClassifier,
+                              FaultSeverity, FaultType, MockFaultClassifier)
 
 
 class TestFaultType:
@@ -189,7 +183,7 @@ class TestMockFaultClassifier:
         result = classifier.classify(features, alarms)
 
         # Should return unknown or some classification
-        assert result[0].fault_type in [ft for ft in FaultType]
+        assert result[0].fault_type in list(FaultType)
 
     def test_classify_short_circuit(self, classifier):
         """Test classification of short circuit fault."""

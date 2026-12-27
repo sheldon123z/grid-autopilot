@@ -27,7 +27,7 @@ class SituationConfig(BaseModel):
     """Situation evaluation configuration"""
 
     # Risk level thresholds
-    risk_thresholds: Dict[str, float] = Field(
+    risk_thresholds: dict[str, float] = Field(
         default={
             "normal": 0.3,
             "attention": 0.5,
@@ -45,7 +45,7 @@ class SituationConfig(BaseModel):
     )
 
     # Feature weights for multi-factor scoring
-    feature_weights: Dict[str, float] = Field(
+    feature_weights: dict[str, float] = Field(
         default={
             "topology": 0.25,
             "measurement": 0.25,
@@ -56,7 +56,7 @@ class SituationConfig(BaseModel):
     )
 
     # Prediction horizons (minutes)
-    prediction_horizons: Dict[str, int] = Field(
+    prediction_horizons: dict[str, int] = Field(
         default={
             "immediate": 5,
             "short_term": 15,

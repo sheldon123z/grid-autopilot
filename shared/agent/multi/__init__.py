@@ -8,30 +8,20 @@ Provides role-based agent collaboration with:
 - LangGraph StateGraph integration
 """
 
-from .consensus.mechanism import (
-    ConflictType,
-    ConsensusConfig,
-    ConsensusMechanism,
-    ConsensusResult,
-    Vote,
-)
-from .decomposition.strategy import (
-    DecompositionConfig,
-    DecompositionResult,
-    DecompositionStrategy,
-    SubTask,
-    TaskDecomposer,
-)
-from .orchestrator.graph import (
-    MultiAgentOrchestrator,
-    OrchestrationConfig,
-    OrchestrationState,
-)
+from .consensus.mechanism import (ConflictType, ConsensusConfig,
+                                  ConsensusMechanism, ConsensusResult, Vote)
+from .decomposition.strategy import (DecompositionConfig, DecompositionResult,
+                                     DecompositionStrategy, SubTask,
+                                     TaskDecomposer)
+from .orchestrator.graph import (MultiAgentOrchestrator, OrchestrationConfig,
+                                 OrchestrationState)
 from .roles.base import BaseRole, RoleContext, RoleOutput, RoleType
-from .roles.critic import CriticConfig, CriticRole, ValidationIssue, ValidationResult
+from .roles.critic import (CriticConfig, CriticRole, ValidationIssue,
+                           ValidationResult)
 from .roles.executor import ExecutorConfig, ExecutorRole, ToolResult
 from .roles.planner import ExecutionPlan, PlannerConfig, PlannerRole, PlanStep
-from .roles.reviewer import FinalOutput, ReviewerConfig, ReviewerRole, ReviewSummary
+from .roles.reviewer import (FinalOutput, ReviewerConfig, ReviewerRole,
+                             ReviewSummary)
 
 __all__ = [
     # Base

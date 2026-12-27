@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """
 State Checkpointing for Agent Execution.
 
@@ -94,9 +93,9 @@ class StateCheckpointer:
 
     def __init__(
         self,
-        db_pool: Optional[Any] = None,
-        repository: Optional[Any] = None,
-        saver: Optional[Any] = None,
+        db_pool: Any | None = None,
+        repository: Any | None = None,
+        saver: Any | None = None,
     ):
         """
         Initialize the checkpointer.
@@ -145,7 +144,7 @@ class StateCheckpointer:
         agent_state: str = "",
         step_count: int = 0,
         is_terminal: bool = False,
-        custom_data: Optional[dict[str, Any]] = None,
+        custom_data: dict[str, Any] | None = None,
     ) -> CheckpointMetadata:
         """
         Create a new checkpoint.
@@ -199,9 +198,9 @@ class StateCheckpointer:
 
     async def resume_from_checkpoint(
         self,
-        checkpoint_id: Optional[str] = None,
-        session_id: Optional[str] = None,
-    ) -> Optional[dict[str, Any]]:
+        checkpoint_id: str | None = None,
+        session_id: str | None = None,
+    ) -> dict[str, Any] | None:
         """
         Resume from a checkpoint.
 
@@ -272,21 +271,19 @@ class StateCheckpointer:
                     )
                 )
             return checkpoints[:limit]
-        else:
-            # In-memory query
-            checkpoints = [
-                m
-                for m in self._metadata_cache.values()
-                if m.session_id == session_id
-                and (include_terminal or not m.is_terminal)
-            ]
-            checkpoints.sort(key=lambda x: x.created_at, reverse=True)
-            return checkpoints[:limit]
+        # In-memory query
+        checkpoints = [
+            m
+            for m in self._metadata_cache.values()
+            if m.session_id == session_id and (include_terminal or not m.is_terminal)
+        ]
+        checkpoints.sort(key=lambda x: x.created_at, reverse=True)
+        return checkpoints[:limit]
 
     async def get_latest_checkpoint(
         self,
         session_id: str,
-    ) -> Optional[CheckpointMetadata]:
+    ) -> CheckpointMetadata | None:
         """
         Get the latest checkpoint for a session.
 
@@ -301,9 +298,9 @@ class StateCheckpointer:
 
     async def cleanup_old_checkpoints(
         self,
-        session_id: Optional[str] = None,
+        session_id: str | None = None,
         keep: int = 5,
-        older_than: Optional[timedelta] = None,
+        older_than: timedelta | None = None,
     ) -> int:
         """
         Cleanup old checkpoints.
@@ -334,9 +331,7 @@ class StateCheckpointer:
             # In-memory cleanup
             if session_id:
                 checkpoints = [
-                    (k, v)
-                    for k, v in self._metadata_cache.items()
-                    if v.session_id == session_id
+                    (k, v) for k, v in self._metadata_cache.items() if v.session_id == session_id
                 ]
             else:
                 checkpoints = list(self._metadata_cache.items())
@@ -363,7 +358,7 @@ class StateCheckpointer:
         """
         if self.repository:
             return await self.repository.delete_checkpoint(checkpoint_id)
-        elif checkpoint_id in self._metadata_cache:
+        if checkpoint_id in self._metadata_cache:
             del self._metadata_cache[checkpoint_id]
             return True
         return False

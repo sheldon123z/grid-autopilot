@@ -8,14 +8,15 @@ from contextlib import asynccontextmanager
 from contextvars import ContextVar
 from datetime import datetime
 
+from api import (audit_routes, auth_routes, backup_routes, data_catalog_routes,
+                 data_quality_routes, database_routes, dataflow_routes,
+                 metrics_routes, org_routes, role_routes, user_routes)
+from config import settings
+from exceptions import UserManagementException
 from fastapi import FastAPI, Request, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-
-from api import auth_routes, user_routes, role_routes, org_routes, audit_routes, database_routes, metrics_routes, data_catalog_routes, data_quality_routes, backup_routes, dataflow_routes
-from config import settings
-from exceptions import UserManagementException
 from models.schemas import ErrorResponse
 
 # Configure logging

@@ -26,7 +26,7 @@ router = APIRouter(prefix="/api/v1/llm", tags=["llm"])
 # ============================================
 
 
-async def _get_ollama_models(base_url: Optional[str] = None) -> list[dict]:
+async def _get_ollama_models(base_url: str | None = None) -> list[dict]:
     """Dynamically fetch available models from Ollama server."""
     if base_url is None:
         settings = get_settings()
@@ -129,7 +129,7 @@ async def _get_openrouter_models(api_key: str) -> list[dict]:
     return []
 
 
-async def _get_vllm_models(base_url: str, api_key: Optional[str] = None) -> list[dict]:
+async def _get_vllm_models(base_url: str, api_key: str | None = None) -> list[dict]:
     """Dynamically fetch available models from vLLM server (OpenAI-compatible)."""
     try:
         headers = {}
@@ -174,10 +174,10 @@ class ChatCompletionRequest(BaseModel):
     """Chat completion request (OpenAI-compatible)."""
 
     messages: list[ChatMessage] = Field(..., min_length=1, description="Chat messages")
-    model: Optional[str] = Field(default=None, description="Model to use")
-    provider: Optional[str] = Field(default=None, description="LLM provider")
-    temperature: Optional[float] = Field(default=None, ge=0.0, le=2.0)
-    max_tokens: Optional[int] = Field(default=None, ge=1, le=32768)
+    model: str | None = Field(default=None, description="Model to use")
+    provider: str | None = Field(default=None, description="LLM provider")
+    temperature: float | None = Field(default=None, ge=0.0, le=2.0)
+    max_tokens: int | None = Field(default=None, ge=1, le=32768)
     stream: bool = Field(default=False, description="Stream the response")
 
 
@@ -186,7 +186,7 @@ class ModelInfo(BaseModel):
 
     id: str
     name: str
-    context_length: Optional[int] = None
+    context_length: int | None = None
 
 
 class ProviderInfo(BaseModel):
@@ -207,8 +207,8 @@ class LLMConfig(BaseModel):
 
     provider: str
     model: str
-    temperature: Optional[float] = None
-    max_tokens: Optional[int] = None
+    temperature: float | None = None
+    max_tokens: int | None = None
 
 
 class ModelCapabilitiesInfo(BaseModel):
@@ -236,31 +236,57 @@ class CapabilitiesResponse(BaseModel):
 # Models that support vision (image input)
 VISION_CAPABLE_MODELS = {
     # OpenAI
-    "gpt-4o", "gpt-4o-mini", "gpt-4-turbo", "gpt-4-vision-preview",
+    "gpt-4o",
+    "gpt-4o-mini",
+    "gpt-4-turbo",
+    "gpt-4-vision-preview",
     # Anthropic
-    "claude-3-5-sonnet-20241022", "claude-3-opus-20240229", "claude-3-sonnet-20240229",
+    "claude-3-5-sonnet-20241022",
+    "claude-3-opus-20240229",
+    "claude-3-sonnet-20240229",
     "claude-3-haiku-20240307",
     # OpenRouter prefixed models
-    "openai/gpt-4o", "openai/gpt-4-turbo", "anthropic/claude-3.5-sonnet",
-    "anthropic/claude-3-opus", "anthropic/claude-3-sonnet", "anthropic/claude-3-haiku",
-    "google/gemini-pro-1.5", "google/gemini-pro-vision",
+    "openai/gpt-4o",
+    "openai/gpt-4-turbo",
+    "anthropic/claude-3.5-sonnet",
+    "anthropic/claude-3-opus",
+    "anthropic/claude-3-sonnet",
+    "anthropic/claude-3-haiku",
+    "google/gemini-pro-1.5",
+    "google/gemini-pro-vision",
     # Ollama vision models
-    "llava", "llava:latest", "llava:13b", "llava:34b",
-    "bakllava", "bakllava:latest",
-    "moondream", "moondream:latest",
+    "llava",
+    "llava:latest",
+    "llava:13b",
+    "llava:34b",
+    "bakllava",
+    "bakllava:latest",
+    "moondream",
+    "moondream:latest",
 }
 
 # Models that support function calling
 FUNCTION_CALLING_MODELS = {
-    "gpt-4o", "gpt-4o-mini", "gpt-4-turbo", "gpt-3.5-turbo",
-    "claude-3-5-sonnet-20241022", "claude-3-opus-20240229", "claude-3-sonnet-20240229",
-    "openai/gpt-4o", "openai/gpt-4-turbo", "anthropic/claude-3.5-sonnet",
+    "gpt-4o",
+    "gpt-4o-mini",
+    "gpt-4-turbo",
+    "gpt-3.5-turbo",
+    "claude-3-5-sonnet-20241022",
+    "claude-3-opus-20240229",
+    "claude-3-sonnet-20240229",
+    "openai/gpt-4o",
+    "openai/gpt-4-turbo",
+    "anthropic/claude-3.5-sonnet",
 }
 
 # Models that support JSON mode
 JSON_MODE_MODELS = {
-    "gpt-4o", "gpt-4o-mini", "gpt-4-turbo", "gpt-3.5-turbo",
-    "openai/gpt-4o", "openai/gpt-4-turbo",
+    "gpt-4o",
+    "gpt-4o-mini",
+    "gpt-4-turbo",
+    "gpt-3.5-turbo",
+    "openai/gpt-4o",
+    "openai/gpt-4-turbo",
 }
 
 # Default context lengths by model
@@ -284,22 +310,22 @@ def _get_model_capabilities(provider: str, model: str) -> ModelCapabilitiesInfo:
     model_lower = model.lower()
 
     # Check vision support
-    vision = any(
-        m.lower() in model_lower or model_lower in m.lower()
-        for m in VISION_CAPABLE_MODELS
-    ) or model in VISION_CAPABLE_MODELS
+    vision = (
+        any(m.lower() in model_lower or model_lower in m.lower() for m in VISION_CAPABLE_MODELS)
+        or model in VISION_CAPABLE_MODELS
+    )
 
     # Check function calling
-    function_calling = any(
-        m.lower() in model_lower or model_lower in m.lower()
-        for m in FUNCTION_CALLING_MODELS
-    ) or model in FUNCTION_CALLING_MODELS
+    function_calling = (
+        any(m.lower() in model_lower or model_lower in m.lower() for m in FUNCTION_CALLING_MODELS)
+        or model in FUNCTION_CALLING_MODELS
+    )
 
     # Check JSON mode
-    json_mode = any(
-        m.lower() in model_lower or model_lower in m.lower()
-        for m in JSON_MODE_MODELS
-    ) or model in JSON_MODE_MODELS
+    json_mode = (
+        any(m.lower() in model_lower or model_lower in m.lower() for m in JSON_MODE_MODELS)
+        or model in JSON_MODE_MODELS
+    )
 
     # Get context length
     context_length = MODEL_CONTEXT_LENGTHS.get(model, 4096)
@@ -499,7 +525,7 @@ async def list_providers(
 @router.get("/models")
 async def list_models(
     current_user: TokenData = Depends(get_current_user_with_org),
-    provider: Optional[str] = None,
+    provider: str | None = None,
 ) -> dict:
     """List available models for a provider."""
     add_span_attribute("user_id", current_user.user_id)
@@ -544,19 +570,21 @@ async def pull_ollama_model(
 
     async def stream_progress():
         try:
-            async with httpx.AsyncClient(timeout=None) as client:
-                async with client.stream(
+            async with (
+                httpx.AsyncClient(timeout=None) as client,
+                client.stream(
                     "POST",
                     f"{base_url}/api/pull",
                     json={"name": request.model, "stream": True},
-                ) as response:
-                    async for line in response.aiter_lines():
-                        if line:
-                            try:
-                                data = json.loads(line)
-                                yield {"data": json.dumps(data)}
-                            except json.JSONDecodeError:
-                                continue
+                ) as response,
+            ):
+                async for line in response.aiter_lines():
+                    if line:
+                        try:
+                            data = json.loads(line)
+                            yield {"data": json.dumps(data)}
+                        except json.JSONDecodeError:
+                            continue
         except Exception as e:
             yield {"data": json.dumps({"error": str(e)})}
 
@@ -607,7 +635,7 @@ async def ollama_status(
 class EnsureOllamaReadyRequest(BaseModel):
     """Request to ensure Ollama is ready with a specific model."""
 
-    model: Optional[str] = Field(
+    model: str | None = Field(
         default=None,
         description="Model to ensure is available. Uses default if not specified.",
     )
@@ -675,8 +703,8 @@ async def get_ollama_ensure_status(
 class FetchModelsRequest(BaseModel):
     """Request to fetch models from a provider."""
 
-    api_key: Optional[str] = Field(default=None, description="API key for the provider")
-    base_url: Optional[str] = Field(default=None, description="Base URL for local providers")
+    api_key: str | None = Field(default=None, description="API key for the provider")
+    base_url: str | None = Field(default=None, description="Base URL for local providers")
 
 
 class FetchedModel(BaseModel):
@@ -686,7 +714,7 @@ class FetchedModel(BaseModel):
     name: str
     context_length: int = 8192
     capabilities: list[str] = Field(default_factory=lambda: ["chat", "streaming"])
-    pricing: Optional[dict] = None
+    pricing: dict | None = None
 
 
 @router.post("/providers/{provider_id}/models")

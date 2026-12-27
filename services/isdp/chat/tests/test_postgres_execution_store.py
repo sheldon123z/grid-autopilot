@@ -8,23 +8,18 @@ Tests cover:
 - Event append and retrieval
 """
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta, timezone
 from decimal import Decimal
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 from uuid import UUID, uuid4
 
 import pytest
-
 from chat.executions.config import ExecutionConfig
-from chat.executions.models import (
-    ExecutionProgress,
-    ExecutionSource,
-    ExecutionSummary,
-)
+from chat.executions.models import (ExecutionProgress, ExecutionSource,
+                                    ExecutionSummary)
 from chat.executions.postgres_store import PostgresExecutionStore
 from chat.executions.store import ExecutionLimitError
-
 
 # ============================================================================
 # Fixtures
@@ -46,15 +41,13 @@ def execution_config() -> ExecutionConfig:
 @pytest.fixture
 def mock_pool():
     """Mock asyncpg connection pool."""
-    pool = AsyncMock()
-    return pool
+    return AsyncMock()
 
 
 @pytest.fixture
 def mock_repo():
     """Mock ExecutionRepository."""
-    repo = AsyncMock()
-    return repo
+    return AsyncMock()
 
 
 def build_db_row(
@@ -77,7 +70,7 @@ def build_db_row(
     final_response: str | None = None,
 ) -> dict[str, Any]:
     """Build a mock database row."""
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     return {
         "id": UUID(execution_id) if execution_id else uuid4(),
         "user_id": UUID(user_id) if user_id else uuid4(),
@@ -108,7 +101,7 @@ def build_summary(
     source: ExecutionSource = ExecutionSource.CHAT_AGENT,
 ) -> ExecutionSummary:
     """Build an ExecutionSummary for testing."""
-    now = datetime.now(timezone.utc).isoformat()
+    now = datetime.now(UTC).isoformat()
     return ExecutionSummary(
         execution_id=execution_id or str(uuid4()),
         user_id=user_id or str(uuid4()),
@@ -131,9 +124,7 @@ class TestPostgresExecutionStoreCreate:
     """Tests for create operations."""
 
     @pytest.mark.asyncio
-    async def test_create_execution_success(
-        self, mock_pool, execution_config
-    ):
+    async def test_create_execution_success(self, mock_pool, execution_config):
         """Test successful execution creation."""
         user_id = str(uuid4())
         session_id = str(uuid4())
@@ -146,9 +137,7 @@ class TestPostgresExecutionStoreCreate:
             status="pending",
         )
 
-        with patch(
-            "services.isdp.chat.executions.postgres_store.ExecutionRepository"
-        ) as MockRepo:
+        with patch("services.isdp.chat.executions.postgres_store.ExecutionRepository") as MockRepo:
             mock_repo_instance = AsyncMock()
             mock_repo_instance.create_execution = AsyncMock(return_value=row)
             MockRepo.return_value = mock_repo_instance
@@ -170,15 +159,11 @@ class TestPostgresExecutionStoreCreate:
             mock_repo_instance.create_execution.assert_called_once()
 
     @pytest.mark.asyncio
-    async def test_create_execution_limit_exceeded(
-        self, mock_pool, execution_config
-    ):
+    async def test_create_execution_limit_exceeded(self, mock_pool, execution_config):
         """Test creation fails when user limit exceeded."""
         user_id = str(uuid4())
 
-        with patch(
-            "services.isdp.chat.executions.postgres_store.ExecutionRepository"
-        ) as MockRepo:
+        with patch("services.isdp.chat.executions.postgres_store.ExecutionRepository") as MockRepo:
             mock_repo_instance = AsyncMock()
             mock_repo_instance.create_execution = AsyncMock(
                 side_effect=ValueError("User concurrent execution limit exceeded")
@@ -207,9 +192,7 @@ class TestPostgresExecutionStoreGet:
             progress_percentage=50.0,
         )
 
-        with patch(
-            "services.isdp.chat.executions.postgres_store.ExecutionRepository"
-        ) as MockRepo:
+        with patch("services.isdp.chat.executions.postgres_store.ExecutionRepository") as MockRepo:
             mock_repo_instance = AsyncMock()
             mock_repo_instance.get_execution = AsyncMock(return_value=row)
             MockRepo.return_value = mock_repo_instance
@@ -230,9 +213,7 @@ class TestPostgresExecutionStoreGet:
         """Test retrieving non-existent execution."""
         execution_id = str(uuid4())
 
-        with patch(
-            "services.isdp.chat.executions.postgres_store.ExecutionRepository"
-        ) as MockRepo:
+        with patch("services.isdp.chat.executions.postgres_store.ExecutionRepository") as MockRepo:
             mock_repo_instance = AsyncMock()
             mock_repo_instance.get_execution = AsyncMock(return_value=None)
             MockRepo.return_value = mock_repo_instance
@@ -244,9 +225,7 @@ class TestPostgresExecutionStoreGet:
             assert result is None
 
     @pytest.mark.asyncio
-    async def test_get_detail_includes_cards_and_errors(
-        self, mock_pool, execution_config
-    ):
+    async def test_get_detail_includes_cards_and_errors(self, mock_pool, execution_config):
         """Test get_detail returns full execution details."""
         execution_id = str(uuid4())
         row = build_db_row(
@@ -257,9 +236,7 @@ class TestPostgresExecutionStoreGet:
             final_response="Task completed successfully",
         )
 
-        with patch(
-            "services.isdp.chat.executions.postgres_store.ExecutionRepository"
-        ) as MockRepo:
+        with patch("services.isdp.chat.executions.postgres_store.ExecutionRepository") as MockRepo:
             mock_repo_instance = AsyncMock()
             mock_repo_instance.get_execution = AsyncMock(return_value=row)
             MockRepo.return_value = mock_repo_instance
@@ -286,19 +263,12 @@ class TestPostgresExecutionStoreList:
     """Tests for list operations with pagination and filtering."""
 
     @pytest.mark.asyncio
-    async def test_list_by_user_with_pagination(
-        self, mock_pool, execution_config
-    ):
+    async def test_list_by_user_with_pagination(self, mock_pool, execution_config):
         """Test listing executions with pagination."""
         user_id = str(uuid4())
-        rows = [
-            build_db_row(status="running", title=f"Task {i}")
-            for i in range(5)
-        ]
+        rows = [build_db_row(status="running", title=f"Task {i}") for i in range(5)]
 
-        with patch(
-            "services.isdp.chat.executions.postgres_store.ExecutionRepository"
-        ) as MockRepo:
+        with patch("services.isdp.chat.executions.postgres_store.ExecutionRepository") as MockRepo:
             mock_repo_instance = AsyncMock()
             mock_repo_instance.list_executions = AsyncMock(
                 return_value=(rows[:2], 5)  # Page 1, 2 items, total 5
@@ -319,18 +289,14 @@ class TestPostgresExecutionStoreList:
             mock_repo_instance.list_executions.assert_called_once()
 
     @pytest.mark.asyncio
-    async def test_list_by_user_with_status_filter(
-        self, mock_pool, execution_config
-    ):
+    async def test_list_by_user_with_status_filter(self, mock_pool, execution_config):
         """Test filtering by status."""
         user_id = str(uuid4())
         rows = [
             build_db_row(status="running", title="Running Task"),
         ]
 
-        with patch(
-            "services.isdp.chat.executions.postgres_store.ExecutionRepository"
-        ) as MockRepo:
+        with patch("services.isdp.chat.executions.postgres_store.ExecutionRepository") as MockRepo:
             mock_repo_instance = AsyncMock()
             mock_repo_instance.list_executions = AsyncMock(return_value=(rows, 1))
             MockRepo.return_value = mock_repo_instance
@@ -356,18 +322,14 @@ class TestPostgresExecutionStoreList:
             )
 
     @pytest.mark.asyncio
-    async def test_list_by_user_with_time_range(
-        self, mock_pool, execution_config
-    ):
+    async def test_list_by_user_with_time_range(self, mock_pool, execution_config):
         """Test filtering by time range."""
         user_id = str(uuid4())
-        start_time = datetime.now(timezone.utc) - timedelta(hours=24)
-        end_time = datetime.now(timezone.utc)
+        start_time = datetime.now(UTC) - timedelta(hours=24)
+        end_time = datetime.now(UTC)
         rows = [build_db_row()]
 
-        with patch(
-            "services.isdp.chat.executions.postgres_store.ExecutionRepository"
-        ) as MockRepo:
+        with patch("services.isdp.chat.executions.postgres_store.ExecutionRepository") as MockRepo:
             mock_repo_instance = AsyncMock()
             mock_repo_instance.list_executions = AsyncMock(return_value=(rows, 1))
             MockRepo.return_value = mock_repo_instance
@@ -402,9 +364,7 @@ class TestPostgresExecutionStoreConcurrency:
     """Tests for concurrency limit enforcement."""
 
     @pytest.mark.asyncio
-    async def test_ensure_can_start_within_user_limit(
-        self, mock_pool, execution_config
-    ):
+    async def test_ensure_can_start_within_user_limit(self, mock_pool, execution_config):
         """Test user can start when under limit."""
         user_id = str(uuid4())
         session_id = str(uuid4())
@@ -415,13 +375,9 @@ class TestPostgresExecutionStoreConcurrency:
             {"session_id": str(uuid4())},
         ]
 
-        with patch(
-            "services.isdp.chat.executions.postgres_store.ExecutionRepository"
-        ) as MockRepo:
+        with patch("services.isdp.chat.executions.postgres_store.ExecutionRepository") as MockRepo:
             mock_repo_instance = AsyncMock()
-            mock_repo_instance.get_active_executions = AsyncMock(
-                return_value=active_executions
-            )
+            mock_repo_instance.get_active_executions = AsyncMock(return_value=active_executions)
             MockRepo.return_value = mock_repo_instance
 
             store = PostgresExecutionStore(mock_pool, execution_config)
@@ -431,9 +387,7 @@ class TestPostgresExecutionStoreConcurrency:
             await store.ensure_can_start_async(user_id, session_id)
 
     @pytest.mark.asyncio
-    async def test_ensure_can_start_user_limit_exceeded(
-        self, mock_pool, execution_config
-    ):
+    async def test_ensure_can_start_user_limit_exceeded(self, mock_pool, execution_config):
         """Test error when user limit exceeded."""
         user_id = str(uuid4())
         session_id = str(uuid4())
@@ -445,13 +399,9 @@ class TestPostgresExecutionStoreConcurrency:
             {"session_id": str(uuid4())},
         ]
 
-        with patch(
-            "services.isdp.chat.executions.postgres_store.ExecutionRepository"
-        ) as MockRepo:
+        with patch("services.isdp.chat.executions.postgres_store.ExecutionRepository") as MockRepo:
             mock_repo_instance = AsyncMock()
-            mock_repo_instance.get_active_executions = AsyncMock(
-                return_value=active_executions
-            )
+            mock_repo_instance.get_active_executions = AsyncMock(return_value=active_executions)
             MockRepo.return_value = mock_repo_instance
 
             store = PostgresExecutionStore(mock_pool, execution_config)
@@ -463,9 +413,7 @@ class TestPostgresExecutionStoreConcurrency:
             assert "User execution limit exceeded" in str(exc_info.value)
 
     @pytest.mark.asyncio
-    async def test_ensure_can_start_session_limit_exceeded(
-        self, mock_pool, execution_config
-    ):
+    async def test_ensure_can_start_session_limit_exceeded(self, mock_pool, execution_config):
         """Test error when session limit exceeded."""
         user_id = str(uuid4())
         session_id = str(uuid4())
@@ -473,13 +421,9 @@ class TestPostgresExecutionStoreConcurrency:
         # Session already has an active execution, limit is 1
         active_executions = [{"session_id": session_id}]
 
-        with patch(
-            "services.isdp.chat.executions.postgres_store.ExecutionRepository"
-        ) as MockRepo:
+        with patch("services.isdp.chat.executions.postgres_store.ExecutionRepository") as MockRepo:
             mock_repo_instance = AsyncMock()
-            mock_repo_instance.get_active_executions = AsyncMock(
-                return_value=active_executions
-            )
+            mock_repo_instance.get_active_executions = AsyncMock(return_value=active_executions)
             MockRepo.return_value = mock_repo_instance
 
             store = PostgresExecutionStore(mock_pool, execution_config)
@@ -512,9 +456,7 @@ class TestPostgresExecutionStoreUpdate:
             step_title="Finalizing",
         )
 
-        with patch(
-            "services.isdp.chat.executions.postgres_store.ExecutionRepository"
-        ) as MockRepo:
+        with patch("services.isdp.chat.executions.postgres_store.ExecutionRepository") as MockRepo:
             mock_repo_instance = AsyncMock()
             mock_repo_instance.update_execution = AsyncMock(return_value=row)
             MockRepo.return_value = mock_repo_instance
@@ -540,21 +482,17 @@ class TestPostgresExecutionStoreUpdate:
             assert result.progress.step_title == "Finalizing"
 
     @pytest.mark.asyncio
-    async def test_update_to_terminal_status_uses_complete(
-        self, mock_pool, execution_config
-    ):
+    async def test_update_to_terminal_status_uses_complete(self, mock_pool, execution_config):
         """Test update to completed status uses complete_execution."""
         execution_id = str(uuid4())
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         row = build_db_row(
             execution_id=execution_id,
             status="completed",
             completed_at=now,
         )
 
-        with patch(
-            "services.isdp.chat.executions.postgres_store.ExecutionRepository"
-        ) as MockRepo:
+        with patch("services.isdp.chat.executions.postgres_store.ExecutionRepository") as MockRepo:
             mock_repo_instance = AsyncMock()
             mock_repo_instance.complete_execution = AsyncMock(return_value=row)
             MockRepo.return_value = mock_repo_instance
@@ -589,12 +527,10 @@ class TestPostgresExecutionStoreEvents:
             "id": 1,
             "event_type": "status_change",
             "event_data": {"status": "routing"},
-            "created_at": datetime.now(timezone.utc),
+            "created_at": datetime.now(UTC),
         }
 
-        with patch(
-            "services.isdp.chat.executions.postgres_store.ExecutionRepository"
-        ) as MockRepo:
+        with patch("services.isdp.chat.executions.postgres_store.ExecutionRepository") as MockRepo:
             mock_repo_instance = AsyncMock()
             mock_repo_instance.append_event = AsyncMock(return_value=event_row)
             MockRepo.return_value = mock_repo_instance
@@ -605,7 +541,7 @@ class TestPostgresExecutionStoreEvents:
             result = await store.append_event_async(
                 execution_id=execution_id,
                 event_type="status_change",
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
                 data={"status": "routing"},
             )
 
@@ -617,7 +553,7 @@ class TestPostgresExecutionStoreEvents:
     async def test_get_events_with_cursor(self, mock_pool, execution_config):
         """Test getting events with cursor-based pagination."""
         execution_id = str(uuid4())
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         event_rows = [
             {
                 "id": 2,
@@ -633,9 +569,7 @@ class TestPostgresExecutionStoreEvents:
             },
         ]
 
-        with patch(
-            "services.isdp.chat.executions.postgres_store.ExecutionRepository"
-        ) as MockRepo:
+        with patch("services.isdp.chat.executions.postgres_store.ExecutionRepository") as MockRepo:
             mock_repo_instance = AsyncMock()
             mock_repo_instance.get_events = AsyncMock(return_value=event_rows)
             MockRepo.return_value = mock_repo_instance
@@ -665,9 +599,7 @@ class TestPostgresExecutionStoreRecovery:
     @pytest.mark.asyncio
     async def test_recover_stale_executions(self, mock_pool, execution_config):
         """Test recovering stale executions on startup."""
-        with patch(
-            "services.isdp.chat.executions.postgres_store.ExecutionRepository"
-        ) as MockRepo:
+        with patch("services.isdp.chat.executions.postgres_store.ExecutionRepository") as MockRepo:
             mock_repo_instance = AsyncMock()
             mock_repo_instance.mark_stale_as_failed = AsyncMock(return_value=5)
             MockRepo.return_value = mock_repo_instance
@@ -683,9 +615,7 @@ class TestPostgresExecutionStoreRecovery:
     @pytest.mark.asyncio
     async def test_cleanup_expired_executions(self, mock_pool, execution_config):
         """Test cleaning up expired executions."""
-        with patch(
-            "services.isdp.chat.executions.postgres_store.ExecutionRepository"
-        ) as MockRepo:
+        with patch("services.isdp.chat.executions.postgres_store.ExecutionRepository") as MockRepo:
             mock_repo_instance = AsyncMock()
             mock_repo_instance.cleanup_expired = AsyncMock(return_value=10)
             MockRepo.return_value = mock_repo_instance
@@ -711,7 +641,7 @@ class TestRowToSummaryConversion:
     async def test_row_with_all_fields(self, mock_pool, execution_config):
         """Test conversion with all fields populated."""
         execution_id = str(uuid4())
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         row = build_db_row(
             execution_id=execution_id,
             status="running",
@@ -726,9 +656,7 @@ class TestRowToSummaryConversion:
             updated_at=now,
         )
 
-        with patch(
-            "services.isdp.chat.executions.postgres_store.ExecutionRepository"
-        ) as MockRepo:
+        with patch("services.isdp.chat.executions.postgres_store.ExecutionRepository") as MockRepo:
             mock_repo_instance = AsyncMock()
             mock_repo_instance.get_execution = AsyncMock(return_value=row)
             MockRepo.return_value = mock_repo_instance
@@ -757,9 +685,7 @@ class TestRowToSummaryConversion:
             source="unknown-source",
         )
 
-        with patch(
-            "services.isdp.chat.executions.postgres_store.ExecutionRepository"
-        ) as MockRepo:
+        with patch("services.isdp.chat.executions.postgres_store.ExecutionRepository") as MockRepo:
             mock_repo_instance = AsyncMock()
             mock_repo_instance.get_execution = AsyncMock(return_value=row)
             MockRepo.return_value = mock_repo_instance

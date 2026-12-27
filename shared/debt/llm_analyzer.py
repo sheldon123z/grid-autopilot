@@ -195,7 +195,7 @@ class DebtLLMAnalyzer:
 
     def __init__(
         self,
-        provider: Optional[LLMProvider] = None,
+        provider: LLMProvider | None = None,
         provider_name: str = "openai",
         **provider_kwargs,
     ):
@@ -215,7 +215,7 @@ class DebtLLMAnalyzer:
     async def analyze_debt_item(
         self,
         item: DebtItem,
-        code_context: Optional[str] = None,
+        code_context: str | None = None,
     ) -> DebtAnalysis:
         """
         Analyze a debt item with LLM.

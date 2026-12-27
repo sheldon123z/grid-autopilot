@@ -7,17 +7,12 @@ pause/resume, cancellation, and step confirmation.
 
 import asyncio
 import logging
-from datetime import datetime, timezone
+from datetime import UTC, datetime, timezone
 from typing import Any
 
 from config import ServiceConfig
-from models import (
-    ExecutionRecord,
-    ExecutionStatus,
-    ExecutionStep,
-    StepStatus,
-    StartExecutionRequest,
-)
+from models import (ExecutionRecord, ExecutionStatus, ExecutionStep,
+                    StartExecutionRequest, StepStatus)
 
 logger = logging.getLogger(__name__)
 
@@ -131,7 +126,7 @@ class ExecutionEngine:
             # Mock successful execution
             result = {
                 "status": "success",
-                "executed_at": datetime.now(timezone.utc).isoformat(),
+                "executed_at": datetime.now(UTC).isoformat(),
                 "actions_completed": 1,
             }
 
@@ -170,7 +165,7 @@ class ExecutionEngine:
                 if execution.status == ExecutionStatus.PAUSED:
                     logger.info(f"Execution {execution_id} paused at step {i + 1}")
                     return execution
-                elif execution.status == ExecutionStatus.CANCELLED:
+                if execution.status == ExecutionStatus.CANCELLED:
                     logger.info(f"Execution {execution_id} cancelled at step {i + 1}")
                     return execution
 
@@ -281,7 +276,7 @@ class ExecutionEngine:
             current_step.status = StepStatus.SKIPPED
 
         execution.status = ExecutionStatus.CANCELLED
-        execution.completed_at = datetime.now(timezone.utc)
+        execution.completed_at = datetime.now(UTC)
 
         logger.info(f"Execution {execution_id} cancelled")
 

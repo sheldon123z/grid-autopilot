@@ -5,13 +5,13 @@ Provides data parsing functionality for various formats.
 
 import json
 from datetime import datetime
-from enum import Enum
+from enum import Enum, StrEnum
 from typing import Any
 
 from pydantic import BaseModel, Field
 
 
-class ParseStatus(str, Enum):
+class ParseStatus(StrEnum):
     """Status of parse operation."""
 
     SUCCESS = "success"

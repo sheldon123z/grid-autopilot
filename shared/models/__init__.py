@@ -7,58 +7,20 @@ topology, and events.
 """
 
 # Base models and enums
-from .base import (
-    AlarmSeverity,
-    Coordinates,
-    DeviceStatus,
-    EventType,
-    GridBaseModel,
-    MeasurementType,
-    NamedEntity,
-    QualityCode,
-    SwitchPosition,
-    TimeRange,
-    VoltageLevel,
-    generate_uuid,
-)
-
+from .base import (AlarmSeverity, Coordinates, DeviceStatus, EventType,
+                   GridBaseModel, MeasurementType, NamedEntity, QualityCode,
+                   SwitchPosition, TimeRange, VoltageLevel, generate_uuid)
 # Equipment models
-from .equipment import (
-    Busbar,
-    Line,
-    Substation,
-    Switch,
-    Transformer,
-)
-
+from .equipment import Busbar, Line, Substation, Switch, Transformer
 # Event models
-from .event import (
-    AlarmEvent,
-    AlarmType,
-    ChangeEvent,
-    ChangeType,
-    EventBatch,
-    OperationEvent,
-    OperationType,
-)
-
+from .event import (AlarmEvent, AlarmType, ChangeEvent, ChangeType, EventBatch,
+                    OperationEvent, OperationType)
 # Measurement models
-from .measurement import (
-    Measurement,
-    MeasurementSeries,
-    MeasurementValue,
-    SwitchStatus,
-)
-
+from .measurement import (Measurement, MeasurementSeries, MeasurementValue,
+                          SwitchStatus)
 # Topology models
-from .topology import (
-    EdgeType,
-    NodeType,
-    TopologyEdge,
-    TopologyGraph,
-    TopologyIsland,
-    TopologyNode,
-)
+from .topology import (EdgeType, NodeType, TopologyEdge, TopologyGraph,
+                       TopologyIsland, TopologyNode)
 
 __all__ = [
     # Base models and enums

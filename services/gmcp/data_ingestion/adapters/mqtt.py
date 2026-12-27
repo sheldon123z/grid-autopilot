@@ -6,9 +6,10 @@ Currently a placeholder implementation.
 """
 
 from typing import Any, Dict, List, Optional
+
 from pydantic import Field
 
-from .base import BaseAdapter, AdapterConfig, AdapterState
+from .base import AdapterConfig, AdapterState, BaseAdapter
 
 
 class MQTTConfig(AdapterConfig):
@@ -16,10 +17,10 @@ class MQTTConfig(AdapterConfig):
 
     broker_host: str = Field(default="localhost", description="MQTT broker host")
     broker_port: int = Field(default=1883, description="MQTT broker port")
-    username: Optional[str] = Field(default=None, description="MQTT username")
-    password: Optional[str] = Field(default=None, description="MQTT password")
+    username: str | None = Field(default=None, description="MQTT username")
+    password: str | None = Field(default=None, description="MQTT password")
     client_id: str = Field(default="gmcp-mqtt-client", description="MQTT client ID")
-    topics: List[str] = Field(default_factory=list, description="Topics to subscribe")
+    topics: list[str] = Field(default_factory=list, description="Topics to subscribe")
     qos: int = Field(default=1, description="Quality of Service level")
     use_tls: bool = Field(default=False, description="Use TLS/SSL")
 
@@ -51,7 +52,7 @@ class MQTTAdapter(BaseAdapter):
         self._client = None
         return True
 
-    async def read_data(self) -> Optional[Dict[str, Any]]:
+    async def read_data(self) -> dict[str, Any] | None:
         """Read messages from MQTT subscription."""
         if self._state != AdapterState.CONNECTED:
             return None
@@ -61,14 +62,14 @@ class MQTTAdapter(BaseAdapter):
         return {
             "topic": "sensors/temperature",
             "payload": {"value": 25.5, "unit": "celsius"},
-            "timestamp": None
+            "timestamp": None,
         }
 
     async def health_check(self) -> bool:
         """Check MQTT connection health."""
         return self._state == AdapterState.CONNECTED
 
-    async def subscribe(self, topics: List[str]) -> bool:
+    async def subscribe(self, topics: list[str]) -> bool:
         """Subscribe to additional topics."""
         if self._state != AdapterState.CONNECTED:
             return False

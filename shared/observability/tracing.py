@@ -7,9 +7,10 @@ and tool invocations.
 
 import functools
 import logging
+from collections.abc import Callable
 from contextlib import contextmanager
 from datetime import datetime
-from typing import Any, Callable, Optional, TypeVar
+from typing import Any, Optional, TypeVar
 
 from pydantic import BaseModel, Field
 
@@ -27,19 +28,19 @@ class SpanContext(BaseModel):
 
     trace_id: str
     span_id: str
-    parent_span_id: Optional[str] = None
+    parent_span_id: str | None = None
 
 
 class SpanAttributes(BaseModel):
     """Common attributes for spans."""
 
     service_name: str = "grid-autopilot"
-    agent_id: Optional[str] = None
-    session_id: Optional[str] = None
-    user_id: Optional[str] = None
-    phase: Optional[str] = None
-    tool_name: Optional[str] = None
-    model_name: Optional[str] = None
+    agent_id: str | None = None
+    session_id: str | None = None
+    user_id: str | None = None
+    phase: str | None = None
+    tool_name: str | None = None
+    model_name: str | None = None
 
 
 class AgentSpan(BaseModel):
@@ -49,12 +50,12 @@ class AgentSpan(BaseModel):
     context: SpanContext
     attributes: dict[str, Any] = Field(default_factory=dict)
     start_time: datetime = Field(default_factory=datetime.utcnow)
-    end_time: Optional[datetime] = None
+    end_time: datetime | None = None
     status: str = "OK"
     events: list[dict[str, Any]] = Field(default_factory=list)
     children: list["AgentSpan"] = Field(default_factory=list)
 
-    def add_event(self, name: str, attributes: Optional[dict[str, Any]] = None) -> None:
+    def add_event(self, name: str, attributes: dict[str, Any] | None = None) -> None:
         """Add an event to this span."""
         self.events.append(
             {
@@ -85,7 +86,7 @@ class Tracer:
     def __init__(
         self,
         service_name: str = "grid-autopilot",
-        exporter: Optional[Any] = None,
+        exporter: Any | None = None,
     ):
         """Initialize tracer.
 
@@ -101,8 +102,8 @@ class Tracer:
         # Try to initialize OpenTelemetry if available
         try:
             from opentelemetry import trace
-            from opentelemetry.sdk.trace import TracerProvider
             from opentelemetry.sdk.resources import Resource
+            from opentelemetry.sdk.trace import TracerProvider
 
             resource = Resource.create({"service.name": service_name})
             provider = TracerProvider(resource=resource)
@@ -124,7 +125,7 @@ class Tracer:
     def start_span(
         self,
         name: str,
-        attributes: Optional[dict[str, Any]] = None,
+        attributes: dict[str, Any] | None = None,
     ):
         """Start a new span.
 
@@ -168,14 +169,14 @@ class Tracer:
                 except Exception as e:
                     logger.error(f"Failed to export span: {e}")
 
-    def get_current_span(self) -> Optional[AgentSpan]:
+    def get_current_span(self) -> AgentSpan | None:
         """Get the currently active span."""
         return self._active_spans[-1] if self._active_spans else None
 
 
 def init_tracing(
     service_name: str = "grid-autopilot",
-    exporter: Optional[Any] = None,
+    exporter: Any | None = None,
 ) -> Tracer:
     """Initialize the global tracer.
 
@@ -201,8 +202,8 @@ def get_tracer() -> Tracer:
 
 def trace_agent_execution(
     phase: str,
-    agent_id: Optional[str] = None,
-    session_id: Optional[str] = None,
+    agent_id: str | None = None,
+    session_id: str | None = None,
 ) -> Callable[[F], F]:
     """Decorator to trace agent execution phases.
 
@@ -241,7 +242,7 @@ def trace_agent_execution(
 
 
 def trace_llm_call(
-    model_name: Optional[str] = None,
+    model_name: str | None = None,
     include_prompt: bool = True,
     include_response: bool = True,
     mask_pii: bool = True,
@@ -300,7 +301,7 @@ def trace_llm_call(
 
 
 def trace_tool_call(
-    tool_name: Optional[str] = None,
+    tool_name: str | None = None,
     include_params: bool = True,
     include_result: bool = True,
 ) -> Callable[[F], F]:
@@ -359,6 +360,4 @@ def _mask_pii(text: str) -> str:
     text = re.sub(r"\b\d{3}[-.]?\d{3}[-.]?\d{4}\b", "[PHONE]", text)
 
     # Mask IP addresses
-    text = re.sub(r"\b\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}\b", "[IP]", text)
-
-    return text
+    return re.sub(r"\b\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}\b", "[IP]", text)

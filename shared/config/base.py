@@ -23,12 +23,13 @@ Usage:
 """
 
 import os
-from typing import Optional, List, Any
+from typing import Any, List, Optional
+
 from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
-def preprocess_env_list(field_names: List[str]) -> None:
+def preprocess_env_list(field_names: list[str]) -> None:
     """
     Convert comma-separated environment variables to JSON arrays.
 
@@ -66,13 +67,9 @@ def preprocess_database_url(field_name: str = "DATABASE_URL") -> None:
     db_url = os.environ.get(field_name)
     if db_url:
         if db_url.startswith("postgresql://"):
-            os.environ[field_name] = db_url.replace(
-                "postgresql://", "postgresql+asyncpg://", 1
-            )
+            os.environ[field_name] = db_url.replace("postgresql://", "postgresql+asyncpg://", 1)
         elif db_url.startswith("postgres://"):
-            os.environ[field_name] = db_url.replace(
-                "postgres://", "postgresql+asyncpg://", 1
-            )
+            os.environ[field_name] = db_url.replace("postgres://", "postgresql+asyncpg://", 1)
 
 
 class BaseServiceSettings(BaseSettings):
@@ -100,78 +97,43 @@ class BaseServiceSettings(BaseSettings):
 
     # Service Identification
     SERVICE_NAME: str = Field(
-        default="grid-autopilot-service",
-        description="Unique service identifier"
+        default="grid-autopilot-service", description="Unique service identifier"
     )
-    SERVICE_VERSION: str = Field(
-        default="1.0.0",
-        description="Service version (semver)"
-    )
+    SERVICE_VERSION: str = Field(default="1.0.0", description="Service version (semver)")
 
     # Server Configuration
-    HOST: str = Field(
-        default="0.0.0.0",
-        description="Host address to bind"
-    )
-    PORT: int = Field(
-        default=8000,
-        ge=1,
-        le=65535,
-        description="Port number"
-    )
-    DEBUG: bool = Field(
-        default=False,
-        description="Enable debug mode"
-    )
-    LOG_LEVEL: str = Field(
-        default="INFO",
-        description="Logging level"
-    )
-    WORKERS: int = Field(
-        default=4,
-        ge=1,
-        le=32,
-        description="Number of uvicorn workers"
-    )
+    HOST: str = Field(default="0.0.0.0", description="Host address to bind")
+    PORT: int = Field(default=8000, ge=1, le=65535, description="Port number")
+    DEBUG: bool = Field(default=False, description="Enable debug mode")
+    LOG_LEVEL: str = Field(default="INFO", description="Logging level")
+    WORKERS: int = Field(default=4, ge=1, le=32, description="Number of uvicorn workers")
 
     # Security - JWT
     JWT_SECRET_KEY: str = Field(
         default="CHANGE_THIS_IN_PRODUCTION_GENERATE_SECURE_KEY",
-        description="JWT signing secret key"
+        description="JWT signing secret key",
     )
-    JWT_ALGORITHM: str = Field(
-        default="HS256",
-        description="JWT algorithm"
-    )
+    JWT_ALGORITHM: str = Field(default="HS256", description="JWT algorithm")
     JWT_ACCESS_TOKEN_EXPIRE_MINUTES: int = Field(
-        default=30,
-        ge=1,
-        description="Access token expiration in minutes"
+        default=30, ge=1, description="Access token expiration in minutes"
     )
 
     # CORS Configuration
-    CORS_ORIGINS: List[str] = Field(
+    CORS_ORIGINS: list[str] = Field(
         default=["http://localhost:3000", "http://localhost:5173"],
-        description="Allowed CORS origins"
+        description="Allowed CORS origins",
     )
 
     # Observability - Distributed Tracing
-    JAEGER_ENDPOINT: Optional[str] = Field(
-        default=None,
-        description="Jaeger collector endpoint (e.g., http://jaeger:14268/api/traces)"
+    JAEGER_ENDPOINT: str | None = Field(
+        default=None, description="Jaeger collector endpoint (e.g., http://jaeger:14268/api/traces)"
     )
     SAMPLING_RATE: float = Field(
-        default=0.1,
-        ge=0.0,
-        le=1.0,
-        description="Trace sampling rate (0.0 to 1.0)"
+        default=0.1, ge=0.0, le=1.0, description="Trace sampling rate (0.0 to 1.0)"
     )
 
     # Environment
-    ENVIRONMENT: str = Field(
-        default="development",
-        description="Deployment environment"
-    )
+    ENVIRONMENT: str = Field(default="development", description="Deployment environment")
 
     model_config = SettingsConfigDict(
         env_file=".env",
@@ -226,10 +188,7 @@ class BaseServiceSettings(BaseSettings):
             "dev-secret-key",
             "test-secret-key",
         ]
-        return (
-            self.JWT_SECRET_KEY not in insecure_defaults
-            and len(self.JWT_SECRET_KEY) >= 32
-        )
+        return self.JWT_SECRET_KEY not in insecure_defaults and len(self.JWT_SECRET_KEY) >= 32
 
     @property
     def effective_workers(self) -> int:
@@ -241,7 +200,7 @@ class BaseServiceSettings(BaseSettings):
         """Get effective sampling rate (1.0 in debug mode for full tracing)."""
         return 1.0 if self.DEBUG else self.SAMPLING_RATE
 
-    def validate_production_config(self) -> List[str]:
+    def validate_production_config(self) -> list[str]:
         """
         Validate configuration for production deployment.
 
@@ -254,7 +213,7 @@ class BaseServiceSettings(BaseSettings):
             if not self.is_jwt_secret_secure:
                 errors.append(
                     "JWT_SECRET_KEY is not secure. "
-                    "Generate with: python -c \"import secrets; print(secrets.token_urlsafe(64))\""
+                    'Generate with: python -c "import secrets; print(secrets.token_urlsafe(64))"'
                 )
 
             if self.DEBUG:
@@ -281,29 +240,12 @@ class DatabaseSettings(BaseSettings):
 
     URL: str = Field(
         default="postgresql+asyncpg://postgres:postgres@localhost:5432/grid_autopilot",
-        description="Database connection URL"
+        description="Database connection URL",
     )
-    POOL_SIZE: int = Field(
-        default=20,
-        ge=1,
-        le=100,
-        description="Connection pool size"
-    )
-    MAX_OVERFLOW: int = Field(
-        default=10,
-        ge=0,
-        le=50,
-        description="Max overflow connections"
-    )
-    POOL_RECYCLE: int = Field(
-        default=3600,
-        ge=60,
-        description="Connection recycle time in seconds"
-    )
-    ECHO: bool = Field(
-        default=False,
-        description="Echo SQL statements"
-    )
+    POOL_SIZE: int = Field(default=20, ge=1, le=100, description="Connection pool size")
+    MAX_OVERFLOW: int = Field(default=10, ge=0, le=50, description="Max overflow connections")
+    POOL_RECYCLE: int = Field(default=3600, ge=60, description="Connection recycle time in seconds")
+    ECHO: bool = Field(default=False, description="Echo SQL statements")
 
     model_config = SettingsConfigDict(
         env_prefix="DB_",
@@ -319,20 +261,11 @@ class RedisSettings(BaseSettings):
     Can be used as a nested configuration in service settings.
     """
 
-    URL: str = Field(
-        default="redis://localhost:6379/0",
-        description="Redis connection URL"
-    )
+    URL: str = Field(default="redis://localhost:6379/0", description="Redis connection URL")
     MAX_CONNECTIONS: int = Field(
-        default=10,
-        ge=1,
-        le=100,
-        description="Maximum number of connections"
+        default=10, ge=1, le=100, description="Maximum number of connections"
     )
-    DECODE_RESPONSES: bool = Field(
-        default=True,
-        description="Decode responses to strings"
-    )
+    DECODE_RESPONSES: bool = Field(default=True, description="Decode responses to strings")
 
     model_config = SettingsConfigDict(
         env_prefix="REDIS_",
@@ -348,18 +281,9 @@ class KafkaSettings(BaseSettings):
     Can be used as a nested configuration in service settings.
     """
 
-    BOOTSTRAP_SERVERS: str = Field(
-        default="localhost:9092",
-        description="Kafka bootstrap servers"
-    )
-    CONSUMER_GROUP_ID: Optional[str] = Field(
-        default=None,
-        description="Consumer group ID"
-    )
-    AUTO_OFFSET_RESET: str = Field(
-        default="latest",
-        description="Auto offset reset policy"
-    )
+    BOOTSTRAP_SERVERS: str = Field(default="localhost:9092", description="Kafka bootstrap servers")
+    CONSUMER_GROUP_ID: str | None = Field(default=None, description="Consumer group ID")
+    AUTO_OFFSET_RESET: str = Field(default="latest", description="Auto offset reset policy")
 
     model_config = SettingsConfigDict(
         env_prefix="KAFKA_",

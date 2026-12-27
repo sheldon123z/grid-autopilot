@@ -9,11 +9,12 @@ Tests include:
 - Tool execution
 """
 
-import pytest
-from unittest.mock import MagicMock, AsyncMock
+from unittest.mock import AsyncMock, MagicMock
 
-from shared.agent.tools.registry import ToolRegistry, get_default_registry
+import pytest
+
 from shared.agent.tools.base import Tool, ToolInput, ToolResult, ToolStatus
+from shared.agent.tools.registry import ToolRegistry, get_default_registry
 
 
 class MockTool(Tool[str]):

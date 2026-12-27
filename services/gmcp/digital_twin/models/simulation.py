@@ -3,7 +3,7 @@ Simulation domain models.
 """
 
 from datetime import datetime
-from enum import Enum
+from enum import Enum, StrEnum
 from typing import Any
 
 from pydantic import BaseModel, Field
@@ -11,7 +11,7 @@ from pydantic import BaseModel, Field
 from .state import StateUpdate
 
 
-class ScenarioType(str, Enum):
+class ScenarioType(StrEnum):
     """Types of simulation scenarios."""
 
     FAULT = "fault"
@@ -21,7 +21,7 @@ class ScenarioType(str, Enum):
     CUSTOM = "custom"
 
 
-class EventType(str, Enum):
+class EventType(StrEnum):
     """Types of events that can occur in simulation."""
 
     FAULT = "fault"
@@ -31,7 +31,7 @@ class EventType(str, Enum):
     MEASUREMENT_CHANGE = "measurement_change"
 
 
-class ParameterType(str, Enum):
+class ParameterType(StrEnum):
     """Types of scenario parameters."""
 
     STRING = "string"
@@ -82,7 +82,7 @@ class ScenarioTemplate(BaseModel):
         from_attributes = True
 
 
-class SimulationStatus(str, Enum):
+class SimulationStatus(StrEnum):
     """Simulation execution status."""
 
     PENDING = "pending"
@@ -138,7 +138,7 @@ class SimulationStartRequest(BaseModel):
     include_power_flow: bool = Field(default=True)
 
 
-class SimulationControlAction(str, Enum):
+class SimulationControlAction(StrEnum):
     """Simulation control actions."""
 
     PLAY = "play"

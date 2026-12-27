@@ -6,16 +6,15 @@ scheduling plans from high-level requests.
 
 import uuid
 from datetime import datetime
-from enum import Enum
+from enum import Enum, StrEnum
 from typing import Any, Optional
-
-from pydantic import BaseModel, Field
 
 from constraint_checker import ConstraintChecker
 from optimizer import MockOptimizer, TaskInput
+from pydantic import BaseModel, Field
 
 
-class TaskType(str, Enum):
+class TaskType(StrEnum):
     """Types of scheduling tasks."""
 
     PREPARATION = "preparation"
@@ -26,7 +25,7 @@ class TaskType(str, Enum):
     DOCUMENTATION = "documentation"
 
 
-class TaskStatus(str, Enum):
+class TaskStatus(StrEnum):
     """Status of a scheduling task."""
 
     PENDING = "pending"
@@ -67,8 +66,8 @@ class SchedulingTask(BaseModel):
     task_type: TaskType = Field(description="Task type")
     status: TaskStatus = Field(default=TaskStatus.PENDING, description="Task status")
     equipment_ids: list[str] = Field(default_factory=list, description="Equipment IDs")
-    start_time: Optional[datetime] = Field(default=None, description="Start time")
-    end_time: Optional[datetime] = Field(default=None, description="End time")
+    start_time: datetime | None = Field(default=None, description="Start time")
+    end_time: datetime | None = Field(default=None, description="End time")
     duration_minutes: int = Field(default=60, ge=15, le=480, description="Duration in minutes")
     resources: list[str] = Field(default_factory=list, description="Required resources")
     personnel: list[str] = Field(default_factory=list, description="Assigned personnel")
@@ -109,8 +108,8 @@ class SchedulingPlan(BaseModel):
     description: str = Field(default="", description="Plan description")
     status: str = Field(default="draft", description="Plan status")
     tasks: list[SchedulingTask] = Field(default_factory=list, description="Plan tasks")
-    start_time: Optional[datetime] = Field(default=None, description="Overall start")
-    end_time: Optional[datetime] = Field(default=None, description="Overall end")
+    start_time: datetime | None = Field(default=None, description="Overall start")
+    end_time: datetime | None = Field(default=None, description="Overall end")
     total_duration_hours: float = Field(default=0.0, description="Total duration")
     equipment_ids: list[str] = Field(default_factory=list, description="All equipment")
     resources: list[str] = Field(default_factory=list, description="All resources")
@@ -171,7 +170,7 @@ class SchedulingPlan(BaseModel):
         """
         return [t for t in self.tasks if t.is_critical]
 
-    def get_task_by_id(self, task_id: str) -> Optional[SchedulingTask]:
+    def get_task_by_id(self, task_id: str) -> SchedulingTask | None:
         """Get a task by ID.
 
         Args:
@@ -203,8 +202,8 @@ class PlanGenerationRequest(BaseModel):
 
     operation_type: str = Field(description="Operation type")
     equipment_ids: list[str] = Field(default_factory=list, description="Equipment IDs")
-    requested_start: Optional[datetime] = Field(default=None, description="Requested start")
-    deadline: Optional[datetime] = Field(default=None, description="Deadline")
+    requested_start: datetime | None = Field(default=None, description="Requested start")
+    deadline: datetime | None = Field(default=None, description="Deadline")
     priority: int = Field(default=5, ge=1, le=10, description="Priority")
     resources: list[str] = Field(default_factory=list, description="Available resources")
     personnel: list[str] = Field(default_factory=list, description="Available personnel")
@@ -221,8 +220,8 @@ class PlanGenerator:
 
     def __init__(
         self,
-        optimizer: Optional[MockOptimizer] = None,
-        constraint_checker: Optional[ConstraintChecker] = None,
+        optimizer: MockOptimizer | None = None,
+        constraint_checker: ConstraintChecker | None = None,
     ):
         """Initialize the plan generator.
 
@@ -484,7 +483,7 @@ class PlanGenerator:
         )
 
         tasks: list[SchedulingTask] = []
-        previous_task_id: Optional[str] = None
+        previous_task_id: str | None = None
 
         for i, task_def in enumerate(template):
             task = SchedulingTask(
