@@ -9,8 +9,7 @@ preferred database layer for async FastAPI services (e.g., chat).
 import asyncio
 import json
 import logging
-from dataclasses import dataclass, field
-from typing import Optional
+from dataclasses import dataclass
 
 import asyncpg
 
@@ -24,7 +23,7 @@ class AsyncPoolConfig:
     host: str = "localhost"
     port: int = 5432
     user: str = "grid_user"
-    password: Optional[str] = None
+    password: str | None = None
     database: str = "grid_autopilot"
     min_size: int = 1
     max_size: int = 20
@@ -35,7 +34,9 @@ class AsyncPoolConfig:
     def dsn(self) -> str:
         """Build a PostgreSQL DSN from individual parameters."""
         if self.password:
-            return f"postgresql://{self.user}:{self.password}@{self.host}:{self.port}/{self.database}"
+            return (
+                f"postgresql://{self.user}:{self.password}@{self.host}:{self.port}/{self.database}"
+            )
         return f"postgresql://{self.user}@{self.host}:{self.port}/{self.database}"
 
 
@@ -58,16 +59,14 @@ async def _default_init_connection(conn: asyncpg.Connection) -> None:
 # ---------------------------------------------------------------------------
 # Global pool singleton
 # ---------------------------------------------------------------------------
-_pool: Optional[asyncpg.Pool] = None
+_pool: asyncpg.Pool | None = None
 _pool_lock: asyncio.Lock = asyncio.Lock()
 
 
 def get_async_pool() -> asyncpg.Pool:
     """Return the current asyncpg pool or raise if not initialised."""
     if _pool is None:
-        raise RuntimeError(
-            "Async pool not initialised. Call init_async_pool() first."
-        )
+        raise RuntimeError("Async pool not initialised. Call init_async_pool() first.")
     return _pool
 
 

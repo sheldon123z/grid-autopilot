@@ -6,16 +6,15 @@ and common operations for LLM providers using httpx.
 """
 
 import json
-import time
 from abc import abstractmethod
+from collections.abc import AsyncIterator, Iterator
 from datetime import datetime
-from typing import Any, AsyncIterator, Dict, Iterator, List, Optional
+from typing import Any
 
 import httpx
 
 from shared.llm.provider import (
     AuthenticationError,
-    GenerationConfig,
     LLMProviderError,
     LLMResponse,
     Message,
@@ -41,8 +40,8 @@ class HTTPClientMixin:
     - _timeout property
     """
 
-    _sync_client: Optional[httpx.Client] = None
-    _async_client: Optional[httpx.AsyncClient] = None
+    _sync_client: httpx.Client | None = None
+    _async_client: httpx.AsyncClient | None = None
 
     @abstractmethod
     def _get_base_url(self) -> str:
@@ -50,7 +49,7 @@ class HTTPClientMixin:
         raise NotImplementedError
 
     @abstractmethod
-    def _get_headers(self) -> Dict[str, str]:
+    def _get_headers(self) -> dict[str, str]:
         """Return headers for API requests."""
         raise NotImplementedError
 
@@ -115,12 +114,12 @@ class OpenAIFormatMixin:
         """Return the model name."""
         raise NotImplementedError
 
-    def _messages_from_prompt(self, prompt: str) -> List[Message]:
+    def _messages_from_prompt(self, prompt: str) -> list[Message]:
         """Convert a prompt string to a list of messages."""
         return [Message(role=MessageRole.USER, content=prompt)]
 
     def _parse_openai_response(
-        self, response_data: Dict[str, Any], latency_ms: float
+        self, response_data: dict[str, Any], latency_ms: float
     ) -> LLMResponse:
         """Parse standard OpenAI-format API response."""
         choice = response_data.get("choices", [{}])[0]
@@ -146,7 +145,7 @@ class OpenAIFormatMixin:
             latency_ms=latency_ms,
         )
 
-    def _parse_openai_stream_line(self, line: str) -> Optional[StreamChunk]:
+    def _parse_openai_stream_line(self, line: str) -> StreamChunk | None:
         """
         Parse a single line from OpenAI SSE stream.
 
@@ -178,9 +177,7 @@ class OpenAIFormatMixin:
         except json.JSONDecodeError:
             return None
 
-    def _iter_openai_stream(
-        self, response: httpx.Response
-    ) -> Iterator[StreamChunk]:
+    def _iter_openai_stream(self, response: httpx.Response) -> Iterator[StreamChunk]:
         """Iterate over OpenAI-format SSE stream (sync)."""
         for line in response.iter_lines():
             chunk = self._parse_openai_stream_line(line)
@@ -189,9 +186,7 @@ class OpenAIFormatMixin:
                 if chunk.is_final:
                     break
 
-    async def _aiter_openai_stream(
-        self, response: httpx.Response
-    ) -> AsyncIterator[StreamChunk]:
+    async def _aiter_openai_stream(self, response: httpx.Response) -> AsyncIterator[StreamChunk]:
         """Iterate over OpenAI-format SSE stream (async)."""
         async for line in response.aiter_lines():
             chunk = self._parse_openai_stream_line(line)

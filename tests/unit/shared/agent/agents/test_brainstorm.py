@@ -12,21 +12,22 @@ Tests include:
 - System prompt configuration
 """
 
-import pytest
-from unittest.mock import MagicMock
 import inspect
+from unittest.mock import MagicMock
+
+import pytest
 
 from shared.agent.agents.brainstorm import (
-    generate_solutions,
+    DEFAULT_SYSTEM_PROMPT,
+    EVALUATION_WEIGHTS,
+    create_brainstorm_agent,
     evaluate_solution,
+    generate_comparison_table,
+    generate_solutions,
+    get_brainstorm_tools,
     rank_solutions,
     refine_solution,
     validate_with_power_flow,
-    generate_comparison_table,
-    get_brainstorm_tools,
-    create_brainstorm_agent,
-    DEFAULT_SYSTEM_PROMPT,
-    EVALUATION_WEIGHTS,
 )
 
 
@@ -59,9 +60,11 @@ class TestGenerateSolutionsTool:
 
     def test_basic_generation(self):
         """Test basic solution generation"""
-        result = generate_solutions.invoke({
-            "problem": "变压器过负荷处理",
-        })
+        result = generate_solutions.invoke(
+            {
+                "problem": "变压器过负荷处理",
+            }
+        )
 
         assert result["phase"] == "divergent"
         assert result["problem"] == "变压器过负荷处理"
@@ -70,29 +73,35 @@ class TestGenerateSolutionsTool:
 
     def test_generation_with_scamper(self):
         """Test generation with SCAMPER method"""
-        result = generate_solutions.invoke({
-            "problem": "降低线路负荷",
-            "method": "scamper",
-        })
+        result = generate_solutions.invoke(
+            {
+                "problem": "降低线路负荷",
+                "method": "scamper",
+            }
+        )
 
         assert result["method"] == "scamper"
 
     def test_generation_with_boundary(self):
         """Test generation with boundary exploration method"""
-        result = generate_solutions.invoke({
-            "problem": "故障恢复方案",
-            "method": "boundary",
-        })
+        result = generate_solutions.invoke(
+            {
+                "problem": "故障恢复方案",
+                "method": "boundary",
+            }
+        )
 
         assert result["method"] == "boundary"
 
     def test_generation_with_custom_limits(self):
         """Test generation with custom min/max solutions"""
-        result = generate_solutions.invoke({
-            "problem": "优化调度方案",
-            "min_solutions": 5,
-            "max_solutions": 10,
-        })
+        result = generate_solutions.invoke(
+            {
+                "problem": "优化调度方案",
+                "min_solutions": 5,
+                "max_solutions": 10,
+            }
+        )
 
         assert result["phase"] == "divergent"
 
@@ -102,14 +111,16 @@ class TestEvaluateSolutionTool:
 
     def test_basic_evaluation(self):
         """Test basic solution evaluation"""
-        result = evaluate_solution.invoke({
-            "solution_id": "sol-001",
-            "solution_description": "方案A: 调整变压器分接头",
-            "safety_score": 8.0,
-            "feasibility_score": 7.0,
-            "cost_score": 6.0,
-            "timeliness_score": 9.0,
-        })
+        result = evaluate_solution.invoke(
+            {
+                "solution_id": "sol-001",
+                "solution_description": "方案A: 调整变压器分接头",
+                "safety_score": 8.0,
+                "feasibility_score": 7.0,
+                "cost_score": 6.0,
+                "timeliness_score": 9.0,
+            }
+        )
 
         assert result["solution_id"] == "sol-001"
         assert "scores" in result
@@ -118,46 +129,52 @@ class TestEvaluateSolutionTool:
 
     def test_weighted_score_calculation(self):
         """Test that weighted score is calculated correctly"""
-        result = evaluate_solution.invoke({
-            "solution_id": "sol-002",
-            "solution_description": "测试方案",
-            "safety_score": 10.0,
-            "feasibility_score": 10.0,
-            "cost_score": 10.0,
-            "timeliness_score": 10.0,
-        })
+        result = evaluate_solution.invoke(
+            {
+                "solution_id": "sol-002",
+                "solution_description": "测试方案",
+                "safety_score": 10.0,
+                "feasibility_score": 10.0,
+                "cost_score": 10.0,
+                "timeliness_score": 10.0,
+            }
+        )
 
         # All scores 10, so weighted score should be 10
         assert result["weighted_score"] == 10.0
 
     def test_weighted_score_with_different_scores(self):
         """Test weighted score calculation with different scores"""
-        result = evaluate_solution.invoke({
-            "solution_id": "sol-003",
-            "solution_description": "测试方案",
-            "safety_score": 5.0,      # 5 * 0.3 = 1.5
-            "feasibility_score": 5.0,  # 5 * 0.3 = 1.5
-            "cost_score": 5.0,         # 5 * 0.2 = 1.0
-            "timeliness_score": 5.0,   # 5 * 0.2 = 1.0
-        })
+        result = evaluate_solution.invoke(
+            {
+                "solution_id": "sol-003",
+                "solution_description": "测试方案",
+                "safety_score": 5.0,  # 5 * 0.3 = 1.5
+                "feasibility_score": 5.0,  # 5 * 0.3 = 1.5
+                "cost_score": 5.0,  # 5 * 0.2 = 1.0
+                "timeliness_score": 5.0,  # 5 * 0.2 = 1.0
+            }
+        )
 
         # Expected: 1.5 + 1.5 + 1.0 + 1.0 = 5.0
         assert result["weighted_score"] == 5.0
 
     def test_evaluation_with_notes(self):
         """Test evaluation with notes for each dimension"""
-        result = evaluate_solution.invoke({
-            "solution_id": "sol-004",
-            "solution_description": "带注释的方案",
-            "safety_score": 9.0,
-            "feasibility_score": 7.0,
-            "cost_score": 6.0,
-            "timeliness_score": 8.0,
-            "safety_notes": "对人员安全影响小",
-            "feasibility_notes": "需要额外资源",
-            "cost_notes": "成本较高",
-            "timeliness_notes": "可快速实施",
-        })
+        result = evaluate_solution.invoke(
+            {
+                "solution_id": "sol-004",
+                "solution_description": "带注释的方案",
+                "safety_score": 9.0,
+                "feasibility_score": 7.0,
+                "cost_score": 6.0,
+                "timeliness_score": 8.0,
+                "safety_notes": "对人员安全影响小",
+                "feasibility_notes": "需要额外资源",
+                "cost_notes": "成本较高",
+                "timeliness_notes": "可快速实施",
+            }
+        )
 
         assert result["scores"]["safety"]["notes"] == "对人员安全影响小"
         assert result["scores"]["feasibility"]["notes"] == "需要额外资源"
@@ -166,14 +183,16 @@ class TestEvaluateSolutionTool:
 
     def test_score_structure(self):
         """Test that score structure is correct"""
-        result = evaluate_solution.invoke({
-            "solution_id": "sol-005",
-            "solution_description": "结构测试",
-            "safety_score": 8.0,
-            "feasibility_score": 7.0,
-            "cost_score": 6.0,
-            "timeliness_score": 5.0,
-        })
+        result = evaluate_solution.invoke(
+            {
+                "solution_id": "sol-005",
+                "solution_description": "结构测试",
+                "safety_score": 8.0,
+                "feasibility_score": 7.0,
+                "cost_score": 6.0,
+                "timeliness_score": 5.0,
+            }
+        )
 
         scores = result["scores"]
         for dimension in ["safety", "feasibility", "cost", "timeliness"]:
@@ -187,9 +206,11 @@ class TestRankSolutionsTool:
 
     def test_rank_empty_list(self):
         """Test ranking with empty list"""
-        result = rank_solutions.invoke({
-            "evaluations": [],
-        })
+        result = rank_solutions.invoke(
+            {
+                "evaluations": [],
+            }
+        )
 
         assert result["phase"] == "convergent"
         assert result["ranked_solutions"] == []
@@ -201,9 +222,11 @@ class TestRankSolutionsTool:
         evaluations = [
             {"solution_id": "sol-1", "weighted_score": 7.5},
         ]
-        result = rank_solutions.invoke({
-            "evaluations": evaluations,
-        })
+        result = rank_solutions.invoke(
+            {
+                "evaluations": evaluations,
+            }
+        )
 
         assert result["total_evaluated"] == 1
         assert result["recommended"]["solution_id"] == "sol-1"
@@ -215,9 +238,11 @@ class TestRankSolutionsTool:
             {"solution_id": "sol-2", "weighted_score": 8.0},
             {"solution_id": "sol-3", "weighted_score": 6.5},
         ]
-        result = rank_solutions.invoke({
-            "evaluations": evaluations,
-        })
+        result = rank_solutions.invoke(
+            {
+                "evaluations": evaluations,
+            }
+        )
 
         assert result["total_evaluated"] == 3
         # Should be sorted by weighted_score descending
@@ -235,9 +260,11 @@ class TestRankSolutionsTool:
                 "extra_field": "preserved",
             },
         ]
-        result = rank_solutions.invoke({
-            "evaluations": evaluations,
-        })
+        result = rank_solutions.invoke(
+            {
+                "evaluations": evaluations,
+            }
+        )
 
         assert result["ranked_solutions"][0]["extra_field"] == "preserved"
 
@@ -247,11 +274,13 @@ class TestRefineSolutionTool:
 
     def test_basic_refinement(self):
         """Test basic solution refinement"""
-        result = refine_solution.invoke({
-            "solution_id": "sol-001",
-            "solution_description": "调整变压器分接头",
-            "refinement_areas": ["steps", "risks"],
-        })
+        result = refine_solution.invoke(
+            {
+                "solution_id": "sol-001",
+                "solution_description": "调整变压器分接头",
+                "refinement_areas": ["steps", "risks"],
+            }
+        )
 
         assert result["phase"] == "refinement"
         assert result["solution_id"] == "sol-001"
@@ -259,11 +288,13 @@ class TestRefineSolutionTool:
 
     def test_refinement_has_all_sections(self):
         """Test refinement has all expected sections"""
-        result = refine_solution.invoke({
-            "solution_id": "sol-002",
-            "solution_description": "测试方案",
-            "refinement_areas": ["steps", "risks", "timeline", "resources"],
-        })
+        result = refine_solution.invoke(
+            {
+                "solution_id": "sol-002",
+                "solution_description": "测试方案",
+                "refinement_areas": ["steps", "risks", "timeline", "resources"],
+            }
+        )
 
         refined_plan = result["refined_plan"]
         assert "steps" in refined_plan
@@ -273,11 +304,13 @@ class TestRefineSolutionTool:
 
     def test_refinement_areas_parameter(self):
         """Test that refinement areas parameter is accepted"""
-        result = refine_solution.invoke({
-            "solution_id": "sol-003",
-            "solution_description": "测试",
-            "refinement_areas": ["steps"],
-        })
+        result = refine_solution.invoke(
+            {
+                "solution_id": "sol-003",
+                "solution_description": "测试",
+                "refinement_areas": ["steps"],
+            }
+        )
 
         assert result["phase"] == "refinement"
 
@@ -287,9 +320,11 @@ class TestValidateWithPowerFlowTool:
 
     def test_basic_validation(self):
         """Test basic power flow validation"""
-        result = validate_with_power_flow.invoke({
-            "solution_description": "调整线路运行方式",
-        })
+        result = validate_with_power_flow.invoke(
+            {
+                "solution_description": "调整线路运行方式",
+            }
+        )
 
         assert result["status"] == "success"
         assert result["source"] == "pandapower_simulation"
@@ -297,9 +332,11 @@ class TestValidateWithPowerFlowTool:
 
     def test_validation_results_structure(self):
         """Test validation results have expected structure"""
-        result = validate_with_power_flow.invoke({
-            "solution_description": "测试方案",
-        })
+        result = validate_with_power_flow.invoke(
+            {
+                "solution_description": "测试方案",
+            }
+        )
 
         validation = result["validation"]
         assert "power_flow_valid" in validation
@@ -309,21 +346,25 @@ class TestValidateWithPowerFlowTool:
 
     def test_validation_with_topology_changes(self):
         """Test validation with topology changes"""
-        result = validate_with_power_flow.invoke({
-            "solution_description": "切换负荷",
-            "topology_changes": [
-                {"action": "open", "element": "line_001"},
-                {"action": "close", "element": "line_002"},
-            ],
-        })
+        result = validate_with_power_flow.invoke(
+            {
+                "solution_description": "切换负荷",
+                "topology_changes": [
+                    {"action": "open", "element": "line_001"},
+                    {"action": "close", "element": "line_002"},
+                ],
+            }
+        )
 
         assert result["status"] == "success"
 
     def test_validation_has_warnings_field(self):
         """Test validation has warnings field"""
-        result = validate_with_power_flow.invoke({
-            "solution_description": "测试",
-        })
+        result = validate_with_power_flow.invoke(
+            {
+                "solution_description": "测试",
+            }
+        )
 
         assert "warnings" in result
         assert isinstance(result["warnings"], list)
@@ -340,10 +381,12 @@ class TestGenerateComparisonTableTool:
         ]
         criteria = ["safety", "cost", "time"]
 
-        result = generate_comparison_table.invoke({
-            "solutions": solutions,
-            "criteria": criteria,
-        })
+        result = generate_comparison_table.invoke(
+            {
+                "solutions": solutions,
+                "criteria": criteria,
+            }
+        )
 
         assert result["component"] == "SolutionComparison"
         assert "props" in result
@@ -353,10 +396,12 @@ class TestGenerateComparisonTableTool:
         solutions = [{"id": "sol-1"}]
         criteria = ["safety"]
 
-        result = generate_comparison_table.invoke({
-            "solutions": solutions,
-            "criteria": criteria,
-        })
+        result = generate_comparison_table.invoke(
+            {
+                "solutions": solutions,
+                "criteria": criteria,
+            }
+        )
 
         props = result["props"]
         assert "solutions" in props
@@ -414,7 +459,7 @@ class TestCreateBrainstormAgent:
 
     @pytest.mark.skipif(
         True,  # Skip in unit tests - requires full langgraph installation
-        reason="Integration test - requires langgraph create_react_agent"
+        reason="Integration test - requires langgraph create_react_agent",
     )
     def test_create_agent_returns_graph(self):
         """Test that create_brainstorm_agent returns a compiled graph"""

@@ -15,10 +15,11 @@ import asyncio
 import logging
 import time
 from abc import ABC, abstractmethod
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import datetime
 from enum import Enum
-from typing import Any, Callable, Optional
+from typing import Any
 
 import httpx
 
@@ -51,8 +52,8 @@ class ToolResult:
 
     tool_name: str
     success: bool
-    data: Optional[Any] = None
-    error: Optional[str] = None
+    data: Any | None = None
+    error: str | None = None
     duration_ms: int = 0
     timestamp: str = field(default_factory=lambda: datetime.now().isoformat())
     metadata: dict = field(default_factory=dict)
@@ -93,7 +94,7 @@ class BaseTool(ABC):
         risk_level: RiskLevel = RiskLevel.LOW,
         requires_confirmation: bool = False,
         timeout_seconds: int = 30,
-        retry_policy: Optional[RetryPolicy] = None,
+        retry_policy: RetryPolicy | None = None,
     ):
         self.name = name
         self.description = description
@@ -189,10 +190,10 @@ class HttpToolAdapter(BaseTool):
         base_url: str,
         endpoint: str,
         method: str = "POST",
-        headers: Optional[dict[str, str]] = None,
-        auth_token: Optional[str] = None,
-        parameters_schema: Optional[dict[str, Any]] = None,
-        response_mapper: Optional[Callable[[dict], Any]] = None,
+        headers: dict[str, str] | None = None,
+        auth_token: str | None = None,
+        parameters_schema: dict[str, Any] | None = None,
+        response_mapper: Callable[[dict], Any] | None = None,
         connect_timeout: float = 5.0,
         pool_timeout: float = 30.0,
         max_connections: int = 20,
@@ -211,7 +212,7 @@ class HttpToolAdapter(BaseTool):
             "required": [],
         }
         self.response_mapper = response_mapper
-        self._client: Optional[httpx.AsyncClient] = None
+        self._client: httpx.AsyncClient | None = None
 
         # Connection pool and timeout configuration
         self._connect_timeout = connect_timeout
@@ -436,9 +437,9 @@ class MockTool(BaseTool):
         name: str,
         description: str,
         mock_response: Any = None,
-        mock_error: Optional[str] = None,
+        mock_error: str | None = None,
         mock_delay_ms: int = 0,
-        parameters_schema: Optional[dict[str, Any]] = None,
+        parameters_schema: dict[str, Any] | None = None,
         **kwargs,
     ):
         super().__init__(name, description, **kwargs)

@@ -5,13 +5,14 @@ Provides cross-encoder style reranking for improving retrieval precision
 using BGE-reranker or compatible models.
 """
 
-from typing import Any, Optional, Protocol, Sequence
+import sys
+from collections.abc import Sequence
+from pathlib import Path
+from typing import Any, Protocol
 
 import numpy as np
 from pydantic import BaseModel, Field
 
-import sys
-from pathlib import Path
 # Add parent directory to path for imports
 sys.path.insert(0, str(Path(__file__).parent.parent))
 from config import RerankerConfig
@@ -122,7 +123,7 @@ class Reranker:
 
     def __init__(
         self,
-        config: Optional[RerankerConfig] = None,
+        config: RerankerConfig | None = None,
         use_mock: bool = False,
     ):
         """
@@ -134,7 +135,7 @@ class Reranker:
         """
         self.config = config or RerankerConfig()
         self._use_mock = use_mock
-        self._model: Optional[RerankerProvider] = None
+        self._model: RerankerProvider | None = None
         self._initialized = False
 
     @property
@@ -184,7 +185,7 @@ class Reranker:
         self,
         query: str,
         results: list[RetrievalResult],
-        top_k: Optional[int] = None,
+        top_k: int | None = None,
         score_threshold: float = 0.0,
     ) -> RerankResponse:
         """

@@ -4,18 +4,17 @@
 根据新的目录结构和命名规范自动重组文档
 """
 
-import os
 import re
 import shutil
-from pathlib import Path
 from datetime import datetime
-from typing import Dict, List, Tuple
+from pathlib import Path
+
 
 class DocMigrator:
     def __init__(self, docs_root: str = "docs", dry_run: bool = True):
         self.docs_root = Path(docs_root)
         self.dry_run = dry_run
-        self.operations: List[Dict] = []
+        self.operations: list[dict] = []
 
     def migrate_all(self):
         """执行完整迁移"""
@@ -84,43 +83,66 @@ class DocMigrator:
             "PROJECT_OVERVIEW.md": ("reference/project-overview.md", "项目概览"),
             "TECHNOLOGY_STACK.md": ("reference/technology-stack.md", "技术栈"),
             "SERVICE_PORTS.md": ("reference/service-ports.md", "服务端口"),
-
             # 部署文档
             "deployment-summary.md": ("deployment/deployment-guide.md", "部署指南"),
-            "DEPLOYMENT_SUMMARY_2026-01-26.md": ("archive/deployments/2026-01-26-deployment.md", "历史部署记录"),
+            "DEPLOYMENT_SUMMARY_2026-01-26.md": (
+                "archive/deployments/2026-01-26-deployment.md",
+                "历史部署记录",
+            ),
             "deployment-checklist.md": ("deployment/deployment-checklist.md", "部署检查清单"),
             "ROLLBACK_PROCEDURES.md": ("deployment/rollback-procedures.md", "回滚流程"),
             "CONFIG_HOT_RELOAD_GUIDE.md": ("deployment/config-hot-reload.md", "配置热更新"),
-            "deploy-user-management.md": ("authentication/user-management/deployment.md", "用户管理部署"),
-
+            "deploy-user-management.md": (
+                "authentication/user-management/deployment.md",
+                "用户管理部署",
+            ),
             # 运维文档
             "OPERATIONS_MANUAL.md": ("operations/operations-manual.md", "运维手册"),
-            "INFRASTRUCTURE_INTEGRATION_GUIDE.md": ("operations/infrastructure-integration.md", "基础设施集成"),
-
+            "INFRASTRUCTURE_INTEGRATION_GUIDE.md": (
+                "operations/infrastructure-integration.md",
+                "基础设施集成",
+            ),
             # 认证文档
-            "AUTHENTICATION_INTEGRATION_SUMMARY.md": ("authentication/auth-integration-guide.md", "认证集成指南"),
+            "AUTHENTICATION_INTEGRATION_SUMMARY.md": (
+                "authentication/auth-integration-guide.md",
+                "认证集成指南",
+            ),
             "QUICK_START_AUTH_INTEGRATION.md": ("authentication/quick-start.md", "认证快速开始"),
             "troubleshooting-auth.md": ("authentication/troubleshooting.md", "认证故障排查"),
-            "initial-admin-setup-guide.md": ("authentication/user-management/initial-setup.md", "初始管理员设置"),
-            "user-management-guide.md": ("authentication/user-management/user-guide.md", "用户管理指南"),
-            "user-management-quickstart.md": ("authentication/user-management/quickstart.md", "用户管理快速开始"),
-            "user-management-performance-report.md": ("authentication/user-management/performance-report.md", "性能报告"),
-
+            "initial-admin-setup-guide.md": (
+                "authentication/user-management/initial-setup.md",
+                "初始管理员设置",
+            ),
+            "user-management-guide.md": (
+                "authentication/user-management/user-guide.md",
+                "用户管理指南",
+            ),
+            "user-management-quickstart.md": (
+                "authentication/user-management/quickstart.md",
+                "用户管理快速开始",
+            ),
+            "user-management-performance-report.md": (
+                "authentication/user-management/performance-report.md",
+                "性能报告",
+            ),
             # 性能文档
             "PERFORMANCE_REPORT.md": ("performance/performance-report.md", "性能报告"),
             "PERFORMANCE_OPTIMIZATION_3D.md": ("performance/optimization-3d.md", "3D性能优化"),
             "performance-test-results.md": ("performance/test-results.md", "测试结果"),
-
             # 测试文档
             "e2e-test-guide.md": ("testing/e2e-testing.md", "E2E测试"),
             "quality-scanning.md": ("testing/quality-scanning.md", "质量扫描"),
-
             # 安全文档
             "security-fixes-recommendations.md": ("security/security-fixes.md", "安全修复建议"),
-
             # 归档文档
-            "SERVICE_COMPLETION_STATUS.md": ("archive/status-reports/2026-01-25-service-completion.md", "服务完成状态"),
-            "DOCUMENTATION_UPDATE_2026-01-25.md": ("archive/status-reports/2026-01-25-documentation-update.md", "文档更新记录"),
+            "SERVICE_COMPLETION_STATUS.md": (
+                "archive/status-reports/2026-01-25-service-completion.md",
+                "服务完成状态",
+            ),
+            "DOCUMENTATION_UPDATE_2026-01-25.md": (
+                "archive/status-reports/2026-01-25-documentation-update.md",
+                "文档更新记录",
+            ),
         }
 
         for old_path, (new_path, description) in migrations.items():
@@ -128,12 +150,14 @@ class DocMigrator:
             new_file = self.docs_root / new_path
 
             if old_file.exists():
-                self.operations.append({
-                    "type": "move",
-                    "from": str(old_file.relative_to(self.docs_root)),
-                    "to": str(new_file.relative_to(self.docs_root)),
-                    "description": description
-                })
+                self.operations.append(
+                    {
+                        "type": "move",
+                        "from": str(old_file.relative_to(self.docs_root)),
+                        "to": str(new_file.relative_to(self.docs_root)),
+                        "description": description,
+                    }
+                )
 
                 if not self.dry_run:
                     new_file.parent.mkdir(parents=True, exist_ok=True)
@@ -173,17 +197,19 @@ class DocMigrator:
             merged_file = self.docs_root / "authentication/service-integrations/fcds-services.md"
             self._merge_files(fcds_files, merged_file, "FCDS 服务认证集成")
 
-    def _merge_files(self, files: List[Path], output: Path, title: str):
+    def _merge_files(self, files: list[Path], output: Path, title: str):
         """合并多个文件为一个"""
         if not files:
             return
 
-        self.operations.append({
-            "type": "merge",
-            "from": [str(f.relative_to(self.docs_root)) for f in files],
-            "to": str(output.relative_to(self.docs_root)),
-            "description": f"合并 {len(files)} 个文件"
-        })
+        self.operations.append(
+            {
+                "type": "merge",
+                "from": [str(f.relative_to(self.docs_root)) for f in files],
+                "to": str(output.relative_to(self.docs_root)),
+                "description": f"合并 {len(files)} 个文件",
+            }
+        )
 
         if self.dry_run:
             print(f"  🔄 [DRY RUN] 合并 {len(files)} 个文件 → {output.relative_to(self.docs_root)}")
@@ -192,7 +218,7 @@ class DocMigrator:
         # 创建合并后的文档
         output.parent.mkdir(parents=True, exist_ok=True)
 
-        with open(output, 'w', encoding='utf-8') as f:
+        with open(output, "w", encoding="utf-8") as f:
             # 写入元数据
             f.write(f"""---
 title: {title}
@@ -213,18 +239,18 @@ review_cycle: quarterly
 
             # 生成目录
             for file in files:
-                service_name = file.stem.replace('_auth_integration', '').replace('_', '-')
+                service_name = file.stem.replace("_auth_integration", "").replace("_", "-")
                 f.write(f"- [{service_name}](#{service_name})\n")
 
             f.write("\n---\n\n")
 
             # 合并内容
             for file in files:
-                service_name = file.stem.replace('_auth_integration', '').replace('_', '-')
-                content = file.read_text(encoding='utf-8')
+                service_name = file.stem.replace("_auth_integration", "").replace("_", "-")
+                content = file.read_text(encoding="utf-8")
 
                 # 提取主要内容（跳过元数据）
-                content = re.sub(r'^---.*?---\s*\n', '', content, flags=re.DOTALL)
+                content = re.sub(r"^---.*?---\s*\n", "", content, flags=re.DOTALL)
 
                 f.write(f"## {service_name}\n\n")
                 f.write(content)
@@ -238,17 +264,17 @@ review_cycle: quarterly
 
         # 识别临时文档（包含日期、状态、完成等关键词）
         temporary_patterns = [
-            r'.*STATUS.*\.md$',
-            r'.*COMPLETION.*\.md$',
-            r'.*UPDATE.*\d{4}-\d{2}-\d{2}.*\.md$',
-            r'.*SUMMARY.*\d{4}-\d{2}-\d{2}.*\.md$',
+            r".*STATUS.*\.md$",
+            r".*COMPLETION.*\.md$",
+            r".*UPDATE.*\d{4}-\d{2}-\d{2}.*\.md$",
+            r".*SUMMARY.*\d{4}-\d{2}-\d{2}.*\.md$",
         ]
 
         for pattern in temporary_patterns:
             for md_file in self.docs_root.glob("*.md"):
                 if re.match(pattern, md_file.name, re.IGNORECASE):
                     # 提取日期
-                    date_match = re.search(r'(\d{4}-\d{2}-\d{2})', md_file.name)
+                    date_match = re.search(r"(\d{4}-\d{2}-\d{2})", md_file.name)
                     if date_match:
                         date_str = date_match.group(1)
                         archive_name = f"{date_str}-{self._to_kebab_case(md_file.stem.replace(date_str, '').strip('-'))}.md"
@@ -257,17 +283,21 @@ review_cycle: quarterly
 
                     archive_path = self.docs_root / "archive/status-reports" / archive_name
 
-                    self.operations.append({
-                        "type": "archive",
-                        "from": str(md_file.relative_to(self.docs_root)),
-                        "to": str(archive_path.relative_to(self.docs_root)),
-                        "description": "临时文档归档"
-                    })
+                    self.operations.append(
+                        {
+                            "type": "archive",
+                            "from": str(md_file.relative_to(self.docs_root)),
+                            "to": str(archive_path.relative_to(self.docs_root)),
+                            "description": "临时文档归档",
+                        }
+                    )
 
                     if not self.dry_run:
                         archive_path.parent.mkdir(parents=True, exist_ok=True)
                         shutil.move(str(md_file), str(archive_path))
-                        print(f"  ✅ 归档: {md_file.name} → {archive_path.relative_to(self.docs_root)}")
+                        print(
+                            f"  ✅ 归档: {md_file.name} → {archive_path.relative_to(self.docs_root)}"
+                        )
                     else:
                         print(f"  🔄 [DRY RUN] 归档: {md_file.name}")
 
@@ -288,12 +318,14 @@ review_cycle: quarterly
             if old_name != new_name:
                 new_file = md_file.parent / f"{new_name}.md"
 
-                self.operations.append({
-                    "type": "rename",
-                    "from": str(md_file.relative_to(self.docs_root)),
-                    "to": str(new_file.relative_to(self.docs_root)),
-                    "description": "统一命名规范"
-                })
+                self.operations.append(
+                    {
+                        "type": "rename",
+                        "from": str(md_file.relative_to(self.docs_root)),
+                        "to": str(new_file.relative_to(self.docs_root)),
+                        "description": "统一命名规范",
+                    }
+                )
 
                 if not self.dry_run:
                     md_file.rename(new_file)
@@ -304,21 +336,21 @@ review_cycle: quarterly
     def _to_kebab_case(self, text: str) -> str:
         """转换为 kebab-case"""
         # 移除特殊字符
-        text = re.sub(r'[^\w\s-]', '', text)
+        text = re.sub(r"[^\w\s-]", "", text)
         # 替换空格和下划线为连字符
-        text = re.sub(r'[\s_]+', '-', text)
+        text = re.sub(r"[\s_]+", "-", text)
         # 转换为小写
         text = text.lower()
         # 移除多余连字符
-        text = re.sub(r'-+', '-', text)
+        text = re.sub(r"-+", "-", text)
         # 移除首尾连字符
-        return text.strip('-')
+        return text.strip("-")
 
     def _print_migration_report(self):
         """打印迁移报告"""
-        print("\n" + "="*60)
+        print("\n" + "=" * 60)
         print("📊 文档迁移报告")
-        print("="*60 + "\n")
+        print("=" * 60 + "\n")
 
         # 统计操作类型
         move_ops = [op for op in self.operations if op["type"] == "move"]
@@ -332,7 +364,7 @@ review_cycle: quarterly
         print(f"📝 重命名: {len(rename_ops)} 个文件")
         print(f"\n总操作数: {len(self.operations)}")
 
-        print("\n" + "="*60)
+        print("\n" + "=" * 60)
 
         if self.dry_run:
             print("\n⚠️  DRY RUN 模式 - 未实际执行操作")
@@ -345,7 +377,7 @@ review_cycle: quarterly
             print("  2. 更新项目根目录的 CLAUDE.md 中的文档路径")
             print("  3. 提交变更到 Git")
 
-        print("="*60)
+        print("=" * 60)
 
 
 if __name__ == "__main__":

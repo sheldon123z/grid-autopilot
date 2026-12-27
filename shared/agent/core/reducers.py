@@ -4,7 +4,8 @@
 为 LangGraph 状态提供自定义的 reducer 函数，用于控制状态更新行为。
 """
 
-from typing import Any, Callable, Optional, TypeVar
+from collections.abc import Callable
+from typing import Any, TypeVar
 
 T = TypeVar("T")
 
@@ -134,7 +135,7 @@ def increment_counter(left: int, right: int) -> int:
     return left + right
 
 
-def keep_latest(left: T, right: Optional[T]) -> T:
+def keep_latest(left: T, right: T | None) -> T:
     """
     保留最新非空值 reducer
 
@@ -153,7 +154,7 @@ def keep_latest(left: T, right: Optional[T]) -> T:
 
 
 def create_list_reducer(
-    max_size: Optional[int] = None,
+    max_size: int | None = None,
     dedup: bool = False,
 ) -> Callable[[list[T], list[T] | T], list[T]]:
     """

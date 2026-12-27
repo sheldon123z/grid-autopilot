@@ -1,8 +1,9 @@
 """Tests for GMCP Data Ingestion Service - Standalone Tests."""
 
 from datetime import datetime
-from typing import List, Dict, Any, Optional
 from enum import Enum
+from typing import Any
+
 from pydantic import BaseModel
 
 
@@ -42,14 +43,14 @@ class RawDataPoint(BaseModel):
     value: float
     point_type: PointType = PointType.MEASURED_VALUE
     quality_flags: int = 0
-    ioa: Optional[int] = None
-    tags: Dict[str, Any] = {}
-    metadata: Dict[str, Any] = {}
+    ioa: int | None = None
+    tags: dict[str, Any] = {}
+    metadata: dict[str, Any] = {}
 
     def is_quality_good(self) -> bool:
         return self.quality_flags == 0
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         return {
             "source_id": self.source_id,
             "point_id": self.point_id,
@@ -130,7 +131,7 @@ class DataNormalizer:
             quality_code=quality_code,
         )
 
-    def normalize_batch(self, points: List[RawDataPoint]) -> List[NormalizedDataPoint]:
+    def normalize_batch(self, points: list[RawDataPoint]) -> list[NormalizedDataPoint]:
         """Normalize a batch of points."""
         return [self.normalize(p) for p in points]
 
@@ -147,13 +148,13 @@ class QualityCheckReport(BaseModel):
     """Quality check report."""
 
     result: QualityCheckResult
-    issues: List[str] = []
+    issues: list[str] = []
 
 
 class QualityChecker:
     """Quality checker for data points."""
 
-    def __init__(self, config: Optional[Dict[str, Any]] = None):
+    def __init__(self, config: dict[str, Any] | None = None):
         self.config = config or {}
         self.min_value = self.config.get("min_value", 0)
         self.max_value = self.config.get("max_value", 500)
@@ -170,7 +171,7 @@ class QualityChecker:
         result = QualityCheckResult.FAILED if issues else QualityCheckResult.PASSED
         return QualityCheckReport(result=result, issues=issues)
 
-    def check_batch(self, points: List[NormalizedDataPoint]):
+    def check_batch(self, points: list[NormalizedDataPoint]):
         """Check batch of points."""
         reports = [self.check(p) for p in points]
         passed = [p for p, r in zip(points, reports) if r.result == QualityCheckResult.PASSED]
@@ -186,7 +187,7 @@ class AdapterMetrics(BaseModel):
     points_processed: int = 0
     errors: int = 0
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         return {
             "source_id": self.source_id,
             "state": self.state.value,

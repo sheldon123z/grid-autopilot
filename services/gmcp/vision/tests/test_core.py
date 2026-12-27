@@ -3,8 +3,6 @@
 import sys
 from pathlib import Path
 
-import pytest
-
 # Add service root to path
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
@@ -82,8 +80,8 @@ class TestDiagramParsing:
     def test_label_matching(self):
         """Test finding labels for symbols."""
         from main import _find_label_for_symbol
-        from yolo_detector import Detection, BBox
         from ocr_engine import TextBlock
+        from yolo_detector import BBox, Detection
 
         # Create mock detection
         detection = Detection(
@@ -105,7 +103,7 @@ class TestDiagramParsing:
 
     def test_connection_inference(self):
         """Test connection inference between symbols."""
-        from main import _infer_connections, DiagramSymbol, BoundingBox
+        from main import BoundingBox, DiagramSymbol, _infer_connections
 
         # Create vertically aligned symbols
         sym1 = DiagramSymbol(
@@ -133,12 +131,18 @@ class TestDiagramParsing:
     def test_voltage_level_extraction(self):
         """Test voltage level extraction from OCR."""
         from main import _extract_voltage_levels
-        from ocr_engine import TextBlock, BBox
+        from ocr_engine import BBox, TextBlock
 
         text_blocks = [
-            TextBlock(text="110kV", confidence=0.9, bbox=BBox(x1=10, y1=10, x2=50, y2=30), language="zh"),
-            TextBlock(text="220kV", confidence=0.9, bbox=BBox(x1=10, y1=50, x2=50, y2=70), language="zh"),
-            TextBlock(text="35kV", confidence=0.9, bbox=BBox(x1=10, y1=90, x2=50, y2=110), language="zh"),
+            TextBlock(
+                text="110kV", confidence=0.9, bbox=BBox(x1=10, y1=10, x2=50, y2=30), language="zh"
+            ),
+            TextBlock(
+                text="220kV", confidence=0.9, bbox=BBox(x1=10, y1=50, x2=50, y2=70), language="zh"
+            ),
+            TextBlock(
+                text="35kV", confidence=0.9, bbox=BBox(x1=10, y1=90, x2=50, y2=110), language="zh"
+            ),
         ]
 
         voltage_levels = _extract_voltage_levels(text_blocks)

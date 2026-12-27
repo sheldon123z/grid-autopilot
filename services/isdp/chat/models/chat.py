@@ -2,7 +2,7 @@
 
 import uuid
 from datetime import datetime
-from typing import Any, Optional
+from typing import Any
 
 from pydantic import BaseModel, Field
 
@@ -26,8 +26,8 @@ class ChatMessage(BaseModel):
     session_id: str
     role: str
     content: str
-    tokens_used: Optional[int] = None
-    latency_ms: Optional[float] = None
+    tokens_used: int | None = None
+    latency_ms: float | None = None
     metadata: dict[str, Any] = Field(default_factory=dict)
     created_at: datetime = Field(default_factory=datetime.utcnow)
     updated_at: datetime = Field(default_factory=datetime.utcnow)

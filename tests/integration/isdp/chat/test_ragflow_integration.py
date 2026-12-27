@@ -4,13 +4,13 @@ RAGFlow Service Integration Tests
 Tests for the RAGFlow service integration with mocked RAGFlow API.
 """
 
-import pytest
-from unittest.mock import AsyncMock, patch, MagicMock
-import httpx
-from typing import Dict, Any
 import asyncio
-
 import sys
+from typing import Any
+from unittest.mock import MagicMock
+
+import pytest
+
 sys.path.insert(0, "services/isdp/chat")
 
 
@@ -21,10 +21,10 @@ class MockRAGFlowServer:
     """Mock RAGFlow API server for integration testing."""
 
     def __init__(self):
-        self.datasets: Dict[str, Any] = {}
-        self.documents: Dict[str, Any] = {}
-        self.chunks: Dict[str, Any] = {}
-        self.chats: Dict[str, Any] = {}
+        self.datasets: dict[str, Any] = {}
+        self.documents: dict[str, Any] = {}
+        self.chunks: dict[str, Any] = {}
+        self.chats: dict[str, Any] = {}
 
     def reset(self):
         """Reset all mock data."""
@@ -34,7 +34,7 @@ class MockRAGFlowServer:
         self.chats.clear()
 
     # Dataset operations
-    async def create_dataset(self, data: Dict[str, Any]) -> Dict[str, Any]:
+    async def create_dataset(self, data: dict[str, Any]) -> dict[str, Any]:
         dataset_id = f"ds_{len(self.datasets) + 1}"
         dataset = {
             "id": dataset_id,
@@ -51,18 +51,18 @@ class MockRAGFlowServer:
         self.datasets[dataset_id] = dataset
         return {"code": 0, "data": dataset}
 
-    async def list_datasets(self, page: int = 1, page_size: int = 20) -> Dict[str, Any]:
+    async def list_datasets(self, page: int = 1, page_size: int = 20) -> dict[str, Any]:
         datasets = list(self.datasets.values())
         start = (page - 1) * page_size
         end = start + page_size
         return {"code": 0, "data": datasets[start:end]}
 
-    async def get_dataset(self, dataset_id: str) -> Dict[str, Any]:
+    async def get_dataset(self, dataset_id: str) -> dict[str, Any]:
         if dataset_id not in self.datasets:
             return {"code": 102, "message": "Dataset not found"}
         return {"code": 0, "data": self.datasets[dataset_id]}
 
-    async def delete_dataset(self, dataset_id: str) -> Dict[str, Any]:
+    async def delete_dataset(self, dataset_id: str) -> dict[str, Any]:
         if dataset_id not in self.datasets:
             return {"code": 102, "message": "Dataset not found"}
         del self.datasets[dataset_id]
@@ -71,7 +71,7 @@ class MockRAGFlowServer:
     # Document operations
     async def upload_document(
         self, dataset_id: str, filename: str, content: bytes
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         if dataset_id not in self.datasets:
             return {"code": 102, "message": "Dataset not found"}
 
@@ -90,61 +90,55 @@ class MockRAGFlowServer:
         self.datasets[dataset_id]["document_count"] += 1
         return {"code": 0, "data": document}
 
-    async def list_documents(self, dataset_id: str) -> Dict[str, Any]:
+    async def list_documents(self, dataset_id: str) -> dict[str, Any]:
         docs = [d for d in self.documents.values() if d.get("dataset_id") == dataset_id]
         return {"code": 0, "data": docs}
 
-    async def parse_documents(
-        self, dataset_id: str, document_ids: list
-    ) -> Dict[str, Any]:
+    async def parse_documents(self, dataset_id: str, document_ids: list) -> dict[str, Any]:
         for doc_id in document_ids:
             if doc_id in self.documents:
                 self.documents[doc_id]["status"] = "RUNNING"
         return {"code": 0}
 
     # Chunk operations
-    async def list_chunks(
-        self, dataset_id: str, document_id: str
-    ) -> Dict[str, Any]:
-        doc_chunks = [
-            c for c in self.chunks.values() if c.get("document_id") == document_id
-        ]
+    async def list_chunks(self, dataset_id: str, document_id: str) -> dict[str, Any]:
+        doc_chunks = [c for c in self.chunks.values() if c.get("document_id") == document_id]
         return {
             "code": 0,
             "data": {"chunks": doc_chunks, "total": len(doc_chunks)},
         }
 
     # Retrieval
-    async def retrieve(self, data: Dict[str, Any]) -> Dict[str, Any]:
+    async def retrieve(self, data: dict[str, Any]) -> dict[str, Any]:
         # Simple mock retrieval - return some chunks from datasets
         chunks = []
         for dataset_id in data.get("dataset_ids", []):
             for doc in self.documents.values():
                 if doc.get("dataset_id") == dataset_id:
-                    chunks.append({
-                        "id": f"chunk_{len(chunks)}",
-                        "content": f"Mock content for {data.get('question')}",
-                        "score": 0.85,
-                        "document_id": doc["id"],
-                        "document_name": doc["name"],
-                    })
+                    chunks.append(
+                        {
+                            "id": f"chunk_{len(chunks)}",
+                            "content": f"Mock content for {data.get('question')}",
+                            "score": 0.85,
+                            "document_id": doc["id"],
+                            "document_name": doc["name"],
+                        }
+                    )
         return {"code": 0, "data": {"chunks": chunks[:5], "total": len(chunks)}}
 
     # GraphRAG
-    async def run_graphrag(self, dataset_id: str) -> Dict[str, Any]:
+    async def run_graphrag(self, dataset_id: str) -> dict[str, Any]:
         return {"code": 0}
 
-    async def get_graphrag_status(self, dataset_id: str) -> Dict[str, Any]:
+    async def get_graphrag_status(self, dataset_id: str) -> dict[str, Any]:
         return {"code": 0, "data": {"status": "completed", "progress": 1.0}}
 
-    async def get_knowledge_graph(self, dataset_id: str) -> Dict[str, Any]:
+    async def get_knowledge_graph(self, dataset_id: str) -> dict[str, Any]:
         return {
             "code": 0,
             "data": {
                 "graph": {
-                    "nodes": [
-                        {"id": "n1", "entity_name": "Entity1", "entity_type": "concept"}
-                    ],
+                    "nodes": [{"id": "n1", "entity_name": "Entity1", "entity_type": "concept"}],
                     "edges": [],
                     "directed": True,
                 }
@@ -203,11 +197,13 @@ class TestRAGFlowServiceIntegration:
     async def test_dataset_lifecycle(self, mock_server):
         """Test complete dataset lifecycle: create, list, get, delete."""
         # Create dataset
-        result = await mock_server.create_dataset({
-            "name": "Test Dataset",
-            "description": "Integration test dataset",
-            "chunk_method": "naive",
-        })
+        result = await mock_server.create_dataset(
+            {
+                "name": "Test Dataset",
+                "description": "Integration test dataset",
+                "chunk_method": "naive",
+            }
+        )
         assert result["code"] == 0
         dataset_id = result["data"]["id"]
 
@@ -234,9 +230,7 @@ class TestRAGFlowServiceIntegration:
         dataset_id = ds_result["data"]["id"]
 
         # Upload document
-        doc_result = await mock_server.upload_document(
-            dataset_id, "test.pdf", b"PDF content"
-        )
+        doc_result = await mock_server.upload_document(dataset_id, "test.pdf", b"PDF content")
         assert doc_result["code"] == 0
         doc_id = doc_result["data"]["id"]
 
@@ -254,16 +248,16 @@ class TestRAGFlowServiceIntegration:
         ds_result = await mock_server.create_dataset({"name": "Retrieval Test"})
         dataset_id = ds_result["data"]["id"]
 
-        await mock_server.upload_document(
-            dataset_id, "knowledge.pdf", b"Knowledge content"
-        )
+        await mock_server.upload_document(dataset_id, "knowledge.pdf", b"Knowledge content")
 
         # Perform retrieval
-        result = await mock_server.retrieve({
-            "question": "What is the knowledge?",
-            "dataset_ids": [dataset_id],
-            "top_k": 5,
-        })
+        result = await mock_server.retrieve(
+            {
+                "question": "What is the knowledge?",
+                "dataset_ids": [dataset_id],
+                "top_k": 5,
+            }
+        )
 
         assert result["code"] == 0
         assert "chunks" in result["data"]
@@ -353,6 +347,7 @@ class TestConnectionResilience:
 
     async def test_timeout_handling(self):
         """Test timeout handling."""
+
         async def slow_request():
             await asyncio.sleep(10)  # Would timeout
 
@@ -365,9 +360,11 @@ class TestDataValidation:
 
     async def test_invalid_dataset_name(self, mock_server):
         """Test handling of invalid dataset name."""
-        result = await mock_server.create_dataset({
-            "name": "",  # Empty name
-        })
+        result = await mock_server.create_dataset(
+            {
+                "name": "",  # Empty name
+            }
+        )
         # Should still create but with empty name
         assert result["code"] == 0
 
@@ -378,7 +375,5 @@ class TestDataValidation:
 
     async def test_document_to_wrong_dataset(self, mock_server):
         """Test uploading document to nonexistent dataset."""
-        result = await mock_server.upload_document(
-            "nonexistent", "test.pdf", b"content"
-        )
+        result = await mock_server.upload_document("nonexistent", "test.pdf", b"content")
         assert result["code"] == 102

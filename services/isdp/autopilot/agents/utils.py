@@ -10,7 +10,7 @@ This module provides common utilities used across all autopilot agents:
 import json
 import logging
 from datetime import datetime
-from typing import Any, Optional
+from typing import Any
 from uuid import uuid4
 
 from shared.agent.core import AgentStatus
@@ -24,7 +24,7 @@ from shared.llm import (
 logger = logging.getLogger(__name__)
 
 
-def extract_json_from_response(content: str) -> Optional[dict[str, Any]]:
+def extract_json_from_response(content: str) -> dict[str, Any] | None:
     """Extract JSON from LLM response, handling markdown code blocks.
 
     Args:
@@ -56,7 +56,7 @@ async def call_llm_for_analysis(
     user_message: str,
     temperature: float = 0.3,
     max_tokens: int = 2000,
-) -> tuple[str, Optional[dict[str, Any]]]:
+) -> tuple[str, dict[str, Any] | None]:
     """Call LLM and parse JSON response.
 
     Args:
@@ -87,7 +87,7 @@ async def call_llm_for_analysis(
 
 def create_base_state(
     max_iterations: int = 20,
-    context: Optional[dict[str, Any]] = None,
+    context: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Create common base state fields for all agents.
 

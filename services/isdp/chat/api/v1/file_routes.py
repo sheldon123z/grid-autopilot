@@ -11,7 +11,6 @@ OWASP Reference: A01:2021 - Broken Access Control
 import logging
 import sys
 from pathlib import Path
-from typing import Optional
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
 from fastapi.responses import Response
@@ -53,7 +52,7 @@ class ImageProcessRequest(BaseModel):
     """Image processing request."""
 
     operation: str = Field(..., description="Operation to perform: describe, ocr, extract")
-    prompt: Optional[str] = Field(None, description="Optional prompt for image processing")
+    prompt: str | None = Field(None, description="Optional prompt for image processing")
 
 
 class ImageProcessResponse(BaseModel):
@@ -89,13 +88,13 @@ def _store_metadata(metadata: FileMetadata, user_id: str) -> None:
     }
 
 
-def _get_metadata(file_id: str) -> Optional[FileMetadata]:
+def _get_metadata(file_id: str) -> FileMetadata | None:
     """Get file metadata."""
     entry = _file_metadata_store.get(file_id)
     return entry["metadata"] if entry else None
 
 
-def _get_file_owner(file_id: str) -> Optional[str]:
+def _get_file_owner(file_id: str) -> str | None:
     """Get file owner user_id."""
     entry = _file_metadata_store.get(file_id)
     return entry["user_id"] if entry else None
@@ -144,8 +143,8 @@ def _verify_file_ownership(file_id: str, user_id: str) -> FileMetadata:
 @router.post("/upload", response_model=FileUploadResponse)
 async def upload_file(
     file: UploadFile = File(...),
-    session_id: Optional[str] = Query(None, description="Associated chat session ID"),
-    project_id: Optional[str] = Query(None, description="Associated project ID"),
+    session_id: str | None = Query(None, description="Associated chat session ID"),
+    project_id: str | None = Query(None, description="Associated project ID"),
     current_user: TokenData = Depends(get_current_user_with_org),
 ):
     """
@@ -183,7 +182,9 @@ async def upload_file(
         # Store metadata with ownership
         _store_metadata(metadata, current_user.user_id)
 
-        logger.info(f"File uploaded: {metadata.id} - {metadata.filename} by user {current_user.user_id}")
+        logger.info(
+            f"File uploaded: {metadata.id} - {metadata.filename} by user {current_user.user_id}"
+        )
 
         return FileUploadResponse(data=metadata)
 
@@ -382,7 +383,7 @@ async def delete_file(
 # ============================================
 
 
-async def _describe_image(content: bytes, content_type: str, prompt: Optional[str]) -> str:
+async def _describe_image(content: bytes, content_type: str, prompt: str | None) -> str:
     """Generate image description using multimodal LLM."""
     # TODO: Integrate with multimodal LLM
     # For now, return placeholder
@@ -429,7 +430,7 @@ async def _ocr_image(content: bytes, content_type: str) -> str:
         return f"[OCR failed: {str(e)}]"
 
 
-async def _extract_from_image(content: bytes, content_type: str, prompt: Optional[str]) -> str:
+async def _extract_from_image(content: bytes, content_type: str, prompt: str | None) -> str:
     """Extract structured data from image using multimodal LLM."""
     # TODO: Integrate with multimodal LLM
     logger.warning("Multimodal LLM not configured, returning placeholder")

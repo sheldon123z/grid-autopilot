@@ -7,7 +7,7 @@
 import logging
 from datetime import datetime
 from enum import Enum
-from typing import Any, Dict, List, Optional
+from typing import Any
 
 from pydantic import BaseModel, Field
 
@@ -39,10 +39,10 @@ class NeuralEvidence(BaseModel):
 
     evidence_type: EvidenceType
     source: str = Field(description="证据来源")
-    content: Dict[str, Any] = Field(description="证据内容")
+    content: dict[str, Any] = Field(description="证据内容")
     confidence: float = Field(ge=0.0, le=1.0, description="置信度")
     timestamp: datetime = Field(default_factory=datetime.now)
-    neural_features: Optional[Dict[str, float]] = Field(None, description="神经网络提取的特征")
+    neural_features: dict[str, float] | None = Field(None, description="神经网络提取的特征")
 
 
 class SymbolicRule(BaseModel):
@@ -52,11 +52,11 @@ class SymbolicRule(BaseModel):
     rule_name: str
     description: str
     priority: int = Field(default=0, description="优先级")
-    conditions: List[str] = Field(default_factory=list, description="前提条件")
+    conditions: list[str] = Field(default_factory=list, description="前提条件")
     conclusion: str = Field(description="结论")
     confidence_boost: float = Field(default=0.1, ge=0.0, le=1.0, description="置信度提升")
 
-    def evaluate(self, evidence: List[NeuralEvidence]) -> bool:
+    def evaluate(self, evidence: list[NeuralEvidence]) -> bool:
         """评估规则是否满足"""
         raise NotImplementedError
 
@@ -79,7 +79,7 @@ class ShortCircuitRule(SymbolicRule):
             confidence_boost=0.2,
         )
 
-    def evaluate(self, evidence: List[NeuralEvidence]) -> bool:
+    def evaluate(self, evidence: list[NeuralEvidence]) -> bool:
         """评估规则"""
         evidence_contents = [item for ev in evidence for item in ev.content.get("indicators", [])]
 
@@ -102,7 +102,7 @@ class GroundFaultRule(SymbolicRule):
             confidence_boost=0.25,
         )
 
-    def evaluate(self, evidence: List[NeuralEvidence]) -> bool:
+    def evaluate(self, evidence: list[NeuralEvidence]) -> bool:
         evidence_contents = [item for ev in evidence for item in ev.content.get("indicators", [])]
         matched = sum(1 for cond in self.conditions if cond in evidence_contents)
         return matched >= 1  # 至少满足一个条件
@@ -122,7 +122,7 @@ class OverloadRule(SymbolicRule):
             confidence_boost=0.15,
         )
 
-    def evaluate(self, evidence: List[NeuralEvidence]) -> bool:
+    def evaluate(self, evidence: list[NeuralEvidence]) -> bool:
         evidence_contents = [item for ev in evidence for item in ev.content.get("indicators", [])]
         # 必须有高电流和无突变
         has_high_current = "high_current" in evidence_contents
@@ -135,8 +135,8 @@ class ReasoningStep(BaseModel):
 
     step_number: int
     action: str = Field(description="推理动作")
-    input_evidence: List[str] = Field(description="输入证据")
-    applied_rules: List[str] = Field(default_factory=list, description="应用的规则")
+    input_evidence: list[str] = Field(description="输入证据")
+    applied_rules: list[str] = Field(default_factory=list, description="应用的规则")
     output: str = Field(description="输出结果")
     confidence: float = Field(ge=0.0, le=1.0)
 
@@ -144,7 +144,7 @@ class ReasoningStep(BaseModel):
 class ReasoningChain(BaseModel):
     """推理链"""
 
-    steps: List[ReasoningStep] = Field(default_factory=list)
+    steps: list[ReasoningStep] = Field(default_factory=list)
     final_conclusion: str
     overall_confidence: float = Field(ge=0.0, le=1.0)
     explanation: str
@@ -156,7 +156,7 @@ class NeuralSymbolicReasoner:
     def __init__(self, neural_weight: float = 0.6, symbolic_weight: float = 0.4):
         self.neural_weight = neural_weight
         self.symbolic_weight = symbolic_weight
-        self.rules: List[SymbolicRule] = []
+        self.rules: list[SymbolicRule] = []
         self._initialize_rules()
 
     def _initialize_rules(self):
@@ -165,7 +165,7 @@ class NeuralSymbolicReasoner:
         logger.info(f"Initialized {len(self.rules)} symbolic rules")
 
     def reason(
-        self, neural_evidence: List[NeuralEvidence], fault_type: str, neural_confidence: float
+        self, neural_evidence: list[NeuralEvidence], fault_type: str, neural_confidence: float
     ) -> ReasoningChain:
         """
         执行神经-符号推理
@@ -255,8 +255,8 @@ class NeuralSymbolicReasoner:
         return chain
 
     def _find_applicable_rules(
-        self, evidence: List[NeuralEvidence], fault_type: str
-    ) -> List[SymbolicRule]:
+        self, evidence: list[NeuralEvidence], fault_type: str
+    ) -> list[SymbolicRule]:
         """查找适用的符号规则"""
         applicable = []
 
@@ -271,7 +271,7 @@ class NeuralSymbolicReasoner:
         applicable.sort(key=lambda x: x.priority, reverse=True)
         return applicable
 
-    def _calculate_symbolic_confidence(self, rules: List[SymbolicRule]) -> float:
+    def _calculate_symbolic_confidence(self, rules: list[SymbolicRule]) -> float:
         """计算符号推理置信度"""
         if not rules:
             return 0.5  # 无规则支持时的基础置信度
@@ -287,8 +287,8 @@ class NeuralSymbolicReasoner:
     def _generate_explanation(
         self,
         fault_type: str,
-        evidence: List[NeuralEvidence],
-        rules: List[SymbolicRule],
+        evidence: list[NeuralEvidence],
+        rules: list[SymbolicRule],
         confidence: float,
     ) -> str:
         """生成诊断解释"""

@@ -8,7 +8,8 @@ Provides:
 """
 
 import logging
-from typing import Any, Callable, Dict, List, Optional, Type
+from collections.abc import Callable
+from typing import Any
 
 from .base import (
     BaseFusionStrategy,
@@ -45,15 +46,15 @@ class EncoderRegistry:
         encoders = EncoderRegistry.list_encoders()
     """
 
-    _encoders: Dict[str, Type[ModalityEncoder]] = {}
-    _factories: Dict[str, Callable[..., ModalityEncoder]] = {}
+    _encoders: dict[str, type[ModalityEncoder]] = {}
+    _factories: dict[str, Callable[..., ModalityEncoder]] = {}
 
     @classmethod
     def register(
         cls,
         name: str,
-        encoder_class: Optional[Type[ModalityEncoder]] = None,
-        factory: Optional[Callable[..., ModalityEncoder]] = None,
+        encoder_class: type[ModalityEncoder] | None = None,
+        factory: Callable[..., ModalityEncoder] | None = None,
     ) -> None:
         """Register an encoder."""
         if encoder_class is not None:
@@ -67,7 +68,7 @@ class EncoderRegistry:
     def get(
         cls,
         name: str,
-        config: Optional[Dict[str, Any]] = None,
+        config: dict[str, Any] | None = None,
         fallback_to_mock: bool = True,
     ) -> ModalityEncoder:
         """Get an encoder instance."""
@@ -98,7 +99,7 @@ class EncoderRegistry:
         raise ValueError(f"Encoder '{name}' not registered. Available: {cls.list_encoders()}")
 
     @classmethod
-    def _get_mock(cls, name: str, config: Dict[str, Any]) -> ModalityEncoder:
+    def _get_mock(cls, name: str, config: dict[str, Any]) -> ModalityEncoder:
         """Create a mock encoder."""
         # Infer modality type from name
         modality_type = ModalityType.CUSTOM
@@ -118,7 +119,7 @@ class EncoderRegistry:
         )
 
     @classmethod
-    def list_encoders(cls) -> List[str]:
+    def list_encoders(cls) -> list[str]:
         """List all registered encoders."""
         return list(set(cls._encoders.keys()) | set(cls._factories.keys()))
 
@@ -149,15 +150,15 @@ class FusionRegistry:
         strategies = FusionRegistry.list_strategies()
     """
 
-    _strategies: Dict[str, Type[FusionStrategy]] = {}
-    _factories: Dict[str, Callable[..., FusionStrategy]] = {}
+    _strategies: dict[str, type[FusionStrategy]] = {}
+    _factories: dict[str, Callable[..., FusionStrategy]] = {}
 
     @classmethod
     def register(
         cls,
         name: str,
-        strategy_class: Optional[Type[FusionStrategy]] = None,
-        factory: Optional[Callable[..., FusionStrategy]] = None,
+        strategy_class: type[FusionStrategy] | None = None,
+        factory: Callable[..., FusionStrategy] | None = None,
     ) -> None:
         """Register a fusion strategy."""
         if strategy_class is not None:
@@ -171,7 +172,7 @@ class FusionRegistry:
     def get(
         cls,
         name: str,
-        config: Optional[Dict[str, Any]] = None,
+        config: dict[str, Any] | None = None,
         fallback_to_concat: bool = True,
     ) -> FusionStrategy:
         """Get a fusion strategy instance."""
@@ -203,7 +204,7 @@ class FusionRegistry:
         raise ValueError(f"Strategy '{name}' not registered. Available: {cls.list_strategies()}")
 
     @classmethod
-    def list_strategies(cls) -> List[str]:
+    def list_strategies(cls) -> list[str]:
         """List all registered strategies."""
         return list(set(cls._strategies.keys()) | set(cls._factories.keys()))
 
@@ -268,7 +269,7 @@ class ConcatFusion(BaseFusionStrategy):
     Fast and straightforward, but produces high-dimensional output.
     """
 
-    def __init__(self, config: Optional[FusionConfig] = None):
+    def __init__(self, config: FusionConfig | None = None):
         config = config or FusionConfig()
         # Output dim is sum of all modality dims (unknown at init, set dynamically)
         super().__init__(
@@ -281,8 +282,8 @@ class ConcatFusion(BaseFusionStrategy):
 
     def fuse(
         self,
-        embeddings: Dict[ModalityType, ModalityEmbedding],
-        weights: Optional[Dict[ModalityType, float]] = None,
+        embeddings: dict[ModalityType, ModalityEmbedding],
+        weights: dict[ModalityType, float] | None = None,
     ) -> FusedEmbedding:
         """Concatenate all embeddings."""
         import numpy as np
@@ -318,7 +319,7 @@ class ConcatFusion(BaseFusionStrategy):
 
 def get_encoder(
     name: str,
-    config: Optional[Dict[str, Any]] = None,
+    config: dict[str, Any] | None = None,
     fallback_to_mock: bool = True,
 ) -> ModalityEncoder:
     """Get a modality encoder by name."""
@@ -327,7 +328,7 @@ def get_encoder(
 
 def get_fusion_strategy(
     name: str = "concat",
-    config: Optional[Dict[str, Any]] = None,
+    config: dict[str, Any] | None = None,
     fallback_to_concat: bool = True,
 ) -> FusionStrategy:
     """Get a fusion strategy by name."""

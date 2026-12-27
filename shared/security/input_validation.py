@@ -15,7 +15,6 @@ import logging
 import os
 import re
 import unicodedata
-from typing import Optional
 
 logger = logging.getLogger(__name__)
 
@@ -149,7 +148,7 @@ def validate_string_input(
     field_name: str,
     max_length: int = 10000,
     min_length: int = 0,
-    pattern: Optional[str] = None,
+    pattern: str | None = None,
     allow_html: bool = False,
 ) -> str:
     """Validate a string input field.

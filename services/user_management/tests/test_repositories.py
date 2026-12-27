@@ -3,17 +3,14 @@ Tests for repository layer.
 """
 
 import pytest
-
-from sqlalchemy.ext.asyncio import AsyncSession
-
-from models.database import User, Role, Organization, Permission
+from models.database import Organization, Permission, Role, User
 from repositories import (
-    UserRepository,
-    RoleRepository,
-    OrganizationRepository,
     AuditRepository,
+    OrganizationRepository,
+    RoleRepository,
+    UserRepository,
 )
-
+from sqlalchemy.ext.asyncio import AsyncSession
 
 # ==========================================
 # Test OrganizationRepository

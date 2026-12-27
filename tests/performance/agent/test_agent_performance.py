@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """
 Performance Tests for Multi-Agent System
 
@@ -11,11 +10,10 @@ Benchmarks:
 import asyncio
 import statistics
 import time
-from typing import Any, Optional
-from unittest.mock import AsyncMock, MagicMock, patch
+from typing import Any
+from unittest.mock import MagicMock
 
 import pytest
-
 
 # ============ Test Fixtures ============
 
@@ -65,8 +63,8 @@ class TestAgentResponseLatency:
     @pytest.mark.benchmark
     async def test_supervisor_routing_latency(self, mock_llm):
         """Benchmark: Supervisor agent routing decision latency."""
-        from shared.agent.supervisor.factory import create_grid_supervisor
         from shared.agent.supervisor.config import SupervisorConfig
+        from shared.agent.supervisor.factory import create_grid_supervisor
 
         latencies = []
         iterations = 20
@@ -117,9 +115,7 @@ class TestAgentResponseLatency:
         """Benchmark: Full agent execution cycle latency."""
         from shared.agent.loop_closure.executor import AgentExecutor, TimeoutConfig
 
-        executor = AgentExecutor(
-            timeout_config=TimeoutConfig(timeout_seconds=5.0)
-        )
+        executor = AgentExecutor(timeout_config=TimeoutConfig(timeout_seconds=5.0))
 
         latencies = []
         iterations = 50
@@ -249,10 +245,7 @@ class TestConcurrentUserScaling:
         user_count = 10
         test_duration = 2.0
 
-        tasks = [
-            self._simulate_user_session(i, test_duration)
-            for i in range(user_count)
-        ]
+        tasks = [self._simulate_user_session(i, test_duration) for i in range(user_count)]
 
         start = time.perf_counter()
         results = await asyncio.gather(*tasks)
@@ -278,10 +271,7 @@ class TestConcurrentUserScaling:
         user_count = 50
         test_duration = 2.0
 
-        tasks = [
-            self._simulate_user_session(i, test_duration)
-            for i in range(user_count)
-        ]
+        tasks = [self._simulate_user_session(i, test_duration) for i in range(user_count)]
 
         start = time.perf_counter()
         results = await asyncio.gather(*tasks)
@@ -307,10 +297,7 @@ class TestConcurrentUserScaling:
         user_count = 100
         test_duration = 2.0
 
-        tasks = [
-            self._simulate_user_session(i, test_duration)
-            for i in range(user_count)
-        ]
+        tasks = [self._simulate_user_session(i, test_duration) for i in range(user_count)]
 
         start = time.perf_counter()
         results = await asyncio.gather(*tasks)
@@ -366,7 +353,10 @@ class TestResourceUsage:
     @pytest.mark.benchmark
     async def test_circuit_breaker_performance(self):
         """Test circuit breaker doesn't add significant overhead."""
-        from shared.agent.loop_closure.executor import CircuitBreaker, CircuitBreakerConfig
+        from shared.agent.loop_closure.executor import (
+            CircuitBreaker,
+            CircuitBreakerConfig,
+        )
 
         breaker = CircuitBreaker(
             "test_agent",

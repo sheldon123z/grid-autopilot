@@ -1,19 +1,20 @@
 """Unit tests for RAGFlow service."""
 
-import pytest
-from unittest.mock import AsyncMock, MagicMock, patch
-import httpx
+from unittest.mock import AsyncMock, patch
 
+import httpx
+import pytest
+
+from services.isdp.chat.config import RAGFlowConfig
 from services.isdp.chat.services.ragflow_service import (
-    RAGFlowService,
-    RAGFlowResponse,
-    RAGFlowError,
-    RAGFlowAuthError,
-    RAGFlowServiceUnavailable,
     CircuitBreaker,
     CircuitState,
+    RAGFlowAuthError,
+    RAGFlowError,
+    RAGFlowResponse,
+    RAGFlowService,
+    RAGFlowServiceUnavailable,
 )
-from services.isdp.chat.config import RAGFlowConfig
 
 
 @pytest.fixture

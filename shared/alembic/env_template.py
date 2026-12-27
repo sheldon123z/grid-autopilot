@@ -14,19 +14,18 @@ Usage:
 """
 
 import asyncio
-from logging.config import fileConfig
-
-from sqlalchemy import pool
-from sqlalchemy.engine import Connection
-from sqlalchemy.ext.asyncio import async_engine_from_config
-
-from alembic import context
 
 # =============================================================================
 # CUSTOMIZE THESE IMPORTS FOR YOUR SERVICE
 # =============================================================================
 import sys
+from logging.config import fileConfig
 from pathlib import Path
+
+from alembic import context
+from sqlalchemy import pool
+from sqlalchemy.engine import Connection
+from sqlalchemy.ext.asyncio import async_engine_from_config
 
 # Add parent directory to path for imports
 sys.path.insert(0, str(Path(__file__).parent.parent))
@@ -38,16 +37,19 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 # Placeholder - replace with your service's imports
 try:
     from config import settings
+
     DATABASE_URL = settings.DATABASE_URL
 except ImportError:
     import os
+
     DATABASE_URL = os.environ.get(
         "DATABASE_URL",
-        "postgresql+asyncpg://grid_user:grid_password_change_me@localhost:5432/grid_autopilot"
+        "postgresql+asyncpg://grid_user:grid_password_change_me@localhost:5432/grid_autopilot",
     )
 
 try:
     from database import Base
+
     target_metadata = Base.metadata
 except ImportError:
     target_metadata = None

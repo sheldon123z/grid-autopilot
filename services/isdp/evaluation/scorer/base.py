@@ -4,7 +4,7 @@ Base scorer interface and common types.
 
 from abc import ABC, abstractmethod
 from datetime import datetime
-from typing import Any, Optional
+from typing import Any
 
 from pydantic import BaseModel, Field
 
@@ -78,7 +78,7 @@ class BaseScorer(ABC):
         self,
         scenario: Scenario,
         agent_output: dict[str, Any],
-        reference_output: Optional[dict[str, Any]] = None,
+        reference_output: dict[str, Any] | None = None,
     ) -> ScoringResult:
         """Score agent output against scenario expectations.
 

@@ -7,7 +7,6 @@ technical debt items, snapshots, and related metrics.
 
 from datetime import datetime
 from enum import Enum
-from typing import Optional
 
 from pydantic import Field
 
@@ -75,7 +74,7 @@ class DebtItem(GridBaseModel):
         ge=1,
         description="Starting line number",
     )
-    line_end: Optional[int] = Field(
+    line_end: int | None = Field(
         default=None,
         ge=1,
         description="Ending line number (optional)",
@@ -99,7 +98,7 @@ class DebtItem(GridBaseModel):
         default="",
         description="Detailed description of the issue",
     )
-    code_snippet: Optional[str] = Field(
+    code_snippet: str | None = Field(
         default=None,
         description="Relevant code snippet",
     )
@@ -117,11 +116,11 @@ class DebtItem(GridBaseModel):
     )
 
     # LLM Analysis fields
-    llm_analysis: Optional[str] = Field(
+    llm_analysis: str | None = Field(
         default=None,
         description="LLM-generated analysis of the debt",
     )
-    llm_fix_suggestion: Optional[str] = Field(
+    llm_fix_suggestion: str | None = Field(
         default=None,
         description="LLM-generated fix suggestion",
     )
@@ -148,15 +147,15 @@ class DebtItem(GridBaseModel):
         default=DebtStatus.OPEN,
         description="Current status",
     )
-    resolved_at: Optional[datetime] = Field(
+    resolved_at: datetime | None = Field(
         default=None,
         description="When this debt was resolved",
     )
-    resolved_by: Optional[str] = Field(
+    resolved_by: str | None = Field(
         default=None,
         description="Who resolved this debt",
     )
-    resolution_pr: Optional[str] = Field(
+    resolution_pr: str | None = Field(
         default=None,
         description="PR that resolved this debt",
     )
@@ -166,7 +165,7 @@ class DebtItem(GridBaseModel):
         default="",
         description="Tool that detected this debt (e.g., radon, ruff)",
     )
-    rule_id: Optional[str] = Field(
+    rule_id: str | None = Field(
         default=None,
         description="Rule ID from the detection tool",
     )

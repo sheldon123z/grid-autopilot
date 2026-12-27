@@ -11,11 +11,11 @@ Features:
 """
 
 import logging
-from typing import Optional
-from sqlalchemy import create_engine, pool, event
-from sqlalchemy.engine import Engine
-from sqlalchemy.orm import sessionmaker, Session
 from contextlib import contextmanager
+
+from sqlalchemy import create_engine, event, pool
+from sqlalchemy.engine import Engine
+from sqlalchemy.orm import Session, sessionmaker
 
 logger = logging.getLogger(__name__)
 
@@ -98,7 +98,7 @@ class ConnectionPool:
         self,
         database_url: str,
         environment: str = "production",
-        custom_config: Optional[DatabasePoolConfig] = None,
+        custom_config: DatabasePoolConfig | None = None,
     ):
         """
         Initialize connection pool.
@@ -263,13 +263,13 @@ class ConnectionPool:
 
 
 # Global connection pool instance
-_global_pool: Optional[ConnectionPool] = None
+_global_pool: ConnectionPool | None = None
 
 
 def initialize_global_pool(
     database_url: str,
     environment: str = "production",
-    custom_config: Optional[DatabasePoolConfig] = None,
+    custom_config: DatabasePoolConfig | None = None,
 ) -> ConnectionPool:
     """
     Initialize global connection pool.

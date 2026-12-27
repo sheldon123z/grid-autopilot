@@ -1,7 +1,5 @@
 """Project repository for database operations."""
 
-from typing import Optional
-
 import asyncpg
 
 from ..database.connection import get_pool
@@ -48,7 +46,7 @@ class ProjectRepository:
             )
             return self._row_to_project(row)
 
-    async def get_project(self, project_id: str) -> Optional[Project]:
+    async def get_project(self, project_id: str) -> Project | None:
         """Get a project by ID."""
         pool = get_pool()
         async with pool.acquire() as conn:
@@ -102,7 +100,7 @@ class ProjectRepository:
             )
             return [self._row_to_project_summary(row) for row in rows]
 
-    async def update_project(self, project_id: str, data: ProjectUpdate) -> Optional[Project]:
+    async def update_project(self, project_id: str, data: ProjectUpdate) -> Project | None:
         """Update a project."""
         pool = get_pool()
         updates = []
@@ -196,7 +194,7 @@ class ProjectRepository:
             )
             return self._row_to_document(row)
 
-    async def get_document(self, document_id: str) -> Optional[ProjectDocument]:
+    async def get_document(self, document_id: str) -> ProjectDocument | None:
         """Get a document by ID."""
         pool = get_pool()
         async with pool.acquire() as conn:
@@ -209,7 +207,7 @@ class ProjectRepository:
     async def list_documents(
         self,
         project_id: str,
-        status: Optional[ProcessingStatus] = None,
+        status: ProcessingStatus | None = None,
     ) -> list[ProjectDocument]:
         """List documents for a project."""
         pool = get_pool()
@@ -239,7 +237,7 @@ class ProjectRepository:
         self,
         document_id: str,
         status: ProcessingStatus,
-        error_message: Optional[str] = None,
+        error_message: str | None = None,
     ) -> bool:
         """Update document processing status."""
         pool = get_pool()
@@ -259,10 +257,10 @@ class ProjectRepository:
     async def update_document_content(
         self,
         document_id: str,
-        full_text: Optional[str] = None,
-        summary: Optional[str] = None,
+        full_text: str | None = None,
+        summary: str | None = None,
         chunk_count: int = 0,
-        metadata: Optional[dict] = None,
+        metadata: dict | None = None,
     ) -> bool:
         """Update document content after processing."""
         pool = get_pool()
@@ -392,7 +390,7 @@ class ProjectRepository:
     async def list_memories(
         self,
         project_id: str,
-        memory_type: Optional[MemoryType] = None,
+        memory_type: MemoryType | None = None,
         include_expired: bool = False,
     ) -> list[ProjectMemory]:
         """List memories for a project."""

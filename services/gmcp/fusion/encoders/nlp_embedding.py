@@ -32,7 +32,7 @@ Usage:
 """
 
 import logging
-from typing import Any, List
+from typing import Any
 
 import numpy as np
 
@@ -201,7 +201,7 @@ class NLPEmbeddingEncoder(BaseModalityEncoder):
 
     def _bert_encode(
         self,
-        texts: List[str],
+        texts: list[str],
         max_length: int = 512,
         truncation: bool = True,
     ) -> np.ndarray:
@@ -256,7 +256,7 @@ class NLPEmbeddingEncoder(BaseModalityEncoder):
 
         return embeddings
 
-    def _mock_encode(self, texts: List[str]) -> np.ndarray:
+    def _mock_encode(self, texts: list[str]) -> np.ndarray:
         """Mock encoding (random embeddings)."""
         rng = np.random.RandomState(seed=hash(" ".join(texts)) % (2**32))
         return rng.randn(len(texts), self._output_dim)

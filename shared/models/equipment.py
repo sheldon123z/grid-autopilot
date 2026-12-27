@@ -9,8 +9,6 @@ This module defines the core equipment entities in the power grid:
 - Line: Transmission or distribution line
 """
 
-from typing import Optional
-
 from pydantic import Field, field_validator
 
 from .base import (
@@ -38,7 +36,7 @@ class Substation(NamedEntity):
         max_length=100,
         description="Geographic region or administrative area",
     )
-    coordinates: Optional[Coordinates] = Field(
+    coordinates: Coordinates | None = Field(
         default=None,
         description="Geographic coordinates of the substation",
     )

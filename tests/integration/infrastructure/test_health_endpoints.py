@@ -4,10 +4,11 @@ Integration tests for health check endpoints.
 Tests the health check infrastructure across all Grid AutoPilot services.
 """
 
-import time
-import pytest
 import sys
+import time
 from pathlib import Path
+
+import pytest
 
 # Add shared modules to path
 sys.path.insert(0, str(Path(__file__).parent.parent.parent.parent / "shared"))

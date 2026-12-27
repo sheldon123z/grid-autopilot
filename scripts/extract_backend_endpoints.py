@@ -3,15 +3,15 @@
 Simplified backend API endpoint extractor
 """
 
-import re
 import json
+import re
 from pathlib import Path
 
 
 def extract_endpoints_from_file(file_path):
     """Extract API endpoints using regex"""
     try:
-        with open(file_path, "r", encoding="utf-8") as f:
+        with open(file_path, encoding="utf-8") as f:
             content = f.read()
     except Exception:
         return []

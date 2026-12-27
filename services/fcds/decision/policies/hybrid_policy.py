@@ -36,7 +36,7 @@ Usage:
 
 import logging
 from enum import Enum
-from typing import Any, Dict, List, Optional
+from typing import Any
 
 import numpy as np
 
@@ -84,9 +84,9 @@ class SafetyValidator:
 
     def is_safe(
         self,
-        action: Dict[str, Any],
-        state_dict: Dict[str, Any],
-    ) -> tuple[bool, Optional[str]]:
+        action: dict[str, Any],
+        state_dict: dict[str, Any],
+    ) -> tuple[bool, str | None]:
         """
         Check if action is safe to execute.
 
@@ -163,7 +163,7 @@ class SafetyValidator:
         except (ValueError, IndexError):
             return -1
 
-    def get_stats(self) -> Dict[str, float]:
+    def get_stats(self) -> dict[str, float]:
         """Get safety validation statistics."""
         return {
             "total_checks": self.total_checks,
@@ -198,7 +198,7 @@ class HybridPolicy:
         self,
         rl_policy: DecisionPolicy,
         rule_policy: DecisionPolicy,
-        config: Optional[PolicyConfig] = None,
+        config: PolicyConfig | None = None,
         mode: HybridMode = HybridMode.HYBRID,
         rl_weight: float = 0.7,
         safety_override: bool = True,
@@ -253,7 +253,7 @@ class HybridPolicy:
 
     def select_actions(
         self,
-        observations: List[np.ndarray],
+        observations: list[np.ndarray],
         deterministic: bool = False,
         **kwargs,
     ) -> ActionResult:
@@ -291,7 +291,7 @@ class HybridPolicy:
 
     def _pure_rl_mode(
         self,
-        observations: List[np.ndarray],
+        observations: list[np.ndarray],
         deterministic: bool,
         **kwargs,
     ) -> ActionResult:
@@ -314,7 +314,7 @@ class HybridPolicy:
 
     def _pure_rules_mode(
         self,
-        observations: List[np.ndarray],
+        observations: list[np.ndarray],
         deterministic: bool,
         **kwargs,
     ) -> ActionResult:
@@ -332,7 +332,7 @@ class HybridPolicy:
 
     def _hybrid_mode(
         self,
-        observations: List[np.ndarray],
+        observations: list[np.ndarray],
         deterministic: bool,
         **kwargs,
     ) -> ActionResult:
@@ -383,7 +383,7 @@ class HybridPolicy:
 
     def _adaptive_mode(
         self,
-        observations: List[np.ndarray],
+        observations: list[np.ndarray],
         deterministic: bool,
         **kwargs,
     ) -> ActionResult:
@@ -417,7 +417,7 @@ class HybridPolicy:
     def _apply_safety_filter(
         self,
         result: ActionResult,
-        context: Dict[str, Any],
+        context: dict[str, Any],
     ) -> ActionResult:
         """
         Filter RL actions through safety validator.
@@ -461,10 +461,10 @@ class HybridPolicy:
 
     def _blend_actions(
         self,
-        rl_actions: List[Dict],
-        rule_actions: List[Dict],
+        rl_actions: list[dict],
+        rule_actions: list[dict],
         rl_weight: float,
-    ) -> List[Dict]:
+    ) -> list[dict]:
         """
         Blend actions from RL and rules based on weight.
 
@@ -501,7 +501,7 @@ class HybridPolicy:
 
         return blended
 
-    def _is_critical_state(self, state_dict: Dict[str, Any]) -> bool:
+    def _is_critical_state(self, state_dict: dict[str, Any]) -> bool:
         """Check if state is critical (requires rule-based safety)."""
         # Critical if fault detected
         if state_dict.get("fault_location") is not None:
@@ -519,7 +519,7 @@ class HybridPolicy:
 
         return False
 
-    def _extract_state_dict(self, grid_state: Any) -> Dict[str, Any]:
+    def _extract_state_dict(self, grid_state: Any) -> dict[str, Any]:
         """Extract state dictionary from various formats."""
         if grid_state is None:
             return {}
@@ -530,7 +530,7 @@ class HybridPolicy:
         else:
             return {}
 
-    def update(self, trajectories: List[Trajectory]) -> TrainingMetrics:
+    def update(self, trajectories: list[Trajectory]) -> TrainingMetrics:
         """
         Update hybrid policy from experience.
 
@@ -599,7 +599,7 @@ class HybridPolicy:
         # Load hybrid config
         import json
 
-        with open(f"{path}.hybrid.json", "r") as f:
+        with open(f"{path}.hybrid.json") as f:
             config = json.load(f)
 
         self.mode = HybridMode(config.get("mode", "hybrid"))
@@ -608,7 +608,7 @@ class HybridPolicy:
 
         logger.info(f"[HybridPolicy] Loaded from {path}")
 
-    def get_config(self) -> Dict[str, Any]:
+    def get_config(self) -> dict[str, Any]:
         """Get hybrid policy configuration."""
         return {
             "name": self.name,
@@ -623,7 +623,7 @@ class HybridPolicy:
             "statistics": self.get_stats(),
         }
 
-    def get_stats(self) -> Dict[str, Any]:
+    def get_stats(self) -> dict[str, Any]:
         """Get decision statistics."""
         return {
             "total_decisions": self.total_decisions,
@@ -659,7 +659,7 @@ class HybridPolicy:
 def create_hybrid_policy(
     rl_policy: DecisionPolicy,
     rule_policy: DecisionPolicy,
-    config: Optional[PolicyConfig] = None,
+    config: PolicyConfig | None = None,
     mode: str = "hybrid",
     rl_weight: float = 0.7,
     safety_override: bool = True,

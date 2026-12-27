@@ -14,13 +14,13 @@ Usage::
 
 from __future__ import annotations
 
-import asyncio
 import logging
 from abc import ABC, abstractmethod
 from collections import defaultdict
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from datetime import datetime
-from typing import Any, Awaitable, Callable
+from typing import Any
 
 logger = logging.getLogger(__name__)
 
@@ -31,6 +31,7 @@ EventHandler = Callable[[str, dict[str, Any]], Awaitable[None]]
 @dataclass
 class Event:
     """事件消息"""
+
     topic: str
     payload: dict[str, Any]
     timestamp: datetime = field(default_factory=datetime.utcnow)
@@ -93,7 +94,7 @@ class InMemoryEventBus(EventBus):
         # 记录历史
         self._history.append(event)
         if len(self._history) > self._max_history:
-            self._history = self._history[-self._max_history:]
+            self._history = self._history[-self._max_history :]
 
         # 分发给订阅者
         handlers = self._handlers.get(topic, [])
@@ -108,7 +109,8 @@ class InMemoryEventBus(EventBus):
             except Exception:
                 logger.exception(
                     "Event handler error: topic=%s handler=%s",
-                    topic, handler.__name__,
+                    topic,
+                    handler.__name__,
                 )
 
     def subscribe(self, topic: str, handler: EventHandler) -> None:
@@ -135,6 +137,7 @@ class InMemoryEventBus(EventBus):
 # 标准事件主题定义
 class Topics:
     """预定义事件主题"""
+
     # 告警事件
     ALARM_CREATED = "alarm.created"
     ALARM_ACKNOWLEDGED = "alarm.acknowledged"

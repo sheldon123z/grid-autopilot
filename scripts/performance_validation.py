@@ -35,7 +35,7 @@ import time
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any
 
 # Configure logging
 logging.basicConfig(
@@ -54,8 +54,8 @@ class PerformanceTarget:
     method: str
     threshold_ms: float
     description: str
-    payload: Optional[Dict] = None
-    headers: Optional[Dict] = None
+    payload: dict | None = None
+    headers: dict | None = None
     requires_auth: bool = False
 
 
@@ -64,10 +64,10 @@ class ValidationResult:
     """Single validation test result."""
 
     target: PerformanceTarget
-    response_times_ms: List[float] = field(default_factory=list)
+    response_times_ms: list[float] = field(default_factory=list)
     success_count: int = 0
     failure_count: int = 0
-    errors: List[str] = field(default_factory=list)
+    errors: list[str] = field(default_factory=list)
 
     @property
     def avg_response_time(self) -> float:
@@ -135,7 +135,7 @@ class ValidationReport:
 
     timestamp: datetime
     base_url: str
-    results: List[ValidationResult]
+    results: list[ValidationResult]
     total_duration_seconds: float
 
     @property
@@ -153,7 +153,7 @@ class ValidationReport:
         """Count of failed tests."""
         return sum(1 for r in self.results if not r.passed)
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         """Convert report to dictionary."""
         return {
             "timestamp": self.timestamp.isoformat(),
@@ -272,14 +272,14 @@ class PerformanceValidator:
         self.iterations = iterations
         self.warmup_iterations = warmup_iterations
         self.concurrency = concurrency
-        self.auth_token: Optional[str] = None
+        self.auth_token: str | None = None
         self.targets = self.DEFAULT_TARGETS.copy()
 
     def set_thresholds(
         self,
-        login_threshold: Optional[float] = None,
-        list_threshold: Optional[float] = None,
-        role_threshold: Optional[float] = None,
+        login_threshold: float | None = None,
+        list_threshold: float | None = None,
+        role_threshold: float | None = None,
     ):
         """Override default thresholds."""
         for target in self.targets:
@@ -292,7 +292,7 @@ class PerformanceValidator:
             ):
                 target.threshold_ms = role_threshold
 
-    async def _get_auth_token(self) -> Optional[str]:
+    async def _get_auth_token(self) -> str | None:
         """Obtain authentication token for protected endpoints."""
         try:
             import httpx
@@ -316,7 +316,7 @@ class PerformanceValidator:
         self,
         client: Any,
         target: PerformanceTarget,
-    ) -> Tuple[float, bool, Optional[str]]:
+    ) -> tuple[float, bool, str | None]:
         """Make a single request and measure response time."""
         headers = target.headers or {}
         if target.requires_auth and self.auth_token:
@@ -398,7 +398,7 @@ class PerformanceValidator:
     async def validate_all(self) -> ValidationReport:
         """Validate all performance targets."""
         start_time = time.perf_counter()
-        results: List[ValidationResult] = []
+        results: list[ValidationResult] = []
 
         # Get auth token for protected endpoints
         logger.info("Obtaining authentication token...")

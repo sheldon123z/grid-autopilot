@@ -12,7 +12,7 @@ Human Intervention Decider
 import logging
 import re
 from datetime import datetime
-from typing import Any, Optional
+from typing import Any
 from uuid import uuid4
 
 from .config import HumanInterventionConfig
@@ -30,10 +30,10 @@ class InterventionDecision:
         reason: str = "",
         trigger_type: str = "",
         urgency: str = "medium",
-        options: Optional[list[str]] = None,
-        recommended_option: Optional[str] = None,
-        confidence_score: Optional[float] = None,
-        context_details: Optional[dict[str, Any]] = None,
+        options: list[str] | None = None,
+        recommended_option: str | None = None,
+        confidence_score: float | None = None,
+        context_details: dict[str, Any] | None = None,
     ):
         self.should_intervene = should_intervene
         self.reason = reason
@@ -75,18 +75,16 @@ class HumanInterventionDecider:
     根据配置的规则和阈值判断 Agent 执行过程中是否需要暂停并请求人工干预。
     """
 
-    def __init__(self, config: Optional[HumanInterventionConfig] = None):
+    def __init__(self, config: HumanInterventionConfig | None = None):
         self.config = config or HumanInterventionConfig()
         # 预编译关键词正则
-        self._critical_pattern = self._compile_keyword_pattern(
-            self.config.critical_keywords
-        )
+        self._critical_pattern = self._compile_keyword_pattern(self.config.critical_keywords)
         self._confirmation_pattern = self._compile_keyword_pattern(
             self.config.confirmation_keywords
         )
 
     @staticmethod
-    def _compile_keyword_pattern(keywords: list[str]) -> Optional[re.Pattern]:
+    def _compile_keyword_pattern(keywords: list[str]) -> re.Pattern | None:
         """将关键词列表编译为正则表达式"""
         if not keywords:
             return None
@@ -97,10 +95,10 @@ class HumanInterventionDecider:
         self,
         *,
         task_text: str = "",
-        confidence_score: Optional[float] = None,
+        confidence_score: float | None = None,
         failure_count: int = 0,
         user_message: str = "",
-        agent_metadata: Optional[dict[str, Any]] = None,
+        agent_metadata: dict[str, Any] | None = None,
         affected_users: int = 0,
         cost_cny: float = 0.0,
     ) -> InterventionDecision:
@@ -173,9 +171,7 @@ class HumanInterventionDecider:
             )
         return InterventionDecision(should_intervene=False)
 
-    def _check_safety_impact(
-        self, affected_users: int, cost_cny: float
-    ) -> InterventionDecision:
+    def _check_safety_impact(self, affected_users: int, cost_cny: float) -> InterventionDecision:
         """检查安全影响（用户数和费用）"""
         reasons = []
         if affected_users > 1000:
@@ -198,9 +194,7 @@ class HumanInterventionDecider:
             )
         return InterventionDecision(should_intervene=False)
 
-    def _check_low_confidence(
-        self, confidence_score: Optional[float]
-    ) -> InterventionDecision:
+    def _check_low_confidence(self, confidence_score: float | None) -> InterventionDecision:
         """检查置信度是否低于阈值"""
         if confidence_score is None:
             return InterventionDecision(should_intervene=False)
@@ -255,9 +249,7 @@ class HumanInterventionDecider:
             )
         return InterventionDecision(should_intervene=False)
 
-    def _check_llm_suggestion(
-        self, metadata: Optional[dict[str, Any]]
-    ) -> InterventionDecision:
+    def _check_llm_suggestion(self, metadata: dict[str, Any] | None) -> InterventionDecision:
         """检查 LLM 是否建议人工干预"""
         if not metadata:
             return InterventionDecision(should_intervene=False)

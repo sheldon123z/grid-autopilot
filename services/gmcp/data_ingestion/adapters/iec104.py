@@ -10,7 +10,7 @@ import logging
 import struct
 from datetime import datetime
 from enum import IntEnum
-from typing import Any, Dict, List, Optional
+from typing import Any, Optional
 
 from pydantic import Field
 
@@ -90,7 +90,7 @@ class IEC104Config(AdapterConfig):
     t3: int = Field(default=20, description="Test frame send timeout")
 
     # Data mapping
-    data_mappings: List[Dict[str, Any]] = Field(
+    data_mappings: list[dict[str, Any]] = Field(
         default_factory=list, description="IOA to measurement type mappings"
     )
 
@@ -199,12 +199,12 @@ class IEC104Adapter(BaseAdapter):
     def __init__(self, config: IEC104Config):
         super().__init__(config)
         self.iec_config = config
-        self._reader: Optional[asyncio.StreamReader] = None
-        self._writer: Optional[asyncio.StreamWriter] = None
+        self._reader: asyncio.StreamReader | None = None
+        self._writer: asyncio.StreamWriter | None = None
         self._send_seq = 0
         self._recv_seq = 0
-        self._receive_task: Optional[asyncio.Task] = None
-        self._heartbeat_task: Optional[asyncio.Task] = None
+        self._receive_task: asyncio.Task | None = None
+        self._heartbeat_task: asyncio.Task | None = None
         self._data_queue: asyncio.Queue = asyncio.Queue()
 
     async def connect(self) -> bool:
@@ -236,7 +236,7 @@ class IEC104Adapter(BaseAdapter):
                 await self._set_state(AdapterState.ERROR)
                 return False
 
-        except asyncio.TimeoutError:
+        except TimeoutError:
             logger.error(f"Connection timeout to {self.iec_config.host}:{self.iec_config.port}")
             await self._set_state(AdapterState.ERROR)
             return False
@@ -341,7 +341,7 @@ class IEC104Adapter(BaseAdapter):
 
                     await self._process_frame(frame_data)
 
-            except asyncio.TimeoutError:
+            except TimeoutError:
                 # Send test frame if no data received
                 await self._send_test_frame()
             except asyncio.CancelledError:
@@ -412,7 +412,7 @@ class IEC104Adapter(BaseAdapter):
 
     async def _parse_information_object(
         self, type_id: int, asdu: bytes, offset: int, sq: bool, index: int
-    ) -> Optional[RawDataPoint]:
+    ) -> RawDataPoint | None:
         """Parse a single information object from ASDU."""
 
         # Get IOA (Information Object Address)

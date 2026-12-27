@@ -2,18 +2,18 @@
 Tests for metrics collector module.
 """
 
-import pytest
+import sys
 import time
 
-import sys
+import pytest
 
 sys.path.insert(0, "/Users/zhengxiaodong/exps/grid-autopilot/services/isdp/autopilot")
 
 from metrics.collector import (
     CruiseMetrics,
+    MetricsCollector,
     SessionMetrics,
     ToolMetrics,
-    MetricsCollector,
     collect_metrics,
 )
 

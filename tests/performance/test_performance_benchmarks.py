@@ -4,22 +4,23 @@ Performance benchmark tests for Grid AutoPilot services.
 Measures latency, throughput, resource usage, and scalability under load.
 """
 
-import pytest
 import asyncio
-import time
+import os
 import statistics
-from typing import Dict, Any, List
+import time
 from datetime import datetime
+from typing import Any
+
 import httpx
 import psutil
-import os
+import pytest
 
 
 class PerformanceMetrics:
     """Container for performance metrics."""
 
     def __init__(self):
-        self.latencies: List[float] = []
+        self.latencies: list[float] = []
         self.errors: int = 0
         self.success: int = 0
         self.start_time: float = 0
@@ -37,7 +38,7 @@ class PerformanceMetrics:
         """Record a failed request."""
         self.errors += 1
 
-    def get_stats(self) -> Dict[str, Any]:
+    def get_stats(self) -> dict[str, Any]:
         """Calculate performance statistics."""
         if not self.latencies:
             return {"error": "No data collected", "success": self.success, "errors": self.errors}
@@ -68,7 +69,7 @@ class PerformanceMetrics:
         }
 
     @staticmethod
-    def percentile(data: List[float], percentile: int) -> float:
+    def percentile(data: list[float], percentile: int) -> float:
         """Calculate percentile value."""
         if not data:
             return 0.0

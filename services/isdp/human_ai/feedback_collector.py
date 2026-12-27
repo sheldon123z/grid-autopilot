@@ -1,4 +1,5 @@
 """人类反馈收集器"""
+
 import logging
 from datetime import datetime, timedelta
 from typing import Any
@@ -8,7 +9,6 @@ from models import (
     FeedbackRecord,
     FeedbackResult,
     FeedbackStats,
-    FeedbackSubmission,
     FeedbackType,
 )
 
@@ -82,14 +82,10 @@ class FeedbackCollector:
             success=True,
             feedback_id=record.id,
             correction_applied=correction_applied,
-            message="Feedback recorded successfully"
+            message="Feedback recorded successfully",
         )
 
-    def _apply_correction(
-        self,
-        decision_id: str,
-        correction_data: dict[str, Any]
-    ) -> bool:
+    def _apply_correction(self, decision_id: str, correction_data: dict[str, Any]) -> bool:
         """应用修正数据
 
         TODO: 实际实现应该将修正发送到相关服务
@@ -104,16 +100,9 @@ class FeedbackCollector:
     def get_decision_feedback(self, decision_id: str) -> list[FeedbackRecord]:
         """获取决策的所有反馈"""
         feedback_ids = self._decision_feedback.get(decision_id, [])
-        return [
-            self._feedback_store[fid]
-            for fid in feedback_ids
-            if fid in self._feedback_store
-        ]
+        return [self._feedback_store[fid] for fid in feedback_ids if fid in self._feedback_store]
 
-    def get_stats(
-        self,
-        period_days: int = 7
-    ) -> FeedbackStats:
+    def get_stats(self, period_days: int = 7) -> FeedbackStats:
         """获取反馈统计
 
         Args:
@@ -125,16 +114,10 @@ class FeedbackCollector:
         now = datetime.now()
         period_start = now - timedelta(days=period_days)
 
-        records = [
-            r for r in self._feedback_store.values()
-            if r.created_at >= period_start
-        ]
+        records = [r for r in self._feedback_store.values() if r.created_at >= period_start]
 
         if not records:
-            return FeedbackStats(
-                period_start=period_start,
-                period_end=now
-            )
+            return FeedbackStats(period_start=period_start, period_end=now)
 
         total = len(records)
         approvals = sum(1 for r in records if r.feedback_type == FeedbackType.APPROVAL)
@@ -147,7 +130,7 @@ class FeedbackCollector:
             average_score=avg_score,
             correction_count=corrections,
             period_start=period_start,
-            period_end=now
+            period_end=now,
         )
 
     def mark_as_applied_to_model(self, feedback_id: UUID) -> bool:

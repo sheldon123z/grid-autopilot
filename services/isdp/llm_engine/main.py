@@ -19,10 +19,11 @@ import logging
 import os
 import signal
 import sys
+from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from datetime import datetime
 from pathlib import Path
-from typing import Any, AsyncGenerator, Optional
+from typing import Any
 
 import uvicorn
 from fastapi import Depends, FastAPI, HTTPException, Query
@@ -45,14 +46,12 @@ if not os.environ.get("PYTHONPATH"):
         sys.path.insert(0, str(_service_dir))
 # ==============================================================================
 
-from config import ServiceConfig, get_config
-from inference_service import (
-    InferenceService,
-    InferenceError,
-    ModelNotReadyError,
+from auth import (
+    TokenData,
+    get_current_user_with_org,
 )
-from prompt_manager import PromptManager, TemplateNotFoundError
-from response_parser import ResponseParser
+from auth.integration_template import setup_service_auth
+from config import ServiceConfig, get_config
 
 # Shared infrastructure modules
 from errors import (
@@ -63,18 +62,19 @@ from errors import (
 from health import (
     HealthChecker,
 )
+from inference_service import (
+    InferenceError,
+    InferenceService,
+    ModelNotReadyError,
+)
+from prompt_manager import PromptManager, TemplateNotFoundError
+from response_parser import ResponseParser
 from telemetry import (
-    setup_tracing,
-    setup_fastapi_tracing,
-    trace_async_function,
     add_span_attribute,
+    setup_fastapi_tracing,
+    setup_tracing,
+    trace_async_function,
 )
-from auth import (
-    get_current_user_with_org,
-    TokenData,
-)
-from auth.integration_template import setup_service_auth
-
 
 logger = logging.getLogger(__name__)
 
@@ -85,14 +85,14 @@ class CompletionRequest(BaseModel):
 
     model: str = Field(default="default", description="Model to use")
     prompt: str = Field(..., min_length=1, description="Input prompt")
-    max_tokens: Optional[int] = Field(
+    max_tokens: int | None = Field(
         default=None, ge=1, le=32768, description="Maximum tokens to generate"
     )
-    temperature: Optional[float] = Field(
+    temperature: float | None = Field(
         default=None, ge=0.0, le=2.0, description="Sampling temperature"
     )
-    top_p: Optional[float] = Field(default=None, ge=0.0, le=1.0, description="Top-p sampling")
-    stop: Optional[list[str]] = Field(default=None, description="Stop sequences")
+    top_p: float | None = Field(default=None, ge=0.0, le=1.0, description="Top-p sampling")
+    stop: list[str] | None = Field(default=None, description="Stop sequences")
     stream: bool = Field(default=False, description="Stream the response")
 
 
@@ -101,7 +101,7 @@ class ChatMessage(BaseModel):
 
     role: str = Field(..., description="Message role (system, user, assistant)")
     content: str = Field(..., description="Message content")
-    name: Optional[str] = Field(default=None, description="Optional name")
+    name: str | None = Field(default=None, description="Optional name")
 
 
 class ChatCompletionRequest(BaseModel):
@@ -109,14 +109,14 @@ class ChatCompletionRequest(BaseModel):
 
     model: str = Field(default="default", description="Model to use")
     messages: list[ChatMessage] = Field(..., min_length=1, description="Chat messages")
-    max_tokens: Optional[int] = Field(
+    max_tokens: int | None = Field(
         default=None, ge=1, le=32768, description="Maximum tokens to generate"
     )
-    temperature: Optional[float] = Field(
+    temperature: float | None = Field(
         default=None, ge=0.0, le=2.0, description="Sampling temperature"
     )
-    top_p: Optional[float] = Field(default=None, ge=0.0, le=1.0, description="Top-p sampling")
-    stop: Optional[list[str]] = Field(default=None, description="Stop sequences")
+    top_p: float | None = Field(default=None, ge=0.0, le=1.0, description="Top-p sampling")
+    stop: list[str] | None = Field(default=None, description="Stop sequences")
     stream: bool = Field(default=False, description="Stream the response")
 
 
@@ -558,7 +558,7 @@ async def list_models() -> dict:
 # Template Management Endpoints
 @app.get("/api/v1/templates", response_model=TemplateListResponse)
 async def list_templates(
-    category: Optional[str] = Query(None, description="Filter by category"),
+    category: str | None = Query(None, description="Filter by category"),
 ) -> TemplateListResponse:
     """List available prompt templates."""
     if _prompt_manager is None:
@@ -639,8 +639,8 @@ async def render_template(
 async def generate_from_template(
     template_name: str,
     variables: dict[str, Any],
-    max_tokens: Optional[int] = Query(None, ge=1, le=32768),
-    temperature: Optional[float] = Query(None, ge=0.0, le=2.0),
+    max_tokens: int | None = Query(None, ge=1, le=32768),
+    temperature: float | None = Query(None, ge=0.0, le=2.0),
 ) -> dict:
     """Render template and generate completion."""
     if _prompt_manager is None or _inference_service is None:

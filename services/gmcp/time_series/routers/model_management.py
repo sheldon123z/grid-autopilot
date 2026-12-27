@@ -9,17 +9,15 @@ Custom Model Management API Router
 - POST   /api/v1/custom-models/{model_id}/predict  — 使用模型预测
 - POST   /api/v1/custom-models/{model_id}/validate — 验证模型可加载
 """
+
 from __future__ import annotations
 
 import json
 import logging
 import uuid
 
-from fastapi import APIRouter, Depends, HTTPException, Query, UploadFile
-from pydantic import BaseModel, Field
-
 from auth import TokenData, get_current_user_with_org
-
+from fastapi import APIRouter, Depends, HTTPException, Query, UploadFile
 from models_store import (
     CustomModelInfo,
     ModelConfigSchema,
@@ -28,6 +26,7 @@ from models_store import (
     PredictRequest,
     PredictResponse,
 )
+from pydantic import BaseModel
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/v1/custom-models", tags=["custom-models"])
@@ -221,7 +220,7 @@ async def predict_with_custom_model(
             freq=request.freq,
         )
         return result
-    except Exception as exc:
+    except Exception:
         logger.exception("Prediction failed for model %s", model_id)
         raise HTTPException(
             status_code=500,

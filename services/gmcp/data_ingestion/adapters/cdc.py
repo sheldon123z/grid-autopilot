@@ -5,10 +5,11 @@ This adapter captures database changes using Debezium-style CDC patterns.
 Currently a placeholder implementation.
 """
 
-from typing import Any, Dict, Optional
-from pydantic import BaseModel, Field
+from typing import Any
 
-from .base import BaseAdapter, AdapterConfig, AdapterState
+from pydantic import Field
+
+from .base import AdapterConfig, AdapterState, BaseAdapter
 
 
 class CDCConfig(AdapterConfig):
@@ -50,17 +51,12 @@ class CDCAdapter(BaseAdapter):
         self._connection = None
         return True
 
-    async def read_data(self) -> Optional[Dict[str, Any]]:
+    async def read_data(self) -> dict[str, Any] | None:
         """Read CDC events from database."""
         if self._state != AdapterState.CONNECTED:
             return None
         # Placeholder: return mock data
-        return {
-            "operation": "INSERT",
-            "table": "sample_table",
-            "data": {},
-            "timestamp": None
-        }
+        return {"operation": "INSERT", "table": "sample_table", "data": {}, "timestamp": None}
 
     async def health_check(self) -> bool:
         """Check CDC connection health."""

@@ -6,7 +6,7 @@ LangGraph 兼容的状态定义
 
 from datetime import datetime
 from enum import Enum
-from typing import Annotated, Any, Optional, Type, TypeVar
+from typing import Annotated, Any, TypeVar
 from uuid import uuid4
 
 from langgraph.graph.message import AnyMessage, add_messages
@@ -58,7 +58,7 @@ class BaseState(TypedDict, total=False):
 
 def create_initial_state(
     max_iterations: int = 10,
-    context: Optional[dict[str, Any]] = None,
+    context: dict[str, Any] | None = None,
     **kwargs: Any,
 ) -> dict[str, Any]:
     """
@@ -93,8 +93,8 @@ StateT = TypeVar("StateT", bound=TypedDict)
 def create_state_class(
     name: str,
     fields: dict[str, tuple[type, Any]],
-    base: Type[TypedDict] = BaseState,
-) -> Type[TypedDict]:
+    base: type[TypedDict] = BaseState,
+) -> type[TypedDict]:
     """
     动态创建状态类
 

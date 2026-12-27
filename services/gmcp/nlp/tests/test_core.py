@@ -3,8 +3,6 @@
 import sys
 from pathlib import Path
 
-import pytest
-
 # Add service root to path
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
@@ -81,13 +79,17 @@ class TestRelationExtraction:
 
     def test_extract_equipment_location_relations(self, mock_ner_model, sample_text):
         """Test equipment-location relation extraction."""
-        from main import _extract_relations, Entity
+        from main import Entity, _extract_relations
 
         entities = mock_ner_model.extract(sample_text)
         # Convert to Entity objects from main module
         main_entities = [
             Entity(
-                text=e.text, entity_type=e.entity_type, start=e.start, end=e.end, confidence=e.confidence
+                text=e.text,
+                entity_type=e.entity_type,
+                start=e.start,
+                end=e.end,
+                confidence=e.confidence,
             )
             for e in entities
         ]
@@ -98,9 +100,11 @@ class TestRelationExtraction:
 
     def test_extract_no_relations_single_entity(self):
         """Test relation extraction with single entity."""
-        from main import _extract_relations, Entity
+        from main import Entity, _extract_relations
 
-        single_entity = [Entity(text="变压器", entity_type="EQUIPMENT", start=0, end=3, confidence=0.9)]
+        single_entity = [
+            Entity(text="变压器", entity_type="EQUIPMENT", start=0, end=3, confidence=0.9)
+        ]
 
         relations = _extract_relations(single_entity)
 
@@ -109,12 +113,16 @@ class TestRelationExtraction:
 
     def test_relation_confidence_scores(self, mock_ner_model, sample_text):
         """Test relation confidence scores."""
-        from main import _extract_relations, Entity
+        from main import Entity, _extract_relations
 
         entities = mock_ner_model.extract(sample_text)
         main_entities = [
             Entity(
-                text=e.text, entity_type=e.entity_type, start=e.start, end=e.end, confidence=e.confidence
+                text=e.text,
+                entity_type=e.entity_type,
+                start=e.start,
+                end=e.end,
+                confidence=e.confidence,
             )
             for e in entities
         ]

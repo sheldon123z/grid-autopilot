@@ -12,7 +12,7 @@ import uuid
 from datetime import datetime
 from enum import Enum
 from pathlib import Path
-from typing import BinaryIO, Optional
+from typing import BinaryIO
 
 from pydantic import BaseModel, Field
 
@@ -48,13 +48,13 @@ class FileStorageConfig:
         self,
         backend: StorageBackend = StorageBackend.LOCAL,
         local_path: str = "/tmp/chat-files",
-        minio_endpoint: Optional[str] = None,
-        minio_access_key: Optional[str] = None,
-        minio_secret_key: Optional[str] = None,
+        minio_endpoint: str | None = None,
+        minio_access_key: str | None = None,
+        minio_secret_key: str | None = None,
         minio_bucket: str = "chat-files",
         minio_secure: bool = True,
         max_file_size: int = 50 * 1024 * 1024,  # 50MB
-        allowed_extensions: Optional[set[str]] = None,
+        allowed_extensions: set[str] | None = None,
     ):
         self.backend = backend
         self.local_path = local_path
@@ -97,7 +97,7 @@ class FileStorage:
     Provides unified interface for file operations across different storage backends.
     """
 
-    def __init__(self, config: Optional[FileStorageConfig] = None):
+    def __init__(self, config: FileStorageConfig | None = None):
         self.config = config or FileStorageConfig()
         self._minio_client = None
         self._init_storage()
@@ -145,7 +145,7 @@ class FileStorage:
         file: BinaryIO,
         filename: str,
         content_type: str,
-        metadata: Optional[dict] = None,
+        metadata: dict | None = None,
     ) -> FileMetadata:
         """
         Save a file to storage.
@@ -284,7 +284,7 @@ class FileStorage:
         self._minio_client.remove_object(self.config.minio_bucket, storage_path)
         return True
 
-    async def get_url(self, storage_path: str, expires_hours: int = 1) -> Optional[str]:
+    async def get_url(self, storage_path: str, expires_hours: int = 1) -> str | None:
         """
         Get a presigned URL for file access.
 

@@ -7,8 +7,8 @@ import pytest
 from shared.security.audit import (
     AuditAction,
     AuditLog,
-    AuditQueryParams,
     AuditLogger,
+    AuditQueryParams,
 )
 
 

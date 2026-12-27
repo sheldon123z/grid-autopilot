@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """
 Unit tests for AuditLogger.
 
@@ -9,16 +8,17 @@ Tests cover:
 - Session and trace queries
 """
 
-import pytest
 import sys
 from pathlib import Path
+
+import pytest
 
 # Add shared module path
 sys.path.insert(0, str((Path(__file__).parents[6] / "shared").resolve()))
 
 from agent.loop_closure.audit_logger import (
-    AuditLogger,
     AuditLogEntry,
+    AuditLogger,
 )
 
 

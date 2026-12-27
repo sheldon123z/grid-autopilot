@@ -6,7 +6,7 @@ Defines service configuration with environment variable support.
 
 import os
 from functools import lru_cache
-from typing import Any, Optional
+from typing import Any
 
 from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings
@@ -43,7 +43,7 @@ class DatabaseConfig(BaseSettings):
     """Database configuration with DATABASE_URL support."""
 
     # Primary: Use DATABASE_URL if set (12-factor app standard)
-    database_url: Optional[str] = Field(
+    database_url: str | None = Field(
         default=None,
         description="Database URL (overrides postgres_dsn if set)",
     )
@@ -185,7 +185,7 @@ class ServiceConfig(BaseSettings):
         }
 
 
-@lru_cache()
+@lru_cache
 def get_config() -> ServiceConfig:
     """Get cached service configuration."""
     return ServiceConfig()

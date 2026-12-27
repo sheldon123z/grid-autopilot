@@ -1,4 +1,5 @@
 """TSLib dynamic model loader — imports model classes from Time-Series-Library."""
+
 from __future__ import annotations
 
 import argparse
@@ -20,9 +21,7 @@ class TSLibModelLoader:
     """Load TSLib model classes, build configs, run inference."""
 
     def __init__(self, tslib_path: str | None = None):
-        self.tslib_path = Path(
-            tslib_path or os.environ.get("TSLIB_PATH", DEFAULT_TSLIB_PATH)
-        )
+        self.tslib_path = Path(tslib_path or os.environ.get("TSLIB_PATH", DEFAULT_TSLIB_PATH))
         self._ensure_tslib_in_path()
 
     # ------------------------------------------------------------------
@@ -112,23 +111,17 @@ class TSLibModelLoader:
         model = model_cls(config)
         model = model.to(device)
 
-        state_dict = torch.load(
-            str(checkpoint_path), map_location=device, weights_only=True
-        )
+        state_dict = torch.load(str(checkpoint_path), map_location=device, weights_only=True)
         model.load_state_dict(state_dict)
         model.eval()
-        logger.info(
-            "Loaded model %s on %s from %s", class_name, device, checkpoint_path
-        )
+        logger.info("Loaded model %s on %s from %s", class_name, device, checkpoint_path)
         return model
 
     # ------------------------------------------------------------------
     # Scaler restoration
     # ------------------------------------------------------------------
 
-    def restore_scaler(
-        self, scaler_type: str, scaler_params: dict[str, Any]
-    ) -> Any | None:
+    def restore_scaler(self, scaler_type: str, scaler_params: dict[str, Any]) -> Any | None:
         """Recreate a scikit-learn scaler from persisted parameters."""
         if scaler_type == "none" or not scaler_params:
             return None
@@ -139,7 +132,7 @@ class TSLibModelLoader:
             scaler = StandardScaler()
             scaler.mean_ = np.array(scaler_params["mean"])
             scaler.scale_ = np.array(scaler_params["std"])
-            scaler.var_ = scaler.scale_ ** 2
+            scaler.var_ = scaler.scale_**2
             scaler.n_features_in_ = len(scaler.mean_)
             scaler.n_samples_seen_ = 1
             return scaler

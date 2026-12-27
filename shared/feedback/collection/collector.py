@@ -6,18 +6,18 @@ Implements non-blocking, optional feedback collection.
 
 import logging
 import uuid
-from typing import Any, Optional
+from typing import Any
 
 from pydantic import BaseModel, Field
 
 from .models import (
-    Feedback,
-    FeedbackType,
-    Rating,
     Correction,
-    Rejection,
-    ImplicitSignal,
+    Feedback,
     FeedbackTag,
+    FeedbackType,
+    ImplicitSignal,
+    Rating,
+    Rejection,
 )
 
 logger = logging.getLogger(__name__)
@@ -44,8 +44,8 @@ class FeedbackCollector:
 
     def __init__(
         self,
-        config: Optional[FeedbackConfig] = None,
-        storage: Optional[Any] = None,
+        config: FeedbackConfig | None = None,
+        storage: Any | None = None,
     ):
         """Initialize feedback collector.
 
@@ -64,10 +64,10 @@ class FeedbackCollector:
         task_id: str,
         agent_id: str,
         stars: int,
-        tags: Optional[list[str]] = None,
-        comment: Optional[str] = None,
-        prompt_template_id: Optional[str] = None,
-        user_id: Optional[str] = None,
+        tags: list[str] | None = None,
+        comment: str | None = None,
+        prompt_template_id: str | None = None,
+        user_id: str | None = None,
     ) -> Feedback:
         """Collect star rating feedback.
 
@@ -120,10 +120,10 @@ class FeedbackCollector:
         agent_id: str,
         original_suggestion: str,
         user_correction: str,
-        context: Optional[dict[str, Any]] = None,
-        field_path: Optional[str] = None,
-        prompt_template_id: Optional[str] = None,
-        user_id: Optional[str] = None,
+        context: dict[str, Any] | None = None,
+        field_path: str | None = None,
+        prompt_template_id: str | None = None,
+        user_id: str | None = None,
     ) -> Feedback:
         """Collect user correction feedback.
 
@@ -168,11 +168,11 @@ class FeedbackCollector:
         session_id: str,
         task_id: str,
         agent_id: str,
-        reason: Optional[str] = None,
-        alternative_action: Optional[str] = None,
-        task_context: Optional[dict[str, Any]] = None,
-        prompt_template_id: Optional[str] = None,
-        user_id: Optional[str] = None,
+        reason: str | None = None,
+        alternative_action: str | None = None,
+        task_context: dict[str, Any] | None = None,
+        prompt_template_id: str | None = None,
+        user_id: str | None = None,
     ) -> Feedback:
         """Collect rejection feedback.
 
@@ -218,10 +218,10 @@ class FeedbackCollector:
         task_completed: bool,
         followed_guidance: bool = True,
         signal_type: str = "task_completion",
-        duration_seconds: Optional[float] = None,
+        duration_seconds: float | None = None,
         steps_taken: int = 0,
-        prompt_template_id: Optional[str] = None,
-    ) -> Optional[Feedback]:
+        prompt_template_id: str | None = None,
+    ) -> Feedback | None:
         """Collect implicit success/failure signal.
 
         Args:

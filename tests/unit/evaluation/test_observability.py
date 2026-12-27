@@ -6,15 +6,11 @@ from pathlib import Path
 
 import pytest
 
-from shared.observability.tracing import (
-    init_tracing,
-    get_tracer,
-    Tracer,
-    AgentSpan,
-    trace_agent_execution,
-    trace_llm_call,
-    trace_tool_call,
-    _mask_pii,
+from shared.observability.audit import (
+    AuditEvent,
+    AuditEventType,
+    AuditLogger,
+    AuditSeverity,
 )
 from shared.observability.metrics import (
     init_metrics,
@@ -22,11 +18,15 @@ from shared.observability.metrics import (
     record_llm_tokens,
     record_tool_call,
 )
-from shared.observability.audit import (
-    AuditLogger,
-    AuditEvent,
-    AuditEventType,
-    AuditSeverity,
+from shared.observability.tracing import (
+    AgentSpan,
+    Tracer,
+    _mask_pii,
+    get_tracer,
+    init_tracing,
+    trace_agent_execution,
+    trace_llm_call,
+    trace_tool_call,
 )
 
 

@@ -12,8 +12,10 @@ Features:
 
 import json
 import logging
-from typing import Optional, Any, Callable
+from collections.abc import Callable
 from functools import wraps
+from typing import Any
+
 import redis
 from redis.connection import ConnectionPool
 
@@ -32,7 +34,7 @@ class RedisCache:
         host: str = "localhost",
         port: int = 6379,
         db: int = 0,
-        password: Optional[str] = None,
+        password: str | None = None,
         max_connections: int = 50,
         socket_timeout: int = 5,
         socket_connect_timeout: int = 5,
@@ -85,7 +87,7 @@ class RedisCache:
         """
         return f"{self.key_prefix}{key}"
 
-    def get(self, key: str) -> Optional[Any]:
+    def get(self, key: str) -> Any | None:
         """
         Get value from cache.
 
@@ -254,7 +256,7 @@ class UserPermissionsCache:
     def __init__(self, cache: RedisCache):
         self.cache = cache
 
-    def get_permissions(self, user_id: str, org_id: int) -> Optional[dict]:
+    def get_permissions(self, user_id: str, org_id: int) -> dict | None:
         """
         Get cached user permissions.
 
@@ -288,7 +290,7 @@ class UserPermissionsCache:
         }
         return self.cache.set(key, value, ttl=self.TTL)
 
-    def invalidate(self, user_id: str, org_id: Optional[int] = None):
+    def invalidate(self, user_id: str, org_id: int | None = None):
         """
         Invalidate user permission cache.
 
@@ -313,7 +315,7 @@ class OrganizationConfigCache:
     def __init__(self, cache: RedisCache):
         self.cache = cache
 
-    def get_config(self, org_id: int) -> Optional[dict]:
+    def get_config(self, org_id: int) -> dict | None:
         """
         Get cached organization configuration.
 
@@ -399,15 +401,15 @@ def cache_result(
 
 
 # Global cache instance
-_global_cache: Optional[RedisCache] = None
-_permissions_cache: Optional[UserPermissionsCache] = None
-_org_cache: Optional[OrganizationConfigCache] = None
+_global_cache: RedisCache | None = None
+_permissions_cache: UserPermissionsCache | None = None
+_org_cache: OrganizationConfigCache | None = None
 
 
 def initialize_cache(
     host: str = "localhost",
     port: int = 6379,
-    password: Optional[str] = None,
+    password: str | None = None,
 ) -> RedisCache:
     """
     Initialize global cache instance.

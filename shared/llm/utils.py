@@ -7,15 +7,14 @@ including JSON extraction from various formats.
 
 import json
 import logging
-import re
-from typing import Any, Optional, TypeVar
+from typing import Any, TypeVar
 
 logger = logging.getLogger(__name__)
 
 T = TypeVar("T")
 
 
-def extract_json_from_response(content: str) -> Optional[dict[str, Any]]:
+def extract_json_from_response(content: str) -> dict[str, Any] | None:
     """Extract JSON from an LLM response that may contain markdown code blocks.
 
     This function handles various formats:
@@ -66,7 +65,7 @@ def extract_json_from_response(content: str) -> Optional[dict[str, Any]]:
     return None
 
 
-def _extract_from_code_block(content: str) -> Optional[str]:
+def _extract_from_code_block(content: str) -> str | None:
     """Extract content from markdown code blocks.
 
     Args:
@@ -96,7 +95,7 @@ def _extract_from_code_block(content: str) -> Optional[str]:
     return None
 
 
-def _find_json_in_text(content: str) -> Optional[str]:
+def _find_json_in_text(content: str) -> str | None:
     """Find JSON object or array embedded in text.
 
     Args:

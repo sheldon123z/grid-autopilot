@@ -5,7 +5,7 @@ Core engine for evaluating verification rules against operation data.
 """
 
 import logging
-from typing import Any, Optional
+from typing import Any
 
 from ..models.rule import Rule, RuleCondition, RuleSeverity, RuleType
 from ..models.violation import Violation, ViolationReport
@@ -17,7 +17,7 @@ logger = logging.getLogger(__name__)
 class RuleEngine:
     """Engine for evaluating verification rules."""
 
-    def __init__(self, parser: Optional[RuleParser] = None):
+    def __init__(self, parser: RuleParser | None = None):
         """Initialize rule engine.
 
         Args:
@@ -44,7 +44,7 @@ class RuleEngine:
         self,
         data: dict[str, Any],
         context: dict[str, Any],
-        rule_types: Optional[list[RuleType]] = None,
+        rule_types: list[RuleType] | None = None,
     ) -> ViolationReport:
         """Evaluate all applicable rules against data.
 
@@ -84,7 +84,7 @@ class RuleEngine:
         rule: Rule,
         data: dict[str, Any],
         context: dict[str, Any],
-    ) -> Optional[Violation]:
+    ) -> Violation | None:
         """Evaluate a single rule.
 
         Args:
@@ -221,7 +221,7 @@ class RuleEngine:
 
         return value
 
-    def _get_location(self, condition: RuleCondition, data: dict[str, Any]) -> Optional[str]:
+    def _get_location(self, condition: RuleCondition, data: dict[str, Any]) -> str | None:
         """Get location string for a condition failure."""
         field = condition.field
 
@@ -278,7 +278,7 @@ class RuleEngine:
 
         return conflicts
 
-    def _detect_conflict(self, rule1: Rule, rule2: Rule) -> Optional[str]:
+    def _detect_conflict(self, rule1: Rule, rule2: Rule) -> str | None:
         """Detect if two rules conflict.
 
         Args:

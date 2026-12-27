@@ -6,12 +6,22 @@ from datetime import datetime
 
 import pytest
 
-from services.isdp.retrieval.config import EmbeddingConfig, MilvusConfig, RetrievalConfig
-from services.isdp.retrieval.indexer.document_processor import ChunkConfig, DocumentProcessor
+from services.isdp.retrieval.config import (
+    EmbeddingConfig,
+    MilvusConfig,
+    RetrievalConfig,
+)
+from services.isdp.retrieval.indexer.document_processor import (
+    ChunkConfig,
+    DocumentProcessor,
+)
 from services.isdp.retrieval.indexer.embedding_generator import EmbeddingGenerator
 from services.isdp.retrieval.indexer.milvus_indexer import MilvusIndexer
 from services.isdp.retrieval.rag_pipeline import RAGPipeline
-from services.isdp.retrieval.retriever.dense_retriever import DenseRetriever, RetrievalResult
+from services.isdp.retrieval.retriever.dense_retriever import (
+    DenseRetriever,
+    RetrievalResult,
+)
 from services.isdp.retrieval.retriever.reranker import Reranker
 
 

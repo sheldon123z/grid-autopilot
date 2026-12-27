@@ -7,7 +7,6 @@ Stores and retrieves debt snapshots as JSON files (GitHub artifacts).
 import json
 from datetime import datetime
 from pathlib import Path
-from typing import Optional
 
 from shared.debt.models import DebtSnapshot
 
@@ -19,7 +18,7 @@ class DebtRegistry:
     Uses JSON files for storage, suitable for GitHub Actions artifacts.
     """
 
-    def __init__(self, storage_dir: Optional[Path] = None):
+    def __init__(self, storage_dir: Path | None = None):
         """
         Initialize the debt registry.
 
@@ -36,7 +35,7 @@ class DebtRegistry:
         self.snapshots_dir.mkdir(parents=True, exist_ok=True)
         self.history_dir.mkdir(parents=True, exist_ok=True)
 
-    def save_snapshot(self, snapshot: DebtSnapshot, name: Optional[str] = None) -> Path:
+    def save_snapshot(self, snapshot: DebtSnapshot, name: str | None = None) -> Path:
         """
         Save a debt snapshot to storage.
 
@@ -79,7 +78,7 @@ class DebtRegistry:
 
         return filepath
 
-    def load_snapshot(self, name: str = "latest") -> Optional[DebtSnapshot]:
+    def load_snapshot(self, name: str = "latest") -> DebtSnapshot | None:
         """
         Load a debt snapshot from storage.
 
@@ -164,7 +163,7 @@ class DebtRegistry:
     def merge_snapshots(
         self,
         current: DebtSnapshot,
-        previous: Optional[DebtSnapshot],
+        previous: DebtSnapshot | None,
     ) -> DebtSnapshot:
         """
         Merge current scan with previous snapshot to track history.

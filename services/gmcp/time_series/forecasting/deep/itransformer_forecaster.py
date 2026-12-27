@@ -16,7 +16,6 @@ import logging
 from typing import Any
 
 import numpy as np
-
 from forecasting.base import ForecastOutput, ForecastRequest, ModelCategory, ModelInfo
 from forecasting.deep.base_deep_forecaster import BaseDeepForecaster
 
@@ -108,9 +107,7 @@ class iTransformerForecaster(BaseDeepForecaster):
                         dropout=dropout,
                         batch_first=True,
                     )
-                    self.encoder = nn.TransformerEncoder(
-                        encoder_layer, num_layers=n_layers
-                    )
+                    self.encoder = nn.TransformerEncoder(encoder_layer, num_layers=n_layers)
 
                     # Project back to prediction length
                     self.projection = nn.Linear(d_model, pred_len)
@@ -198,7 +195,9 @@ class iTransformerForecaster(BaseDeepForecaster):
             X, y = [], []
             for i in range(len(data) - input_len - pred_len + 1):
                 X.append(data[i : i + input_len])
-                y.append(data[i + input_len : i + input_len + pred_len, :1])  # Only predict first feature
+                y.append(
+                    data[i + input_len : i + input_len + pred_len, :1]
+                )  # Only predict first feature
 
             X = np.array(X, dtype=np.float32)
             y = np.array(y, dtype=np.float32)
@@ -216,9 +215,7 @@ class iTransformerForecaster(BaseDeepForecaster):
             device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
             self._model = self._model.to(device)
 
-            train_dataset = TensorDataset(
-                torch.from_numpy(X), torch.from_numpy(y)
-            )
+            train_dataset = TensorDataset(torch.from_numpy(X), torch.from_numpy(y))
             train_loader = DataLoader(train_dataset, batch_size=batch_size, shuffle=True)
 
             optimizer = torch.optim.Adam(self._model.parameters(), lr=lr)
@@ -237,7 +234,9 @@ class iTransformerForecaster(BaseDeepForecaster):
                     total_loss += loss.item()
 
                 if (epoch + 1) % 20 == 0:
-                    logger.info(f"Epoch {epoch+1}/{epochs}, Loss: {total_loss/len(train_loader):.6f}")
+                    logger.info(
+                        f"Epoch {epoch+1}/{epochs}, Loss: {total_loss/len(train_loader):.6f}"
+                    )
 
             self._fitted = True
             self._input_len = input_len
@@ -301,7 +300,7 @@ class iTransformerForecaster(BaseDeepForecaster):
                 if len(predictions) < horizon:
                     # Update input (slide window)
                     new_values = pred * self._y_std + self._y_mean
-                    for i, v in enumerate(new_values[:min(len(new_values), self._input_len)]):
+                    for i, v in enumerate(new_values[: min(len(new_values), self._input_len)]):
                         # Create new row with lagged features
                         new_row = np.zeros(data.shape[1])
                         new_row[0] = v
@@ -312,7 +311,9 @@ class iTransformerForecaster(BaseDeepForecaster):
                                 new_row[j + 1] = data[-1, j + 1]
                         input_data = np.vstack([input_data[1:], new_row])
                     input_data = (input_data - self._mean.squeeze()) / self._std.squeeze()
-                    input_tensor = torch.from_numpy(input_data.astype(np.float32)).unsqueeze(0).to(device)
+                    input_tensor = (
+                        torch.from_numpy(input_data.astype(np.float32)).unsqueeze(0).to(device)
+                    )
 
         predictions = np.array(predictions[:horizon]) * self._y_std + self._y_mean
         timestamps = self._generate_timestamps(request, horizon)
@@ -338,7 +339,9 @@ class iTransformerForecaster(BaseDeepForecaster):
         # Add seasonal component if data is long enough
         if n >= 48:
             period = 24  # Assume hourly data
-            seasonal = np.tile(data[-period:] - np.mean(data[-period:]), horizon // period + 1)[:horizon]
+            seasonal = np.tile(data[-period:] - np.mean(data[-period:]), horizon // period + 1)[
+                :horizon
+            ]
             predictions = trend + seasonal * 0.5
         else:
             predictions = trend

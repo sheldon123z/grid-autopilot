@@ -7,7 +7,6 @@ Provides intelligent analysis and fix suggestions using configurable LLM provide
 import os
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
-from typing import Optional
 
 from shared.debt.models import DebtItem, EffortEstimate
 
@@ -195,7 +194,7 @@ class DebtLLMAnalyzer:
 
     def __init__(
         self,
-        provider: Optional[LLMProvider] = None,
+        provider: LLMProvider | None = None,
         provider_name: str = "openai",
         **provider_kwargs,
     ):
@@ -215,7 +214,7 @@ class DebtLLMAnalyzer:
     async def analyze_debt_item(
         self,
         item: DebtItem,
-        code_context: Optional[str] = None,
+        code_context: str | None = None,
     ) -> DebtAnalysis:
         """
         Analyze a debt item with LLM.

@@ -277,21 +277,13 @@ def main():
     # 执行git add（只添加检测到的文件，避免 -A 误提交）
     code, output = run_git(["add", "--"] + all_files)
     if code != 0:
-        print(
-            json.dumps(
-                {"ok": True, "message": f"git add 失败（跳过自动提交）: {output}"}
-            )
-        )
+        print(json.dumps({"ok": True, "message": f"git add 失败（跳过自动提交）: {output}"}))
         sys.exit(0)  # 不阻止 Claude 停止
 
     # 执行git commit
     code, output = run_git(["commit", "-m", full_message])
     if code != 0:
-        print(
-            json.dumps(
-                {"ok": True, "message": f"git commit 失败（跳过自动提交）: {output}"}
-            )
-        )
+        print(json.dumps({"ok": True, "message": f"git commit 失败（跳过自动提交）: {output}"}))
         sys.exit(0)  # 不阻止 Claude 停止
 
     print(

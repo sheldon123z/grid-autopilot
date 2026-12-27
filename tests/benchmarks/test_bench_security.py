@@ -8,7 +8,6 @@ Measures:
 """
 
 import asyncio
-import os
 import time
 
 import pytest
@@ -19,7 +18,6 @@ from shared.security.input_validation import (
     validate_string_input,
 )
 from shared.security.rate_limiter import RateLimitConfig, RateLimiter
-
 
 # ===========================================================================
 # Input validation benchmarks
@@ -49,9 +47,7 @@ class TestValidateStoragePathBenchmarks:
         per_call_us = (elapsed / iterations) * 1_000_000
 
         # Path.resolve() involves syscalls; realistic target is > 10k/s
-        assert throughput > 10_000, (
-            f"validate_storage_path throughput {throughput:.0f}/s < 10k/s"
-        )
+        assert throughput > 10_000, f"validate_storage_path throughput {throughput:.0f}/s < 10k/s"
 
     def test_traversal_rejection_speed(self, base_dir):
         """Path traversal rejection should not be slower than valid paths."""
@@ -66,9 +62,7 @@ class TestValidateStoragePathBenchmarks:
         per_call = elapsed_ms / iterations
 
         # Rejection includes Path.resolve() + logging; allow 0.5ms
-        assert per_call < 0.5, (
-            f"Traversal rejection {per_call:.4f}ms > 0.5ms"
-        )
+        assert per_call < 0.5, f"Traversal rejection {per_call:.4f}ms > 0.5ms"
 
 
 class TestSanitizeFilenameBenchmarks:
@@ -92,9 +86,7 @@ class TestSanitizeFilenameBenchmarks:
         elapsed = time.perf_counter() - start
         throughput = iterations / elapsed
 
-        assert throughput > 100_000, (
-            f"sanitize_filename throughput {throughput:.0f}/s < 100k/s"
-        )
+        assert throughput > 100_000, f"sanitize_filename throughput {throughput:.0f}/s < 100k/s"
 
 
 class TestValidateStringInputBenchmarks:
@@ -126,9 +118,11 @@ class TestRateLimiterBenchmarks:
 
     @pytest.fixture
     def limiter(self):
-        return RateLimiter(limits={
-            "bench": RateLimitConfig(name="bench", max_requests=10000, window_seconds=60),
-        })
+        return RateLimiter(
+            limits={
+                "bench": RateLimitConfig(name="bench", max_requests=10000, window_seconds=60),
+            }
+        )
 
     @pytest.mark.asyncio
     async def test_check_latency_single_user(self, limiter):
@@ -140,9 +134,7 @@ class TestRateLimiterBenchmarks:
         elapsed_ms = (time.perf_counter() - start) * 1000
         per_call = elapsed_ms / iterations
 
-        assert per_call < 0.1, (
-            f"RateLimiter.check single user {per_call:.4f}ms > 0.1ms"
-        )
+        assert per_call < 0.1, f"RateLimiter.check single user {per_call:.4f}ms > 0.1ms"
 
     @pytest.mark.asyncio
     async def test_check_latency_many_users(self, limiter):
@@ -158,13 +150,12 @@ class TestRateLimiterBenchmarks:
         elapsed_ms = (time.perf_counter() - start) * 1000
         per_call = elapsed_ms / iterations
 
-        assert per_call < 0.2, (
-            f"RateLimiter.check 100 users {per_call:.4f}ms > 0.2ms"
-        )
+        assert per_call < 0.2, f"RateLimiter.check 100 users {per_call:.4f}ms > 0.2ms"
 
     @pytest.mark.asyncio
     async def test_concurrent_check_latency(self, limiter):
         """Concurrent check latency with asyncio.Lock contention."""
+
         async def batch():
             tasks = [limiter.check("bench", f"user-{i}") for i in range(50)]
             await asyncio.gather(*tasks)
@@ -177,16 +168,16 @@ class TestRateLimiterBenchmarks:
         per_batch = elapsed_ms / iterations
 
         # 50 concurrent checks per batch should complete quickly
-        assert per_batch < 10.0, (
-            f"50-concurrent batch {per_batch:.2f}ms > 10ms"
-        )
+        assert per_batch < 10.0, f"50-concurrent batch {per_batch:.2f}ms > 10ms"
 
     @pytest.mark.asyncio
     async def test_check_with_expired_cleanup(self):
         """Check performance when entries need expiration."""
-        limiter = RateLimiter(limits={
-            "bench": RateLimitConfig(name="bench", max_requests=100000, window_seconds=1),
-        })
+        limiter = RateLimiter(
+            limits={
+                "bench": RateLimitConfig(name="bench", max_requests=100000, window_seconds=1),
+            }
+        )
 
         # Fill with entries
         for i in range(200):
@@ -203,9 +194,7 @@ class TestRateLimiterBenchmarks:
         elapsed_ms = (time.perf_counter() - start) * 1000
         per_call = elapsed_ms / iterations
 
-        assert per_call < 0.5, (
-            f"Check with expired entries {per_call:.4f}ms > 0.5ms"
-        )
+        assert per_call < 0.5, f"Check with expired entries {per_call:.4f}ms > 0.5ms"
 
 
 # ===========================================================================
@@ -219,6 +208,7 @@ class TestJWTBenchmarks:
     @pytest.fixture
     def jwt_auth(self):
         from auth.jwt_auth import JWTAuth, JWTConfig
+
         config = JWTConfig(secret_key="benchmark-secret-key-32chars-long!")
         return JWTAuth(config)
 
@@ -257,9 +247,7 @@ class TestJWTBenchmarks:
         elapsed_ms = (time.perf_counter() - start) * 1000
         per_call = elapsed_ms / iterations
 
-        assert per_call < 5.0, (
-            f"JWT create+verify {per_call:.3f}ms > 5ms target"
-        )
+        assert per_call < 5.0, f"JWT create+verify {per_call:.3f}ms > 5ms target"
 
     def test_verify_token_throughput(self, jwt_auth):
         """Token verification throughput."""
@@ -276,9 +264,7 @@ class TestJWTBenchmarks:
         throughput = iterations / elapsed
 
         # Should verify > 5000 tokens/second
-        assert throughput > 5000, (
-            f"JWT verify throughput {throughput:.0f}/s < 5000/s"
-        )
+        assert throughput > 5000, f"JWT verify throughput {throughput:.0f}/s < 5000/s"
 
 
 if __name__ == "__main__":

@@ -9,7 +9,7 @@ import math
 import random
 from datetime import datetime
 from enum import Enum
-from typing import Any, Dict, List, Optional
+from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -61,7 +61,7 @@ class BusResult(BaseModel):
         le=180.0,
         description="Voltage angle in degrees",
     )
-    voltage_kv: Optional[float] = Field(
+    voltage_kv: float | None = Field(
         default=None,
         description="Voltage magnitude in kV",
     )
@@ -253,15 +253,15 @@ class PowerFlowResult(BaseModel):
     )
 
     # Results
-    bus_results: List[BusResult] = Field(
+    bus_results: list[BusResult] = Field(
         default_factory=list,
         description="Results for each bus",
     )
-    line_results: List[LineFlowResult] = Field(
+    line_results: list[LineFlowResult] = Field(
         default_factory=list,
         description="Results for each line/transformer",
     )
-    generator_results: List[GeneratorResult] = Field(
+    generator_results: list[GeneratorResult] = Field(
         default_factory=list,
         description="Results for each generator",
     )
@@ -302,11 +302,11 @@ class PowerFlowResult(BaseModel):
         default=1.0,
         description="Maximum voltage magnitude in per-unit",
     )
-    min_voltage_bus_id: Optional[str] = Field(
+    min_voltage_bus_id: str | None = Field(
         default=None,
         description="Bus ID with minimum voltage",
     )
-    max_voltage_bus_id: Optional[str] = Field(
+    max_voltage_bus_id: str | None = Field(
         default=None,
         description="Bus ID with maximum voltage",
     )
@@ -317,42 +317,42 @@ class PowerFlowResult(BaseModel):
         ge=0.0,
         description="Maximum line loading percentage",
     )
-    max_loading_line_id: Optional[str] = Field(
+    max_loading_line_id: str | None = Field(
         default=None,
         description="Line ID with maximum loading",
     )
 
     # Error information
-    error_message: Optional[str] = Field(
+    error_message: str | None = Field(
         default=None,
         description="Error message if calculation failed",
     )
-    warnings: List[str] = Field(
+    warnings: list[str] = Field(
         default_factory=list,
         description="Warning messages from the calculation",
     )
 
-    def get_bus_by_id(self, bus_id: str) -> Optional[BusResult]:
+    def get_bus_by_id(self, bus_id: str) -> BusResult | None:
         """Find a bus result by its ID."""
         for bus in self.bus_results:
             if bus.bus_id == bus_id:
                 return bus
         return None
 
-    def get_line_by_id(self, line_id: str) -> Optional[LineFlowResult]:
+    def get_line_by_id(self, line_id: str) -> LineFlowResult | None:
         """Find a line result by its ID."""
         for line in self.line_results:
             if line.line_id == line_id:
                 return line
         return None
 
-    def get_overloaded_lines(self, threshold_pct: float = 100.0) -> List[LineFlowResult]:
+    def get_overloaded_lines(self, threshold_pct: float = 100.0) -> list[LineFlowResult]:
         """Get all lines with loading above threshold."""
         return [line for line in self.line_results if line.loading_pct > threshold_pct]
 
     def get_voltage_violations(
         self, min_voltage_pu: float = 0.95, max_voltage_pu: float = 1.05
-    ) -> List[BusResult]:
+    ) -> list[BusResult]:
         """Get all buses with voltage violations."""
         return [
             bus
@@ -370,27 +370,27 @@ class PowerFlowInput(BaseModel):
     )
 
     network_id: str = Field(..., description="Network/case identifier")
-    buses: List[Dict[str, Any]] = Field(
+    buses: list[dict[str, Any]] = Field(
         default_factory=list,
         description="Bus data (id, name, base_kv, type, vm_pu, va_deg, p_mw, q_mvar)",
     )
-    lines: List[Dict[str, Any]] = Field(
+    lines: list[dict[str, Any]] = Field(
         default_factory=list,
         description="Line data (id, from_bus, to_bus, r_ohm, x_ohm, c_nf, rating_mva)",
     )
-    transformers: List[Dict[str, Any]] = Field(
+    transformers: list[dict[str, Any]] = Field(
         default_factory=list,
         description="Transformer data",
     )
-    generators: List[Dict[str, Any]] = Field(
+    generators: list[dict[str, Any]] = Field(
         default_factory=list,
         description="Generator data (id, bus_id, p_mw, vm_pu, p_max, p_min, q_max, q_min)",
     )
-    loads: List[Dict[str, Any]] = Field(
+    loads: list[dict[str, Any]] = Field(
         default_factory=list,
         description="Load data (id, bus_id, p_mw, q_mvar)",
     )
-    options: Optional[PowerFlowConfig] = Field(
+    options: PowerFlowConfig | None = Field(
         default=None,
         description="Power flow solver options",
     )
@@ -413,7 +413,7 @@ class MockPowerFlowSolver:
     Produces realistic-looking results for testing the risk check service.
     """
 
-    def __init__(self, config: Optional[PowerFlowConfig] = None):
+    def __init__(self, config: PowerFlowConfig | None = None):
         """Initialize the mock solver with configuration."""
         self.config = config or PowerFlowConfig()
         self._calculation_count = 0
@@ -524,7 +524,7 @@ class MockPowerFlowSolver:
             warnings=warnings,
         )
 
-    def _generate_bus_results(self, input_data: PowerFlowInput, converged: bool) -> List[BusResult]:
+    def _generate_bus_results(self, input_data: PowerFlowInput, converged: bool) -> list[BusResult]:
         """Generate mock bus results."""
         bus_results = []
 
@@ -578,8 +578,8 @@ class MockPowerFlowSolver:
         return bus_results
 
     def _generate_line_results(
-        self, input_data: PowerFlowInput, bus_results: List[BusResult], converged: bool
-    ) -> List[LineFlowResult]:
+        self, input_data: PowerFlowInput, bus_results: list[BusResult], converged: bool
+    ) -> list[LineFlowResult]:
         """Generate mock line flow results."""
         line_results = []
 
@@ -638,7 +638,7 @@ class MockPowerFlowSolver:
 
     def _generate_generator_results(
         self, input_data: PowerFlowInput, converged: bool
-    ) -> List[GeneratorResult]:
+    ) -> list[GeneratorResult]:
         """Generate mock generator results."""
         generator_results = []
 
@@ -680,7 +680,7 @@ class MockPowerFlowSolver:
 
         return generator_results
 
-    def _default_buses(self) -> List[Dict[str, Any]]:
+    def _default_buses(self) -> list[dict[str, Any]]:
         """Generate default bus data for testing."""
         return [
             {"id": "bus_1", "name": "Slack Bus", "base_kv": 220, "type": "slack"},
@@ -690,7 +690,7 @@ class MockPowerFlowSolver:
             {"id": "bus_5", "name": "Load Bus 3", "base_kv": 110, "type": "pq"},
         ]
 
-    def _default_lines(self, bus_results: List[BusResult]) -> List[Dict[str, Any]]:
+    def _default_lines(self, bus_results: list[BusResult]) -> list[dict[str, Any]]:
         """Generate default line data for testing."""
         return [
             {
@@ -730,7 +730,7 @@ class MockPowerFlowSolver:
             },
         ]
 
-    def _default_generators(self) -> List[Dict[str, Any]]:
+    def _default_generators(self) -> list[dict[str, Any]]:
         """Generate default generator data for testing."""
         return [
             {

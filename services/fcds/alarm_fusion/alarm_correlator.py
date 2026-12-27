@@ -13,7 +13,7 @@ from abc import ABC, abstractmethod
 from collections import defaultdict
 from datetime import datetime, timedelta
 from enum import Enum
-from typing import Any, Optional
+from typing import Any
 
 from alarm_processor import AlarmEvent
 from pydantic import BaseModel, Field
@@ -54,7 +54,7 @@ class CorrelationResult(BaseModel):
 
     # Alarm references
     alarm_ids: list[str] = Field(default_factory=list, description="IDs of correlated alarms")
-    root_cause_alarm_id: Optional[str] = Field(
+    root_cause_alarm_id: str | None = Field(
         default=None, description="ID of the identified root cause alarm"
     )
     symptom_alarm_ids: list[str] = Field(default_factory=list, description="IDs of symptom alarms")
@@ -66,8 +66,8 @@ class CorrelationResult(BaseModel):
     time_span_seconds: float = Field(default=0.0, description="Time span of correlated alarms")
 
     # Context
-    rule_id: Optional[str] = Field(default=None, description="ID of the rule that matched")
-    rule_name: Optional[str] = Field(default=None, description="Name of the rule that matched")
+    rule_id: str | None = Field(default=None, description="ID of the rule that matched")
+    rule_name: str | None = Field(default=None, description="Name of the rule that matched")
     explanation: str = Field(
         default="", description="Human-readable explanation of the correlation"
     )
@@ -110,7 +110,7 @@ class CorrelationRule(ABC):
     @abstractmethod
     async def correlate(
         self, alarm: AlarmEvent, historical_alarms: list[AlarmEvent]
-    ) -> Optional[CorrelationResult]:
+    ) -> CorrelationResult | None:
         """
         Attempt to correlate an alarm with historical alarms.
 
@@ -145,7 +145,7 @@ class TemporalRule(CorrelationRule):
         rule_id: str,
         name: str,
         time_window_seconds: int = 30,
-        match_fields: Optional[list[str]] = None,
+        match_fields: list[str] | None = None,
         min_alarm_count: int = 2,
         enabled: bool = True,
     ):
@@ -166,7 +166,7 @@ class TemporalRule(CorrelationRule):
 
     async def correlate(
         self, alarm: AlarmEvent, historical_alarms: list[AlarmEvent]
-    ) -> Optional[CorrelationResult]:
+    ) -> CorrelationResult | None:
         """
         Correlate alarms based on temporal proximity.
 
@@ -263,7 +263,7 @@ class SpatialRule(CorrelationRule):
         name: str,
         time_window_seconds: int = 60,
         max_hop_distance: int = 2,
-        topology_provider: Optional[Any] = None,
+        topology_provider: Any | None = None,
         enabled: bool = True,
     ):
         """
@@ -286,7 +286,7 @@ class SpatialRule(CorrelationRule):
 
     async def correlate(
         self, alarm: AlarmEvent, historical_alarms: list[AlarmEvent]
-    ) -> Optional[CorrelationResult]:
+    ) -> CorrelationResult | None:
         """
         Correlate alarms based on spatial/topological proximity.
 
@@ -387,7 +387,7 @@ class SpatialRule(CorrelationRule):
             return {f"{prefix}-{i}" for i in range(1, 10)}
         return set()
 
-    async def _identify_root_cause(self, alarms: list[AlarmEvent]) -> Optional[AlarmEvent]:
+    async def _identify_root_cause(self, alarms: list[AlarmEvent]) -> AlarmEvent | None:
         """
         Identify the root cause alarm from spatially correlated alarms.
 
@@ -435,7 +435,7 @@ class AlarmCorrelator:
 
     def __init__(
         self,
-        rules: Optional[list[CorrelationRule]] = None,
+        rules: list[CorrelationRule] | None = None,
         history_window_seconds: int = 300,
         max_history_size: int = 10000,
     ):
@@ -546,7 +546,7 @@ class AlarmCorrelator:
         if len(self._alarm_history) > self.max_history_size:
             self._alarm_history = self._alarm_history[-self.max_history_size :]
 
-    def get_correlation(self, correlation_id: str) -> Optional[CorrelationResult]:
+    def get_correlation(self, correlation_id: str) -> CorrelationResult | None:
         """Get a correlation result by ID."""
         return self._correlation_groups.get(correlation_id)
 

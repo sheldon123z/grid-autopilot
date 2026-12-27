@@ -7,7 +7,6 @@ time-series data, including Z-score, IQR, MAD, and Isolation Forest methods.
 
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
-from typing import Optional, Union
 
 import numpy as np
 from numpy.typing import NDArray
@@ -143,10 +142,10 @@ class ZScoreDetector(BaseOutlierDetector):
         super().__init__(contamination)
         self.threshold = threshold
         self.use_modified = use_modified
-        self._mean: Optional[NDArray[np.float64]] = None
-        self._std: Optional[NDArray[np.float64]] = None
-        self._median: Optional[NDArray[np.float64]] = None
-        self._mad: Optional[NDArray[np.float64]] = None
+        self._mean: NDArray[np.float64] | None = None
+        self._std: NDArray[np.float64] | None = None
+        self._median: NDArray[np.float64] | None = None
+        self._mad: NDArray[np.float64] | None = None
 
     def fit(self, X: NDArray[np.float64]) -> "ZScoreDetector":
         """
@@ -222,11 +221,11 @@ class IQRDetector(BaseOutlierDetector):
         """
         super().__init__(contamination)
         self.multiplier = multiplier
-        self._q1: Optional[NDArray[np.float64]] = None
-        self._q3: Optional[NDArray[np.float64]] = None
-        self._iqr: Optional[NDArray[np.float64]] = None
-        self._lower_bound: Optional[NDArray[np.float64]] = None
-        self._upper_bound: Optional[NDArray[np.float64]] = None
+        self._q1: NDArray[np.float64] | None = None
+        self._q3: NDArray[np.float64] | None = None
+        self._iqr: NDArray[np.float64] | None = None
+        self._lower_bound: NDArray[np.float64] | None = None
+        self._upper_bound: NDArray[np.float64] | None = None
 
     def fit(self, X: NDArray[np.float64]) -> "IQRDetector":
         """
@@ -305,8 +304,8 @@ class MADDetector(BaseOutlierDetector):
         """
         super().__init__(contamination)
         self.threshold = threshold
-        self._median: Optional[NDArray[np.float64]] = None
-        self._mad: Optional[NDArray[np.float64]] = None
+        self._median: NDArray[np.float64] | None = None
+        self._mad: NDArray[np.float64] | None = None
 
     def fit(self, X: NDArray[np.float64]) -> "MADDetector":
         """
@@ -363,8 +362,8 @@ class IsolationForestDetector(BaseOutlierDetector):
         self,
         n_estimators: int = 100,
         contamination: float = 0.05,
-        max_samples: Union[int, str] = "auto",
-        random_state: Optional[int] = None,
+        max_samples: int | str = "auto",
+        random_state: int | None = None,
     ):
         """
         Initialize Isolation Forest detector.
@@ -380,7 +379,7 @@ class IsolationForestDetector(BaseOutlierDetector):
         self.max_samples = max_samples
         self.random_state = random_state
         self._model = None
-        self._threshold: Optional[float] = None
+        self._threshold: float | None = None
 
     def fit(self, X: NDArray[np.float64]) -> "IsolationForestDetector":
         """

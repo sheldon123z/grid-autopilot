@@ -16,7 +16,6 @@ import logging
 from typing import Any
 
 import numpy as np
-
 from forecasting.base import ForecastOutput, ForecastRequest, ModelCategory, ModelInfo
 from forecasting.deep.base_deep_forecaster import BaseDeepForecaster
 
@@ -202,10 +201,12 @@ class AutoformerForecaster(BaseDeepForecaster):
                     self.decomp = SeriesDecomp(moving_avg)
 
                     # Encoder
-                    self.encoder_layers = nn.ModuleList([
-                        EncoderLayer(d_model, n_heads, d_ff, factor, moving_avg, dropout)
-                        for _ in range(e_layers)
-                    ])
+                    self.encoder_layers = nn.ModuleList(
+                        [
+                            EncoderLayer(d_model, n_heads, d_ff, factor, moving_avg, dropout)
+                            for _ in range(e_layers)
+                        ]
+                    )
 
                     # Projection
                     self.seasonal_proj = nn.Linear(input_len * d_model, pred_len * n_features)
@@ -349,7 +350,7 @@ class AutoformerForecaster(BaseDeepForecaster):
             pad = np.full((self._input_len - len(data), self._n_features), data.mean())
             data = np.vstack([pad, data])
 
-        input_data = data[-self._input_len:]
+        input_data = data[-self._input_len :]
         input_data = (input_data - self._mean.squeeze()) / self._std.squeeze()
         input_tensor = torch.from_numpy(input_data.astype(np.float32)).unsqueeze(0).to(device)
 
@@ -362,10 +363,12 @@ class AutoformerForecaster(BaseDeepForecaster):
                 predictions.extend(pred.tolist())
 
                 if len(predictions) < horizon:
-                    new_input = np.vstack([input_data[pred.shape[0]:], pred])
-                    input_data = new_input[-self._input_len:]
+                    new_input = np.vstack([input_data[pred.shape[0] :], pred])
+                    input_data = new_input[-self._input_len :]
                     input_data = (input_data - self._mean.squeeze()) / self._std.squeeze()
-                    input_tensor = torch.from_numpy(input_data.astype(np.float32)).unsqueeze(0).to(device)
+                    input_tensor = (
+                        torch.from_numpy(input_data.astype(np.float32)).unsqueeze(0).to(device)
+                    )
 
         predictions = np.array(predictions[:horizon])
         predictions = predictions * self._std.squeeze() + self._mean.squeeze()
@@ -391,7 +394,7 @@ class AutoformerForecaster(BaseDeepForecaster):
         seasonal = data - trend
 
         # Extrapolate trend
-        slope = np.mean(np.diff(trend[-min(24, len(trend)):]))
+        slope = np.mean(np.diff(trend[-min(24, len(trend)) :]))
         future_trend = trend[-1] + slope * np.arange(1, horizon + 1)
 
         # Repeat seasonal

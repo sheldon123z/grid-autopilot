@@ -7,10 +7,9 @@ Multi-Agent Proximal Policy Optimization for coordinated grid decisions.
 from typing import Any
 
 import numpy as np
-from pydantic import BaseModel, Field
-
 from config import MAPPOConfig
 from environment import Action, OperationType
+from pydantic import BaseModel, Field
 
 
 class ActorNetwork(BaseModel):

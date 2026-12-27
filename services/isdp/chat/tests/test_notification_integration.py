@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """
 WebSocket Notification Integration Tests
 
@@ -13,13 +12,11 @@ Tests cover:
 """
 
 import asyncio
-from datetime import datetime, timezone
+from datetime import datetime
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
-
 from chat.services.notification_manager import ConnectionInfo, NotificationManager
-
 
 # ============================================================================
 # Helpers
@@ -188,12 +185,8 @@ class TestSubscriptionFiltering:
         await manager.add_connection("user-1", ws)
         await manager.update_subscription("user-1", ws, execution_ids=["exec-1"])
 
-        await manager.broadcast_to_user(
-            "user-1", {"type": "yes"}, execution_id="exec-1"
-        )
-        await manager.broadcast_to_user(
-            "user-1", {"type": "no"}, execution_id="exec-2"
-        )
+        await manager.broadcast_to_user("user-1", {"type": "yes"}, execution_id="exec-1")
+        await manager.broadcast_to_user("user-1", {"type": "no"}, execution_id="exec-2")
 
         assert ws.send_json.call_count == 1
         assert ws.send_json.call_args[0][0]["type"] == "yes"
@@ -210,12 +203,8 @@ class TestSubscriptionFiltering:
         await manager.add_connection("user-1", ws_exec1)
         await manager.add_connection("user-1", ws_exec2)
 
-        await manager.update_subscription(
-            "user-1", ws_exec1, execution_ids=["exec-1"]
-        )
-        await manager.update_subscription(
-            "user-1", ws_exec2, execution_ids=["exec-2"]
-        )
+        await manager.update_subscription("user-1", ws_exec1, execution_ids=["exec-1"])
+        await manager.update_subscription("user-1", ws_exec2, execution_ids=["exec-2"])
 
         # Broadcast for exec-1: ws_all + ws_exec1 receive, ws_exec2 doesn't
         sent = await manager.broadcast_to_user(
@@ -239,15 +228,11 @@ class TestSubscriptionFiltering:
         await manager.update_subscription("user-1", ws, execution_ids=["exec-2"])
 
         # exec-1 should not be received
-        await manager.broadcast_to_user(
-            "user-1", {"type": "x"}, execution_id="exec-1"
-        )
+        await manager.broadcast_to_user("user-1", {"type": "x"}, execution_id="exec-1")
         assert ws.send_json.call_count == 0
 
         # exec-2 should be received
-        await manager.broadcast_to_user(
-            "user-1", {"type": "y"}, execution_id="exec-2"
-        )
+        await manager.broadcast_to_user("user-1", {"type": "y"}, execution_id="exec-2")
         assert ws.send_json.call_count == 1
 
     @pytest.mark.asyncio
@@ -263,9 +248,7 @@ class TestSubscriptionFiltering:
         await manager.update_subscription("user-1", ws, execution_ids=None)
 
         # Should receive any execution
-        sent = await manager.broadcast_to_user(
-            "user-1", {"type": "any"}, execution_id="exec-999"
-        )
+        sent = await manager.broadcast_to_user("user-1", {"type": "any"}, execution_id="exec-999")
         assert sent == 1
 
     @pytest.mark.asyncio
@@ -278,9 +261,7 @@ class TestSubscriptionFiltering:
         await manager.add_connection("user-1", ws_specific)
         await manager.add_connection("user-1", ws_all)
 
-        await manager.update_subscription(
-            "user-1", ws_specific, execution_ids=["exec-1"]
-        )
+        await manager.update_subscription("user-1", ws_specific, execution_ids=["exec-1"])
 
         # No execution_id → no filter applied
         msg = {"type": "system"}
@@ -307,16 +288,12 @@ class TestSubscriptionFiltering:
         )
 
         # exec-2 is in the list
-        sent = await manager.broadcast_to_user(
-            "user-1", {"type": "yes"}, execution_id="exec-2"
-        )
+        sent = await manager.broadcast_to_user("user-1", {"type": "yes"}, execution_id="exec-2")
         assert sent == 1
 
         # exec-99 is not in the list
         ws.send_json.reset_mock()
-        sent = await manager.broadcast_to_user(
-            "user-1", {"type": "no"}, execution_id="exec-99"
-        )
+        sent = await manager.broadcast_to_user("user-1", {"type": "no"}, execution_id="exec-99")
         assert sent == 0
 
 
@@ -377,9 +354,7 @@ class TestConnectionLimitBehavior:
         await manager.add_connection("user-1", ws_old)
         await manager.add_connection("user-1", ws_new)
 
-        ws_old.close.assert_called_once_with(
-            code=4002, reason="Connection limit reached"
-        )
+        ws_old.close.assert_called_once_with(code=4002, reason="Connection limit reached")
 
     @pytest.mark.asyncio
     async def test_close_failure_during_eviction_handled(self):
@@ -550,14 +525,16 @@ class TestNotificationProcessingPipeline:
         ws = _make_ws()
         await manager.add_connection("user-42", ws)
 
-        await manager._process_notification({
-            "user_id": "user-42",
-            "execution_id": "exec-100",
-            "status": "running",
-            "progress": 75.0,
-            "title": "Data Analysis",
-            "step_title": "Processing records",
-        })
+        await manager._process_notification(
+            {
+                "user_id": "user-42",
+                "execution_id": "exec-100",
+                "status": "running",
+                "progress": 75.0,
+                "title": "Data Analysis",
+                "step_title": "Processing records",
+            }
+        )
 
         ws.send_json.assert_called_once()
         payload = ws.send_json.call_args[0][0]
@@ -575,12 +552,14 @@ class TestNotificationProcessingPipeline:
         await manager.add_connection("user-1", ws)
 
         completed_at = datetime.now().isoformat()
-        await manager._process_notification({
-            "user_id": "user-1",
-            "execution_id": "exec-done",
-            "status": "completed",
-            "completed_at": completed_at,
-        })
+        await manager._process_notification(
+            {
+                "user_id": "user-1",
+                "execution_id": "exec-done",
+                "status": "completed",
+                "completed_at": completed_at,
+            }
+        )
 
         payload = ws.send_json.call_args[0][0]
         assert payload["type"] == "execution_complete"
@@ -594,10 +573,12 @@ class TestNotificationProcessingPipeline:
         await manager.add_connection("user-1", ws)
 
         # No user_id → should not broadcast
-        await manager._process_notification({
-            "execution_id": "exec-1",
-            "status": "running",
-        })
+        await manager._process_notification(
+            {
+                "execution_id": "exec-1",
+                "status": "running",
+            }
+        )
 
         ws.send_json.assert_not_called()
 
@@ -608,10 +589,12 @@ class TestNotificationProcessingPipeline:
         ws = _make_ws()
         await manager.add_connection("user-1", ws)
 
-        await manager._process_notification({
-            "user_id": "user-1",
-            "status": "running",
-        })
+        await manager._process_notification(
+            {
+                "user_id": "user-1",
+                "status": "running",
+            }
+        )
 
         ws.send_json.assert_not_called()
 
@@ -621,11 +604,13 @@ class TestNotificationProcessingPipeline:
         manager = _make_manager()
 
         # No error expected
-        await manager._process_notification({
-            "user_id": "offline-user",
-            "execution_id": "exec-1",
-            "status": "running",
-        })
+        await manager._process_notification(
+            {
+                "user_id": "offline-user",
+                "execution_id": "exec-1",
+                "status": "running",
+            }
+        )
 
     @pytest.mark.asyncio
     async def test_notification_triggers_callbacks(self):

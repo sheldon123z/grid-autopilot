@@ -8,8 +8,9 @@ Documentation: https://openrouter.ai/docs
 """
 
 import time
+from collections.abc import AsyncIterator, Iterator
 from datetime import datetime
-from typing import Any, AsyncIterator, Dict, Iterator, List, Optional
+from typing import Any
 
 import httpx
 
@@ -101,8 +102,8 @@ class OpenRouterProvider(LLMProvider):
             max_tokens=config.default_max_tokens,
         )
 
-        self._sync_client: Optional[httpx.Client] = None
-        self._async_client: Optional[httpx.AsyncClient] = None
+        self._sync_client: httpx.Client | None = None
+        self._async_client: httpx.AsyncClient | None = None
 
     @property
     def provider_name(self) -> str:
@@ -122,7 +123,7 @@ class OpenRouterProvider(LLMProvider):
             max_context_length=model_info.get("context", 128000),
         )
 
-    def _get_headers(self) -> Dict[str, str]:
+    def _get_headers(self) -> dict[str, str]:
         """Get request headers with OpenRouter-specific fields."""
         headers = {
             "Content-Type": "application/json",
@@ -157,12 +158,12 @@ class OpenRouterProvider(LLMProvider):
 
     def _build_request_body(
         self,
-        messages: List[Message],
+        messages: list[Message],
         config: GenerationConfig,
         stream: bool = False,
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         """Build request body for OpenRouter API."""
-        body: Dict[str, Any] = {
+        body: dict[str, Any] = {
             "model": self._model,
             "messages": [msg.to_dict() for msg in messages],
             "stream": stream,
@@ -231,7 +232,7 @@ class OpenRouterProvider(LLMProvider):
                 response_body=response.text,
             )
 
-    def _parse_response(self, response_data: Dict[str, Any], latency_ms: float) -> LLMResponse:
+    def _parse_response(self, response_data: dict[str, Any], latency_ms: float) -> LLMResponse:
         """Parse OpenRouter API response."""
         choice = response_data.get("choices", [{}])[0]
         message = choice.get("message", {})
@@ -256,14 +257,14 @@ class OpenRouterProvider(LLMProvider):
             latency_ms=latency_ms,
         )
 
-    def _messages_from_prompt(self, prompt: str) -> List[Message]:
+    def _messages_from_prompt(self, prompt: str) -> list[Message]:
         return [Message(role=MessageRole.USER, content=prompt)]
 
     # Synchronous methods
     def generate(
         self,
         prompt: str,
-        config: Optional[GenerationConfig] = None,
+        config: GenerationConfig | None = None,
         **kwargs: Any,
     ) -> LLMResponse:
         messages = self._messages_from_prompt(prompt)
@@ -271,8 +272,8 @@ class OpenRouterProvider(LLMProvider):
 
     def chat(
         self,
-        messages: List[Message],
-        config: Optional[GenerationConfig] = None,
+        messages: list[Message],
+        config: GenerationConfig | None = None,
         **kwargs: Any,
     ) -> LLMResponse:
         self.validate_messages(messages)
@@ -293,7 +294,7 @@ class OpenRouterProvider(LLMProvider):
     def stream(
         self,
         prompt: str,
-        config: Optional[GenerationConfig] = None,
+        config: GenerationConfig | None = None,
         **kwargs: Any,
     ) -> Iterator[StreamChunk]:
         messages = self._messages_from_prompt(prompt)
@@ -301,8 +302,8 @@ class OpenRouterProvider(LLMProvider):
 
     def stream_chat(
         self,
-        messages: List[Message],
-        config: Optional[GenerationConfig] = None,
+        messages: list[Message],
+        config: GenerationConfig | None = None,
         **kwargs: Any,
     ) -> Iterator[StreamChunk]:
         self.validate_messages(messages)
@@ -358,7 +359,7 @@ class OpenRouterProvider(LLMProvider):
     async def agenerate(
         self,
         prompt: str,
-        config: Optional[GenerationConfig] = None,
+        config: GenerationConfig | None = None,
         **kwargs: Any,
     ) -> LLMResponse:
         messages = self._messages_from_prompt(prompt)
@@ -366,8 +367,8 @@ class OpenRouterProvider(LLMProvider):
 
     async def achat(
         self,
-        messages: List[Message],
-        config: Optional[GenerationConfig] = None,
+        messages: list[Message],
+        config: GenerationConfig | None = None,
         **kwargs: Any,
     ) -> LLMResponse:
         self.validate_messages(messages)
@@ -388,7 +389,7 @@ class OpenRouterProvider(LLMProvider):
     async def astream(
         self,
         prompt: str,
-        config: Optional[GenerationConfig] = None,
+        config: GenerationConfig | None = None,
         **kwargs: Any,
     ) -> AsyncIterator[StreamChunk]:
         messages = self._messages_from_prompt(prompt)
@@ -397,8 +398,8 @@ class OpenRouterProvider(LLMProvider):
 
     async def astream_chat(
         self,
-        messages: List[Message],
-        config: Optional[GenerationConfig] = None,
+        messages: list[Message],
+        config: GenerationConfig | None = None,
         **kwargs: Any,
     ) -> AsyncIterator[StreamChunk]:
         self.validate_messages(messages)
@@ -461,7 +462,7 @@ class OpenRouterProvider(LLMProvider):
             self._async_client = None
 
     # OpenRouter-specific methods
-    def list_models(self) -> List[Dict[str, Any]]:
+    def list_models(self) -> list[dict[str, Any]]:
         """
         List available models on OpenRouter.
 
@@ -473,7 +474,7 @@ class OpenRouterProvider(LLMProvider):
         self._handle_error(response)
         return response.json().get("data", [])
 
-    async def alist_models(self) -> List[Dict[str, Any]]:
+    async def alist_models(self) -> list[dict[str, Any]]:
         """
         Async list available models on OpenRouter.
 
@@ -485,7 +486,7 @@ class OpenRouterProvider(LLMProvider):
         self._handle_error(response)
         return response.json().get("data", [])
 
-    def get_generation_stats(self, generation_id: str) -> Dict[str, Any]:
+    def get_generation_stats(self, generation_id: str) -> dict[str, Any]:
         """
         Get generation statistics for a specific request.
 
@@ -500,7 +501,7 @@ class OpenRouterProvider(LLMProvider):
         self._handle_error(response)
         return response.json()
 
-    async def aget_generation_stats(self, generation_id: str) -> Dict[str, Any]:
+    async def aget_generation_stats(self, generation_id: str) -> dict[str, Any]:
         """
         Async get generation statistics.
 

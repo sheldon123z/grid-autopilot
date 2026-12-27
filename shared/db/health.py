@@ -7,7 +7,6 @@ for asyncpg-based services.
 
 import logging
 import time
-from typing import Optional
 
 import asyncpg
 
@@ -17,7 +16,7 @@ logger = logging.getLogger(__name__)
 
 
 async def get_db_health_report(
-    pool: Optional[asyncpg.Pool] = None,
+    pool: asyncpg.Pool | None = None,
     redis_client=None,
 ) -> dict:
     """Return a comprehensive database health report.
@@ -57,7 +56,7 @@ async def get_db_health_report(
     return report
 
 
-async def _check_pg_health(pool: Optional[asyncpg.Pool] = None) -> dict:
+async def _check_pg_health(pool: asyncpg.Pool | None = None) -> dict:
     """Check PostgreSQL connectivity and measure round-trip latency."""
     if pool is None:
         try:
@@ -101,7 +100,7 @@ async def _check_redis_health(redis_client) -> dict:
 async def detect_slow_queries(
     threshold_ms: float = 500,
     top_n: int = 10,
-    pool: Optional[asyncpg.Pool] = None,
+    pool: asyncpg.Pool | None = None,
 ) -> list[dict]:
     """Detect currently running queries that exceed a duration threshold.
 
@@ -173,7 +172,7 @@ async def detect_slow_queries(
 
 
 async def warmup_pool(
-    pool: Optional[asyncpg.Pool] = None,
+    pool: asyncpg.Pool | None = None,
     min_connections: int = 5,
 ) -> int:
     """Pre-create connections to warm up the pool at startup.

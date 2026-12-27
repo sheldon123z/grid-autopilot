@@ -9,10 +9,11 @@ Tests verify:
 5. Permission-based access control works
 """
 
-import pytest
 from datetime import datetime, timedelta
-from fastapi.testclient import TestClient
+
 import jwt
+import pytest
+from fastapi.testclient import TestClient
 
 # Test JWT configuration
 TEST_JWT_SECRET = "test-secret-key-for-integration-tests"

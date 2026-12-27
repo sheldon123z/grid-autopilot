@@ -1,12 +1,12 @@
 """Tests for D5000 Gateway adapter in data-ingestion service."""
 
-import sys
-import os
-import types
 import importlib.util
+import os
+import sys
+import types
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
-from unittest.mock import AsyncMock, MagicMock, patch
 
 # Manually bootstrap the adapters package without triggering __init__.py's
 # broad imports (cdc, mqtt, etc. may not exist in this worktree).
@@ -86,9 +86,7 @@ async def test_gateway_adapter_fetches_measurements():
 @pytest.mark.asyncio
 async def test_gateway_adapter_handles_connection_error():
     """Verify adapter returns empty list on connection failure."""
-    with patch(
-        "httpx.AsyncClient.get", side_effect=Exception("connection refused")
-    ):
+    with patch("httpx.AsyncClient.get", side_effect=Exception("connection refused")):
         adapter = D5000GatewayAdapter(
             D5000GatewayConfig(
                 source_id="d5000_mock",

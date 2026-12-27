@@ -38,7 +38,7 @@ import sys
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any
 
 # Configure logging
 logging.basicConfig(
@@ -66,7 +66,7 @@ class IndexStats:
     index_size_pretty: str = ""
     is_unique: bool = False
     is_primary: bool = False
-    columns: List[str] = field(default_factory=list)
+    columns: list[str] = field(default_factory=list)
     definition: str = ""
 
 
@@ -82,11 +82,11 @@ class TableStats:
     data_size_pretty: str = ""
     index_size_pretty: str = ""
     row_count: int = 0
-    indexes: List[IndexStats] = field(default_factory=list)
+    indexes: list[IndexStats] = field(default_factory=list)
     seq_scan_count: int = 0
     idx_scan_count: int = 0
-    last_vacuum: Optional[datetime] = None
-    last_analyze: Optional[datetime] = None
+    last_vacuum: datetime | None = None
+    last_analyze: datetime | None = None
 
 
 @dataclass
@@ -98,12 +98,12 @@ class QueryPlanAnalysis:
     total_cost: float
     startup_cost: float
     rows_estimate: int
-    actual_time_ms: Optional[float] = None
+    actual_time_ms: float | None = None
     uses_index: bool = False
-    index_used: Optional[str] = None
+    index_used: str | None = None
     seq_scan: bool = False
     full_plan: str = ""
-    recommendations: List[str] = field(default_factory=list)
+    recommendations: list[str] = field(default_factory=list)
 
 
 @dataclass
@@ -112,13 +112,13 @@ class IndexMonitoringReport:
 
     timestamp: datetime
     database_url: str
-    tables: List[TableStats]
-    unused_indexes: List[IndexStats]
-    index_recommendations: List[str]
-    query_analyses: List[QueryPlanAnalysis]
-    summary: Dict[str, Any] = field(default_factory=dict)
+    tables: list[TableStats]
+    unused_indexes: list[IndexStats]
+    index_recommendations: list[str]
+    query_analyses: list[QueryPlanAnalysis]
+    summary: dict[str, Any] = field(default_factory=dict)
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         """Convert report to dictionary."""
         return {
             "timestamp": self.timestamp.isoformat(),
@@ -247,19 +247,18 @@ class IndexMonitor:
     ):
         self.database_url = database_url
 
-    async def get_index_stats(self, table_filter: Optional[str] = None) -> List[IndexStats]:
+    async def get_index_stats(self, table_filter: str | None = None) -> list[IndexStats]:
         """Get index usage statistics from PostgreSQL."""
         from sqlalchemy import text
         from sqlalchemy.ext.asyncio import create_async_engine
 
         engine = create_async_engine(self.database_url)
-        indexes: List[IndexStats] = []
+        indexes: list[IndexStats] = []
 
         try:
             async with engine.connect() as conn:
                 # Get index usage statistics
-                query = text(
-                    """
+                query = text("""
                     SELECT
                         s.schemaname,
                         s.relname AS table_name,
@@ -276,8 +275,7 @@ class IndexMonitor:
                     JOIN pg_index i ON s.indexrelid = i.indexrelid
                     WHERE s.schemaname = 'public'
                     ORDER BY s.relname, s.indexrelname
-                """
-                )
+                """)
 
                 result = await conn.execute(query)
                 rows = result.fetchall()
@@ -321,19 +319,18 @@ class IndexMonitor:
 
         return indexes
 
-    async def get_table_stats(self, table_filter: Optional[str] = None) -> List[TableStats]:
+    async def get_table_stats(self, table_filter: str | None = None) -> list[TableStats]:
         """Get table statistics including sizes and scan counts."""
         from sqlalchemy import text
         from sqlalchemy.ext.asyncio import create_async_engine
 
         engine = create_async_engine(self.database_url)
-        tables: List[TableStats] = []
+        tables: list[TableStats] = []
 
         try:
             async with engine.connect() as conn:
                 # Get table statistics
-                query = text(
-                    """
+                query = text("""
                     SELECT
                         t.relname AS table_name,
                         pg_total_relation_size(t.relid) AS total_size,
@@ -352,15 +349,14 @@ class IndexMonitor:
                     JOIN pg_stat_user_tables s ON t.relname = s.relname
                     WHERE t.schemaname = 'public'
                     ORDER BY pg_total_relation_size(t.relid) DESC
-                """
-                )
+                """)
 
                 result = await conn.execute(query)
                 rows = result.fetchall()
 
                 # Get all indexes
                 all_indexes = await self.get_index_stats(table_filter)
-                index_by_table: Dict[str, List[IndexStats]] = {}
+                index_by_table: dict[str, list[IndexStats]] = {}
                 for idx in all_indexes:
                     if idx.table_name not in index_by_table:
                         index_by_table[idx.table_name] = []
@@ -461,7 +457,7 @@ class IndexMonitor:
 
         return analysis
 
-    def _extract_columns_from_def(self, index_def: str) -> List[str]:
+    def _extract_columns_from_def(self, index_def: str) -> list[str]:
         """Extract column names from index definition."""
         import re
 
@@ -474,7 +470,7 @@ class IndexMonitor:
             return columns
         return []
 
-    def find_unused_indexes(self, indexes: List[IndexStats]) -> List[IndexStats]:
+    def find_unused_indexes(self, indexes: list[IndexStats]) -> list[IndexStats]:
         """Find indexes that have never been used."""
         unused = []
         for idx in indexes:
@@ -490,10 +486,10 @@ class IndexMonitor:
 
     def generate_recommendations(
         self,
-        tables: List[TableStats],
-        unused_indexes: List[IndexStats],
-        query_analyses: List[QueryPlanAnalysis],
-    ) -> List[str]:
+        tables: list[TableStats],
+        unused_indexes: list[IndexStats],
+        query_analyses: list[QueryPlanAnalysis],
+    ) -> list[str]:
         """Generate index optimization recommendations."""
         recommendations = []
 
@@ -542,7 +538,7 @@ class IndexMonitor:
 
     async def generate_report(
         self,
-        table_filter: Optional[str] = None,
+        table_filter: str | None = None,
         analyze_queries: bool = True,
     ) -> IndexMonitoringReport:
         """Generate a complete index monitoring report."""
@@ -556,7 +552,7 @@ class IndexMonitor:
         unused_indexes = self.find_unused_indexes(all_indexes)
 
         # Analyze key queries
-        query_analyses: List[QueryPlanAnalysis] = []
+        query_analyses: list[QueryPlanAnalysis] = []
         if analyze_queries:
             logger.info("Analyzing query plans...")
             for name, query in self.KEY_QUERIES:

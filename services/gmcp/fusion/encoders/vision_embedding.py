@@ -28,7 +28,7 @@ Usage:
 
 import logging
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any
 
 import numpy as np
 
@@ -55,11 +55,11 @@ class SymbolFeatures:
     """
 
     symbol_type: str
-    position: Tuple[float, float]  # Normalized (0-1)
-    size: Tuple[float, float]  # Normalized
+    position: tuple[float, float]  # Normalized (0-1)
+    size: tuple[float, float]  # Normalized
     confidence: float
-    label: Optional[str] = None
-    attributes: Dict[str, Any] = field(default_factory=dict)
+    label: str | None = None
+    attributes: dict[str, Any] = field(default_factory=dict)
 
 
 @dataclass
@@ -71,15 +71,15 @@ class VisionInput:
     """
 
     # Option 1: Raw detections from YOLO
-    detections: Optional[List[Any]] = None
+    detections: list[Any] | None = None
 
     # Option 2: Parsed diagram symbols
-    symbols: Optional[List[Any]] = None
-    connections: Optional[List[Any]] = None
+    symbols: list[Any] | None = None
+    connections: list[Any] | None = None
 
     # Metadata
-    image_size: Tuple[int, int] = (640, 480)
-    metadata: Dict[str, Any] = field(default_factory=dict)
+    image_size: tuple[int, int] = (640, 480)
+    metadata: dict[str, Any] = field(default_factory=dict)
 
 
 # =============================================================================
@@ -260,8 +260,8 @@ class SymbolAggregator:
 
     def aggregate(
         self,
-        symbol_embeddings: List[np.ndarray],
-        confidences: Optional[List[float]] = None,
+        symbol_embeddings: list[np.ndarray],
+        confidences: list[float] | None = None,
     ) -> np.ndarray:
         """
         Aggregate symbol embeddings.
@@ -471,7 +471,7 @@ class VisionEmbeddingEncoder(BaseModalityEncoder):
             },
         )
 
-    def _extract_features(self, input_data: VisionInput) -> List[SymbolFeatures]:
+    def _extract_features(self, input_data: VisionInput) -> list[SymbolFeatures]:
         """Extract symbol features from input."""
         features = []
         w, h = input_data.image_size
@@ -545,7 +545,7 @@ class VisionEmbeddingEncoder(BaseModalityEncoder):
 
         return features
 
-    def _compute_confidence(self, features: List[SymbolFeatures]) -> float:
+    def _compute_confidence(self, features: list[SymbolFeatures]) -> float:
         """
         Compute overall embedding confidence.
 

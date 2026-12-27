@@ -30,7 +30,6 @@ Usage with FastAPI:
 
 import logging
 from dataclasses import dataclass, field
-from typing import Optional
 
 from fastapi import Request
 from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoint
@@ -68,9 +67,7 @@ class SecurityHeadersConfig:
     frame_options: str = "DENY"
     csp_directives: dict[str, str] = field(default_factory=dict)
     referrer_policy: str = "strict-origin-when-cross-origin"
-    permissions_policy: str = (
-        "camera=(), microphone=(), geolocation=(), payment=()"
-    )
+    permissions_policy: str = "camera=(), microphone=(), geolocation=(), payment=()"
     cache_authenticated: bool = True
 
 
@@ -105,9 +102,9 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
     def __init__(
         self,
         app,
-        config: Optional[SecurityHeadersConfig] = None,
+        config: SecurityHeadersConfig | None = None,
         *,
-        csp_directives: Optional[dict[str, str]] = None,
+        csp_directives: dict[str, str] | None = None,
         enable_hsts: bool = True,
     ) -> None:
         """Initialize the middleware.
@@ -131,9 +128,7 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         # Pre-build the CSP header for performance
         self._csp_value = build_csp_header(self._config.csp_directives)
 
-    async def dispatch(
-        self, request: Request, call_next: RequestResponseEndpoint
-    ) -> Response:
+    async def dispatch(self, request: Request, call_next: RequestResponseEndpoint) -> Response:
         response = await call_next(request)
 
         # --- Core security headers ---
@@ -169,8 +164,6 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         if self._config.cache_authenticated:
             auth_header = request.headers.get("authorization")
             if auth_header:
-                response.headers["Cache-Control"] = (
-                    "no-store, no-cache, must-revalidate, private"
-                )
+                response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, private"
 
         return response

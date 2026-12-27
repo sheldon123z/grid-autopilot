@@ -1,7 +1,8 @@
 """Tests for shared/llm/provider.py - LLM Provider Interface."""
 
-import pytest
 from datetime import datetime
+
+import pytest
 
 from shared.llm.provider import (
     AuthenticationError,

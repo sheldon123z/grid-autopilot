@@ -6,7 +6,7 @@ FCDS Explanation Service - Reasoning Chain Builder
 
 import logging
 from datetime import datetime
-from typing import Any, Optional
+from typing import Any
 
 from models import ReasoningStep
 
@@ -27,10 +27,10 @@ class ReasoningChainBuilder:
         description: str,
         reasoning: str,
         confidence: float,
-        inputs: Optional[dict[str, Any]] = None,
-        outputs: Optional[dict[str, Any]] = None,
-        dependencies: Optional[list[str]] = None,
-        step_id: Optional[str] = None,
+        inputs: dict[str, Any] | None = None,
+        outputs: dict[str, Any] | None = None,
+        dependencies: list[str] | None = None,
+        step_id: str | None = None,
     ) -> str:
         """
         添加推理步骤
@@ -117,14 +117,12 @@ class ReasoningChainBuilder:
             "metadata": {
                 "total_steps": len(self.steps),
                 "avg_confidence": (
-                    sum(s.confidence for s in self.steps) / len(self.steps)
-                    if self.steps
-                    else 0.0
+                    sum(s.confidence for s in self.steps) / len(self.steps) if self.steps else 0.0
                 ),
             },
         }
 
-    def get_step(self, step_id: str) -> Optional[ReasoningStep]:
+    def get_step(self, step_id: str) -> ReasoningStep | None:
         """
         获取指定步骤
 

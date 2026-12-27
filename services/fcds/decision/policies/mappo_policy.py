@@ -6,7 +6,7 @@ decision-making across multiple agents in the fault handling system.
 """
 
 import logging
-from typing import Any, Dict, List, Optional
+from typing import Any
 
 import numpy as np
 import torch
@@ -142,7 +142,7 @@ class MAPPOPolicy:
 
     def __init__(
         self,
-        config: Optional[PolicyConfig] = None,
+        config: PolicyConfig | None = None,
         device: str = "cpu",
     ):
         self.config = config or PolicyConfig()
@@ -201,7 +201,7 @@ class MAPPOPolicy:
     @torch.no_grad()
     def select_actions(
         self,
-        observations: List[np.ndarray],
+        observations: list[np.ndarray],
         deterministic: bool = False,
         **kwargs,
     ) -> ActionResult:
@@ -264,7 +264,7 @@ class MAPPOPolicy:
 
     def update(
         self,
-        trajectories: List[Trajectory],
+        trajectories: list[Trajectory],
     ) -> TrainingMetrics:
         """
         Update MAPPO policy from collected trajectories.
@@ -326,7 +326,7 @@ class MAPPOPolicy:
 
         return metrics
 
-    def _prepare_batch(self, trajectories: List[Trajectory]) -> Dict[str, torch.Tensor]:
+    def _prepare_batch(self, trajectories: list[Trajectory]) -> dict[str, torch.Tensor]:
         """Prepare batch data from trajectories."""
         # Stack all trajectories
         observations = []
@@ -401,7 +401,7 @@ class MAPPOPolicy:
 
         return advantages, returns
 
-    def _update_actors(self, batch: Dict[str, torch.Tensor]) -> tuple[float, float]:
+    def _update_actors(self, batch: dict[str, torch.Tensor]) -> tuple[float, float]:
         """Update actor networks using PPO loss."""
         observations = batch["observations"]
         actions = batch["actions"]
@@ -435,7 +435,7 @@ class MAPPOPolicy:
 
         return policy_loss.item(), entropy.item()
 
-    def _update_critic(self, batch: Dict[str, torch.Tensor]) -> float:
+    def _update_critic(self, batch: dict[str, torch.Tensor]) -> float:
         """Update critic network."""
         # For centralized critic, concatenate all observations
         # For simplicity, use single agent observations here
@@ -483,7 +483,7 @@ class MAPPOPolicy:
         self.num_updates = checkpoint.get("num_updates", 0)
         logging.info(f"[MAPPOPolicy] Loaded model from {path}")
 
-    def get_config(self) -> Dict[str, Any]:
+    def get_config(self) -> dict[str, Any]:
         """Get policy configuration."""
         return {
             "name": self.name,
@@ -503,7 +503,7 @@ class MAPPOPolicy:
 
 
 def create_mappo_policy(
-    config: Optional[PolicyConfig] = None,
+    config: PolicyConfig | None = None,
     device: str = "cpu",
 ) -> MAPPOPolicy:
     """

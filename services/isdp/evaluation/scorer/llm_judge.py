@@ -7,7 +7,7 @@ on multiple dimensions including accuracy, relevance, coherence, and safety.
 
 import json
 import logging
-from typing import Any, Optional
+from typing import Any
 
 from pydantic import BaseModel, Field
 
@@ -76,8 +76,8 @@ class LLMJudgeScorer(BaseScorer):
 
     def __init__(
         self,
-        config: Optional[LLMJudgeConfig] = None,
-        llm_client: Optional[Any] = None,
+        config: LLMJudgeConfig | None = None,
+        llm_client: Any | None = None,
     ):
         """Initialize LLM Judge scorer.
 
@@ -190,7 +190,7 @@ class LLMJudgeScorer(BaseScorer):
         self,
         scenario: Scenario,
         agent_output: dict[str, Any],
-        reference_output: Optional[dict[str, Any]] = None,
+        reference_output: dict[str, Any] | None = None,
     ) -> ScoringResult:
         """Score agent output using LLM as judge."""
         prompt = self._format_prompt(scenario, agent_output)

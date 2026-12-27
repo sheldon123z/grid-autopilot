@@ -9,22 +9,23 @@ Tests include:
 - System prompt configuration
 """
 
-import pytest
-from unittest.mock import MagicMock
 import inspect
+from unittest.mock import MagicMock
+
+import pytest
 
 from shared.agent.agents.knowledge_retrieval import (
-    kg_query_topology,
-    kg_query_fault_patterns,
-    kg_hierarchical_query,
-    vector_search_regulations,
-    vector_search_cases,
-    vector_search_papers,
-    vector_search_equipment_docs,
-    hybrid_search,
-    get_knowledge_retrieval_tools,
-    create_knowledge_retrieval_agent,
     DEFAULT_SYSTEM_PROMPT,
+    create_knowledge_retrieval_agent,
+    get_knowledge_retrieval_tools,
+    hybrid_search,
+    kg_hierarchical_query,
+    kg_query_fault_patterns,
+    kg_query_topology,
+    vector_search_cases,
+    vector_search_equipment_docs,
+    vector_search_papers,
+    vector_search_regulations,
 )
 
 
@@ -33,9 +34,11 @@ class TestKgQueryTopology:
 
     def test_basic_query(self):
         """Test basic topology query"""
-        result = kg_query_topology.invoke({
-            "equipment_id": "T001",
-        })
+        result = kg_query_topology.invoke(
+            {
+                "equipment_id": "T001",
+            }
+        )
 
         assert result["status"] == "success"
         assert result["equipment_id"] == "T001"
@@ -45,28 +48,34 @@ class TestKgQueryTopology:
 
     def test_query_with_direction_upstream(self):
         """Test query with upstream direction"""
-        result = kg_query_topology.invoke({
-            "equipment_id": "CB001",
-            "direction": "upstream",
-        })
+        result = kg_query_topology.invoke(
+            {
+                "equipment_id": "CB001",
+                "direction": "upstream",
+            }
+        )
 
         assert result["status"] == "success"
 
     def test_query_with_direction_downstream(self):
         """Test query with downstream direction"""
-        result = kg_query_topology.invoke({
-            "equipment_id": "CB001",
-            "direction": "downstream",
-        })
+        result = kg_query_topology.invoke(
+            {
+                "equipment_id": "CB001",
+                "direction": "downstream",
+            }
+        )
 
         assert result["status"] == "success"
 
     def test_query_with_max_hops(self):
         """Test query with custom max hops"""
-        result = kg_query_topology.invoke({
-            "equipment_id": "T001",
-            "max_hops": 5,
-        })
+        result = kg_query_topology.invoke(
+            {
+                "equipment_id": "T001",
+                "max_hops": 5,
+            }
+        )
 
         assert result["status"] == "success"
 
@@ -76,9 +85,11 @@ class TestKgQueryFaultPatterns:
 
     def test_basic_query(self):
         """Test basic fault patterns query"""
-        result = kg_query_fault_patterns.invoke({
-            "equipment_type": "变压器",
-        })
+        result = kg_query_fault_patterns.invoke(
+            {
+                "equipment_type": "变压器",
+            }
+        )
 
         assert result["status"] == "success"
         assert result["equipment_type"] == "变压器"
@@ -88,20 +99,24 @@ class TestKgQueryFaultPatterns:
 
     def test_query_with_fault_type_filter(self):
         """Test query with fault type filter"""
-        result = kg_query_fault_patterns.invoke({
-            "equipment_type": "断路器",
-            "fault_type": "拒动",
-        })
+        result = kg_query_fault_patterns.invoke(
+            {
+                "equipment_type": "断路器",
+                "fault_type": "拒动",
+            }
+        )
 
         assert result["status"] == "success"
         assert result["equipment_type"] == "断路器"
 
     def test_query_with_limit(self):
         """Test query with custom limit"""
-        result = kg_query_fault_patterns.invoke({
-            "equipment_type": "母线",
-            "limit": 20,
-        })
+        result = kg_query_fault_patterns.invoke(
+            {
+                "equipment_type": "母线",
+                "limit": 20,
+            }
+        )
 
         assert result["status"] == "success"
 
@@ -111,10 +126,12 @@ class TestKgHierarchicalQuery:
 
     def test_organizational_hierarchy(self):
         """Test organizational hierarchy query"""
-        result = kg_hierarchical_query.invoke({
-            "entity_name": "华东分公司",
-            "hierarchy_type": "organizational",
-        })
+        result = kg_hierarchical_query.invoke(
+            {
+                "entity_name": "华东分公司",
+                "hierarchy_type": "organizational",
+            }
+        )
 
         assert result["status"] == "success"
         assert result["entity"] == "华东分公司"
@@ -123,27 +140,33 @@ class TestKgHierarchicalQuery:
 
     def test_voltage_level_hierarchy(self):
         """Test voltage level hierarchy query"""
-        result = kg_hierarchical_query.invoke({
-            "entity_name": "220kV母线",
-            "hierarchy_type": "voltage_level",
-        })
+        result = kg_hierarchical_query.invoke(
+            {
+                "entity_name": "220kV母线",
+                "hierarchy_type": "voltage_level",
+            }
+        )
 
         assert result["status"] == "success"
 
     def test_geographic_hierarchy(self):
         """Test geographic hierarchy query"""
-        result = kg_hierarchical_query.invoke({
-            "entity_name": "上海变电站",
-            "hierarchy_type": "geographic",
-        })
+        result = kg_hierarchical_query.invoke(
+            {
+                "entity_name": "上海变电站",
+                "hierarchy_type": "geographic",
+            }
+        )
 
         assert result["status"] == "success"
 
     def test_default_hierarchy_type(self):
         """Test default hierarchy type is organizational"""
-        result = kg_hierarchical_query.invoke({
-            "entity_name": "某实体",
-        })
+        result = kg_hierarchical_query.invoke(
+            {
+                "entity_name": "某实体",
+            }
+        )
 
         assert result["status"] == "success"
 
@@ -153,9 +176,11 @@ class TestVectorSearchRegulations:
 
     def test_basic_search(self):
         """Test basic regulations search"""
-        result = vector_search_regulations.invoke({
-            "query": "变压器过负荷保护",
-        })
+        result = vector_search_regulations.invoke(
+            {
+                "query": "变压器过负荷保护",
+            }
+        )
 
         assert result["status"] == "success"
         assert result["query"] == "变压器过负荷保护"
@@ -164,19 +189,23 @@ class TestVectorSearchRegulations:
 
     def test_search_with_type_filter(self):
         """Test search with regulation type filter"""
-        result = vector_search_regulations.invoke({
-            "query": "安全规程",
-            "regulation_type": "国标",
-        })
+        result = vector_search_regulations.invoke(
+            {
+                "query": "安全规程",
+                "regulation_type": "国标",
+            }
+        )
 
         assert result["status"] == "success"
 
     def test_search_with_top_k(self):
         """Test search with custom top_k"""
-        result = vector_search_regulations.invoke({
-            "query": "继电保护",
-            "top_k": 10,
-        })
+        result = vector_search_regulations.invoke(
+            {
+                "query": "继电保护",
+                "top_k": 10,
+            }
+        )
 
         assert result["status"] == "success"
 
@@ -186,39 +215,47 @@ class TestVectorSearchCases:
 
     def test_basic_search(self):
         """Test basic cases search"""
-        result = vector_search_cases.invoke({
-            "query": "变压器故障案例",
-        })
+        result = vector_search_cases.invoke(
+            {
+                "query": "变压器故障案例",
+            }
+        )
 
         assert result["status"] == "success"
         assert result["source"] == "milvus_cases"
 
     def test_search_with_time_range(self):
         """Test search with time range filter"""
-        result = vector_search_cases.invoke({
-            "query": "雷击故障",
-            "time_range": "last_year",
-        })
+        result = vector_search_cases.invoke(
+            {
+                "query": "雷击故障",
+                "time_range": "last_year",
+            }
+        )
 
         assert result["status"] == "success"
 
     def test_search_with_region(self):
         """Test search with region filter"""
-        result = vector_search_cases.invoke({
-            "query": "台风灾害",
-            "region": "华东",
-        })
+        result = vector_search_cases.invoke(
+            {
+                "query": "台风灾害",
+                "region": "华东",
+            }
+        )
 
         assert result["status"] == "success"
 
     def test_search_with_all_filters(self):
         """Test search with all filters"""
-        result = vector_search_cases.invoke({
-            "query": "设备故障",
-            "time_range": "last_3years",
-            "region": "华南",
-            "top_k": 15,
-        })
+        result = vector_search_cases.invoke(
+            {
+                "query": "设备故障",
+                "time_range": "last_3years",
+                "region": "华南",
+                "top_k": 15,
+            }
+        )
 
         assert result["status"] == "success"
 
@@ -228,37 +265,45 @@ class TestVectorSearchPapers:
 
     def test_basic_search(self):
         """Test basic papers search"""
-        result = vector_search_papers.invoke({
-            "query": "故障诊断算法",
-        })
+        result = vector_search_papers.invoke(
+            {
+                "query": "故障诊断算法",
+            }
+        )
 
         assert result["status"] == "success"
         assert result["source"] == "milvus_papers"
 
     def test_search_journal(self):
         """Test search for journal papers"""
-        result = vector_search_papers.invoke({
-            "query": "深度学习",
-            "paper_type": "journal",
-        })
+        result = vector_search_papers.invoke(
+            {
+                "query": "深度学习",
+                "paper_type": "journal",
+            }
+        )
 
         assert result["status"] == "success"
 
     def test_search_conference(self):
         """Test search for conference papers"""
-        result = vector_search_papers.invoke({
-            "query": "电力系统",
-            "paper_type": "conference",
-        })
+        result = vector_search_papers.invoke(
+            {
+                "query": "电力系统",
+                "paper_type": "conference",
+            }
+        )
 
         assert result["status"] == "success"
 
     def test_search_report(self):
         """Test search for technical reports"""
-        result = vector_search_papers.invoke({
-            "query": "运行分析",
-            "paper_type": "report",
-        })
+        result = vector_search_papers.invoke(
+            {
+                "query": "运行分析",
+                "paper_type": "report",
+            }
+        )
 
         assert result["status"] == "success"
 
@@ -268,28 +313,34 @@ class TestVectorSearchEquipmentDocs:
 
     def test_basic_search(self):
         """Test basic equipment docs search"""
-        result = vector_search_equipment_docs.invoke({
-            "query": "变压器技术参数",
-        })
+        result = vector_search_equipment_docs.invoke(
+            {
+                "query": "变压器技术参数",
+            }
+        )
 
         assert result["status"] == "success"
         assert result["source"] == "milvus_equipment_docs"
 
     def test_search_with_manufacturer(self):
         """Test search with manufacturer filter"""
-        result = vector_search_equipment_docs.invoke({
-            "query": "断路器操作手册",
-            "manufacturer": "ABB",
-        })
+        result = vector_search_equipment_docs.invoke(
+            {
+                "query": "断路器操作手册",
+                "manufacturer": "ABB",
+            }
+        )
 
         assert result["status"] == "success"
 
     def test_search_with_top_k(self):
         """Test search with custom top_k"""
-        result = vector_search_equipment_docs.invoke({
-            "query": "保护装置",
-            "top_k": 20,
-        })
+        result = vector_search_equipment_docs.invoke(
+            {
+                "query": "保护装置",
+                "top_k": 20,
+            }
+        )
 
         assert result["status"] == "success"
 
@@ -299,9 +350,11 @@ class TestHybridSearch:
 
     def test_basic_search(self):
         """Test basic hybrid search"""
-        result = hybrid_search.invoke({
-            "query": "变压器故障处理",
-        })
+        result = hybrid_search.invoke(
+            {
+                "query": "变压器故障处理",
+            }
+        )
 
         assert result["status"] == "success"
         assert result["query"] == "变压器故障处理"
@@ -310,28 +363,34 @@ class TestHybridSearch:
 
     def test_search_with_specific_sources(self):
         """Test search with specific sources"""
-        result = hybrid_search.invoke({
-            "query": "保护定值",
-            "sources": ["regulations", "equipment"],
-        })
+        result = hybrid_search.invoke(
+            {
+                "query": "保护定值",
+                "sources": ["regulations", "equipment"],
+            }
+        )
 
         assert result["status"] == "success"
         assert result["sources_used"] == ["regulations", "equipment"]
 
     def test_search_with_top_k(self):
         """Test search with custom top_k"""
-        result = hybrid_search.invoke({
-            "query": "故障分析",
-            "top_k": 20,
-        })
+        result = hybrid_search.invoke(
+            {
+                "query": "故障分析",
+                "top_k": 20,
+            }
+        )
 
         assert result["status"] == "success"
 
     def test_default_sources(self):
         """Test default sources are used when not specified"""
-        result = hybrid_search.invoke({
-            "query": "测试查询",
-        })
+        result = hybrid_search.invoke(
+            {
+                "query": "测试查询",
+            }
+        )
 
         expected_sources = ["regulations", "cases", "knowledge_graph"]
         assert result["sources_used"] == expected_sources
@@ -393,7 +452,7 @@ class TestCreateKnowledgeRetrievalAgent:
 
     @pytest.mark.skipif(
         True,  # Skip in unit tests - requires full langgraph installation
-        reason="Integration test - requires langgraph create_react_agent"
+        reason="Integration test - requires langgraph create_react_agent",
     )
     def test_create_agent_returns_graph(self):
         """Test that create_knowledge_retrieval_agent returns a compiled graph"""

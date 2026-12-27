@@ -7,7 +7,7 @@ simulating OR-Tools behavior with a mock implementation.
 import random
 from datetime import datetime, timedelta
 from enum import Enum
-from typing import Any, Optional
+from typing import Any
 
 from pydantic import BaseModel, Field
 
@@ -100,8 +100,8 @@ class TaskInput(BaseModel):
     id: str = Field(description="Task ID")
     name: str = Field(default="", description="Task name")
     duration_minutes: int = Field(default=60, ge=15, le=720, description="Duration in minutes")
-    earliest_start: Optional[datetime] = Field(default=None, description="Earliest start")
-    latest_end: Optional[datetime] = Field(default=None, description="Latest end")
+    earliest_start: datetime | None = Field(default=None, description="Earliest start")
+    latest_end: datetime | None = Field(default=None, description="Latest end")
     required_resources: list[str] = Field(default_factory=list, description="Required resources")
     predecessors: list[str] = Field(default_factory=list, description="Predecessor IDs")
     priority: int = Field(default=5, ge=1, le=10, description="Priority")
@@ -142,7 +142,7 @@ class MockOptimizer:
     would be replaced with actual OR-Tools integration.
     """
 
-    def __init__(self, config: Optional[OptimizationConfig] = None):
+    def __init__(self, config: OptimizationConfig | None = None):
         """Initialize the optimizer.
 
         Args:
@@ -162,7 +162,7 @@ class MockOptimizer:
         }
 
     def optimize(
-        self, tasks: list[TaskInput], base_time: Optional[datetime] = None
+        self, tasks: list[TaskInput], base_time: datetime | None = None
     ) -> OptimizationResult:
         """Optimize the given tasks.
 

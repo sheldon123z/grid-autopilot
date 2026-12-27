@@ -13,7 +13,6 @@ import sys
 import time
 import uuid
 from pathlib import Path
-from typing import Optional
 
 from fastapi import APIRouter, Query, WebSocket, WebSocketDisconnect
 
@@ -36,7 +35,7 @@ CONNECTION_RATE_WINDOW = 60  # Seconds for rate tracking
 MAX_CONNECTIONS_PER_USER_PER_WINDOW = 10  # Max connection attempts per user per window
 
 # Global notification manager instance (set during app startup)
-_notification_manager: Optional[NotificationManager] = None
+_notification_manager: NotificationManager | None = None
 
 # Connection rate tracking for DoS detection: {user_id: [timestamps]}
 _connection_attempts: dict[str, list[float]] = {}
@@ -99,7 +98,7 @@ async def websocket_notifications(
         user_id = token_data.user_id
         if not user_id:
             raise ValueError("Token missing user_id")
-    except Exception as e:
+    except Exception:
         # Log without exposing token content
         logger.warning("WebSocket auth failed: invalid or expired token")
         await websocket.accept()
@@ -162,13 +161,15 @@ async def websocket_notifications(
     )
 
     # Send connected message
-    await websocket.send_json({
-        "type": "connected",
-        "payload": {
-            "user_id": user_id,
-            "message": "WebSocket connection established",
-        },
-    })
+    await websocket.send_json(
+        {
+            "type": "connected",
+            "payload": {
+                "user_id": user_id,
+                "message": "WebSocket connection established",
+            },
+        }
+    )
 
     # Pong event for heartbeat verification
     pong_received = asyncio.Event()
@@ -237,26 +238,32 @@ async def _handle_messages(
 
         # Enforce message size limit to prevent memory exhaustion
         if len(raw) > MAX_MESSAGE_SIZE:
-            await websocket.send_json({
-                "type": "error",
-                "payload": {"message": f"Message too large (max {MAX_MESSAGE_SIZE} bytes)"},
-            })
+            await websocket.send_json(
+                {
+                    "type": "error",
+                    "payload": {"message": f"Message too large (max {MAX_MESSAGE_SIZE} bytes)"},
+                }
+            )
             continue
 
         try:
             data = json.loads(raw)
         except (json.JSONDecodeError, TypeError):
-            await websocket.send_json({
-                "type": "error",
-                "payload": {"message": "Invalid JSON"},
-            })
+            await websocket.send_json(
+                {
+                    "type": "error",
+                    "payload": {"message": "Invalid JSON"},
+                }
+            )
             continue
 
         if not isinstance(data, dict):
-            await websocket.send_json({
-                "type": "error",
-                "payload": {"message": "Message must be a JSON object"},
-            })
+            await websocket.send_json(
+                {
+                    "type": "error",
+                    "payload": {"message": "Message must be a JSON object"},
+                }
+            )
             continue
 
         message_type = data.get("type")
@@ -273,30 +280,36 @@ async def _handle_messages(
             # Subscribe to specific executions
             payload = data.get("payload", {})
             if not isinstance(payload, dict):
-                await websocket.send_json({
-                    "type": "error",
-                    "payload": {"message": "Invalid payload format"},
-                })
+                await websocket.send_json(
+                    {
+                        "type": "error",
+                        "payload": {"message": "Invalid payload format"},
+                    }
+                )
                 continue
 
             execution_ids = payload.get("execution_ids", [])
 
             # Validate execution_ids is a list of strings
             if not isinstance(execution_ids, list):
-                await websocket.send_json({
-                    "type": "error",
-                    "payload": {"message": "execution_ids must be a list"},
-                })
+                await websocket.send_json(
+                    {
+                        "type": "error",
+                        "payload": {"message": "execution_ids must be a list"},
+                    }
+                )
                 continue
 
             # Enforce subscription limit
             if len(execution_ids) > MAX_SUBSCRIPTION_IDS:
-                await websocket.send_json({
-                    "type": "error",
-                    "payload": {
-                        "message": f"Too many subscription IDs (max {MAX_SUBSCRIPTION_IDS})",
-                    },
-                })
+                await websocket.send_json(
+                    {
+                        "type": "error",
+                        "payload": {
+                            "message": f"Too many subscription IDs (max {MAX_SUBSCRIPTION_IDS})",
+                        },
+                    }
+                )
                 continue
 
             # Validate each ID is a string (UUID format preferred)
@@ -306,27 +319,33 @@ async def _handle_messages(
                     valid_ids.append(eid)
 
             await manager.update_subscription(user_id, websocket, valid_ids)
-            await websocket.send_json({
-                "type": "subscribed",
-                "payload": {"execution_ids": valid_ids},
-            })
+            await websocket.send_json(
+                {
+                    "type": "subscribed",
+                    "payload": {"execution_ids": valid_ids},
+                }
+            )
 
         elif message_type == "unsubscribe":
             # Reset to all executions
             await manager.update_subscription(user_id, websocket, None)
-            await websocket.send_json({
-                "type": "unsubscribed",
-                "payload": {"message": "Receiving all execution updates"},
-            })
+            await websocket.send_json(
+                {
+                    "type": "unsubscribed",
+                    "payload": {"message": "Receiving all execution updates"},
+                }
+            )
 
         else:
-            await websocket.send_json({
-                "type": "error",
-                "payload": {
-                    "message": f"Unknown message type: {message_type}",
-                    "valid_types": ["ping", "pong", "subscribe", "unsubscribe"],
-                },
-            })
+            await websocket.send_json(
+                {
+                    "type": "error",
+                    "payload": {
+                        "message": f"Unknown message type: {message_type}",
+                        "valid_types": ["ping", "pong", "subscribe", "unsubscribe"],
+                    },
+                }
+            )
 
 
 async def _heartbeat_loop(
@@ -364,7 +383,7 @@ async def _heartbeat_loop(
             try:
                 await asyncio.wait_for(pong_received.wait(), timeout=timeout)
                 missed_pongs = 0  # Reset on successful pong
-            except asyncio.TimeoutError:
+            except TimeoutError:
                 missed_pongs += 1
                 logger.warning(
                     f"Pong timeout for user {user_id}, missed: {missed_pongs}/{max_missed_pongs}"

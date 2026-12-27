@@ -16,10 +16,11 @@ import logging
 import os
 import signal
 import sys
+from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from datetime import datetime
 from pathlib import Path
-from typing import Any, AsyncGenerator, Optional
+from typing import Any
 
 import uvicorn
 from fastapi import Depends, FastAPI, File, HTTPException, Query, UploadFile
@@ -40,14 +41,12 @@ if not os.environ.get("PYTHONPATH"):
         sys.path.insert(0, str(_service_dir))
 # ==============================================================================
 
+from auth import (
+    TokenData,
+    get_current_user_with_org,
+)
+from auth.integration_template import setup_service_auth
 from config import ServiceSettings, get_settings
-from indexer.document_processor import ChunkConfig, DocumentChunk, DocumentProcessor
-from indexer.embedding_generator import EmbeddingGenerator
-from indexer.milvus_indexer import MilvusIndexer
-from retriever.dense_retriever import DenseRetriever, RetrievalResponse
-from retriever.hybrid_retriever import HybridRetriever
-from retriever.reranker import Reranker
-from rag_pipeline import RAGPipeline, RAGResponse
 
 # Shared infrastructure modules
 from errors import (
@@ -58,18 +57,20 @@ from errors import (
 from health import (
     HealthChecker,
 )
+from indexer.document_processor import ChunkConfig, DocumentChunk, DocumentProcessor
+from indexer.embedding_generator import EmbeddingGenerator
+from indexer.milvus_indexer import MilvusIndexer
+from rag_pipeline import RAGPipeline, RAGResponse
+from retriever.dense_retriever import DenseRetriever, RetrievalResponse
+from retriever.hybrid_retriever import HybridRetriever
+from retriever.reranker import Reranker
 from telemetry import (
-    setup_tracing,
-    setup_fastapi_tracing,
-    trace_async_function,
     add_span_attribute,
     add_span_event,
+    setup_fastapi_tracing,
+    setup_tracing,
+    trace_async_function,
 )
-from auth import (
-    get_current_user_with_org,
-    TokenData,
-)
-from auth.integration_template import setup_service_auth
 
 logger = logging.getLogger(__name__)
 
@@ -95,17 +96,17 @@ class IndexDocumentRequest(BaseModel):
         ...,
         description="Documents to index with 'content' and optional 'source', 'title' fields",
     )
-    collection_name: Optional[str] = Field(
+    collection_name: str | None = Field(
         default=None,
         description="Target collection name",
     )
-    chunk_size: Optional[int] = Field(
+    chunk_size: int | None = Field(
         default=None,
         ge=100,
         le=4096,
         description="Chunk size for splitting",
     )
-    chunk_overlap: Optional[int] = Field(
+    chunk_overlap: int | None = Field(
         default=None,
         ge=0,
         le=500,
@@ -132,25 +133,25 @@ class SearchRequest(BaseModel):
         max_length=4096,
         description="Search query",
     )
-    top_k: Optional[int] = Field(
+    top_k: int | None = Field(
         default=None,
         ge=1,
         le=100,
         description="Number of results",
     )
-    collection_name: Optional[str] = Field(
+    collection_name: str | None = Field(
         default=None,
         description="Collection to search",
     )
-    use_hybrid: Optional[bool] = Field(
+    use_hybrid: bool | None = Field(
         default=None,
         description="Use hybrid retrieval",
     )
-    use_rerank: Optional[bool] = Field(
+    use_rerank: bool | None = Field(
         default=None,
         description="Apply reranking",
     )
-    score_threshold: Optional[float] = Field(
+    score_threshold: float | None = Field(
         default=None,
         ge=0.0,
         le=1.0,
@@ -167,23 +168,23 @@ class RAGRequest(BaseModel):
         max_length=4096,
         description="User question",
     )
-    top_k: Optional[int] = Field(
+    top_k: int | None = Field(
         default=None,
         ge=1,
         le=50,
         description="Number of documents to retrieve",
     )
-    rerank_top_k: Optional[int] = Field(
+    rerank_top_k: int | None = Field(
         default=None,
         ge=1,
         le=20,
         description="Number of documents after reranking",
     )
-    collection_name: Optional[str] = Field(
+    collection_name: str | None = Field(
         default=None,
         description="Collection to search",
     )
-    system_prompt: Optional[str] = Field(
+    system_prompt: str | None = Field(
         default=None,
         max_length=2000,
         description="Custom system prompt",
@@ -203,17 +204,17 @@ class CollectionStatsResponse(BaseModel):
 # Global Service State
 # =============================================================================
 
-_start_time: Optional[datetime] = None
-_settings: Optional[ServiceSettings] = None
-_document_processor: Optional[DocumentProcessor] = None
-_embedding_generator: Optional[EmbeddingGenerator] = None
-_milvus_indexer: Optional[MilvusIndexer] = None
-_dense_retriever: Optional[DenseRetriever] = None
-_hybrid_retriever: Optional[HybridRetriever] = None
-_reranker: Optional[Reranker] = None
-_rag_pipeline: Optional[RAGPipeline] = None
-_health_checker: Optional[HealthChecker] = None
-_shutdown_event: Optional[asyncio.Event] = None
+_start_time: datetime | None = None
+_settings: ServiceSettings | None = None
+_document_processor: DocumentProcessor | None = None
+_embedding_generator: EmbeddingGenerator | None = None
+_milvus_indexer: MilvusIndexer | None = None
+_dense_retriever: DenseRetriever | None = None
+_hybrid_retriever: HybridRetriever | None = None
+_reranker: Reranker | None = None
+_rag_pipeline: RAGPipeline | None = None
+_health_checker: HealthChecker | None = None
+_shutdown_event: asyncio.Event | None = None
 
 
 # =============================================================================
@@ -560,9 +561,9 @@ async def index_documents(request: IndexDocumentRequest) -> IndexResponse:
 @app.post("/v1/index/file", response_model=IndexResponse)
 async def index_file(
     file: UploadFile = File(...),
-    collection_name: Optional[str] = Query(default=None),
-    chunk_size: Optional[int] = Query(default=None, ge=100, le=4096),
-    chunk_overlap: Optional[int] = Query(default=None, ge=0, le=500),
+    collection_name: str | None = Query(default=None),
+    chunk_size: int | None = Query(default=None, ge=100, le=4096),
+    chunk_overlap: int | None = Query(default=None, ge=0, le=500),
 ) -> IndexResponse:
     """
     Index a file (PDF, TXT, or Markdown).

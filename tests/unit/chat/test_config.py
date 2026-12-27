@@ -1,9 +1,9 @@
 """Tests for chat service configuration."""
 
 from services.isdp.chat.config import (
-    ServiceSettings,
     DatabaseConfig,
     LLMEngineConfig,
+    ServiceSettings,
     get_settings,
     reload_settings,
 )

@@ -7,7 +7,6 @@ for LLM inference, vLLM backend settings, and service configuration.
 
 from enum import Enum
 from functools import lru_cache
-from typing import Optional
 
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -43,10 +42,10 @@ class LLMConfig(BaseSettings):
     model_name: str = Field(
         default="Qwen/Qwen2.5-72B-Instruct", description="Model name or path for inference"
     )
-    model_path: Optional[str] = Field(
+    model_path: str | None = Field(
         default=None, description="Local path to model weights (overrides model_name if set)"
     )
-    tokenizer_path: Optional[str] = Field(
+    tokenizer_path: str | None = Field(
         default=None, description="Path to tokenizer (uses model_path if not set)"
     )
 
@@ -92,7 +91,7 @@ class VLLMConfig(BaseSettings):
     # Server settings
     host: str = Field(default="localhost", description="vLLM server host")
     port: int = Field(default=8000, description="vLLM server port")
-    api_key: Optional[str] = Field(default=None, description="API key for vLLM server")
+    api_key: str | None = Field(default=None, description="API key for vLLM server")
 
     # Engine settings
     tensor_parallel_size: int = Field(
@@ -104,7 +103,7 @@ class VLLMConfig(BaseSettings):
     max_num_seqs: int = Field(
         default=256, ge=1, description="Maximum number of sequences to process in parallel"
     )
-    max_model_len: Optional[int] = Field(
+    max_model_len: int | None = Field(
         default=None, description="Maximum model context length (uses model default if not set)"
     )
 
@@ -115,7 +114,7 @@ class VLLMConfig(BaseSettings):
     enable_chunked_prefill: bool = Field(
         default=False, description="Enable chunked prefill for long prompts"
     )
-    quantization: Optional[str] = Field(
+    quantization: str | None = Field(
         default=None, description="Quantization method (e.g., 'awq', 'gptq', 'int8')"
     )
 
@@ -138,7 +137,7 @@ class CacheConfig(BaseSettings):
     redis_host: str = Field(default="localhost", description="Redis host for caching")
     redis_port: int = Field(default=6379, description="Redis port")
     redis_db: int = Field(default=1, description="Redis database number")
-    redis_password: Optional[str] = Field(default=None, description="Redis password")
+    redis_password: str | None = Field(default=None, description="Redis password")
     ttl_seconds: int = Field(default=3600, ge=60, description="Cache TTL in seconds")
     max_cache_size_mb: int = Field(default=1024, ge=100, description="Maximum cache size in MB")
 
@@ -243,10 +242,10 @@ class ServiceConfig(BaseSettings):
 
 
 # Global configuration instance
-_config: Optional[ServiceConfig] = None
+_config: ServiceConfig | None = None
 
 
-@lru_cache()
+@lru_cache
 def get_config() -> ServiceConfig:
     """Get cached service configuration."""
     return ServiceConfig()

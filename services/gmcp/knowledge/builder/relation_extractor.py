@@ -8,7 +8,7 @@ the power grid knowledge graph.
 import logging
 from dataclasses import dataclass, field
 from datetime import datetime
-from typing import Any, Dict, List, Optional
+from typing import Any
 
 from ..ontology import RelationshipType
 
@@ -22,7 +22,7 @@ class ExtractedRelation:
     source_id: str
     target_id: str
     relation_type: str
-    properties: Dict[str, Any] = field(default_factory=dict)
+    properties: dict[str, Any] = field(default_factory=dict)
     source: str = ""  # Source of extraction
     confidence: float = 1.0  # Extraction confidence (0-1)
 
@@ -63,9 +63,9 @@ class RelationExtractor:
 
     def extract_from_dict(
         self,
-        data: Dict[str, Any],
+        data: dict[str, Any],
         source: str = "json",
-    ) -> Optional[ExtractedRelation]:
+    ) -> ExtractedRelation | None:
         """
         Extract relation from dictionary data.
 
@@ -134,9 +134,9 @@ class RelationExtractor:
         self,
         from_id: str,
         to_id: str,
-        through: Optional[str] = None,
-        impedance_r: Optional[float] = None,
-        impedance_x: Optional[float] = None,
+        through: str | None = None,
+        impedance_r: float | None = None,
+        impedance_x: float | None = None,
         source: str = "topology",
     ) -> ExtractedRelation:
         """
@@ -197,9 +197,9 @@ class RelationExtractor:
         self,
         protection_id: str,
         protected_id: str,
-        zone: Optional[int] = None,
-        setting_value: Optional[float] = None,
-        time_delay_ms: Optional[int] = None,
+        zone: int | None = None,
+        setting_value: float | None = None,
+        time_delay_ms: int | None = None,
         source: str = "protection",
     ) -> ExtractedRelation:
         """
@@ -287,8 +287,8 @@ class RelationExtractor:
 
     def extract_from_cim(
         self,
-        cim_element: Dict[str, Any],
-    ) -> List[ExtractedRelation]:
+        cim_element: dict[str, Any],
+    ) -> list[ExtractedRelation]:
         """
         Extract relationships from CIM element.
 
@@ -328,9 +328,9 @@ class RelationExtractor:
 
     def extract_batch(
         self,
-        data_list: List[Dict[str, Any]],
+        data_list: list[dict[str, Any]],
         source: str = "batch",
-    ) -> List[ExtractedRelation]:
+    ) -> list[ExtractedRelation]:
         """
         Extract relationships from a batch of data.
 
@@ -350,8 +350,8 @@ class RelationExtractor:
 
     def extract_from_topology(
         self,
-        topology: Dict[str, Any],
-    ) -> List[ExtractedRelation]:
+        topology: dict[str, Any],
+    ) -> list[ExtractedRelation]:
         """
         Extract relationships from topology analysis results.
 
@@ -396,7 +396,7 @@ class RelationExtractor:
 
         return relations
 
-    def _normalize_relation_type(self, rel_type: str) -> Optional[str]:
+    def _normalize_relation_type(self, rel_type: str) -> str | None:
         """Normalize relationship type string."""
         # Direct match
         if rel_type in self._valid_relations:
@@ -421,9 +421,9 @@ class RelationExtractor:
 
     def _extract_properties(
         self,
-        data: Dict[str, Any],
+        data: dict[str, Any],
         relation_type: str,
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         """Extract relationship properties."""
         properties = {}
 

@@ -6,7 +6,7 @@ Generates step-by-step recommendations based on regulations, procedures, and his
 
 import json
 import logging
-from typing import Any, Optional
+from typing import Any
 from uuid import uuid4
 
 from pydantic import BaseModel, Field
@@ -86,10 +86,10 @@ class RecommendationEngine:
 
     def __init__(
         self,
-        config: Optional[RecommendationEngineConfig] = None,
-        regulation_service: Optional[Any] = None,
-        case_database: Optional[Any] = None,
-        llm_client: Optional[Any] = None,
+        config: RecommendationEngineConfig | None = None,
+        regulation_service: Any | None = None,
+        case_database: Any | None = None,
+        llm_client: Any | None = None,
     ):
         """Initialize recommendation engine.
 
@@ -119,8 +119,8 @@ class RecommendationEngine:
     async def generate(
         self,
         aggregated: AggregatedAlarm,
-        evidence: Optional[EvidenceChain] = None,
-        context: Optional[dict[str, Any]] = None,
+        evidence: EvidenceChain | None = None,
+        context: dict[str, Any] | None = None,
     ) -> DisposalRecommendation:
         """Generate disposal recommendation for a fault.
 

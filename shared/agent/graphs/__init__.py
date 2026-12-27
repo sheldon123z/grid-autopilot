@@ -24,17 +24,13 @@ Example:
     graph = builder.build()
 """
 
-from shared.agent.graphs.phase_machine import (
+from shared.agent.graphs.phase_machine import (  # Configuration classes; Main builder class; Convenience function; Condition creators
     LoopConfig,
-    # Configuration classes
     PhaseConfig,
-    # Main builder class
     PhaseMachineBuilder,
-    # Convenience function
     build_linear_graph,
     create_approval_condition,
     create_error_condition,
-    # Condition creators
     create_phase_condition,
     create_retry_condition,
     create_validation_condition,

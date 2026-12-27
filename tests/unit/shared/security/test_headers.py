@@ -10,12 +10,11 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from shared.security.headers import (
+    _DEFAULT_CSP_DIRECTIVES,
     SecurityHeadersConfig,
     SecurityHeadersMiddleware,
     build_csp_header,
-    _DEFAULT_CSP_DIRECTIVES,
 )
-
 
 # ===========================================================================
 # build_csp_header
@@ -44,10 +43,12 @@ class TestBuildCspHeader:
         assert "default-src 'none'" in csp
 
     def test_multiple_custom_directives(self):
-        csp = build_csp_header({
-            "script-src": "'self'",
-            "style-src": "'self' 'unsafe-inline'",
-        })
+        csp = build_csp_header(
+            {
+                "script-src": "'self'",
+                "style-src": "'self' 'unsafe-inline'",
+            }
+        )
         assert "script-src 'self'" in csp
         assert "style-src 'self' 'unsafe-inline'" in csp
 

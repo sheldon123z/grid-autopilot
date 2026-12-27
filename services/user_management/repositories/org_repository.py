@@ -5,12 +5,11 @@ Organization repository for organization management.
 import logging
 from uuid import UUID
 
+from models.database import Organization, User
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from .base import BaseRepository
-
-from models.database import Organization, User
 
 logger = logging.getLogger(__name__)
 

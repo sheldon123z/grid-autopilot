@@ -13,12 +13,10 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
-
 from forecasting.base import (
     BaseForecaster,
     ForecastOutput,
     ForecastRequest,
-    ModelCategory,
     ModelInfo,
 )
 
@@ -49,6 +47,7 @@ class BaseDeepForecaster(BaseForecaster):
         """获取计算设备"""
         if self._device is None:
             import torch
+
             if torch.cuda.is_available():
                 self._device = "cuda"
             elif hasattr(torch.backends, "mps") and torch.backends.mps.is_available():
@@ -101,9 +100,7 @@ class BaseDeepForecaster(BaseForecaster):
 
         # 生成时间戳
         last_timestamp = (
-            request.timestamps[-1]
-            if request.timestamps
-            else datetime.now().isoformat()
+            request.timestamps[-1] if request.timestamps else datetime.now().isoformat()
         )
         timestamps = self.generate_timestamps(last_timestamp, request.horizon, request.freq)
 

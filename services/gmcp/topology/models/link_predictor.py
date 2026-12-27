@@ -5,8 +5,6 @@ Predicts the probability that an edge exists between two nodes
 based on their learned embeddings from the GNN.
 """
 
-from typing import Optional
-
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
@@ -225,7 +223,7 @@ class LinkPredictor(nn.Module):
         self,
         edge_index: torch.Tensor,
         num_nodes: int,
-        num_neg_samples: Optional[int] = None,
+        num_neg_samples: int | None = None,
     ) -> torch.Tensor:
         """
         Generate negative samples for training.

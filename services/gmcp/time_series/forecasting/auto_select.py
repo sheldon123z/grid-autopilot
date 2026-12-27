@@ -24,31 +24,31 @@ class TimeSeriesCharacteristics:
     """时序数据特征分析结果"""
 
     # 基本属性
-    length: int                            # 数据长度
-    frequency: str                         # 频率 (15min, 1h, 1d)
-    num_variables: int                     # 变量数量
+    length: int  # 数据长度
+    frequency: str  # 频率 (15min, 1h, 1d)
+    num_variables: int  # 变量数量
 
     # 趋势分析
-    has_trend: bool                        # 是否有趋势
-    trend_strength: float                  # 趋势强度 [0, 1]
+    has_trend: bool  # 是否有趋势
+    trend_strength: float  # 趋势强度 [0, 1]
     trend_direction: Literal["up", "down", "stable"]
 
     # 季节性分析
-    has_seasonality: bool                  # 是否有季节性
-    seasonality_strength: float            # 季节性强度 [0, 1]
-    seasonality_period: int | None         # 季节周期
-    multiple_seasonalities: bool           # 是否有多重季节性
+    has_seasonality: bool  # 是否有季节性
+    seasonality_strength: float  # 季节性强度 [0, 1]
+    seasonality_period: int | None  # 季节周期
+    multiple_seasonalities: bool  # 是否有多重季节性
 
     # 数据质量
-    has_missing: bool                      # 是否有缺失值
-    missing_ratio: float                   # 缺失比例
-    has_outliers: bool                     # 是否有异常值
-    outlier_ratio: float                   # 异常比例
+    has_missing: bool  # 是否有缺失值
+    missing_ratio: float  # 缺失比例
+    has_outliers: bool  # 是否有异常值
+    outlier_ratio: float  # 异常比例
 
     # 统计特性
     stationarity: Literal["stationary", "trend-stationary", "non-stationary"]
-    volatility: float                      # 波动性
-    autocorrelation: float                 # 自相关性
+    volatility: float  # 波动性
+    autocorrelation: float  # 自相关性
 
     # 复杂度评估
     complexity: Literal["simple", "moderate", "complex"]
@@ -59,10 +59,10 @@ class ModelRecommendation:
     """模型推荐结果"""
 
     model_id: str
-    score: float                           # 推荐分数 [0, 1]
-    reason: str                            # 推荐理由
-    reason_zh: str                         # 中文理由
-    alternatives: list[str]                # 备选模型
+    score: float  # 推荐分数 [0, 1]
+    reason: str  # 推荐理由
+    reason_zh: str  # 中文理由
+    alternatives: list[str]  # 备选模型
 
 
 class TimeSeriesAnalyzer:
@@ -112,8 +112,7 @@ class TimeSeriesAnalyzer:
 
         # 复杂度评估
         complexity = self._assess_complexity(
-            n_samples, n_vars, has_trend, has_seasonality,
-            stationarity, volatility, has_outliers
+            n_samples, n_vars, has_trend, has_seasonality, stationarity, volatility, has_outliers
         )
 
         return TimeSeriesCharacteristics(
@@ -208,8 +207,8 @@ class TimeSeriesAnalyzer:
             data_centered = data - np.mean(data)
 
             # 计算 ACF
-            acf = np.correlate(data_centered, data_centered, mode='full')
-            acf = acf[n-1:] / acf[n-1]  # 归一化
+            acf = np.correlate(data_centered, data_centered, mode="full")
+            acf = acf[n - 1 :] / acf[n - 1]  # 归一化
 
             # 寻找峰值
             peaks, properties = find_peaks(acf[1:], height=0.2, distance=5)
@@ -519,8 +518,7 @@ class AutoModelSelector:
             "prophet": (
                 f"Strong seasonality detected (period={chars.seasonality_period}), "
                 "Prophet excels at automatic seasonality decomposition",
-                f"检测到强季节性（周期={chars.seasonality_period}），"
-                "Prophet擅长自动季节性分解",
+                f"检测到强季节性（周期={chars.seasonality_period}），" "Prophet擅长自动季节性分解",
             ),
             "arima": (
                 f"Data is {chars.stationarity}, ARIMA is efficient for stationary series",
@@ -529,20 +527,17 @@ class AutoModelSelector:
             "ets": (
                 f"Simple data pattern (complexity={chars.complexity}), "
                 "ETS provides fast and reliable forecasts",
-                f"数据模式简单（复杂度={chars.complexity}），"
-                "ETS提供快速可靠的预测",
+                f"数据模式简单（复杂度={chars.complexity}），" "ETS提供快速可靠的预测",
             ),
             "patchtst": (
                 f"Complex pattern with {chars.length} data points, "
                 "PatchTST achieves SOTA on long-term forecasting",
-                f"复杂模式，{chars.length}个数据点，"
-                "PatchTST在长期预测上达到SOTA",
+                f"复杂模式，{chars.length}个数据点，" "PatchTST在长期预测上达到SOTA",
             ),
             "itransformer": (
                 f"Multivariate data ({chars.num_variables} variables), "
                 "iTransformer excels at modeling variable dependencies",
-                f"多变量数据（{chars.num_variables}个变量），"
-                "iTransformer擅长建模变量依赖",
+                f"多变量数据（{chars.num_variables}个变量），" "iTransformer擅长建模变量依赖",
             ),
             "timemixer": (
                 f"Multi-scale patterns detected, "
@@ -571,18 +566,19 @@ class AutoModelSelector:
             "timesfm": (
                 f"Limited data ({chars.length} points), "
                 "TimesFM foundation model provides good zero-shot performance",
-                f"数据有限（{chars.length}个点），"
-                "TimesFM基础模型提供良好的零样本性能",
+                f"数据有限（{chars.length}个点），" "TimesFM基础模型提供良好的零样本性能",
             ),
             "chronos": (
                 f"High volatility (CV={chars.volatility:.2f}), "
                 "Chronos provides probabilistic forecasts with uncertainty quantification",
-                f"高波动性（CV={chars.volatility:.2f}），"
-                "Chronos提供带不确定性量化的概率预测",
+                f"高波动性（CV={chars.volatility:.2f}），" "Chronos提供带不确定性量化的概率预测",
             ),
         }
 
-        return reasons.get(model_id, (
-            f"Selected based on data characteristics (complexity={chars.complexity})",
-            f"基于数据特征选择（复杂度={chars.complexity}）",
-        ))
+        return reasons.get(
+            model_id,
+            (
+                f"Selected based on data characteristics (complexity={chars.complexity})",
+                f"基于数据特征选择（复杂度={chars.complexity}）",
+            ),
+        )

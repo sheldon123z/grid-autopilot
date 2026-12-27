@@ -19,20 +19,19 @@ from pathlib import Path
 # Add parent directory to Python path
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession
-from sqlalchemy.orm import sessionmaker
-from sqlalchemy import select
 from datetime import datetime
 
-from models.database import (
-    User,
-    Role,
-    Permission,
-    Organization,
-)
-from utils.password import hash_password
 from config import settings
-
+from models.database import (
+    Organization,
+    Permission,
+    Role,
+    User,
+)
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
+from sqlalchemy.orm import sessionmaker
+from utils.password import hash_password
 
 # Test data matching frontend/e2e/auth-fixtures.ts
 TEST_ORGANIZATIONS = [

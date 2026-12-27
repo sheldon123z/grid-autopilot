@@ -5,7 +5,7 @@ Provides Pydantic-based configuration models with environment variable support.
 """
 
 from enum import Enum
-from typing import Any, Dict, List, Optional
+from typing import Any
 
 from pydantic import BaseModel, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -36,7 +36,7 @@ class DataMappingConfig(BaseModel):
     """Data point mapping configuration."""
 
     point_type: str = Field(..., description="Point type (e.g., single_point, measured_value)")
-    ioa_range: List[int] = Field(default_factory=list, description="IOA address range [start, end]")
+    ioa_range: list[int] = Field(default_factory=list, description="IOA address range [start, end]")
     target_type: str = Field(..., description="Target measurement type")
     unit: str = Field(default="", description="Measurement unit")
     scale_factor: float = Field(default=1.0, description="Scale factor for value conversion")
@@ -53,7 +53,7 @@ class QualityRuleConfig(BaseModel):
     """Quality rule configuration."""
 
     rule: str = Field(..., description="Rule type (e.g., value_range_check, rate_of_change)")
-    params: Dict[str, Any] = Field(default_factory=dict, description="Rule parameters")
+    params: dict[str, Any] = Field(default_factory=dict, description="Rule parameters")
 
 
 class IEC104ConnectionConfig(BaseModel):
@@ -69,7 +69,7 @@ class IEC61850ConnectionConfig(BaseModel):
 
     host: str = Field(..., description="Remote host address")
     port: int = Field(default=102, description="Remote port")
-    ap_title: Optional[str] = Field(default=None, description="Application process title")
+    ap_title: str | None = Field(default=None, description="Application process title")
 
 
 class MQTTConnectionConfig(BaseModel):
@@ -77,10 +77,10 @@ class MQTTConnectionConfig(BaseModel):
 
     host: str = Field(..., description="MQTT broker host")
     port: int = Field(default=1883, description="MQTT broker port")
-    username: Optional[str] = Field(default=None, description="MQTT username")
-    password: Optional[str] = Field(default=None, description="MQTT password")
-    client_id: Optional[str] = Field(default=None, description="MQTT client ID")
-    topics: List[str] = Field(default_factory=list, description="Topics to subscribe")
+    username: str | None = Field(default=None, description="MQTT username")
+    password: str | None = Field(default=None, description="MQTT password")
+    client_id: str | None = Field(default=None, description="MQTT client ID")
+    topics: list[str] = Field(default_factory=list, description="Topics to subscribe")
 
 
 class DatabaseConnectionConfig(BaseModel):
@@ -98,7 +98,7 @@ class TableConfig(BaseModel):
 
     schema_name: str = Field(default="public", alias="schema", description="Database schema")
     table: str = Field(..., description="Table name")
-    columns: List[str] = Field(default_factory=list, description="Columns to capture")
+    columns: list[str] = Field(default_factory=list, description="Columns to capture")
     primary_key: str = Field(default="id", description="Primary key column")
 
 
@@ -117,28 +117,28 @@ class DataSourceConfig(BaseModel):
     type: SourceType = Field(..., description="Source type")
     name: str = Field(..., description="Human-readable source name")
     enabled: bool = Field(default=True, description="Whether the source is enabled")
-    connection: Dict[str, Any] = Field(default_factory=dict, description="Connection configuration")
+    connection: dict[str, Any] = Field(default_factory=dict, description="Connection configuration")
     options: SourceOptionsConfig = Field(
         default_factory=SourceOptionsConfig, description="Source options"
     )
-    data_mapping: List[DataMappingConfig] = Field(
+    data_mapping: list[DataMappingConfig] = Field(
         default_factory=list, description="Data point mappings"
     )
-    quality_rules: List[QualityRuleConfig] = Field(
+    quality_rules: list[QualityRuleConfig] = Field(
         default_factory=list, description="Quality rules"
     )
-    tables: List[TableConfig] = Field(default_factory=list, description="Tables for CDC sources")
+    tables: list[TableConfig] = Field(default_factory=list, description="Tables for CDC sources")
 
 
 class KafkaConfig(BaseModel):
     """Kafka configuration."""
 
     bootstrap_servers: str = Field(default="localhost:9092", description="Kafka bootstrap servers")
-    schema_registry_url: Optional[str] = Field(default=None, description="Schema registry URL")
+    schema_registry_url: str | None = Field(default=None, description="Schema registry URL")
     security_protocol: str = Field(default="PLAINTEXT", description="Security protocol")
-    sasl_mechanism: Optional[str] = Field(default=None, description="SASL mechanism")
-    sasl_username: Optional[str] = Field(default=None, description="SASL username")
-    sasl_password: Optional[str] = Field(default=None, description="SASL password")
+    sasl_mechanism: str | None = Field(default=None, description="SASL mechanism")
+    sasl_username: str | None = Field(default=None, description="SASL username")
+    sasl_password: str | None = Field(default=None, description="SASL password")
 
     # Producer settings
     acks: str = Field(default="all", description="Producer acks setting")
@@ -172,14 +172,14 @@ class RedisConfig(BaseModel):
     host: str = Field(default="localhost", description="Redis host")
     port: int = Field(default=6379, description="Redis port")
     db: int = Field(default=0, description="Redis database number")
-    password: Optional[str] = Field(default=None, description="Redis password")
+    password: str | None = Field(default=None, description="Redis password")
     max_connections: int = Field(default=10, description="Maximum connections")
 
 
 class QualityConfig(BaseModel):
     """Data quality configuration."""
 
-    value_range: Dict[str, ValueRangeConfig] = Field(
+    value_range: dict[str, ValueRangeConfig] = Field(
         default_factory=lambda: {
             "voltage": ValueRangeConfig(min=0, max=500),
             "current": ValueRangeConfig(min=0, max=5000),
@@ -189,7 +189,7 @@ class QualityConfig(BaseModel):
         },
         description="Value range configurations by measurement type",
     )
-    rate_of_change: Dict[str, Dict[str, float]] = Field(
+    rate_of_change: dict[str, dict[str, float]] = Field(
         default_factory=lambda: {
             "voltage": {"max_rate_per_second": 10.0},
             "current": {"max_rate_per_second": 100.0},
@@ -197,7 +197,7 @@ class QualityConfig(BaseModel):
         },
         description="Rate of change limits by measurement type",
     )
-    consistency: Dict[str, float] = Field(
+    consistency: dict[str, float] = Field(
         default_factory=lambda: {"std_threshold": 0.1},
         description="Consistency check configuration",
     )
@@ -237,7 +237,7 @@ class ServiceSettings(BaseSettings):
     )
 
     # Data sources (typically loaded from YAML files)
-    sources: List[DataSourceConfig] = Field(
+    sources: list[DataSourceConfig] = Field(
         default_factory=list, description="Data source configurations"
     )
 
@@ -249,7 +249,7 @@ class ServiceSettings(BaseSettings):
 
 
 # Global settings instance
-_settings: Optional[ServiceSettings] = None
+_settings: ServiceSettings | None = None
 
 
 def get_settings() -> ServiceSettings:

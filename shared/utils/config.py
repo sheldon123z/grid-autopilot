@@ -8,19 +8,14 @@ Pydantic validation, and hot reload support.
 import os
 import threading
 import time
+from collections.abc import Callable
 from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
 from typing import (
     Any,
-    Callable,
-    Dict,
     Generic,
-    List,
-    Optional,
-    Type,
     TypeVar,
-    Union,
 )
 
 import yaml
@@ -65,12 +60,12 @@ class ConfigError(Exception):
 class ConfigValidationError(ConfigError):
     """Configuration validation error."""
 
-    def __init__(self, message: str, errors: Optional[List[Dict[str, Any]]] = None):
+    def __init__(self, message: str, errors: list[dict[str, Any]] | None = None):
         super().__init__(message)
         self.errors = errors or []
 
 
-def deep_merge(base: Dict[str, Any], override: Dict[str, Any]) -> Dict[str, Any]:
+def deep_merge(base: dict[str, Any], override: dict[str, Any]) -> dict[str, Any]:
     """
     Deep merge two dictionaries.
 
@@ -133,7 +128,7 @@ def _expand_string(value: str) -> str:
     return re.sub(pattern, replacer, value)
 
 
-def load_yaml_file(file_path: Union[str, Path]) -> Dict[str, Any]:
+def load_yaml_file(file_path: str | Path) -> dict[str, Any]:
     """
     Load a YAML file.
 
@@ -152,7 +147,7 @@ def load_yaml_file(file_path: Union[str, Path]) -> Dict[str, Any]:
         raise ConfigError(f"Configuration file not found: {path}")
 
     try:
-        with open(path, "r", encoding="utf-8") as f:
+        with open(path, encoding="utf-8") as f:
             content = yaml.safe_load(f)
             return content if content else {}
     except yaml.YAMLError as e:
@@ -205,8 +200,8 @@ class ConfigLoader(Generic[T]):
 
     def __init__(
         self,
-        model: Type[T],
-        sources: Optional[List[ConfigSource]] = None,
+        model: type[T],
+        sources: list[ConfigSource] | None = None,
         env_prefix: str = "",
         env_nested_delimiter: str = "__",
         expand_env_in_values: bool = True,
@@ -217,11 +212,11 @@ class ConfigLoader(Generic[T]):
         self.env_nested_delimiter = env_nested_delimiter
         self.expand_env_in_values = expand_env_in_values
 
-        self._config: Optional[T] = None
-        self._raw_config: Dict[str, Any] = {}
+        self._config: T | None = None
+        self._raw_config: dict[str, Any] = {}
         self._lock = threading.RLock()
-        self._watchers: List[Callable[[T], None]] = []
-        self._watch_thread: Optional[threading.Thread] = None
+        self._watchers: list[Callable[[T], None]] = []
+        self._watch_thread: threading.Thread | None = None
         self._stop_watch = threading.Event()
 
     def load(self, reload: bool = False) -> T:
@@ -246,9 +241,9 @@ class ConfigLoader(Generic[T]):
             self._config = self._validate(raw)
             return self._config
 
-    def _load_raw(self) -> Dict[str, Any]:
+    def _load_raw(self) -> dict[str, Any]:
         """Load raw configuration from all sources."""
-        config: Dict[str, Any] = {}
+        config: dict[str, Any] = {}
 
         # Load from YAML sources
         for source in self.sources:
@@ -271,7 +266,7 @@ class ConfigLoader(Generic[T]):
 
         return config
 
-    def _apply_env_overrides(self, config: Dict[str, Any]) -> Dict[str, Any]:
+    def _apply_env_overrides(self, config: dict[str, Any]) -> dict[str, Any]:
         """Apply environment variable overrides to configuration."""
         result = config.copy()
 
@@ -330,7 +325,7 @@ class ConfigLoader(Generic[T]):
 
         return value
 
-    def _validate(self, raw: Dict[str, Any]) -> T:
+    def _validate(self, raw: dict[str, Any]) -> T:
         """Validate configuration against Pydantic model."""
         try:
             return self.model.model_validate(raw)
@@ -448,22 +443,22 @@ class ConfigManager:
 
     def __init__(
         self,
-        base_path: Union[str, Path],
-        environment: Optional[Environment] = None,
+        base_path: str | Path,
+        environment: Environment | None = None,
         env_prefix: str = "GMCP_",
     ):
         self.base_path = Path(base_path)
         self.environment = environment or Environment.from_string(os.environ.get("GMCP_ENV", "dev"))
         self.env_prefix = env_prefix
 
-        self._loaders: Dict[str, ConfigLoader] = {}
-        self._configs: Dict[str, Any] = {}
+        self._loaders: dict[str, ConfigLoader] = {}
+        self._configs: dict[str, Any] = {}
 
     def register(
         self,
         name: str,
-        model: Type[BaseModel],
-        filename: Optional[str] = None,
+        model: type[BaseModel],
+        filename: str | None = None,
         watch: bool = False,
     ) -> None:
         """
@@ -511,7 +506,7 @@ class ConfigManager:
         self._configs[name] = config
         return config
 
-    def load_all(self) -> Dict[str, Any]:
+    def load_all(self) -> dict[str, Any]:
         """Load all registered configurations."""
         for name in self._loaders:
             self.load(name)
@@ -523,7 +518,7 @@ class ConfigManager:
             return self._configs[name]
         return self.load(name)
 
-    def reload(self, name: Optional[str] = None) -> None:
+    def reload(self, name: str | None = None) -> None:
         """Reload configuration(s)."""
         if name:
             if name in self._loaders:
@@ -571,11 +566,11 @@ class KafkaConfig(BaseModel):
     """Kafka configuration model."""
 
     bootstrap_servers: str = Field(default="localhost:9092", description="Kafka bootstrap servers")
-    schema_registry_url: Optional[str] = Field(default=None, description="Schema registry URL")
+    schema_registry_url: str | None = Field(default=None, description="Schema registry URL")
     security_protocol: str = Field(default="PLAINTEXT", description="Security protocol")
-    sasl_mechanism: Optional[str] = Field(default=None, description="SASL mechanism")
-    sasl_username: Optional[str] = Field(default=None, description="SASL username")
-    sasl_password: Optional[str] = Field(default=None, description="SASL password")
+    sasl_mechanism: str | None = Field(default=None, description="SASL mechanism")
+    sasl_username: str | None = Field(default=None, description="SASL username")
+    sasl_password: str | None = Field(default=None, description="SASL password")
 
 
 class RedisConfig(BaseModel):
@@ -584,7 +579,7 @@ class RedisConfig(BaseModel):
     host: str = Field(default="localhost", description="Redis host")
     port: int = Field(default=6379, description="Redis port")
     db: int = Field(default=0, description="Redis database number")
-    password: Optional[str] = Field(default=None, description="Redis password")
+    password: str | None = Field(default=None, description="Redis password")
     ssl: bool = Field(default=False, description="Use SSL")
     max_connections: int = Field(default=10, description="Maximum connections")
 
@@ -614,13 +609,13 @@ class ServiceConfig(BaseModel):
     debug: bool = Field(default=False, description="Debug mode")
     workers: int = Field(default=1, description="Number of workers")
 
-    database: Optional[DatabaseConfig] = Field(default=None, description="Database config")
-    kafka: Optional[KafkaConfig] = Field(default=None, description="Kafka config")
-    redis: Optional[RedisConfig] = Field(default=None, description="Redis config")
+    database: DatabaseConfig | None = Field(default=None, description="Database config")
+    kafka: KafkaConfig | None = Field(default=None, description="Kafka config")
+    redis: RedisConfig | None = Field(default=None, description="Redis config")
     logging: LoggingConfig = Field(default_factory=LoggingConfig, description="Logging config")
 
 
-def get_env(key: str, default: Optional[str] = None, required: bool = False) -> Optional[str]:
+def get_env(key: str, default: str | None = None, required: bool = False) -> str | None:
     """
     Get environment variable with optional default.
 
@@ -673,7 +668,7 @@ def get_env_float(key: str, default: float = 0.0) -> float:
         return default
 
 
-def get_env_list(key: str, default: Optional[List[str]] = None, delimiter: str = ",") -> List[str]:
+def get_env_list(key: str, default: list[str] | None = None, delimiter: str = ",") -> list[str]:
     """Get list environment variable."""
     value = os.environ.get(key)
     if value is None:

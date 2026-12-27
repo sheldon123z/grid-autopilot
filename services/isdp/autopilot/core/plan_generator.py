@@ -8,7 +8,7 @@ import asyncio
 import json
 import logging
 from datetime import datetime
-from typing import Any, Optional
+from typing import Any
 from uuid import uuid4
 
 from shared.llm import (
@@ -109,7 +109,7 @@ class PlanGenerator:
     def __init__(
         self,
         llm_provider: LLMProvider,
-        config: Optional[GenerationConfig] = None,
+        config: GenerationConfig | None = None,
     ) -> None:
         """Initialize the PlanGenerator.
 
@@ -126,7 +126,7 @@ class PlanGenerator:
     async def generate(
         self,
         task: TaskDefinition,
-        context: Optional[dict[str, Any]] = None,
+        context: dict[str, Any] | None = None,
     ) -> ExecutionPlan:
         """Generate an execution plan for a task.
 
@@ -148,7 +148,7 @@ class PlanGenerator:
                 response = await self._llm_provider.achat(messages, self._config)
             steps, reasoning = self._parse_response(response.content)
             logger.info(f"LLM generated {len(steps)} steps")
-        except asyncio.TimeoutError:
+        except TimeoutError:
             logger.warning("LLM plan generation timed out after 60s, using rule-based fallback")
             steps = self._generate_rule_based_plan(task)
             reasoning = "Rule-based plan generation (LLM timeout)"
@@ -180,7 +180,7 @@ class PlanGenerator:
         self,
         plan: ExecutionPlan,
         feedback: str,
-        context: Optional[dict[str, Any]] = None,
+        context: dict[str, Any] | None = None,
     ) -> ExecutionPlan:
         """Replan based on user feedback.
 
@@ -252,7 +252,7 @@ class PlanGenerator:
     def _build_generation_messages(
         self,
         task: TaskDefinition,
-        context: Optional[dict[str, Any]],
+        context: dict[str, Any] | None,
     ) -> list[Message]:
         """Build messages for plan generation.
 
@@ -785,7 +785,7 @@ class ReplanHandler:
         plan: ExecutionPlan,
         step_id: int,
         action: str,
-        feedback: Optional[str] = None,
+        feedback: str | None = None,
     ) -> ExecutionPlan:
         """Handle feedback for a specific step.
 

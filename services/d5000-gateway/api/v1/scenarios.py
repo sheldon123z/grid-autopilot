@@ -1,7 +1,6 @@
 from fastapi import APIRouter, HTTPException
+from mock.scenario_injector import PRESET_SCENARIOS, FaultType, ScenarioConfig
 from pydantic import BaseModel
-from typing import Optional
-from mock.scenario_injector import FaultType, ScenarioConfig, PRESET_SCENARIOS
 
 router = APIRouter(prefix="/scenarios", tags=["场景注入（Mock专用）"])
 
@@ -10,13 +9,13 @@ class InjectRequest(BaseModel):
     fault_type: FaultType
     target_element: str = "line:0"
     magnitude: float = 1.0
-    duration_s: Optional[int] = None
+    duration_s: int | None = None
 
 
 @router.post("/inject", summary="注入故障场景")
 async def inject_scenario(req: InjectRequest):
-    from main import scenario_injector
     from config import get_settings
+    from main import scenario_injector
 
     settings = get_settings()
     if settings.D5000_MODE.value != "mock":

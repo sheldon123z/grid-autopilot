@@ -2,11 +2,11 @@
 Tests for authentication middleware.
 """
 
-import pytest
 from uuid import uuid4
+
+import pytest
 from fastapi import HTTPException
 from fastapi.security import HTTPAuthorizationCredentials
-
 from middleware.auth import (
     CurrentUser,
     get_current_user,
@@ -134,8 +134,9 @@ async def test_get_current_user_invalid_token():
 @pytest.mark.asyncio
 async def test_get_current_user_expired_token():
     """Test with expired token."""
-    from utils.jwt import create_token
     from datetime import timedelta
+
+    from utils.jwt import create_token
 
     # Create expired token
     token = create_token(

@@ -7,7 +7,7 @@ including time, resource, safety, and sequence constraints.
 from abc import ABC, abstractmethod
 from datetime import datetime, time, timedelta
 from enum import Enum
-from typing import Any, Optional
+from typing import Any
 
 from pydantic import BaseModel, Field
 
@@ -94,9 +94,9 @@ class TimeConstraint(BaseConstraint):
         name: str,
         allowed_start: time = time(6, 0),
         allowed_end: time = time(22, 0),
-        blocked_periods: Optional[list[tuple[time, time]]] = None,
-        min_duration: Optional[timedelta] = None,
-        max_duration: Optional[timedelta] = None,
+        blocked_periods: list[tuple[time, time]] | None = None,
+        min_duration: timedelta | None = None,
+        max_duration: timedelta | None = None,
         priority: ConstraintPriority = ConstraintPriority.MANDATORY,
     ):
         """Initialize the time constraint.
@@ -127,8 +127,8 @@ class TimeConstraint(BaseConstraint):
         Returns:
             ConstraintResult with the check outcome.
         """
-        start_time: Optional[datetime] = context.get("start_time")
-        end_time: Optional[datetime] = context.get("end_time")
+        start_time: datetime | None = context.get("start_time")
+        end_time: datetime | None = context.get("end_time")
 
         if not start_time or not end_time:
             return ConstraintResult(
@@ -199,8 +199,8 @@ class ResourceConstraint(BaseConstraint):
         self,
         constraint_id: str,
         name: str,
-        available_resources: Optional[set[str]] = None,
-        resource_limits: Optional[dict[str, int]] = None,
+        available_resources: set[str] | None = None,
+        resource_limits: dict[str, int] | None = None,
         priority: ConstraintPriority = ConstraintPriority.HIGH,
     ):
         """Initialize the resource constraint.
@@ -282,9 +282,9 @@ class SafetyConstraint(BaseConstraint):
         self,
         constraint_id: str,
         name: str,
-        required_clearances: Optional[list[str]] = None,
-        restricted_equipment: Optional[set[str]] = None,
-        peak_hours: Optional[list[tuple[int, int]]] = None,
+        required_clearances: list[str] | None = None,
+        restricted_equipment: set[str] | None = None,
+        peak_hours: list[tuple[int, int]] | None = None,
         priority: ConstraintPriority = ConstraintPriority.MANDATORY,
     ):
         """Initialize the safety constraint.
@@ -318,7 +318,7 @@ class SafetyConstraint(BaseConstraint):
         """
         clearances: list[str] = context.get("clearances", [])
         equipment_ids: list[str] = context.get("equipment_ids", [])
-        start_time: Optional[datetime] = context.get("start_time")
+        start_time: datetime | None = context.get("start_time")
 
         violations = []
         warnings = []
@@ -377,7 +377,7 @@ class SequenceConstraint(BaseConstraint):
         self,
         constraint_id: str,
         name: str,
-        required_predecessors: Optional[dict[str, list[str]]] = None,
+        required_predecessors: dict[str, list[str]] | None = None,
         priority: ConstraintPriority = ConstraintPriority.HIGH,
     ):
         """Initialize the sequence constraint.
@@ -508,7 +508,7 @@ class ConstraintChecker:
         return False
 
     def check_all(
-        self, context: dict[str, Any], include_priorities: Optional[list[ConstraintPriority]] = None
+        self, context: dict[str, Any], include_priorities: list[ConstraintPriority] | None = None
     ) -> dict[str, Any]:
         """Check all constraints against the given context.
 
@@ -551,9 +551,7 @@ class ConstraintChecker:
             "results": [r.model_dump() for r in results],
         }
 
-    def check_single(
-        self, constraint_id: str, context: dict[str, Any]
-    ) -> Optional[ConstraintResult]:
+    def check_single(self, constraint_id: str, context: dict[str, Any]) -> ConstraintResult | None:
         """Check a single constraint by ID.
 
         Args:

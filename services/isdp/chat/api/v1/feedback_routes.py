@@ -2,7 +2,7 @@
 
 import sys
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
@@ -25,9 +25,9 @@ class RatingRequest(BaseModel):
     agent_id: str
     stars: int = Field(..., ge=1, le=5)
     tags: list[str] = Field(default_factory=list)
-    comment: Optional[str] = None
-    prompt_template_id: Optional[str] = None
-    user_id: Optional[str] = None
+    comment: str | None = None
+    prompt_template_id: str | None = None
+    user_id: str | None = None
     context: dict[str, Any] = Field(default_factory=dict)
 
 
@@ -37,9 +37,9 @@ class CorrectionRequest(BaseModel):
     agent_id: str
     original_suggestion: str
     user_correction: str
-    field_path: Optional[str] = None
-    prompt_template_id: Optional[str] = None
-    user_id: Optional[str] = None
+    field_path: str | None = None
+    prompt_template_id: str | None = None
+    user_id: str | None = None
     context: dict[str, Any] = Field(default_factory=dict)
 
 
@@ -47,10 +47,10 @@ class RejectionRequest(BaseModel):
     session_id: str
     task_id: str
     agent_id: str
-    reason: Optional[str] = None
-    alternative_action: Optional[str] = None
-    prompt_template_id: Optional[str] = None
-    user_id: Optional[str] = None
+    reason: str | None = None
+    alternative_action: str | None = None
+    prompt_template_id: str | None = None
+    user_id: str | None = None
     context: dict[str, Any] = Field(default_factory=dict)
 
 

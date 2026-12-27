@@ -40,11 +40,11 @@ Example:
 """
 
 from .optimization import (
-    OptimizedInferenceEngine,
-    OptimizationConfig,
+    BatchProcessor,
     InferenceRequest,
     InferenceResult,
-    BatchProcessor,
+    OptimizationConfig,
+    OptimizedInferenceEngine,
     ResultCache,
 )
 

@@ -9,7 +9,6 @@ import logging
 import os
 from abc import ABC, abstractmethod
 from datetime import datetime, timedelta
-from typing import Dict, Tuple
 
 logger = logging.getLogger(__name__)
 
@@ -18,7 +17,7 @@ class BaseRateLimiter(ABC):
     """Abstract base class for rate limiters."""
 
     @abstractmethod
-    def is_allowed(self, key: str, max_requests: int, window_minutes: int) -> Tuple[bool, int]:
+    def is_allowed(self, key: str, max_requests: int, window_minutes: int) -> tuple[bool, int]:
         """
         Check if request is allowed.
 
@@ -47,14 +46,14 @@ class InMemoryRateLimiter(BaseRateLimiter):
     """
 
     def __init__(self):
-        self._requests: Dict[str, list[datetime]] = {}
+        self._requests: dict[str, list[datetime]] = {}
         logger.warning(
             "SECURITY WARNING: Using in-memory rate limiter. "
             "This is NOT distributed and will reset on service restart. "
             "Set REDIS_URL for production use."
         )
 
-    def is_allowed(self, key: str, max_requests: int, window_minutes: int) -> Tuple[bool, int]:
+    def is_allowed(self, key: str, max_requests: int, window_minutes: int) -> tuple[bool, int]:
         """Check if request is allowed using sliding window."""
         now = datetime.utcnow()
         window_start = now - timedelta(minutes=window_minutes)
@@ -135,7 +134,7 @@ class RedisRateLimiter(BaseRateLimiter):
         except Exception as e:
             raise ConnectionError(f"Failed to connect to Redis: {e}")
 
-    def is_allowed(self, key: str, max_requests: int, window_minutes: int) -> Tuple[bool, int]:
+    def is_allowed(self, key: str, max_requests: int, window_minutes: int) -> tuple[bool, int]:
         """
         Check if request is allowed using Redis sorted sets (sliding window).
 

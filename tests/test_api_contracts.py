@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """
 API Contract Tests
 
@@ -16,49 +15,16 @@ mobile clients, etc.). A failure here means the API contract changed and
 consumers may need to be updated.
 """
 
-from datetime import datetime, timedelta
-from typing import get_type_hints
-
-import pytest
-from pydantic import BaseModel
+from datetime import datetime
 
 # ============================================================================
-# Domain Models
+# Chat Agent State
 # ============================================================================
-from shared.models import (
-    AlarmEvent,
-    AlarmSeverity,
-    AlarmType,
-    Busbar,
-    ChangeEvent,
-    ChangeType,
-    Coordinates,
-    DeviceStatus,
-    EventBatch,
-    EventType,
-    GridBaseModel,
-    Line,
-    Measurement,
-    MeasurementSeries,
-    MeasurementType,
-    MeasurementValue,
-    NamedEntity,
-    OperationEvent,
-    OperationType,
-    QualityCode,
-    Substation,
-    Switch,
-    SwitchPosition,
-    SwitchStatus,
-    TimeRange,
-    TopologyEdge,
-    TopologyGraph,
-    TopologyIsland,
-    TopologyNode,
-    Transformer,
-    VoltageLevel,
-    EdgeType,
-    NodeType,
+from chat.agent.state import (
+    ExecutionStatus,
+    ModuleType,
+    RiskLevel,
+    TaskType,
 )
 
 # ============================================================================
@@ -72,29 +38,54 @@ from chat.executions.models import (
     ExecutionSource,
     ExecutionSummary,
 )
-
-# ============================================================================
-# Chat Agent State
-# ============================================================================
-from chat.agent.state import (
-    ChatAgentState,
-    ExecutionStatus,
-    ModuleType,
-    RiskLevel,
-    TaskDefinition,
-    TaskType,
-)
-
-# ============================================================================
-# Permission Models
-# ============================================================================
-from shared.security.permissions import Permission, Role
+from pydantic import BaseModel
 
 # ============================================================================
 # LLM Config Models
 # ============================================================================
 from shared.llm.config import ProviderType
 
+# ============================================================================
+# Domain Models
+# ============================================================================
+from shared.models import (
+    AlarmEvent,
+    AlarmSeverity,
+    AlarmType,
+    Busbar,
+    ChangeEvent,
+    ChangeType,
+    Coordinates,
+    DeviceStatus,
+    EdgeType,
+    EventBatch,
+    EventType,
+    GridBaseModel,
+    Line,
+    Measurement,
+    MeasurementType,
+    MeasurementValue,
+    NamedEntity,
+    NodeType,
+    OperationEvent,
+    OperationType,
+    QualityCode,
+    Substation,
+    Switch,
+    SwitchPosition,
+    SwitchStatus,
+    TopologyEdge,
+    TopologyGraph,
+    TopologyIsland,
+    TopologyNode,
+    Transformer,
+    VoltageLevel,
+)
+
+# ============================================================================
+# Permission Models
+# ============================================================================
+from shared.security.permissions import Permission, Role
 
 # ============================================================================
 # Helpers
@@ -148,8 +139,13 @@ class TestEnumContracts:
     def test_measurement_type_values(self):
         """MeasurementType enum values are stable."""
         expected = {
-            "voltage", "current", "active_power", "reactive_power",
-            "frequency", "power_factor", "temperature",
+            "voltage",
+            "current",
+            "active_power",
+            "reactive_power",
+            "frequency",
+            "power_factor",
+            "temperature",
         }
         actual = {v.value for v in MeasurementType}
         assert actual == expected
@@ -169,10 +165,19 @@ class TestEnumContracts:
     def test_alarm_type_values(self):
         """AlarmType enum has all expected values."""
         expected = {
-            "overload", "undervoltage", "overvoltage", "overcurrent",
-            "protection_trip", "equipment_fault", "communication_failure",
-            "temperature_high", "low_frequency", "high_frequency",
-            "switch_failure", "ground_fault", "other",
+            "overload",
+            "undervoltage",
+            "overvoltage",
+            "overcurrent",
+            "protection_trip",
+            "equipment_fault",
+            "communication_failure",
+            "temperature_high",
+            "low_frequency",
+            "high_frequency",
+            "switch_failure",
+            "ground_fault",
+            "other",
         }
         actual = {v.value for v in AlarmType}
         assert actual == expected
@@ -180,9 +185,16 @@ class TestEnumContracts:
     def test_operation_type_values(self):
         """OperationType enum has all expected values."""
         expected = {
-            "switch_open", "switch_close", "tap_change", "setpoint_change",
-            "mode_change", "maintenance_start", "maintenance_end",
-            "manual_override", "auto_control", "emergency_action",
+            "switch_open",
+            "switch_close",
+            "tap_change",
+            "setpoint_change",
+            "mode_change",
+            "maintenance_start",
+            "maintenance_end",
+            "manual_override",
+            "auto_control",
+            "emergency_action",
         }
         actual = {v.value for v in OperationType}
         assert actual == expected
@@ -190,8 +202,12 @@ class TestEnumContracts:
     def test_change_type_values(self):
         """ChangeType enum has all expected values."""
         expected = {
-            "configuration", "topology", "parameter",
-            "status", "model", "permission",
+            "configuration",
+            "topology",
+            "parameter",
+            "status",
+            "model",
+            "permission",
         }
         actual = {v.value for v in ChangeType}
         assert actual == expected
@@ -199,8 +215,14 @@ class TestEnumContracts:
     def test_node_type_values(self):
         """NodeType enum has all expected values."""
         expected = {
-            "busbar", "substation", "transformer", "generator",
-            "load", "capacitor", "reactor", "virtual",
+            "busbar",
+            "substation",
+            "transformer",
+            "generator",
+            "load",
+            "capacitor",
+            "reactor",
+            "virtual",
         }
         actual = {v.value for v in NodeType}
         assert actual == expected
@@ -245,9 +267,16 @@ class TestEnumContracts:
     def test_provider_type_values(self):
         """ProviderType enum has all expected LLM providers."""
         expected = {
-            "vllm", "openai", "anthropic", "azure_openai",
-            "openai_compatible", "openrouter", "ollama",
-            "deepseek", "kimi", "minimax",
+            "vllm",
+            "openai",
+            "anthropic",
+            "azure_openai",
+            "openai_compatible",
+            "openrouter",
+            "ollama",
+            "deepseek",
+            "kimi",
+            "minimax",
         }
         actual = {v.value for v in ProviderType}
         assert actual == expected
@@ -277,28 +306,65 @@ class TestEquipmentModelSchemas:
     def test_substation_fields(self):
         """Substation model has all required API fields."""
         fields = _get_schema_fields(Substation)
-        expected_fields = {"id", "name", "voltage_levels", "region", "coordinates", "status", "created_at", "updated_at", "properties"}
+        expected_fields = {
+            "id",
+            "name",
+            "voltage_levels",
+            "region",
+            "coordinates",
+            "status",
+            "created_at",
+            "updated_at",
+            "properties",
+        }
         for f in expected_fields:
             assert f in fields, f"Substation missing field: {f}"
 
     def test_transformer_fields(self):
         """Transformer model has all required API fields."""
         fields = _get_schema_fields(Transformer)
-        expected_fields = {"id", "name", "substation_id", "rated_capacity_mva", "voltage_ratio", "winding_type", "cooling_type", "status"}
+        expected_fields = {
+            "id",
+            "name",
+            "substation_id",
+            "rated_capacity_mva",
+            "voltage_ratio",
+            "winding_type",
+            "cooling_type",
+            "status",
+        }
         for f in expected_fields:
             assert f in fields, f"Transformer missing field: {f}"
 
     def test_switch_fields(self):
         """Switch model has all required API fields."""
         fields = _get_schema_fields(Switch)
-        expected_fields = {"id", "name", "substation_id", "switch_type", "position", "controllable", "rated_current_a", "rated_voltage_kv"}
+        expected_fields = {
+            "id",
+            "name",
+            "substation_id",
+            "switch_type",
+            "position",
+            "controllable",
+            "rated_current_a",
+            "rated_voltage_kv",
+        }
         for f in expected_fields:
             assert f in fields, f"Switch missing field: {f}"
 
     def test_line_fields(self):
         """Line model has all required API fields."""
         fields = _get_schema_fields(Line)
-        expected_fields = {"id", "name", "from_substation_id", "to_substation_id", "voltage_level", "length_km", "line_type", "status"}
+        expected_fields = {
+            "id",
+            "name",
+            "from_substation_id",
+            "to_substation_id",
+            "voltage_level",
+            "length_km",
+            "line_type",
+            "status",
+        }
         for f in expected_fields:
             assert f in fields, f"Line missing field: {f}"
 
@@ -317,9 +383,18 @@ class TestEventModelSchemas:
         """AlarmEvent model has all required API fields."""
         fields = _get_schema_fields(AlarmEvent)
         expected_fields = {
-            "id", "alarm_id", "device_id", "alarm_type", "severity",
-            "description", "timestamp", "acknowledged", "cleared",
-            "related_alarms", "measured_value", "threshold_value",
+            "id",
+            "alarm_id",
+            "device_id",
+            "alarm_type",
+            "severity",
+            "description",
+            "timestamp",
+            "acknowledged",
+            "cleared",
+            "related_alarms",
+            "measured_value",
+            "threshold_value",
         }
         for f in expected_fields:
             assert f in fields, f"AlarmEvent missing field: {f}"
@@ -328,8 +403,13 @@ class TestEventModelSchemas:
         """OperationEvent model has all required API fields."""
         fields = _get_schema_fields(OperationEvent)
         expected_fields = {
-            "id", "operation_id", "device_id", "operation_type",
-            "initiated_by", "is_manual", "success",
+            "id",
+            "operation_id",
+            "device_id",
+            "operation_type",
+            "initiated_by",
+            "is_manual",
+            "success",
         }
         for f in expected_fields:
             assert f in fields, f"OperationEvent missing field: {f}"
@@ -338,8 +418,13 @@ class TestEventModelSchemas:
         """ChangeEvent model has all required API fields."""
         fields = _get_schema_fields(ChangeEvent)
         expected_fields = {
-            "id", "change_id", "entity_type", "entity_id",
-            "change_type", "old_value", "new_value",
+            "id",
+            "change_id",
+            "entity_type",
+            "entity_id",
+            "change_type",
+            "old_value",
+            "new_value",
         }
         for f in expected_fields:
             assert f in fields, f"ChangeEvent missing field: {f}"
@@ -358,7 +443,16 @@ class TestMeasurementModelSchemas:
     def test_measurement_fields(self):
         """Measurement model has all required API fields."""
         fields = _get_schema_fields(Measurement)
-        expected_fields = {"id", "measurement_id", "device_id", "measurement_type", "value", "timestamp", "quality", "unit"}
+        expected_fields = {
+            "id",
+            "measurement_id",
+            "device_id",
+            "measurement_type",
+            "value",
+            "timestamp",
+            "quality",
+            "unit",
+        }
         for f in expected_fields:
             assert f in fields, f"Measurement missing field: {f}"
 
@@ -416,8 +510,14 @@ class TestExecutionModelSchemas:
         """ExecutionSummary model has all required API fields."""
         fields = _get_schema_fields(ExecutionSummary)
         expected_fields = {
-            "execution_id", "session_id", "user_id", "source",
-            "status", "created_at", "updated_at", "progress",
+            "execution_id",
+            "session_id",
+            "user_id",
+            "source",
+            "status",
+            "created_at",
+            "updated_at",
+            "progress",
         }
         for f in expected_fields:
             assert f in fields, f"ExecutionSummary missing field: {f}"
@@ -606,7 +706,15 @@ class TestRequiredFieldContracts:
     def test_execution_summary_required_fields(self):
         """ExecutionSummary requires core identification fields."""
         required = _get_required_fields(ExecutionSummary)
-        for field in ["execution_id", "session_id", "user_id", "source", "status", "created_at", "updated_at"]:
+        for field in [
+            "execution_id",
+            "session_id",
+            "user_id",
+            "source",
+            "status",
+            "created_at",
+            "updated_at",
+        ]:
             assert field in required, f"ExecutionSummary.{field} should be required"
 
     def test_named_entity_required_fields(self):
@@ -637,17 +745,23 @@ class TestGridBaseModelContract:
     def test_all_equipment_models_inherit_base(self):
         """All equipment models inherit GridBaseModel."""
         for model_cls in [Substation, Transformer, Busbar, Switch, Line]:
-            assert issubclass(model_cls, GridBaseModel), f"{model_cls.__name__} must inherit GridBaseModel"
+            assert issubclass(
+                model_cls, GridBaseModel
+            ), f"{model_cls.__name__} must inherit GridBaseModel"
 
     def test_all_event_models_inherit_base(self):
         """All event models inherit GridBaseModel."""
         for model_cls in [AlarmEvent, OperationEvent, ChangeEvent, EventBatch]:
-            assert issubclass(model_cls, GridBaseModel), f"{model_cls.__name__} must inherit GridBaseModel"
+            assert issubclass(
+                model_cls, GridBaseModel
+            ), f"{model_cls.__name__} must inherit GridBaseModel"
 
     def test_all_topology_models_inherit_base(self):
         """Key topology models inherit GridBaseModel."""
         for model_cls in [TopologyNode, TopologyEdge, TopologyGraph]:
-            assert issubclass(model_cls, GridBaseModel), f"{model_cls.__name__} must inherit GridBaseModel"
+            assert issubclass(
+                model_cls, GridBaseModel
+            ), f"{model_cls.__name__} must inherit GridBaseModel"
 
 
 # ============================================================================
@@ -745,6 +859,7 @@ class TestExportCompleteness:
     def test_shared_models_all_exports(self):
         """shared.models.__all__ includes all public model classes."""
         import shared.models as models_module
+
         all_exports = set(models_module.__all__)
 
         # Core equipment

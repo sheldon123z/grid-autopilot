@@ -4,11 +4,10 @@ This tool queries the grid topology service to retrieve
 equipment and connection information for scheduling.
 """
 
-from typing import Any, Optional
-
-from pydantic import BaseModel, Field
+from typing import Any
 
 from agent.tools.base import BaseTool, ToolInput, ToolResult, ToolStatus
+from pydantic import BaseModel, Field
 
 
 class TopologyNode(BaseModel):
@@ -29,7 +28,7 @@ class TopologyNode(BaseModel):
     type: str = Field(description="Equipment type")
     voltage_level: float = Field(description="Voltage level in kV")
     status: str = Field(default="normal", description="Operational status")
-    location: Optional[str] = Field(default=None, description="Location ID")
+    location: str | None = Field(default=None, description="Location ID")
     attributes: dict[str, Any] = Field(default_factory=dict, description="Additional attributes")
 
 
@@ -50,7 +49,7 @@ class TopologyEdge(BaseModel):
     target: str = Field(description="Target node ID")
     type: str = Field(description="Connection type")
     status: str = Field(default="closed", description="Connection status")
-    impedance: Optional[float] = Field(default=None, description="Impedance value")
+    impedance: float | None = Field(default=None, description="Impedance value")
 
 
 class TopologyQueryInput(ToolInput):
@@ -65,14 +64,14 @@ class TopologyQueryInput(ToolInput):
         region: Filter by region/substation.
     """
 
-    node_ids: Optional[list[str]] = Field(default=None, description="Specific node IDs to query")
-    node_types: Optional[list[str]] = Field(default=None, description="Filter by equipment types")
-    voltage_levels: Optional[list[float]] = Field(
+    node_ids: list[str] | None = Field(default=None, description="Specific node IDs to query")
+    node_types: list[str] | None = Field(default=None, description="Filter by equipment types")
+    voltage_levels: list[float] | None = Field(
         default=None, description="Filter by voltage levels (kV)"
     )
     include_edges: bool = Field(default=True, description="Include edge information")
     max_depth: int = Field(default=2, ge=0, le=10, description="Maximum traversal depth")
-    region: Optional[str] = Field(default=None, description="Filter by region/substation")
+    region: str | None = Field(default=None, description="Filter by region/substation")
 
 
 class TopologyQueryResult(BaseModel):

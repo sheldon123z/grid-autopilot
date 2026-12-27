@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """
 Test Factories for Grid AutoPilot.
 
@@ -25,11 +24,10 @@ Usage:
 from __future__ import annotations
 
 import itertools
-from datetime import datetime, timedelta, timezone
-from typing import Any, Optional
+from datetime import UTC, datetime, timedelta
+from typing import Any
 from unittest.mock import AsyncMock, MagicMock
 from uuid import uuid4
-
 
 # ---------------------------------------------------------------------------
 # Helper: auto-incrementing counters for unique IDs
@@ -44,7 +42,7 @@ def _next_id(prefix: str = "id") -> str:
 
 
 def _now_iso() -> str:
-    return datetime.now(timezone.utc).isoformat()
+    return datetime.now(UTC).isoformat()
 
 
 def _uuid() -> str:
@@ -89,6 +87,7 @@ class _BaseFactory:
 # Equipment Factories (shared/models/equipment.py)
 # ===========================================================================
 
+
 class SubstationFactory(_BaseFactory):
     """Factory for Substation model instances."""
 
@@ -105,6 +104,7 @@ class SubstationFactory(_BaseFactory):
     @classmethod
     def _build(cls, data: dict[str, Any]) -> Any:
         from shared.models.equipment import Substation
+
         return Substation(**data)
 
 
@@ -127,6 +127,7 @@ class TransformerFactory(_BaseFactory):
     @classmethod
     def _build(cls, data: dict[str, Any]) -> Any:
         from shared.models.equipment import Transformer
+
         return Transformer(**data)
 
 
@@ -149,6 +150,7 @@ class SwitchFactory(_BaseFactory):
     @classmethod
     def _build(cls, data: dict[str, Any]) -> Any:
         from shared.models.equipment import Switch
+
         return Switch(**data)
 
 
@@ -175,6 +177,7 @@ class LineFactory(_BaseFactory):
     @classmethod
     def _build(cls, data: dict[str, Any]) -> Any:
         from shared.models.equipment import Line
+
         return Line(**data)
 
 
@@ -195,12 +198,14 @@ class BusbarFactory(_BaseFactory):
     @classmethod
     def _build(cls, data: dict[str, Any]) -> Any:
         from shared.models.equipment import Busbar
+
         return Busbar(**data)
 
 
 # ===========================================================================
 # Event Factories (shared/models/event.py)
 # ===========================================================================
+
 
 class AlarmEventFactory(_BaseFactory):
     """Factory for AlarmEvent model instances."""
@@ -218,13 +223,17 @@ class AlarmEventFactory(_BaseFactory):
     @classmethod
     def _build(cls, data: dict[str, Any]) -> Any:
         from shared.models.event import AlarmEvent
+
         return AlarmEvent(**data)
 
     @classmethod
     def create_critical(cls, **overrides: Any) -> Any:
         """Convenience: create a critical alarm."""
-        defaults = {"severity": "critical", "alarm_type": "protection_trip",
-                     "description": "保护跳闸告警"}
+        defaults = {
+            "severity": "critical",
+            "alarm_type": "protection_trip",
+            "description": "保护跳闸告警",
+        }
         defaults.update(overrides)
         return cls.create(**defaults)
 
@@ -246,12 +255,14 @@ class OperationEventFactory(_BaseFactory):
     @classmethod
     def _build(cls, data: dict[str, Any]) -> Any:
         from shared.models.event import OperationEvent
+
         return OperationEvent(**data)
 
 
 # ===========================================================================
 # Measurement Factories (shared/models/measurement.py)
 # ===========================================================================
+
 
 class MeasurementFactory(_BaseFactory):
     """Factory for Measurement model instances."""
@@ -270,12 +281,14 @@ class MeasurementFactory(_BaseFactory):
     @classmethod
     def _build(cls, data: dict[str, Any]) -> Any:
         from shared.models.measurement import Measurement
+
         return Measurement(**data)
 
 
 # ===========================================================================
 # Chat Agent State Factories (services/isdp/chat/agent/state.py)
 # ===========================================================================
+
 
 class TaskDefinitionFactory(_BaseFactory):
     """Factory for TaskDefinition (chat routing result)."""
@@ -296,6 +309,7 @@ class TaskDefinitionFactory(_BaseFactory):
     @classmethod
     def _build(cls, data: dict[str, Any]) -> Any:
         from chat.agent.state import TaskDefinition
+
         return TaskDefinition(**data)
 
     @classmethod
@@ -327,6 +341,7 @@ class ToolCallFactory(_BaseFactory):
     @classmethod
     def _build(cls, data: dict[str, Any]) -> Any:
         from chat.agent.state import ToolCall
+
         return ToolCall(**data)
 
 
@@ -346,6 +361,7 @@ class ToolResultFactory(_BaseFactory):
     @classmethod
     def _build(cls, data: dict[str, Any]) -> Any:
         from chat.agent.state import ToolResult
+
         return ToolResult(**data)
 
     @classmethod
@@ -381,6 +397,7 @@ class PlanStepFactory(_BaseFactory):
     @classmethod
     def _build(cls, data: dict[str, Any]) -> Any:
         from chat.agent.state import PlanStep
+
         return PlanStep(**data)
 
 
@@ -397,6 +414,7 @@ class ExecutionPlanFactory(_BaseFactory):
     @classmethod
     def _build(cls, data: dict[str, Any]) -> Any:
         from chat.agent.state import ExecutionPlan
+
         return ExecutionPlan(**data)
 
     @classmethod
@@ -417,6 +435,7 @@ class ChatStateFactory:
     def create(cls, **overrides: Any) -> dict[str, Any]:
         """Create an initial ChatAgentState dict."""
         from chat.agent.state import create_initial_chat_state
+
         state = create_initial_chat_state(
             session_id=overrides.pop("session_id", _uuid()),
             user_id=overrides.pop("user_id", "test-user"),
@@ -437,6 +456,7 @@ class ChatStateFactory:
     def create_executing(cls, **overrides: Any) -> dict[str, Any]:
         """Create state in executing status with a task and plan."""
         from chat.agent.state import ExecutionStatus
+
         task = TaskDefinitionFactory.create()
         plan = ExecutionPlanFactory.create_with_steps(3)
         defaults = {
@@ -452,6 +472,7 @@ class ChatStateFactory:
 # ===========================================================================
 # Execution Tracking Factories (services/isdp/chat/executions/)
 # ===========================================================================
+
 
 class ExecutionSummaryFactory(_BaseFactory):
     """Factory for ExecutionSummary model instances."""
@@ -474,6 +495,7 @@ class ExecutionSummaryFactory(_BaseFactory):
     @classmethod
     def _build(cls, data: dict[str, Any]) -> Any:
         from chat.executions.models import ExecutionSummary
+
         return ExecutionSummary(**data)
 
     @classmethod
@@ -500,6 +522,7 @@ class ExecutionEventRecordFactory(_BaseFactory):
     @classmethod
     def _build(cls, data: dict[str, Any]) -> Any:
         from chat.executions.models import ExecutionEventRecord
+
         return ExecutionEventRecord(**data)
 
 
@@ -519,6 +542,7 @@ class ExecutionConfigFactory(_BaseFactory):
     @classmethod
     def _build(cls, data: dict[str, Any]) -> Any:
         from chat.executions.config import ExecutionConfig
+
         return ExecutionConfig(**data)
 
     @classmethod
@@ -536,6 +560,7 @@ class ExecutionConfigFactory(_BaseFactory):
 # ===========================================================================
 # Mock Factories (for external dependencies)
 # ===========================================================================
+
 
 class MockWebSocketFactory:
     """Factory for mock WebSocket instances."""
@@ -560,9 +585,7 @@ class MockWebSocketFactory:
     def create_failing(cls, error: Exception | None = None) -> AsyncMock:
         """WebSocket that raises on send."""
         ws = cls.create()
-        ws.send_json = AsyncMock(
-            side_effect=error or Exception("Connection closed")
-        )
+        ws.send_json = AsyncMock(side_effect=error or Exception("Connection closed"))
         return ws
 
 
@@ -671,6 +694,7 @@ class MockRedisFactory:
 # Notification / WebSocket Message Factories
 # ===========================================================================
 
+
 class NotificationPayloadFactory:
     """Factory for WebSocket notification message payloads."""
 
@@ -743,6 +767,7 @@ class NotificationPayloadFactory:
 # Auth / User Factories (for API testing)
 # ===========================================================================
 
+
 class UserFactory:
     """Factory for user-related test data."""
 
@@ -768,7 +793,7 @@ class UserFactory:
         **overrides: Any,
     ) -> dict[str, Any]:
         """JWT token payload for testing."""
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         return {
             "sub": user_id or _uuid(),
             "username": username,

@@ -31,7 +31,6 @@ Usage:
 """
 
 import logging
-from typing import Dict, Optional
 
 import numpy as np
 
@@ -63,7 +62,7 @@ class AttentionFusion(BaseFusionStrategy):
         output_dim: int = 512,
         num_heads: int = 4,
         dropout: float = 0.1,
-        config: Optional[FusionConfig] = None,
+        config: FusionConfig | None = None,
     ):
         """
         Initialize attention-based fusion.
@@ -109,8 +108,8 @@ class AttentionFusion(BaseFusionStrategy):
 
     def fuse(
         self,
-        embeddings: Dict[ModalityType, ModalityEmbedding],
-        weights: Optional[Dict[ModalityType, float]] = None,
+        embeddings: dict[ModalityType, ModalityEmbedding],
+        weights: dict[ModalityType, float] | None = None,
     ) -> FusedEmbedding:
         """
         Fuse modality embeddings using multi-head attention.
@@ -194,9 +193,9 @@ class AttentionFusion(BaseFusionStrategy):
         self,
         query_embedding: np.ndarray,
         query_modality: ModalityType,
-        all_embeddings: Dict[ModalityType, ModalityEmbedding],
+        all_embeddings: dict[ModalityType, ModalityEmbedding],
         sorted_modalities: list,
-    ) -> tuple[np.ndarray, Dict[ModalityType, float]]:
+    ) -> tuple[np.ndarray, dict[ModalityType, float]]:
         """
         Compute cross-modal attention for one query modality.
 
@@ -319,8 +318,8 @@ class AttentionFusion(BaseFusionStrategy):
 
     def _average_attention_weights(
         self,
-        attention_per_modality: Dict[ModalityType, Dict[ModalityType, float]],
-    ) -> Dict[ModalityType, float]:
+        attention_per_modality: dict[ModalityType, dict[ModalityType, float]],
+    ) -> dict[ModalityType, float]:
         """Average attention weights across all query modalities."""
         # Each modality as query produces attention over all modalities
         # Average these to get overall importance of each modality
@@ -348,7 +347,7 @@ def create_attention_fusion(
     output_dim: int = 512,
     num_heads: int = 4,
     dropout: float = 0.1,
-    config: Optional[FusionConfig] = None,
+    config: FusionConfig | None = None,
 ) -> AttentionFusion:
     """
     Factory function for attention-based fusion.

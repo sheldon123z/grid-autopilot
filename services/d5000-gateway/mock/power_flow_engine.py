@@ -1,16 +1,15 @@
 import asyncio
 import logging
-import sys
 import os
+import sys
 import time
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Callable, Dict, List, Optional
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
 import pandapower as pp
-
 from domain.models import Measurement, MeasurementType, QualityCode
 from mock.network_builder import build_network
 
@@ -22,11 +21,11 @@ class PowerFlowResult:
     converged: bool
     elapsed_ms: float
     timestamp: datetime
-    bus_voltages: Dict[int, float]
-    bus_angles: Dict[int, float]
-    line_loading: Dict[int, float]
-    line_p_from_mw: Dict[int, float]
-    trafo_loading: Dict[int, float]
+    bus_voltages: dict[int, float]
+    bus_angles: dict[int, float]
+    line_loading: dict[int, float]
+    line_p_from_mw: dict[int, float]
+    trafo_loading: dict[int, float]
 
 
 class PowerFlowEngine:
@@ -34,9 +33,10 @@ class PowerFlowEngine:
         self.network_size = network_size
         self.net = build_network(network_size)
         self._last_converged = False
-        self._last_result: Optional[PowerFlowResult] = None
-        self.on_result: Optional[Callable] = None
+        self._last_result: PowerFlowResult | None = None
+        self.on_result: Callable | None = None
         from mock.load_variation import LoadVariationModel
+
         self._load_model = LoadVariationModel()
         logger.info(
             f"PowerFlowEngine initialized: {network_size}, "
@@ -98,7 +98,7 @@ class PowerFlowEngine:
                 trafo_loading={},
             )
 
-    def extract_measurements(self, result: PowerFlowResult) -> List[Measurement]:
+    def extract_measurements(self, result: PowerFlowResult) -> list[Measurement]:
         measurements = []
         ioa_base = 10000
 
@@ -106,7 +106,9 @@ class PowerFlowEngine:
             vn_kv = float(self.net.bus.at[bus_idx, "vn_kv"])
             voltage_kv = vm_pu * vn_kv
             raw_name = self.net.bus.at[bus_idx, "name"]
-            bus_name = str(raw_name) if raw_name is not None and raw_name != "" else f"Bus_{bus_idx}"
+            bus_name = (
+                str(raw_name) if raw_name is not None and raw_name != "" else f"Bus_{bus_idx}"
+            )
             measurements.append(
                 Measurement(
                     device_id=f"SUB{bus_idx:03d}_VOLTAGE",
@@ -122,7 +124,9 @@ class PowerFlowEngine:
 
         for line_idx, p_mw in result.line_p_from_mw.items():
             raw_name = self.net.line.at[line_idx, "name"]
-            line_name = str(raw_name) if raw_name is not None and raw_name != "" else f"Line_{line_idx}"
+            line_name = (
+                str(raw_name) if raw_name is not None and raw_name != "" else f"Line_{line_idx}"
+            )
             measurements.append(
                 Measurement(
                     device_id=f"LINE{line_idx:03d}_ACTIVE_POWER",

@@ -8,7 +8,6 @@ that haven't been integrated yet.
 
 import re
 from pathlib import Path
-from typing import Tuple
 
 # Services that need integration
 REMAINING_SERVICES = [
@@ -189,7 +188,7 @@ def add_auth_to_routes(main_path: Path) -> bool:
     return True
 
 
-def integrate_service(service_path: str, repo_root: Path) -> Tuple[bool, str]:
+def integrate_service(service_path: str, repo_root: Path) -> tuple[bool, str]:
     """Integrate authentication into a single service."""
     service_dir = repo_root / service_path
     service_name = service_path.replace("services/", "").replace("/", "-")

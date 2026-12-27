@@ -16,10 +16,11 @@ Performance targets:
 import logging
 import os
 import sys
+from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from datetime import datetime
 from pathlib import Path
-from typing import Any, AsyncGenerator
+from typing import Any
 
 import uvicorn
 from fastapi import Depends, FastAPI, File, HTTPException, UploadFile
@@ -383,7 +384,9 @@ async def recognize_text(
     except Exception as e:
         logger.error(f"OCR failed: {e}", exc_info=True)
         # Return generic error message to avoid leaking internal details
-        raise HTTPException(status_code=500, detail="OCR processing failed. Please check server logs.")
+        raise HTTPException(
+            status_code=500, detail="OCR processing failed. Please check server logs."
+        )
 
 
 @app.post("/api/v1/parse-diagram", response_model=DiagramParseResponse)
@@ -464,7 +467,9 @@ async def parse_diagram(
     except Exception as e:
         logger.error(f"Diagram parsing failed: {e}", exc_info=True)
         # Return generic error message to avoid leaking internal details
-        raise HTTPException(status_code=500, detail="Diagram parsing failed. Please check server logs.")
+        raise HTTPException(
+            status_code=500, detail="Diagram parsing failed. Please check server logs."
+        )
 
 
 def _find_label_for_symbol(detection: YOLODetection, text_blocks: list[OCRTextBlock]) -> str | None:

@@ -5,7 +5,6 @@ Covers path traversal prevention, filename sanitization, header injection
 prevention, string validation, UUID format checking, and enum validation.
 """
 
-import os
 import uuid
 
 import pytest
@@ -21,7 +20,6 @@ from shared.security.input_validation import (
     validate_string_input,
     validate_uuid_format,
 )
-
 
 # ===========================================================================
 # sanitize_filename
@@ -245,16 +243,12 @@ class TestValidateStringInput:
             validate_string_input("abc 123!", "code", pattern=r"^[a-z0-9]+$")
 
     def test_html_stripped_by_default(self):
-        result = validate_string_input(
-            "<script>alert(1)</script>hello", "content"
-        )
+        result = validate_string_input("<script>alert(1)</script>hello", "content")
         assert "<script>" not in result
         assert "hello" in result
 
     def test_html_allowed_when_specified(self):
-        result = validate_string_input(
-            "<b>bold</b>", "content", allow_html=True
-        )
+        result = validate_string_input("<b>bold</b>", "content", allow_html=True)
         assert "<b>bold</b>" == result
 
     def test_non_string_raises(self):

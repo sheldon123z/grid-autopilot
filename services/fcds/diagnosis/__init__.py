@@ -5,7 +5,12 @@ FCDS Fault Diagnosis Service
 """
 
 from .config import AppConfig, config
-from .diagnosis_engine import DiagnosisEngine, DiagnosisRequest, DiagnosisResult, DiagnosisStatus
+from .diagnosis_engine import (
+    DiagnosisEngine,
+    DiagnosisRequest,
+    DiagnosisResult,
+    DiagnosisStatus,
+)
 from .fault_classifier import (
     AlarmInfo,
     ElectricalFeatures,

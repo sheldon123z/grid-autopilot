@@ -14,10 +14,8 @@ HuggingFace: amazon/chronos-t5-small
 from __future__ import annotations
 
 import logging
-from typing import Any
 
 import numpy as np
-
 from forecasting.base import ForecastOutput, ForecastRequest, ModelCategory, ModelInfo
 from forecasting.deep.base_deep_forecaster import BaseDeepForecaster
 
@@ -194,8 +192,12 @@ class ChronosForecaster(BaseDeepForecaster):
             if samples:
                 samples = np.array(samples)
                 predictions = np.median(samples, axis=0)
-                lower_bound = np.percentile(samples, (1 - request.confidence_level) / 2 * 100, axis=0)
-                upper_bound = np.percentile(samples, (1 + request.confidence_level) / 2 * 100, axis=0)
+                lower_bound = np.percentile(
+                    samples, (1 - request.confidence_level) / 2 * 100, axis=0
+                )
+                upper_bound = np.percentile(
+                    samples, (1 + request.confidence_level) / 2 * 100, axis=0
+                )
             else:
                 # Fallback if decoding failed
                 return self._fallback_predict(data, horizon, request)
@@ -277,15 +279,15 @@ class ChronosForecaster(BaseDeepForecaster):
         bootstrap_residuals = np.random.choice(residuals, size=horizon, replace=True)
 
         # Add volatility based on recent variance
-        recent_std = np.std(data[-min(24, n):])
+        recent_std = np.std(data[-min(24, n) :])
         volatility_factor = 1 + 0.1 * np.arange(horizon) / horizon  # Increase uncertainty over time
 
         # Combine components with random walk noise
         forecast = (
-            base_forecast +
-            0.5 * seasonal_forecast +
-            bootstrap_residuals * volatility_factor +
-            np.cumsum(np.random.normal(0, recent_std * 0.1, horizon))
+            base_forecast
+            + 0.5 * seasonal_forecast
+            + bootstrap_residuals * volatility_factor
+            + np.cumsum(np.random.normal(0, recent_std * 0.1, horizon))
         )
 
         return forecast

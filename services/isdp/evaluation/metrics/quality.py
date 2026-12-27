@@ -11,12 +11,15 @@ import logging
 import sys
 from datetime import datetime
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any
 
 from pydantic import BaseModel, Field
 
 from shared.feedback.collection.models import Feedback
-from shared.feedback.optimization.aggregator import AggregationConfig, FeedbackAggregator
+from shared.feedback.optimization.aggregator import (
+    AggregationConfig,
+    FeedbackAggregator,
+)
 from shared.observability.metrics import update_benchmark_score
 
 from ..runner.benchmark import BenchmarkResult
@@ -38,12 +41,12 @@ class QualityMetricsReport(BaseModel):
 
     generated_at: str
     total_runs: int
-    latest_run_id: Optional[str] = None
-    latest_overall_score: Optional[float] = None
+    latest_run_id: str | None = None
+    latest_overall_score: float | None = None
     latest_category_scores: dict[str, float] = Field(default_factory=dict)
     regressions_total: int = 0
     trend: list[QualityTrendPoint] = Field(default_factory=list)
-    feedback_aggregation: Optional[dict[str, Any]] = None
+    feedback_aggregation: dict[str, Any] | None = None
 
 
 class QualityMetricsJob:
@@ -52,8 +55,8 @@ class QualityMetricsJob:
     def __init__(
         self,
         results_dir: str = "data/evaluation/results",
-        feedback_file: Optional[str] = None,
-        aggregation_config: Optional[AggregationConfig] = None,
+        feedback_file: str | None = None,
+        aggregation_config: AggregationConfig | None = None,
     ):
         self.results_dir = Path(results_dir)
         self.feedback_file = Path(feedback_file) if feedback_file else None

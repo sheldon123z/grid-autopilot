@@ -10,7 +10,7 @@ Brainstorm Agent
 """
 
 import logging
-from typing import Any, Optional
+from typing import Any
 
 from langchain_core.language_models import BaseChatModel
 from langchain_core.tools import tool
@@ -46,10 +46,10 @@ DEFAULT_SYSTEM_PROMPT = (
 
 # === 评估维度权重 ===
 EVALUATION_WEIGHTS = {
-    "safety": 0.3,      # 安全性
+    "safety": 0.3,  # 安全性
     "feasibility": 0.3,  # 可行性
-    "cost": 0.2,         # 成本
-    "timeliness": 0.2,   # 时效性
+    "cost": 0.2,  # 成本
+    "timeliness": 0.2,  # 时效性
 }
 
 
@@ -190,7 +190,7 @@ def refine_solution(
 @tool
 def validate_with_power_flow(
     solution_description: str,
-    topology_changes: Optional[list[dict[str, Any]]] = None,
+    topology_changes: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """
     使用潮流计算验证方案可行性
@@ -255,8 +255,8 @@ def get_brainstorm_tools() -> list:
 def create_brainstorm_agent(
     llm: BaseChatModel,
     *,
-    system_prompt: Optional[str] = None,
-    additional_tools: Optional[list] = None,
+    system_prompt: str | None = None,
+    additional_tools: list | None = None,
 ) -> Any:
     """
     创建 Brainstorm Agent

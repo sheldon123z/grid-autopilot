@@ -11,7 +11,6 @@ Verifies that all services have properly integrated authentication:
 
 import sys
 from pathlib import Path
-from typing import Dict, List, Tuple
 
 # Service definitions
 SERVICES = {
@@ -43,7 +42,7 @@ SERVICES = {
 }
 
 
-def check_service_integration(category: str, service: str) -> Tuple[bool, List[str]]:
+def check_service_integration(category: str, service: str) -> tuple[bool, list[str]]:
     """
     Check if a service has properly integrated authentication.
 
@@ -103,7 +102,7 @@ def main():
     print("=" * 70)
     print()
 
-    results: Dict[str, Dict[str, Tuple[bool, List[str]]]] = {}
+    results: dict[str, dict[str, tuple[bool, list[str]]]] = {}
     total_services = 0
     integrated_services = 0
 
